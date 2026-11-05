@@ -1,3 +1,7 @@
+> **2026-11-05:** the research notes referenced as `.superpowers/...` were moved
+> out of the repository to `../NekoWite-archive/2026-11-05/superpowers/`.
+> The conclusions below stay; the old paths are historical.
+
 # ACP 集成的依赖决策记录
 
 **对应方案:** `docs/superpowers/plans/2026-09-16-opencode-acp-integration.md` §10.1——「必要的依赖与许可证先报批，未批准不改 lockfile」。

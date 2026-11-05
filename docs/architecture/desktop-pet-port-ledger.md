@@ -1,3 +1,9 @@
+> **2026-11-05:** the reference checkout lives outside this repository at
+> `../NekoWite-references/references/desktop-pet/`. Paths written as
+> `references/desktop-pet/...` below are the historical spelling. The directory
+> is not part of the workspace, the test collection, the build inputs or any
+> release artefact.
+
 # DesktopPet 移植台账
 
 **维护者:** 主代理（DesktopPet 计划 §2、§10 的 D0）。实现子代理只提交证据，不修改本文件。

@@ -22,7 +22,8 @@
 
 ## Platform and repository scope
 
-- Target platform is Linux. Validate AppImage, deb and rpm workflows only.
+- Primary platform is Linux. Validate AppImage, deb and rpm workflows.
+- Windows portability is validated with mingw cross-compilation and a Wine smoke test; macOS is not a current target. Do not treat an untested Windows build as a supported release.
 - Exclude `NekoWite_win`, `node_modules`, `target`, `release`, `test-results` and `.worktrees` from source scans and refactors.
 - Preserve the existing light/dark theme base and accent colors unless the task explicitly changes them.
 - Use Chinese-language mirrors when network access is needed and the project permits it.

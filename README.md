@@ -32,7 +32,7 @@ A local-first desktop knowledge base: WYSIWYG writing, files that stay plain Mar
 | **研究与引用** | 导入 `.bib`、`.ris`、CSL，侧栏管理 `@citekey` 并自动编号 |
 | **公式与发布** | MathLive 可视化编辑 `$…$` / `$$…$$`，导出 HTML 与 PDF |
 | **AI 辅助** | 自备密钥；续写（Tab）、侧栏聊天、选区改写 / 润色 / 翻译。可接 OpenAI、Claude、Gemini、Grok、DeepSeek，或本地 LM Studio / Ollama |
-| **智能体** | 右侧栏的智能体面板，在当前知识库工作；可扫描、注册和编辑本机 ACP 智能体。完全版附带 OpenCode，ACP 版使用用户安装的引擎 |
+| **智能体** | 右侧栏的智能体面板，在当前知识库工作；可扫描、注册和编辑本机 ACP 智能体。应用不内嵌 OpenCode，使用你安装的引擎；自带 AI 仍通过设置 → AI 配置 |
 | **同步与远程** | 知识库内手动执行 Git 提交、拉取、推送；通过 SSHFS 挂载远程目录实时编辑，或通过 rsync 导入副本 |
 | **桌面宠物** | 一个可以待在桌面上的角色窗口（外加一只浮球），七个设置子页：常规与交互、角色与动画、气泡与消息、通知与声音、养成与统计、项目与多角色、高级与集成 |
 | **个人工作流** | 每日笔记、模板、维基链接、知识图谱、历史版本、回收站、主题 |
@@ -64,12 +64,9 @@ A local-first desktop knowledge base: WYSIWYG writing, files that stay plain Mar
 
 ## 安装与版本
 
-Linux 提供两个发行方向：
+Linux 只提供一个发行方向：**ACP 版**。应用本体不内嵌 OpenCode，启动时调用你已经安装并配置好的 ACP 智能体；自带 AI 仍然通过设置 → AI 配置，使用你自己的 API Key。两种能力彼此独立。
 
-- **完全版**：应用旁边附带经过校验的 OpenCode 引擎，适合第一次使用智能体的用户。
-- **ACP 版**：只包含应用本体，启动时调用用户已经安装并配置好的 ACP 智能体，适合已有本地 Agent 环境的用户。
-
-两种版本都需要系统提供 GTK / WebKitGTK。完全版的便携目录必须同时保留 `nekowite_*_x64` 与 `opencode`；ACP 版不包含智能体运行时。当前正式打包目标是 Linux x86_64，Arch 包、便携二进制以及 deb / rpm / AppImage 的构建命令见 [发布指南](docs/RELEASING.md)。
+系统需要提供 GTK / WebKitGTK。当前正式打包目标是 Linux x86_64，Arch 包、便携二进制以及 deb / rpm / AppImage 的构建命令见 [发布指南](docs/RELEASING.md)。
 
 ### ACP 与远程工作区
 
@@ -97,19 +94,18 @@ pnpm tauri dev
 
 ```bash
 pnpm --filter @nekowite/desktop exec tauri build --no-bundle
-pnpm package:portable:full   # release/nekowite_<version>_x64 + release/opencode
-pnpm package:portable:acp    # release/nekowite-acp_<version>_x64-standalone
-pnpm package:arch:full       # Arch 包，含 OpenCode
-pnpm package:arch:acp        # Arch 包，使用本机 ACP 智能体
+pnpm package:portable        # release/nekowite_<version>_x64
+pnpm package:arch            # Arch 包，使用本机 ACP 智能体
+pnpm package:linux           # deb / rpm / AppImage
 ```
 
-ACP 版提供单个应用 ELF，可直接使用用户安装的 ACP 智能体；仍依赖系统 GTK / WebKitGTK。完全版的便携 ELF 需要旁边的 `opencode`，不能只复制应用文件。Linux 发布提供 Arch ACP/完全版包、deb、rpm、ACP 单文件 ELF，以及自带 OpenCode 和不带 OpenCode 的两种 AppImage。具体命令、依赖与校验见[发布指南](docs/RELEASING.md)。
+ACP 版提供单个应用 ELF，可直接使用用户安装的 ACP 智能体；仍依赖系统 GTK / WebKitGTK。Linux 发布提供 Arch 包、deb、rpm、单文件 ELF 与 AppImage。具体命令、依赖与校验见[发布指南](docs/RELEASING.md)。
 
-当前 Linux 发布脚本面向 x86_64 / glibc；完全版附带的 OpenCode 引擎同样是 x86_64。不要把从其他架构自行构建的应用当成已验证的发行包。
+当前 Linux 发布脚本面向 x86_64 / glibc。不要把从其他架构自行构建的应用当成已验证的发行包。
 
 ## 项目状态
 
-当前开发版本 **0.1.0-1**（构建版本 `0.1.0-1`）。Linux 是当前仓库的测试和打包目标，提供完全版与依赖本机智能体的 ACP 版。项目使用单一 `main` 分支；尚无自动更新，第三方 vault 插件在发行版中不加载。Beta 发布仍建议完成原生 WebKitGTK、真实 ACP 启动和远程工作区的人工验收。
+当前开发版本 **0.1.0-1**（构建版本 `0.1.0-1`）。Linux 是当前仓库的主要测试和打包目标，只发布依赖本机智能体的 ACP 版；自带 AI 与 ACP 引擎是两条独立入口。项目使用单一 `main` 分支；尚无自动更新，第三方 vault 插件在发行版中不加载。Beta 发布仍建议完成原生 WebKitGTK、真实 ACP 启动和远程工作区的人工验收。
 
 ## 开发
 

@@ -1,3 +1,8 @@
+> **2026-11-05:** the reference checkout lives outside this repository at
+> `../NekoWite-references/zed-main/`. Paths written as `zed-main/...` below are
+> the historical spelling used when the ledger was written; they are not part
+> of the build, the workspace, the tests or any release artefact.
+
 # Zed 源码参考登记（移植台账）
 
 **维护者:** 主代理（方案 §2.3）。实现子代理只提交证据，不修改本文件。

@@ -1,3 +1,9 @@
+> **2026-11-05 — historical snapshot.** Development resumed after this document was written.
+> The repository is no longer Linux-only: Windows portability plus a Wine smoke is an
+> active goal, and the embedded OpenCode edition is being removed in favour of ACP-only.
+> The architecture and trap sections below remain useful; the delivery status and scope
+> claims do not. See `docs/development/GOALS-0.1.0.md`.
+
 # NekoWite — handover
 
 Written 2026-09-21, at commit `e326a8b`, for the team that takes this repository over. It assumes

@@ -216,9 +216,10 @@ plus the quota/unstable logic in `runtime.ts`):
   that holds the per-install key; it cannot prove who published a plugin, and it is not
   public-key authentication. (This paragraph previously read "No publisher signature /
   trust anchor", contradicting the sentence after it.)
-- **The agent engine, which this document did not mention at all until 2026-09-22.** The
-  bundled `opencode` engine is a separate process that works inside the vault the user
-  opened, and it has its own network access to whatever provider it is configured with.
+- **The agent engine, which this document did not mention at all until 2026-09-22.** A
+  user-installed ACP engine (NekoWite no longer ships OpenCode) is a separate process that
+  works inside the vault the user opened, and it has its own network access to whatever
+  provider it is configured with.
   Two consequences a reader of a security document needs:
   - **Refusing it a capability does not stop it writing.**
     `agent_runtime/fs_capability.rs:27-28` says it outright — the capability "is an
