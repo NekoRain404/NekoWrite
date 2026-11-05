@@ -13,6 +13,11 @@
 //! file picker), so only the DESTINATION is confined: the extension is
 //! allowlisted, the size is capped, and the directory is resolved through
 //! [`crate::domain::path_policy::resolve_within_rel`].
+//!
+//! It also owns the public preview allowlist ([`is_previewable_media`]) that
+//! the `asset://` protocol serves. Import and preview are deliberately
+//! different sets: PDF, video and audio may be shown in place, but the importer
+//! still copies images only.
 
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine as _;
@@ -44,12 +49,39 @@ pub const IMPORT_IMAGE_EXTENSIONS: &[&str] = &[
     "png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg", "ico", "tiff", "tif",
 ];
 
-/// True when `path`'s extension is on the import allowlist (case-insensitive).
-pub fn is_importable_image(path: &Path) -> bool {
+/// Extensions the preview pane renders natively but the importer must not
+/// accept: documents and audio/video are streamed to the webview's own viewers,
+/// not copied into the vault the way a pasted image is. Kept as a second list
+/// rather than merged into [`IMPORT_IMAGE_EXTENSIONS`] so `import_attachment`
+/// and `save_attachment` stay image-only while the asset scope can still serve
+/// the files the preview pane opens.
+pub const PREVIEW_MEDIA_EXTENSIONS: &[&str] = &[
+    "pdf", "mp4", "m4v", "webm", "ogv", "mov", "mp3", "wav", "ogg", "oga", "flac", "m4a", "aac",
+    "opus",
+];
+
+/// Case-insensitive extension membership, shared by both allowlists so an
+/// extension is normalized exactly one way (`.PDF` and `.png` are treated
+/// alike, whichever list they belong to).
+fn has_extension(path: &Path, extensions: &[&str]) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
-        .map(|e| e.to_ascii_lowercase())
-        .is_some_and(|e| IMPORT_IMAGE_EXTENSIONS.contains(&e.as_str()))
+        .is_some_and(|e| extensions.contains(&e.to_ascii_lowercase().as_str()))
+}
+
+/// True when `path`'s extension is on the import allowlist (case-insensitive).
+pub fn is_importable_image(path: &Path) -> bool {
+    has_extension(path, IMPORT_IMAGE_EXTENSIONS)
+}
+
+/// True when `path` is something the preview pane can render: an importable
+/// image, or one of the document/audio/video formats above.
+///
+/// This is the asset protocol's public allow-set, so it is the union of the two
+/// lists rather than a separate third one: a format the editor embeds and a
+/// format the preview pane opens should never drift apart.
+pub fn is_previewable_media(path: &Path) -> bool {
+    has_extension(path, IMPORT_IMAGE_EXTENSIONS) || has_extension(path, PREVIEW_MEDIA_EXTENSIONS)
 }
 
 /// Copy an image the user picked in the native dialog into the vault,
@@ -389,5 +421,33 @@ mod create_only_write_tests {
         );
         assert_eq!(std::fs::read(dir.join("pic-1.png")).unwrap(), b"new");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod preview_media_tests {
+    use super::*;
+
+    /// The preview allowlist is wider than the import one on purpose: a PDF,
+    /// video or audio file may be shown, but none of them may enter a vault
+    /// through the attachment importer. Case-insensitivity is shared code, so
+    /// it is pinned once here.
+    #[test]
+    fn preview_formats_are_servable_but_not_importable() {
+        for rel in ["paper.PDF", "clip.mp4", "voice.Mp3", "track.flac"] {
+            assert!(
+                is_previewable_media(Path::new(rel)),
+                "{rel} is a preview format"
+            );
+            assert!(
+                !is_importable_image(Path::new(rel)),
+                "{rel} must not be accepted by the image importer"
+            );
+        }
+        assert!(is_previewable_media(Path::new("pic.PNG")));
+        assert!(is_importable_image(Path::new("pic.PNG")));
+        assert!(!is_previewable_media(Path::new("notes.txt")));
+        assert!(!is_previewable_media(Path::new("archive.zip")));
+        assert!(!is_previewable_media(Path::new("no-extension")));
     }
 }

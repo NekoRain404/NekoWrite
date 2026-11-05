@@ -11,6 +11,7 @@ import { useViewStore } from './stores/view'
 import { useTabsStore } from './stores/tabs'
 import { useDocumentListStore } from './stores/document-list'
 import { useAiPermissionStore } from './stores/ai-permission'
+import { useFilePreviewStore } from './stores/file-preview'
 import { createExternalDocSync } from './services/external-doc-sync'
 import { fsService } from './platform/gateways/fs'
 import { notifyError } from './services/errors'
@@ -20,6 +21,7 @@ const tabs = useTabsStore()
 const view = useViewStore()
 const documentList = useDocumentListStore()
 const aiPermission = useAiPermissionStore()
+const filePreview = useFilePreviewStore()
 
 // App shell is a thin orchestrator: it owns the app sub-objects (runtime,
 // dialogs, lifecycle) and the small local UI state, then lets <AppShell> render
@@ -67,6 +69,16 @@ watch(
     const path = tabs.activeTab?.path
     if (path) documentList.touchRecent(path)
   },
+)
+
+// A preview is a layer over the editor, not a tab, so the one gesture that has
+// to dismiss it is a change of what the tabs are showing. Opening a note from
+// the tree, the palette or the recent list changes `activeId`; switching vault
+// replaces every tab and clears it. Closing the preview from its own button
+// never goes through here, which is why it stays open while the reader is in it.
+watch(
+  [() => tabs.activeId, () => tabs.vault],
+  () => filePreview.close(),
 )
 
 // A newly focused/open document starts in the configured default view mode,

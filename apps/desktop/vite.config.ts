@@ -40,6 +40,13 @@ function manualChunks(id: string): string | undefined {
   // Heavy, on-demand helpers that are only ever pulled in via dynamic
   // import() (math, citations, and the HTML-export path) — kept isolated so
   // they never enter the startup graph and can be parsed/cached independently.
+  //
+  // PDF.js is the clearest case: it is reached only by the preview overlay's
+  // dynamic import, but without a rule of its own the generic `vendor` fallback
+  // below pulled it into the chunk the entry preloads — 63 strings matching
+  // `pdfjs` in `vendor-*.js`, i.e. every launch paid for a reader nobody had
+  // opened. Its own chunk is only requested when `import('pdfjs-dist')` runs.
+  if (pkg === 'pdfjs-dist') return 'vendor-pdf'
   if (pkg === 'katex') return 'vendor-katex'
   if (pkg === 'mathlive') return 'vendor-mathlive'
   if (pkg.startsWith('@citation-js')) return 'vendor-citation'

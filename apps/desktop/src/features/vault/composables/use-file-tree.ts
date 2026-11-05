@@ -21,6 +21,7 @@ import { fsService } from '../../../platform/gateways/fs'
 import type { FileEntry, FsChangeEvent } from '../../../platform/gateways/fs'
 import { useAppearanceStore } from '../../../stores/appearance'
 import { useTabsStore } from '../../../stores/tabs'
+import { useFilePreviewStore } from '../../../stores/file-preview'
 import { notifyError } from '../../../services/errors'
 import { dirName } from '../../../services/paths'
 import { moveOrRepair } from '../../../services/note-move-flow'
@@ -51,6 +52,7 @@ export interface UseFileTreeOptions {
 
 export function useFileTree(options: UseFileTreeOptions) {
   const tabs = useTabsStore()
+  const filePreview = useFilePreviewStore()
   const appearance = useAppearanceStore()
 
   const root = ref<FileTreeNode | null>(null)
@@ -202,11 +204,17 @@ export function useFileTree(options: UseFileTreeOptions) {
   }
 
   async function openFile(node: FileTreeNode): Promise<void> {
-    // Only markdown/MDX documents open in a tab; other files (references
-    // library, images, ...) are listed for discovery but not editor targets.
-    if (node.is_dir || !node.is_mdx) return
+    // Directories toggle; documents open in a tab; every other file opens the
+    // preview overlay. A click that did nothing was the old answer for images,
+    // PDFs and the reference library, and silence is indistinguishable from a
+    // broken row.
+    if (node.is_dir) return
     selectedDirPath.value = dirOf(node.path)
-    await tabs.openTab(node.path)
+    if (node.is_mdx) {
+      await tabs.openTab(node.path)
+      return
+    }
+    filePreview.open(node.path)
   }
 
   /** Open a note in a tab (the create flow opens the file it just wrote). */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, markRaw, onMounted, ref, watch } from 'vue'
-import { Copy, FileImage, ImagePlus, Paperclip, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { Copy, Eye, FileImage, ImagePlus, Paperclip, RefreshCw, Trash2 } from 'lucide-vue-next'
 import { fsService } from '../platform/gateways/fs'
 import {
   deleteAttachment,
@@ -13,6 +13,8 @@ import { markdownImageBlock, relativePathFromNoteVault } from '../services/attac
 import { insertMarkdownAtCursor } from '../services/editor-insert'
 import { notifyError } from '../services/errors'
 import { useTabsStore } from '../stores/tabs'
+import { useFilePreviewStore } from '../stores/file-preview'
+import { mapPool } from '../services/bounded-pool'
 import ContextMenu from './ContextMenu.vue'
 import type { ContextMenuItem } from './ContextMenu.vue'
 import { isComposingKey } from '../services/key-guard'
@@ -25,6 +27,7 @@ import { t } from '../i18n'
  */
 
 const tabs = useTabsStore()
+const filePreview = useFilePreviewStore()
 
 const items = ref<AttachmentItem[]>([])
 const srcs = ref<Record<string, string>>({})
@@ -34,17 +37,27 @@ const loaded = ref(false)
 
 let runSeq = 0
 
+/**
+ * How many attachment URLs are resolved at once.
+ *
+ * The panel used to `Promise.all` the whole library: every thumbnail became
+ * one IPC call in the same tick, so a vault with hundreds of attachments
+ * queued the entire burst before the first thumbnail could paint. Eight keeps
+ * the grid filling steadily without flooding the host.
+ */
+const RESOLVE_CONCURRENCY = 8
+
 async function resolveSrcs(vault: string, list: AttachmentItem[], run: number): Promise<void> {
+  const resolved = await mapPool(list, RESOLVE_CONCURRENCY, async (item) => {
+    try {
+      return [item.path, await fsService.resolveMediaPath(vault, item.path)] as const
+    } catch {
+      // resolve 失败时交给 <img> 的占位图标分支。
+      return null
+    }
+  })
   const next: Record<string, string> = {}
-  await Promise.all(
-    list.map(async (item) => {
-      try {
-        next[item.path] = await fsService.resolveMediaPath(vault, item.path)
-      } catch {
-        // resolve 失败时交给 <img> 的占位图标分支。
-      }
-    }),
-  )
+  for (const pair of resolved) if (pair) next[pair[0]] = pair[1]
   // Resolution is async and a vault switch reloads this panel: by the time the
   // first path comes back, `run` can already be stale. Committing here would
   // overwrite the new vault's thumbnails with the old vault's URLs and wipe the
@@ -136,6 +149,7 @@ async function deleteItem(item: AttachmentItem): Promise<void> {
 }
 
 const MENU_ICONS = {
+  preview: markRaw(Eye),
   insert: markRaw(ImagePlus),
   copy: markRaw(Copy),
   trash: markRaw(Trash2),
@@ -155,6 +169,7 @@ const menuItems = computed<ContextMenuItem[]>(() => {
   const m = menu.value
   if (!m) return []
   return [
+    { id: 'preview', label: t('attachments.preview'), icon: MENU_ICONS.preview },
     { id: 'insert', label: t('attachments.insert'), icon: MENU_ICONS.insert },
     { id: 'copy', label: t('attachments.copyPath'), icon: MENU_ICONS.copy },
     { id: 'sep-delete', separator: true },
@@ -175,7 +190,10 @@ function openMenu(item: AttachmentItem, e: MouseEvent): void {
 function onMenuSelect(id: string): void {
   const m = menu.value
   if (!m) return
-  if (id === 'insert') void insertItem(m.item)
+  if (id === 'preview') {
+    filePreview.open(m.item.path)
+    menu.value = null
+  } else if (id === 'insert') void insertItem(m.item)
   else if (id === 'copy') void copyReference(m.item)
   else if (id === 'delete') {
     // 二段式确认：第一次点「删除」只切换菜单项为「确认删除」，菜单保持打开。

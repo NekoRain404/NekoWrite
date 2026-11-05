@@ -1,7 +1,7 @@
 {
   "name": "@nekowite/desktop",
   "private": true,
-  "version": "0.99.0-beta.1",
+  "version": "0.1.0-1",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -23,6 +23,10 @@
     "@citation-js/plugin-csl": "^0.7",
     "@citation-js/plugin-ris": "^0.7",
     "@codemirror/commands": "^6.11.0",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
     "@codemirror/lang-markdown": "^6.5.2",
     "@codemirror/language": "^6.12.4",
     "@codemirror/search": "^6.7.2",
@@ -35,6 +39,7 @@
     "@tauri-apps/api": "^2",
     "lucide-vue-next": "^1.0.0",
     "mathlive": "^0.103.0",
+    "pdfjs-dist": "5.4.624",
     "pinia": "^3",
     "vue": "^3.5",
     "vue-i18n": "^11.4.10"

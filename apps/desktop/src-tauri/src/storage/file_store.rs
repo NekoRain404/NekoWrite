@@ -41,8 +41,8 @@ use crate::errors::fs_error;
 pub(crate) use crate::storage::atomic_write::move_no_clobber;
 pub use crate::storage::atomic_write::{atomic_write, atomic_write_bytes};
 pub use crate::storage::attachment_store::{
-    decode_base64, import_attachment, is_importable_image, sanitize_attachment_name,
-    save_attachment, IMPORT_IMAGE_EXTENSIONS, MAX_IMPORT_BYTES,
+    decode_base64, import_attachment, is_importable_image, is_previewable_media,
+    sanitize_attachment_name, save_attachment, IMPORT_IMAGE_EXTENSIONS, MAX_IMPORT_BYTES,
 };
 pub use crate::storage::metadata_store::{
     list_history, read_history, restore_history, snapshot_history, HistoryEntry,

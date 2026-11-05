@@ -8,6 +8,7 @@ import { sidebar } from './namespaces/sidebar'
 import { notes } from './namespaces/notes'
 import { vault } from './namespaces/vault'
 import { attachments } from './namespaces/attachments'
+import { preview } from './namespaces/preview'
 import { graph } from './namespaces/graph'
 import { editor } from './namespaces/editor'
 import { palette } from './namespaces/palette'
@@ -28,6 +29,7 @@ export const en = {
   ...notes.en,
   ...vault.en,
   ...attachments.en,
+  ...preview.en,
   ...graph.en,
   ...editor.en,
   ...palette.en,

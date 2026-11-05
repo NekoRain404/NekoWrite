@@ -20,6 +20,7 @@ export const attachments = {
       // decoration around a name that reads fine without them.
       emptyHint:
         'Paste or drop an image into a note and it is saved beside that note, in a folder named "notename_assets" (the note\'s file name plus _assets); a note with no path yet stages it in .tmp until the note is saved. This list shows the vault attachments folder, where the images the app inserts for you land (attachments/YYYY-MM/).',
+      preview: 'Preview',
       insertImage: 'Insert image {name}',
       insert: 'Insert into document',
       copyPath: 'Copy relative path',
@@ -42,6 +43,7 @@ export const attachments = {
       emptyTitle: '附件库为空',
       emptyHint:
         '在笔记中粘贴或拖入的图片会保存在该笔记旁边、以该笔记文件名命名的「笔记名_assets」目录；笔记还没有路径时先暂存于 .tmp，保存后移入该目录。此列表显示 vault 的 attachments 目录，即应用为你插入的图片所在位置（attachments/年月/）。',
+      preview: '预览',
       insertImage: '插入图片 {name}',
       insert: '插入到文档',
       copyPath: '复制相对路径',

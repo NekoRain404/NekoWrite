@@ -88,7 +88,7 @@ const mdHighlight = HighlightStyle.define([
 // what `SourcePane` does when the setting changes. The face stays monospace:
 // unifying the SIZE must not unify the family, and the mono face is what the
 // source pane is for.
-const sourceTheme = EditorView.theme({
+export const sourceTheme = EditorView.theme({
   '&': {
     height: '100%',
     backgroundColor: 'var(--app-canvas)',

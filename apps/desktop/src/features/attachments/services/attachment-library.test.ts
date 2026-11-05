@@ -148,6 +148,56 @@ describe('loadAttachmentLibrary', () => {
   })
 })
 
+describe('loadAttachmentLibrary concurrency', () => {
+  it('lists directories and stats files in bounded parallel, not one at a time', async () => {
+    // The panel used to pay one IPC round trip per directory and then one per
+    // file before it could draw a thumbnail. This pins the shape: more than one
+    // call is in flight, and never more than the module's own limits.
+    const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 1))
+    const entriesByDir: Record<string, FileEntry[]> = {
+      attachments: Array.from({ length: 6 }, (_, i) =>
+        entry(`2026-0${i + 1}`, `attachments/2026-0${i + 1}`, true),
+      ),
+    }
+    const imagePaths: string[] = []
+    for (let i = 1; i <= 6; i += 1) {
+      const dir = `attachments/2026-0${i}`
+      const path = `${dir}/pic.png`
+      imagePaths.push(path)
+      entriesByDir[dir] = [entry('pic.png', path, false)]
+    }
+    let listActive = 0
+    let listPeak = 0
+    let statActive = 0
+    let statPeak = 0
+    const fs = {
+      list: vi.fn(async (_vault: string, dir: string) => {
+        listActive += 1
+        listPeak = Math.max(listPeak, listActive)
+        await tick()
+        listActive -= 1
+        const entries = entriesByDir[dir]
+        if (!entries) throw new Error(`no such dir: ${dir}`)
+        return entries
+      }),
+      stat: vi.fn(async (_vault: string, path: string) => {
+        statActive += 1
+        statPeak = Math.max(statPeak, statActive)
+        await tick()
+        statActive -= 1
+        return { size: 1, mtime: imagePaths.indexOf(path) }
+      }),
+    } as unknown as FsGateway
+
+    const items = await loadAttachmentLibrary('vault', fs)
+    expect(items).toHaveLength(6)
+    expect(listPeak).toBeGreaterThan(1)
+    expect(listPeak).toBeLessThanOrEqual(8)
+    expect(statPeak).toBeGreaterThan(1)
+    expect(statPeak).toBeLessThanOrEqual(12)
+  })
+})
+
 describe('deleteAttachment', () => {
   it('moves the file into the gateway trash', async () => {
     const seed = seedVault()

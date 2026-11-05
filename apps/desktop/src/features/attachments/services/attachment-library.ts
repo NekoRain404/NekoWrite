@@ -1,5 +1,6 @@
 import type { ExportImageTarget } from '@nekowite/editor-core'
 import { baseName } from '../../../services/paths'
+import { mapPool } from '../../../services/bounded-pool'
 import { fsService } from '../../../platform/gateways/fs'
 import type { FileEntry, FsGateway } from '../../../platform/gateways/contracts'
 import { t } from '../../../i18n'
@@ -35,26 +36,44 @@ export interface AttachmentItem {
   mtime: number
 }
 
-async function collectImagePaths(
-  fs: FsGateway,
-  vault: string,
-  dir: string,
-  out: string[],
-): Promise<void> {
-  let entries: FileEntry[]
-  try {
-    entries = await fs.list(vault, dir)
-  } catch {
-    return
-  }
-  for (const entry of entries) {
-    if (entry.is_dir) {
-      if (entry.name.startsWith('.')) continue
-      await collectImagePaths(fs, vault, entry.path, out)
-    } else if (extensionFromFileName(entry.name) && !entry.name.startsWith('.')) {
-      out.push(entry.path)
+/** Directory listings fetched at once while walking the attachments tree. */
+const LIST_CONCURRENCY = 8
+/** Stats fetched at once for the files the walk found. */
+const STAT_CONCURRENCY = 12
+
+/**
+ * Every image path under `root`, breadth-first and in bounded parallel.
+ *
+ * The walk used to recurse one directory at a time: a vault with a year of
+ * monthly attachment folders paid one IPC round trip per directory before the
+ * first thumbnail could even be listed. Listing each level as a level removes
+ * that serial chain; a directory that fails to list stays a tolerated gap, as
+ * before.
+ */
+async function collectImagePaths(fs: FsGateway, vault: string, root: string): Promise<string[]> {
+  const out: string[] = []
+  let level: string[] = [root]
+  while (level.length > 0) {
+    const listings = await mapPool(level, LIST_CONCURRENCY, async (dir) => {
+      try {
+        return await fs.list(vault, dir)
+      } catch {
+        return [] as FileEntry[]
+      }
+    })
+    const next: string[] = []
+    for (const entries of listings) {
+      for (const entry of entries) {
+        if (entry.is_dir) {
+          if (!entry.name.startsWith('.')) next.push(entry.path)
+        } else if (extensionFromFileName(entry.name) && !entry.name.startsWith('.')) {
+          out.push(entry.path)
+        }
+      }
     }
+    level = next
   }
+  return out
 }
 
 /** Every image under `<vault>/attachments/`, deepest month subdirs included,
@@ -65,19 +84,22 @@ export async function loadAttachmentLibrary(
   vault: string,
   fs: FsGateway = fsService,
 ): Promise<AttachmentItem[]> {
-  const paths: string[] = []
-  await collectImagePaths(fs, vault, ATTACHMENTS_DIR, paths)
-  const items: AttachmentItem[] = []
-  for (const path of paths) {
+  const paths = await collectImagePaths(fs, vault, ATTACHMENTS_DIR)
+  // Stats in bounded parallel for the same reason as the walk: one round trip
+  // per file was the second serial chain in this function, and it is the one
+  // that blocks the first thumbnail.
+  const stated = await mapPool(paths, STAT_CONCURRENCY, async (path) => {
     try {
       const { size, mtime } = await fs.stat(vault, path)
       // Native paths (backslash-separated on Windows): a '/' split returned the
       // whole path as the name, which the panel then displayed and previewed.
-      items.push({ path, name: baseName(path) || path, size, mtime })
+      return { path, name: baseName(path) || path, size, mtime } satisfies AttachmentItem
     } catch {
       // The listing already aged; a stat miss just drops the entry.
+      return null
     }
-  }
+  })
+  const items = stated.filter((item): item is AttachmentItem => item !== null)
   items.sort((a, b) => b.mtime - a.mtime || a.path.localeCompare(b.path))
   return items
 }

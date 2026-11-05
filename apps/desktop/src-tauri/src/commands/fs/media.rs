@@ -1,6 +1,12 @@
 //! The media grant: which files `asset://` may serve, and how the one command that extends the
 //! asset scope decides.
 //!
+//! The allow-set is the previewable-media allowlist, not just images: the preview pane keeps PDFs,
+//! video and audio in the webview's own renderers, which load through `asset://` with no IPC call
+//! in between. Those files are inert bytes for a renderer, and only the one file a reference names
+//! is ever granted — but they are still not an excuse to serve a note, a configuration file or the
+//! vault's bookkeeping, so the extension check remains a closed allowlist.
+//!
 //! **This file was split out of `commands/fs.rs`.** One subject: the asset protocol's allow-set and
 //! the two checks in front of it. It changes when the protocol's scope behaviour changes, when a
 //! hidden-name or extension rule changes, or when the vault authority does — and not when a
@@ -47,10 +53,13 @@ const MEDIA_STAGING_DIR: &str = ".tmp";
 /// What is refused, and why it is refused here rather than by the scope: the
 /// vault's own bookkeeping (`.nekowite`, `.nekowite-trash`, `.git`), the user's
 /// dotfiles (`.env`, `.ssh`), ordinary notes and configuration — none of them
-/// is a media file, and the protocol must not become a second, unguarded read
-/// path for content that `read_file` guards. Path traversal, symlinks out of
-/// the vault and a vault that is not the one open are already rejected by
-/// [`resolve_within_rel`].
+/// is a previewable media file, and the protocol must not become a second,
+/// unguarded read path for content that `read_file` guards. The preview
+/// formats (PDF, video, audio) are served because the preview pane hands them
+/// to a renderer as bytes; they are inert data, not vault text read on the
+/// frontend's behalf, and the hidden-name rule below is unchanged. Path
+/// traversal, symlinks out of the vault and a vault that is not the one open
+/// are already rejected by [`resolve_within_rel`].
 pub fn asset_media_grant(vault_root: &str, rel_path: &str) -> Result<PathBuf, String> {
     let (absolute, relative) = resolve_within_rel(vault_root, rel_path)?;
     // Hidden names first, so the answer for `.nekowite/history/x.png` is about
@@ -74,13 +83,16 @@ pub fn asset_media_grant(vault_root: &str, rel_path: &str) -> Result<PathBuf, St
             }
         }
     }
-    // The extension decides: the app's own image allowlist is the set of files
-    // the importer will put in a vault and the editor will display, so it is
-    // also the set worth serving. Notes, configuration and metadata are not on
-    // it and are therefore not reachable this way at all.
-    if !file_store::is_importable_image(Path::new(&relative)) {
+    // The extension decides, and the set is the union of what the importer
+    // accepts and what the preview pane renders natively: pictures the editor
+    // embeds, plus PDF, video and audio streamed straight into the webview's
+    // renderers. Notes, configuration and the vault's metadata are not on that
+    // allowlist and are therefore not reachable this way at all — serving a
+    // preview format is not a licence to serve every other file someone points
+    // a reference at.
+    if !file_store::is_previewable_media(Path::new(&relative)) {
         return Err(format!(
-            "refusing to serve {relative}: asset:// only serves media files"
+            "refusing to serve {relative}: asset:// only serves previewable media files"
         ));
     }
     if !absolute.is_file() {

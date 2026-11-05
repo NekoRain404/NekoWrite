@@ -44,6 +44,15 @@ fn seeded_vault(label: &str) -> PathBuf {
     // Staged pastes (an unsaved tab has no folder of its own yet).
     put(&root, ".tmp/staged.png", b"\x89PNG\r\n\x1a\n");
     put(&root, ".tmp/sub/nested.png", b"\x89PNG\r\n\x1a\n");
+    // Previewable documents and AV: read by the preview pane through
+    // `asset://`, never copied in by the importer.
+    put(&root, "papers/paper.pdf", b"%PDF-1.7\n");
+    put(&root, "media/clip.mp4", b"\x00\x00\x00\x18ftypmp42");
+    put(&root, "media/voice.mp3", b"ID3\x04\x00");
+    // Neighbours that are NOT previewable media, so widening the allowlist to
+    // documents and AV cannot quietly become "any file".
+    put(&root, "notes/plain.txt", b"plain text\n");
+    put(&root, "media/archive.zip", b"PK\x03\x04");
     // App bookkeeping, a repository, and the user's own dotfiles/secrets.
     put(&root, ".nekowite/history/leak.png", b"\x89PNG\r\n\x1a\n");
     put(&root, ".nekowite-trash/leak.png", b"\x89PNG\r\n\x1a\n");
@@ -139,6 +148,37 @@ fn staged_images_for_an_unsaved_tab_are_granted() {
     let reg = opened_vault(&root);
     assert!(grant(&root, &reg, ".tmp/staged.png").is_ok());
     assert!(grant(&root, &reg, ".tmp/sub/nested.png").is_ok());
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// PDF, video and audio are what the preview pane renders, so they are served
+/// through the same per-file grant as images — still one resolved file at a
+/// time, and still through the IPC boundary (`authorized_media_grant`).
+#[test]
+fn preview_media_is_granted() {
+    let root = seeded_vault("preview");
+    let reg = opened_vault(&root);
+    for rel in ["papers/paper.pdf", "media/clip.mp4", "media/voice.mp3"] {
+        let granted =
+            grant(&root, &reg, rel).unwrap_or_else(|e| panic!("{rel} is previewable media: {e}"));
+        assert!(
+            granted.is_file(),
+            "the preview grant is the file itself: {}",
+            granted.display()
+        );
+    }
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// Widening the allowlist must not widen it to arbitrary files: text, archives
+/// and the password file are still not servable.
+#[test]
+fn non_previewable_files_are_refused() {
+    let root = seeded_vault("nonpreview");
+    let reg = opened_vault(&root);
+    for rel in ["notes/plain.txt", "media/archive.zip", "notes/passwd"] {
+        refused(&root, &reg, rel);
+    }
     let _ = fs::remove_dir_all(&root);
 }
 

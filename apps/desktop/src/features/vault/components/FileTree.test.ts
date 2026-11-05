@@ -6,6 +6,7 @@ import { onNotify } from '../../../services/errors'
 import { t } from '../../../i18n'
 import { useAppearanceStore } from '../../../stores/appearance'
 import { useTabsStore } from '../../../stores/tabs'
+import { useFilePreviewStore } from '../../../stores/file-preview'
 
 const readMock = vi.hoisted(() => vi.fn())
 const listMock = vi.hoisted(() => vi.fn())
@@ -90,6 +91,53 @@ function typeInto(input: HTMLInputElement, value: string): void {
   input.value = value
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
+
+describe('FileTree non-document files', () => {
+  beforeEach(() => {
+    pinia = createPinia()
+    setActivePinia(pinia)
+    listMock.mockReset()
+    listMock.mockResolvedValue([
+      { name: 'pic.png', path: '/vault/pic.png', is_dir: false, is_mdx: false },
+    ])
+    readMock.mockReset()
+    readMock.mockResolvedValue('unused')
+    onFsChangeMock.mockReset()
+    onFsChangeMock.mockResolvedValue(() => undefined)
+    document.body.innerHTML = ''
+    mounted = []
+    notifications = []
+    offNotify?.()
+    offNotify = onNotify((m) => notifications.push(m))
+  })
+
+  afterEach(() => {
+    offNotify?.()
+    offNotify = null
+    mounted.forEach((app) => app.unmount())
+    mounted = []
+    document.body.innerHTML = ''
+  })
+
+  it('opens a click on an image row in the preview overlay, not a text read', async () => {
+    const host = mountTree()
+    await flush()
+    const name = Array.from(host.querySelectorAll<HTMLButtonElement>('.tree-name'))
+      .find((button) => button.textContent?.trim() === 'pic.png')
+    expect(name).toBeTruthy()
+    name!.click()
+    await flush()
+
+    expect(useFilePreviewStore().request).toEqual({
+      path: '/vault/pic.png',
+      name: 'pic.png',
+      kind: 'image',
+    })
+    // The old behaviour was an open that returned immediately and read nothing,
+    // which is why the row looked broken rather than refused.
+    expect(readMock).not.toHaveBeenCalled()
+  })
+})
 
 describe('FileTree inline rename (IME)', () => {
   beforeEach(() => {

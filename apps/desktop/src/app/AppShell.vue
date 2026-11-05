@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { FolderOpen, PanelRightClose, PanelRightOpen, Settings } from 'lucide-vue-next'
 import TitleBar from '../ui/TitleBar.vue'
 import { AppSidebar } from '../features/sidebar'
@@ -29,6 +29,7 @@ import {
 } from '../stores/appearance-schema'
 import { useAppearanceStore } from '../stores/appearance'
 import { useSettingsStore } from '../stores/settings'
+import { useFilePreviewStore } from '../stores/file-preview'
 import type { PluginIntegrityRequest, PluginPermissionRequest } from '../services/plugins'
 import { notifyError } from '../services/errors'
 import { getLocale, t } from '../i18n'
@@ -72,6 +73,11 @@ const emit = defineEmits<{
 }>()
 
 const appearance = useAppearanceStore()
+const filePreview = useFilePreviewStore()
+// The preview overlay is a lazy chunk: its component graph includes PDF.js and
+// CodeMirror, and neither belongs in the startup bundle. The store above is
+// tiny and is what the file tree writes to.
+const FilePreviewPane = defineAsyncComponent(() => import('../features/preview/components/FilePreviewPane.vue'))
 // Registry management must remain reachable when engine startup fails.
 const agentRegistry = createAgentSettingsClients().registry
 
@@ -293,6 +299,7 @@ const shellStyle = computed<Record<string, string>>(() => ({
               :agent-identity="agentForEditor"
               :agent-insertions="agentComposition"
             />
+            <FilePreviewPane v-if="filePreview.request" />
           </slot>
         </div>
         <LayoutResizeHandle
