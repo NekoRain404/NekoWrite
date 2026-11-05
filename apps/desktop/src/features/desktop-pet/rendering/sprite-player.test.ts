@@ -5,6 +5,7 @@ import {
   type FramePlacement,
   type SpritePlayerDeps,
   type Viewport,
+  type VisibilityDocument,
 } from './sprite-player'
 import type { ImageFactory, LoadFailure, LoadableImage } from './sprite-sheet'
 import type { Rect, SheetPixels, SheetPixelReader } from './sprite-slicer'
@@ -94,6 +95,34 @@ function build(overrides: Partial<SpritePlayerDeps> = {}): Harness {
 }
 
 const last = (frames: FramePlacement[]): FramePlacement | undefined => frames.at(-1)
+
+/**
+ * A controllable stand-in for the window document's visibility signal. The player
+ * takes this as a port so a test can hide and show the window without mutating a
+ * process-wide `document.hidden` that the other tests in this file share.
+ */
+class FakeVisibility implements VisibilityDocument {
+  hidden = false
+  private readonly listeners = new Set<() => void>()
+
+  addEventListener(_type: 'visibilitychange', listener: () => void): void {
+    this.listeners.add(listener)
+  }
+
+  removeEventListener(_type: 'visibilitychange', listener: () => void): void {
+    this.listeners.delete(listener)
+  }
+
+  /** Change the state and notify, the way the browser does. */
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden
+    for (const listener of [...this.listeners]) listener()
+  }
+
+  get listenerCount(): number {
+    return this.listeners.size
+  }
+}
 
 describe('fitFrame', () => {
   it('fits the widest frame of the clip and snaps the scale to a whole number', () => {
@@ -418,6 +447,102 @@ describe('SpritePlayer sheet loading', () => {
       row: 0,
       clip: null,
     })
+  })
+})
+
+describe('SpritePlayer window visibility', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('listens to the window document by default and releases that listener on destroy', () => {
+    const add = vi.spyOn(document, 'addEventListener')
+    const remove = vi.spyOn(document, 'removeEventListener')
+    try {
+      const { player } = build()
+      const listener = add.mock.calls.find(([type]) => type === 'visibilitychange')?.[1]
+      expect(typeof listener).toBe('function')
+      player.destroy()
+      expect(remove).toHaveBeenCalledWith('visibilitychange', listener)
+    } finally {
+      add.mockRestore()
+      remove.mockRestore()
+    }
+  })
+
+  it('drops the pending frame while hidden and resumes when visible', () => {
+    const visibility = new FakeVisibility()
+    const { player, frames, created } = build({ visibility, config: { fallbackFps: 8 } })
+    player.load('a.png')
+    created[0].resolve(32, 24)
+    expect(frames).toHaveLength(1)
+
+    visibility.setHidden(true)
+    // The timer is released, not merely ignored when it fires: a hidden window
+    // must not keep a wakeup on the books.
+    expect(vi.getTimerCount()).toBe(0)
+    vi.advanceTimersByTime(10_000)
+    expect(frames).toHaveLength(1)
+
+    visibility.setHidden(false)
+    expect(vi.getTimerCount()).toBe(1)
+    vi.advanceTimersByTime(124)
+    expect(frames).toHaveLength(1)
+    vi.advanceTimersByTime(1)
+    expect(frames).toHaveLength(2)
+    player.destroy()
+  })
+
+  it('does not arm a loop at all when the window is already hidden', () => {
+    const visibility = new FakeVisibility()
+    visibility.hidden = true
+    const { player, frames, created } = build({ visibility, config: { fallbackFps: 8 } })
+    expect(vi.getTimerCount()).toBe(0)
+
+    player.load('a.png')
+    created[0].resolve(32, 24)
+    // The first paint still lands: loading a sheet is one draw, not a loop.
+    expect(frames).toHaveLength(1)
+    vi.advanceTimersByTime(10_000)
+    expect(frames).toHaveLength(1)
+
+    visibility.setHidden(false)
+    expect(vi.getTimerCount()).toBe(1)
+    vi.advanceTimersByTime(125)
+    expect(frames).toHaveLength(2)
+    player.destroy()
+  })
+
+  it('keeps exactly one frame timer across repeated visibility changes', () => {
+    const visibility = new FakeVisibility()
+    const { player, created } = build({ visibility, config: { fallbackFps: 8 } })
+    player.load('a.png')
+    created[0].resolve(32, 24)
+
+    visibility.setHidden(true)
+    visibility.setHidden(false)
+    visibility.setHidden(false)
+    expect(vi.getTimerCount()).toBe(1)
+
+    player.destroy()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('cannot be restarted by a visibility event after destroy', () => {
+    const visibility = new FakeVisibility()
+    const { player, created } = build({ visibility, config: { fallbackFps: 8 } })
+    player.load('a.png')
+    created[0].resolve(32, 24)
+    expect(visibility.listenerCount).toBe(1)
+
+    player.destroy()
+    expect(visibility.listenerCount).toBe(0)
+    visibility.setHidden(false)
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
 

@@ -22,6 +22,10 @@
  *   - Upstream had no destruction path - the window lived as long as the app, so its timer
  *     was never released. A Vue component unmounts, so `destroy()` exists, and it is the
  *     only way the timer, the idle playlist and the listeners stop (§7.1, §10.2).
+ *   - The frame loop obeys the window's visibility: upstream's timer ran for as long as the
+ *     window existed, so a minimized pet kept ticking and painting behind the desktop. The
+ *     loop does not arm while `document.hidden`, and a `visibilitychange` listener drops the
+ *     pending frame on the way out and re-arms it on the way back.
  */
 import {
   DEFAULT_ANIMATION_CONFIG,
@@ -65,9 +69,23 @@ export interface FramePlacement {
   clip: number | null
 }
 
+/**
+ * The part of the window `document` the frame loop obeys: whether anyone can see
+ * it, and a way to hear about that changing. A named port instead of the global
+ * `Document` type lets a test drive visibility without mutating a process-wide
+ * object; production still passes the real document (`SpritePlayerDeps.visibility`).
+ */
+export interface VisibilityDocument {
+  readonly hidden: boolean
+  addEventListener(type: 'visibilitychange', listener: () => void): void
+  removeEventListener(type: 'visibilitychange', listener: () => void): void
+}
+
 export interface SpritePlayerDeps {
   /** Frame and idle scheduling. Defaults to the browser clock. */
   clock?: SpriteClock
+  /** Visibility signal for the frame loop. Defaults to the window `document`. */
+  visibility?: VisibilityDocument
   /** Canvas size in backing-store pixels, read on every tick (upstream read `canvas.width`). */
   viewport: () => Viewport
   /** Animation mapping and idle playlist settings; missing fields keep the upstream defaults. */
@@ -134,6 +152,35 @@ export class SpritePlayer {
   // lib, `Timeout` under Node's. `SpriteClock` names it and says why.
   private timer: ReturnType<typeof globalThis.setTimeout> | null = null
   private destroyed = false
+  /**
+   * The document whose visibility gates the frame loop. Read through a getter so
+   * the default resolves at call time rather than at module load, which is what
+   * lets a test inject a stand-in and lets the production browser/webview pass
+   * its own document without this module capturing it too early.
+   */
+  private get visibilityDocument(): VisibilityDocument | null {
+    return this.deps.visibility ?? (typeof document === 'undefined' ? null : document)
+  }
+  private get isHidden(): boolean {
+    return this.visibilityDocument?.hidden === true
+  }
+  /**
+   * The loop is armed in exactly two places (`schedule()` and this callback), so
+   * visibility is handled at those two points instead of inside every tick:
+   *   - hidden: drop the pending frame rather than leave a timer on the books
+   *     for a window nobody can see (a background webview throttles it, it does
+   *     not stop it);
+   *   - visible: re-arm only when no timer is pending. `visibilitychange` can
+   *     arrive more than once, and a second loop here would halve the interval.
+   */
+  private readonly onVisibilityChange = (): void => {
+    if (this.destroyed) return
+    if (this.isHidden) {
+      this.stopTimer()
+      return
+    }
+    if (this.timer === null) this.schedule()
+  }
   private rect: Rect | null = null
   private headroomValue = 0
 
@@ -161,6 +208,9 @@ export class SpritePlayer {
       this.frame = 0
       this.repaint()
     })
+    // Subscribe before the first arm so a player constructed into a hidden window
+    // never starts its loop; `destroy()` releases this same callback (§10.2).
+    this.visibilityDocument?.addEventListener('visibilitychange', this.onVisibilityChange)
     // Upstream started the loop from its constructor (157) and never stopped it.
     this.schedule()
   }
@@ -255,6 +305,7 @@ export class SpritePlayer {
     if (this.destroyed) return
     this.destroyed = true
     this.stopTimer()
+    this.visibilityDocument?.removeEventListener('visibilitychange', this.onVisibilityChange)
     this.idle.stop()
     this.sheet.destroy()
     this.listeners.clear()
@@ -273,6 +324,10 @@ export class SpritePlayer {
    * next one ~16ms later even when 300ms of idle time was available.
    */
   private schedule(): void {
+    // A hidden window has nothing to draw, and its timers are throttled rather
+    // than stopped. Do not arm the next frame; the visibility listener starts
+    // the loop again when the window comes back.
+    if (this.destroyed || this.isHidden) return
     const delay = Math.max(MIN_FRAME_DELAY_MS, 1000 / this.fps)
     this.timer = this.clock.setTimeout(() => {
       this.timer = null

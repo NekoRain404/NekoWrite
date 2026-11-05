@@ -62,6 +62,12 @@ import { createAppLifecycle } from './app-lifecycle'
 
 const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0))
 
+/** Hide or show the fake document and fire the event the lifecycle listens to. */
+function setDocumentHidden(hidden: boolean): void {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
 type CloseHandler = (e: { preventDefault: () => void }) => Promise<void>
 
 function registeredCloseHandler(): CloseHandler {
@@ -109,6 +115,11 @@ describe('createAppLifecycle', () => {
 
   afterEach(() => {
     delete (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__
+    // Restore the real visibility signal and clear the marker even when a test
+    // fails midway; several lifecycles from earlier tests are still mounted and
+    // would otherwise arbitrate the next test's attribute.
+    Reflect.deleteProperty(document, 'hidden')
+    document.documentElement.removeAttribute('data-window-hidden')
   })
 
   it('mount registers the Tauri close-requested listener', async () => {
@@ -325,6 +336,40 @@ describe('createAppLifecycle', () => {
     window.dispatchEvent(new Event('beforeunload'))
     expect(h.tabsMock.captureSession).toHaveBeenCalled()
     expect(h.windowTracking.flush).toHaveBeenCalled()
+  })
+
+  it('marks the root hidden while the window is not visible, and clears it on show', async () => {
+    const lifecycle = createAppLifecycle({ windowTracking: h.windowTracking })
+    await lifecycle.mount()
+    const root = document.documentElement
+    expect(root.hasAttribute('data-window-hidden')).toBe(false)
+
+    setDocumentHidden(true)
+    expect(root.getAttribute('data-window-hidden')).toBe('true')
+
+    setDocumentHidden(false)
+    expect(root.hasAttribute('data-window-hidden')).toBe(false)
+    lifecycle.unmount()
+  })
+
+  it('unmount clears the hidden marker and releases the visibility listener', async () => {
+    const removeEventListenerSpy = vi.spyOn(document, 'removeEventListener')
+    try {
+      const lifecycle = createAppLifecycle({ windowTracking: h.windowTracking })
+      await lifecycle.mount()
+      setDocumentHidden(true)
+      expect(document.documentElement.getAttribute('data-window-hidden')).toBe('true')
+
+      lifecycle.unmount()
+
+      expect(document.documentElement.hasAttribute('data-window-hidden')).toBe(false)
+      expect(removeEventListenerSpy).toHaveBeenCalledWith(
+        'visibilitychange',
+        expect.any(Function),
+      )
+    } finally {
+      removeEventListenerSpy.mockRestore()
+    }
   })
 
   it('unmount flushes, unlistens, and disposes window tracking', async () => {

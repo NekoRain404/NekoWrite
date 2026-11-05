@@ -10,8 +10,8 @@ import { requestUntitledVaultSwitch } from './recovery-closed-loop'
 import { t } from '../i18n'
 
 export interface AppLifecycleHandle {
-  /** Register OS-theme, window-blur, before-unload and (in Tauri) the native
-   *  close-requested listener. */
+  /** Register OS-theme, window-visibility, window-blur, before-unload and (in
+   *  Tauri) the native close-requested listener. */
   mount(): void
   /** Flush session/window state, dispose the runtime and detach every listener.
    *  Idempotent. This is the single app teardown entry point: it owns BOTH the
@@ -94,6 +94,21 @@ export function createAppLifecycle(deps: {
     void tabs.saveTab(tab.id).finally(() => {
       blurSaving = false
     })
+  }
+
+  /**
+   * A minimized or fully covered window still animates: the webview keeps its
+   * timeline running and the compositor keeps producing frames nobody sees.
+   * `visibilitychange` is the only signal the DOM gives for that state, so mirror
+   * it onto the root element and let one stylesheet rule (`styles/motion.css`)
+   * pause the animations app-wide. An attribute rather than a class keeps the
+   * state inspectable from CSS alone, and removing it on "visible" means no
+   * component has to distinguish "false" from "absent".
+   */
+  function onVisibilityChange(): void {
+    const root = document.documentElement
+    if (document.hidden) root.setAttribute('data-window-hidden', 'true')
+    else root.removeAttribute('data-window-hidden')
   }
 
   /**
@@ -271,6 +286,12 @@ export function createAppLifecycle(deps: {
     }
     window.addEventListener('blur', onWindowBlur)
     window.addEventListener('beforeunload', onBeforeUnload)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    // The app can boot into a hidden window - a restored session minimized by
+    // the window manager - and then no `visibilitychange` arrives to mark it;
+    // applying the current state here is what keeps the first hidden frame from
+    // running a full animation budget.
+    onVisibilityChange()
     if (isTauriRuntime()) {
       void (async () => {
         try {
@@ -313,6 +334,10 @@ export function createAppLifecycle(deps: {
     unlistenCloseRequested = null
     window.removeEventListener('blur', onWindowBlur)
     window.removeEventListener('beforeunload', onBeforeUnload)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+    // The pause is a property of the running window, not of the session: a hot
+    // teardown must leave no attribute behind for the next mount to inherit.
+    document.documentElement.removeAttribute('data-window-hidden')
     deps.windowTracking.dispose()
     mounted = false
   }

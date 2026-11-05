@@ -1,6 +1,7 @@
-/* The motion layer, second half. This file owns two things and nothing else:
+/* The motion layer, second half. This file owns three things and nothing else:
      1. the press vocabulary every control shares,
-     2. the single global switch that turns motion off for a user who asks.
+     2. the single global switch that turns motion off for a user who asks,
+     3. the pause that applies while the window itself is not visible.
    The first half — how a shared surface arrives, leaves and is nudged — is
    `surface-motion.css`, which is loaded before this one so the `!important`
    sweep below still has the last word.
@@ -68,6 +69,36 @@
 
    The rule that keeps this honest: a `will-change` outside a transitioning
    state is a leak. motion.compositing.test.ts enforces it. */
+
+/* ---- Hidden window ------------------------------------------------------
+   A minimized or covered window still runs its animation timeline: the webview
+   does not stop keyframes just because nobody can see the result, and the
+   compositor keeps producing frames for it. `app-lifecycle.ts` mirrors
+   `document.hidden` onto the root element, so one rule here pauses every
+   animation in the app - including components written after this file - without
+   each one having to opt in.
+
+   `!important` is load-bearing for the same reason as the sweep below: every Vue
+   scoped style carries an extra attribute selector and outranks a plain
+   universal selector, so without it one component could keep spinning behind a
+   closed lid.
+
+   Only `animation` is paused, deliberately. A transition is how an element
+   reaches its state; pausing one mid-flight would leave it between two states -
+   a save indicator stuck half-faded, a surface that only settles once someone
+   looks at it - and a state change made while hidden (a save landing, a theme
+   switch) must still reach its resting value on its own. Keyframe animations are
+   the ones that loop forever with no final state to reach; they can wait.
+
+   It stays outside the reduced-motion block on purpose: the two rules compose
+   rather than compete. A reduced-motion user's durations are already
+   neutralised there, and pausing only decides whether an animation runs - it
+   never re-enables motion the preference switched off. */
+:root[data-window-hidden='true'] *,
+:root[data-window-hidden='true'] *::before,
+:root[data-window-hidden='true'] *::after {
+  animation-play-state: paused !important;
+}
 
 /* ---- Reduced motion -----------------------------------------------------
    Motion is a preference, not a decoration. A user who asks for less gets the
