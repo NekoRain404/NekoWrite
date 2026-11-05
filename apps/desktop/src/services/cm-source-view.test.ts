@@ -51,4 +51,12 @@ describe('cmSourceView keymap', () => {
     const { bindings: list } = bindings()
     expect(list.find((b) => b.key === 'Tab')?.run).toBeTypeOf('function')
   })
+
+  it('enables multiple selections and binds the VS Code gestures', () => {
+    const { state, bindings: list } = bindings()
+    expect(state.facet(EditorState.allowMultipleSelections)).toBe(true)
+    for (const key of ['Mod-d', 'Mod-Alt-ArrowUp', 'Mod-Alt-ArrowDown']) {
+      expect(list.find((b) => b.key === key)?.run, key).toBeTypeOf('function')
+    }
+  })
 })

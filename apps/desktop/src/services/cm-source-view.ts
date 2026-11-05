@@ -2,15 +2,23 @@
 // style whose classes mirror editor-content.css typography (all colors via
 // --app-* tokens, so dark/light follows data-theme), a fenced-code block
 // surface, line numbers/ruler, soft wrap, and the zh search panel.
-import { defaultKeymap, historyKeymap, indentWithTab, redo } from '@codemirror/commands'
+import {
+  addCursorAbove,
+  addCursorBelow,
+  defaultKeymap,
+  historyKeymap,
+  indentWithTab,
+  redo,
+} from '@codemirror/commands'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
-import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
-import { search, searchKeymap } from '@codemirror/search'
-import { RangeSetBuilder, type Extension } from '@codemirror/state'
+import { HighlightStyle, bracketMatching, syntaxHighlighting, syntaxTree } from '@codemirror/language'
+import { search, searchKeymap, selectNextOccurrence } from '@codemirror/search'
+import { EditorState, RangeSetBuilder, type Extension } from '@codemirror/state'
 import {
   Decoration,
   EditorView,
   ViewPlugin,
+  drawSelection,
   highlightActiveLine,
   keymap,
   lineNumbers as lineNumbersGutter,
@@ -245,6 +253,17 @@ const redoKeymap = [
   { key: 'Ctrl-Shift-z', mac: 'Cmd-Shift-z', run: redo, preventDefault: true },
 ]
 
+// VS Code's two multi-cursor gestures, in the editor writers already know:
+// select the next occurrence of the current word, and grow the selection
+// vertically. `allowMultipleSelections` below is what makes either possible;
+// without it CodeMirror folds every extra range back to one, which is why the
+// keymap alone never worked.
+const multiCursorKeymap = [
+  { key: 'Mod-d', run: selectNextOccurrence, preventDefault: true },
+  { key: 'Mod-Alt-ArrowUp', run: addCursorAbove, preventDefault: true },
+  { key: 'Mod-Alt-ArrowDown', run: addCursorBelow, preventDefault: true },
+]
+
 export function sourceExtensions(opts: SourceExtensionsOptions = {}): Extension[] {
   const { lineNumbers, softWrap } = { ...SOURCE_EXT_DEFAULTS, ...opts }
   return [
@@ -261,8 +280,22 @@ export function sourceExtensions(opts: SourceExtensionsOptions = {}): Extension[
     ...(lineNumbers ? [lineNumbersGutter()] : []),
     highlightActiveLine(),
     ...(softWrap ? [EditorView.lineWrapping] : []),
+    // Multiple selections are off by default in CodeMirror 6; every
+    // multi-cursor keymap is a no-op until this facet says otherwise.
+    EditorState.allowMultipleSelections.of(true),
+    // Alt+Click adds a cursor, the other half of the gesture set above.
+    EditorView.clickAddsSelectionRange.of((event) => event.altKey),
+    drawSelection(),
+    bracketMatching(),
     search({ top: true, createPanel: createZhSearchPanel }),
-    keymap.of([...redoKeymap, ...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+    keymap.of([
+      ...redoKeymap,
+      ...multiCursorKeymap,
+      ...defaultKeymap,
+      ...historyKeymap,
+      ...searchKeymap,
+      indentWithTab,
+    ]),
     sourceTheme,
   ]
 }
