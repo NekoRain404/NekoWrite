@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { baseName } from '../../../services/paths'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Server, X } from 'lucide-vue-next'
 import SelectMenu from '../../../components/SelectMenu.vue'
@@ -47,7 +48,7 @@ async function disconnect(path: string): Promise<void> {
   pending.value = true
   error.value = ''
   try {
-    await props.client.disconnect(props.vault, path.split('/').pop()!)
+    await props.client.disconnect(props.vault, baseName(path))
     await refreshConnections()
   } catch (cause) { error.value = String(cause) }
   finally { pending.value = false }
@@ -145,7 +146,7 @@ async function submit(): Promise<void> {
           :key="connection.path"
           class="remote-connection"
         >
-          <span :title="connection.path">{{ connection.path.split('/').pop() }} · {{ connection.connected ? t('remote.online') : t('remote.offline') }}</span>
+          <span :title="connection.path">{{ baseName(connection.path) }} · {{ connection.connected ? t('remote.online') : t('remote.offline') }}</span>
           <button
             type="button"
             :disabled="pending"

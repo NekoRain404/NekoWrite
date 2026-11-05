@@ -19,6 +19,7 @@
  * never constructs a Pinia store or reaches for Tauri itself.
  */
 
+import { joinPath } from '../../../services/paths'
 import { deleteNoteWithAssets } from '../../../services/note-delete'
 import { dirName, joinPath } from '../../../services/paths'
 
@@ -124,13 +125,10 @@ export function createVaultFileActions(ports: VaultFileActionPorts): VaultFileAc
     name: string,
     kind: 'file' | 'dir',
   ): Promise<VaultActionResult> {
-    // Joined with a plain `/`, exactly as the inline editor this came out of
-    // did. NOT `services/paths.joinPath`, which matches the separator style
-    // already present in the parent path: on Linux — the target platform — the
-    // two agree, while on Windows the native `\\?\C:\...` spelling would come
-    // back mixed. Preserved verbatim because this change is a move; the Windows
-    // spelling is a separate fix.
-    const path = `${parentPath}/${name}`
+    // Match the separator style already in the parent path. A Windows parent
+    // is `C:\\vault\\dir`, and a plain `/` join produced a mixed spelling the
+    // watcher and the tab store then treated as a different path.
+    const path = joinPath(parentPath, name)
     try {
       if (kind === 'file') await ports.io.write(vault, path, '')
       else await ports.io.createDir(vault, path)

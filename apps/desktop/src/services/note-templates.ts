@@ -1,4 +1,5 @@
 import { fsService } from '../platform/gateways/fs'
+import { joinPath } from './paths'
 import { createNewFile } from '../platform/create-new-file'
 import type { FileEntry } from '../platform/gateways/contracts'
 
@@ -75,8 +76,7 @@ export function dailyNoteFileName(date: Date = new Date()): string {
 
 /** Vault-relative path for a daily note, stored under `<vault>/daily/`. */
 export function dailyNotePath(vault: string, date: Date = new Date()): string {
-  const dir = vault.replace(/\/+$/, '')
-  return `${dir}/daily/${dailyNoteFileName(date)}`
+  return joinPath(joinPath(vault, 'daily'), dailyNoteFileName(date))
 }
 
 /** Builds the default variable map for a daily note. Any provided override

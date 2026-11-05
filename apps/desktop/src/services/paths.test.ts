@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   baseName,
   dirName,
+  isPathUnder,
   joinPath,
   samePath,
   stripVaultPrefix,
@@ -124,5 +125,19 @@ describe('samePath', () => {
   it('does not merge different folders', () => {
     expect(samePath('C:\\Vault', 'C:\\Vault2')).toBe(false)
     expect(samePath('/a/b', '/a/c')).toBe(false)
+  })
+})
+
+describe('isPathUnder', () => {
+  it('matches children under either separator spelling', () => {
+    expect(isPathUnder('C:\\vault\\dir\\a.md', 'C:\\vault\\dir')).toBe(true)
+    expect(isPathUnder('C:\\vault\\dir/a.md', 'C:\\vault\\dir')).toBe(true)
+    expect(isPathUnder('/vault/dir/a.md', '/vault/dir')).toBe(true)
+    expect(isPathUnder('/vault/dir', '/vault/dir')).toBe(true)
+  })
+
+  it('does not match a sibling with the parent as a string prefix', () => {
+    expect(isPathUnder('/vault/dir2/a.md', '/vault/dir')).toBe(false)
+    expect(isPathUnder('C:\\vault\\dir2\\a.md', 'C:\\vault\\dir')).toBe(false)
   })
 })

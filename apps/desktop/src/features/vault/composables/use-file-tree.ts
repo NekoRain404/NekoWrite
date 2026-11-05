@@ -23,7 +23,7 @@ import { useAppearanceStore } from '../../../stores/appearance'
 import { useTabsStore } from '../../../stores/tabs'
 import { useFilePreviewStore } from '../../../stores/file-preview'
 import { notifyError } from '../../../services/errors'
-import { dirName } from '../../../services/paths'
+import { dirName, isPathUnder } from '../../../services/paths'
 import { moveOrRepair } from '../../../services/note-move-flow'
 import { noteAssetDirectoryExists } from '../../../services/note-delete'
 import { t } from '../../../i18n'
@@ -96,7 +96,7 @@ export function useFileTree(options: UseFileTreeOptions) {
       // Snapshot before removing: the loop mutates the very list it walks.
       forgetTabsUnder: (path) => {
         for (const tab of [...tabs.tabs]) {
-          if (tab.path && (tab.path === path || tab.path.startsWith(path + '/'))) tabs.removeTab(tab.id)
+          if (tab.path && isPathUnder(tab.path, path)) tabs.removeTab(tab.id)
         }
       },
     },
@@ -236,7 +236,7 @@ export function useFileTree(options: UseFileTreeOptions) {
     if (root.value) targets.add(root.value)
     for (const { node } of flat.value) {
       if (!node.is_dir || !node.expanded) continue
-      if (dir === node.path || dir.startsWith(node.path + '/')) targets.add(node)
+      if (isPathUnder(dir, node.path)) targets.add(node)
     }
     for (const target of targets) await listChildren(target)
   }

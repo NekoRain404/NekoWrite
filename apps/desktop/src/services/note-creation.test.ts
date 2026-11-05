@@ -30,6 +30,17 @@ describe('createNoteWithFreeName', () => {
     expect(writeMock).not.toHaveBeenCalled()
   })
 
+  it('keeps the Windows separator when joining the vault root', async () => {
+    const created = await createNoteWithFreeName('C:\\vault\\', 'meeting', 'body', [])
+
+    expect(created?.path).toBe('C:\\vault\\meeting.md')
+    expect(createNewFileMock).toHaveBeenCalledWith(
+      'C:\\vault\\',
+      'C:\\vault\\meeting.md',
+      'body',
+    )
+  })
+
   it('tolerates a trailing slash on the vault root', async () => {
     const created = await createNoteWithFreeName('/vault/', 'meeting', 'body', [])
 

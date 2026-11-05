@@ -8,6 +8,7 @@
  * store itself.
  */
 
+import { isPathUnder } from '../services/paths'
 import type { Ref } from 'vue'
 import type { NoteMoveResult } from '../services/note-move'
 import { rewriteNoteRefs } from '../services/note-move'
@@ -106,7 +107,7 @@ export function createTabFileOperations(deps: TabFileOperationsDeps) {
         tab.path = to
         if (moved) applyMovedContent(tab, from, to, moved)
         noteSelfWrite(to)
-      } else if (tab.path.startsWith(from + '/')) {
+      } else if (isPathUnder(tab.path, from)) {
         tab.path = to + tab.path.slice(from.length)
         noteSelfWrite(tab.path)
       }

@@ -61,6 +61,27 @@ export function stripVaultPrefix(path: string, vault: string): string {
   return p.replace(/^\/+/, '')
 }
 
+
+/**
+ * Whether `child` is `parent` itself or a path below it, for either separator.
+ *
+ * Prefix comparison is where Windows support quietly fails: a tab path comes
+ * back from the backend as `C:\\vault\\dir\\a.md` while the move that renamed
+ * its folder names the folder with `/` (or vice versa), and
+ * `startsWith(parent + '/')` is then false for every child. The consequence is
+ * not an error message — a renamed folder leaves its open tabs on the old
+ * path, a deleted folder leaves them open, and the tree stops refreshing
+ * ancestors. Comparing normalised separators is the one rule that makes both
+ * spellings describe the same tree.
+ */
+export function isPathUnder(child: string, parent: string): boolean {
+  const normal = (p: string): string => p.replace(/\\/g, '/').replace(/\/+$/, '')
+  const c = normal(child)
+  const p = normal(parent)
+  if (p === '') return true
+  return c === p || c.startsWith(`${p}/`)
+}
+
 /** Whether two paths name the same location on this platform.
  *
  *  Windows (and macOS) compare paths case-insensitively, and the same folder

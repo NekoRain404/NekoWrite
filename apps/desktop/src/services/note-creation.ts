@@ -17,6 +17,7 @@
 
 import { createNewFile } from '../platform/create-new-file'
 import { fsService } from '../platform/gateways/fs'
+import { joinPath } from './paths'
 import { nextAvailableName } from './note-templates'
 
 /** Candidate names one "new note" action may try before giving up. Every retry
@@ -47,10 +48,10 @@ export async function createNoteWithFreeName(
   existing: Iterable<string>,
 ): Promise<CreatedNote | null> {
   const taken = new Set(existing)
-  const root = vault.replace(/\/+$/, '')
+  const root = vault.replace(/[\\/]+$/, '')
   for (let attempt = 0; attempt < MAX_CREATE_ATTEMPTS; attempt += 1) {
     const fileName = nextAvailableName(base, taken)
-    const path = `${root}/${fileName}`
+    const path = joinPath(root, fileName)
     const outcome = await createNewFile(vault, path, content)
     if (outcome === 'created') return { path, fileName }
     if (outcome === 'unsupported') {

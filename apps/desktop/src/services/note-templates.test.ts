@@ -65,6 +65,12 @@ describe('noteTemplates', () => {
       expect(dailyNotePath('/vault', new Date(2026, 0, 5))).toBe('/vault/daily/2026-01-05.md')
     })
 
+    it('keeps the Windows separator for a native vault root', () => {
+      expect(dailyNotePath('C:\\vault', new Date(2026, 0, 5))).toBe(
+        'C:\\vault\\daily\\2026-01-05.md',
+      )
+    })
+
     it('normalizes a trailing slash in the vault path', () => {
       expect(dailyNotePath('/vault/', new Date(2026, 0, 5))).toBe('/vault/daily/2026-01-05.md')
     })
