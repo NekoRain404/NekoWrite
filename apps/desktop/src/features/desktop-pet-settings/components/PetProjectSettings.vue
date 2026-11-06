@@ -69,6 +69,12 @@ function setCap(value: string | number): void {
 }
 
 function retry(): void {
+  // A failed write retries the draft; a failed read retries the read, which is the only thing
+  // that can give the session a record to write against.
+  if (!project.loaded.value) {
+    props.context.reload(project.domain)
+    return
+  }
   void project.save()
 }
 </script>

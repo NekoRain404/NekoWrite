@@ -49,6 +49,7 @@ async function makeContext(options: MemoryPetOptions = {}): Promise<PetSettingsC
     gateway,
     sessions: sessionsFor(gateway),
     capabilities: shallowRef(await gateway.capabilities()),
+    reload: () => {},
   }
 }
 

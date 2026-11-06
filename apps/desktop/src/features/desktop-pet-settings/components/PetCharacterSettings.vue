@@ -197,7 +197,12 @@ function clearCharacter(): void {
 }
 
 function retry(): void {
-  // Retried with the values it failed on: a failed write never replaced the draft.
+  // Retried with the values it failed on: a failed write never replaced the draft. A read that
+  // failed has no draft in the store to write against, so it is the read that is retried.
+  if (!character.loaded.value) {
+    props.context.reload(character.domain)
+    return
+  }
   void character.save()
 }
 
@@ -363,6 +368,7 @@ defineExpose({ settle })
       <button
         class="btn btn-secondary btn-sm pet-character__reset"
         type="button"
+        :disabled="!character.loaded.value"
         data-test="pet-character-reset"
         @click="character.resetDomain()"
       >

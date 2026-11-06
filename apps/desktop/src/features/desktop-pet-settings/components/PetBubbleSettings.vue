@@ -215,7 +215,12 @@ function phrasesOf(text: string): readonly string[] {
 }
 
 function retry(): void {
-  // Retried with the values it failed on: a failed write never replaced the draft.
+  // Retried with the values it failed on: a failed write never replaced the draft. A read that
+  // failed has no record to write against, so it is the read that gets the retry.
+  if (!message.loaded.value) {
+    props.context.reload(message.domain)
+    return
+  }
   void message.save()
 }
 
@@ -366,6 +371,7 @@ defineExpose({ settle })
       <button
         class="btn btn-secondary btn-sm pet-bubble__reset"
         type="button"
+        :disabled="!message.loaded.value"
         data-test="pet-bubble-reset"
         @click="message.resetDomain()"
       >

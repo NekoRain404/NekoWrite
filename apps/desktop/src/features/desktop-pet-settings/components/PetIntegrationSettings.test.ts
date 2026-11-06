@@ -65,6 +65,7 @@ async function makeContext(
     gateway,
     sessions,
     capabilities: shallowRef(capabilities ?? (await gateway.capabilities())),
+    reload: () => {},
   }
 }
 

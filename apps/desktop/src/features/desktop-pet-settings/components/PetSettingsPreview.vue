@@ -42,7 +42,27 @@ const messageValues = computed(() => message.values.value)
  * they were the user's settings.
  */
 const ready = computed(() =>
-  [general, character, view, message].every((session) => session.status.value !== 'loading'),
+  [general, character, view, message].every(
+    (session) => session.loaded.value && session.status.value !== 'loading',
+  ),
+)
+
+/**
+ * A read that rejected is not the same as a write that failed: the draft the stage draws is
+ * this build's defaults until a record arrives, and drawing them would be the preview lying
+ * about the pet the user configured. The container states the failure; the stage says why it
+ * is not drawing instead of showing the loading sentence for ever.
+ */
+const loadFailed = computed(() =>
+  [general, character, view, message].some(
+    (session) => !session.loaded.value && session.status.value === 'failed',
+  ),
+)
+const loadProblem = computed(
+  () =>
+    [general, character, view, message]
+      .map((session) => session.problem.value)
+      .find((problem) => problem !== null) ?? '',
 )
 
 const enabled = computed(() => generalValues.value.enabled)
@@ -178,6 +198,12 @@ onBeforeUnmount(() => {
       class="settings-note"
     >
       {{ t('settings.pet.readOnly') }}
+    </p>
+    <p
+      v-else-if="loadFailed"
+      class="settings-note"
+    >
+      {{ t('settings.pet.loadFailed', { msg: loadProblem }) }}
     </p>
     <p
       v-else-if="!ready"

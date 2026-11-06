@@ -126,7 +126,12 @@ function setRestReminders(value: boolean): void {
 
 function retry(): void {
   // §5.3 「保存失败展示错误并保持可重试状态」: the draft was never replaced by an outcome, so
-  // the same write is still the right one to retry — nothing has to be entered again.
+  // the same write is still the right one to retry — nothing has to be entered again. A read
+  // that failed has no record to write against, and is retried as a read.
+  if (!care.loaded.value) {
+    props.context.reload(care.domain)
+    return
+  }
   void care.save()
 }
 </script>

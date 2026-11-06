@@ -92,6 +92,7 @@ async function mount(
     gateway,
     sessions: sessionsFor(gateway),
     capabilities: shallowRef([]),
+    reload: () => {},
   }
   const host = document.createElement('div')
   document.body.appendChild(host)

@@ -81,6 +81,8 @@ export interface PetSettingsSession<D extends PetSettingsDomain> {
   readonly problem: ShallowRef<string | null>
   /** Whether the draft differs from what the store holds. */
   readonly dirty: ComputedRef<boolean>
+  /** Whether the store has answered with a record this session may write. */
+  readonly loaded: ComputedRef<boolean>
   /** Read the domain. Not called automatically: a page that is not on screen should not read. */
   load: () => Promise<void>
   edit: <K extends keyof PetSettingsValues[D]>(field: K, value: PetSettingsValues[D][K]) => void
@@ -125,6 +127,17 @@ export function usePetSettings<D extends PetSettingsDomain>(
   const dirty = computed(
     () => store.value !== null && !samePetSettingsValues(domain, values.value, store.value.values),
   )
+  const loaded = computed(() => store.value !== null)
+
+  /**
+   * Edits made before the first read answered, replayed over the record when it arrives.
+   *
+   * A page renders its draft while the session is `loading`, so a click can arrive first. Those
+   * edits have no revision to be built from yet; keeping them here is what stops the record from
+   * replacing what the user just chose. They are applied after the store's own values, with the
+   * same `withField` the live draft uses, and then written through the normal debounce.
+   */
+  const beforeLoad = new Map<keyof PetSettingsValues[D], unknown>()
 
   let timer: ReturnType<typeof setTimeout> | null = null
   let inFlight: Promise<void> | null = null
@@ -219,33 +232,63 @@ export function usePetSettings<D extends PetSettingsDomain>(
   async function load(): Promise<void> {
     status.value = 'loading'
     problem.value = null
-    const loaded = await authority.readSettings(domain)
-    if (loaded.status === 'read-only') {
+    let answer: Awaited<ReturnType<PetSettingsAuthority['readSettings']>>
+    try {
+      answer = await authority.readSettings(domain)
+    } catch (cause) {
+      // A rejected read used to leave the session at `loading` for ever: the page kept its
+      // defaults, every edit was a no-op, and the only place the failure was stated was the
+      // container's alert — with nothing to press. `failed` is retryable, and `loaded` stays
+      // false so the form can tell an unread record from an unsaved one.
+      status.value = 'failed'
+      problem.value = cause instanceof Error ? cause.message : String(cause)
+      throw cause
+    }
+    if (answer.status === 'read-only') {
       // §10.2: a store written by a newer build is left alone. The form still renders — this
       // build's defaults, and every write refused — because a blank page would read as "the pet
       // has no settings" rather than "this build cannot edit them".
       store.value = null
       values.value = copyOf({})
+      beforeLoad.clear()
       status.value = 'read-only'
       return
     }
-    const record = petSettingsRecordFor(loaded.record, domain)
+    const record = petSettingsRecordFor(answer.record, domain)
     if (record === null) {
       // The store answered for another domain. Reading those values through this schema is the
       // mismatch the write path refuses on the way in, seen on the way out.
       store.value = null
       status.value = 'failed'
-      problem.value = `the store answered with a ${loaded.record.domain} record`
+      problem.value = `the store answered with a ${answer.record.domain} record`
       return
     }
     store.value = record
-    values.value = copyOf(record.values)
-    status.value = 'ready'
+    let next = copyOf(record.values)
+    // Replay what the user changed while the read was in flight over the values the store
+    // actually holds, so the record's revision and the user's choice both survive.
+    for (const [field, value] of beforeLoad) {
+      next = withField(next, field, value as PetSettingsValues[D][typeof field])
+    }
+    values.value = next
+    if (beforeLoad.size > 0) {
+      beforeLoad.clear()
+      status.value = 'pending'
+      schedule()
+    } else {
+      status.value = 'ready'
+    }
   }
 
   function edit<K extends keyof PetSettingsValues[D]>(field: K, value: PetSettingsValues[D][K]): void {
     if (status.value === 'read-only') return
     values.value = withField(values.value, field, value)
+    // No record yet: there is no revision to write against, and starting the debounce would only
+    // be cleared by a save that returns early. Keep the edit for `load` to replay.
+    if (store.value === null) {
+      beforeLoad.set(field, value)
+      return
+    }
     status.value = 'pending'
     problem.value = null
     schedule()
@@ -287,6 +330,7 @@ export function usePetSettings<D extends PetSettingsDomain>(
     status,
     problem,
     dirty,
+    loaded,
     load,
     edit,
     settle,

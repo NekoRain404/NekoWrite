@@ -445,3 +445,80 @@ describe('dispose', () => {
     expect(session.dirty.value).toBe(true)
   })
 })
+
+describe('a read and an edit that overlap', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('keeps an edit made while the first read is still in flight', async () => {
+    // The pages render their draft while the session is loading, so a click can arrive before the
+    // store answers. Adopting the record at that moment would replace what the user just chose
+    // and the debounce would then write it back as if it had never happened.
+    let answer: (load: PetSettingsLoad) => void = () => {}
+    const writes: PetSettingsWrite[] = []
+    const authority: PetSettingsAuthority = {
+      readSettings: () =>
+        new Promise<PetSettingsLoad>((resolve) => {
+          answer = resolve
+        }),
+      async updateSettings(write) {
+        writes.push(write)
+        return {
+          status: 'applied',
+          record: {
+            domain: 'general',
+            schemaVersion: PET_SETTINGS_SCHEMA_VERSION,
+            revision: 1,
+            values: write.values as Record<string, unknown>,
+          } as PetSettingsRecord,
+        }
+      },
+    }
+    const session = usePetSettings({ authority, domain: 'general' })
+    const loading = session.load()
+    session.edit('motion', 'reduced')
+    expect(session.loaded.value).toBe(false)
+
+    answer({
+      status: 'current',
+      record: storedRecord('general', { motion: 'system' }),
+    })
+    await loading
+
+    expect(session.loaded.value).toBe(true)
+    expect(session.values.value.motion).toBe('reduced')
+    expect(session.status.value).toBe('pending')
+    await tick()
+    expect(writes).toHaveLength(1)
+    expect(writes[0]?.values).toEqual({ ...PET_SETTINGS_DEFAULTS.general, motion: 'reduced' })
+    expect(session.status.value).toBe('saved')
+  })
+
+  it('leaves a failed read retryable instead of holding the page at loading for ever', async () => {
+    const authority: PetSettingsAuthority = {
+      readSettings: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('the host did not answer'))
+        .mockResolvedValueOnce({
+          status: 'current',
+          record: storedRecord('general', {}),
+        } satisfies PetSettingsLoad),
+      updateSettings: vi.fn(),
+    }
+    const session = usePetSettings({ authority, domain: 'general' })
+
+    await expect(session.load()).rejects.toThrow('the host did not answer')
+    expect(session.status.value).toBe('failed')
+    expect(session.loaded.value).toBe(false)
+    expect(session.problem.value).toBe('the host did not answer')
+
+    await session.load()
+    expect(session.status.value).toBe('ready')
+    expect(session.loaded.value).toBe(true)
+  })
+})

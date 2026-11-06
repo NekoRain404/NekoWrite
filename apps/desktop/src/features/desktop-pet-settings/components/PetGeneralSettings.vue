@@ -64,6 +64,7 @@ import SelectMenu, { type SelectOption } from '../../../components/SelectMenu.vu
 import { t } from '../../../i18n'
 import { PET_NUMBER_RULES } from '../../../platform/gateways/pet-contracts'
 import type { PetCapability, PetRoamMode } from '../../../platform/gateways/pet-contracts'
+import type { PetSettingsSaveStatus } from '../composables/use-pet-settings'
 import type { PetSettingsContext } from './DesktopPetSettings.vue'
 import { reportedCapabilities } from '../services/pet-capability-report'
 
@@ -84,6 +85,45 @@ const viewValues = computed(() => view.values.value)
  * which is the one thing §10.2 says the older build must not do.
  */
 const locked = computed(() => general.status.value === 'read-only' || view.status.value === 'read-only')
+
+/**
+ * The page writes two domains, so its one status line reports the worse of the two: a failure
+ * outranks a pending write, which outranks "saved". Without this the switches had no failure
+ * state at all — a refused write left them looking saved while the store still held the old
+ * values, which is the one thing §5.3 says a page must not do.
+ */
+const STATUS_PRIORITY: readonly PetSettingsSaveStatus[] = [
+  'failed',
+  'invalid',
+  'conflict',
+  'saving',
+  'pending',
+  'loading',
+  'saved',
+]
+const pageStatus = computed<PetSettingsSaveStatus | null>(() => {
+  const statuses = [general.status.value, view.status.value]
+  return STATUS_PRIORITY.find((status) => statuses.includes(status)) ?? null
+})
+const STATUS_KEYS: Partial<Record<PetSettingsSaveStatus, string>> = {
+  loading: 'settings.pet.save.loading',
+  pending: 'settings.pet.save.pending',
+  saving: 'settings.pet.save.saving',
+  saved: 'settings.pet.save.saved',
+  invalid: 'settings.pet.save.invalid',
+  conflict: 'settings.pet.save.conflict',
+  failed: 'settings.pet.save.failed',
+}
+const statusKey = computed(() => (pageStatus.value === null ? null : STATUS_KEYS[pageStatus.value] ?? null))
+
+/** Retry the domains that failed: a failed read reloads, a failed write resends the draft. */
+function retry(): void {
+  for (const session of [general, view]) {
+    if (session.status.value !== 'failed') continue
+    if (session.loaded.value) void session.save()
+    else props.context.reload(session.domain)
+  }
+}
 
 const motionChoices = computed<SelectOption[]>(() => [
   { value: 'system', label: t('settings.pet.general.motionSystem') },
@@ -322,9 +362,25 @@ function resetPage(): void {
         data-test="pet-general-roam-not-wired"
       >{{ t('settings.pet.general.roamNote') }}</span>
 
+      <span
+        v-if="statusKey !== null"
+        class="settings-note pet-general__state"
+        data-test="pet-general-status"
+      >{{ t(statusKey) }}</span>
+      <button
+        v-if="pageStatus === 'failed'"
+        class="btn btn-secondary btn-sm pet-general__retry"
+        type="button"
+        data-test="pet-general-retry"
+        @click="retry"
+      >
+        {{ t('settings.pet.retry') }}
+      </button>
+
       <button
         class="btn btn-secondary btn-sm pet-general__reset"
         type="button"
+        :disabled="!general.loaded.value || !view.loaded.value"
         @click="resetPage"
       >
         {{ t('settings.pet.reset') }}
@@ -360,6 +416,8 @@ function resetPage(): void {
   cursor: pointer;
 }
 .checkbox:disabled { opacity: 0.5; cursor: not-allowed; }
+.pet-general__state { min-height: 16px; }
+.pet-general__retry { align-self: flex-start; }
 .pet-general__reset { align-self: flex-start; margin-top: 6px; }
 .pet-general__reset:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

@@ -21,6 +21,7 @@
  */
 import { computed } from 'vue'
 import { t } from '../../../i18n'
+import type { PetSettingsSaveStatus } from '../composables/use-pet-settings'
 import type { PetSettingsContext } from './DesktopPetSettings.vue'
 import { reportedCapabilities } from '../services/pet-capability-report'
 
@@ -34,6 +35,32 @@ const values = computed(() => notification.values.value)
 
 /** §10.2's read-only arm: see `PetGeneralSettings` — the form is not drawn rather than dead. */
 const locked = computed(() => notification.status.value === 'read-only')
+
+/**
+ * The save state this page states in words. It had none: a refused write left the switches
+ * looking saved while the store held the old values, and nothing here offered a retry.
+ */
+const STATUS_KEYS: Partial<Record<PetSettingsSaveStatus, string>> = {
+  loading: 'settings.pet.save.loading',
+  pending: 'settings.pet.save.pending',
+  saving: 'settings.pet.save.saving',
+  saved: 'settings.pet.save.saved',
+  invalid: 'settings.pet.save.invalid',
+  conflict: 'settings.pet.save.conflict',
+  failed: 'settings.pet.save.failed',
+}
+const statusKey = computed(() => {
+  const status = notification.status.value
+  if (status === 'ready' || status === 'read-only') return null
+  return STATUS_KEYS[status] ?? null
+})
+
+/** Retry what failed: an unread domain reloads, an unsaved one resends the draft. */
+function retry(): void {
+  if (notification.status.value !== 'failed') return
+  if (notification.loaded.value) void notification.save()
+  else props.context.reload(notification.domain)
+}
 
 /** The four endings §6.2 lets a user choose about, as the fields they are stored in. */
 const EVENT_FIELDS = ['onTurnFinished', 'onStopped', 'onFailed', 'onWaitingInput'] as const
@@ -157,9 +184,25 @@ function resetPage(): void {
         class="settings-note"
       >{{ deliveryNotice }}</span>
 
+      <span
+        v-if="statusKey !== null"
+        class="settings-note pet-notify__state"
+        data-test="pet-notification-status"
+      >{{ t(statusKey) }}</span>
+      <button
+        v-if="notification.status.value === 'failed'"
+        class="btn btn-secondary btn-sm pet-notify__retry"
+        type="button"
+        data-test="pet-notification-retry"
+        @click="retry"
+      >
+        {{ t('settings.pet.retry') }}
+      </button>
+
       <button
         class="btn btn-secondary btn-sm pet-notify__reset"
         type="button"
+        :disabled="!notification.loaded.value"
         @click="resetPage"
       >
         {{ t('settings.pet.reset') }}
@@ -206,5 +249,8 @@ function resetPage(): void {
 }
 .pet-reminder__title { font-size: 11px; font-weight: 600; color: var(--app-text); }
 .pet-reminder__body { font-size: 11px; line-height: 1.4; color: var(--app-muted); }
+.pet-notify__state { min-height: 16px; }
+.pet-notify__retry { align-self: flex-start; }
 .pet-notify__reset { align-self: flex-start; margin-top: 6px; }
+.pet-notify__reset:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

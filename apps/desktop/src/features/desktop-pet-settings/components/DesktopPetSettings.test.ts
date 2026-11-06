@@ -265,3 +265,86 @@ describe('the two window switches, end to end', () => {
     ).toBe(false)
   })
 })
+
+describe('closing the dialog, and a read that did not answer', () => {
+  it('writes the last edit when the dialog closes inside the debounce window', async () => {
+    // §5.3's 「防抖写入不得丢掉关闭设置前最后一次修改」 is about the close, not about a timer that
+    // happens to fire later: the settings dialog is `v-if`, so closing it unmounts the container
+    // and stops every session's timer.
+    const gateway = createMemoryPetGateway()
+    const write = vi.spyOn(gateway, 'updateSettings')
+    mount({ gateway })
+    await flush()
+
+    fieldControl<HTMLInputElement>(t('settings.pet.general.ball'), 'input').click()
+    expect(write).not.toHaveBeenCalled()
+
+    unmountAll()
+    await flush(DEBOUNCE_PLUS)
+
+    expect(write).toHaveBeenCalledTimes(1)
+    expect((await storedValues(gateway, 'general')).ball).toBe(false)
+  })
+
+  it('states a failed write on the general page and retries it', async () => {
+    const gateway = createMemoryPetGateway({ writeFailures: 1 })
+    mount({ gateway })
+    await flush()
+
+    fieldControl<HTMLInputElement>(t('settings.pet.general.ball'), 'input').click()
+    await flush(DEBOUNCE_PLUS)
+
+    const status = document.querySelector('[data-test="pet-general-status"]')?.textContent ?? ''
+    expect(status).toContain(t('settings.pet.save.failed'))
+    const retry = document.querySelector<HTMLElement>('[data-test="pet-general-retry"]')
+    expect(retry).not.toBeNull()
+    retry?.click()
+    await flush()
+
+    expect((await storedValues(gateway, 'general')).ball).toBe(false)
+    expect(document.querySelector('[data-test="pet-general-status"]')?.textContent)
+      .toContain(t('settings.pet.save.saved'))
+  })
+
+  it('states a failed write on the notification page and retries it', async () => {
+    const gateway = createMemoryPetGateway({ writeFailures: 1 })
+    mount({ gateway, page: 'notification' })
+    await flush()
+
+    fieldControl<HTMLInputElement>(t('settings.pet.notification.sound'), 'input').click()
+    await flush(DEBOUNCE_PLUS)
+
+    const status = document.querySelector('[data-test="pet-notification-status"]')?.textContent ?? ''
+    expect(status).toContain(t('settings.pet.save.failed'))
+    document.querySelector<HTMLElement>('[data-test="pet-notification-retry"]')?.click()
+    await flush()
+
+    expect((await storedValues(gateway, 'notification')).sound).toBe(false)
+  })
+
+  it('retries a domain whose read rejected instead of leaving the page on defaults', async () => {
+    const gateway = createMemoryPetGateway()
+    const read = gateway.readSettings.bind(gateway)
+    let failGeneral = true
+    vi.spyOn(gateway, 'readSettings').mockImplementation(async (domain) => {
+      if (domain === 'general' && failGeneral) {
+        failGeneral = false
+        throw new Error('the host did not answer')
+      }
+      return read(domain)
+    })
+    mount({ gateway })
+    await flush()
+
+    const alert = document.querySelector('[data-test="pet-settings-load-error"]')?.textContent ?? ''
+    expect(alert).toContain('the host did not answer')
+    const reload = document.querySelector<HTMLElement>('[data-test="pet-settings-reload"]')
+    expect(reload).not.toBeNull()
+
+    reload?.click()
+    await flush()
+
+    expect(document.querySelector('[data-test="pet-settings-load-error"]')).toBeNull()
+    expect(document.querySelector('#pet-general-motion')).not.toBeNull()
+  })
+})

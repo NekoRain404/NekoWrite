@@ -57,6 +57,11 @@ export interface PetSettingsContext {
   readonly gateway: PetGateway
   readonly sessions: PetSettingsSessions
   /**
+   * Read a domain again after its read failed. The container owns which domains it has asked
+   * for, so a page retrying one has to go through it rather than calling `load()` behind it.
+   */
+  readonly reload: (domain: PetSettingsDomain) => void
+  /**
    * §7.2's report, read once for the whole container. Empty until the host answers, which a
    * page reads as "nothing was reported" — the conservative direction, and the same reading
    * `gateRoamMode` gives an absent finding in D11a.
@@ -66,7 +71,7 @@ export interface PetSettingsContext {
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
 import { Bell, FolderKanban, Heart, MessageSquare, PawPrint, SlidersHorizontal, Wrench } from 'lucide-vue-next'
 import { PET_SETTINGS_PAGES } from '../../../platform/gateways/pet-contracts'
 import { t } from '../../../i18n'
@@ -136,8 +141,12 @@ const slots = useSlots()
 
 const authority = props.gateway
 const capabilities = shallowRef<PetCapabilityReport[]>([])
-/** The last load that rejected, so a host that answered nothing is stated rather than blank. */
-const loadError = ref<string | null>(null)
+/**
+ * The reads that rejected, by domain. A host that answered nothing is stated rather than blank,
+ * and the domain stays retryable — the first failure used to take its only retry with it.
+ */
+const loadErrors = ref<Partial<Record<PetSettingsDomain, string>>>({})
+const loadError = computed(() => Object.values(loadErrors.value)[0] ?? null)
 /** The domains already asked for, so a page reopened does not read again. */
 const requested = new Set<PetSettingsDomain>()
 
@@ -147,6 +156,7 @@ const context: PetSettingsContext | null =
     : {
         gateway: authority,
         capabilities,
+        reload,
         // Built once, in setup order, so every session's `onScopeDispose` lands on this
         // component's scope. `load()` is not called here — the watcher and the mount hook below
         // decide which domains are read, and a session that was never loaded holds defaults and
@@ -192,12 +202,38 @@ watch(available, () => { active.value = landing(active.value) }, { immediate: tr
 function ensureLoaded(domain: PetSettingsDomain): void {
   if (context === null || requested.has(domain)) return
   requested.add(domain)
-  context.sessions[domain].load().catch((error: unknown) => {
-    // `usePetSettings` keeps the session at `loading` when the host rejects, so the page would
-    // otherwise sit on a spinner for ever with nothing to read. The session is left dirty rather
-    // than adopted from a half-answer, and the message goes where the user can see it.
-    loadError.value = error instanceof Error ? error.message : String(error)
-  })
+  context.sessions[domain].load().then(
+    () => {
+      if (loadErrors.value[domain] === undefined) return
+      const next = { ...loadErrors.value }
+      delete next[domain]
+      loadErrors.value = next
+    },
+    (error: unknown) => {
+      // The read gets its retry back: without this the domain stayed in `requested` and the
+      // page sat on the defaults for ever, with one alert and nothing to press.
+      requested.delete(domain)
+      loadErrors.value = {
+        ...loadErrors.value,
+        [domain]: error instanceof Error ? error.message : String(error),
+      }
+    },
+  )
+}
+
+/** Read a domain again, bypassing the "already asked" marker a failed read left behind. */
+function reload(domain: PetSettingsDomain): void {
+  if (context === null) return
+  requested.delete(domain)
+  const next = { ...loadErrors.value }
+  delete next[domain]
+  loadErrors.value = next
+  ensureLoaded(domain)
+}
+
+/** Retry every domain whose read failed. Failed *writes* keep their own page-level retry. */
+function retryFailedLoads(): void {
+  for (const domain of Object.keys(loadErrors.value) as PetSettingsDomain[]) reload(domain)
 }
 
 function open(page: PetSettingsPage): void {
@@ -245,6 +281,23 @@ onMounted(() => {
     () => { capabilities.value = [] },
   )
 })
+
+/**
+ * The close path: the settings dialog is `v-if`, so closing it unmounts this container while a
+ * page's 400ms debounce may still be holding the last edit. The session's own teardown stops the
+ * timer and writes nothing (a flush nobody awaits would be an unhandled promise on a page that is
+ * gone), so the container settles every session here, while the timer is still live and before
+ * the scope stops them. The write is issued and its promise continues past the unmount; what the
+ * close must not do is drop it.
+ *
+ * It is one flush for all seven domains rather than one per page: the page that happened to be
+ * open is not the only one whose debounce can be alive — the preview's domains are read too — and
+ * a page that forgot to expose `settle` would otherwise be the one that lost its edit.
+ */
+onBeforeUnmount(() => {
+  if (context === null) return
+  for (const session of Object.values(context.sessions)) void session.settle()
+})
 </script>
 
 <template>
@@ -276,7 +329,11 @@ onMounted(() => {
         :data-page="entry"
         @click="open(entry)"
       >
-        <component :is="PAGE_ICONS[entry]" :size="13" :stroke-width="1.8" />
+        <component
+          :is="PAGE_ICONS[entry]"
+          :size="13"
+          :stroke-width="1.8"
+        />
         <span>{{ t(`settings.pet.page.${entry}`) }}</span>
       </button>
     </nav>
@@ -284,12 +341,21 @@ onMounted(() => {
     <!-- `v-if="context"` on each element rather than on a `<template>`: it is what lets the
          bindings below pass `context` as the non-null prop the pages declare, without a cast
          that would hide the day the guard stops being true. -->
-    <p
+    <div
       v-if="context && loadError"
       class="settings-note pet-settings__alert"
+      data-test="pet-settings-load-error"
     >
-      {{ t('settings.pet.loadFailed', { msg: loadError }) }}
-    </p>
+      <span>{{ t('settings.pet.loadFailed', { msg: loadError }) }}</span>
+      <button
+        class="btn btn-secondary btn-sm"
+        type="button"
+        data-test="pet-settings-reload"
+        @click="retryFailedLoads"
+      >
+        {{ t('settings.pet.retry') }}
+      </button>
+    </div>
 
     <div
       v-if="context"
@@ -346,7 +412,14 @@ onMounted(() => {
 }
 .settings-note { font-size: 11px; line-height: 1.5; color: var(--app-muted); }
 .pet-settings__absence { margin: 0; }
-.pet-settings__alert { margin: 0; color: var(--app-danger); }
+.pet-settings__alert {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  color: var(--app-danger);
+}
 .pet-settings__pending { margin: 0; }
 
 .pet-settings__rail { display: flex; flex-wrap: wrap; gap: 4px; user-select: none; }

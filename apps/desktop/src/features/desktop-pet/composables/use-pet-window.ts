@@ -121,6 +121,16 @@ export function usePetWindow(options: PetWindowOptions): PetWindow {
   let unsubscribeHostAppearance: (() => void) | null = null
   let timer: ReturnType<typeof globalThis.setTimeout> | null = null
   let disposed = false
+  /**
+   * Which read is allowed to write the draft.
+   *
+   * `readAppearance` is called by `start` and by every settings frame, so two reads can overlap.
+   * Without this counter a slower earlier answer could land after a newer one and leave the window
+   * drawing a character the user already replaced.
+   */
+  let readGeneration = 0
+  /** The same guard for the app's appearance, whose channel has the same two-source race. */
+  let hostReadGeneration = 0
 
   /**
    * Whether a settings write matters to this window.
@@ -145,9 +155,10 @@ export function usePetWindow(options: PetWindowOptions): PetWindow {
   }
 
   async function readAppearance(): Promise<void> {
+    const mine = ++readGeneration
     try {
       const read = await options.connection.appearance()
-      if (disposed) return
+      if (disposed || mine !== readGeneration) return
       if (!isPetAppearance(read)) {
         // An answer that is not an appearance is not an appearance: a browser build answers every
         // command its stub does not know with `undefined`, and reading that for a `status` threw
@@ -160,7 +171,7 @@ export function usePetWindow(options: PetWindowOptions): PetWindow {
       appearance.value = petAppearanceView(read)
       appearanceError.value = null
     } catch (cause) {
-      if (disposed) return
+      if (disposed || mine !== readGeneration) return
       // The host's own sentence, kept apart from `appearance.value`: the window says which of the
       // two it is holding, and a window that folded them would show "no character is selected" for
       // a backend that could not answer.
@@ -179,9 +190,10 @@ export function usePetWindow(options: PetWindowOptions): PetWindow {
    * crossed — a palette, not a missing pet.
    */
   async function readHostAppearance(): Promise<void> {
+    const mine = ++hostReadGeneration
     try {
       const read = await options.connection.hostAppearance()
-      if (disposed) return
+      if (disposed || mine !== hostReadGeneration) return
       hostAppearance.value = petHostAppearanceOf(read)
     } catch {
       // Nothing to state on screen, and nothing swallowed either: the value stays the one the page
@@ -192,16 +204,31 @@ export function usePetWindow(options: PetWindowOptions): PetWindow {
 
   async function start(): Promise<void> {
     if (disposed) return
-    // The read first, then the subscription: a change that lands in between is delivered twice
-    // rather than lost, and the read is complete every time — the same ordering `subscribe` uses
-    // for tasks, for the same reason.
+    // The first read draws the first frame without waiting for the channel to be registered —
+    // a `listen` is a round trip, and a blank pet until it answers is a visible cost. It is not
+    // enough on its own: a write that lands between this read and the listener going live is
+    // delivered to nobody, so the read is repeated once the subscriptions resolve.
     await readAppearance()
-    // The app's appearance is read *while* the settings channel is registered — two independent
-    // calls, and neither may hold the other up. Every await before the subscription below is a
-    // moment in which an edit made in another window is delivered to nobody (which is the window
-    // `desktop-pet-root.test.ts`'s recovery cases drive), and a palette that arrives one round trip
-    // after mount is a frame nobody sees.
+    // The app's appearance is read *while* the channels are registered — independent calls, and
+    // neither may hold the other up.
     const hostRead = readHostAppearance()
+    // Register the palette's channel before the settings one: the re-read below must not be able
+    // to delay it, and the two channels are independent.
+    const hostSubscription = options.connection
+      .subscribeHostAppearance((next) => {
+        // Invalidate a read still in flight — the event is newer than whatever that read asked.
+        hostReadGeneration += 1
+        if (!disposed) hostAppearance.value = petHostAppearanceOf(next)
+      })
+      .then((off) => {
+        if (disposed) off()
+        else unsubscribeHostAppearance = off
+      })
+      .catch(() => {
+        // A host that cannot deliver the channel still has a working `hostAppearance` read, and
+        // the window keeps the appearance it just read. Turning that into a state would say the
+        // pet is broken because it cannot hear about a colour change.
+      })
     try {
       const off = await options.connection.subscribeSettings(onSettingsChanged)
       if (disposed) off()
@@ -213,16 +240,15 @@ export function usePetWindow(options: PetWindowOptions): PetWindow {
       appearanceError.value ??= cause instanceof Error ? cause.message : String(cause)
     }
     await hostRead
-    try {
-      const off = await options.connection.subscribeHostAppearance((next) => {
-        if (!disposed) hostAppearance.value = petHostAppearanceOf(next)
-      })
-      if (disposed) off()
-      else unsubscribeHostAppearance = off
-    } catch {
-      // A host that cannot deliver the channel still has a working `hostAppearance` read, and the
-      // window keeps the appearance it just read. Turning that into a state would say the pet is
-      // broken because it cannot hear about a colour change.
+    await hostSubscription
+    // Close the mount gaps. Both listeners are live now, so anything that was written while the
+    // first reads were in flight is either in the store these reads see or has already arrived on
+    // a channel. `readGeneration` makes the newer answer win over an older one still in flight,
+    // and the listeners handle everything written from here on. The palette read is not awaited:
+    // it is a colour, not what decides whether a pet is drawn.
+    if (!disposed) {
+      void readHostAppearance()
+      await readAppearance()
     }
     arm()
   }
