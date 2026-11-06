@@ -58,6 +58,8 @@
 - 表格与数学：方向键跨单元格、`Ctrl+Enter` / `Ctrl+Shift+Enter` 增行、浮动工具栏删除整表；公式对话框 47 个模板与六语言文案。
 - 云同步：修复 `vault_git` 参数名（`vault_root`）导致的所有操作失败；Git pathspec 排除 `.nekowite/`、`.nekowite-trash/`、`.tmp/`；缺少作者身份时给出两条 `git config` 命令。
 - 桌面宠物设置页报告两个保存域中较差的状态并可重试；桌宠窗口的外观读取增加代际保护。
+- 设置：智能体的七页改成与桌宠一致的左栏抽屉，内容区只保留当前页；抽屉按智能体区上报的可挂载页面过滤。
+- PDF 导出预览：生产 CSP 的 `connect-src` 缺少 `blob:`，pdf.js 在 WebKitGTK 上取不回 `blob:` PDF；已放行并保留引擎错误原因。
 - Windows：从 Linux 用 mingw 交叉编译出便携 `nekowite.exe`（49 MB，旁边带 `WebView2Loader.dll`），Wine 11 下用 xvfb 启动后持续运行 30 秒无崩溃；冒烟发现的盘符绝对路径误判已修复（四处 `Component::RootDir` 检查改为 `Path::is_absolute()`）。
 - 仓库整理：参考代码已移到 `../NekoWite-references/`，旧 release/日志归档到 `../NekoWite-archive/2026-11-05/`；详见 `docs/development/EXTERNAL-REFERENCES.md`。`target/` 与一次性探针目录已清理。
 
