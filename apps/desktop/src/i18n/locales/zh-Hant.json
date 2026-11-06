@@ -994,7 +994,16 @@
     "alignCenter": "居中",
     "alignRight": "右對齊",
     "aria": "表格操作",
-    "refused": "此處不可用——表頭行與最後一行/列保留"
+    "refused": "此處不可用——表頭行與最後一行/列保留",
+    "deleteTable": "刪除表格"
+  },
+  "tableDialog": {
+    "title": "插入表格",
+    "rows": "行數",
+    "columns": "列數",
+    "cancel": "取消",
+    "confirm": "確定",
+    "refusalInCell": "不能在表格單元格內插入表格——它會把當前表格拆成兩半。請關閉本對話框，把光標移到表格外，再插入。"
   },
   "mathDialog": {
     "title": "插入 / 編輯公式",

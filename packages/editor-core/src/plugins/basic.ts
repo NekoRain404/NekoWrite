@@ -35,6 +35,7 @@ import {
 import { linkOrderSchema } from '../link'
 import { mdxComponent, mdxComponentNodeView, mdxJsxRemark, mdxTextStringify } from '../mdx'
 import { tableAutoRowKeymap, tableClipboardKeymap } from '../table/keymap'
+import { tableNavigationPlugin } from '../table/navigation'
 import { tableCellHtmlEscapeStringify } from '../table/stringify'
 import { tableFeaturePlugin } from '../table/plugin'
 import { tableSelectionPlugin } from '../table/selection'
@@ -117,6 +118,10 @@ export const insertHrInputRule: MilkdownPlugin = $inputRule(
 export const basicPlugins: MilkdownPlugin[] = [
   // Runs before the GFM table keymap so Tab on the last cell can append a row.
   $prose(() => tableAutoRowKeymap),
+  // Office-style arrows across cell boundaries and the row-insert shortcuts;
+  // see table/navigation.ts. Registered before the GFM table keymap for the
+  // same reason as the Tab binding above.
+  $prose(() => tableNavigationPlugin),
   // Cell copy/cut/paste only fires on an active cell selection (or an in-table
   // caret for paste); Mod/Cmd+C/X/V outside a table fall through untouched.
   $prose(() => tableClipboardKeymap),

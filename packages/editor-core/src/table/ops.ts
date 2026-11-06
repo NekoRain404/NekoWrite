@@ -63,6 +63,23 @@ export function deleteRowAtCursor(view: EditorView): boolean {
 }
 
 /**
+ * Delete the whole table under the selection in one transaction. Single undo.
+ *
+ * The header-row and last-data-row guards belong to `deleteRowAtCursor` and do
+ * not apply here: this removes the table itself, not one row of it. Returns
+ * false outside a table (nothing to delete).
+ */
+export function deleteTableAtCursor(view: EditorView): boolean {
+  if (!isInTable(view.state)) return false
+  const found = findTable(view.state.selection.$from)
+  if (!found) return false
+  view.dispatch(
+    view.state.tr.delete(found.pos, found.pos + found.node.nodeSize).scrollIntoView(),
+  )
+  return true
+}
+
+/**
  * Clear the alignment on every cell of one column of the table in `tr`.
  *
  * `setNodeMarkup` changes attrs and not sizes, so the positions `TableMap`

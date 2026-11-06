@@ -11,9 +11,9 @@ function confirm(rows = 3, cols = 3): void {
   // [rows-, rows+, cols-, cols+]
   for (let i = 0; i < rows - 3; i++) steps[1].click()
   for (let i = 0; i < cols - 3; i++) steps[3].click()
-  const ok = [...document.querySelectorAll('.table-dialog-actions button')].find(
-    (b) => b.textContent?.trim() === '确定',
-  ) as HTMLButtonElement
+  // The primary action, not its current label: the dialog's copy is installed
+  // by the host and changes with the interface language.
+  const ok = document.querySelector('.table-dialog-actions .primary') as HTMLButtonElement
   ok.click()
 }
 

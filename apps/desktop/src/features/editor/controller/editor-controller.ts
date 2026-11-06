@@ -5,6 +5,7 @@ import {
   configureImageNodeMessages,
   configureImageResolver,
   configureMathDialogMessages,
+  configureTableDialogMessages,
   configureWikilinkHandler,
   createEditor,
   invalidateImageResolution,
@@ -150,6 +151,14 @@ export function createEditorController(deps: EditorControllerDeps): EditorContro
       },
       refusalInCell: t('mathDialog.refusalInCell'),
     })
+    configureTableDialogMessages({
+      title: t('tableDialog.title'),
+      rows: t('tableDialog.rows'),
+      columns: t('tableDialog.columns'),
+      cancel: t('tableDialog.cancel'),
+      confirm: t('tableDialog.confirm'),
+      refusalInCell: t('tableDialog.refusalInCell'),
+    })
     // Heading anchors copy a deep-link fragment. Prefer the note's vault-relative
     // path so the link is resolvable from anywhere; fall back to a bare fragment
     // for unsaved docs. Reads live tab state at click time.
@@ -186,6 +195,7 @@ export function createEditorController(deps: EditorControllerDeps): EditorContro
     configureImageResolver(null)
     configureImageNodeMessages(null)
     configureMathDialogMessages(null)
+    configureTableDialogMessages(null)
     configureHeadingAnchorUrl(null)
     configureWikilinkHandler(null)
     // Tear down this controller's session — `destroySession` is the single owner

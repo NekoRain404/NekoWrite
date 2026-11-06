@@ -130,6 +130,17 @@ export const editor = {
        *  remaining row/column cannot be deleted, and a control that does
        *  nothing in silence reads as broken rather than as a refusal. */
       refused: 'Not available here — the header row and the last row or column stay',
+      deleteTable: 'Delete table',
+    },
+
+    /* The table size dialog, installed through `configureTableDialogMessages`. */
+    tableDialog: {
+      title: 'Insert table',
+      rows: 'Rows',
+      columns: 'Columns',
+      cancel: 'Cancel',
+      confirm: 'Confirm',
+      refusalInCell: 'A table cannot be inserted inside a table cell — it would split the current table in two. Close this dialog, move the caret outside the table, and insert it there.',
     },
 
     /* The formula dialog. `editor-core` has no i18n of its own; the host
@@ -269,6 +280,17 @@ export const editor = {
       /** 表格操作被拒绝时的说明：表头行与最后一行/列不能删除，静默无反应的按钮
        *  会被当成故障，而不是一次拒绝。 */
       refused: '此处不可用——表头行与最后一行/列保留',
+      deleteTable: '删除表格',
+    },
+
+    /* 表格尺寸对话框，由 `configureTableDialogMessages` 注入。 */
+    tableDialog: {
+      title: '插入表格',
+      rows: '行数',
+      columns: '列数',
+      cancel: '取消',
+      confirm: '确定',
+      refusalInCell: '不能在表格单元格内插入表格——它会把当前表格拆成两半。请关闭本对话框，把光标移到表格外，再插入。',
     },
 
     /* 公式对话框。`editor-core` 自身没有 i18n，由宿主通过

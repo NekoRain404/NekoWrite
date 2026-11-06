@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { undoDepth } from '@milkdown/prose/history'
+import { undo, undoDepth } from '@milkdown/prose/history'
 import { TextSelection } from '@milkdown/prose/state'
 import type { Node } from '@milkdown/prose/model'
 import type { EditorView } from '@milkdown/prose/view'
@@ -12,6 +12,7 @@ import {
   addRowAfter,
   deleteColumnAtCursor,
   deleteRowAtCursor,
+  deleteTableAtCursor,
   setCellAlignment,
   setColumnWidth,
   tableColCount,
@@ -298,6 +299,30 @@ describe('table structural ops', () => {
     const before = undoDepth(view.state)
     setCellAlignment(view, 'right')
     expect(undoDepth(view.state)).toBe(before + 1)
+    editor.destroy()
+  })
+
+  it('deleteTableAtCursor removes the whole table in one undo step', async () => {
+    // Ends with the table so open() leaves the caret inside it; the paragraph
+    // before it must survive, and the undo must bring the table back whole.
+    const { editor, view } = await openTable('before\n\n| A | B |\n| - | - |\n| 1 | 2 |\n')
+    expect(tableRowCount(view)).toBe(2)
+    const before = undoDepth(view.state)
+
+    expect(deleteTableAtCursor(view)).toBe(true)
+    expect(tableRowCount(view)).toBe(0)
+    expect(undoDepth(view.state)).toBe(before + 1)
+    expect(await editor.save()).toContain('before')
+
+    expect(undo(view.state, view.dispatch)).toBe(true)
+    expect(tableRowCount(view)).toBe(2)
+    editor.destroy()
+  })
+
+  it('deleteTableAtCursor returns false outside a table', async () => {
+    const { editor, view } = await openTable('plain text\n')
+    expect(deleteTableAtCursor(view)).toBe(false)
+    expect(await editor.save()).toBe('plain text\n')
     editor.destroy()
   })
 

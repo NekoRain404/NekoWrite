@@ -7,6 +7,7 @@ import {
   addRowBefore,
   deleteColumnAtCursor,
   deleteRowAtCursor,
+  deleteTableAtCursor,
   onTableCursorChange,
   setCellAlignment,
   toggleHeaderRow,
@@ -117,6 +118,7 @@ const ops: Array<{ id: string; label: string; run: () => boolean }> = [
   { id: 'align-left', label: t('tableMenu.alignLeft'), run: () => run((v) => setCellAlignment(v, 'left')) },
   { id: 'align-center', label: t('tableMenu.alignCenter'), run: () => run((v) => setCellAlignment(v, 'center')) },
   { id: 'align-right', label: t('tableMenu.alignRight'), run: () => run((v) => setCellAlignment(v, 'right')) },
+  { id: 'table-delete', label: t('tableMenu.deleteTable'), run: () => run(deleteTableAtCursor) },
 ]
 
 function buttonsEls(): HTMLButtonElement[] {

@@ -1,6 +1,7 @@
 import { createApp, h, ref, type App } from 'vue'
 import type { EditorView } from '@milkdown/prose/view'
 
+import { tableDialogMessages } from './messages'
 import { insertTable } from './plugin'
 
 export interface TableDialogOptions {
@@ -40,16 +41,6 @@ export const TABLE_MAX_ROWS = 50
 export const TABLE_MIN_COLS = 1
 export const TABLE_MAX_COLS = 30
 
-/**
- * What the dialog says when `insertTable` refuses.
- *
- * The refusal is a caret inside a table cell, where a second table would be
- * lifted out by the fitter and split the host table in two, so the message names
- * the case and the way out instead of being a generic "could not insert".
- */
-const REFUSED_IN_CELL =
-  '不能在表格单元格内插入表格——它会把当前表格拆成两半。请关闭本对话框，把光标移到表格外，再插入。'
-
 const clamp = (v: number, min: number, max: number): number =>
   Math.max(min, Math.min(Math.round(Number.isFinite(v) ? v : min), max))
 
@@ -60,7 +51,7 @@ const clamp = (v: number, min: number, max: number): number =>
  */
 export function openTableDialog(view: EditorView, opts: TableDialogOptions = {}): void {
   openTableSizeDialog(
-    { insert: (rows, cols) => insertTable(view, rows, cols), refusal: REFUSED_IN_CELL },
+    { insert: (rows, cols) => insertTable(view, rows, cols), refusal: tableDialogMessages().refusalInCell },
     opts,
   )
 }
@@ -123,12 +114,15 @@ export function openTableSizeDialog(target: TableInsertTarget, opts: TableDialog
           cols.value = clamp(cols.value + delta, TABLE_MIN_COLS, TABLE_MAX_COLS)
         }
       }
-      return () =>
-        h('div', { class: 'table-dialog', onClick: (e: MouseEvent) => e.stopPropagation() }, [
-          h('div', { class: 'table-dialog-title' }, '插入表格'),
+      return () => {
+        // Read per render rather than once at setup: a host that installs its
+        // strings while the dialog is open still gets the new wording.
+        const messages = tableDialogMessages()
+        return h('div', { class: 'table-dialog', onClick: (e: MouseEvent) => e.stopPropagation() }, [
+          h('div', { class: 'table-dialog-title' }, messages.title),
           h('div', { class: 'table-dialog-grid' }, [
             h('label', { class: 'table-dialog-field' }, [
-              '行数',
+              messages.rows,
               h('div', { class: 'table-dialog-stepper' }, [
                 h('button', { type: 'button', onClick: () => inc('rows', -1) }, '−'),
                 h('span', {}, String(rows.value)),
@@ -136,7 +130,7 @@ export function openTableSizeDialog(target: TableInsertTarget, opts: TableDialog
               ]),
             ]),
             h('label', { class: 'table-dialog-field' }, [
-              '列数',
+              messages.columns,
               h('div', { class: 'table-dialog-stepper' }, [
                 h('button', { type: 'button', onClick: () => inc('cols', -1) }, '−'),
                 h('span', {}, String(cols.value)),
@@ -150,10 +144,11 @@ export function openTableSizeDialog(target: TableInsertTarget, opts: TableDialog
             ? h('div', { class: 'table-dialog-refusal', role: 'alert' }, refusal.value)
             : null,
           h('div', { class: 'table-dialog-actions' }, [
-            h('button', { onClick: () => cleanup() }, '取消'),
-            h('button', { class: 'primary', onClick: () => onConfirm(rows.value, cols.value) }, '确定'),
+            h('button', { onClick: () => cleanup() }, messages.cancel),
+            h('button', { class: 'primary', onClick: () => onConfirm(rows.value, cols.value) }, messages.confirm),
           ]),
         ])
+      }
     },
   })
 

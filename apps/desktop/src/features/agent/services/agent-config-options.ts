@@ -50,7 +50,6 @@ import type {
   AgentSession,
 } from '../../../platform/gateways/agent-contracts'
 import { describeFailure } from './agent-session-subscription'
-import { t } from '../../../i18n'
 
 /**
  * How many choices an option needs before its popup carries a filter box.
