@@ -56,7 +56,11 @@ DECL = re.compile(
 # neither production nor any spec — were deleted (`replaceImageSrc`, `textAt`, `pasteText` in
 # editor-core, `createTauriPetGateway` in the desktop's pet gateway). The script asks for this in its
 # own output when the count drops; the ratchet is only a ratchet if somebody turns it.
-CEILING = 85
+# 2026-11-06: 87 of 1429. Both additions are test-only resets on new stateful modules — the token
+# ledger (`resetAiUsageCacheForTests`) and the per-note reading line (`resetReadingLines`) — which
+# have a spec caller and no production one by design. Raising the ratchet is the documented answer;
+# deleting those exports would leave the specs sharing module state across cases.
+CEILING = 87
 
 
 def main() -> int:

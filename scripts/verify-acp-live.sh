@@ -72,7 +72,9 @@ die() { printf '%s\n' "$*" >&2; exit 1; }
 
 # --- what a live run needs, checked here rather than skipped there ---------------------------------
 [ -f "$ARTIFACT" ] || die "FAIL: no engine at $ARTIFACT
-  The artifact is gitignored; fetch it with scripts/fetch-opencode-linux.sh."
+  This checkout no longer ships a bundled engine. Copy the ACP engine the live
+  tests were written against (opencode) to that path; the tests skip without it,
+  and this script exists so a live run cannot pass by skipping."
 [ -x "$ARTIFACT" ] || die "FAIL: $ARTIFACT is not executable."
 # Deliberately fatal, and the reason this script exists: a missing key inside the test is a skip,
 # and a caller that cannot tell a skip from a pass would conclude the integration works.

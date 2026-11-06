@@ -104,7 +104,7 @@ pub fn artifact() -> Option<PathBuf> {
         return Some(path);
     }
     eprintln!(
-        "SKIP: {} is absent; run scripts/fetch-opencode-linux.sh",
+        "SKIP: {} is absent; place an ACP engine at that path (see scripts/verify-acp-live.sh)",
         path.display()
     );
     None

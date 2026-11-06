@@ -196,6 +196,6 @@ watch(() => props.vault, () => {
 .sync-changes { border-top: 1px solid var(--app-border); padding-top: 12px; }
 .sync-changes pre { max-height: 200px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.5 var(--app-mono-font); }
 .sync-muted { margin: 0; color: var(--app-muted); line-height: 1.5; }
-.sync-error { color: var(--app-danger); overflow-wrap: anywhere; }
+.sync-error { color: var(--app-danger); overflow-wrap: anywhere; white-space: pre-wrap; }
 .icon-button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 5px; background: transparent; color: var(--app-muted); cursor: pointer; }
 </style>

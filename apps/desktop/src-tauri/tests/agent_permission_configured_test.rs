@@ -142,7 +142,7 @@ fn live_run_inputs() -> Option<(PathBuf, String)> {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("binaries/opencode-x86_64-unknown-linux-gnu");
     if !artifact.is_file() {
         eprintln!(
-            "SKIP: {} is absent; run scripts/fetch-opencode-linux.sh",
+            "SKIP: {} is absent; place an ACP engine at that path (see scripts/verify-acp-live.sh)",
             artifact.display()
         );
         return None;

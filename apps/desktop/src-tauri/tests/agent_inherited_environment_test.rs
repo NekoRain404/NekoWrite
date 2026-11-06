@@ -590,7 +590,7 @@ async fn an_inherited_environment_reaches_no_configuration_this_profile_did_not_
     let engine = Path::new(env!("CARGO_MANIFEST_DIR")).join(ENGINE);
     if !engine.is_file() {
         eprintln!(
-            "SKIP: {} is absent; run scripts/fetch-opencode-linux.sh",
+            "SKIP: {} is absent; place an ACP engine at that path (see scripts/verify-acp-live.sh)",
             engine.display()
         );
         return;

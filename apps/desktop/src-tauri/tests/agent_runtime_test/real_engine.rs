@@ -62,12 +62,12 @@ async fn installed_agent_answers_through_the_application_transport() {
 async fn the_real_engine_negotiates_protocol_version_one() {
     // The artifact is a pipeline product and gitignored (P0 §1), so a checkout
     // without it is normal — that is a skip, not a failure. Run
-    // `scripts/fetch-opencode-linux.sh` to make this test mean something.
+    // an ACP engine at the path below to make this test mean something.
     let binary =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("binaries/opencode-x86_64-unknown-linux-gnu");
     if !binary.is_file() {
         eprintln!(
-            "SKIP: {} is absent; run scripts/fetch-opencode-linux.sh",
+            "SKIP: {} is absent; place an ACP engine at that path (see scripts/verify-acp-live.sh)",
             binary.display()
         );
         return;

@@ -606,7 +606,7 @@ async fn the_roots_close_the_engine_home_and_the_walk_up_stays_open() {
     let engine = Path::new(env!("CARGO_MANIFEST_DIR")).join(ENGINE);
     if !engine.is_file() {
         eprintln!(
-            "SKIP: {} is absent; run scripts/fetch-opencode-linux.sh",
+            "SKIP: {} is absent; place an ACP engine at that path (see scripts/verify-acp-live.sh)",
             engine.display()
         );
         return;
@@ -736,7 +736,7 @@ async fn the_launch_closes_what_the_environment_it_inherits_points_at() {
     let engine = Path::new(env!("CARGO_MANIFEST_DIR")).join(ENGINE);
     if !engine.is_file() {
         eprintln!(
-            "SKIP: {} is absent; run scripts/fetch-opencode-linux.sh",
+            "SKIP: {} is absent; place an ACP engine at that path (see scripts/verify-acp-live.sh)",
             engine.display()
         );
         return;
