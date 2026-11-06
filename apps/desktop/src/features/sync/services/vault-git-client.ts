@@ -17,5 +17,5 @@ export interface VaultGitClient {
 }
 
 export const vaultGitClient: VaultGitClient = {
-  run: (vaultRoot, action) => invoke<GitReadout>('vault_git', { vaultRoot, action }),
+  run: (vaultRoot, action) => invoke<GitReadout>('vault_git', { vault_root: vaultRoot, action }),
 }
