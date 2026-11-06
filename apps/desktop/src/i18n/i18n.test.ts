@@ -214,6 +214,28 @@ describe('catalogue split', () => {
   })
 })
 
+describe('six-language catalogue', () => {
+  it('has a complete Traditional Chinese conversion of the Chinese catalogue', () => {
+    expect(flatten(messages['zh-Hant']).sort()).toEqual(flatten(messages.zh).sort())
+  })
+
+  it('only uses real English keys in the translated overlays', () => {
+    const english = new Set(flatten(messages.en))
+    for (const locale of ['ja', 'ko', 'es'] as const) {
+      const extra = flatten(messages[locale]).filter((key) => !english.has(key))
+      expect(extra, locale).toEqual([])
+    }
+  })
+
+  it('keeps every language selectable', () => {
+    for (const locale of ['zh', 'zh-Hant', 'en', 'ja', 'ko', 'es'] as const) {
+      setLocale(locale)
+      expect(getLocale()).toBe(locale)
+    }
+    setLocale('zh')
+  })
+})
+
 describe('locale switching', () => {
   beforeEach(() => {
     localStorage.clear()

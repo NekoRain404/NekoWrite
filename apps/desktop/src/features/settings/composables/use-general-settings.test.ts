@@ -93,14 +93,18 @@ describe('useGeneralSettings', () => {
     expect(messages).toEqual([expect.stringContaining('dialog exploded')])
   })
 
-  it('maps the language select onto the two supported locales', () => {
+  it('maps the language select onto the supported locales and ignores unknown values', () => {
     const m = mountModel()
 
     m.onLocaleChange({ target: { value: 'en' } } as unknown as Event)
     expect(m.locale.value).toBe('en')
 
-    // Anything else falls back to zh rather than leaving the app keyless.
+    m.onLocaleChange({ target: { value: 'ja' } } as unknown as Event)
+    expect(m.locale.value).toBe('ja')
+
+    // An unknown value is ignored rather than leaving the app keyless; the
+    // previous locale stays active.
     m.onLocaleChange({ target: { value: 'de' } } as unknown as Event)
-    expect(m.locale.value).toBe('zh')
+    expect(m.locale.value).toBe('ja')
   })
 })

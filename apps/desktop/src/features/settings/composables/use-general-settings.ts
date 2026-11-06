@@ -26,8 +26,7 @@ export function useGeneralSettings(): GeneralSettingsModel {
   const locale = computed(() => getLocale())
 
   function onLocaleChange(e: Event): void {
-    const v = (e.target as HTMLSelectElement).value
-    setLocale(v === 'en' ? 'en' : 'zh')
+    setLocale((e.target as HTMLSelectElement).value as Locale)
   }
 
   /**

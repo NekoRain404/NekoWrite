@@ -9,6 +9,8 @@ import { general } from './settings/general'
 import { appearance } from './settings/appearance'
 import { editor } from './settings/editor'
 import { exportPage } from './settings/export'
+import { usage } from './settings/usage'
+import { shortcuts } from './settings/shortcuts'
 import { pet } from './settings/pet'
 import { fontNames } from './settings/font-names'
 
@@ -21,6 +23,8 @@ export const settings = {
       ...appearance.en,
       ...editor.en,
       ...exportPage.en,
+      ...usage.en,
+      ...shortcuts.en,
       ...pet.en,
     },
 
@@ -36,6 +40,8 @@ export const settings = {
       ...appearance.zh,
       ...editor.zh,
       ...exportPage.zh,
+      ...usage.zh,
+      ...shortcuts.zh,
       ...pet.zh,
     },
 

@@ -106,6 +106,10 @@ export const documents = {
       untitledVaultSwitchMsg: 'You have {count} unsaved document(s) without a path. Restore to save them before switching; Dismiss to discard them.',
       untitledCloseAllMsg:
         'You have {count} untitled document(s) with unsaved changes. Choose Restore to save them before closing; choose Dismiss to discard them.',
+      untitledCloseTitle: 'Save this document?',
+      untitledClosePrompt: 'This document has no name yet. Save it before closing?',
+      untitledCloseSave: 'Save',
+      untitledCloseDiscard: 'Don’t save',
       aria: 'Open documents',
     },
 
@@ -185,6 +189,10 @@ export const documents = {
       untitledVaultSwitchMsg: '你有 {count} 个未命名的未保存文档。选择“恢复”在切换前保存；选择“忽略”则丢弃。',
       untitledCloseAllMsg:
         '你有 {count} 个未命名的未保存文档。选择“恢复”在关闭前保存；选择“忽略”则丢弃。',
+      untitledCloseTitle: '保存这个文档吗？',
+      untitledClosePrompt: '这个文档还没有名字。关闭前要保存吗？',
+      untitledCloseSave: '保存',
+      untitledCloseDiscard: '不保存',
       aria: '打开的文档',
     },
 

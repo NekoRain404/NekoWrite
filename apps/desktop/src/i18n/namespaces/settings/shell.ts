@@ -11,9 +11,11 @@ export const settingsShell = {
       hint: 'Drag to resize. Arrow keys move one edge, Home is the smallest, End is the window.',
     },
     section: {
+      usage: 'Usage',
       general: 'General',
       appearance: 'Appearance',
       editor: 'Editor',
+      shortcuts: 'Shortcuts',
       export: 'Export',
       ai: 'AI',
       plugins: 'Plugins',
@@ -30,9 +32,11 @@ export const settingsShell = {
       hint: '拖动可调整大小。方向键移动单边，Home 为最小，End 为窗口大小。',
     },
     section: {
+      usage: '用量',
       general: '常规',
       appearance: '外观',
       editor: '编辑器',
+      shortcuts: '快捷键',
       export: '导出',
       ai: 'AI',
       plugins: '插件',

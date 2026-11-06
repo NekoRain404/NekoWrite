@@ -9,7 +9,7 @@
  */
 import { computed } from 'vue'
 import SelectMenu, { type SelectOption } from '../../../components/SelectMenu.vue'
-import { setLocale, t } from '../../../i18n'
+import { setLocale, t, type Locale } from '../../../i18n'
 import { useGeneralSettings } from '../composables/use-general-settings'
 
 defineProps<{
@@ -23,15 +23,17 @@ const { vaultPath, locale, browseVault } = useGeneralSettings()
 
 const languageChoices = computed<SelectOption[]>(() => [
   { value: 'zh', label: t('settings.general.languageZh') },
+  { value: 'zh-Hant', label: t('settings.general.languageZhHant') },
   { value: 'en', label: t('settings.general.languageEn') },
+  { value: 'ja', label: t('settings.general.languageJa') },
+  { value: 'ko', label: t('settings.general.languageKo') },
+  { value: 'es', label: t('settings.general.languageEs') },
 ])
 
-/** The composable's `onLocaleChange` still reads the value off a native
- *  select's `change` event and its module is outside this change, so the
- *  dropdown reaches `setLocale` — the same command — with the same narrowing
- *  the composable applied. */
+/** `setLocale` owns the validation; an unknown value from a stale DOM option
+ *  is ignored rather than narrowing the six languages to the original two. */
 function pickLocale(value: string | number): void {
-  setLocale(value === 'en' ? 'en' : 'zh')
+  setLocale(String(value) as Locale)
 }
 
 async function onBrowse(): Promise<void> {

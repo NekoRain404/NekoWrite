@@ -1,0 +1,51 @@
+/** The keyboard-shortcuts page. */
+export const shortcuts = {
+  en: {
+    shortcuts: {
+      title: 'Keyboard shortcuts',
+      hint: 'App-level commands can be rebound. Editor-internal keys (list indent, table navigation) stay with the editing engine.',
+      command: {
+        paletteOpen: 'Open command palette',
+        paletteFiles: 'Open file finder',
+        paletteCommands: 'Open command list',
+        editorSave: 'Save current document',
+        editorFind: 'Find in document',
+      },
+      commandColumn: 'Command',
+      current: 'Current',
+      default: 'Default',
+      record: 'Record',
+      recording: 'Press a shortcut…',
+      reset: 'Reset',
+      resetAll: 'Reset all',
+      invalid: 'Use Ctrl or Alt with a key, or a function key.',
+      conflict: 'Already used by “{command}”.',
+      saved: 'Shortcut saved.',
+      aria: 'Keyboard shortcut settings',
+    },
+  },
+  zh: {
+    shortcuts: {
+      title: '快捷键',
+      hint: '应用级命令可以重新绑定；编辑器内部的按键（列表缩进、表格导航）仍由编辑引擎负责。',
+      command: {
+        paletteOpen: '打开命令面板',
+        paletteFiles: '打开文件查找',
+        paletteCommands: '打开命令列表',
+        editorSave: '保存当前文档',
+        editorFind: '在文档内查找',
+      },
+      commandColumn: '命令',
+      current: '当前',
+      default: '默认',
+      record: '录制',
+      recording: '按下快捷键…',
+      reset: '重置',
+      resetAll: '全部重置',
+      invalid: '请使用 Ctrl 或 Alt 加一个键，或使用功能键。',
+      conflict: '已被「{command}」使用。',
+      saved: '快捷键已保存。',
+      aria: '快捷键设置',
+    },
+  },
+} as const
