@@ -101,7 +101,7 @@ describe('SettingsPanel modal focus', () => {
     expect(rows.filter((r) => r.classList.contains('active'))).toHaveLength(1)
   })
 
-  it('keeps agent and desktop-pet disclosures independent', async () => {
+  it('keeps the pet disclosure independent of the agents section', async () => {
     mountPanel()
     await settle()
 
@@ -111,13 +111,15 @@ describe('SettingsPanel modal focus', () => {
     expect(agents).toBeDefined()
     expect(pet).toBeDefined()
 
+    // Agents is a plain section now: its seven pages live in the section's own
+    // grouped navigation, so the dialog's rail has no disclosure to expand.
     agents!.click()
     await settle()
-    expect(agents!.getAttribute('aria-expanded')).toBe('true')
+    expect(agents!.getAttribute('aria-expanded')).toBeNull()
 
     pet!.click()
     await settle()
     expect(pet!.getAttribute('aria-expanded')).toBe('true')
-    expect(agents!.getAttribute('aria-expanded')).toBe('true')
+    expect(agents!.getAttribute('aria-expanded')).toBeNull()
   })
 })

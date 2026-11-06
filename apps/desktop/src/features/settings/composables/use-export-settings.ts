@@ -1,4 +1,4 @@
-import { computed, type ComputedRef, type WritableComputedRef } from 'vue'
+import { computed, ref, type ComputedRef, type Ref, type WritableComputedRef } from 'vue'
 import { t } from '../../../i18n'
 import {
   exportHtml,
@@ -39,6 +39,12 @@ export interface ExportSettingsModel {
   marginMm: WritableComputedRef<number>
   imageFormat: WritableComputedRef<ExportImageFormat>
   imageQuality: WritableComputedRef<number>
+  /** Whether the independent PDF preview/print dialog is up. The dialog owns
+   *  its own rendering; this is only the door, so the section does not keep a
+   *  second copy of the visibility rule. */
+  pdfPreviewOpen: Ref<boolean>
+  openPdfPreview: () => void
+  closePdfPreview: () => void
   exportHtmlFile: () => Promise<void>
   exportPdfFile: () => Promise<void>
   exportImageFile: () => Promise<void>
@@ -82,6 +88,7 @@ export function useExportSettings(): ExportSettingsModel {
   const tabs = useTabsStore()
   const refs = useRefsStore()
   const settings = useSettingsStore()
+  const pdfPreviewOpen = ref(false)
 
   // **"A note is open" and not "the note has text".** Those are different questions, and this used to
   // answer the second while the interface above documents the first: `!!tabs.activeTab?.content` left
@@ -288,6 +295,9 @@ export function useExportSettings(): ExportSettingsModel {
       get: () => settings.exportImageQuality,
       set: (v) => { settings.exportImageQuality = v },
     }),
+    pdfPreviewOpen,
+    openPdfPreview: () => { pdfPreviewOpen.value = true },
+    closePdfPreview: () => { pdfPreviewOpen.value = false },
     exportHtmlFile,
     exportPdfFile,
     exportImageFile,

@@ -13,7 +13,11 @@ import {
   AgentSkillsSettings,
 } from '../../agent-settings'
 import { defaultEngineIdentity } from '../../agent-settings/services/agent-registry-policy'
-import type { AgentRegistryReadout, EngineIdentity } from '../../agent-settings/services/agent-registry-policy'
+import type {
+  AgentRegistryEntry,
+  AgentRegistryReadout,
+  EngineIdentity,
+} from '../../agent-settings/services/agent-registry-policy'
 // Named by file rather than through the barrel: the catalogue's prefill is the *component's* own
 // vocabulary (`index.ts` exports the sections' components and their label types, and a fifth type
 // there would be a name with one caller). The specifier is the component the type belongs to.
@@ -33,15 +37,101 @@ const active = defineModel<AgentPageId>('page', { default: 'runtime' })
 const { agentPanel, setAgentPanel } = useAgentPanel()
 
 const identity = ref<EngineIdentity | null>(null)
+/**
+ * The registry's answer as the page last received it, kept whole for the summary at the top.
+ *
+ * `identity` is only the (engine, profile) pair the configuration pages are about, and it is `null`
+ * in two states a summary must tell apart — nothing registered, and a registry that could not be
+ * read. The readout itself is the difference, so the section keeps it rather than deriving a name
+ * and a status from a pair that may not exist.
+ */
+const registryReadout = ref<AgentRegistryReadout | null>(null)
+/**
+ * Whether the registry has answered at all.
+ *
+ * `identity === null` means two different things before and after that moment — "still reading"
+ * and "there is no default engine" — and the page lands differently for each. This flag is the
+ * difference: the section does not redirect to the registry while it is still reading, and the
+ * runtime page does not draw its empty-registry state until the answer says there is none.
+ */
+const registrySettled = ref(false)
+/**
+ * Whether the settled registry has no engine to describe.
+ *
+ * An unreadable registry is not this state: it leaves the runtime page to its own read, so a
+ * failure to read the registry is never reported as "nothing is registered".
+ */
+const registryEmpty = ref(false)
+/**
+ * The adapter that owns config authoring, independent of where the program came from.
+ *
+ * This used to require `source !== 'external'`, which was a proxy for the bundled OpenCode the
+ * build used to ship. With every engine user-installed, that proxy would have switched the
+ * configuration writer off for the one adapter it exists for — so the gate is the adapter id, not
+ * the provenance. OpenCode remains an optional adapter; a user's own `opencode` gets the editor.
+ */
 const verifiedOpenCode = ref(false)
 
 function updateIdentity(readout: AgentRegistryReadout | null): void {
+  registryReadout.value = readout
   identity.value = readout === null ? null : defaultEngineIdentity(readout)
+  registrySettled.value = true
+  registryEmpty.value = readout !== null && (readout.entries.length === 0 || readout.defaultAgentId === '')
   const entry = readout?.entries.find(entry => entry.agentId === identity.value?.agentId)
-  verifiedOpenCode.value = entry?.adapterId === 'opencode' && entry.source !== 'external'
+  verifiedOpenCode.value = entry?.adapterId === 'opencode'
 }
 // A different profile must not retain the previous page's pending reads or editable draft.
 const identityKey = computed(() => identity.value === null ? '' : JSON.stringify(identity.value))
+
+/**
+ * The default engine's registration, when the registry named one.
+ *
+ * This is read off `defaultAgentId` rather than off {@link identity}: a registry can name a default
+ * engine before it names the profile that belongs to it, and the summary is about the engine. The
+ * configuration pages still wait for the pair; the header does not need to.
+ */
+const defaultEngine = computed<AgentRegistryEntry | null>(() => {
+  const readout = registryReadout.value
+  if (readout === null || readout.defaultAgentId === '') return null
+  return readout.entries.find(entry => entry.agentId === readout.defaultAgentId) ?? null
+})
+
+/** Which of the four summary states the section is in. */
+const registryView = computed<'loading' | 'empty' | 'ready' | 'unreadable'>(() => {
+  if (!registrySettled.value) return 'loading'
+  if (registryEmpty.value) return 'empty'
+  return defaultEngine.value === null ? 'unreadable' : 'ready'
+})
+
+const engineRunning = computed(() =>
+  registryReadout.value !== null
+  && defaultEngine.value !== null
+  && registryReadout.value.runningAgentIds.includes(defaultEngine.value.agentId),
+)
+
+/** The process state, in the same two words the runtime page uses. */
+const engineStatus = computed(() =>
+  engineRunning.value
+    ? t('agent.settings.runtime.process.ready')
+    : t('agent.settings.runtime.process.stopped'),
+)
+
+/**
+ * A tone for the status, not a second sentence.
+ *
+ * A registration the backend reports as unlaunchable is not the same "not running" as one that is
+ * simply stopped, and the summary has room for one colour rather than for the registry page's
+ * five-sentence explanation. The row that explains each program state is one click away.
+ */
+const engineStatusTone = computed<'running' | 'stopped' | 'unavailable'>(() => {
+  const entry = defaultEngine.value
+  if (entry !== null && (!entry.enabled || entry.programState !== 'launchable')) return 'unavailable'
+  return engineRunning.value ? 'running' : 'stopped'
+})
+
+function openRegistry(): void {
+  active.value = 'registry'
+}
 
 const showing = computed(() =>
   identity.value === null
@@ -131,10 +221,19 @@ const available = computed<AgentPageId[]>(() =>
 )
 
 function landing(id: AgentPageId): AgentPageId {
+  // No default engine is a state the registry page fixes; landing on the runtime page would show
+  // a read the backend refuses to answer. This is the page a user with nothing configured needs.
+  if (identity.value === null && mountable.value.registry) return 'registry'
   if (mountable.value[id] && available.value.includes(id)) return id
-  return available.value[0] ?? 'runtime'
+  return available.value[0] ?? 'registry'
 }
-watch(mountable, () => { active.value = landing(active.value) }, { immediate: true })
+// The registry's answer is what decides the landing page, and the immediate run is deliberately
+// held until it arrives: redirecting to the registry during the first read would move the page
+// under a user who already has an engine.
+watch([mountable, registrySettled], () => {
+  if (!registrySettled.value) return
+  active.value = landing(active.value)
+}, { immediate: true })
 
 const root = ref<HTMLElement | null>(null)
 watch(active, () => { resetContentScroll(root.value) })
@@ -155,15 +254,206 @@ const gaps = computed(() => [
   <section
     ref="root"
     class="settings-section"
+    :aria-label="t('agent.settings.agents.section.title')"
   >
-    <div class="agents-intro">
-      <span class="settings-label">{{ t('agent.settings.agents.section.title') }}</span>
-      <p class="settings-note">
-        {{ t('agent.settings.agents.section.hint') }}
-      </p>
+    <!-- One sentence for the whole tree. The per-page hints live on the pages themselves, and
+         the switch's own explanation lives with the switch at the bottom. -->
+    <p class="settings-note agents-lead">
+      {{ t('agent.settings.agents.section.hint') }}
+    </p>
+
+    <!-- The state of the engine this app starts, before any page is chosen. -->
+    <div
+      class="agents-overview"
+      aria-live="polite"
+      data-test="agents-overview"
+    >
+      <div
+        v-if="registryView === 'loading'"
+        class="agents-engine-card is-muted"
+        data-test="agents-engine-loading"
+      >
+        <span class="agents-engine-kicker">{{ t('agent.settings.runtime.facts.agent') }}</span>
+        <span class="agents-engine-name">{{ t('agent.settings.runtime.loading') }}</span>
+      </div>
+
+      <!-- The actionable state. Nothing is registered, and the way out is the registry page,
+           where the scan and the manual add form both live. -->
+      <div
+        v-else-if="registryView === 'empty'"
+        class="agents-engine-card is-empty"
+        data-test="agents-empty"
+      >
+        <div class="agents-engine-copy">
+          <span class="agents-engine-kicker">{{ t('agent.settings.runtime.facts.agent') }}</span>
+          <p class="agents-empty-title">
+            {{ t('agent.registry.list.empty') }}
+          </p>
+          <p class="settings-note">
+            {{ t('agent.registry.discovery.hint') }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="agents-action"
+          data-test="agents-empty-manage"
+          @click="openRegistry"
+        >
+          {{ t('agent.settings.runtime.noEngine.action') }}
+        </button>
+      </div>
+
+      <!-- A readable registry with a default engine. Name, provenance and process state are the
+           three facts a user needs before deciding whether the pages below are about the engine
+           they expect. -->
+      <div
+        v-else-if="registryView === 'ready' && defaultEngine"
+        class="agents-engine-card"
+        data-test="agents-engine-card"
+      >
+        <div class="agents-engine-copy">
+          <span class="agents-engine-kicker">{{ t('agent.settings.runtime.facts.agent') }}</span>
+          <span class="agents-engine-title">
+            <strong data-test="agents-engine-name">{{ defaultEngine.displayName || defaultEngine.agentId }}</strong>
+            <code>{{ defaultEngine.agentId }}</code>
+          </span>
+          <dl class="agents-engine-facts">
+            <div class="agents-engine-fact">
+              <dt>{{ t('agent.settings.runtime.facts.source') }}</dt>
+              <dd data-test="agents-engine-source">
+                {{ t('agent.settings.runtime.provenance.external') }}
+              </dd>
+            </div>
+            <div class="agents-engine-fact">
+              <dt>{{ t('agent.settings.runtime.process.label') }}</dt>
+              <dd
+                :data-state="engineStatusTone"
+                data-test="agents-engine-status"
+              >
+                {{ engineStatus }}
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <button
+          type="button"
+          class="agents-action"
+          data-test="agents-manage"
+          @click="openRegistry"
+        >
+          {{ t('agent.registry.picker.manage') }}
+        </button>
+      </div>
+
+      <!-- The registry answered, but not with an engine to describe. The registry page draws the
+           backend's own failure; this card says why the summary is empty without inventing one. -->
+      <div
+        v-else
+        class="agents-engine-card is-muted"
+        data-test="agents-engine-unreadable"
+      >
+        <div class="agents-engine-copy">
+          <span class="agents-engine-kicker">{{ t('agent.settings.runtime.facts.agent') }}</span>
+          <p class="settings-note">
+            {{ t('agent.settings.agents.profile.unknown') }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="agents-action"
+          data-test="agents-manage"
+          @click="openRegistry"
+        >
+          {{ t('agent.settings.runtime.noEngine.action') }}
+        </button>
+      </div>
     </div>
-    <div class="agents-control">
-      <label class="settings-field settings-toggle">
+
+    <AgentSettingsNavigation
+      v-if="showNavigation"
+      :pages="available"
+      :active="active"
+      @update:active="active = $event"
+    />
+
+    <!-- The pair the configuration pages are about. Empty before the registry names one; the
+         summary above carries the reason in that state, so this line does not repeat it. -->
+    <p
+      class="agents-profile settings-note"
+      data-test="agents-profile"
+    >
+      {{ identity === null ? '' : showing }}
+    </p>
+
+    <div
+      class="agents-pages"
+      data-test="agents-pages"
+    >
+      <AgentRuntimeSettings
+        v-show="active === 'runtime'"
+        :data-page="'runtime'"
+        :client="props.clients.runtime"
+        :engine-state="registrySettled ? (registryEmpty ? 'empty' : 'ready') : 'loading'"
+        @open-registry="openRegistry"
+      />
+      <AgentRegistrySettings
+        v-show="active === 'registry'"
+        :data-page="'registry'"
+        :client="props.clients.registry"
+        :profile-id="identity?.profileId ?? ''"
+        :can-start-session="false"
+        :prefill="cataloguePrefill"
+        @readout-changed="updateIdentity"
+      />
+      <AgentCatalogueBrowser
+        v-show="active === 'catalogue'"
+        :data-page="'catalogue'"
+        :client="props.clients.catalogue"
+        @use="onCatalogueUse"
+      />
+      <AgentProviderSettings
+        v-if="providerPage"
+        v-show="active === 'provider'"
+        :key="`provider:${identityKey}`"
+        :data-page="'provider'"
+        :client="providerPage.client"
+        :credential-client="providerPage.credentialClient"
+        :agent-id="providerPage.agentId"
+        :profile-id="providerPage.profileId"
+      />
+      <AgentConfigurationSettings
+        v-if="configurationPage"
+        v-show="active === 'configuration'"
+        :key="`configuration:${identityKey}`"
+        :data-page="'configuration'"
+        :client="configurationPage.client"
+        :authoring="configurationPage.authoring"
+      />
+      <AgentSkillsSettings
+        v-if="skillsPage"
+        v-show="active === 'skills'"
+        :key="`skills:${identityKey}`"
+        :data-page="'skills'"
+        :client="skillsPage.client"
+      />
+      <AgentPermissionSettings
+        v-if="permissionPage"
+        v-show="active === 'permission'"
+        :key="`permission:${identityKey}`"
+        :data-page="'permission'"
+        :client="permissionPage.client"
+        :config-client="configClient ?? undefined"
+        :verified-open-code="verifiedOpenCode"
+      />
+    </div>
+
+    <!-- The shell setting belongs to the panel, not to the engine's configuration, so it sits
+         after the pages instead of between the summary and them. -->
+    <section
+      class="agents-panel-group"
+      data-test="agents-panel"
+    >
+      <label class="settings-field settings-toggle agents-panel-toggle">
         <span>{{ t('agent.settings.agents.panel.label') }}</span>
         <input
           :checked="agentPanel"
@@ -176,85 +466,7 @@ const gaps = computed(() => [
       <p class="settings-note">
         {{ t('agent.settings.agents.panel.hint') }}
       </p>
-    </div>
-
-    <AgentSettingsNavigation
-      v-if="showNavigation"
-      :pages="available"
-      :active="active"
-      @update:active="active = $event"
-    />
-
-    <p
-      class="agents-profile settings-note"
-      data-test="agents-profile"
-    >
-      {{ showing }}
-    </p>
-
-    <div
-      class="agents-pages"
-      data-test="agents-pages"
-    >
-      <AgentRuntimeSettings
-        v-show="active === 'runtime'"
-        :data-page="'runtime'"
-        :client="props.clients.runtime"
-      />
-      <AgentProviderSettings
-        v-if="providerPage"
-        :key="`provider:${identityKey}`"
-        v-show="active === 'provider'"
-        :data-page="'provider'"
-        :client="providerPage.client"
-        :credential-client="providerPage.credentialClient"
-        :agent-id="providerPage.agentId"
-        :profile-id="providerPage.profileId"
-      />
-
-      <AgentConfigurationSettings
-        v-if="configurationPage"
-        :key="`configuration:${identityKey}`"
-        v-show="active === 'configuration'"
-        :data-page="'configuration'"
-        :client="configurationPage.client"
-        :authoring="configurationPage.authoring"
-      />
-
-      <AgentSkillsSettings
-        v-if="skillsPage"
-        :key="`skills:${identityKey}`"
-        v-show="active === 'skills'"
-        :data-page="'skills'"
-        :client="skillsPage.client"
-      />
-
-      <AgentPermissionSettings
-        v-if="permissionPage"
-        :key="`permission:${identityKey}`"
-        v-show="active === 'permission'"
-        :data-page="'permission'"
-        :client="permissionPage.client"
-        :config-client="configClient ?? undefined"
-        :verified-open-code="verifiedOpenCode"
-      />
-      <AgentRegistrySettings
-        v-show="active === 'registry'"
-        :data-page="'registry'"
-        :client="props.clients.registry"
-        :profile-id="identity?.profileId ?? ''"
-        :can-start-session="false"
-        :prefill="cataloguePrefill"
-        @readout-changed="updateIdentity"
-      />
-
-      <AgentCatalogueBrowser
-        v-show="active === 'catalogue'"
-        :data-page="'catalogue'"
-        :client="props.clients.catalogue"
-        @use="onCatalogueUse"
-      />
-    </div>
+    </section>
 
     <div
       v-if="gaps.length"
@@ -285,7 +497,7 @@ const gaps = computed(() => [
 .settings-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 .settings-label {
   margin-top: 6px;
@@ -316,38 +528,117 @@ const gaps = computed(() => [
   line-height: 1.6;
   color: var(--app-muted);
 }
-.agents-intro {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid color-mix(in srgb, var(--app-border) 54%, transparent);
+.agents-lead {
+  padding-bottom: 2px;
 }
-.agents-intro .settings-label,
-.agents-gaps .settings-label {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--app-text);
-}
-.agents-control {
+.agents-overview { display: flex; flex-direction: column; }
+.agents-engine-card {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 11px 12px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
   border: 1px solid color-mix(in srgb, var(--app-border) 78%, transparent);
   border-radius: var(--app-radius-md);
-  background: color-mix(in srgb, var(--app-panel) 38%, transparent);
+  background: color-mix(in srgb, var(--app-panel) 46%, transparent);
+}
+.agents-engine-card.is-empty {
+  border-color: color-mix(in srgb, var(--app-accent) 42%, var(--app-border));
+  background: color-mix(in srgb, var(--app-accent-soft) 34%, var(--app-panel));
+}
+.agents-engine-card.is-muted {
+  background: color-mix(in srgb, var(--app-panel) 30%, transparent);
+}
+.agents-engine-copy {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.agents-engine-kicker {
+  color: var(--app-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.agents-engine-name,
+.agents-engine-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--app-text);
+}
+.agents-engine-title code {
+  color: var(--app-muted);
+  font-family: var(--app-mono-font);
+  font-size: 10px;
+}
+.agents-empty-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--app-text);
+}
+.agents-engine-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 2px 0 0;
+}
+.agents-engine-fact {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+.agents-engine-fact dt {
+  color: var(--app-muted);
+  font-size: 10px;
+}
+.agents-engine-fact dd {
+  margin: 0;
+  font-size: 11px;
+  color: var(--app-text);
+}
+.agents-engine-fact dd[data-state='running'] { color: var(--app-accent); }
+.agents-engine-fact dd[data-state='unavailable'] {
+  color: var(--app-warn);
+}
+.agents-action {
+  flex: none;
+  align-self: center;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--app-accent) 46%, var(--app-border));
+  border-radius: var(--app-radius-sm);
+  background: color-mix(in srgb, var(--app-accent-soft) 58%, var(--app-elevated));
+  color: var(--app-text);
+  font-family: var(--app-font);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--app-motion-fast) var(--app-ease),
+              border-color var(--app-motion-fast) var(--app-ease);
+}
+.agents-action:hover {
+  border-color: color-mix(in srgb, var(--app-accent) 72%, var(--app-border));
+  background: color-mix(in srgb, var(--app-accent-soft) 82%, var(--app-elevated));
+}
+.agents-action:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 1px;
 }
 .agents-profile {
   margin: -2px 2px 0;
   font-size: 10px;
-}
-.agents-gaps {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding-top: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--app-border) 64%, transparent);
 }
 /* The box the seven pages live in.
    It carries no divider rules of its own any more, and that is the consequence of one page being
@@ -366,9 +657,25 @@ const gaps = computed(() => [
 .agents-pages {
   display: flex;
   flex-direction: column;
-  padding-top: 4px;
+  padding-top: 12px;
   border-top: 1px solid color-mix(in srgb, var(--app-border) 54%, transparent);
 }
+.agents-panel-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--app-border) 54%, transparent);
+}
+.agents-panel-toggle > span { font-weight: 600; }
+.agents-gaps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--app-border) 64%, transparent);
+}
+.agents-gaps .settings-label { color: var(--app-text); }
 .agent-gaps {
   display: flex;
   flex-direction: column;
@@ -380,4 +687,9 @@ const gaps = computed(() => [
   color: var(--app-muted);
 }
 .agent-gap::marker { color: var(--app-accent); }
+
+@media (max-width: 520px) {
+  .agents-engine-card { flex-direction: column; }
+  .agents-action { align-self: flex-start; }
+}
 </style>

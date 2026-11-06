@@ -40,11 +40,13 @@ import { t } from '../../../i18n'
 import AgentSettingsSection from './AgentSettingsSection.vue'
 import AiSettings from './AiSettings.vue'
 import AboutSettings from './AboutSettings.vue'
+import UsageSettings from './UsageSettings.vue'
 import AppearanceSettings from './AppearanceSettings.vue'
 import EditorSettings from './EditorSettings.vue'
 import ExportSettings from './ExportSettings.vue'
 import GeneralSettings from './GeneralSettings.vue'
 import PluginSettings from './PluginSettings.vue'
+import ShortcutsSettings from './ShortcutsSettings.vue'
 import SettingsNavigation from './SettingsNavigation.vue'
 import { DesktopPetSettingsSection } from '../../desktop-pet-settings'
 import { createDesktopPetConnection } from '../../../app/desktop-pet-composition'
@@ -206,7 +208,6 @@ watch(
       <div class="dialog-body">
         <SettingsNavigation
           v-model:active-section="activeSection"
-          v-model:agent-page="agentPage"
           v-model:pet-page="petPage"
           :pet-pages-enabled="petConnection !== null"
         />
@@ -238,8 +239,11 @@ watch(
             @leave="markLeaving"
             @enter="markArrived"
           >
+            <UsageSettings
+              v-if="activeSection === 'usage'"
+            />
             <GeneralSettings
-              v-if="activeSection === 'general'"
+              v-else-if="activeSection === 'general'"
               :app-version="appVersion"
               @saved="(p: string) => emit('saved', p)"
             />
@@ -248,6 +252,9 @@ watch(
             />
             <EditorSettings
               v-else-if="activeSection === 'editor'"
+            />
+            <ShortcutsSettings
+              v-else-if="activeSection === 'shortcuts'"
             />
             <ExportSettings
               v-else-if="activeSection === 'export'"
@@ -273,7 +280,6 @@ watch(
               v-else-if="activeSection === 'agents'"
               v-model:page="agentPage"
               :clients="agentClients"
-              :show-navigation="false"
             />
             <!-- The pet's settings tree (§5.1), and the one section that is not this
                  feature's: the id is D1's constant (a literal here would be a second spelling

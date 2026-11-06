@@ -9,9 +9,11 @@
 import { PET_SETTINGS_SECTION, type PetSettingsPage } from '../../platform/gateways/pet-contracts'
 
 export type SettingsSectionId =
+  | 'usage'
   | 'general'
   | 'appearance'
   | 'editor'
+  | 'shortcuts'
   | 'export'
   | 'ai'
   | 'plugins'

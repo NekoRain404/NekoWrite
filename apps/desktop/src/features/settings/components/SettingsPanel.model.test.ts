@@ -64,8 +64,8 @@ async function openAiSection(): Promise<void> {
   app.mount(host)
   mounted.push(app)
   await nextTick()
-  // The rail is labelled and ordered — AI is the fifth section.
-  Array.from(document.querySelectorAll<HTMLElement>('.nav-row'))[4]?.click()
+  // The rail is labelled and ordered — Usage, General, Appearance, Editor, Shortcuts, Export, then AI.
+  Array.from(document.querySelectorAll<HTMLElement>('.nav-row'))[6]?.click()
   await nextTick()
 }
 

@@ -16,6 +16,7 @@
 import { getSharedGateways } from '../../../platform/runtime/gateway-runtime'
 import type { AIConfig } from '../../../stores/settings'
 import { recordAiAudit } from '../../../services/ai-audit'
+import { recordAiUsage } from '../../../services/ai-usage'
 import { t } from '../../../i18n'
 import { aiDisabled } from './ai-gate'
 import { markThinking } from './ai-thinking'
@@ -175,7 +176,18 @@ export function startChatCompletion(
         releaseRequest(myId)
         cleanupListeners(mySeq)
         markThinking(false)
-        handlers.onDone(e.full, parseTokenUsage(e.usage))
+        const usage = parseTokenUsage(e.usage)
+        // The one producer of usage is this event, so the ledger is fed here
+        // rather than by each caller. A provider that reported nothing is
+        // recorded as unknown by the ledger itself.
+        recordAiUsage({
+          provider: config.provider,
+          model: config.model,
+          promptTokens: usage?.promptTokens ?? null,
+          completionTokens: usage?.completionTokens ?? null,
+          totalTokens: usage?.totalTokens ?? null,
+        })
+        handlers.onDone(e.full, usage)
       })
       if (superseded()) {
         offChunk()

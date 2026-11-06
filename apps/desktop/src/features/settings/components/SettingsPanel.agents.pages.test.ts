@@ -118,7 +118,7 @@ describe('the agents section in the settings dialog', () => {
     // render independently, because either direction alone can hold while the other is broken: a row
     // with no page is §5.2's forbidden control, a page with no row is one nobody can reach.
     const rows = railRows().map((row) => row.dataset.page)
-    expect(rows).toEqual(['runtime', 'provider', 'configuration', 'skills', 'permission', 'registry', 'catalogue'])
+    expect(rows).toEqual(['runtime', 'registry', 'catalogue', 'provider', 'configuration', 'skills', 'permission'])
     expect(
       [...section().querySelectorAll<HTMLElement>('[data-test="agents-pages"] > [data-page]')].map(
         (page) => page.dataset.page,

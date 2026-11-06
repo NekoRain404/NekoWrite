@@ -43,7 +43,7 @@ export function registryReadout(): unknown {
       {
         agentId: 'bundled-engine',
         displayName: 'Bundled Engine',
-        source: 'bundled',
+        source: 'external',
         program: '/opt/nekowite/engine',
         args: ['acp'],
         env: 'profile-isolated',
@@ -214,12 +214,12 @@ export function runtimeReadout(): unknown {
   return {
     agentId: 'bundled-engine',
     displayName: 'Bundled Engine',
-    source: 'bundled',
+    source: 'external',
     program: '/opt/nekowite/engine',
     reportedVersion: null,
     adapterId: 'opencode',
     process: 'ready',
-    updatePolicy: 'host-managed',
+    updatePolicy: 'reported-only',
     handshake: {
       status: 'read',
       protocolVersion: 1,
@@ -373,7 +373,9 @@ export function section(): HTMLElement {
 
 /** The sub-navigation's rows, in the order they are drawn. */
 export function railRows(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('.dialog-nav .agents-rail [role="tab"]')]
+  // The grouped navigation lives inside the agents section now, not in the
+  // dialog's rail; the rail has one row for the section.
+  return [...document.querySelectorAll<HTMLElement>('.agents-rail [role="tab"]')]
 }
 
 export function switchInput(): HTMLInputElement {

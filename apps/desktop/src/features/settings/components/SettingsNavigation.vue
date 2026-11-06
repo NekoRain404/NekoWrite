@@ -1,42 +1,36 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
-  Activity, Bell, Bot, Cable, Cat, ChevronDown, Download, FileCog, FolderGit2, Info,
-  Globe, Heart, MessageCircle, Palette, PawPrint, Puzzle, Server, Settings2,
-  ShieldCheck, SlidersHorizontal, Sparkles, Type, UserRound, Wand2,
+  BarChart3, Bell, Bot, Cat, ChevronDown, Download, FolderGit2, Info, Keyboard,
+  Heart, MessageCircle, Palette, PawPrint, Puzzle, Settings2,
+  SlidersHorizontal, Sparkles, Type, UserRound,
 } from 'lucide-vue-next'
 import { t } from '../../../i18n'
 import {
   PET_SETTINGS_PAGES, PET_SETTINGS_SECTION, type PetSettingsPage,
 } from '../../../platform/gateways/pet-contracts'
-import type { AgentPageId, SettingsSectionId } from '../types'
+import type { SettingsSectionId } from '../types'
 
 const activeSection = defineModel<SettingsSectionId>('activeSection', { required: true })
-const agentPage = defineModel<AgentPageId>('agentPage', { required: true })
 const petPage = defineModel<PetSettingsPage>('petPage', { required: true })
 defineProps<{ petPagesEnabled?: boolean }>()
 
 const SECTIONS = computed<Array<{ id: SettingsSectionId; label: string; icon: typeof Type }>>(() => [
+  { id: 'usage', label: t('settings.section.usage'), icon: BarChart3 },
   { id: 'general', label: t('settings.section.general'), icon: SlidersHorizontal },
   { id: 'appearance', label: t('settings.section.appearance'), icon: Palette },
   { id: 'editor', label: t('settings.section.editor'), icon: Type },
+  { id: 'shortcuts', label: t('settings.section.shortcuts'), icon: Keyboard },
   { id: 'export', label: t('settings.section.export'), icon: Download },
   { id: 'ai', label: t('settings.section.ai'), icon: Sparkles },
   { id: 'plugins', label: t('settings.section.plugins'), icon: Puzzle },
-  { id: 'about', label: t('settings.section.about'), icon: Info },
   { id: 'agents', label: t('settings.section.agents'), icon: Bot },
   { id: PET_SETTINGS_SECTION, label: t('settings.section.desktopPet'), icon: PawPrint },
+  // About is last on purpose: it is the place a user goes to *after* the work,
+  // and keeping it between the working sections made it read like one more
+  // thing to configure.
+  { id: 'about', label: t('settings.section.about'), icon: Info },
 ])
-
-const AGENT_PAGES: ReadonlyArray<{ id: AgentPageId; label: string; icon: typeof Type }> = [
-  { id: 'runtime', label: t('agent.settings.runtime.section.title'), icon: Activity },
-  { id: 'provider', label: t('agent.settings.provider.section.title'), icon: Cable },
-  { id: 'configuration', label: t('agent.settings.config.section.title'), icon: FileCog },
-  { id: 'skills', label: t('agent.settings.skills.section.title'), icon: Wand2 },
-  { id: 'permission', label: t('agent.settings.permission.section.title'), icon: ShieldCheck },
-  { id: 'registry', label: t('agent.registry.section.title'), icon: Server },
-  { id: 'catalogue', label: t('agent.catalogue.section.title'), icon: Globe },
-]
 
 const PET_ICONS: Record<PetSettingsPage, typeof Type> = {
   general: Settings2,
@@ -52,20 +46,16 @@ const PET_PAGES = computed(() => PET_SETTINGS_PAGES.map((id) => ({
 })))
 
 function isExpandable(id: SettingsSectionId): boolean {
-  return id === 'agents' || id === PET_SETTINGS_SECTION
+  return id === PET_SETTINGS_SECTION
 }
 
-// Disclosure state is independent per group: selecting agents must not fold
-// the desktop-pet pages, and selecting a page must not change the other group.
-const expanded = ref<Record<'agents' | typeof PET_SETTINGS_SECTION, boolean>>({
-  agents: activeSection.value === 'agents',
-  [PET_SETTINGS_SECTION]: activeSection.value === PET_SETTINGS_SECTION,
-})
+// The agents tree has its own grouped navigation inside the section (`AgentSettingsSection`
+// with `showNavigation`), so the dialog's rail carries one row for it rather than seven. The
+// pet's pages are the only second level the dialog's rail still reveals.
+const petExpanded = ref(activeSection.value === PET_SETTINGS_SECTION)
 
 function isExpanded(id: SettingsSectionId): boolean {
-  if (id === 'agents') return expanded.value.agents
-  if (id === PET_SETTINGS_SECTION) return expanded.value[PET_SETTINGS_SECTION]
-  return false
+  return id === PET_SETTINGS_SECTION && petExpanded.value
 }
 
 function openSection(id: SettingsSectionId): void {
@@ -75,21 +65,12 @@ function openSection(id: SettingsSectionId): void {
   }
   const wasActive = activeSection.value === id
   activeSection.value = id
-  if (id === 'agents') expanded.value.agents = wasActive ? !expanded.value.agents : true
-  else expanded.value[PET_SETTINGS_SECTION] = wasActive
-    ? !expanded.value[PET_SETTINGS_SECTION]
-    : true
-}
-
-function openAgentPage(page: AgentPageId): void {
-  activeSection.value = 'agents'
-  expanded.value.agents = true
-  agentPage.value = page
+  petExpanded.value = wasActive ? !petExpanded.value : true
 }
 
 function openPetPage(page: PetSettingsPage): void {
   activeSection.value = PET_SETTINGS_SECTION
-  expanded.value[PET_SETTINGS_SECTION] = true
+  petExpanded.value = true
   petPage.value = page
 }
 
@@ -97,8 +78,7 @@ function openPetPage(page: PetSettingsPage): void {
 // is already open. Keep both trees independent, but reveal the requested tree
 // so its selected child page is reachable and announced.
 watch(activeSection, (section) => {
-  if (section === 'agents') expanded.value.agents = true
-  if (section === PET_SETTINGS_SECTION) expanded.value[PET_SETTINGS_SECTION] = true
+  if (section === PET_SETTINGS_SECTION) petExpanded.value = true
 })
 
 </script>
@@ -141,32 +121,7 @@ watch(activeSection, (section) => {
 
       <Transition name="subnav">
         <div
-          v-if="s.id === 'agents' && isExpanded(s.id)"
-          class="settings-subnav agents-rail"
-          role="tablist"
-          :aria-label="t('agent.settings.agents.pages')"
-        >
-          <button
-            v-for="page in AGENT_PAGES"
-            :key="page.id"
-            type="button"
-            role="tab"
-            class="settings-subnav-row agents-tab"
-            :class="{ active: activeSection === 'agents' && agentPage === page.id }"
-            :aria-selected="activeSection === 'agents' && agentPage === page.id"
-            :data-page="page.id"
-            @click="openAgentPage(page.id)"
-          >
-            <component
-              :is="page.icon"
-              :size="13"
-              :stroke-width="1.8"
-            />
-            <span>{{ page.label }}</span>
-          </button>
-        </div>
-        <div
-          v-else-if="s.id === PET_SETTINGS_SECTION && isExpanded(s.id) && petPagesEnabled"
+          v-if="s.id === PET_SETTINGS_SECTION && isExpanded(s.id) && petPagesEnabled"
           class="settings-subnav pet-settings__rail"
           role="tablist"
           :aria-label="t('settings.section.desktopPet')"

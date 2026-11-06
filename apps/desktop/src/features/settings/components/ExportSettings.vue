@@ -1,15 +1,19 @@
 <script setup lang="ts">
 /**
- * The Export section: what to export as, how the page is set up, and a preview
- * of the result.
+ * The Export section: what to export as and how the page is set up.
  *
  * It reads its own composable, the way the AI section's prompt shelf does, and
  * takes no props (§10.2): the panel that composes the sections is orchestration
  * and nothing else, and there is no reason for it to be holding six `v-model`s
  * and five event handlers on this section's behalf. `useExportSettings` owns
- * the store reads and the commands; `useExportPreview` owns the preview.
+ * the store reads and the commands.
+ *
+ * The preview is NOT embedded here any more. A page-by-page PDF viewer with
+ * its own Save and Print actions is a document surface, not a settings field;
+ * this section holds the door (`features/export/components/…`), and the async
+ * import keeps pdfmake and pdf.js off the settings bundle until it opens.
  */
-import { computed } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import SelectMenu, { type SelectOption } from '../../../components/SelectMenu.vue'
 import { t } from '../../../i18n'
 import {
@@ -24,7 +28,14 @@ import type {
   ExportPdfPageSize,
 } from '../../../stores/settings'
 import { useExportSettings } from '../composables/use-export-settings'
-import ExportPreview from './ExportPreview.vue'
+
+// The preview is a document surface of its own (toolbar, PDF viewer, Save and
+// Print), and everything it needs — pdfmake, pdfjs, the viewer — is only worth
+// loading when the user asks for it. The async component keeps that code out of
+// the settings bundle until this section is opened.
+const ExportPdfPreviewDialog = defineAsyncComponent(
+  () => import('../../export/components/ExportPdfPreviewDialog.vue'),
+)
 
 const {
   hasActiveTab,
@@ -34,17 +45,28 @@ const {
   marginMm,
   imageFormat,
   imageQuality,
+  pdfPreviewOpen,
+  openPdfPreview,
+  closePdfPreview,
   exportHtmlFile,
-  exportPdfFile,
   exportImageFile,
   exportTextFile,
   exportCsvFile,
 } = useExportSettings()
 
+// The async component above is not resolved until it is first rendered, so the
+// "ever opened" latch is what turns the door into the first request for that
+// chunk. After that the dialog stays mounted while the section is open, which
+// is what lets its own leave transition run on close.
+const previewEverOpened = ref(false)
+watch(pdfPreviewOpen, (open) => {
+  if (open) previewEverOpened.value = true
+})
+
 // The two dropdowns are bound to the same unions the store holds, and the paper
 // list is the store's own closed list rather than a second copy of it — a size
-// offered here that `@page` did not recognise would be a rule the print dialog
-// silently ignores.
+// offered here that the PDF layout did not recognise would be a page size the
+// preview and the export disagree about.
 const pageSizeChoices = computed<SelectOption[]>(() =>
   EXPORT_PAGE_SIZES.map((size) => ({ value: size, label: t(`settings.export.pageSize${size}`) })),
 )
@@ -80,7 +102,7 @@ const disabled = computed(() => !hasActiveTab.value)
       <button
         class="btn btn-secondary btn-sm"
         :disabled="disabled"
-        @click="exportPdfFile"
+        @click="openPdfPreview"
       >
         {{ t('settings.export.pdf') }}
       </button>
@@ -112,7 +134,14 @@ const disabled = computed(() => !hasActiveTab.value)
     >{{ t('settings.export.none') }}</span>
 
     <span class="settings-label">{{ t('settings.export.preview') }}</span>
-    <ExportPreview v-if="!disabled" />
+    <button
+      class="btn btn-secondary btn-sm"
+      :disabled="disabled"
+      @click="openPdfPreview"
+    >
+      {{ t('settings.export.openPdfPreview') }}
+    </button>
+    <span class="settings-note">{{ t('settings.export.openPdfPreviewNote') }}</span>
 
     <span class="settings-label">{{ t('settings.export.defaults') }}</span>
     <label class="settings-field settings-toggle">
@@ -200,6 +229,12 @@ const disabled = computed(() => !hasActiveTab.value)
       >
     </label>
     <span class="settings-note">{{ t('settings.export.imageQualityNote') }}</span>
+
+    <ExportPdfPreviewDialog
+      v-if="previewEverOpened"
+      :open="pdfPreviewOpen"
+      @close="closePdfPreview"
+    />
   </section>
 </template>
 

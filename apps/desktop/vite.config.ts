@@ -47,6 +47,29 @@ function manualChunks(id: string): string | undefined {
   // `pdfjs` in `vendor-*.js`, i.e. every launch paid for a reader nobody had
   // opened. Its own chunk is only requested when `import('pdfjs-dist')` runs.
   if (pkg === 'pdfjs-dist') return 'vendor-pdf'
+  // PDF generation is the other reader-sized dependency. Without this rule the
+  // whole pdfmake/PDFKit/fontkit stack fell into the generic `vendor` chunk,
+  // which the entry preloads: the startup graph grew by ~1.6 MB for a feature
+  // only the export dialog uses. Keep the stack in one on-demand chunk so a
+  // vault that never exports a PDF pays nothing for it.
+  if (
+    pkg === 'pdfmake' ||
+    pkg === 'pdfkit' ||
+    pkg === 'fontkit' ||
+    pkg === 'linebreak' ||
+    pkg === 'xmldoc' ||
+    pkg === 'png-js' ||
+    pkg === 'fflate' ||
+    pkg === 'brotli' ||
+    pkg === 'dfa' ||
+    pkg === 'restructure' ||
+    pkg === 'tiny-inflate' ||
+    pkg === 'unicode-properties' ||
+    pkg === 'unicode-trie' ||
+    pkg.startsWith('@noble/')
+  ) {
+    return 'vendor-pdfmake'
+  }
   if (pkg === 'katex') return 'vendor-katex'
   if (pkg === 'mathlive') return 'vendor-mathlive'
   if (pkg.startsWith('@citation-js')) return 'vendor-citation'

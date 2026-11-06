@@ -63,17 +63,17 @@ describe('the agents section in the settings dialog', () => {
     await untilDom(() => el('skill-row-demo') !== null, 'the skills page')
     expect(el('skills-project-scope')?.textContent).toContain('.opencode/skills')
 
-    // Everything a mounted page draws itself is inside `agents-pages`; outside it, this file draws
-    // only the engine switch. Navigation rows are owned by SettingsNavigation and are filtered
-    // above, so a disabled control below would be a claim that the capability exists and is off.
+    // Everything a mounted page draws itself is inside `agents-pages`. Outside it the
+    // section draws its own engine summary and grouped navigation, then the one shell
+    // switch; the dialog's rail draws no agent rows any more.
     const own = [
       ...section().querySelectorAll<HTMLElement>(
         'input, button, select, textarea, [role="switch"]',
       ),
     ].filter((control) => (
       control.closest('[data-test="agents-pages"]') === null
-      && !control.classList.contains('nav-row')
-      && !control.classList.contains('settings-subnav-row')
+      && control.closest('.agents-overview') === null
+      && control.closest('.agents-rail') === null
     ))
     expect(own).toEqual([switchInput()])
   })

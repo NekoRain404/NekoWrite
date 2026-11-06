@@ -78,7 +78,7 @@ function mountPanel(): void {
   mounted.push(app)
 }
 
-const SECTIONS = ['general', 'appearance', 'editor', 'export', 'ai', 'plugins'] as const
+const SECTIONS = ['usage', 'general', 'appearance', 'editor', 'shortcuts', 'export', 'ai', 'plugins'] as const
 type SectionId = (typeof SECTIONS)[number]
 
 /** The section rails are labelled, and the ids are the order they render in. */
