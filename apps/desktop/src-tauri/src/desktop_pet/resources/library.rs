@@ -38,8 +38,7 @@ impl CharacterLibrary {
     /// owns is a path the app must never write to, and the place to refuse it is where the root
     /// is first named rather than where it is first written through.
     pub fn new(data: &Path) -> Result<Self, ResourceRefusal> {
-        use std::path::Component;
-        if !data.is_absolute() || data.components().next() != Some(Component::RootDir) {
+        if !data.is_absolute() {
             return Err(ResourceRefusal::OutsideManagedScope {
                 root: data.to_path_buf(),
                 detail: "the library root must be absolute; a relative one resolves against this process's working directory, which is nobody's choice".to_string(),

@@ -127,7 +127,7 @@ Arch 脚本必须在提供 `makepkg` 和 `pacman` 的环境中运行，以预先
    deb：`sudo apt install ./nekowite_<version>_amd64.deb` 后从应用菜单启动。
 2. 打开一个测试文件夹作为知识库；新建、编辑、`Ctrl+S` 保存，重启确认内容还在。
 3. 删除一篇笔记 → 回收站恢复；连续保存几次 → 历史版本可对比并恢复。
-4. 导出 HTML 与 PDF（PDF 走系统打印对话框）。
+4. 导出 HTML 与 PDF（PDF 在应用内预览、保存或用 CUPS 打印，不再打开系统打印对话框）。
 5. 打开智能体面板，确认已注册的 ACP 引擎能起来（没有安装引擎时应显示可操作的「还没有注册」提示，而不是崩溃）。
 6. 配置本地模型（默认 `http://localhost:1234/v1`），验证 Tab 续写、聊天、选区改写；
    关掉「启用 AI 功能」后确认不再发请求；设置 → AI →「最近的 AI 活动」有记录且不含正文。
@@ -150,6 +150,27 @@ PORTABLE=0 bash scripts/package-win.sh      # NSIS 安装包：release/nekowite_
   刚生成的路径，而不是抄一个示例文件名。
 - Windows 也是 ACP-only：产物不附带 `opencode`。`scripts/package-win.sh` 只构建应用本体；
   用户需要自己安装并注册 ACP 引擎。
+- **从 Linux 交叉编译（不要求 Windows 机器）**：安装 `mingw-w64-gcc` 与 Rust 的
+  `x86_64-pc-windows-gnu` target，然后：
+
+  ```bash
+  # libsodium 的预编译 MinGW 包在 MinGW 的 CRT 上引用 memset_explicit，
+  # 链接会失败。用源码构建一份并显式关掉该探测：
+  cd <libsodium-1.0.x 源码>
+  ./configure --host=x86_64-w64-mingw32 --prefix=/tmp/libsodium-win \
+    --disable-shared --enable-static --disable-ssp --without-pthreads \
+    ac_cv_func_memset_explicit=no
+  make -j"$(nproc)" && make install
+
+  cd apps/desktop
+  SODIUM_LIB_DIR=/tmp/libsodium-win/lib \
+    pnpm exec tauri build --target x86_64-pc-windows-gnu --no-bundle
+  ```
+
+  产物在 `src-tauri/target/x86_64-pc-windows-gnu/release/nekowite.exe`，旁边还需要
+  `WebView2Loader.dll`（同目录；`scripts/package-win.sh` 会把它一起放进 `release/`）。
+  Wine 冒烟：`WINEPREFIX=<项目内绝对路径> xvfb-run -a wine nekowite.exe`。Wine 前缀不能放在
+  `/tmp`（Wine 拒绝在 root 拥有的目录下创建）。
 
 ## 8. 待决事项（不是工程工作）
 

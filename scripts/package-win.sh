@@ -45,6 +45,14 @@ mkdir -p release
 BUILT="apps/desktop/src-tauri/target/release/nekowite.exe"
 DST="release/${EXE_NAME}.exe"
 cp -f "$BUILT" "$DST"
+# A MinGW build imports WebView2Loader.dll; Tauri leaves it beside the built
+# executable. An MSVC build may link it statically, in which case there is
+# nothing to copy. The portable release keeps the two files together.
+LOADER="$(dirname "$BUILT")/WebView2Loader.dll"
+if [ -f "$LOADER" ]; then
+  cp -f "$LOADER" "release/WebView2Loader.dll"
+  echo "WebView2 loader: $(pwd)/release/WebView2Loader.dll"
+fi
 
 echo
 echo "Portable executable: $(pwd)/$DST"

@@ -41,7 +41,7 @@
 
 use std::fs;
 use std::io::ErrorKind;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::{Decoded, TaskHistory, DEFAULT_MARK_CAPACITY, DEFAULT_RECORD_CAPACITY};
@@ -145,7 +145,7 @@ impl HistoryStore {
     /// against this process's working directory, which is nobody's choice.
     pub fn new(data_dir: impl AsRef<Path>) -> Result<Self, String> {
         let data_dir = data_dir.as_ref();
-        if !data_dir.is_absolute() || data_dir.components().next() != Some(Component::RootDir) {
+        if !data_dir.is_absolute() {
             return Err(format!(
                 "the pet's ledger needs an absolute data directory; {} would resolve against this \
                  process's working directory",
