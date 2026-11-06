@@ -77,7 +77,7 @@ fn write_key_file(path: &Path, bytes: &[u8]) {
 /// A real snapshot at `path` encrypted with `key`, holding one record — the live
 /// vault as the app has it before a master password is set.
 fn write_snapshot(path: &Path, key: [u8; 32]) {
-    let stronghold = Stronghold::new(path.to_path_buf(), key.to_vec()).unwrap();
+    let stronghold = Stronghold::new(path, key.to_vec()).unwrap();
     let client = stronghold.inner().create_client(CLIENT).unwrap();
     client
         .store()
@@ -178,11 +178,7 @@ fn a_locked_master_key_opens_from_the_backup_that_decrypts_the_live_snapshot() {
     );
 
     let app = app();
-    let seen = open_vault(
-        app.handle(),
-        &mut init(&snapshot, &key_path),
-        |stronghold| read_record(stronghold),
-    );
+    let seen = open_vault(app.handle(), &mut init(&snapshot, &key_path), read_record);
 
     assert_eq!(
         seen.unwrap().as_deref(),
@@ -227,11 +223,7 @@ fn a_locked_master_key_opens_from_a_rotated_backup_behind_a_password_protected_o
     );
 
     let app = app();
-    let seen = open_vault(
-        app.handle(),
-        &mut init(&snapshot, &key_path),
-        |stronghold| read_record(stronghold),
-    );
+    let seen = open_vault(app.handle(), &mut init(&snapshot, &key_path), read_record);
 
     assert_eq!(
         seen.unwrap().as_deref(),
