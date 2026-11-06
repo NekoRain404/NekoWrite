@@ -3,18 +3,17 @@
 //!
 //! A module of its own rather than a section of [`super`], and the split is by what makes each part
 //! change. This file moves when the *table* moves — which definitions exist, which profile belongs
-//! to which agent, which of the two is §3.4.1's fixed default, and what §3.4.7's
+//! to which agent, which registration is the default a new session starts on, and what §3.4.7's
 //! 「停用/删除注册项前处理活跃任务」 refuses. The launch sequence is here for the one reason it
 //! cannot be anywhere else: starting an engine is the single operation that needs the table, a
 //! definition and the live-instance bookkeeping at once, and each of those answers for itself in
 //! its own file.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use super::super::acp_transport::EngineConnection;
-use super::super::adapters;
 use super::super::events::AgentIdentity;
 use super::super::fs_capability::VaultFiles;
 use super::super::live_notes::LiveNotes;
@@ -39,39 +38,31 @@ pub struct AgentRegistry {
     default_agent: String,
 }
 
-impl AgentRegistry {
-    /// A registry whose default agent is the bundled OpenCode at `program` — the packaged
-    /// sidecar's resolved path, a packaging decision (T14) this module may not guess at (§3.2).
-    pub fn with_bundled(program: impl Into<PathBuf>) -> Self {
-        let bundled = adapters::opencode::bundled_registration(program.into());
-        let agent_id = bundled.agent_id.clone();
-        let mut registry = Self {
-            registrations: BTreeMap::new(),
-            profiles: BTreeMap::new(),
-            live: Arc::new(Mutex::new(LiveInstances::new())),
-            default_agent: agent_id.clone(),
-        };
-        // Inserted without the public validation path: the definition is constants plus a
-        // caller-supplied path, so the only check that could fail is one this module owns — and
-        // `bundled_registration` carries the test that runs it through `validate`.
-        registry.registrations.insert(agent_id.clone(), bundled);
-        registry
-            .profiles
-            .insert(DEFAULT_PROFILE.to_string(), agent_id);
-        registry
+impl Default for AgentRegistry {
+    fn default() -> Self {
+        Self::new()
     }
+}
 
-    /// A registry for the ACP edition, which deliberately ships no engine binary.
+impl AgentRegistry {
+    /// An empty registry: no definitions, no profile bindings, and no default agent.
     ///
-    /// OpenCode remains the preference until discovery chooses an installed agent. This lets the
-    /// settings page initialize before any ACP program is available.
-    pub fn without_bundled() -> Self {
+    /// The app ships no engine, so every definition comes from the user or from first-run
+    /// discovery. A start against this registry is refused before a profile is opened, with the
+    /// actionable sentence the start-selection path writes rather than by naming an empty id.
+    pub fn new() -> Self {
         Self {
             registrations: BTreeMap::new(),
             profiles: BTreeMap::new(),
             live: Arc::new(Mutex::new(LiveInstances::new())),
-            default_agent: adapters::opencode::AGENT_ID.to_string(),
+            default_agent: String::new(),
         }
+    }
+
+    /// The explicit spelling of [`AgentRegistry::new`], for a caller whose subject is "nothing is
+    /// registered yet".
+    pub fn empty() -> Self {
+        Self::new()
     }
 
     /// Adds a definition.
@@ -104,11 +95,6 @@ impl AgentRegistry {
             .registrations
             .get(agent_id)
             .ok_or_else(|| RegistryError::unknown(agent_id))?;
-        if current.source != super::InstallSource::External {
-            return Err(RegistryError::IsDefault {
-                agent_id: agent_id.to_string(),
-            });
-        }
         // A live child keeps the old launch description; editing it would make the UI lie about
         // which executable and permissions belong to that instance.
         if let Some(epoch) = self.live.lock().unwrap().epoch_of(agent_id) {
@@ -134,26 +120,36 @@ impl AgentRegistry {
         self.registrations.get(agent_id)
     }
 
-    /// The agent a new session starts on (§3.4.1). It is the bundled engine, not a user
-    /// preference, so there is no setter: a default a renderer could set is a state the plan
-    /// does not describe.
+    /// The agent a new session starts on.
+    ///
+    /// It is resolved from what is registered rather than fixed by the build: a persisted choice
+    /// survives while its registration exists and is enabled, and otherwise the first enabled
+    /// registration in id order wins. Empty means nothing is available to start.
     pub fn default_agent_id(&self) -> &str {
         &self.default_agent
     }
 
-    /// The lean edition may choose a discovered first-run preset as its default. Persisting the
-    /// choice with the registry keeps later scans and deletions from silently changing it.
+    /// Adopts `agent_id` as the default when the current one cannot be started.
+    ///
+    /// "Cannot be started" is missing or switched off. This is the path an add form uses: on an
+    /// empty or fully-disabled registry the first enabled registration becomes the new session's
+    /// engine, and a valid existing default is never displaced.
     pub fn set_default_if_unregistered(&mut self, agent_id: &str) -> bool {
-        if self.registrations.contains_key(&self.default_agent) {
+        if self
+            .registrations
+            .get(&self.default_agent)
+            .is_some_and(|registration| registration.enabled)
+        {
             return false;
         }
-        if !self.registrations.contains_key(agent_id) {
+        if !self
+            .registrations
+            .get(agent_id)
+            .is_some_and(|registration| registration.enabled)
+        {
             return false;
         }
-        self.default_agent = agent_id.to_string();
-        self.profiles
-            .entry(DEFAULT_PROFILE.to_string())
-            .or_insert_with(|| agent_id.to_string());
+        self.set_default_to(agent_id);
         true
     }
 
@@ -240,6 +236,11 @@ impl AgentRegistry {
             .get_mut(agent_id)
             .ok_or_else(|| RegistryError::unknown(agent_id))?
             .enabled = enabled;
+        if enabled {
+            // A registry whose only registrations were switched off has no default. The first
+            // one switched back on becomes it, so the next start has a selection to use.
+            self.set_default_if_unregistered(agent_id);
+        }
         Ok(())
     }
 
@@ -249,16 +250,6 @@ impl AgentRegistry {
     /// program, the engine's own config and its session history are untouched, and the profile
     /// bindings stay so re-adding the agent keeps the authorization the user gave it.
     pub fn remove(&mut self, agent_id: &str) -> Result<AgentRegistration, RegistryError> {
-        if agent_id == self.default_agent
-            && self
-                .registrations
-                .get(agent_id)
-                .is_some_and(|registration| registration.source != super::InstallSource::External)
-        {
-            return Err(RegistryError::IsDefault {
-                agent_id: agent_id.to_string(),
-            });
-        }
         if let Some(epoch) = self.live.lock().unwrap().epoch_of(agent_id) {
             return Err(RegistryError::InstanceRunning {
                 agent_id: agent_id.to_string(),
@@ -388,11 +379,36 @@ mod tests {
     use super::AgentRegistry;
 
     #[test]
-    fn acp_edition_starts_with_no_bundled_registration() {
-        let registry = AgentRegistry::without_bundled();
+    fn a_new_registry_is_empty_and_has_no_default() {
+        for registry in [AgentRegistry::new(), AgentRegistry::empty()] {
+            assert_eq!(registry.default_agent_id(), "");
+            assert_eq!(registry.registrations().count(), 0);
+            assert!(registry.profile_owners().is_empty());
+        }
+    }
 
-        assert_eq!(registry.default_agent_id(), "opencode");
-        assert_eq!(registry.registrations().count(), 0);
-        assert!(registry.profile_owners().is_empty());
+    #[test]
+    fn switching_the_last_engine_back_on_gives_the_registry_a_default() {
+        use super::super::{AgentRegistration, EnvPolicy, InstallSource};
+        use std::path::PathBuf;
+
+        let mut registry = AgentRegistry::new();
+        registry
+            .register(AgentRegistration {
+                agent_id: "only".to_string(),
+                display_name: "Only".to_string(),
+                source: InstallSource::External,
+                program: PathBuf::from("/bin/true"),
+                args: Vec::new(),
+                env: EnvPolicy::UserEnvironment,
+                env_extra: Vec::new(),
+                enabled: false,
+                adapter_id: "generic-acp".to_string(),
+                reported_version: None,
+            })
+            .unwrap();
+        assert_eq!(registry.default_agent_id(), "");
+        registry.set_enabled("only", true).unwrap();
+        assert_eq!(registry.default_agent_id(), "only");
     }
 }

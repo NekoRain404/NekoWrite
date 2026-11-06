@@ -429,7 +429,7 @@ test.describe('what the runtime has actually been measured to do', () => {
     await open(page, 'runtime', {
       agentId: 'opencode',
       displayName: 'OpenCode',
-      source: 'bundled',
+      source: 'external',
       program: '/opt/nekowite/opencode',
       reportedVersion: '1.18.29',
       adapterId: 'opencode',

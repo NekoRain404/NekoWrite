@@ -61,7 +61,6 @@ const emit = defineEmits<{ toggle: [event: Event]; delete: []; edit: [] }>()
     </label>
     <div class="registry-row-actions">
       <button
-        v-if="entry.source === 'external'"
         type="button"
         class="registry-delete"
         :title="labels.edit.title"

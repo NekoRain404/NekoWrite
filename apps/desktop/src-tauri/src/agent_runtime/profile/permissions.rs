@@ -39,7 +39,7 @@ pub const PERMISSION_MEMBER: &str = "permission";
 /// One rule of the consent default this app ships, in the engine's own vocabulary.
 ///
 /// **Why this is here and not in an adapter.** §3.4.5 leaves the *format* of an engine's
-/// configuration to a verified adapter, and this app has one for the engine it bundles — but the
+/// configuration to a verified adapter, and this app has one for OpenCode — but the
 /// question these rules answer is this host's own: with no rule, the engine raises no permission
 /// event at all (measured: `permission-is-the-only-lever.md` §3, where the same harness writes a
 /// file with `permission frames: []`), so a profile that ships no rules ships an agent that writes

@@ -45,10 +45,9 @@ impl CharacterLibrary {
                 detail: "the library root must be absolute; a relative one resolves against this process's working directory, which is nobody's choice".to_string(),
             });
         }
-        // The same prefixes `agent_runtime::binary_registry` refuses, spelled again because that
-        // module's check is private. Two lists that must agree is the shape this repository
-        // already treats as a defect; registering this module is where the integrator can lift
-        // one of them.
+        // System prefixes this app must never claim as its own, regardless of what the data
+        // directory says. The engine runtime has no managed binary tree any more, so this is the
+        // one list that guards both the pet library and a mistaken data-directory value.
         const SYSTEM_PREFIXES: [&str; 8] = [
             "/usr", "/etc", "/opt", "/var", "/bin", "/sbin", "/lib", "/boot",
         ];

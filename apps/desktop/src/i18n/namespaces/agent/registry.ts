@@ -4,29 +4,24 @@ export const registry = {
     registry: {
       section: {
         title: 'Agents',
-        hint: 'Engines this app may start. A bundled engine is always here; other ACP agents are programs you point at and switch on yourself.',
+        hint: 'ACP programs you have registered. NekoWite does not replace or manage the programs you install; OpenCode is one optional adapter among them.',
       },
       list: {
         loading: 'Reading the registry...',
         unreadable: 'The registry could not be read from the backend.',
         retry: 'Try again',
-        empty: 'No agents are registered.',
+        empty: 'No ACP engine is registered yet. Add one in Settings → Agents.',
         adapter: 'Adapter',
         version: 'Reported version: {version} - reported, never acted on by this page.',
         versionUnknown: 'No version has been reported for this program yet.',
       },
       provenance: {
-        bundled: 'Bundled with NekoWite',
-        managed: 'Installed by NekoWite',
         external: 'Your own installation',
       },
       standing: {
-        bundled: 'Shipped with the app. A file at this path was executable when it was checked, and that is all the check proves - a running engine is not sandboxed.',
-        managed: 'Installed into this app’s own directory and pinned by it. Registered is not the same as sandboxed.',
         external: 'Not verified by NekoWite. Registration proves only that a program can be launched: it is not a sandbox, it keeps its own credentials, and it runs with your privileges.',
       },
       update: {
-        hostManaged: 'Updates: the app may fetch and switch a new version of this program.',
         reportedOnly: 'Updates: NekoWite never replaces a program you installed. A newer version may be reported here, and nothing more.',
       },
       programState: {
@@ -37,8 +32,8 @@ export const registry = {
         notExecutable: 'The file at {path} has no executable bit, so it cannot be started.',
       },
       control: { enable: 'Switch on', disable: 'Switch off' },
-      picker: { title: 'Choose agent', current: 'Current', add: 'Add ACP agent', manage: 'Manage agents', busy: 'Stop active tasks and answer pending permissions before switching agents.' },
-      discovery: { title: 'ACP presets', hint: 'Built-in ACP presets are always shown. Scan Linux PATH to match each preset with its installed launcher; nothing is added automatically.', scan: 'Scan', scanning: 'Scanning...', retry: 'Scan again', empty: 'No ACP presets are available.', failed: 'The agent scan could not be completed.', acp: 'ACP', unavailable: 'Required local program not found', use: 'Use in form' },
+      picker: { title: 'Choose agent', current: 'Current', add: 'Add ACP agent', manage: 'Manage agents', busy: 'Stop active tasks and answer pending permissions before switching agents.', noneEnabled: 'No registered ACP engine is switched on. Switch one on in Settings → Agents.' },
+      discovery: { title: 'ACP presets', hint: 'ACP presets are listed here. Scan Linux PATH to match each preset with its installed launcher; nothing is added automatically.', scan: 'Scan', scanning: 'Scanning...', retry: 'Scan again', empty: 'No ACP presets are available.', failed: 'The agent scan could not be completed.', acp: 'ACP', unavailable: 'Required local program not found', use: 'Use in form' },
       deletion: { title: 'Delete registration', confirm: 'Delete', cancel: 'Cancel', hint: 'Delete this ACP registration? The program, configuration, credentials and session history will be kept.' },
       fields: {
         agentId: 'Id',
@@ -77,6 +72,8 @@ export const registry = {
         /* Drawn when the caller has no gateway to open a session with: the same facts, and no
            select or button whose click nothing answers. */
         elsewhere: 'A new session is opened from the agent panel, which is where its engine is chosen. This page can register engines and switch them off; it has no session, and no gateway to open one with.',
+        unregistered: 'No ACP engine is registered yet, so there is no engine to start a session with.',
+        noEnabled: 'Every registered ACP engine is switched off, so there is no engine to start a session with.',
       },
     },
   },
@@ -84,29 +81,24 @@ export const registry = {
     registry: {
       section: {
         title: '智能体',
-        hint: '本应用可以启动的引擎。随应用附带的内置引擎始终在此；其他 ACP 智能体是你自己指定的程序，需要你手动开启。',
+        hint: '这里列出你注册的 ACP 程序；NekoWite 不会替换你自己安装的程序。OpenCode 只是可选的适配器之一。',
       },
       list: {
         loading: '正在读取注册表...',
         unreadable: '未能从后端读取注册表。',
         retry: '重试',
-        empty: '还没有注册任何智能体。',
+        empty: '还没有注册 ACP 引擎，去设置 → 智能体添加。',
         adapter: '适配器',
         version: '报告版本：{version}——仅作报告，本页不会据此执行任何操作。',
         versionUnknown: '尚未收到该程序的版本信息。',
       },
       provenance: {
-        bundled: '随 NekoWite 附带',
-        managed: '由 NekoWite 安装',
         external: '你自己安装的程序',
       },
       standing: {
-        bundled: '随应用一起分发。检查时该路径上有一个可执行文件，而这也只是检查能证明的全部——运行中的引擎并不在沙箱里。',
-        managed: '安装在本应用自己的目录中，并由本应用锁定版本。已注册不等于已隔离。',
         external: '未经 NekoWite 验证。注册只能证明该程序可以被启动：它不是沙箱，它保留自己的凭据，并且以你的权限运行。',
       },
       update: {
-        hostManaged: '更新：本应用可以下载并切换该程序的新版本。',
         reportedOnly: '更新：NekoWite 不会替换你自己安装的程序。这里最多只会报告存在更新的版本，仅此而已。',
       },
       programState: {
@@ -117,8 +109,8 @@ export const registry = {
         notExecutable: '{path} 处的文件没有可执行权限，无法启动。',
       },
       control: { enable: '启用', disable: '停用' },
-      picker: { title: '选择 Agent', current: '当前', add: '添加 ACP', manage: '管理 Agent', busy: '请先停止运行中的任务并处理待授权请求，再切换 Agent。' },
-      discovery: { title: 'ACP 预置', hint: '内置 ACP 预置项会始终显示。扫描 Linux PATH 后会为已安装的程序匹配启动路径；不会自动添加。', scan: '扫描', scanning: '扫描中…', retry: '重新扫描', empty: '没有可用的 ACP 预置项。', failed: '无法完成 Agent 扫描。', acp: 'ACP', unavailable: '未检测到所需的本地程序', use: '填入表单' },
+      picker: { title: '选择 Agent', current: '当前', add: '添加 ACP', manage: '管理 Agent', busy: '请先停止运行中的任务并处理待授权请求，再切换 Agent。', noneEnabled: '已注册的 ACP 引擎都已停用，去设置 → 智能体停用项里开启一个。' },
+      discovery: { title: 'ACP 预置', hint: '这里列出 ACP 预置项。扫描 Linux PATH 后会为已安装的程序匹配启动路径；不会自动添加。', scan: '扫描', scanning: '扫描中…', retry: '重新扫描', empty: '没有可用的 ACP 预置项。', failed: '无法完成 Agent 扫描。', acp: 'ACP', unavailable: '未检测到所需的本地程序', use: '填入表单' },
       deletion: { title: '删除注册', confirm: '删除', cancel: '取消', hint: '删除此 ACP 注册？程序、配置、凭据和会话历史将保留。' },
       fields: {
         agentId: '标识',
@@ -155,6 +147,8 @@ export const registry = {
         keeps: '{engine} 已经是当前会话使用的引擎。',
         start: '在 {engine} 上新建会话',
         elsewhere: '新会话由智能体面板打开，引擎也在那里选择。本页可以注册引擎、停用引擎；它没有会话，也没有可以用来打开会话的网关。',
+        unregistered: '还没有注册 ACP 引擎，因此没有可用于新建会话的引擎。',
+        noEnabled: '已注册的 ACP 引擎都已停用，因此没有可用于新建会话的引擎。',
       },
     },
   },

@@ -1,38 +1,27 @@
-//! OpenCode: the engine this app ships and starts by default.
+//! OpenCode: a verified adapter for a user-installed OpenCode ACP engine.
 //!
-//! Every fact in this file is about one pinned engine version, and each one
+//! Every fact in this file is about one measured engine version, and each one
 //! names where it was measured. §3.4 forbids the rest of the app from branching
 //! on the name `opencode`; this file is the one place where the name is allowed
 //! to appear, together with `generic_acp.rs`, and a caller that needs to know
 //! something asks through [`AgentAdapter`] instead.
 
-use std::path::PathBuf;
-
-use super::super::registry::{AgentRegistration, EnvPolicy, InstallSource};
 use super::{AgentAdapter, Capability, ConfigAuthoring, HostFeature, HttpApi};
 
 /// The adapter id a registration names to reach this file.
 pub const ADAPTER_ID: &str = "opencode";
 
-/// The identity of the bundled engine.
+/// The registration id and display name discovery uses for this engine.
 ///
-/// A different namespace from [`ADAPTER_ID`] even though the two strings
-/// coincide for the bundled engine: an agent id is an identity that travels in
-/// every envelope (§6.2), while an adapter id names code. They will come apart
-/// the moment a second engine gets a verified adapter, or a user registers a
-/// *different* engine under an id of their own.
+/// An agent id is an identity that travels in every envelope (§6.2), while an adapter id names
+/// code. They coincide for the discovered OpenCode preset, but a user may register the same
+/// engine under an id of their own; the adapter is reached through [`ADAPTER_ID`] either way.
 pub const AGENT_ID: &str = "opencode";
 
-/// What the user sees before they rename it.
+/// What discovery calls this engine before the user renames it.
 pub const DISPLAY_NAME: &str = "OpenCode";
 
-/// The invocation that puts this engine into ACP mode (§3.1: Rust starts
-/// `opencode acp` on demand).
-///
-/// Only a verified adapter knows this. A generic ACP engine is started with
-/// whatever its own installation needs, so its arguments are typed in by the
-/// user rather than looked up — which is exactly the difference this constant
-/// records.
+/// The invocation shared by discovery's OpenCode preset and a hand-written registration.
 pub const LAUNCH_ARGS: [&str; 1] = ["acp"];
 
 /// The configuration format this adapter owns (§3.4.5).
@@ -140,29 +129,5 @@ impl AgentAdapter for OpenCode {
 
     fn http_api(&self) -> Option<HttpApi> {
         Some(HTTP_API)
-    }
-}
-
-/// The bundled default registration (§3.4.1: OpenCode is bundled, and a new
-/// session starts on it).
-///
-/// `program` is the packaged sidecar's path, resolved by whoever knows where the
-/// app's resources are (§3.2) — this function does not look for it, does not
-/// guess a development path, and does not care whether the file is there yet.
-/// That last part is deliberate: a bundled artifact that has not been built is a
-/// state the settings page should report, not a reason for the registry to exist
-/// without its default.
-pub fn bundled_registration(program: PathBuf) -> AgentRegistration {
-    AgentRegistration {
-        agent_id: AGENT_ID.to_string(),
-        display_name: DISPLAY_NAME.to_string(),
-        source: InstallSource::Bundled,
-        program,
-        args: LAUNCH_ARGS.iter().map(|arg| arg.to_string()).collect(),
-        env: EnvPolicy::ProfileIsolated,
-        env_extra: Vec::new(),
-        enabled: true,
-        adapter_id: ADAPTER_ID.to_string(),
-        reported_version: None,
     }
 }

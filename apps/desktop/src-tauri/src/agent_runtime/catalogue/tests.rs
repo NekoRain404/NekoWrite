@@ -356,16 +356,15 @@ fn a_package_that_pins_no_version_says_so() {
 fn the_install_gate_names_what_does_not_transfer() {
     // The module's answer to "why is there no Install button", as a value. `Digest` is the
     // arm that decides it: §3.3 forbids a response supplying both halves of its own proof, and
-    // a registry entry's `sha256` arrives in the same document as its `archive` URL
-    // (`update.rs:6-9`, `:160-170`).
+    // a registry entry's `sha256` arrives in the same document as its `archive` URL.
     assert!(!InstallGate::Digest.transfers());
     assert!(!InstallGate::Version.transfers());
     assert!(!InstallGate::ContractTests.transfers());
     assert!(InstallGate::Architecture.transfers());
     assert!(InstallGate::ExecuteBit.transfers());
     assert!(InstallGate::AcpInitialization.transfers());
-    // Every check `update.rs`'s gate runs has a counterpart here, so this list cannot fall
-    // behind that one without failing to exist.
+    // The complete check list is named here, so a later host gate cannot drop one without this
+    // list changing with it.
     let named: Vec<&str> = InstallGate::ALL
         .into_iter()
         .map(InstallGate::as_str)
@@ -381,8 +380,8 @@ fn the_install_gate_names_what_does_not_transfer() {
             "contract-tests"
         ]
     );
-    // And the arms named the way `update.rs` names its own (`Check::as_str`), so a reader can
-    // hold the two lists against each other.
+    // And each arm is named for the check it performs, so a reader can hold the list against
+    // the rule it comes from.
     assert_eq!(InstallGate::ExecuteBit.as_str(), "execute-permission");
 }
 

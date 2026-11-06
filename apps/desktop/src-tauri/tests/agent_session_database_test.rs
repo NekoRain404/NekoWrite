@@ -1,44 +1,35 @@
-//! Whose session database the app's engine writes, and whether a user's own `opencode` can be
-//! writing the same one.
+//! Whose session database an engine writes, and what this host promises about it.
 //!
 //! P0 §4 left this one open in as many words: 「**ACP 与 TUI 的会话/数据库并发**：未测；方案要求「没证据就
 //! 禁止双写」」. The question is not about the ACP wire — it is about the file both sides would open:
-//! the pinned engine keeps its sessions in a SQLite database under a data root it resolves from the
-//! environment (`<XDG_DATA_HOME>/opencode/opencode.db`, measured; `agent_two_instances_test.rs`
-//! asserts it is the only database under a profile root, and the isolation test's trees show it
-//! arriving beside the engine's `locks/`).
+//! the engine keeps its sessions in a SQLite database under a data root it resolves from the
+//! environment (`<XDG_DATA_HOME>/opencode/opencode.db`, measured).
 //!
-//! ## What the answer is, and which half of it needed measuring
+//! ## The ACP-only answer
 //!
-//! **It cannot arise for the engine this app starts, and that is a fact about which registration is
-//! ever started rather than about the environment.** [`AgentRegistration::launch`] has two policies
-//! and they put the engine's data root in two different places:
+//! This app ships no engine. Every registration is the user's own installation, and the add form
+//! gives it [`EnvPolicy::UserEnvironment`]: no `HOME` and no XDG root is injected, so the engine
+//! resolves the data root it uses under the user's own session — the same database the user's TUI
+//! opens. That is deliberate: §3.1 keeps an external installation's credentials and history its
+//! own, and a host that quietly moved them into a profile would be taking something the user did
+//! not ask it to take. The tests below state the two environment policies as mechanisms, so a
+//! future caller that selects the other one has a measured premise rather than an assumption.
 //!
-//! - `EnvPolicy::ProfileIsolated` names `HOME` and the four XDG roots, each pointing *inside* the
-//!   profile root it is handed — so the database is
-//!   `<profile root>/XDG_DATA_HOME/opencode/opencode.db`, and the profile root itself is
-//!   `<managed>/agent-profiles/<profile-id>/` (`profile::PROFILES_DIR`). A user's own `opencode`
-//!   resolves its data root from *their* `$HOME`, so the two paths share no directory and can only
-//!   be made to meet by someone deliberately pointing a shell at the profile root.
-//! - `EnvPolicy::UserEnvironment` names **none of them**, so an engine launched that way keeps the
-//!   app process's own `HOME` and XDG roots — which on a desktop session are the user's, and the
-//!   database it writes is the one the user's TUI writes. **This is the arm that would make the
-//!   case arise**, and the tests below say exactly that, because the reason it does not arise today
-//!   is not in this function: it is that nothing starts such a registration.
+//! The second policy, [`EnvPolicy::ProfileIsolated`], names `HOME` and the four XDG roots, each
+//! pointing *inside* the profile root it is handed — so the database is
+//! `<profile root>/XDG_DATA_HOME/opencode/opencode.db`, and the profile root itself is
+//! `<managed>/agent-profiles/<profile-id>/` (`profile::PROFILES_DIR`). A user's own `opencode`
+//! resolves its data root from *their* `$HOME`, so those two paths share no directory and can only
+//! be made to meet by someone deliberately pointing a shell at the profile root.
 //!
-//! ## Why the second half is a source check rather than a launch
+//! ## Why the last assertion is a source check rather than a launch
 //!
-//! There is no way to write a test *of the app's behaviour* here, because the behaviour is the
-//! absence of a call. [`AgentRegistry::start`] is public and takes an `agent_id`; the only caller in
-//! this crate is [`state::start_session`], and the id it passes is `default_agent_id()`, which
-//! `registry.rs` documents as the bundled engine with no setter. So the property under test is
-//! *which argument reaches that call*, and the honest instrument for it is the source text — the
-//! same instrument `command_surface_test.rs` uses over the two hand-kept command lists, and
-//! `tauri-agent.test.ts` over `HostFeature::ALL`.
-//!
-//! **It fails the day someone wires it up**, which is the day this question has to be answered
-//! rather than assumed: adding a second `start` call site, or passing anything but the default,
-//! turns a real shared-database case on and this file refuses to let it happen quietly.
+//! [`AgentRegistry::start`] is public and takes an `agent_id`; the only caller in this crate is
+//! [`state::start_session`], and the id it passes comes from the selection path. The property under
+//! test is *which engine selection reaches that call*, and the honest instrument for it is the
+//! source text — the same instrument `command_surface_test.rs` uses over the two hand-kept command
+//! lists. It fails the day the ownership check moves after the profile is opened, which would let a
+//! request read or create another engine's credentials before the pair was validated.
 //!
 //! ## What this file does not say
 //!
@@ -109,28 +100,19 @@ fn named(registration: &AgentRegistration, root: &Path) -> Vec<String> {
         .collect()
 }
 
-/// The app's engine writes inside the profile root, so nothing of the user's is on that path.
+/// A profile-isolated registration places every data root *under* the root the caller named.
 ///
-/// This is the shipped case and the only one that runs: `registry.rs`'s `with_bundled` is the
-/// registry's constructor, its `default_agent_id` is the bundled registration and has no setter,
-/// and the one caller of `Registry::start` passes that id. The assertion below is the arithmetic
-/// that makes the database's path a fact rather than a hope — `XDG_DATA_HOME` is not merely
-/// "injected", it is a directory *under* the root the caller named, which is the root this app owns.
+/// This is the arithmetic that makes "the profile owns the database" a fact rather than a hope:
+/// `XDG_DATA_HOME` is not merely "injected", it is a directory under the root this app owns. The
+/// add form does not produce this policy today — it exists so a caller that does has a measured
+/// premise.
 #[test]
-fn the_bundled_engines_data_root_is_inside_the_profile_root_it_is_given() {
+fn a_profile_isolated_registration_keeps_its_data_root_inside_the_profile_it_is_given() {
     let root = PathBuf::from("/home/user/.local/share/dev.nekowite.app")
         .join(PROFILES_DIR)
         .join("default");
-    let registry = AgentRegistry::with_bundled("/opt/nekowite/binaries/opencode");
-    let bundled = registry
-        .get(registry.default_agent_id())
-        .expect("the default names a registration");
-    assert_eq!(
-        bundled.env,
-        EnvPolicy::ProfileIsolated,
-        "the engine this app starts no longer has its roots injected, which is the premise of \
-         every sentence in this file"
-    );
+    let mut registration = external_registration();
+    registration.env = EnvPolicy::ProfileIsolated;
 
     let pairs: Vec<(String, String)> = nekowite_lib::agent_runtime::env_pairs(
         nekowite_lib::agent_runtime::isolated_profile_env(&root),
@@ -154,23 +136,28 @@ fn the_bundled_engines_data_root_is_inside_the_profile_root_it_is_given() {
     );
     // And `HOME` with it, since the engine resolves `.opencode` and `.claude` from that one too.
     assert!(at("HOME").starts_with(&root));
+    // The registration's own policy is what selected this launch shape, not its adapter or id.
+    assert_eq!(
+        registration.launch(&root, &Default::default()).env.len(),
+        pairs.len() + registration.env_extra.len(),
+        "the launch is the isolation roots plus the registration's own variables"
+    );
 }
 
-/// The arm that *would* share the user's database, stated as the environment it produces.
+/// The policy the add form produces: no data root is named, so the engine keeps the user's own.
 ///
-/// Nothing here is asserted about the app's behaviour, because the app does not run one of these —
-/// see the test below, which is what keeps that true. What is asserted is the mechanism: a
-/// registration with this policy hands the engine no data root at all, so the engine keeps the
-/// process's own, and the process is the app the user launched from their desktop session. The
-/// database that follows from those two facts is theirs.
+/// Nothing here asserts isolation, because the app does not promise one for a user-installed engine
+/// — quite the opposite. The engine launched this way inherits the session's environment, resolves
+/// its data root from the user's `$HOME`, and writes the same database their TUI writes. That is
+/// the documented consequence of §3.1, not an accident of this launch function.
 #[test]
-fn a_registration_that_keeps_the_users_environment_names_no_root_at_all() {
+fn an_external_registration_keeps_the_users_environment_and_therefore_its_database() {
     let names = named(&external_registration(), Path::new("/unused"));
     for root in ROOTS {
         assert!(
             !names.iter().any(|name| name == root),
-            "`{root}` is set by a `UserEnvironment` launch, which is a policy this fixture says \
-             injects nothing: {names:?}"
+            "`{root}` is set by a `UserEnvironment` launch, which would move the user's own data: \
+             {names:?}"
         );
     }
     assert!(
@@ -184,8 +171,7 @@ fn a_registration_that_keeps_the_users_environment_names_no_root_at_all() {
     );
 }
 
-/// External engines now opt into their registered environment policy. Selection must pass
-/// through the ownership check before profile files or credentials are opened.
+/// Selection must pass through the ownership check before profile files or credentials are opened.
 #[test]
 fn selected_engine_ownership_is_checked_before_opening_profile_files() {
     let state = source("src/state/app_state/agent.rs");
@@ -214,18 +200,27 @@ fn selected_engine_ownership_is_checked_before_opening_profile_files() {
 
 /// Adding a registration does not move the default, which is the other half of the same property.
 ///
-/// `with_bundled` is the registry's only constructor and `register` cannot touch `default_agent`.
-/// A user who adds their own engine still gets the bundled engine on an unspecified start.
+/// `register` cannot touch `default_agent`; `add_agent` adopts the first enabled registration only
+/// while the registry has no startable default. A user who adds a second engine still gets the one
+/// already selected on an unspecified start.
 #[test]
 fn registering_another_engine_does_not_move_which_one_a_session_starts_on() {
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/binaries/opencode");
-    let bundled = registry.default_agent_id().to_string();
+    let mut registry = AgentRegistry::new();
     registry
         .register(external_registration())
         .expect("a valid registration");
+    assert!(registry.set_default_if_unregistered("user-installed"));
+    let default = registry.default_agent_id().to_string();
+
+    let mut another = external_registration();
+    another.agent_id = "another-install".to_string();
+    another.display_name = "Another installation".to_string();
+    registry
+        .register(another)
+        .expect("a second valid registration");
     assert_eq!(
         registry.default_agent_id(),
-        bundled,
+        default,
         "adding a registration moved the default engine"
     );
     assert_eq!(
@@ -233,7 +228,7 @@ fn registering_another_engine_does_not_move_which_one_a_session_starts_on() {
             .get(registry.default_agent_id())
             .expect("the default names a registration")
             .env,
-        EnvPolicy::ProfileIsolated,
-        "the engine a new session starts on no longer has its roots injected"
+        EnvPolicy::UserEnvironment,
+        "the engine a new session starts on keeps the user's own environment"
     );
 }

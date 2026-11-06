@@ -76,10 +76,9 @@ pub enum RegistryError {
         agent_id: String,
         epoch: String,
     },
-    /// The default agent is the plan's fixed answer for a new session (§3.4.1). Removing or
-    /// disabling it would leave the new-session menu with nothing to preselect and
-    /// [`AgentRegistry::default_agent_id`](super::AgentRegistry::default_agent_id) naming an agent that is not registered, so the
-    /// registry refuses to create that state instead of leaving it to a frontend to avoid.
+    /// A new session starts on the default agent, so switching that registration off would
+    /// leave the selection naming an engine this host refuses to start. Another enabled
+    /// registration becomes the default only when the current one is removed.
     IsDefault {
         agent_id: String,
     },

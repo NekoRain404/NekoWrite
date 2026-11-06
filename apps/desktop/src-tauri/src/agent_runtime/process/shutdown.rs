@@ -4,13 +4,19 @@
 //! A module of its own because the sequence is a policy with a measurement behind it — §6.2's
 //! 「先正常取消/退出再限时终止」, and the SDK's own `SHUTDOWN_GRACE_PERIOD` value that
 //! [`SHUTDOWN_GRACE`] reproduces — and because this is where §6.3's rule is *enforced* rather than
-//! described: [`signal_group`] names a process group by its negative id and never by name, because
-//! `pkill -f opencode` would reach the user's own installation, which this host never started. What
-//! makes it change is a change in what a killed engine is owed, not in how it was launched or in
-//! what it said while it ran.
+//! described: [`signal_group`] names a process group by the id the host itself created and never by
+//! name, because `pkill -f opencode` would reach the user's own installation, which this host never
+//! started. What makes it change is a change in what a killed engine is owed, not in how it was
+//! launched or in what it said while it ran.
+//!
+//! The two kernels spell "this group and its children" differently — a negative pid to `kill(1)`,
+//! or [`taskkill /PID <pid> /T`](signal_group) on Windows — and both arms keep the same rule: only
+//! the group this host's own spawn created is ever named.
 
 use std::io;
+#[cfg(unix)]
 use std::path::{Path, PathBuf};
+#[cfg(any(unix, windows))]
 use std::process::Stdio;
 use std::time::Duration;
 
@@ -37,6 +43,11 @@ pub const SHUTDOWN_GRACE: Duration = Duration::from_secs(1);
 /// block, not the dependency; this comment said the opposite until `docs/DOC-AUDIT.md` §6 read it
 /// against the manifest.) The path is probed rather than assumed: the binary lives under `/bin` on
 /// distributions that never merged `/usr`.
+///
+/// Windows has neither a signal call this crate may make nor a negative-pid group name; its own
+/// group-termination command is `taskkill /PID <pid> /T /F`, and the arm below keeps the same rule
+/// — a process tree this host created, never a name it found on the machine.
+#[cfg(unix)]
 pub fn signal_group(pgid: i32, signal: &str) -> io::Result<()> {
     const CANDIDATES: [&str; 2] = ["/usr/bin/kill", "/bin/kill"];
     let binary = CANDIDATES
@@ -66,4 +77,53 @@ pub fn signal_group(pgid: i32, signal: &str) -> io::Result<()> {
             "could not send {signal} to process group {pgid}"
         )))
     }
+}
+
+/// Ends the process tree Windows gave this host, by pid.
+///
+/// `CREATE_NEW_PROCESS_GROUP` makes the spawned child the leader and its pid the group id, so the
+/// caller's `pgid` is the pid `taskkill` needs. `/T` walks the descendants for the same reason the
+/// POSIX arm signals the group rather than one pid — a wrapper's children must not outlive it — and
+/// `/F` is the only termination `taskkill` offers a console program, so the two signals the caller
+/// sends (`-TERM`, then `-KILL` after [`SHUTDOWN_GRACE`]) both become a hard stop here. The grace
+/// is already the wait *before* this call; what Windows loses is the chance to handle a graceful
+/// signal, which it has no portable equivalent of.
+///
+/// The `signal` argument is accepted so both arms have one signature, and ignored: there is no
+/// gentler termination to select. `CREATE_NO_WINDOW` keeps the console utility from flashing a
+/// window in this GUI process, the same reason `commands::system` passes it to `reg.exe`.
+#[cfg(windows)]
+pub fn signal_group(pgid: i32, signal: &str) -> io::Result<()> {
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    use std::os::windows::process::CommandExt;
+
+    let _ = signal;
+    // `taskkill.exe` is in System32; a GUI launch may have a reduced PATH.
+    let program = std::env::var("SystemRoot")
+        .map(|root| format!(r"{root}\System32\taskkill.exe"))
+        .unwrap_or_else(|_| "taskkill".to_string());
+    let pid = pgid.to_string();
+    let status = std::process::Command::new(program)
+        .args(["/PID", pid.as_str(), "/T", "/F"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(io::Error::other(format!(
+            "could not end process tree {pgid} with taskkill"
+        )))
+    }
+}
+
+/// No process-group signal exists on this target, and saying so is safer than
+/// pretending the engine was ended.
+#[cfg(not(any(unix, windows)))]
+pub fn signal_group(pgid: i32, signal: &str) -> io::Result<()> {
+    Err(io::Error::other(format!(
+        "process-group signals are not supported on this platform; {signal} was not sent to {pgid}"
+    )))
 }

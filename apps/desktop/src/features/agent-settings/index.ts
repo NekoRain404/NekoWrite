@@ -109,24 +109,23 @@ export interface AgentSettingsSection {
 
 export const AGENT_SETTINGS_SECTIONS: readonly AgentSettingsSection[] = [
   { id: 'runtime' },
+  // Engine management before per-engine configuration: the first question a
+  // user with nothing configured asks is "what will run?", and the registry is
+  // where that is answered. The catalogue is the discovery half of the same
+  // question.
+  { id: 'registry' },
+  { id: 'catalogue' },
   { id: 'provider' },
-  // The engine's own configuration document. Beside `provider` rather than at the end, because
-  // §8.1 puts provider credentials, model ids and *configuration files* in one row: they are all
-  // per engine, and the two pages are about the same (engine, profile) pair.
+  // The engine's own configuration document. Beside `provider` because §8.1
+  // puts provider credentials, model ids and configuration files in one row:
+  // they are all per engine, and the two pages are about the same pair.
   { id: 'configuration' },
-  // §8.2's page reads and changes *directories* — the profile's own and the two another tool
-  // owns — so it does everything it does with no engine running at all. This is the one entry the
-  // deleted `needsRuntime` flag got *right*, and the reason it still had to go: what it recorded
-  // was the first half of a sentence a navigation would have had to finish, and the note it
-  // carried here — "a navigation that hid it while the rail is off would be hiding the page in
-  // the state it is built for" — was already the argument against that navigation existing.
+  // §8.2's page reads and changes directories, so it does everything it does
+  // with no engine running at all.
   { id: 'skills' },
+  { id: 'permission' },
+  // The two pages this build has no client for. They stay in the declaration
+  // so the gaps sentence can name them; the rail filters them out.
   { id: 'commands' },
   { id: 'mcp' },
-  { id: 'permission' },
-  { id: 'registry' },
-  // Last, and it is the one section that is not about a profile: what the public ACP registry
-  // publishes, which is what the add form above it registers. It reads a network-backed catalogue
-  // and owns nothing, so it needs neither a runtime nor a vault.
-  { id: 'catalogue' },
 ]

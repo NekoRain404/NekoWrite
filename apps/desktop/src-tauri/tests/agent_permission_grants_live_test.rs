@@ -255,7 +255,7 @@ impl Engine {
         let api =
             adapters::lookup(adapters::opencode::ADAPTER_ID).and_then(|adapter| adapter.http_api());
         let http = permission_grants::pin_http(&mut launch, api)
-            .expect("the bundled adapter declares an HTTP surface");
+            .expect("the measured adapter declares an HTTP surface");
 
         let (connection, engine_events) = EngineConnection::connect(&launch)
             .await

@@ -47,6 +47,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { openNote } from './support/editorHarness'
 
 /** The bubble's alpha for these cases: not the default, so a surface ignoring the setting shows. */
+/** The dialog rail's rows, in `SettingsNavigation.vue`'s order — the row is found, not guessed. */
+const SECTIONS = ['usage', 'general', 'appearance', 'editor', 'export', 'ai', 'plugins', 'agents', 'desktop-pet', 'about']
+
 const OPACITY = 0.6
 
 /**
@@ -122,9 +125,9 @@ interface PreviewReading {
 async function openAppearanceAndPetPreview(page: Page): Promise<void> {
   await page.locator('.status-btn').last().click()
   await page.locator('.settings-overlay').waitFor({ state: 'visible', timeout: 5000 })
-  // The second row of the rail, by id order: `SettingsNavigation.vue`'s own table is
-  // `general, appearance, …`, and a label would need this file to know the locale.
-  await page.locator('.dialog-nav .nav-row').nth(1).click()
+  // Found by the rail's own order rather than by a number: the row set grows, and a label would
+  // need this file to know the locale.
+  await page.locator('.dialog-nav .nav-row').nth(SECTIONS.indexOf('appearance')).click()
 
   const dialog = page.locator('.dialog-content')
   await dialog.locator('.view-modes .switch-option').nth(1).click() // dark

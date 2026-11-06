@@ -14,7 +14,7 @@ flock -n 9 || { echo "FAIL: another Linux packaging run is active" >&2; exit 1; 
 WORK="$(mktemp -d "$WORK_ROOT/run.XXXXXX")"
 # All three XDG directories, not just the cache. This script is run on machines where `$HOME` may not be
 # writable, and `pnpm` opens a database under `XDG_DATA_HOME` — with only the cache redirected it dies at
-# step [2/7] with `[ERROR] unable to open database file`, which reads as a broken repository rather than
+# step [1/5] with `[ERROR] unable to open database file`, which reads as a broken repository rather than
 # as a caller who forgot to export two variables. (`scripts/gate.sh` sets all three for the same reason;
 # `npm_config_cache` stays because npm reads that name, not the XDG one.)
 export TMPDIR="$WORK/tmp" XDG_CACHE_HOME="$WORK_ROOT/cache"
@@ -49,22 +49,13 @@ done
 ln -s "$RPM_TOOL" "$WORK/tools/rpm"
 export PATH="$WORK/tools:$PATH"
 
-echo "[1/7] Bundled engine"
-bash scripts/verify-opencode-linux.sh
-echo "[2/7] Tests"
+echo "[1/5] Tests"
 npx --yes pnpm --filter @nekowite/desktop test
-echo "[3/7] Typecheck + lint"
+echo "[2/5] Typecheck + lint"
 npx --yes pnpm --filter @nekowite/desktop typecheck
 npx --yes pnpm --filter @nekowite/desktop lint
 
-echo "[4/7] Build executable and all Linux bundles"
-# The pinned engine, verified by `[1/7]` above. Defined here rather than at the staging step below, because the
-# AppImage recovery needs it: tauri's relinking of this 176 MB sidecar produces a binary the loader cannot run
-# (see the recovery), so the recovery puts this artefact back before it builds the AppImage itself.
-STAGED_ENGINE="$ROOT/apps/desktop/src-tauri/binaries/opencode-x86_64-unknown-linux-gnu"
-[ -s "$STAGED_ENGINE" ] || {
-  echo "FAIL: no verified engine to stage from: $STAGED_ENGINE" >&2; exit 1;
-}
+echo "[3/5] Build executable and all Linux bundles"
 APPIMAGE_RUNTIME="$XDG_CACHE_HOME/tauri/runtime-x86_64"
 APPIMAGE_RUNTIME_URL="https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64"
 if [ ! -s "$APPIMAGE_RUNTIME" ]; then
@@ -82,7 +73,7 @@ BUNDLES=(
 APPDIR="$TARGET/bundle/appimage/nekowite.AppDir"
 # Absence before the invocation proves production by this invocation, even when Cargo
 # restores an unchanged executable with its original mtime. Keep all prior output recoverable.
-for prior in "$TARGET/nekowite" "$TARGET/opencode" "${BUNDLES[@]}" "$APPDIR"; do
+for prior in "$TARGET/nekowite" "${BUNDLES[@]}" "$APPDIR"; do
   if [ -e "$prior" ]; then
     mv "$prior" "$WORK/previous/$(basename "$prior")"
   fi
@@ -90,34 +81,8 @@ done
 BUILD_STATUS=0
 npx --yes pnpm --filter @nekowite/desktop exec tauri build || BUILD_STATUS=$?
 if [ "$BUILD_STATUS" -ne 0 ]; then
-  if [ -f "$APPDIR/AppRun" ] && [ -x "$APPDIR/usr/bin/nekowite" ] \
-     && [ -s "${BUNDLES[0]}" ] && [ -s "${BUNDLES[1]}" ]; then
-    # **The engine is put back, unpatched, before the recovery runs.**
-    #
-    # Tauri relinks every bundled executable to carry `$ORIGIN/../lib`, and for this 176 MB sidecar its patcher
-    # adds a LOAD segment the loader cannot digest: measured on 2026-09-22, the copy it produced in the AppDir
-    # core-dumped on `--version` and made `ldd` exit 1 without a word — which is what killed linuxdeploy with
-    # `Failed to run ldd`, after the deb and the rpm had already been built. The same file patched by
-    # `patchelf --set-rpath` runs (`1.18.29`) and `ldd`s clean, so the recovery stages the pristine pinned
-    # engine — the artefact `scripts/verify-opencode-linux.sh` has just verified — and relinks it itself.
-    # `cp` is not enough on its own: tauri's segment lives in the file it wrote, so the copy is replaced first.
-    cp -f "$STAGED_ENGINE" "$APPDIR/usr/bin/opencode"
-    patchelf --set-rpath '$ORIGIN/../lib' "$APPDIR/usr/bin/opencode"
-    "$APPDIR/usr/bin/opencode" --version >/dev/null 2>&1 || {
-      echo "FAIL: the engine in the AppDir does not run after relinking" >&2
-      exit 1
-    }
-    AI_TMP="$(mktemp -d "$TMPDIR/appimage.XXXXXX")"
-    ( cd "$AI_TMP" && ARCH=x86_64 PATH="$XDG_CACHE_HOME/tauri:$PATH" \
-      "$XDG_CACHE_HOME/tauri/linuxdeploy-x86_64.AppImage" --appdir "$APPDIR" --output appimage )
-    shopt -s nullglob
-    recovered=("$AI_TMP"/*.AppImage)
-    [ "${#recovered[@]}" -eq 1 ] || { echo "FAIL: ambiguous AppImage recovery" >&2; exit 1; }
-    mv "${recovered[0]}" "${BUNDLES[2]}"
-  else
-    echo "FAIL: build did not produce the required Linux outputs" >&2
-    exit 1
-  fi
+  echo "FAIL: tauri build exited $BUILD_STATUS; no artifacts were published" >&2
+  exit 1
 fi
 for artifact in "$TARGET/nekowite" "${BUNDLES[@]}"; do
   [ -s "$artifact" ] || { echo "FAIL: missing current-build artifact: $artifact" >&2; exit 1; }
@@ -126,27 +91,10 @@ for executable in "$TARGET/nekowite" "${BUNDLES[2]}"; do
   [ -x "$executable" ] || { echo "FAIL: not executable: $executable" >&2; exit 1; }
 done
 
-echo "[5/7] Stage exact current-build artifacts"
+echo "[4/5] Stage exact current-build artifacts"
 mkdir -p "$ROOT/release"
 STAGE="$(mktemp -d "$ROOT/release/.candidate.XXXXXX")"
 cp -p "$TARGET/nekowite" "$STAGE/$BIN_NAME"
-# **The engine comes from its own verified input, not from `$TARGET/opencode`.**
-#
-# That path is where `tauri-build`'s `copy_binaries` used to leave a copy of
-# `bundle.externalBin`, and both this script and the one before it required it — but on
-# 2026-09-21 it stopped appearing while the three bundles were still built and each still
-# carried `usr/bin/opencode`, checked below and by `verify-opencode-linux.sh`. A package step
-# that fails on a file the bundler no longer writes, while the bundles it did write are
-# correct, is a step measuring the wrong thing.
-#
-# What the portable artefact needs beside it is the engine the bundles carry, and that is
-# `binaries/opencode-<triple>` — the pinned artefact `verify-opencode-linux.sh` already
-# vetted before this point and the one `[6/7]` compares the staged copy against. When Tauri
-# *does* leave a copy at `$TARGET/opencode`, the comparison below still runs against it, so a
-# bundler that ever stages something else is caught rather than silently preferred.
-# `STAGED_ENGINE` is the path defined at the top of `[4/7]`, so the AppImage recovery and this staging step
-# cannot disagree about which artefact they mean.
-cp -p "$TARGET/opencode" "$STAGE/opencode" 2>/dev/null || cp -p "$STAGED_ENGINE" "$STAGE/opencode"
 CANDIDATES=()
 for artifact in "${BUNDLES[@]}"; do
   candidate="$STAGE/$(basename "$artifact")"
@@ -154,15 +102,7 @@ for artifact in "${BUNDLES[@]}"; do
   CANDIDATES+=("$candidate")
 done
 
-echo "[6/7] Verify staged engines"
-cmp -s "$STAGE/opencode" "$STAGED_ENGINE" || {
-  echo "FAIL: portable engine differs from verified input" >&2; exit 1;
-}
-for package in "${CANDIDATES[@]}"; do
-  bash scripts/verify-opencode-linux.sh --bundle "$package"
-done
-
-echo "[7/7] Verify staged notices"
+echo "[5/5] Verify staged notices"
 NOTICE_SRC="$ROOT/apps/desktop/src-tauri/THIRD-PARTY-NOTICES.txt"
 [ -s "$NOTICE_SRC" ] || { echo "FAIL: missing notices" >&2; exit 1; }
 for package in "${CANDIDATES[@]}"; do
@@ -208,7 +148,7 @@ rollback() {
 trap rollback EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-for artifact in "$STAGE/$BIN_NAME" "$STAGE/opencode" "${CANDIDATES[@]}"; do
+for artifact in "$STAGE/$BIN_NAME" "${CANDIDATES[@]}"; do
   name="$(basename "$artifact")"
   if [ -e "$ROOT/release/$name" ]; then
     mv "$ROOT/release/$name" "$BACKUP/$name"

@@ -33,7 +33,11 @@ const emit = defineEmits<{ 'new-session': [agentId: string]; 'readout-changed': 
 const labels = computed<AgentRegistryLabels>(() => props.labels ?? registryLabels())
 const { readout, loadState, load } = useAgentRegistryReadout(() => props.client)
 watch([readout, loadState], () => {
-  if (loadState.value !== 'loading' || readout.value === null) emit('readout-changed', loadState.value === 'ready' ? readout.value : null)
+  // A settled answer is what the section that owns the identity can act on. The loading arm emits
+  // nothing: an empty registry and an unread one are different facts, and a `null` sent while the
+  // first read is still in flight would let the section decide before it has an answer.
+  if (loadState.value === 'ready' && readout.value !== null) emit('readout-changed', readout.value)
+  else if (loadState.value === 'unreadable') emit('readout-changed', null)
 }, { immediate: true })
 const entries = computed(() => readout.value?.entries ?? [])
 const rowRefusals = reactive<Record<string, RegistryRefusal | null>>({})
@@ -86,7 +90,7 @@ function resetForm(): void {
 }
 
 function editRegistration(entry: AgentRegistryEntry): void {
-  if (entry.source !== 'external' || readout.value?.runningAgentIds.includes(entry.agentId)) return
+  if (readout.value?.runningAgentIds.includes(entry.agentId)) return
   editing.value = entry.agentId
   Object.assign(form, { agentId: entry.agentId, displayName: entry.displayName, program: entry.program,
     args: entry.args.join('\n'), adapterId: entry.adapterId })
@@ -126,14 +130,11 @@ async function submit(): Promise<void> {
 
 function useCandidate(candidate: AgentDiscoveryCandidate): void {
   const existing = entries.value.find((entry) => entry.agentId === candidate.agentId)
-  if (existing?.source === 'external') editRegistration(existing)
+  if (existing !== undefined) editRegistration(existing)
   else {
     editing.value = null
-    // A system install may share the preset ID of a bundled engine; register it as a distinct
-    // external engine instead of pre-filling a form that duplicate-ID validation will reject.
-    form.agentId = existing === undefined
-      ? candidate.agentId
-      : suggestRegistrationId(candidate.displayName, candidate.program, entries.value)
+    // No registration carries this preset id, so the preset's own id is free to use.
+    form.agentId = candidate.agentId
   }
   form.displayName = candidate.displayName
   form.program = candidate.program
@@ -198,9 +199,10 @@ function blocked(entry: AgentRegistryEntry): RegistryRefusal | null {
 }
 
 function deletionBlocked(entry: AgentRegistryEntry): RegistryRefusal | null {
+  // Every registration is the user's own, so deleting one is theirs to do. The one refusal is a
+  // live engine: a running process does not stop being running because its definition was removed.
   if (readout.value?.runningAgentIds.includes(entry.agentId)) return { kind: 'instance-running', agentId: entry.agentId }
-  if (entry.source === 'external') return null
-  return blocked(entry)
+  return null
 }
 
 watch(
@@ -210,7 +212,7 @@ watch(
     if (readout.value === null || appliedPrefill === prefill) return
     appliedPrefill = prefill
     const existing = entries.value.find((entry) => entry.agentId === prefill.agentId)
-    if (existing?.source === 'external') editRegistration(existing)
+    if (existing !== undefined) editRegistration(existing)
     else editing.value = null
     form.agentId = prefill.agentId
     form.displayName = prefill.displayName

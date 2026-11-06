@@ -8,12 +8,47 @@ use super::super::registry_access::{edit_registry, registry_for};
 use super::AgentRuntimeState;
 use crate::agent_runtime::registry::{AgentRegistry, DEFAULT_PROFILE};
 
+const EMPTY_REGISTRY: &str = "no ACP engine is registered; add one in Settings -> Agents";
+
+/// Resolves the pair a start will use, refusing before any profile or process is touched.
+///
+/// An empty registry, a name that is not registered, and a registration that is switched off are
+/// three different user actions, so they answer with three different sentences. This runs before
+/// [`super::AgentRuntimeState`] opens a profile or claims an instance, which is what keeps a failed
+/// selection from leaving either behind.
 fn selection(
     registry: &AgentRegistry,
     agent_id: Option<&str>,
     profile_id: Option<&str>,
 ) -> Result<(String, String), String> {
-    let agent_id = agent_id.unwrap_or_else(|| registry.default_agent_id());
+    if registry.registrations().next().is_none() {
+        return Err(EMPTY_REGISTRY.to_string());
+    }
+    let requested = agent_id
+        .filter(|id| !id.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            if registry.default_agent_id().is_empty() {
+                // Every registration is switched off when no default could be settled. Naming the
+                // first one lets the disabled sentence below tell the user what to switch back on.
+                registry
+                    .registrations()
+                    .next()
+                    .map(|registration| registration.agent_id.clone())
+                    .unwrap_or_default()
+            } else {
+                registry.default_agent_id().to_string()
+            }
+        });
+    let registration = registry
+        .get(&requested)
+        .ok_or_else(|| format!("no ACP engine named {requested} is registered"))?;
+    if !registration.enabled {
+        return Err(format!(
+            "the registered ACP engine {requested} is switched off"
+        ));
+    }
+    let agent_id = requested.as_str();
     let profile_id = profile_id.map(str::to_string).unwrap_or_else(|| {
         if registry
             .profile_owners()
@@ -56,19 +91,37 @@ pub(super) fn selected_registry(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::agent_runtime::registry::AgentRegistry;
+    use crate::agent_runtime::registry::{AgentRegistration, EnvPolicy, InstallSource};
+    use std::path::PathBuf;
+
+    fn external(agent_id: &str, enabled: bool) -> AgentRegistration {
+        AgentRegistration {
+            agent_id: agent_id.to_string(),
+            display_name: agent_id.to_string(),
+            source: InstallSource::External,
+            program: PathBuf::from("/bin/true"),
+            args: Vec::new(),
+            env: EnvPolicy::UserEnvironment,
+            env_extra: Vec::new(),
+            enabled,
+            adapter_id: "generic-acp".to_string(),
+            reported_version: None,
+        }
+    }
+
+    fn registry() -> AgentRegistry {
+        let mut registry = AgentRegistry::new();
+        registry.register(external("default-engine", true)).unwrap();
+        registry.register(external("external", true)).unwrap();
+        registry.set_default_if_unregistered("default-engine");
+        registry
+    }
 
     #[test]
     fn fallback_default_uses_its_own_profile_after_deletion() {
-        let mut registry = AgentRegistry::without_bundled();
+        let mut registry = AgentRegistry::new();
         for id in ["first", "second"] {
-            let mut entry = AgentRegistry::with_bundled("/bin/true")
-                .get("opencode")
-                .unwrap()
-                .clone();
-            entry.agent_id = id.into();
-            entry.source = crate::agent_runtime::registry::InstallSource::External;
-            registry.register(entry).unwrap();
+            registry.register(external(id, true)).unwrap();
         }
         registry.set_default_if_unregistered("first");
         registry.remove("first").unwrap();
@@ -76,15 +129,44 @@ mod tests {
         assert_eq!(agent, "second");
         assert_ne!(profile, "default");
         registry.bind_profile(&profile, &agent).unwrap();
+        // The orphan binding survives, so the deleted engine's credentials stay unreachable.
         assert_eq!(registry.profile_owners()["default"], "first");
     }
 
-    fn registry() -> AgentRegistry {
-        let mut registry = AgentRegistry::with_bundled("/bin/true");
-        let mut external = registry.get(registry.default_agent_id()).unwrap().clone();
-        external.agent_id = "external".into();
-        registry.register(external).unwrap();
-        registry
+    #[test]
+    fn an_empty_registry_is_refused_actionably() {
+        let registry = AgentRegistry::new();
+        assert_eq!(
+            selection(&registry, None, None).unwrap_err(),
+            EMPTY_REGISTRY
+        );
+        assert_eq!(
+            selection(&registry, Some("missing"), None).unwrap_err(),
+            EMPTY_REGISTRY
+        );
+    }
+
+    #[test]
+    fn an_unknown_explicit_engine_is_named() {
+        let registry = registry();
+        assert_eq!(
+            selection(&registry, Some("missing"), None).unwrap_err(),
+            "no ACP engine named missing is registered"
+        );
+    }
+
+    #[test]
+    fn a_switched_off_engine_is_refused_by_name() {
+        let mut registry = AgentRegistry::new();
+        registry.register(external("off", false)).unwrap();
+        let expected = "the registered ACP engine off is switched off";
+        assert_eq!(
+            selection(&registry, Some("off"), None).unwrap_err(),
+            expected
+        );
+        // With no default to start on, the no-argument path names the only registration rather
+        // than reporting an empty id.
+        assert_eq!(selection(&registry, None, None).unwrap_err(), expected);
     }
 
     #[test]
@@ -113,9 +195,8 @@ mod tests {
         assert!(selection(&registry, Some("external"), Some("../escape")).is_err());
     }
 
-    #[test]
-    fn selected_agent_binds_once_and_refuses_edits_during_a_start() {
-        let directory = Path::new(env!("CARGO_MANIFEST_DIR"))
+    fn provisional_root() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("target")
             .join(format!(
                 "selected-agent-{}-{}",
@@ -124,7 +205,12 @@ mod tests {
                     .duration_since(std::time::UNIX_EPOCH)
                     .unwrap()
                     .as_nanos()
-            ));
+            ))
+    }
+
+    #[test]
+    fn selected_agent_binds_once_and_refuses_edits_during_a_start() {
+        let directory = provisional_root();
         std::fs::create_dir_all(&directory).unwrap();
         let state = AgentRuntimeState::default();
         *state.registry.lock().unwrap() = Some(Arc::new(registry()));
@@ -137,6 +223,22 @@ mod tests {
         let (_, repeated_agent, repeated_profile) =
             selected_registry(&state, &directory, Some("external"), None).unwrap();
         assert_eq!((agent, profile), (repeated_agent, repeated_profile));
+        std::fs::remove_dir_all(&directory).unwrap();
+    }
+
+    #[test]
+    fn an_empty_registry_leaves_no_profile_or_instance_behind() {
+        let directory = provisional_root();
+        std::fs::create_dir_all(&directory).unwrap();
+        let state = AgentRuntimeState::default();
+        *state.registry.lock().unwrap() = Some(Arc::new(AgentRegistry::new()));
+        let error = match selected_registry(&state, &directory, None, None) {
+            Err(error) => error,
+            Ok(_) => panic!("an empty registry must refuse the start"),
+        };
+        assert_eq!(error, EMPTY_REGISTRY);
+        assert!(!directory.join("agent-profiles").exists());
+        assert!(state.instance.lock().unwrap().is_none());
         std::fs::remove_dir_all(&directory).unwrap();
     }
 }

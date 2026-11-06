@@ -35,12 +35,12 @@ mod start_selection;
 ///
 /// Two slots, both `None` until a session is started, and for the same reason
 /// `KeyVault` is lazy: neither can be built at startup. The engine is a child
-/// process whose program path is the packaging step's decision (`binary_registry`
-/// resolves the sidecar, §3.2), and the definitions that describe it come from
-/// the user's settings. An app that opened either before a window existed would
-/// be answering for a failure nobody asked for, and — because a start that fails
-/// must not leave a half-open subsystem behind — the start path fills both only
-/// after it has everything it needs.
+/// process whose program path comes from a registration the user created, and
+/// the definitions that describe it come from the user's settings. An app that
+/// opened either before a window existed would be answering for a failure nobody
+/// asked for, and — because a start that fails must not leave a half-open
+/// subsystem behind — the start path fills both only after it has everything it
+/// needs.
 ///
 /// What this deliberately does **not** carry is an epoch counter.
 /// `super::watcher::WatcherState::generation` is the same idea for the folder watcher, and
@@ -151,12 +151,11 @@ impl AgentRuntimeState {
 /// Starts the engine for `vault_id`, fills the instance slot, and answers the
 /// session the IPC layer addresses.
 ///
-/// Everything a start needs comes from the app's own places: the program from
-/// §3.2's managed layout or the sidecar beside the executable ([`program_to_launch`](super::launch::program_to_launch)),
-/// the engine's roots from the profile (§8.1), the file capability from the
-/// app's own write path (`storage::agent_files`). None of that can be resolved
-/// before a window exists — which is why both slots above are empty until this
-/// call, and why Tauri cannot simply build the subsystem at startup.
+/// Everything a start needs comes from the app's own places: the program from the
+/// registration the user chose, the engine's roots from the profile (§8.1), the
+/// file capability from the app's own write path (`storage::agent_files`). None of
+/// that can be resolved before a window exists — which is why both slots above are
+/// empty until this call, and why Tauri cannot simply build the subsystem at startup.
 ///
 /// `sink` is where the runtime's published envelopes go — the window's event
 /// channel, in the app. It arrives as a closure so that this file, and

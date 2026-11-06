@@ -73,7 +73,7 @@ pub const LAUNCH_DEADLINE: Duration = Duration::from_secs(45);
 pub const VAULT_DEADLINE: Duration = Duration::from_secs(45);
 
 /// How long the engine may take to appear after the rail is opened. Generous: a start is a spawn,
-/// an ACP handshake and a `session/new` on an engine that is a 184 MB binary.
+/// an ACP handshake and a `session/new`, and a slow machine must not turn that into a red gate.
 pub const ENGINE_DEADLINE: Duration = Duration::from_secs(60);
 
 /// How long the app may take to leave after its close button is clicked.
@@ -107,12 +107,12 @@ pub const STOPPED_SETTLE: Duration = Duration::from_secs(20);
 /// is what tells the two apart.
 pub const STILL_GONE_SETTLE: Duration = Duration::from_secs(2);
 
-/// The name the bundled engine carries (`agent_runtime::binary_registry::PROGRAM_NAME`).
+/// The name the staged ACP fixture carries: `tree/bin/opencode`, found through `PATH` by the
+/// app's discovery and registered as the user's own external engine.
 ///
 /// Written here rather than imported for the reason `MAIN_WINDOW` below is written out too: this
-/// file drives the *binary*, and a case that took the name from the code under test would follow
-/// that code anywhere it went — the reason `main_window_relaunch_test.rs` gave for writing its own
-/// window label out before `e326a8b` deleted it.
+/// file drives the *process*, and a case that took the name from the code under test would follow
+/// that code anywhere it went.
 pub const ENGINE_NAME: &str = "opencode";
 
 /// `tauri.conf.json`'s default window label — Tauri's own when an entry carries none.

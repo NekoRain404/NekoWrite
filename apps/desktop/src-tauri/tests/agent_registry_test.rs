@@ -1,8 +1,10 @@
 //! R8 (definitions) — which engine this app may start, and what a registration is allowed to say.
 //!
-//! §3.4 splits agent handling in two, and this file is the definition half: the bundled default
-//! (§3.4.1), the path and argument array a user typed (§3.4.3), the environment policy, and the
-//! capability and configuration declarations that belong to the engine's adapter (§3.4.5, §3.4.6).
+//! §3.4 splits agent handling in two, and this file is the definition half: the default selection
+//! the registry resolves from what is registered, the path and argument array a user typed
+//! (§3.4.3), the environment policy, and the capability and configuration declarations that belong
+//! to the engine's adapter (§3.4.5, §3.4.6). Every engine here is an external installation — this
+//! app ships none.
 //! The identity half — two engines running at once and not crossing streams — is
 //! `agent_isolation_test.rs`; the split is by behaviour domain, as §9 asks for files over the
 //! budget.
@@ -96,6 +98,16 @@ fn fixture_agent(agent_id: &str, behaviour: &str) -> AgentRegistration {
         adapter_id: adapters::generic_acp::ADAPTER_ID.to_string(),
         reported_version: None,
     }
+}
+
+/// The measured OpenCode adapter on an external registration, with the profile-isolated policy
+/// the launch assertions need. Discovery writes the same adapter id for a user-installed OpenCode;
+/// the policy is a property of the registration, not of a build.
+fn profile_isolated_agent() -> AgentRegistration {
+    let mut registration = fixture_agent("opencode", "good");
+    registration.adapter_id = adapters::opencode::ADAPTER_ID.to_string();
+    registration.env = EnvPolicy::ProfileIsolated;
+    registration
 }
 
 /// Start one engine, or the refusal that stopped it: the five arguments spelled once.
@@ -205,73 +217,53 @@ async fn run_to_finish(
 }
 
 #[test]
-fn the_default_agent_is_the_bundled_opencode() {
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+fn the_first_registered_external_engine_becomes_the_default() {
+    let mut registry = AgentRegistry::empty();
+    assert_eq!(registry.default_agent_id(), "", "nothing is registered yet");
+    assert_eq!(registry.registrations().count(), 0);
+
+    registry
+        .register(fixture_agent("fake-a", "good"))
+        .expect("registers");
+    assert!(registry.set_default_if_unregistered("fake-a"));
+
     let registration = registry
         .get(registry.default_agent_id())
         .expect("the default agent is a registration");
-    assert_eq!(registry.default_agent_id(), adapters::opencode::AGENT_ID);
-    assert_eq!(registration.source, InstallSource::Bundled);
-    assert_eq!(registration.display_name, adapters::opencode::DISPLAY_NAME);
+    assert_eq!(registry.default_agent_id(), "fake-a");
+    assert_eq!(registration.source, InstallSource::External);
+    assert_eq!(registration.display_name, "Fake fake-a");
     assert_eq!(
         registration.args,
-        vec!["acp".to_string()],
-        "the ACP invocation is the adapter's to know, not a caller's to pass"
+        vec![
+            fixture_script().to_string_lossy().into_owned(),
+            "good".to_string()
+        ],
+        "the arguments stay an array, apart from the program"
     );
-    assert_eq!(registration.adapter_id, adapters::opencode::ADAPTER_ID);
-    assert_eq!(registration.env, EnvPolicy::ProfileIsolated);
+    assert_eq!(registration.adapter_id, adapters::generic_acp::ADAPTER_ID);
+    assert_eq!(registration.env, EnvPolicy::UserEnvironment);
     assert!(registration.enabled, "a new session starts on it");
     assert_eq!(
         registry.registrations().count(),
         1,
         "and it is the only one"
     );
-    // The sidecar is a build product (T14), so a path with nothing at it is a normal state of a
-    // checkout — a state the settings page reports, not a malformed definition.
-    assert_eq!(registration.program_state(), ProgramState::Missing);
+    assert_eq!(registration.program_state(), ProgramState::Launchable);
     assert!(registration.validate().is_ok());
     // The default profile is bound to it, so the first-run flow has one to use. Rebinding the same
     // pair is the idempotent re-submit a settings form makes; another agent's id is not free to take.
-    assert!(registry.bind_profile(DEFAULT_PROFILE, "opencode").is_ok());
+    assert!(registry.bind_profile(DEFAULT_PROFILE, "fake-a").is_ok());
     assert!(registry
         .bind_profile(DEFAULT_PROFILE, "nobody-registered")
         .is_err());
 
-    // §3.4.1 makes it the fixed answer for a new session, so the default is not a removable or
-    // disable-able entry: a new-session menu with nothing to preselect is not a state this app has.
+    // The default may be switched off only by first choosing another one: a new-session menu with
+    // nothing to preselect is not a state this app has.
     assert!(matches!(
-        registry.remove("opencode"),
+        registry.set_enabled("fake-a", false),
         Err(RegistryError::IsDefault { .. })
     ));
-    assert!(matches!(
-        registry.set_enabled("opencode", false),
-        Err(RegistryError::IsDefault { .. })
-    ));
-}
-
-#[tokio::test]
-async fn the_bundled_default_cannot_start_from_a_sidecar_that_was_never_built() {
-    let registry = AgentRegistry::with_bundled("/opt/nekowite/opencode-missing");
-    let error = refused(
-        try_start(
-            &registry,
-            "opencode",
-            DEFAULT_PROFILE,
-            "vault-1",
-            &temp_dir("missing-sidecar"),
-        )
-        .await,
-    );
-    assert!(
-        matches!(
-            error,
-            RegistryError::Program {
-                state: ProgramState::Missing,
-                ..
-            }
-        ),
-        "{error:?}"
-    );
 }
 
 #[test]
@@ -342,7 +334,7 @@ async fn a_program_path_and_an_argument_containing_spaces_are_launched_whole() {
     symlink("/bin/sh", &shell).expect("a link to the shell, under a name with spaces");
     let script = spaced.join("fake agent.sh");
     fs::copy(fixture_script(), &script).expect("a copy of the fixture under a name with spaces");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     let mut registration = fixture_agent("fake-a", "good");
     registration.program = shell;
     registration.args = vec![script.to_string_lossy().into_owned(), "good".to_string()];
@@ -369,7 +361,7 @@ async fn an_external_program_that_goes_missing_is_reported_and_the_registration_
     let dir = temp_dir("vanished");
     let shell = dir.join("sh");
     fs::copy("/bin/sh", &shell).expect("a copy of the shell");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     let mut registration = fixture_agent("fake-a", "good");
     registration.program = shell.clone();
     registry.register(registration).expect("registers");
@@ -408,7 +400,7 @@ async fn an_external_program_that_goes_missing_is_reported_and_the_registration_
 
 #[test]
 fn capabilities_come_from_the_adapter_and_are_never_borrowed_from_opencode() {
-    let bundled = adapters::opencode::bundled_registration("/opt/nekowite/opencode".into());
+    let measured = profile_isolated_agent();
     let external = fixture_agent("fake-a", "good");
     // §2.2's rule that the fallback must not become "OpenCode supports it": an engine whose adapter
     // has measured nothing advertises nothing, for every feature.
@@ -427,13 +419,13 @@ fn capabilities_come_from_the_adapter_and_are_never_borrowed_from_opencode() {
         HostFeature::SessionConfigOptions,
     ] {
         assert_eq!(
-            bundled.declared_capability(feature),
+            measured.declared_capability(feature),
             Capability::Advertised,
             "{feature:?}"
         );
     }
     assert_eq!(
-        bundled.declared_capability(HostFeature::AudioAttachments),
+        measured.declared_capability(HostFeature::AudioAttachments),
         Capability::NotAdvertised,
         "the measured handshake has no audio capability, and §3.4.6 wants that shown, not assumed"
     );
@@ -455,7 +447,7 @@ fn capabilities_come_from_the_adapter_and_are_never_borrowed_from_opencode() {
     );
     // The model option id is the engine's to define (§6.3), so only a verified adapter has one.
     assert_eq!(
-        bundled.adapter().expect("an adapter").model_option_id(),
+        measured.adapter().expect("an adapter").model_option_id(),
         Some(adapters::opencode::MODEL_OPTION_ID)
     );
     assert_eq!(
@@ -465,7 +457,7 @@ fn capabilities_come_from_the_adapter_and_are_never_borrowed_from_opencode() {
     );
     // An adapter id nobody answers to is refused at the form, not at launch — and a value asked
     // what it can do answers the state that offers nothing.
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     let mut unknown = fixture_agent("fake-a", "good");
     unknown.adapter_id = "opencode-next".to_string();
     assert!(matches!(
@@ -551,14 +543,6 @@ fn where_a_program_came_from_decides_who_may_replace_it_and_what_it_inherits() {
         InstallSource::External.update_policy(),
         UpdatePolicy::ReportedOnly
     );
-    assert_eq!(
-        InstallSource::Bundled.update_policy(),
-        UpdatePolicy::HostManaged
-    );
-    assert_eq!(
-        InstallSource::Managed.update_policy(),
-        UpdatePolicy::HostManaged
-    );
     let mut external = fixture_agent("fake-a", "good");
     external.reported_version = Some("1.18.29".to_string());
     assert_eq!(
@@ -566,10 +550,10 @@ fn where_a_program_came_from_decides_who_may_replace_it_and_what_it_inherits() {
         UpdatePolicy::ReportedOnly,
         "a reported version is a fact about the user's install, not a licence to swap it"
     );
-    // The environment follows the same split: a managed engine works inside the profile this app
-    // owns, an external one keeps the environment it has.
+    // The environment follows the registration's policy: profile-isolated names roots inside the
+    // profile this app owns, while an external registration keeps the environment it has.
     let root = Path::new("/managed/agent-profiles/default");
-    let env = adapters::opencode::bundled_registration("/opt/nekowite/opencode".into())
+    let env = profile_isolated_agent()
         .launch(root, &Credentials::default())
         .env;
     assert!(
@@ -631,9 +615,7 @@ fn a_credential_cannot_move_the_roots_the_engine_was_isolated_into() {
             Secret::new("sk-ant-oat01-not-a-real-key"),
         ),
     ]);
-    let env = adapters::opencode::bundled_registration("/opt/nekowite/opencode".into())
-        .launch(root, &credentials)
-        .env;
+    let env = profile_isolated_agent().launch(root, &credentials).env;
     let effective = |env: &[(String, Secret)], name: &str| {
         env.iter()
             .rfind(|(variable, _)| variable == name)
@@ -672,8 +654,7 @@ fn a_credential_cannot_move_the_roots_the_engine_was_isolated_into() {
     // is, not a field the renderer fills. Putting the roots last (the first version of this fix)
     // silently took that away; removing the credential's copy of a name takes nothing from the
     // definition.
-    let mut with_definition =
-        adapters::opencode::bundled_registration("/opt/nekowite/opencode".into());
+    let mut with_definition = profile_isolated_agent();
     assert!(
         env.iter().any(|(name, _)| name == "OPENCODE_DB"),
         "the isolation list has to name the root this asserts about: {env:?}"

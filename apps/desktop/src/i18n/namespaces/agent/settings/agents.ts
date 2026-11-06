@@ -20,7 +20,7 @@ export const agents = {
          here at all, and is stated in the absence list below instead. */
       pages: 'Agent settings pages',
       groups: {
-        operation: 'Runtime & registration',
+        operation: 'Status',
         integration: 'Connection & configuration',
         governance: 'Permissions',
         registration: 'Registration & discovery',
@@ -65,7 +65,7 @@ export const agents = {
       },
       pages: '智能体设置页',
       groups: {
-        operation: '运行与注册',
+        operation: '状态',
         integration: '连接与配置',
         governance: '权限控制',
         registration: '注册与发现',

@@ -107,13 +107,15 @@ pub use children::dialogs::{
 pub use children::files::{
     __cmd__create_dir, __cmd__create_new_file, __cmd__delete_file, __cmd__import_attachment,
     __cmd__list_dir, __cmd__read_file, __cmd__rename_entry, __cmd__save_attachment,
-    __cmd__stat_file, __cmd__write_file, __tauri_command_name_create_dir,
-    __tauri_command_name_create_new_file, __tauri_command_name_delete_file,
-    __tauri_command_name_import_attachment, __tauri_command_name_list_dir,
-    __tauri_command_name_read_file, __tauri_command_name_rename_entry,
-    __tauri_command_name_save_attachment, __tauri_command_name_stat_file,
-    __tauri_command_name_write_file, create_dir, create_new_file, delete_file, import_attachment,
-    list_dir, read_file, rename_entry, save_attachment, stat_file, write_file,
+    __cmd__stat_file, __cmd__write_export_file, __cmd__write_file,
+    __tauri_command_name_create_dir, __tauri_command_name_create_new_file,
+    __tauri_command_name_delete_file, __tauri_command_name_import_attachment,
+    __tauri_command_name_list_dir, __tauri_command_name_read_file,
+    __tauri_command_name_rename_entry, __tauri_command_name_save_attachment,
+    __tauri_command_name_stat_file, __tauri_command_name_write_export_file,
+    __tauri_command_name_write_file, create_dir, create_new_file, decode_export_payload,
+    delete_file, import_attachment, list_dir, read_file, rename_entry, save_attachment,
+    stat_file, write_export_file, write_export_file_bytes, write_file, MAX_EXPORT_BYTES,
 };
 #[allow(unused_imports)]
 pub use children::media::{

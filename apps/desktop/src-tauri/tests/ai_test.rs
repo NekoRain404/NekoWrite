@@ -9,8 +9,7 @@
 //! one target and one command - `cargo test --test ai_test` - because a case in a file nobody runs
 //! is not evidence.
 
-// `#[path]` rather than a bare `mod`, for the reason `agent_update_test.rs` and
-// `desktop_pet_ipc_test.rs` give: a bare `mod name;` inside a file directly under `tests/` is
+// `#[path]` rather than a bare `mod`, for the reason `desktop_pet_ipc_test.rs` gives: a bare `mod name;` inside a file directly under `tests/` is
 // resolved against the `tests/` directory, not this file's own directory, so it would look for
 // `tests/name.rs` and fail to compile (E0583). The directory holds behaviour for one target, not
 // targets of its own.

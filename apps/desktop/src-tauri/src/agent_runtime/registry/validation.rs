@@ -95,6 +95,20 @@ pub(super) fn validate_id(field: &'static str, value: &str) -> Result<(), Regist
 }
 
 pub(super) fn is_executable(metadata: &fs::Metadata) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    metadata.permissions().mode() & 0o111 != 0
+    // POSIX carries the launch permission in the mode bits; Windows does not
+    // carry it at all — CreateProcess resolves an extension through PATHEXT.
+    // This function receives only the metadata and not the path, so the
+    // strongest answer available here on Windows is that it is a regular file;
+    // `registration::program_state` has already checked that. The extension
+    // half of the rule is applied in `discovery::is_executable`, which does
+    // receive the path.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        metadata.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        metadata.is_file()
+    }
 }

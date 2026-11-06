@@ -39,7 +39,7 @@ function entry(overrides: Record<string, unknown> = {}): Record<string, unknown>
   return {
     agentId: 'opencode',
     displayName: 'OpenCode',
-    source: 'bundled',
+    source: 'external',
     program: '/usr/bin/opencode',
     args: ['acp'],
     env: 'profile-isolated',
@@ -111,7 +111,7 @@ describe('what the backend answers with', () => {
     expect(answer.entries[0]).toEqual({
       agentId: 'opencode',
       displayName: 'OpenCode',
-      source: 'bundled',
+      source: 'external',
       program: '/usr/bin/opencode',
       args: ['acp'],
       env: 'profile-isolated',

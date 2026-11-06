@@ -54,15 +54,8 @@ impl AgentRegistry {
             return Err("unsupported agent registry version".into());
         }
         let mut candidate = self.clone();
+        let persisted_default = document.default_agent_id.clone();
         for entry in document.registrations {
-            // A saved external definition keeps its launch/config policy across editions.
-            // Replacing the initial bundled entry avoids changing the user's executable.
-            if candidate
-                .get(&entry.agent_id)
-                .is_some_and(|existing| existing.source == InstallSource::Bundled)
-            {
-                candidate.registrations.remove(&entry.agent_id);
-            }
             candidate
                 .register(AgentRegistration {
                     agent_id: entry.agent_id,
@@ -88,31 +81,31 @@ impl AgentRegistry {
                 .is_some_and(|existing| existing != &owner)
             {
                 if profile != super::DEFAULT_PROFILE {
-                    return Err("saved profile ownership conflicts with the bundled profile".into());
+                    return Err("saved profile ownership conflicts with an existing binding".into());
                 }
             }
             // Orphan bindings intentionally survive deletion so another agent cannot claim
             // the deleted engine's credentials or history on a later launch.
             candidate.profiles.insert(profile, owner);
         }
-        if let Some(default_agent_id) = document.default_agent_id.as_deref() {
-            if default_agent_id.is_empty() {
-                candidate.set_default_to("");
-            } else if candidate.get(default_agent_id).is_none() {
-                // Bundled definitions are deliberately absent from snapshots. Opening the
-                // same data in the ACP edition must not require the previous edition's engine.
-                if default_agent_id != super::super::adapters::opencode::AGENT_ID {
-                    return Err("saved default agent is not registered".into());
-                }
-                let fallback = candidate
-                    .registrations()
-                    .find(|entry| entry.enabled)
-                    .map(|entry| entry.agent_id.clone())
-                    .unwrap_or_default();
-                candidate.set_default_to(&fallback);
-            } else {
+        // The persisted preference wins only while it is still startable. A snapshot from an
+        // edition that shipped OpenCode may name `opencode` with no such registration here: that
+        // is an orphaned preference, not a corrupt document, so fall through to the first enabled
+        // registration instead of refusing to load.
+        if let Some(default_agent_id) = persisted_default.as_deref().filter(|id| !id.is_empty()) {
+            if candidate
+                .get(default_agent_id)
+                .is_some_and(|registration| registration.enabled)
+            {
                 candidate.set_default_to(default_agent_id);
             }
+        }
+        let first_enabled = candidate
+            .registrations()
+            .find(|registration| registration.enabled)
+            .map(|registration| registration.agent_id.clone());
+        if let Some(first_enabled) = first_enabled {
+            candidate.set_default_if_unregistered(&first_enabled);
         }
         *self = candidate;
         Ok(())
@@ -121,7 +114,6 @@ impl AgentRegistry {
     pub fn persisted_document(&self) -> Result<String, String> {
         let registrations = self
             .registrations()
-            .filter(|entry| entry.source == InstallSource::External)
             .map(|entry| ExternalDefinition {
                 agent_id: entry.agent_id.clone(),
                 display_name: entry.display_name.clone(),
@@ -157,5 +149,87 @@ impl AgentRegistry {
         }
         *self = candidate;
         Ok(answer)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct MemoryStorage(Option<String>);
+
+    impl RegistryStorage for MemoryStorage {
+        fn read(&self) -> Result<Option<String>, String> {
+            Ok(self.0.clone())
+        }
+
+        fn write(&self, _document: &str) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    fn document(default_agent_id: &str, entries: &[(&str, bool)]) -> MemoryStorage {
+        let registrations: Vec<serde_json::Value> = entries
+            .iter()
+            .map(|(agent_id, enabled)| {
+                serde_json::json!({
+                    "agentId": agent_id,
+                    "displayName": agent_id,
+                    "program": "/bin/true",
+                    "args": [],
+                    "enabled": enabled,
+                    "adapterId": "generic-acp",
+                })
+            })
+            .collect();
+        MemoryStorage(Some(
+            serde_json::json!({
+                "version": 1,
+                "presetsInitialized": true,
+                "defaultAgentId": default_agent_id,
+                "registrations": registrations,
+                "profileOwners": { "default": "opencode" },
+            })
+            .to_string(),
+        ))
+    }
+
+    fn loaded(storage: &MemoryStorage) -> AgentRegistry {
+        let mut registry = AgentRegistry::new();
+        registry.load_persisted(storage).unwrap();
+        registry
+    }
+
+    #[test]
+    fn a_persisted_default_survives_while_it_is_registered_and_enabled() {
+        let storage = document("zeta", &[("alpha", true), ("zeta", true)]);
+        let registry = loaded(&storage);
+        assert_eq!(registry.default_agent_id(), "zeta");
+        assert_eq!(registry.profile_owners()["default"], "opencode");
+    }
+
+    #[test]
+    fn an_orphaned_opencode_default_falls_back_to_the_first_enabled() {
+        let storage = document("opencode", &[("beta", true), ("alpha", true)]);
+        let registry = loaded(&storage);
+        assert_eq!(registry.default_agent_id(), "alpha");
+        // The orphaned binding stays, so a later OpenCode registration cannot inherit another
+        // engine's credentials or history.
+        assert_eq!(registry.profile_owners()["default"], "opencode");
+    }
+
+    #[test]
+    fn a_disabled_persisted_default_falls_back_to_the_first_enabled() {
+        let storage = document("zeta", &[("zeta", false), ("alpha", true), ("beta", true)]);
+        let registry = loaded(&storage);
+        assert_eq!(registry.default_agent_id(), "alpha");
+    }
+
+    #[test]
+    fn an_empty_snapshot_with_an_orphaned_default_loads_without_a_default() {
+        let storage = document("opencode", &[]);
+        let registry = loaded(&storage);
+        assert_eq!(registry.default_agent_id(), "");
+        assert_eq!(registry.profile_owners()["default"], "opencode");
     }
 }

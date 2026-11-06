@@ -107,6 +107,10 @@ export const composer = {
            model option's choices and keeps its id privately, so the engine's own word for the
            option never reaches this window. The *value* shown is still the engine's. */
         model: 'Model',
+        /* The host's own fallback for Codex's reasoning effort, drawn only when the engine
+           reported no such option (a session before a reasoning-capable model was chosen).
+           Named as the setting itself so a reader can tell which knob this is. */
+        reasoning: 'Reasoning effort',
         picker: {
           /* Names the list for a screen reader, after the option's own name. */
           list: 'Choose from this option’s values',
@@ -169,6 +173,7 @@ export const composer = {
         unavailable: '本应用还不能更改这个选项。',
         failed: '更改没有生效：{reason}',
         model: '模型',
+        reasoning: '思考深度',
         picker: {
           list: '从这个选项的值中选择',
           filter: '输入以筛选',

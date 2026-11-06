@@ -185,10 +185,55 @@ pub fn desktop_pet_capabilities(
         .observations
         .lock()
         .map_err(|_| "the pet's capability state was poisoned by a panic".to_string())?;
-    Ok(crate::desktop_pet::linux_capabilities::report(
-        &LinuxEnvironment::observe(),
-        &observations,
-    ))
+    let reports =
+        crate::desktop_pet::linux_capabilities::report(&LinuxEnvironment::observe(), &observations);
+    // The table was measured on Linux. Its statuses and fallback tokens are
+    // platform-neutral, but its reason sentences are not, and repeating them on
+    // another platform would attribute a Linux limitation to it.
+    #[cfg(not(target_os = "linux"))]
+    let mut reports = reports;
+    #[cfg(not(target_os = "linux"))]
+    localise_capability_details(&mut reports);
+    Ok(reports)
+}
+
+/// Rewrites the one Linux-specific sentence in the capability table for a
+/// build running on another platform.
+///
+/// The status and `fallback` of every row stay exactly as
+/// [`crate::desktop_pet::linux_capabilities::report`] produced them — §7.2's
+/// rule is that a capability is not claimed where it was not measured, and the
+/// fallback is what the user is shown instead. What changes is the explanation,
+/// which cannot honestly name Linux (or the Win32 implementation it declines to
+/// port) on macOS or Windows.
+#[cfg(not(target_os = "linux"))]
+fn localise_capability_details(reports: &mut [CapabilityReport]) {
+    use crate::desktop_pet::Finding;
+
+    for report in reports {
+        let detail = match &mut report.finding {
+            Finding::Available => continue,
+            Finding::Degraded { detail, .. }
+            | Finding::Unavailable { detail, .. }
+            | Finding::Unverified { detail, .. } => detail,
+        };
+        if !detail.contains("Linux") {
+            continue;
+        }
+        *detail = format!(
+            "this build has not implemented this window operation on {}; the fallback below applies",
+            platform_name()
+        );
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn platform_name() -> &'static str {
+    match std::env::consts::OS {
+        "windows" => "Windows",
+        "macos" => "macOS",
+        other => other,
+    }
 }
 
 /// A poisoned window lock, in the shape the window operations refuse with.

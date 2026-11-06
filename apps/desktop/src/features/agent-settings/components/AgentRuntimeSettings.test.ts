@@ -20,7 +20,7 @@
  *    call that acts on one, so the page draws the sentence saying so and no control at all — §7.2's
  *    「不能让按钮看起来可用」 at the one place on this page where it could have been broken.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick, type App as VueApp } from 'vue'
 import { setLocale } from '../../../i18n'
 import AgentRuntimeSettings from './AgentRuntimeSettings.vue'
@@ -42,14 +42,14 @@ afterEach(() => {
 
 function readout(overrides: Partial<AgentRuntimeReadout> = {}): AgentRuntimeReadout {
   return {
-    agentId: 'bundled-engine',
+    agentId: 'opencode',
     displayName: 'Bundled Engine',
-    source: 'bundled',
+    source: 'external',
     program: '/opt/nekowite/engine',
     reportedVersion: '1.18.29',
     adapterId: 'opencode',
     process: 'ready',
-    updatePolicy: 'host-managed',
+    updatePolicy: 'reported-only',
     handshake: {
       status: 'read',
       protocolVersion: 1,
@@ -130,7 +130,7 @@ describe('the runtime page, when nothing has been negotiated', () => {
     await render(absent)
 
     expect(el('runtime-process')?.textContent).toContain('Not running')
-    expect(el('runtime-agent')?.textContent).toContain('bundled-engine')
+    expect(el('runtime-agent')?.textContent).toContain('opencode')
     expect(el('runtime-program')?.textContent).toContain('/opt/nekowite/engine')
     expect(el('runtime-update')).not.toBeNull()
     // And the §3.1.4 sentence is *not* drawn, because it exists to qualify a running process.
@@ -191,6 +191,32 @@ describe('the runtime page, when the handshake answered', () => {
     }
     // The retry is the one control that ever exists here, and only in the unreadable state.
     expect(el('runtime-retry')).toBeNull()
+  })
+
+  it('draws an actionable empty-registry state instead of an unreadable one', async () => {
+    // The backend's runtime read rejects when there is no default registration. That is not a
+    // failed read and retrying it cannot succeed: the page has to say what to do instead.
+    const read = vi.fn(async () => readout())
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    let opened = 0
+    const app = createApp(AgentRuntimeSettings, {
+      client: { read },
+      engineState: 'empty',
+      onOpenRegistry: () => { opened += 1 },
+    })
+    app.mount(host)
+    mounted.push(app)
+    await nextTick()
+    await nextTick()
+
+    expect(el('runtime-no-engine')?.textContent).toContain('No ACP engine is registered yet')
+    expect(el('runtime-unreadable')).toBeNull()
+    expect(el('runtime-program')).toBeNull()
+    expect(read).not.toHaveBeenCalled()
+    el('runtime-open-registry')?.click()
+    await nextTick()
+    expect(opened).toBe(1)
   })
 
   it('draws the reason the runtime is unreadable, and a retry, when the read rejects', async () => {

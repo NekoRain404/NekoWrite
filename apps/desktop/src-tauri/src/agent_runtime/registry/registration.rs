@@ -79,9 +79,8 @@ impl AgentRegistration {
     /// of the path, the argument array, the environment names, the adapter.
     ///
     /// Whether the program is *there* is deliberately absent — a state of the filesystem
-    /// ([`AgentRegistration::program_state`]), not a property of a definition: a bundled sidecar
-    /// not built yet and a user path that was deleted are the same fact, and neither means the
-    /// registration is malformed.
+    /// ([`AgentRegistration::program_state`]), not a property of a definition: a user's path that
+    /// was deleted or replaced is a fact to report, not a malformed registration.
     pub fn validate(&self) -> Result<(), RegistryError> {
         validate_id("agent_id", &self.agent_id)?;
         // A path that could never work is a definition error, and saying so at the form is the

@@ -11,10 +11,8 @@
  *    prevent: a missing file, a file without an executable bit, and an engine that refused the
  *    handshake are three different things for the user to do, and the tests below hold the three
  *    apart at the level of the answer, not of the wording that renders it.
- *  - **不擅自更新 is provenance, and it is the backend's.** `registry.rs` makes the update policy a
- *    method on `InstallSource`, so an external registration cannot claim a host-managed one;
- *    `updateStanding` is that method's answer, and the test pins the asymmetry (a bundled program
- *    is the host's to replace, a user's install is the host's to *report* and nothing else).
+ *  - **不擅自更新 is provenance, and it is the backend's.** Every registration is the user's own
+ *    program, so `updateStanding` has one answer: the host *reports* and never replaces.
  *  - **切引擎新建会话 is not a detail of the panel.** A session belongs to one engine (§3.4), so
  *    choosing another one is a new session — never a re-pointed handle. `planEngineSwitch` answers
  *    with the plan and the page only renders it.
@@ -62,7 +60,7 @@ function entry(overrides: Partial<AgentRegistryEntry> = {}): AgentRegistryEntry 
 
 function readout(overrides: Partial<AgentRegistryReadout> = {}): AgentRegistryReadout {
   return {
-    defaultAgentId: 'bundled-engine',
+    defaultAgentId: 'other-engine',
     entries: [entry()],
     adapterIds: ['generic-acp', 'opencode'],
     runningAgentIds: [],
@@ -101,6 +99,15 @@ describe('the draft an add form submits', () => {
     // The path is reported first, and fixing it *reveals* the argument rather than hiding it —
     // the same order `AgentRegistration::validate` applies them in.
     expect(problems[1]).toEqual({ kind: 'argument', index: 1 })
+  })
+
+  it('accepts the absolute spellings a Windows build can produce', () => {
+    // The backend is the authority on whether a program exists; the form's only job is to refuse a
+    // path that could never be absolute. A drive path with either separator and a UNC share are
+    // absolute, so none of them may be reported as `not-absolute`.
+    for (const program of ['C:\\Tools\\acme-acp.exe', 'C:/Tools/acme-acp.exe', '\\\\server\\share\\acme-acp.exe']) {
+      expect(validateAgentDraft(draft({ program }), readout({ entries: [] }))).toEqual([])
+    }
   })
 
   it('leaves whether the file is there to the backend', () => {
@@ -190,21 +197,20 @@ describe('what may be printed', () => {
 })
 
 describe('where a program came from', () => {
-  it('decides who may replace it, and only reports on a user installation', () => {
+  it('only reports on a user installation, and never claims to replace it', () => {
     // §3.4.6 and §3.1.4: 「高级用户可选择系统 CLI；此模式只检测兼容性，不擅自升级或替换用户安装」.
-    expect(updateStanding('bundled')).toBe('host-managed')
-    expect(updateStanding('managed')).toBe('host-managed')
+    // There is one provenance now, and it is the user's own program.
     expect(updateStanding('external')).toBe('reported-only')
   })
 })
 
 describe('switching a registration on and off', () => {
   it('refuses to switch off the default, which is what a new session starts on', () => {
-    const defaultEntry = entry({ agentId: 'bundled-engine', source: 'bundled' })
-    const standing = disableStanding(defaultEntry, readout({ entries: [defaultEntry] }))
+    const defaultEntry = entry({ agentId: 'acme' })
+    const standing = disableStanding(defaultEntry, readout({ defaultAgentId: 'acme', entries: [defaultEntry] }))
     expect(standing).toEqual({
       allowed: false,
-      refusal: { kind: 'is-default', agentId: 'bundled-engine' },
+      refusal: { kind: 'is-default', agentId: 'acme' },
     })
   })
 
@@ -311,9 +317,9 @@ describe('which pair the settings pages are about', () => {
   it('is the default agent and the profile the backend recorded as its own', () => {
     expect(
       defaultEngineIdentity(
-        readout({ profileOwners: { default: 'bundled-engine', 'prof-a': 'acme' } }),
+        readout({ defaultAgentId: 'acme', profileOwners: { default: 'acme', 'prof-b': 'other' } }),
       ),
-    ).toEqual({ agentId: 'bundled-engine', profileId: 'default' })
+    ).toEqual({ agentId: 'acme', profileId: 'default' })
   })
 
   it('is null when no profile is bound to the default agent, rather than a guessed id', () => {
@@ -333,7 +339,7 @@ describe('saying what actually failed', () => {
     { kind: 'launch-failed', agentId: 'acme', code: 'invalid-response', message: 'no initialize result' },
     { kind: 'launch-failed', agentId: 'acme', code: 'timeout', message: 'the engine did not answer initialize in time' },
     { kind: 'launch-failed', agentId: 'acme', code: 'certificate-untrusted', message: 'the engine could not verify the server certificate' },
-    { kind: 'is-default', agentId: 'bundled-engine' },
+    { kind: 'is-default', agentId: 'acme' },
     { kind: 'instance-running', agentId: 'acme' },
     { kind: 'already-running', agentId: 'acme' },
     { kind: 'profile-unbound', profileId: 'prof-a', agentId: 'acme', owner: null },

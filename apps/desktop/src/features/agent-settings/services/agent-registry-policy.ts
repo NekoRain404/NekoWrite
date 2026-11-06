@@ -20,8 +20,13 @@ const ID_CHARS = /^[A-Za-z0-9._-]+$/
  */
 const CREDENTIAL_SUFFIXES = ['KEY', 'TOKEN', 'PASSWORD', 'SECRET', 'PASS', 'CREDENTIALS', 'LICENSE']
 
-/** Where a registration's program came from (§3.4's install-source row). */
-export type InstallSource = 'bundled' | 'managed' | 'external'
+/** Where a registration's program came from.
+ *
+ * One arm: this build carries no engine of its own, so every registration names a program the user
+ * installed. The type stays a union rather than disappearing because the wire and the copy tree are
+ * still keyed by it — an answer that is not `external` is a backend this window does not match.
+ */
+export type InstallSource = 'external'
 
 /**
  * What a registration's program path is, as of the moment the backend was asked.
@@ -42,13 +47,13 @@ export type ProgramState =
 export type EnvPolicy = 'profile-isolated' | 'user-environment'
 
 /**
- * Who may replace a program, decided by where it came from.
+ * Who may replace a program.
  *
- * The two values are `InstallSource::update_policy`'s, and the page renders one sentence per
- * value — there is no third "ask the user" state, because a host that may not replace a program
- * has nothing to ask permission for.
+ * With no bundled or managed engine there is one answer: the host reports and never replaces. The
+ * union is kept as the wire vocabulary, and a `host-managed` answer would be a backend this window
+ * does not match.
  */
-export type UpdatePolicy = 'host-managed' | 'reported-only'
+export type UpdatePolicy = 'reported-only'
 
 /** One registration, as the settings page receives it — §3.4's first row, field for field. */
 export interface AgentRegistryEntry {
@@ -202,9 +207,10 @@ export function validateAgentDraft(
     refusals.push({ kind: 'id', field: 'agent_id', value: draft.agentId })
   }
   // A path that could never work is a definition error, and saying so at the form is the
-  // difference between "fix this path" and "your file vanished" — `Path::is_absolute` is
-  // `/`-prefixed on the one platform this app ships for.
-  if (!draft.program.startsWith('/')) {
+  // difference between "fix this path" and "your file vanished". The spellings are the ones an
+  // absolute path can reach this form in: POSIX `/…`, Windows drive paths with either separator,
+  // and UNC shares.
+  if (!isAbsoluteProgramPath(draft.program)) {
     refusals.push({ kind: 'program', path: draft.program, state: 'not-absolute' })
   }
   // The whole of argument validation: §3.4.3 keeps the path and the array separate all the way to
@@ -263,11 +269,14 @@ export function readEnvForDisplay(
 /**
  * §3.4.6 and §3.1.4: 「高级用户可选择系统 CLI；此模式只检测兼容性，不擅自升级或替换用户安装」.
  *
- * The page's part is to *say* which of the two applies; it has no second opinion to offer, and no
- * update for an external program to offer either.
+ * Every registration is the user's own program, so the page has one sentence to say: NekoWite
+ * reports, and never replaces.
  */
 export function updateStanding(source: InstallSource): UpdatePolicy {
-  return source === 'external' ? 'reported-only' : 'host-managed'
+  // Every source has the same standing now; the parameter stays so the pages
+  // and their fixtures keep one call shape while the enum shrinks.
+  void source
+  return 'reported-only'
 }
 
 /** Whether a registration may be switched off, or the refusal saying why not. */
@@ -390,6 +399,15 @@ export function defaultEngineIdentity(readout: AgentRegistryReadout): EngineIden
  */
 export function fillTemplate(template: string, facts: Readonly<Record<string, string>>): string {
   return template.replace(/\{(\w+)\}/g, (slot, name: string) => facts[name] ?? slot)
+}
+
+/** Whether a program path is absolute in any spelling the backend accepts.
+ *
+ * The same predicate as `attachment-paths.ts`'s private `isAbsoluteFsPath` — repeated rather than
+ * exported from that feature, because a registry page importing the attachments feature would be
+ * a dependency between two subjects nobody asked to share. */
+function isAbsoluteProgramPath(path: string): boolean {
+  return path.startsWith('/') || /^[a-z]:[\\/]/i.test(path) || path.startsWith('\\\\')
 }
 
 /** Rust's `validate_id`, on this side of the boundary. */

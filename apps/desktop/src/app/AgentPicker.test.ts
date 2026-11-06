@@ -1,8 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 import AgentPicker from './AgentPicker.vue'
+import { setLocale } from '../i18n'
 import type { AgentRegistryClient, AgentRegistryReadout } from '../features/agent-settings/services/agent-registry-policy'
 
+beforeEach(() => { setLocale('en') })
 const cleanups: (() => void)[] = []
 afterEach(() => cleanups.splice(0).forEach(cleanup => cleanup()))
 const flush = async () => { for (let i = 0; i < 8; i++) await nextTick() }
@@ -12,8 +14,12 @@ function readout(): AgentRegistryReadout {
       program: '/bin/agent', args: [], env: 'user-environment', envExtra: [], enabled: agentId !== 'disabled',
       adapterId: 'generic-acp', reportedVersion: null, programState: 'launchable' })) }
 }
-async function mount(busy = false, currentAgentId = 'one') {
-  const read = vi.fn(async () => readout())
+async function mount(
+  busy = false,
+  currentAgentId = 'one',
+  answer: AgentRegistryReadout = readout(),
+) {
+  const read = vi.fn(async () => answer)
   const client: AgentRegistryClient = { read, add: async () => null, update: async () => null, delete: async () => null, setEnabled: async () => null }
   const select = vi.fn(); const manage = vi.fn()
   const host = document.createElement('div'); host.className = 'shell'; document.body.append(host)
@@ -58,6 +64,39 @@ describe('ACP picker', () => {
     await click('[role="menuitem"]')
     expect(host.querySelector('[data-agent-choice="two"]')).not.toBeNull()
   })
+  it('says the registry is empty rather than that the read failed', async () => {
+    // An empty list is a normal answer, not an error: the picker must not draw the generic
+    // unreadable alert, and the sentence it draws has to name the way out (add one in settings).
+    const empty: AgentRegistryReadout = {
+      defaultAgentId: '', entries: [], adapterIds: ['generic-acp'],
+      runningAgentIds: [], profileOwners: {},
+    }
+    const { host, click } = await mount(false, undefined, empty)
+    await click('[data-agent-picker]')
+    expect(host.querySelector('[role="alert"]')).toBeNull()
+    expect(host.querySelector('[data-agent-choice]')).toBeNull()
+    expect(host.querySelector('[role="menu"]')?.textContent).toContain(
+      'No ACP engine is registered yet',
+    )
+    // Management is still reachable from the empty state.
+    expect(host.querySelector('[data-agent-add]')).not.toBeNull()
+    expect(host.querySelector('[data-agent-manage]')).not.toBeNull()
+  })
+
+  it('says every engine is switched off when there is a registry but nothing enabled', async () => {
+    const readoutWithDisabled = readout()
+    const disabled: AgentRegistryReadout = {
+      ...readoutWithDisabled,
+      entries: readoutWithDisabled.entries.map(entry => ({ ...entry, enabled: false })),
+    }
+    const { host, click } = await mount(false, undefined, disabled)
+    await click('[data-agent-picker]')
+    expect(host.querySelector('[role="alert"]')).toBeNull()
+    expect(host.querySelector('[role="menu"]')?.textContent).toContain(
+      'No registered ACP engine is switched on',
+    )
+  })
+
   it('returns focus to the trigger when Escape closes the menu', async () => {
     const { host, click } = await mount()
     await click('[data-agent-picker]')

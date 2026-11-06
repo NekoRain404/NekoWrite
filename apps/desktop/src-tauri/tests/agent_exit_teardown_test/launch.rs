@@ -163,11 +163,46 @@ impl Drop for Launch {
         }
     }
 }
+/// The first-run registry, already written: one external engine, the ACP fixture on `PATH`.
+///
+/// The app's own `agent-registry.json` shape, with `presetsInitialized` set so discovery does not
+/// replace the deliberate default on this machine. The registration is exactly what the add form
+/// produces — `External`, `UserEnvironment` — and the program is the staged fixture.
+fn write_registry(tree: &Path, engine: &Path) {
+    let data = tree.join("data").join(declared_identifier());
+    fs::create_dir_all(&data).expect("the app data directory");
+    let document = serde_json::json!({
+        "version": 1,
+        "presetsInitialized": true,
+        "defaultAgentId": "opencode",
+        "registrations": [{
+            "agentId": "opencode",
+            "displayName": "OpenCode",
+            "program": engine.to_string_lossy(),
+            "args": ["acp"],
+            "enabled": true,
+            "adapterId": "opencode",
+        }],
+        "profileOwners": {},
+    });
+    fs::write(data.join("agent-registry.json"), document.to_string())
+        .expect("the staged registry is written");
+}
+
 /// The environment a launch runs in: this test's display, this test's bus, and a scratch tree.
 pub fn launch_environment(tree: &Path, display: &str, bus: &str) -> Vec<(String, String)> {
     let dir = |name: &str| tree.join(name).to_string_lossy().to_string();
+    let mut search = vec![tree.join("bin")];
+    if let Some(existing) = std::env::var_os("PATH") {
+        search.extend(std::env::split_paths(&existing));
+    }
+    let path = std::env::join_paths(search)
+        .expect("the test PATH is representable")
+        .to_string_lossy()
+        .into_owned();
     vec![
         ("DISPLAY".into(), display.into()),
+        ("PATH".into(), path),
         ("DBUS_SESSION_BUS_ADDRESS".into(), bus.into()),
         ("HOME".into(), dir("home")),
         ("XDG_CONFIG_HOME".into(), dir("config")),
@@ -196,28 +231,29 @@ pub fn launch_app(
     tree: &Path,
     log: &Path,
 ) -> Launch {
-    // The build artifact has no sidecar beside it until a package is assembled. Stage the
-    // packaged executable and the shipped engine together so current_exe() exercises the same
-    // resolution as an installed integrated edition, inside this test's isolated tree.
+    // The packaged app is staged inside this test's isolated tree, the way an installed binary
+    // runs from its bundle. The engine is not staged beside it: this build ships none, and every
+    // registration is the user's own. The ACP fixture is installed as `opencode` on the launch's
+    // `PATH`, and the registry written below is what the app reads, so the rail starts a real ACP
+    // process without requiring a 184 MB artifact in the checkout.
     let bundle = tree.join("bundle");
     fs::create_dir_all(&bundle).expect("a private bundle directory");
     let staged_app = bundle.join("nekowite");
-    let shipped_engine =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("binaries/opencode-x86_64-unknown-linux-gnu");
-    let engine = app
-        .parent()
-        .map(|dir| dir.join("opencode"))
-        .filter(|path| path.is_file())
-        .unwrap_or(shipped_engine);
-    let staged_engine = bundle.join("opencode");
-    for (source, destination) in [
-        (app, staged_app.as_path()),
-        (engine.as_path(), staged_engine.as_path()),
-    ] {
-        fs::hard_link(source, destination)
-            .or_else(|_| fs::copy(source, destination).map(|_| ()))
-            .expect("the packaged app and engine are launchable together");
-    }
+    fs::hard_link(app, &staged_app)
+        .or_else(|_| fs::copy(app, &staged_app).map(|_| ()))
+        .expect("the packaged app is launchable");
+
+    let bin = tree.join("bin");
+    fs::create_dir_all(&bin).expect("a private bin directory");
+    let engine = bin.join("opencode");
+    fs::copy(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/agent/fake_agent.sh"),
+        &engine,
+    )
+    .expect("the ACP fixture is copied");
+    fs::set_permissions(&engine, fs::Permissions::from_mode(0o755))
+        .expect("the fixture is executable");
+    write_registry(tree, &engine);
     let file = File::create(log).expect("a log file for a launch");
     let child = Command::new(&staged_app)
         .arg(note)

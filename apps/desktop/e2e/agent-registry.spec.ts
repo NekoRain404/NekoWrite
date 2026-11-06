@@ -62,9 +62,9 @@ declare global {
 /** One registration, as the backend's readout hands it over. */
 function entry(overrides: Partial<AgentRegistryEntry> = {}): AgentRegistryEntry {
   return {
-    agentId: 'bundled-engine',
-    displayName: 'Bundled Engine',
-    source: 'bundled',
+    agentId: 'opencode',
+    displayName: 'OpenCode',
+    source: 'external',
     program: '/opt/nekowite/engine',
     args: ['acp'],
     env: 'profile-isolated',
@@ -77,14 +77,14 @@ function entry(overrides: Partial<AgentRegistryEntry> = {}): AgentRegistryEntry 
   }
 }
 
-/** The readout: the bundled default, plus whatever a test adds to it. */
+/** The readout: the registered default, plus whatever a test adds to it. */
 function readout(overrides: Partial<AgentRegistryReadout> = {}): AgentRegistryReadout {
   return {
-    defaultAgentId: 'bundled-engine',
+    defaultAgentId: 'opencode',
     entries: [entry()],
     adapterIds: ['generic-acp', 'opencode'],
     runningAgentIds: [],
-    profileOwners: { 'prof-e2e': 'bundled-engine' },
+    profileOwners: { 'prof-e2e': 'opencode' },
     ...overrides,
   }
 }
@@ -231,7 +231,7 @@ async function open(
     },
   )
   await expect(
-    page.locator(options.readFails === true ? '[data-test="registry-unreadable"]' : '[data-test="registry-row-bundled-engine"]'),
+    page.locator(options.readFails === true ? '[data-test="registry-unreadable"]' : '[data-test="registry-row-opencode"]'),
   ).toBeVisible()
 }
 
@@ -299,7 +299,7 @@ test.describe('adding a program', () => {
     const sent = (await calls(page)).add
     expect(sent).toHaveLength(1)
     // A registration the form creates is the user's own program: the draft has no field to claim
-    // that the host manages it, which is why an external entry can never be shown as host-managed.
+    // that the host manages it, and now no registration can.
     expect(sent[0]).toMatchObject({ agentId: 'acme', program: '/usr/local/bin/acme-acp' })
     expect(Object.keys(sent[0] ?? {})).not.toContain('source')
     // One argument per line, and the space inside the second one is the point of that format: an
@@ -374,8 +374,8 @@ test.describe('switching a registration on and off', () => {
     // to preselect is not a state this app has. The control is not offered rather than offered and
     // then refused.
     await open(page)
-    await expect(page.locator('[data-test="registry-toggle-bundled-engine"]')).toBeDisabled()
-    await expect(row(page, 'bundled-engine').locator('.registry-blocked')).toContainText(
+    await expect(page.locator('[data-test="registry-toggle-opencode"]')).toBeDisabled()
+    await expect(row(page, 'opencode').locator('.registry-blocked')).toContainText(
       'a new session starts on',
     )
   })
@@ -405,7 +405,7 @@ test.describe('switching a registration on and off', () => {
 })
 
 test.describe('updating a program', () => {
-  test('states the provenance rule, and permits editing only an external registration', async ({ page }) => {
+  test('states the report-only rule for every registration, and permits editing launch details', async ({ page }) => {
     await open(
       page,
       readout({
@@ -415,10 +415,10 @@ test.describe('updating a program', () => {
         ],
       }),
     )
-    // §3.1.4 and §3.4.6: what a user has to be able to tell apart is what the app manages and what
-    // it only observes.
-    await expect(row(page, 'bundled-engine').locator('.registry-update')).toContainText(
-      'may fetch and switch',
+    // §3.1.4 and §3.4.6: every registration is the user's own program, so there is one update
+    // rule and the page states it on every row.
+    await expect(row(page, 'opencode').locator('.registry-update')).toContainText(
+      'never replaces a program you installed',
     )
     await expect(row(page, 'acme').locator('.registry-update')).toContainText(
       'never replaces a program you installed',
@@ -426,8 +426,8 @@ test.describe('updating a program', () => {
     // Editing launch details must not claim to update the installed program itself.
     await expect(row(page, 'acme').locator('.registry-version')).toContainText('0.9.0')
     await expect(row(page, 'acme').locator('[data-test="registry-edit-acme"]')).toBeEnabled()
-    await expect(row(page, 'bundled-engine').locator('[data-test="registry-edit-bundled-engine"]')).toHaveCount(0)
-    await expect(row(page, 'bundled-engine').locator('.registry-version')).toContainText('1.18.29')
+    await expect(row(page, 'opencode').locator('[data-test="registry-edit-opencode"]')).toBeEnabled()
+    await expect(row(page, 'opencode').locator('.registry-version')).toContainText('1.18.29')
   })
 })
 
@@ -436,7 +436,7 @@ test.describe('choosing the engine for a new session', () => {
     // The profile is one no engine owns yet: §3.4's Profile row means the engine chosen for the
     // next session is the engine that will take it, which is exactly the choice being made here.
     await open(page, readout({ entries: [entry(), external()], profileOwners: {} }), {
-      sessionAgentId: 'bundled-engine',
+      sessionAgentId: 'opencode',
     })
     // The session is on the default engine, so choosing it again is not a switch: there is nothing
     // to start, and nothing to re-point.
@@ -459,11 +459,11 @@ test.describe('choosing the engine for a new session', () => {
     // this is refused before anything starts — and the owner is named, because "it is taken" and "it
     // is taken by *that* engine" are different answers.
     await open(page, readout({ entries: [entry(), external()] }), {
-      sessionAgentId: 'bundled-engine',
+      sessionAgentId: 'opencode',
     })
     await page.locator('[data-test="registry-engine-select"]').click()
     await page.locator('.select-popup [data-value="acme"]').click()
-    await expect(page.locator('.registry-engine-plan')).toContainText('belongs to bundled-engine')
+    await expect(page.locator('.registry-engine-plan')).toContainText('belongs to opencode')
     await expect(page.locator('[data-test="registry-new-session"]')).toHaveCount(0)
   })
 })
@@ -476,6 +476,6 @@ test.describe('when the registry cannot be read', () => {
     await expect(page.locator('[data-test="registry-unreadable"]')).toBeVisible()
     await expect(page.locator('[data-test="registry-empty"]')).toHaveCount(0)
     await page.locator('[data-test="registry-retry"]').click()
-    await expect(page.locator('[data-test="registry-row-bundled-engine"]')).toBeVisible()
+    await expect(page.locator('[data-test="registry-row-opencode"]')).toBeVisible()
   })
 })

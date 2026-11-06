@@ -4,7 +4,7 @@
 //!
 //! This is a view/delete of the engine's V2 persistent permission table, keyed by
 //! `(project_id, action, resource)`. It is NOT a complete view of active approvals:
-//! bundled OpenCode 1.18.29 ACP uses a separate, in-memory legacy permission service.
+//! the verified OpenCode 1.18.29 ACP uses a separate, in-memory legacy permission service.
 //! Real provider testing on 2026-09-20 disproved the earlier assumption that an ACP
 //! `Always allow` writes this table. Empty results and successful removals must never
 //! be represented as revoking those temporary approvals.

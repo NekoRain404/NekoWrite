@@ -268,6 +268,10 @@ pub fn system_channel() -> Box<dyn NotificationDelivery> {
     }
     #[cfg(not(target_os = "linux"))]
     {
+        // macOS and Windows have their own notification centres, but this build
+        // carries no channel for either yet. `NoChannel` is the honest answer and
+        // its sentence names the fallback, not Linux: a user on another platform
+        // must not be told that a Linux daemon is what is missing.
         Box::new(NoChannel::new())
     }
 }

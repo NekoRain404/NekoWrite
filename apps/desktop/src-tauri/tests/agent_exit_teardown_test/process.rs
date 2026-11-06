@@ -1,5 +1,5 @@
-//! The process table: what a pid is now, whether it is the bundled engine, and which engines an
-//! app started.
+//! The process table: what a pid is now, whether it is the staged ACP fixture, and which engines
+//! an app started.
 //!
 //! A pid is a number the kernel reuses, so this file carries `starttime` beside it: two `Proc` readings
 //! are the same process only when both agree. `engines_under` walks a parent chain rather than
@@ -66,7 +66,7 @@ fn processes() -> Vec<Proc> {
     out
 }
 
-/// Whether this process is the bundled engine — by the name it carries, or by the executable it
+/// Whether this process is the staged engine — by the name it carries, or by the executable it
 /// runs. Both are read: a program can set either, and the second is the one that cannot be talked
 /// into a lie without replacing the file.
 pub fn is_engine(pid: u32) -> bool {

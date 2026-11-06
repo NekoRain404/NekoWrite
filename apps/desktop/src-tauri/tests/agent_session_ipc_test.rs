@@ -25,8 +25,7 @@
 //! reads frames by, `config_options` for the engine's own option list and the frame that says one
 //! moved, `permission_prompt` for a decision the snapshot may not lose, `refusal_paths` for the ids
 //! and roots this host answers instead of serving, `session_load` for reopening a session the
-//! engine holds, `startup_program` for the program a start launches, and `support` for the engine
-//! they share. They are one target and one command — `cargo test --test agent_session_ipc_test` —
+//! engine holds, and `support` for the engine they share. They are one target and one command — `cargo test --test agent_session_ipc_test` —
 //! because a test in a file nobody runs is not evidence.
 //!
 //! `#[path]` rather than a bare `mod`, matching `agent_settings_ipc_test.rs`: a test target's root
@@ -49,7 +48,5 @@ mod session_lifecycle;
 mod session_load;
 #[path = "agent_session_ipc_test/snapshot_handshake.rs"]
 mod snapshot_handshake;
-#[path = "agent_session_ipc_test/startup_program.rs"]
-mod startup_program;
 #[path = "agent_session_ipc_test/support.rs"]
 mod support;

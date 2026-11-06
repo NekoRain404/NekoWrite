@@ -21,9 +21,8 @@
 //! 3. **Registration is not a sandbox, and not a shell.** A draft is validated for what `execve`
 //!    can carry (an id that can be a directory name, an absolute path, an argument array with no
 //!    NUL in it, an adapter id this build answers to) and for nothing else. A program that is not
-//!    *there* is reported as a state rather than refused, because a bundled sidecar that has not
-//!    been built yet is normal to report — and no function on this surface takes a string that
-//!    could be split on spaces.
+//!    *there* is reported as a state rather than refused, because a user's installation can move
+//!    — and no function on this surface takes a string that could be split on spaces.
 //!
 //! The last two cases are the ones a definition alone cannot answer: they start the fixture engine,
 //! so what is asserted is about a process. `the_profiles_credentials_reach_the_engine_at_launch` is
@@ -92,9 +91,9 @@ const FAKE_KEY: &str = "sk-nkw-not-a-real-credential-0001";
 /// The variable the fixture reports its own environment with.
 const CREDENTIAL_VAR: &str = "NWK_TEST_API_KEY";
 
-/// The profile the fixture engines here are bound to. Not `default`: the bundled engine owns that
-/// one, and a profile belongs to one engine (§3.4's Profile row) — which is itself the rule the
-/// binding below would fail on if it were flouted.
+/// The profile the fixture engines here are bound to. Not `default`, so the cases can bind two
+/// engines without touching the registry's own default profile — a profile belongs to one engine
+/// (§3.4's Profile row), which is itself the rule the binding below would fail on if flouted.
 const PROFILE: &str = "acme-profile";
 
 fn fixture_script() -> PathBuf {
@@ -111,8 +110,8 @@ fn temp_dir(label: &str) -> PathBuf {
 /// The app's registry, in the state a window finds it once anything has asked for it.
 ///
 /// Pre-installed rather than built by `edit_registry`'s own lazy path, so the cases about *shape*
-/// need no engine on disk: whether a bundled sidecar sits next to the test binary is T14's question.
-/// The one case that does go through that path asserts its refusal.
+/// need no engine on disk. The one case that does go through that path shows the first edit
+/// building and persisting an empty registry.
 fn state_with(registry: AgentRegistry) -> AgentRuntimeState {
     let state = AgentRuntimeState::default();
     *state.registry.lock().unwrap() = Some(Arc::new(registry));
@@ -142,6 +141,16 @@ fn fixture_agent(agent_id: &str, capture: &Path) -> AgentRegistration {
     }
 }
 
+/// A registry with one external fixture registration, already selected as the default.
+fn registry_with_opencode() -> AgentRegistry {
+    let mut registry = AgentRegistry::new();
+    registry
+        .register(fixture_agent("opencode", Path::new("/tmp/unused")))
+        .expect("the fixture registers");
+    assert!(registry.set_default_if_unregistered("opencode"));
+    registry
+}
+
 /// A draft, as the page's add form builds one: no source, no environment policy, no `enabled`.
 fn draft(agent_id: &str) -> AgentDraft {
     AgentDraft {
@@ -155,7 +164,7 @@ fn draft(agent_id: &str) -> AgentDraft {
 
 #[test]
 fn updating_an_external_registration_preserves_identity_and_settings() {
-    let mut registry = AgentRegistry::without_bundled();
+    let mut registry = AgentRegistry::new();
     let mut original = fixture_agent("qwen", Path::new("/tmp/unused"));
     original.enabled = false;
     registry.register(original).unwrap();
@@ -176,16 +185,16 @@ fn updating_an_external_registration_preserves_identity_and_settings() {
 }
 
 #[test]
-fn updating_a_bundled_or_unknown_registration_is_refused() {
-    let mut registry = AgentRegistry::with_bundled("/usr/bin/opencode");
-    assert!(matches!(
-        update_agent(&mut registry, "opencode", draft("opencode")),
-        Some(RegistryRefusal::IsDefault { .. })
-    ));
+fn updating_an_unknown_registration_is_refused() {
+    let mut registry = registry_with_opencode();
     assert!(matches!(
         update_agent(&mut registry, "missing", draft("missing")),
         Some(RegistryRefusal::UnknownAgent { .. })
     ));
+    // Updating the default external registration is allowed, and the default selection stays on
+    // it: the definition is the user's to edit, and its identity did not move.
+    assert!(update_agent(&mut registry, "opencode", draft("opencode")).is_none());
+    assert_eq!(registry.default_agent_id(), "opencode");
 }
 
 fn readout_json(readout: &RegistryReadout) -> Value {
@@ -212,26 +221,37 @@ fn entry<'a>(view: &'a Value, agent_id: &str) -> &'a Value {
 
 #[test]
 fn the_readout_is_the_shape_the_settings_page_reads() {
-    // A program that is certainly not there — the directory was made a moment ago. The *agent id*
-    // is the adapter's constant and does not come from the path, which is why this is still the
-    // bundled engine's row.
+    // A program that is certainly not there — the directory was made a moment ago, and the
+    // registration is otherwise well formed. A missing user installation is a state this page
+    // reports, not a reason the registration could not be read.
     let dir = temp_dir("readout");
-    let readout = read_registry(&AgentRegistry::with_bundled(dir.join("no-such-engine")));
+    let mut registry = AgentRegistry::new();
+    let mut registration = fixture_agent("acme", Path::new("/tmp/unused"));
+    registration.program = dir.join("no-such-engine");
+    registry.register(registration).expect("registers");
+    assert!(registry.set_default_if_unregistered("acme"));
+    let readout = read_registry(&registry);
     let view = readout_json(&readout);
 
-    // §3.4.1: the default is the bundled engine and it is *reported*, because the page shows which
-    // engine a new session starts on and does not get to choose it.
-    assert_eq!(view["defaultAgentId"], "opencode");
-    let bundled = entry(&view, "opencode");
-    assert_eq!(bundled["source"], "bundled");
-    assert_eq!(bundled["env"], "profile-isolated");
-    assert_eq!(bundled["enabled"], true);
-    assert_eq!(bundled["adapterId"], adapters::opencode::ADAPTER_ID);
-    assert_eq!(bundled["programState"], "missing");
-    assert_eq!(bundled["reportedVersion"], Value::Null);
+    // The default is what the registry resolves from its enabled registrations, and it is
+    // *reported*, because the page shows which engine a new session starts on.
+    assert_eq!(view["defaultAgentId"], "acme");
+    let acme = entry(&view, "acme");
+    assert_eq!(acme["source"], "external");
+    assert_eq!(acme["env"], "user-environment");
+    assert_eq!(acme["enabled"], true);
+    assert_eq!(acme["adapterId"], adapters::generic_acp::ADAPTER_ID);
+    assert_eq!(acme["programState"], "missing");
+    assert_eq!(acme["reportedVersion"], Value::Null);
     // The arguments are an array: §3.4.3 keeps them separate all the way to `execve`.
-    assert_eq!(bundled["args"], json!(["acp"]));
-    assert_eq!(bundled["envExtra"], json!([]));
+    assert_eq!(
+        acme["args"],
+        json!([fixture_script().to_string_lossy().into_owned(), "good"])
+    );
+    assert_eq!(
+        acme["envExtra"],
+        json!([{ "name": "NWK_FAKE_CAPTURE", "value": "/tmp/unused" }])
+    );
 
     // The adapter ids are this build's own answer, so the form offers the ones that exist rather
     // than a list the page maintains (§3.4's last line).
@@ -242,7 +262,7 @@ fn the_readout_is_the_shape_the_settings_page_reads() {
     // Nothing is running and one profile is bound — answers rather than absences, because the page's
     // switch-off precondition and its engine-switch plan are built from them.
     assert_eq!(view["runningAgentIds"], json!([]));
-    assert_eq!(view["profileOwners"]["default"], "opencode");
+    assert_eq!(view["profileOwners"]["default"], "acme");
 }
 
 // ---------------------------------------------------------------------------
@@ -252,7 +272,7 @@ fn the_readout_is_the_shape_the_settings_page_reads() {
 #[test]
 fn an_added_engine_is_the_users_own_and_carries_the_draft_verbatim() {
     let managed = temp_dir("add");
-    let state = state_with(AgentRegistry::with_bundled("/opt/nekowite/opencode"));
+    let state = state_with(AgentRegistry::new());
 
     // Through `edit_registry`, which is the path a command takes: the closure returns what the page
     // receives, and `Ok(None)` is the accepted arm.
@@ -287,7 +307,7 @@ fn a_refused_change_is_a_value_and_an_in_flight_registry_is_an_error() {
 
     // The refusal channel: the call completed and the backend said no. `Ok(Some(…))`, and the facts
     // are the page's to render — no sentence is built here.
-    let state = state_with(AgentRegistry::with_bundled("/opt/nekowite/opencode"));
+    let state = state_with(registry_with_opencode());
     let duplicate = edit_registry(&state, &managed, |registry| {
         add_agent(registry, draft("opencode"))
     })
@@ -297,7 +317,7 @@ fn a_refused_change_is_a_value_and_an_in_flight_registry_is_an_error() {
         Some(RegistryRefusal::DuplicateAgent { .. })
     ));
 
-    // An ACP-only build has no sidecar; the first edit still builds and persists its registry.
+    // Nothing is installed yet; the first edit still builds and persists an empty registry.
     let empty = AgentRuntimeState::default();
     let first_edit = edit_registry(&empty, &managed, |registry| {
         add_agent(registry, draft("acme"))
@@ -315,7 +335,7 @@ fn a_refused_change_is_a_value_and_an_in_flight_registry_is_an_error() {
     // The exception channel: a start is in flight and holds a share of it. That is
     // §3.4.7's rule from the other side — a definition may not be edited while an engine is being
     // started from it — and the registry stays exactly where it was.
-    let in_flight = state_with(AgentRegistry::with_bundled("/opt/nekowite/opencode"));
+    let in_flight = state_with(AgentRegistry::new());
     let held = in_flight
         .registry
         .lock()
@@ -345,7 +365,7 @@ fn a_refused_change_is_a_value_and_an_in_flight_registry_is_an_error() {
 fn the_refusal_wire_shape_is_the_pages_vocabulary() {
     // One assertion per field-name shape rather than per arm: these are the ones a page reads by a
     // *different* name than the Rust error carries, which is where a mapping drifts silently.
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = registry_with_opencode();
 
     let program = add_agent(
         &mut registry,
@@ -459,7 +479,9 @@ async fn started(
 async fn a_live_engine_blocks_the_switch_off_and_shows_in_the_readout() {
     let dir = temp_dir("running");
     let capture = dir.join("capture");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    // An existing default, so switching `acme` on while it is live does not adopt it as default
+    // (which would make the later switch-off an IsDefault refusal instead of the race under test).
+    let mut registry = registry_with_opencode();
     registry
         .register(fixture_agent("acme", &capture))
         .expect("the fixture registers");
@@ -509,23 +531,38 @@ async fn a_live_engine_blocks_the_switch_off_and_shows_in_the_readout() {
 }
 
 #[test]
-fn agent_registry_delete_refuses_default_unknown_and_in_flight() {
+fn agent_registry_delete_refuses_unknown_and_in_flight() {
     let managed = temp_dir("delete-refusals");
-    let state = state_with(AgentRegistry::with_bundled("/opt/nekowite/opencode"));
-    for (id, kind) in [("opencode", "is-default"), ("unknown", "unknown-agent")] {
-        let refusal = edit_registry(&state, &managed, |registry| delete_agent(registry, id))
-            .unwrap()
-            .unwrap();
-        assert_eq!(
-            refusal_json(&refusal),
-            json!({ "kind": kind, "agentId": id })
-        );
-    }
+    let state = state_with(registry_with_opencode());
+    let refusal = edit_registry(&state, &managed, |registry| {
+        delete_agent(registry, "unknown")
+    })
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        refusal_json(&refusal),
+        json!({ "kind": "unknown-agent", "agentId": "unknown" })
+    );
+
+    // Removing the default is allowed; the next enabled registration takes over. This is the
+    // ACP-only registry's rule: no registration is privileged by the build.
     edit_registry(&state, &managed, |registry| {
         add_agent(registry, draft("acme"))
     })
     .unwrap();
-    let held = state.registry.lock().unwrap().clone().unwrap();
+    assert!(edit_registry(&state, &managed, |registry| delete_agent(
+        registry, "opencode"
+    ))
+    .unwrap()
+    .is_none());
+    let installed = state.registry.lock().unwrap().clone().unwrap();
+    assert_eq!(
+        readout_json(&read_registry(&installed))["defaultAgentId"],
+        "acme"
+    );
+
+    // An edit in flight holds a share of the registry, and §3.4.7 refuses the deletion.
+    let held = installed;
     assert!(edit_registry(&state, &managed, |registry| delete_agent(registry, "acme")).is_err());
     assert!(held.get("acme").is_some());
     drop(held);
@@ -540,7 +577,7 @@ fn agent_registry_delete_refuses_default_unknown_and_in_flight() {
 async fn the_profiles_credentials_reach_the_engine_at_launch() {
     let dir = temp_dir("credential");
     let capture = dir.join("capture");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     let mut registration = fixture_agent("acme", &capture);
     // Profile-isolated, so this also proves the credentials are *added to* the policy's roots
     // rather than replacing them: one environment, two sources, and the engine sees both.

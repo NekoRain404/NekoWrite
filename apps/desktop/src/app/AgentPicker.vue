@@ -16,9 +16,8 @@ const entries = ref<readonly AgentRegistryEntry[]>([])
 const status = ref<'loading' | 'ready' | 'failed'>('loading')
 const { open, placement, show, hide } = useDetachedPopup({ floor: 240, claim: 'agent-picker', trigger, popup: () => popup.value })
 let generation = 0
-const sourceOrder = { bundled: 0, managed: 1, external: 2 }
 const enabled = computed(() => entries.value.filter(entry => entry.enabled).sort((left, right) =>
-  sourceOrder[left.source] - sourceOrder[right.source] || (left.displayName || left.agentId).localeCompare(right.displayName || right.agentId),
+  (left.displayName || left.agentId).localeCompare(right.displayName || right.agentId),
 ))
 const currentEntry = computed(() => entries.value.find(entry => entry.agentId === props.currentAgentId) ?? null)
 const triggerLabel = computed(() => currentEntry.value?.displayName || props.currentAgentId || t('agent.registry.picker.title'))
@@ -117,15 +116,12 @@ onBeforeUnmount(() => { generation += 1 })
         </button>
       </template>
       <template v-else>
-        <span v-if="!enabled.length">{{ t('agent.registry.list.empty') }}</span>
+        <span v-if="!entries.length">{{ t('agent.registry.list.empty') }}</span>
+        <span v-else-if="!enabled.length">{{ t('agent.registry.picker.noneEnabled') }}</span>
         <template
-          v-for="(entry, index) in enabled"
+          v-for="entry in enabled"
           :key="entry.agentId"
         >
-          <span
-            v-if="index === 0 || enabled[index - 1]?.source !== entry.source"
-            class="agent-picker-group"
-          >{{ t(`agent.registry.provenance.${entry.source}`) }}</span>
           <button
             type="button"
             role="menuitem"
@@ -184,5 +180,4 @@ onBeforeUnmount(() => { generation += 1 })
 .agent-picker-current { margin-left: auto; color: var(--app-muted); font-size: 10px; }
 .agent-picker-menu > span { display: block; padding: 8px; }
 .agent-picker-divider { border-top: 1px solid var(--app-border); margin: 4px 0; }
-.agent-picker-group { display: block; padding: 6px 8px 3px; color: var(--app-muted); font-size: 11px; }
 </style>

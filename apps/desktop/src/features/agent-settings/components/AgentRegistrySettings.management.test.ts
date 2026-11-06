@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 import AgentRegistrySettings from './AgentRegistrySettings.vue'
+import { setLocale } from '../../../i18n'
 import type { AgentDiscoveryCandidate, AgentRegistryClient, AgentRegistryEntry } from '../services/agent-registry-policy'
 
 const entry: AgentRegistryEntry = {
@@ -8,10 +9,11 @@ const entry: AgentRegistryEntry = {
   args: ['acp'], env: 'user-environment', envExtra: [], enabled: true,
   adapterId: 'generic-acp', reportedVersion: null, programState: 'launchable',
 }
+beforeEach(() => { setLocale('en') })
 const cleanups: (() => void)[] = []
 afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()))
-const bundledAgent: AgentRegistryEntry = {
-  ...entry, agentId: 'opencode', displayName: 'OpenCode', source: 'bundled',
+const registeredOpenCode: AgentRegistryEntry = {
+  ...entry, agentId: 'opencode', displayName: 'OpenCode',
   program: '/usr/bin/opencode', args: ['acp'], adapterId: 'opencode',
 }
 const discoveredOpenCode: AgentDiscoveryCandidate = {
@@ -50,15 +52,52 @@ async function click(host: HTMLElement, selector: string) {
   await nextTick(); await nextTick(); await nextTick()
 }
 describe('Agent registration management', () => {
-  it('suggests a free ID when discovering an executable for a bundled registration', async () => {
-    const { host } = await mount(false, 'opencode', [entry, bundledAgent], [discoveredOpenCode])
+  it('draws an empty registry as a state with a next step, not an error', async () => {
+    const { host } = await mount(false, '', [])
+    const empty = host.querySelector('[data-test="registry-empty"]')
+    expect(empty?.textContent).toContain('No ACP engine is registered yet')
+    expect(host.querySelector('[data-test="registry-unreadable"]')).toBeNull()
+    // The engine chooser has nothing to offer; it must not claim a session is open as if that
+    // were the reason there is no engine.
+    expect(host.querySelector('[data-test="registry-engine-unregistered"]')?.textContent).toContain(
+      'No ACP engine is registered yet',
+    )
+    expect(host.querySelector('[data-test="registry-engine-current"]')).toBeNull()
+    expect(host.querySelector('[data-test="registry-engine-select"]')).toBeNull()
+  })
+
+  it('selects the first enabled engine when the registry has no default', async () => {
+    const disabled = { ...entry, agentId: 'off', displayName: 'Off', enabled: false }
+    const second = { ...entry, agentId: 'second', displayName: 'Second' }
+    const { host } = await mount(false, '', [disabled, second])
+    // Disabled registrations stay visible in the list, but the engine chooser offers only the
+    // enabled one — and with no default, that one is the selection.
+    expect(host.querySelector('[data-test="registry-row-off"]')).not.toBeNull()
+    const select = host.querySelector('.registry-engine .select-value')
+    expect(select?.textContent).toBe('Second')
+    expect(host.querySelector('[data-test="registry-engine-unregistered"]')).toBeNull()
+  })
+
+  it('says every engine is off rather than that there is no session', async () => {
+    const off = { ...entry, agentId: 'off', displayName: 'Off', enabled: false }
+    const { host } = await mount(false, '', [off])
+    expect(host.querySelector('[data-test="registry-engine-unregistered"]')?.textContent).toContain(
+      'Every registered ACP engine is switched off',
+    )
+    expect(host.querySelector('[data-test="registry-engine-current"]')).toBeNull()
+  })
+
+  it('opens the matching registration when discovery finds an engine already registered', async () => {
+    const { host } = await mount(false, 'opencode', [entry, registeredOpenCode], [discoveredOpenCode])
     await click(host, '[data-test="registry-discover"]')
-    const use = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('填入表单'))
+    const use = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Use in form'))
     expect(use).toBeDefined()
     use!.click()
     await nextTick(); await nextTick()
 
-    expect(host.querySelector<HTMLInputElement>('[data-test="registry-field-agentId"]')?.value).toBe('opencode-2')
+    // Every registration is the user's own now, so a discovery that matches one edits it rather
+    // than proposing a duplicate id. The id stays editable only through the update path.
+    expect(host.querySelector<HTMLInputElement>('[data-test="registry-field-agentId"]')?.value).toBe('opencode')
     expect(host.querySelector<HTMLInputElement>('[data-test="registry-field-program"]')?.value).toBe('/usr/bin/opencode')
     expect(host.querySelector('[data-test="registry-problem-agentId"]')).toBeNull()
   })

@@ -3,9 +3,8 @@
 //! §6.1 draws this file's boundary as "validates and delegates": the definitions, their validation
 //! and the live-instance table all belong to `agent_runtime::registry`, and what is here is the
 //! renderer's half of it — the shape a settings page reads, and the two mutations §3.4.3 puts on
-//! that page (add a local executable; switch a registration on or off). §3.4 keeps this apart from
-//! `binary_registry`, which owns versions and paths: nothing here can download, promote or replace
-//! a program, and the page that reads this surface has no such action to offer.
+//! that page (add a local executable; switch a registration on or off). Nothing here can download,
+//! promote or replace a program: every engine on this surface is the user's own installation.
 //!
 //! **Two failure channels, and they are two types.** A *refusal* is a value that comes back from a
 //! call that completed (`Ok(Some(…))`): the backend considered the request and said no, with the
@@ -23,8 +22,8 @@
 //! the program is safe, and it never builds a command line — §3.4.3 keeps the path and the argument
 //! array separate all the way to `execve`, and no function here takes a string that could be split
 //! on spaces. Whether a file is *there* is deliberately not a registration rule: that is a state of
-//! the filesystem (`programState`), re-read on every read, and a bundled sidecar that has not been
-//! built yet is normal to report rather than a reason to refuse a form.
+//! the filesystem (`programState`), re-read on every read, and a user's program that has moved or
+//! been deleted is normal to report rather than a reason to refuse a form.
 //!
 //! **Nothing here can print a credential.** The readout carries `env_extra` through
 //! `registry::redacted_env` — names always, values masked by name — and the page masks again on its
@@ -77,8 +76,8 @@ pub struct EnvVarView {
 pub struct RegistryEntry {
     pub agent_id: String,
     pub display_name: String,
-    /// `bundled` / `managed` / `external`. Provenance decides two things the page surfaces: who may
-    /// replace the program (`InstallSource::update_policy`) and what the environment is built from.
+    /// Always `external` today. Provenance decides two things the page surfaces: who may replace
+    /// the program (`InstallSource::update_policy`) and what the environment is built from.
     pub source: &'static str,
     pub program: String,
     pub args: Vec<String>,
@@ -103,7 +102,8 @@ pub struct RegistryEntry {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RegistryReadout {
-    /// §3.4.1: the fixed engine a new session starts on. Not a preference, so there is no setter.
+    /// The engine a new session starts on: a still-valid persisted choice, otherwise the first
+    /// enabled registration in id order. Empty means nothing is available to start.
     pub default_agent_id: String,
     pub entries: Vec<RegistryEntry>,
     /// The adapter ids this build answers to (`adapters::all`), so the form offers the ones that
@@ -241,12 +241,10 @@ pub fn delete_agent(registry: &mut AgentRegistry, agent_id: &str) -> Option<Regi
 /// The definition an add form becomes — §3.4's registration row with the three fields a form may
 /// not choose filled in.
 ///
-/// `External`, because the program is the user's own: §3.4.6 makes a host-managed policy something
-/// only this app's own packaging may claim, and a draft with no `source` field cannot ask for one.
-/// `UserEnvironment`, because an installation the user made keeps its own credentials (§3.1) — the
-/// app's profile roots are for engines it installed itself. `enabled`, because adding an engine is
-/// 「安装并启用」 in one act (§3.4.1), and the switch that turns it off is on the row it just
-/// created.
+/// `External`, because every program this app can start is the user's own. `UserEnvironment`,
+/// because an installation the user made keeps its own credentials (§3.1). `enabled`, because
+/// adding an engine is 「安装并启用」 in one act (§3.4.1), and the switch that turns it off is on
+/// the row it just created.
 fn registration_from(draft: AgentDraft) -> AgentRegistration {
     AgentRegistration {
         agent_id: draft.agent_id,

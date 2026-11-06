@@ -40,7 +40,7 @@ export interface AgentRuntimeLabels {
     versionUnknown: string
     adapter: string
   }
-  provenance: Record<'bundled' | 'managed' | 'external', string>
+  provenance: Record<'external', string>
   /**
    * The two states the host can actually report, and the only two in this record.
    *
@@ -127,7 +127,14 @@ export interface AgentRuntimeLabels {
     /** What stands in for the list when the backend answered with no rows at all. */
     empty: string
   }
-  update: { label: string; hostManaged: string; reportedOnly: string }
+  /**
+   * The empty-registry state, drawn instead of a runtime read the backend refuses to answer.
+   *
+   * One sentence and one control: the only thing that makes the runtime readable is registering
+   * an engine, and the section that does that is one click away.
+   */
+  noEngine: { message: string; action: string }
+  update: { label: string; reportedOnly: string }
 }
 
 export function runtimeLabels(): AgentRuntimeLabels {
@@ -148,8 +155,6 @@ export function runtimeLabels(): AgentRuntimeLabels {
       adapter: t('agent.settings.runtime.facts.adapter'),
     },
     provenance: {
-      bundled: t('agent.settings.runtime.provenance.bundled'),
-      managed: t('agent.settings.runtime.provenance.managed'),
       external: t('agent.settings.runtime.provenance.external'),
     },
     process: {
@@ -196,9 +201,12 @@ export function runtimeLabels(): AgentRuntimeLabels {
       hostNothing: t('agent.settings.runtime.capabilities.hostNothing'),
       empty: t('agent.settings.runtime.capabilities.empty'),
     },
+    noEngine: {
+      message: t('agent.settings.runtime.noEngine.message'),
+      action: t('agent.settings.runtime.noEngine.action'),
+    },
     update: {
       label: t('agent.settings.runtime.update.label'),
-      hostManaged: t('agent.settings.runtime.update.hostManaged'),
       reportedOnly: t('agent.settings.runtime.update.reportedOnly'),
     },
   }

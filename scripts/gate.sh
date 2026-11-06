@@ -64,23 +64,6 @@ case ",$ONLY," in
   *",e2e,"*) WITH_E2E=1 ;;
 esac
 
-# The engine the process-level cases watch for has to be staged beside the built app, and removed
-# again afterwards: a `target/release/opencode` left behind makes a later `cargo test` pass for a
-# reason nobody chose (the handover's §9.1), and its absence makes those cases skip — which is what
-# `NEKOWITE_REQUIRE_PROCESS_TESTS=1` turns into a failure rather than a quiet pass.
-ENGINE_STAGED=0
-stage_engine() {
-  cp "$ROOT/apps/desktop/src-tauri/binaries/opencode-x86_64-unknown-linux-gnu" \
-     "$ROOT/apps/desktop/src-tauri/target/release/opencode"
-  ENGINE_STAGED=1
-}
-unstage_engine() {
-  if [ "$ENGINE_STAGED" -eq 1 ]; then
-    rm -f "$ROOT/apps/desktop/src-tauri/target/release/opencode"
-  fi
-}
-trap unstage_engine EXIT
-
 FAILED=()
 RAN=()
 SUMMARY=()
@@ -193,13 +176,10 @@ step harness "the measurement harness's own tests" \
 step build "tauri build --no-bundle" \
   pnpm --filter @nekowite/desktop exec tauri build --no-bundle
 
-# The suite is the one step with a precondition of its own, so it is not just a command: the engine
-# is staged first (see above) and the log is read for the counts rather than the exit code alone.
+# The suite's log is read for the counts rather than the exit code alone, and
+# `NEKOWITE_REQUIRE_PROCESS_TESTS=1` turns a process-level case that cannot run into a failure instead
+# of a skip.
 rust_step() {
-  stage_engine
-  ls -l --time-style=+%H:%M \
-    "$ROOT/apps/desktop/src-tauri/target/release/nekowite" \
-    "$ROOT/apps/desktop/src-tauri/target/release/opencode"
   NEKOWITE_REQUIRE_PROCESS_TESTS=1 cargo test --locked --no-fail-fast \
     --manifest-path "$ROOT/apps/desktop/src-tauri/Cargo.toml"
 }

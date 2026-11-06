@@ -603,6 +603,12 @@
           "markdownDescription": "Enables the pick_image_files command without any pre-configured scope."
         },
         {
+          "description": "Enables the print_pdf command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-print-pdf",
+          "markdownDescription": "Enables the print_pdf command without any pre-configured scope."
+        },
+        {
           "description": "Enables the read_file command without any pre-configured scope.",
           "type": "string",
           "const": "allow-read-file",
@@ -727,6 +733,12 @@
           "type": "string",
           "const": "allow-watch-folder",
           "markdownDescription": "Enables the watch_folder command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the write_export_file command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-write-export-file",
+          "markdownDescription": "Enables the write_export_file command without any pre-configured scope."
         },
         {
           "description": "Enables the write_file command without any pre-configured scope.",
@@ -1161,6 +1173,12 @@
           "markdownDescription": "Denies the pick_image_files command without any pre-configured scope."
         },
         {
+          "description": "Denies the print_pdf command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-print-pdf",
+          "markdownDescription": "Denies the print_pdf command without any pre-configured scope."
+        },
+        {
           "description": "Denies the read_file command without any pre-configured scope.",
           "type": "string",
           "const": "deny-read-file",
@@ -1285,6 +1303,12 @@
           "type": "string",
           "const": "deny-watch-folder",
           "markdownDescription": "Denies the watch_folder command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the write_export_file command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-write-export-file",
+          "markdownDescription": "Denies the write_export_file command without any pre-configured scope."
         },
         {
           "description": "Denies the write_file command without any pre-configured scope.",

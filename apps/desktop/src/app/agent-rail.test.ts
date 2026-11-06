@@ -703,7 +703,7 @@ function unsupportedRegistry(): AgentRegistryClient {
 /**
  * A registry that answers, for the one value the rail reads out of it: the engine's own name.
  *
- * Only the fields the name is read from are varied — everything else is the shape a bundled
+ * Only the fields the name is read from are varied — everything else is the shape an external
  * registration has, because a test that filled in a program path would be asserting a fact
  * about the backend rather than about the rail.
  */
@@ -713,7 +713,7 @@ function registryOf(entries: Array<{ agentId: string; displayName: string }>): A
     entries: entries.map(
       (entry): AgentRegistryEntry => ({
         ...entry,
-        source: 'bundled',
+        source: 'external',
         program: '/usr/bin/opencode',
         args: [],
         env: 'profile-isolated',

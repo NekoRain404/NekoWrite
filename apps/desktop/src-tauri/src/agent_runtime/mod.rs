@@ -43,14 +43,10 @@
 //!   carry a partial object while the window has to be able to render one.
 //! - [`config_edit`] — the document layer: a JSONC edit that keeps the fields
 //!   it did not name, and the revision it was made against.
-//! - [`registry`] — the agent *definitions*: which engines may be started, and
-//!   with what identity. §3.4 keeps this apart from [`binary_registry`], which
-//!   knows only versions and paths, because "update this engine" and "start the
-//!   engine the user registered" are not the same operation.
-//! - [`binary_registry`] — §3.2's managed layout: where a release, a download
-//!   and the active pointer live, and which program the pointer names.
-//! - [`update`] — the update path: what a candidate must prove before the
-//!   pointer moves, and what a rollback must not discard.
+//! - [`registry`] — the agent *definitions*: which user-installed engines may be
+//!   started, and with what identity. This app ships no engine binary and does
+//!   not replace one it did not install, so a registration's program is always
+//!   the user's own.
 //! - [`profile`] — §8.1's configuration mode: the directory a profile's files
 //!   live in, the roots the engine is told about, and which values may never be
 //!   printed. Kept apart from [`config_edit`], which is the document layer: a
@@ -79,7 +75,6 @@
 
 pub mod adapters;
 pub mod attachments;
-pub mod binary_registry;
 pub mod capabilities;
 pub mod catalogue;
 pub mod config_edit;
@@ -97,7 +92,6 @@ pub mod secret;
 pub mod session;
 pub mod skills;
 pub mod snapshot;
-pub mod update;
 pub mod usage;
 
 mod acp_transport;

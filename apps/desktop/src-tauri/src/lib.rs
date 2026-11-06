@@ -288,6 +288,11 @@ pub fn run() {
             commands::recovery::restore_history,
             commands::fs::list_dir,
             commands::fs::save_attachment,
+            // The PDF preview's Save: a binary export written inside the vault,
+            // with no history snapshot and no trash entry. Registered here for
+            // the same reason as every other command — its declaration is in
+            // `build.rs` and its grant is in `capabilities/default.json`.
+            commands::fs::write_export_file,
             commands::fs::resolve_media_path,
             commands::fs::create_dir,
             commands::fs::rename_entry,
@@ -314,6 +319,10 @@ pub fn run() {
             commands::keys::set_master_password,
             commands::keys::unlock_vault,
             commands::system::system_accent_color,
+            // The PDF preview's Print: CUPS `lp` on Linux, an actionable refusal
+            // elsewhere. It takes the bytes the window already rendered, so the
+            // backend never re-renders the document and never opens a dialog.
+            commands::print::print_pdf,
             commands::open::take_pending_open,
             // The agent commands. All eight address `AgentIpcState`, whose one
             // slot is empty until `agent_start` fills it, so an invoke before a

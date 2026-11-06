@@ -1,6 +1,9 @@
 //! Explicit SSH import into an authorized vault, without saved credentials.
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
 use std::process::{Output, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -15,6 +18,14 @@ use crate::state::VaultRegistry;
 
 static NEXT_IMPORT: AtomicU64 = AtomicU64::new(0);
 
+/// The Win32 flag that makes the spawned process the leader of its own group.
+///
+/// Windows has no `process_group(0)`: `CREATE_NEW_PROCESS_GROUP` is the
+/// equivalent, and the group id is the leader's pid, which is what
+/// [`crate::agent_runtime::signal_group`]'s Windows arm hands to `taskkill /T`.
+#[cfg(windows)]
+const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+
 fn stop_transfer_group(pid: u32) {
     // A timed-out sshpass may have spawned rsync and ssh. They share this
     // dedicated group; killing only the wrapper leaves writers behind.
@@ -28,7 +39,19 @@ pub async fn run_transfer(
     auth: &RemoteAuth,
     deadline: Duration,
 ) -> Result<Output, String> {
+    // A dedicated group is what lets a timed-out transfer be ended as a unit:
+    // sshpass, rsync and ssh must go together or the writers outlive the wait.
+    //
+    // The two spellings are the two kernels' own: POSIX sets a process group
+    // whose id is the child's pid, while Windows has no such call and needs the
+    // creation flag, after which `taskkill /T` walks the same tree. Neither is a
+    // portable no-op, so both are compiled rather than emulated.
+    #[cfg(unix)]
     command.as_std_mut().process_group(0);
+    #[cfg(windows)]
+    command
+        .as_std_mut()
+        .creation_flags(CREATE_NEW_PROCESS_GROUP);
     command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

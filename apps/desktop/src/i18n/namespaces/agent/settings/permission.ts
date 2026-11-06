@@ -41,7 +41,7 @@ export const permission = {
          "you have granted nothing" from a question it never managed to ask. */
       grants: {
         title: 'Saved permission rules',
-        hint: 'Only rules returned by the engine’s saved-permission API appear here. Bundled OpenCode ACP also keeps temporary “Always allow” grants in memory; this list cannot revoke those grants. Removing a saved rule does not guarantee another prompt while a temporary grant remains active.',
+        hint: 'Only rules returned by the engine’s saved-permission API appear here. OpenCode ACP also keeps temporary “Always allow” grants in memory; this list cannot revoke those grants. Removing a saved rule does not guarantee another prompt while a temporary grant remains active.',
         loading: 'Reading the engine’s saved permissions...',
         unreadable: 'The engine was asked for its saved permissions and did not answer. Nothing is being claimed about them here — try again, or check that the agent is still running.',
         unsupported: 'This agent does not report the permissions it has written down, so this page cannot list or revoke them. That is not the same as having given none: nothing here has asked.',
@@ -88,7 +88,7 @@ export const permission = {
       },
       grants: {
         title: '已保存的权限规则',
-        hint: '这里只显示引擎持久化授权接口返回的规则。内置 OpenCode ACP 还会在内存中保留「始终允许」临时授权，本列表无法撤销它们。临时授权仍有效时，删除持久化规则不保证下一次操作重新询问。',
+        hint: '这里只显示引擎持久化授权接口返回的规则。OpenCode ACP 还会在内存中保留「始终允许」临时授权，本列表无法撤销它们。临时授权仍有效时，删除持久化规则不保证下一次操作重新询问。',
         loading: '正在读取引擎保存的授权…',
         unreadable: '已向引擎询问它保存的授权，但没有得到回答。这里对它们不做任何断言——请重试，或确认智能体仍在运行。',
         unsupported: '这个智能体不上报它记录下来的授权，因此本页无法列出或撤销它们。这与「你什么都没给过」不是一回事：这里什么都没问到。',

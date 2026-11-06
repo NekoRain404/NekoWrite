@@ -108,18 +108,27 @@ pub(crate) fn write_replacing_private(path: &Path, text: &str) -> Result<(), Con
 
 /// The mode a file already has, if it is there and readable.
 fn existing_mode(path: &Path) -> Option<u32> {
-    use std::os::unix::fs::PermissionsExt;
-
-    fs::metadata(path)
-        .ok()
-        .map(|meta| meta.permissions().mode() & 0o777)
+    // Mode bits are POSIX's. Windows has an ACL instead, inherited from the
+    // directory, and it has no equivalent of "keep the user's mode": there is
+    // nothing to preserve, so `None` makes the caller use the mode argument
+    // that only matters on the platform below.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::metadata(path)
+            .ok()
+            .map(|meta| meta.permissions().mode() & 0o777)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        None
+    }
 }
 
 /// The one write both entry points above go through: the mode is the temp file's, which is what the
 /// rename puts in place — a new file gets it, and a file that was there is *replaced by* it.
 fn write_replacing_with_mode(path: &Path, text: &str, mode: u32) -> Result<(), ConfigError> {
-    use std::os::unix::fs::OpenOptionsExt;
-
     let io = |message: String| ConfigError::Io {
         path: path.to_path_buf(),
         message,
@@ -133,10 +142,22 @@ fn write_replacing_with_mode(path: &Path, text: &str, mode: u32) -> Result<(), C
         std::process::id(),
         TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
     ));
-    let staged = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(mode)
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    // The temp file is what the rename puts in place, so its mode is what the
+    // document ends up with. On Windows there is no mode to set, and the ACL
+    // the new file inherits from its directory is the platform's equivalent;
+    // `create_new` and the rename keep the no-half-written-reader guarantee.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(mode);
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = mode;
+    }
+    let staged = options
         .open(&temp)
         .and_then(|mut file| {
             file.write_all(text.as_bytes())
@@ -149,7 +170,14 @@ fn write_replacing_with_mode(path: &Path, text: &str, mode: u32) -> Result<(), C
     }
     // The rename is what makes the new bytes visible; fsyncing the directory is what makes it
     // survive a power loss, since the directory's entry list is a separate write from the file's.
+    //
+    // Only Unix can do this through `std`: Windows refuses to open a directory as a file without
+    // `FILE_FLAG_BACKUP_SEMANTICS`, which `std` does not expose. Its rename is journalled with the
+    // directory entry rather than being a separate durability step, so the omission is the
+    // platform's shape and not a weakened promise.
+    #[cfg(unix)]
     fs::File::open(parent)
         .and_then(|directory| directory.sync_all())
-        .map_err(|error| io(error.to_string()))
+        .map_err(|error| io(error.to_string()))?;
+    Ok(())
 }

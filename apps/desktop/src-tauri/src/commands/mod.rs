@@ -16,6 +16,7 @@ pub mod fs;
 pub mod key_vault;
 pub mod keys;
 pub mod open;
+pub mod print;
 pub mod recovery;
 pub mod remote_auth;
 pub mod remote_mount;

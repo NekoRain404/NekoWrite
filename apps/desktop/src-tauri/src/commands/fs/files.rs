@@ -13,11 +13,23 @@
 //! module is private: a `pub` item in a private module is reachable only through that re-export,
 //! which is the one spelling the handler list and `build.rs`'s `COMMANDS` already use.
 
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
+use base64::Engine as _;
+
+use crate::domain::path_policy::{ipc_path, resolve_within};
 use crate::state::{require_opened_vault, VaultRegistry};
 use crate::storage::file_store::{self, FileEntry, FileStat};
 use crate::storage::trash_store;
 
 use super::picked::PickedImages;
+
+/// The largest export this command accepts, before base64 expansion.
+///
+/// A PDF from a note is normally well under a megabyte; the bound exists so a
+/// compromised or buggy renderer cannot ask the backend to allocate an
+/// arbitrary payload on the main process. It matches the dialog-side promise
+/// (an export the user would notice as absurd) rather than any format limit.
+pub const MAX_EXPORT_BYTES: u64 = 200 * 1024 * 1024;
 
 // The frontend gateway invokes every command with snake_case argument names
 // (`vault_root`, `max_history`, `trash_path`, `default_name`, `start_dir`),
@@ -109,6 +121,67 @@ pub async fn save_attachment(
 ) -> Result<String, String> {
     require_opened_vault(&state, &vault)?;
     file_store::save_attachment(&vault, &file_name, &base64, &dir)
+}
+
+/// Decode an export payload, enforcing the limit BEFORE allocating the bytes.
+///
+/// Base64 is four characters for every three bytes, so the encoded length is a
+/// cheap upper bound; the exact check follows the decode for the last group.
+/// Split out from [`write_export_file_bytes`] so the limit's arithmetic can be
+/// tested with a small cap instead of a 200 MB string.
+pub fn decode_export_payload(base64: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
+    let encoded_limit = max_bytes.div_ceil(3) * 4;
+    if base64.len() > encoded_limit {
+        return Err(format!(
+            "export is larger than the {} MB limit",
+            max_bytes / (1024 * 1024)
+        ));
+    }
+    let bytes = BASE64_STANDARD
+        .decode(base64.trim())
+        .map_err(|e| format!("export data is not valid base64: {e}"))?;
+    if bytes.len() > max_bytes {
+        return Err(format!(
+            "export is larger than the {} MB limit",
+            max_bytes / (1024 * 1024)
+        ));
+    }
+    Ok(bytes)
+}
+
+/// Write already-decoded export bytes inside an opened vault, atomically.
+///
+/// This is a deliberate sibling of `write_file` rather than a mode of it: an
+/// export is a NEW binary artifact, so it takes no history snapshot and does
+/// not touch the trash. It does share the write pipeline's temp-sibling and
+/// fsync-then-rename publish, so a reader never sees a half-written PDF under
+/// the final name. The public helper exists so the path and limit rules can be
+/// tested without a Tauri `State`.
+pub fn write_export_file_bytes(
+    vault_root: &str,
+    path: &str,
+    base64: &str,
+) -> Result<String, String> {
+    let bytes = decode_export_payload(base64, MAX_EXPORT_BYTES as usize)?;
+    let resolved = resolve_within(vault_root, path)?;
+    file_store::atomic_write_bytes(&resolved, &bytes)?;
+    Ok(ipc_path(&resolved))
+}
+
+/// Write an exported file (the PDF the window generated) into the vault.
+///
+/// The vault root is proved opened this session, and the destination is
+/// resolved through the same confinement rule as every other write, so a save
+/// dialog answer outside the vault is refused rather than followed.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn write_export_file(
+    vault_root: String,
+    path: String,
+    base64: String,
+    state: tauri::State<'_, VaultRegistry>,
+) -> Result<String, String> {
+    require_opened_vault(&state, &vault_root)?;
+    write_export_file_bytes(&vault_root, &path, &base64)
 }
 
 #[tauri::command(rename_all = "snake_case")]

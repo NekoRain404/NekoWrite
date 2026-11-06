@@ -69,8 +69,8 @@ export interface AgentRegistryWire {
   delete(agentId: string): Promise<unknown>
 }
 
-/** The three vocabularies the wire uses, listed once each so a new arm is a compile error here. */
-const SOURCES: readonly InstallSource[] = ['bundled', 'managed', 'external']
+/** The vocabularies the wire uses, listed once each so a new arm is a compile error here. */
+const SOURCES: readonly InstallSource[] = ['external']
 const ENV_POLICIES: readonly EnvPolicy[] = ['profile-isolated', 'user-environment']
 const PROGRAM_STATES: readonly ProgramState[] = [
   'launchable',

@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "$ROOT/target"
 FIXTURE="$(mktemp -d "$ROOT/target/package-arch-icons-test.XXXXXX")"
 trap 'rm -rf "$FIXTURE"' EXIT
 
@@ -40,7 +41,7 @@ esac
 MOCK
 chmod +x "$FIXTURE/mock/makepkg" "$FIXTURE/mock/pacman"
 
-PATH="$FIXTURE/mock:$PATH" FIXTURE="$FIXTURE" BUNDLE_MODE=lean "$FIXTURE/scripts/package-arch.sh"
+PATH="$FIXTURE/mock:$PATH" FIXTURE="$FIXTURE" "$FIXTURE/scripts/package-arch.sh"
 test -s "$FIXTURE/release/package-files" || { printf 'FAIL: mock package file list is empty\n' >&2; exit 1; }
 for size in 32x32 128x128 256x256 512x512; do
   rg -q "usr/share/icons/hicolor/$size/apps/nekowite\.png$" "$FIXTURE/release/package-files" || {

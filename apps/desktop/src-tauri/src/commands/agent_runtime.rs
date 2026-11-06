@@ -29,10 +29,10 @@
 //!    is a state nothing here can be in, and a page that drew one would be inventing it. What is
 //!    reported instead is the engine's own advertisement, labelled as one
 //!    ([`AuthMethodReadout`]).
-//!  - **Whether an update is available.** `update.rs` says so itself: it owns the gate a candidate
-//!    must pass and not 「which of their releases a network should be asked about」. What this host
-//!    can answer is the *policy* the provenance implies
-//!    (`registry::InstallSource::update_policy`), which is the pair of answers the page draws.
+//!  - **Whether an update is available.** This app does not replace an engine it did not install.
+//!    What it can answer is the *policy* the provenance implies
+//!    (`registry::InstallSource::update_policy`): report what the user's own engine says about
+//!    itself, and never fetch or swap it.
 //!
 //! ## Two things the capability rows are read against, named here
 //!
@@ -127,7 +127,7 @@ pub enum HandshakeAbsent {
 pub struct RuntimeReadout {
     pub agent_id: String,
     pub display_name: String,
-    /// `bundled` / `managed` / `external` — the spelling `RegistryEntry` uses, from
+    /// Always `external` today — the spelling `RegistryEntry` uses, from
     /// [`InstallSource::id`], so the two pages name one provenance one way.
     pub source: &'static str,
     /// The absolute path the process was or would be started from.
@@ -145,8 +145,8 @@ pub struct RuntimeReadout {
     /// were two arms no code path could produce: a fixed shape asserting fields that do not exist,
     /// which is the defect this readout was rebuilt to remove.
     pub process: &'static str,
-    /// `host-managed` / `reported-only`, from the registration's provenance. Not "an update is
-    /// available" — see the module note.
+    /// `reported-only`, from the registration's provenance. Not "an update is available" — see
+    /// the module note.
     pub update_policy: &'static str,
     pub handshake: HandshakeReadout,
     /// One row per `HostFeature`, or empty when there is no handshake to read them off — in which
@@ -178,10 +178,10 @@ pub fn agent_runtime_read(
 ///
 /// Two resolutions and no third:
 ///
-/// 1. **The engine this page is about is the one a new session would start on.** §3.4.1 fixes that
-///    as the registry's default, and `start_session` is the only production caller of a start — it
-///    reads `default_agent_id` too, so the page and the process are about the same engine by
-///    construction rather than by convention.
+/// 1. **The engine this page is about is the one a new session would start on.** The registry
+///    resolves that default from its registrations, and `start_session` is the only production
+///    caller of a start — it reads `default_agent_id` too, so the page and the process are about
+///    the same engine by construction rather than by convention.
 /// 2. **The process is the slot, not the registry's live list.** They are claimed and released by
 ///    the same two events, and reading the slot is what keeps `process` and `handshake` from ever
 ///    disagreeing: both come from the one value that holds the runtime. An instance started for
@@ -196,7 +196,11 @@ pub fn readout_of(
 ) -> Result<RuntimeReadout, String> {
     let agent_id = registry.default_agent_id().to_string();
     let registration = registry.get(&agent_id).ok_or_else(|| {
-        format!("the engine this app starts, `{agent_id}`, has no registration to read")
+        if agent_id.is_empty() {
+            "no ACP engine is registered; add one in Settings -> Agents".to_string()
+        } else {
+            format!("no ACP engine named {agent_id} is registered")
+        }
     })?;
     let live = instance.filter(|instance| instance.identity().agent_id == agent_id);
     let handshake = live.and_then(|instance| instance.runtime().handshake());
@@ -209,7 +213,6 @@ pub fn readout_of(
         adapter_id: registration.adapter_id.clone(),
         process: if live.is_some() { "ready" } else { "stopped" },
         update_policy: match registration.source.update_policy() {
-            crate::agent_runtime::registry::UpdatePolicy::HostManaged => "host-managed",
             crate::agent_runtime::registry::UpdatePolicy::ReportedOnly => "reported-only",
         },
         capabilities: match &handshake {
@@ -314,12 +317,12 @@ mod tests {
 
     fn registration() -> AgentRegistration {
         AgentRegistration {
-            agent_id: "bundled-engine".to_string(),
-            display_name: "NekoWite's engine".to_string(),
-            source: InstallSource::Bundled,
-            program: PathBuf::from("/opt/nekowite/binaries/opencode"),
+            agent_id: "opencode".to_string(),
+            display_name: "OpenCode".to_string(),
+            source: InstallSource::External,
+            program: PathBuf::from("/usr/bin/opencode"),
             args: vec!["acp".to_string()],
-            env: EnvPolicy::ProfileIsolated,
+            env: EnvPolicy::UserEnvironment,
             env_extra: Vec::new(),
             enabled: true,
             adapter_id: "opencode".to_string(),
@@ -331,6 +334,14 @@ mod tests {
         rows.iter()
             .find(|row| row.feature == feature.as_str())
             .expect("every feature has a row")
+    }
+
+    #[test]
+    fn an_empty_registry_is_an_actionable_refusal() {
+        assert_eq!(
+            readout_of(&AgentRegistry::new(), None).unwrap_err(),
+            "no ACP engine is registered; add one in Settings -> Agents"
+        );
     }
 
     #[test]

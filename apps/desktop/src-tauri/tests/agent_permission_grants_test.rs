@@ -75,7 +75,7 @@ impl LiveNoteWindows for NoWindow {
 
 #[test]
 fn only_the_engine_whose_routes_were_read_declares_an_http_surface() {
-    let opencode = adapters::lookup(adapters::opencode::ADAPTER_ID).expect("the bundled adapter");
+    let opencode = adapters::lookup(adapters::opencode::ADAPTER_ID).expect("the measured adapter");
     assert_eq!(
         opencode.http_api(),
         Some(adapters::opencode::HTTP_API),
@@ -171,7 +171,7 @@ async fn start(registry: &AgentRegistry, agent_id: &str, root: &Path) -> AgentIn
 #[tokio::test]
 async fn a_session_under_the_opencode_adapter_starts_with_a_pinned_port_and_still_handshakes() {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/agent/fake_agent.sh");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     registry
         .register(fixture_agent_via_opencode(&script))
         .expect("registers");
@@ -206,7 +206,7 @@ async fn a_session_under_the_opencode_adapter_starts_with_a_pinned_port_and_stil
 #[tokio::test]
 async fn an_engine_with_no_declared_surface_is_reported_as_unsupported() {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/agent/fake_agent.sh");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     let mut registration = fixture_agent_via_opencode(&script);
     registration.agent_id = "generic".to_string();
     registration.args = vec![script.to_string_lossy().into_owned(), "good".to_string()];

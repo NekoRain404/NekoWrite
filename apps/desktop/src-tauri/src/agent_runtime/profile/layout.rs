@@ -91,16 +91,26 @@ impl Profile {
 /// is safe because what protects a credential is the file's own 0600 — a readable directory does
 /// not make an unreadable file readable.
 pub(super) fn create_root(root: &Path) -> Result<(), ProfileError> {
-    use std::os::unix::fs::DirBuilderExt;
-
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(PROFILE_ROOT_MODE)
-        .create(root)
-        .map_err(|error| ProfileError::Unreadable {
-            path: root.to_path_buf(),
-            message: error.to_string(),
-        })
+    // The mode is a POSIX concept: `DirBuilderExt::mode` makes the new
+    // directory owner-only while it is created, so there is no window in which
+    // the engine's files could land in a wider one. Windows has no mode bits,
+    // and its ACL inheritance already gives the creating user's profile the
+    // access this app relies on, so an ordinary recursive create is the whole
+    // of the equivalent operation there.
+    #[cfg(unix)]
+    let created = {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new()
+            .recursive(true)
+            .mode(PROFILE_ROOT_MODE)
+            .create(root)
+    };
+    #[cfg(not(unix))]
+    let created = fs::create_dir_all(root);
+    created.map_err(|error| ProfileError::Unreadable {
+        path: root.to_path_buf(),
+        message: error.to_string(),
+    })
 }
 
 /// Whether an id can be one path component and nothing else.

@@ -19,7 +19,7 @@ async function mount(page: Page, view: 'picker' | 'registry' | 'permissions') {
     host.style.cssText = 'position:fixed;inset:12px 12px 12px auto;width:min(480px,calc(100vw - 24px));overflow:auto;z-index:100;background:var(--app-panel);color:var(--app-text);padding:12px;box-sizing:border-box'
     shell.append(host)
     let entries = [
-      { agentId: 'opencode', displayName: 'OpenCode', source: 'bundled' },
+      { agentId: 'opencode', displayName: 'OpenCode', source: 'external' },
       { agentId: 'claude', displayName: 'Claude Agent', source: 'external' },
       { agentId: 'custom', displayName: 'Custom ACP', source: 'external' },
     ].map(entry => ({ ...entry, program: `/usr/local/bin/${entry.agentId}`, args: ['acp'],

@@ -10,21 +10,25 @@ use std::{fs, sync::Arc};
 struct MemoryStorage(std::sync::Mutex<Option<String>>);
 
 #[test]
-fn bundled_snapshot_can_open_in_an_empty_acp_edition_then_add_an_agent() {
-    let full = AgentRegistry::with_bundled("/opt/bundled/opencode");
+fn a_snapshot_whose_default_is_no_longer_registered_falls_back_to_the_first_enabled() {
+    // A document written by an edition that remembered `opencode` as its default, loaded where
+    // that engine is not registered. The orphaned preference is not corruption: the first enabled
+    // registration becomes the default, and the old profile owner survives so no other engine can
+    // inherit its credentials or history.
     let storage = MemoryStorage(std::sync::Mutex::new(Some(
-        full.persisted_document().unwrap(),
+        r#"{"version":1,"presetsInitialized":true,"defaultAgentId":"opencode","registrations":[{"agentId":"external","displayName":"External","program":"/bin/true","args":[],"enabled":true,"adapterId":"generic-acp"}],"profileOwners":{"default":"opencode"}}"#
+            .into(),
     )));
-    let mut lean = AgentRegistry::without_bundled();
-    lean.load_persisted(&storage).unwrap();
-    assert!(add_agent(&mut lean, draft()).is_none());
-    assert_eq!(lean.default_agent_id(), "external");
-    assert_eq!(lean.profile_owners()["default"], "opencode");
+    let mut registry = AgentRegistry::new();
+    registry.load_persisted(&storage).unwrap();
+    assert_eq!(registry.default_agent_id(), "external");
+    assert_eq!(registry.profile_owners()["default"], "opencode");
+    assert!(registry.get("external").expect("loaded").enabled);
 }
 
 #[test]
 fn external_launch_includes_the_discovery_directories() {
-    let mut registry = AgentRegistry::without_bundled();
+    let mut registry = AgentRegistry::new();
     assert!(add_agent(&mut registry, draft()).is_none());
     let launch = registry
         .get("external")
@@ -39,22 +43,29 @@ fn external_launch_includes_the_discovery_directories() {
 }
 
 #[test]
-fn saved_external_default_survives_adding_opencode_and_switching_editions() {
-    let mut lean = AgentRegistry::without_bundled();
-    assert!(add_agent(&mut lean, draft()).is_none());
-    assert_eq!(lean.default_agent_id(), "external");
+fn saved_external_default_survives_adding_an_earlier_sorted_engine_and_restarting() {
+    let mut registry = AgentRegistry::new();
+    assert!(add_agent(&mut registry, draft()).is_none());
+    assert_eq!(registry.default_agent_id(), "external");
+    // An engine whose id sorts before `external`: without the persisted preference it would win
+    // the "first enabled registration" rule on the next start.
+    let mut earlier = draft();
+    earlier.agent_id = "aaa".into();
+    earlier.display_name = "Aaa".into();
+    assert!(add_agent(&mut registry, earlier).is_none());
     let mut opencode = draft();
     opencode.agent_id = "opencode".into();
-    assert!(add_agent(&mut lean, opencode).is_none());
+    assert!(add_agent(&mut registry, opencode).is_none());
     let storage = MemoryStorage(std::sync::Mutex::new(Some(
-        lean.persisted_document().unwrap(),
+        registry.persisted_document().unwrap(),
     )));
-    for mut restarted in [
-        AgentRegistry::without_bundled(),
-        AgentRegistry::with_bundled("/opt/bundled/opencode"),
-    ] {
+    for mut restarted in [AgentRegistry::new(), AgentRegistry::empty()] {
         restarted.load_persisted(&storage).unwrap();
-        assert_eq!(restarted.default_agent_id(), "external");
+        assert_eq!(
+            restarted.default_agent_id(),
+            "external",
+            "the persisted default survives a restart"
+        );
         assert_eq!(
             restarted.get("opencode").unwrap().program,
             std::path::Path::new("/bin/true")
@@ -93,7 +104,7 @@ impl Drop for TestRoot {
 
 fn state() -> AgentRuntimeState {
     let state = AgentRuntimeState::default();
-    *state.registry.lock().unwrap() = Some(Arc::new(AgentRegistry::with_bundled("/bin/true")));
+    *state.registry.lock().unwrap() = Some(Arc::new(AgentRegistry::new()));
     state
 }
 
@@ -145,9 +156,13 @@ fn agent_registry_disk_failure_rolls_back_memory() {
 #[test]
 fn agent_registry_reload_preserves_disabled_agents_and_deleted_profile_ownership() {
     let storage = MemoryStorage(std::sync::Mutex::new(None));
-    let mut registry = AgentRegistry::with_bundled("/bin/true");
+    let mut registry = AgentRegistry::new();
     registry
         .edit_persisted(&storage, |registry| {
+            // A separate default, so the registration under test can be switched off.
+            let mut earlier = draft();
+            earlier.agent_id = "aaa".into();
+            assert!(add_agent(registry, earlier).is_none());
             assert!(add_agent(registry, draft()).is_none());
             registry
                 .bind_profile("external-profile", "external")
@@ -155,7 +170,7 @@ fn agent_registry_reload_preserves_disabled_agents_and_deleted_profile_ownership
             registry.set_enabled("external", false).unwrap();
         })
         .unwrap();
-    let mut reloaded = AgentRegistry::with_bundled("/bin/true");
+    let mut reloaded = AgentRegistry::new();
     reloaded.load_persisted(&storage).unwrap();
     assert!(!reloaded.get("external").unwrap().enabled);
     reloaded
@@ -163,18 +178,16 @@ fn agent_registry_reload_preserves_disabled_agents_and_deleted_profile_ownership
             assert!(delete_agent(registry, "external").is_none());
         })
         .unwrap();
-    let mut deleted = AgentRegistry::with_bundled("/bin/true");
+    let mut deleted = AgentRegistry::new();
     deleted.load_persisted(&storage).unwrap();
     assert!(deleted.get("external").is_none());
     assert_eq!(deleted.profile_owners()["external-profile"], "external");
-    assert!(deleted
-        .bind_profile("external-profile", "opencode")
-        .is_err());
+    assert!(deleted.bind_profile("external-profile", "aaa").is_err());
 }
 
 #[test]
 fn agent_registry_snapshot_never_contains_environment_credentials() {
-    let mut registry = AgentRegistry::with_bundled("/bin/true");
+    let mut registry = AgentRegistry::new();
     assert!(add_agent(&mut registry, draft()).is_none());
     let mut external = registry.remove("external").unwrap();
     external
@@ -189,9 +202,13 @@ fn agent_registry_snapshot_never_contains_environment_credentials() {
 #[test]
 fn agent_registry_invalid_storage_does_not_install_partial_records() {
     let storage = MemoryStorage(std::sync::Mutex::new(Some("{invalid".into())));
-    let mut registry = AgentRegistry::with_bundled("/bin/true");
+    let mut registry = AgentRegistry::new();
     assert!(registry.load_persisted(&storage).is_err());
-    assert_eq!(registry.registrations().count(), 1);
+    assert_eq!(
+        registry.registrations().count(),
+        0,
+        "a failed load installs no partial records"
+    );
     let storage = MemoryStorage(std::sync::Mutex::new(Some(
         r#"{"version":2,"registrations":[],"profileOwners":{}}"#.into(),
     )));
@@ -232,19 +249,19 @@ fn agent_registry_failed_delete_keeps_registration_and_external_files() {
 
 #[test]
 fn agent_registry_first_read_and_first_edit_reload_the_saved_file() {
-    use nekowite_lib::agent_runtime::binary_registry::BinaryRegistry;
     use nekowite_lib::state::registry_of;
     use std::os::unix::fs::PermissionsExt;
     let root = TestRoot::new("lazy-reload");
-    let layout = BinaryRegistry::new(root.path()).unwrap();
-    let program = layout.program_of("1.0.0");
-    fs::create_dir_all(program.parent().unwrap()).unwrap();
+    let program = root.path().join("user-engine");
     fs::write(&program, "#!/bin/sh\nexit 0\n").unwrap();
     fs::set_permissions(&program, fs::Permissions::from_mode(0o700)).unwrap();
-    layout.set_active("1.0.0").unwrap();
+    let user_draft = AgentDraft {
+        program: program.to_string_lossy().into_owned(),
+        ..draft()
+    };
     let runtime = AgentRuntimeState::default();
     edit_registry(&runtime, root.path(), |registry| {
-        add_agent(registry, draft())
+        add_agent(registry, user_draft)
     })
     .unwrap();
     drop(runtime);
@@ -270,6 +287,6 @@ fn agent_registry_first_read_and_first_edit_reload_the_saved_file() {
         .is_none());
     assert!(
         program.exists(),
-        "deleting a registration preserves the executable"
+        "deleting a registration preserves the user's executable"
     );
 }

@@ -15,10 +15,9 @@
 //! split by reason to change across five private submodules — `watcher` (the folder-watcher handle
 //! and the generation mark trailing work is retired by), `ai` (the AI request registry and the key
 //! vault), `agent` (the engine handle and the start path that fills it), `registry_access` (how a
-//! registry is reached and edited) and `launch` (which program is launched, and the sentences a
-//! refusal is written in) — and re-exported below. They stay private so `state::app_state::NAME`
-//! remains the only way in: the split moved the code, not the surface, and no caller had to be
-//! edited for it.
+//! registry is reached and edited) and `launch` (the sentences a refusal is written in) — and
+//! re-exported below. They stay private so `state::app_state::NAME` remains the only way in: the
+//! split moved the code, not the surface, and no caller had to be edited for it.
 
 mod agent;
 mod ai;
@@ -28,7 +27,6 @@ mod watcher;
 
 pub use agent::{start_session, AgentRuntimeState};
 pub use ai::{AiState, KeyVault};
-pub use launch::program_to_launch;
 pub use registry_access::{edit_registry, registry_of};
 pub use watcher::WatcherState;
 

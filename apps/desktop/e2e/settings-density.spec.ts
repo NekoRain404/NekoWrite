@@ -49,7 +49,7 @@ const REGISTRY = {
     {
       agentId: 'opencode',
       displayName: 'opencode',
-      source: 'bundled',
+      source: 'external',
       program: '/usr/bin/opencode',
       args: ['--acp'],
       env: 'profile-isolated',

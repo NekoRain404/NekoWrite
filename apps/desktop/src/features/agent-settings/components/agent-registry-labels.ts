@@ -42,7 +42,18 @@ export interface AgentRegistryLabels {
   /** The owner slot of a `profile-unbound` refusal when the backend names none. */
   ownerUnknown: string
   refusal: Record<RefusalTextKey, string>
-  engine: { title: string; current: string; none: string; choose: string; creates: string; keeps: string; start: string; elsewhere: string }
+  engine: {
+    title: string
+    current: string
+    none: string
+    unregistered: string
+    noEnabled: string
+    choose: string
+    creates: string
+    keeps: string
+    start: string
+    elsewhere: string
+  }
 }
 
 /**
@@ -70,9 +81,9 @@ export function registryLabels(): AgentRegistryLabels {
       retry: t('agent.registry.list.retry'), empty: t('agent.registry.list.empty'), adapter: t('agent.registry.list.adapter'),
       version: template('agent.registry.list.version', 'version'), versionUnknown: t('agent.registry.list.versionUnknown'),
     },
-    provenance: { bundled: t('agent.registry.provenance.bundled'), managed: t('agent.registry.provenance.managed'), external: t('agent.registry.provenance.external') },
-    standing: { bundled: t('agent.registry.standing.bundled'), managed: t('agent.registry.standing.managed'), external: t('agent.registry.standing.external') },
-    update: { 'host-managed': t('agent.registry.update.hostManaged'), 'reported-only': t('agent.registry.update.reportedOnly') },
+    provenance: { external: t('agent.registry.provenance.external') },
+    standing: { external: t('agent.registry.standing.external') },
+    update: { 'reported-only': t('agent.registry.update.reportedOnly') },
     programState: {
       launchable: template('agent.registry.programState.launchable', 'path'),
       'not-absolute': template('agent.registry.programState.notAbsolute', 'path'),
@@ -111,6 +122,7 @@ export function registryLabels(): AgentRegistryLabels {
       choose: t('agent.registry.engine.choose'), current: template('agent.registry.engine.current', 'engine'),
       creates: template('agent.registry.engine.creates', 'engine'), keeps: template('agent.registry.engine.keeps', 'engine'),
       start: template('agent.registry.engine.start', 'engine'), elsewhere: t('agent.registry.engine.elsewhere'),
+      unregistered: t('agent.registry.engine.unregistered'), noEnabled: t('agent.registry.engine.noEnabled'),
     },
   }
 }

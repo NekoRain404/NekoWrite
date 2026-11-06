@@ -32,7 +32,6 @@
     "active": true,
     "targets": "all",
     "category": "Productivity",
-    "externalBin": ["binaries/opencode"],
     "license": "MIT",
     "resources": { "THIRD-PARTY-NOTICES.txt": "" },
     "shortDescription": "A local-first knowledge base for Markdown and MDX",

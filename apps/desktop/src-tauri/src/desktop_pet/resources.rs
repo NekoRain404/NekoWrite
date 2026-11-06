@@ -156,9 +156,9 @@ pub const BUDGET_RULES: [&str; 7] = [
     "frames",
     "metadata-depth",
 ];
-/// Why the library refused an operation. Data only, for the reason `binary_registry::LayoutError`
-/// gives: the wording a user reads is the frontend's, and a sentence assembled here would be one
-/// no page could translate.
+/// Why the library refused an operation. Data only, like every other refusal in this tree: the
+/// wording a user reads is the frontend's, and a sentence assembled here would be one no page
+/// could translate.
 #[derive(Clone, PartialEq, Eq, Debug, Serialize)]
 #[serde(tag = "reason", rename_all = "kebab-case")]
 pub enum ResourceRefusal {

@@ -25,15 +25,54 @@ use super::super::secret::Secret;
 /// verification error` — a sentence that names neither the host nor the fix.
 /// The value is the path the measurement used, which is the Debian/Arch
 /// spelling of the system bundle; a distribution that keeps its store
-/// elsewhere can override it through [`EngineLaunch::ca_bundle`].
+/// elsewhere can override it through [`EngineLaunch::ca_bundle`]. Other
+/// platforms answer with their own first candidate in
+/// [`system_ca_bundle_candidates`]; this constant keeps its historical value
+/// because callers outside this module name it (`agent_runtime`'s re-export and
+/// the live tests' skip checks).
 pub const SYSTEM_CA_BUNDLE: &str = "/etc/ssl/certs/ca-certificates.crt";
+
+/// Where this platform's system trust store may be, most-preferred first.
+///
+/// The engine is Node, so the variable is Node's, and what it needs is a PEM
+/// bundle. Linux distributions disagree on the path; macOS keeps its own in
+/// `/etc/ssl/cert.pem` and Homebrew's OpenSSL elsewhere; Windows has no system
+/// PEM bundle at all, and Node's bundled roots are the store it uses there. An
+/// empty list is therefore correct on Windows and is not an error — the
+/// inherited-variable and explicit-override paths still work.
+fn system_ca_bundle_candidates() -> &'static [&'static str] {
+    #[cfg(target_os = "linux")]
+    {
+        &[
+            SYSTEM_CA_BUNDLE,
+            "/etc/pki/tls/certs/ca-bundle.crt",
+            "/etc/ssl/ca-bundle.pem",
+        ]
+    }
+    #[cfg(target_os = "macos")]
+    {
+        &[
+            "/etc/ssl/cert.pem",
+            "/opt/homebrew/etc/openssl@3/cert.pem",
+            "/usr/local/etc/openssl@3/cert.pem",
+        ]
+    }
+    #[cfg(target_os = "windows")]
+    {
+        &[]
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        &[]
+    }
+}
 const LOCAL_INITIALIZE_BOUND: Duration = Duration::from_secs(20);
 const PACKAGE_LAUNCH_INITIALIZE_BOUND: Duration = Duration::from_secs(120);
 
 /// How to start one engine.
 ///
-/// The caller owns `program`: the bundled artifact's path is a packaging
-/// decision (T14), and the tests pass a fixture script instead.
+/// The caller owns `program`: it is the path a user registration names, and
+/// the tests pass a fixture script instead.
 ///
 /// **`env` holds [`Secret`]s, and that is the whole of what makes this struct
 /// safe to derive `Debug` on.** T3a found the derived impl printing `env`
@@ -60,9 +99,22 @@ pub struct EngineLaunch {
 
 impl EngineLaunch {
     /// Package launchers may need to download an ACP bridge before they can answer initialize.
+    ///
+    /// The comparison is on the file stem: Windows launchers are `npx.cmd` and `npm.cmd`, and a
+    /// package manager must not be mistaken for a native engine merely because its shim carries
+    /// the extension the system requires. Lower-casing is for the same platform — its file names
+    /// are case-insensitive, so `NPX.CMD` is the same program — and changes nothing on Linux,
+    /// where the stems were already lowercase in every name this list contains.
     pub fn initialize_bound(&self) -> Duration {
-        let launcher = self.program.file_name().and_then(|name| name.to_str());
-        if matches!(launcher, Some("npx" | "npm" | "pnpm" | "bunx" | "uvx")) {
+        let launcher = self
+            .program
+            .file_stem()
+            .and_then(|name| name.to_str())
+            .map(str::to_ascii_lowercase);
+        if matches!(
+            launcher.as_deref(),
+            Some("npx" | "npm" | "pnpm" | "bunx" | "uvx")
+        ) {
             PACKAGE_LAUNCH_INITIALIZE_BOUND
         } else {
             LOCAL_INITIALIZE_BOUND
@@ -101,13 +153,16 @@ impl EngineLaunch {
         if std::env::var_os("NODE_EXTRA_CA_CERTS").is_some() {
             return None;
         }
-        let system = PathBuf::from(SYSTEM_CA_BUNDLE);
+        let system = system_ca_bundle_candidates()
+            .iter()
+            .map(PathBuf::from)
+            .find(|candidate| candidate.is_file());
         // A path the engine cannot read is worse than no variable at all: Node
         // warns and ignores it, and the user is left with the opaque TLS
         // failure this is here to prevent. A distribution without a system
         // bundle gets none, and the certificate failure is classified instead
         // (see `acp_transport::certificate_failure`).
-        system.is_file().then_some(system)
+        system
     }
 }
 
@@ -139,9 +194,22 @@ mod tests {
             program: PathBuf::from("/usr/bin/opencode"),
             ..EngineLaunch::default()
         };
+        // Windows spells the same launchers with the extension its loader
+        // requires; the bound is a property of the package manager, not of the
+        // spelling, so a `.cmd` shim must get the download bound too. The
+        // relative spelling keeps the case meaningful on a Unix test host,
+        // where a backslash is not a path separator.
+        let windows_launch = EngineLaunch {
+            program: PathBuf::from("npx.cmd"),
+            ..EngineLaunch::default()
+        };
 
         assert_eq!(
             package_launch.initialize_bound(),
+            PACKAGE_LAUNCH_INITIALIZE_BOUND
+        );
+        assert_eq!(
+            windows_launch.initialize_bound(),
             PACKAGE_LAUNCH_INITIALIZE_BOUND
         );
         assert_eq!(native_launch.initialize_bound(), LOCAL_INITIALIZE_BOUND);

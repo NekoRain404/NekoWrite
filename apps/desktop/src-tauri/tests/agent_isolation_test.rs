@@ -101,11 +101,11 @@ fn fixture_agent(agent_id: &str, behaviour: &str) -> AgentRegistration {
     }
 }
 
-/// The registry every multi-agent test starts from: the bundled default, plus two registrations
-/// for the fixture engine with a profile each — a profile belongs to one engine (§3.4's Profile
-/// row), which is also why the two can never be handed each other's identity.
+/// The registry every multi-agent test starts from: two external registrations for the fixture
+/// engine, each with its own profile — a profile belongs to one engine (§3.4's Profile row),
+/// which is also why the two can never be handed each other's identity.
 fn registry_with_two_fakes() -> AgentRegistry {
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     for (agent_id, profile_id) in [("fake-a", "prof-a"), ("fake-b", "prof-b")] {
         register_fixture(&mut registry, agent_id, profile_id, "good");
     }
@@ -331,7 +331,7 @@ async fn the_same_request_id_on_two_engines_stays_with_its_own_instance() {
     // §11.1's 「相同 requestId 的隔离」: both engines ask with the same JSON-RPC id about the same
     // session id, and only the host's own routing keeps the two apart.
     let root = temp_dir("request-id");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     for (agent_id, profile_id, tool_call) in [
         ("fake-a", "prof-a", "call_alpha"),
         ("fake-b", "prof-b", "call_beta"),
@@ -383,7 +383,7 @@ async fn the_same_request_id_on_two_engines_stays_with_its_own_instance() {
 #[tokio::test]
 async fn an_engine_that_crashes_leaves_another_running() {
     let root = temp_dir("crash");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     register_fixture(&mut registry, "doomed", "p-doomed", "mid-request-exit");
     register_fixture(&mut registry, "survivor", "p-survivor", "good");
     let doomed = try_start(&registry, "doomed", "p-doomed", "vault-1", &root)
@@ -479,7 +479,7 @@ async fn a_forged_agent_or_profile_is_refused_before_anything_starts() {
 #[tokio::test]
 async fn a_live_instance_keeps_its_registration_from_being_disabled() {
     let root = temp_dir("active");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     // This behaviour holds its run open until it is cancelled: an active task, in §3.4.7's words.
     register_fixture(&mut registry, "fake-a", "prof-a", "stream");
     let mut instance = started(&registry, "fake-a", "prof-a", "vault-1", &root).await;
@@ -513,7 +513,7 @@ async fn removing_a_registration_leaves_the_users_program_alone() {
     let dir = temp_dir("remove");
     let shell = dir.join("sh");
     fs::copy("/bin/sh", &shell).expect("a copy of the shell");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     let mut registration = fixture_agent("fake-a", "good");
     registration.program = shell.clone();
     registry.register(registration).expect("registers");
@@ -541,7 +541,7 @@ async fn removing_a_registration_leaves_the_users_program_alone() {
 async fn a_start_that_never_produced_a_runtime_frees_its_profile() {
     use std::os::unix::fs::PermissionsExt;
     let root = temp_dir("failed-launch");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     // A program that is there and executable — so every check this module makes passes — whose
     // interpreter is gone: `execve` refuses it at spawn, the one launch failure validation cannot
     // see coming, and the shape of a wrapper script whose `#!/usr/bin/env node` outlived node.
@@ -568,7 +568,7 @@ async fn a_start_that_never_produced_a_runtime_frees_its_profile() {
 #[tokio::test]
 async fn a_stopped_instances_advertisements_expire_with_it() {
     let root = temp_dir("epochs");
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     let mut registration = fixture_agent("fake-opencode", "good");
     registration.adapter_id = adapters::opencode::ADAPTER_ID.to_string();
     registry.register(registration).expect("registers");

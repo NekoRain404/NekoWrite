@@ -10,23 +10,19 @@
 //! why a rename is a change here rather than anywhere the value is used.
 
 /// Where a registration's program came from (§3.4's install-source row).
+///
+/// One arm, because this app no longer ships or installs an engine itself: every program a
+/// registration names is the user's own installation, and §3.4.6 leaves it alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstallSource {
-    /// Shipped in the app package; the default engine's source.
-    Bundled,
-    /// Installed by this host into its own data directory (§3.2).
-    Managed,
     /// The user's own installation; §3.4.6 leaves it alone.
     External,
 }
 
-/// Who may replace a program, decided by where it came from — a method, not a stored
-/// field, so an `External` registration cannot claim a host-managed policy and describe
-/// an app that swaps a binary out from under the user's own installation (§3.4.6).
+/// Who may replace a program. With only user-installed engines, the host may report a newer
+/// version and nothing else; it never fetches or swaps the program.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpdatePolicy {
-    /// The host may fetch a new artifact and switch the pointer (T14).
-    HostManaged,
     /// The host may report that a newer version exists, and nothing else.
     ReportedOnly,
 }
@@ -34,7 +30,6 @@ pub enum UpdatePolicy {
 impl InstallSource {
     pub fn update_policy(self) -> UpdatePolicy {
         match self {
-            InstallSource::Bundled | InstallSource::Managed => UpdatePolicy::HostManaged,
             InstallSource::External => UpdatePolicy::ReportedOnly,
         }
     }
@@ -45,8 +40,6 @@ impl InstallSource {
     /// [`ConfigMode::id`]: super::super::profile::ConfigMode::id
     pub fn id(self) -> &'static str {
         match self {
-            InstallSource::Bundled => "bundled",
-            InstallSource::Managed => "managed",
             InstallSource::External => "external",
         }
     }

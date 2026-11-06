@@ -68,7 +68,7 @@ export type { AgentRuntimeLabels } from './agent-runtime-labels'
  * this tree may not draw a control whose press does nothing (§7.2), and a list of ways to log in on
  * a page that cannot log in is that defect in a quieter form.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import { runtimeLabels, type AgentRuntimeLabels } from './agent-runtime-labels'
 
@@ -182,7 +182,8 @@ export type RuntimeHandshakeState =
 export interface AgentRuntimeReadout {
   agentId: string
   displayName: string
-  source: 'bundled' | 'managed' | 'external'
+  /** The one provenance this build has: a program the user installed. */
+  source: 'external'
   /** The absolute path the process was or would be started from. */
   program: string
   /** What the program reported about itself. `null` until something asked it. */
@@ -190,8 +191,9 @@ export interface AgentRuntimeReadout {
   adapterId: string
   /** `stopped` or `ready` — the two this host can report. */
   process: 'stopped' | 'ready'
-  /** Who may replace the program, from its provenance. Not "an update exists". */
-  updatePolicy: 'host-managed' | 'reported-only'
+  /** Who may replace the program. Not "an update exists"; with no bundled engine this is always
+   *  the report-only answer. */
+  updatePolicy: 'reported-only'
   handshake: RuntimeHandshakeState
   /** One row per feature, or empty when `handshake` is `not-read` — which says why. */
   capabilities: RuntimeCapabilityRow[]
@@ -205,7 +207,20 @@ export interface AgentRuntimeClient {
 const props = defineProps<{
   client: AgentRuntimeClient
   labels?: AgentRuntimeLabels
+  /**
+   * What the settings section knows about the registry, as one of three states.
+   *
+   * Absent (a direct mount) reads the runtime immediately, as before. `loading` waits for the
+   * registry; `ready` reads; `empty` is the empty-registry / no-default-engine state. The backend's
+   * runtime read *rejects* in that last state — it refuses to answer about a default that does not
+   * exist — and drawing that rejection as "could not read, retry" would send the user to retry a
+   * call that cannot succeed until they register a program. The page draws the actionable state
+   * instead. A string union rather than a boolean because an absent Vue boolean prop casts to
+   * `false`, which would make "not asked yet" indistinguishable from "there is no engine".
+   */
+  engineState?: 'loading' | 'empty' | 'ready'
 }>()
+const emit = defineEmits<{ 'open-registry': [] }>()
 
 const labels = computed<AgentRuntimeLabels>(() => props.labels ?? runtimeLabels())
 
@@ -302,7 +317,14 @@ async function load(): Promise<void> {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  if (props.engineState !== 'empty' && props.engineState !== 'loading') void load()
+})
+// The registry can arrive after this page mounted, and a registration made later is what turns
+// this page from the actionable state into a runtime read.
+watch(() => props.engineState, (value, previous) => {
+  if (value === 'ready' && previous !== 'ready') void load()
+})
 </script>
 
 <template>
@@ -310,7 +332,16 @@ onMounted(load)
     <span class="settings-label">{{ labels.section.title }}</span>
     <span class="settings-note">{{ labels.section.hint }}</span>
 
-    <span v-if="state === 'loading'" class="settings-note" data-test="runtime-loading">
+    <template v-if="engineState === 'empty'">
+      <span class="settings-note is-warn" data-test="runtime-no-engine">
+        {{ labels.noEngine.message }}
+      </span>
+      <button type="button" class="runtime-button" data-test="runtime-open-registry" @click="emit('open-registry')">
+        {{ labels.noEngine.action }}
+      </button>
+    </template>
+
+    <span v-else-if="state === 'loading'" class="settings-note" data-test="runtime-loading">
       {{ labels.loading }}
     </span>
     <template v-else-if="state === 'unreadable'">
@@ -463,7 +494,7 @@ onMounted(load)
       </span>
 
       <span class="settings-note" data-test="runtime-update">
-        {{ readout.updatePolicy === 'host-managed' ? labels.update.hostManaged : labels.update.reportedOnly }}
+        {{ labels.update.reportedOnly }}
       </span>
     </template>
   </section>

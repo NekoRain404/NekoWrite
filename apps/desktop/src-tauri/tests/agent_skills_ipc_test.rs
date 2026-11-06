@@ -44,7 +44,7 @@ use nekowite_lib::commands::agent_skills::{
     import_skill, preview_skill, read_skills, set_skill_enabled,
 };
 
-const AGENT: &str = "bundled-engine";
+const AGENT: &str = "external-engine";
 const PROFILE: &str = "default";
 
 /// `HOME` is an input to a profile that reuses the user's installation, and two tests here

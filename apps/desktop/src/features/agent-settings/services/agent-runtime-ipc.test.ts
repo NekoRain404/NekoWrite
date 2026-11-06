@@ -31,14 +31,14 @@ import type { AgentRuntimeReadout } from '../components/AgentRuntimeSettings.vue
 /** The readout as the backend serializes it, with the handshake arm the caller asks for. */
 function readout(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    agentId: 'bundled-engine',
+    agentId: 'opencode',
     displayName: "NekoWite's engine",
-    source: 'bundled',
+    source: 'external',
     program: '/opt/nekowite/binaries/opencode',
     reportedVersion: '1.18.29',
     adapterId: 'opencode',
     process: 'ready',
-    updatePolicy: 'host-managed',
+    updatePolicy: 'reported-only',
     handshake: {
       status: 'read',
       protocolVersion: 1,
@@ -92,14 +92,14 @@ describe('the runtime read', () => {
     const answer: AgentRuntimeReadout = await port.read()
 
     expect(answer).toEqual({
-      agentId: 'bundled-engine',
+      agentId: 'opencode',
       displayName: "NekoWite's engine",
-      source: 'bundled',
+      source: 'external',
       program: '/opt/nekowite/binaries/opencode',
       reportedVersion: '1.18.29',
       adapterId: 'opencode',
       process: 'ready',
-      updatePolicy: 'host-managed',
+      updatePolicy: 'reported-only',
       handshake: {
         status: 'read',
         protocolVersion: 1,
@@ -177,6 +177,13 @@ describe('the runtime read', () => {
     // cannot pass silently.
     const { port } = client(readout({ process: 'starting' }))
     await expect(port.read()).rejects.toThrow(/process/)
+  })
+
+  it('refuses an update policy this build no longer has', async () => {
+    // The host may report a newer version; it never replaces a user's program. A backend that
+    // answered `host-managed` would be one this window has no sentence for.
+    const { port } = client(readout({ updatePolicy: 'host-managed' }))
+    await expect(port.read()).rejects.toThrow(/updatePolicy/)
   })
 
   it('refuses an engine whose provenance this window has no arm for', async () => {

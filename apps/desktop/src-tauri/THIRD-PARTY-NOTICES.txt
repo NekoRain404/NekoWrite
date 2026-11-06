@@ -19,183 +19,24 @@ How this file was produced (all inputs are local; nothing was assumed):
   npm packages  the production dependency closure of the frontend
                 (`pnpm list --prod --depth Infinity`). Licence identifiers and texts are
                 read from each package's own package.json and the licence file it ships.
-  Engine        read from the pinned npm package and the upstream repository named in
-                the binary itself.
 
 Scope note: the npm closure is a superset of what the bundler keeps, because tree-shaking drops
 unreferenced packages. It is written that way deliberately -- a notice that over-includes is
 still true, a notice that under-includes is not.
 
 Contents
-  1. Bundled agent engine -- OpenCode and what the engine itself embeds
-  2. Bundled fonts -- the woff2 files the app renders its own typography with
-  3. Rust crates linked into the shipped executable (429 crates)
-  4. npm packages in the shipped frontend (286 packages)
-  5. Licence texts (192 distinct Rust licence texts plus the npm texts)
+  1. Bundled fonts -- the woff2 files the app renders its own typography with
+  2. Rust crates linked into the shipped executable (429 crates)
+  3. npm packages in the shipped frontend (290 packages)
+  4. Licence texts (192 distinct Rust licence texts plus the npm texts)
 
 ------------------------------------------------------------------------------------------------
-1. BUNDLED AGENT ENGINE
-------------------------------------------------------------------------------------------------
-
-OpenCode 1.18.29
-  Licence   : MIT
-  Copyright : Copyright (c) 2025 opencode
-  Read from : the npm registry metadata for the package itself
-              (https://registry.npmjs.org/opencode-ai/1.18.29 -- "license": "MIT"),
-              and the upstream LICENSE file at
-              https://raw.githubusercontent.com/anomalyco/opencode/dev/LICENSE
-              -- the repository URL that appears inside the shipped binary.
-  Shipped as: apps/desktop/src-tauri/binaries/opencode-x86_64-unknown-linux-gnu
-              (pinned by scripts/fetch-opencode-linux.sh, sha512-verified against the
-              registry dist.integrity before extraction).
-
-Note on the platform package: `opencode-linux-x64@1.18.29`, the package the binary itself comes
-from, declares no licence at all (its tarball holds two files, `package.json` and
-`bin/opencode`, and its metadata carries no licence field). The MIT grant is declared by the
-main package `opencode-ai@1.18.29` and by the upstream repository; both were checked.
-
-    MIT License
-
-    Copyright (c) 2025 opencode
-
-    Permission is hereby granted, free of charge, to any person obtaining a copy
-    of this software and associated documentation files (the "Software"), to deal
-    in the Software without restriction, including without limitation the rights
-    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-    copies of the Software, and to permit persons to whom the Software is
-    furnished to do so, subject to the following conditions:
-
-    The above copyright notice and this permission notice shall be included in all
-    copies or substantial portions of the Software.
-
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-    SOFTWARE.
-
-What the engine itself carries
-
-The engine is not a single-author program. It is a Bun 1.3.14 single-file executable ("Bun
-v1.3.14" and the `@oven/bun-*` platform markers are visible in the binary), so it embeds the Bun
-runtime, Bun's own vendored JavaScript engine (oven-sh/WebKit) and its C dependencies, plus the
-whole compiled OpenCode JavaScript tree -- Effect, the Vercel AI SDK, the Anthropic and AWS
-SDKs, Octokit, npm's pacote/cacache/make-fetch-happen, the TypeScript compiler, Babel, tree-
-sitter grammars for roughly thirty languages, and more.
-
-Those components are third-party works distributed inside the engine, and their notices are the
-engine vendor's to ship. Upstream does not ship them: neither opencode npm package contains a
-licence file, a NOTICE file or a third-party inventory. The names below are the upstream
-repositories whose identifiers are present in the binary. They are evidence of what is inside,
-not a licence-accurate inventory -- a compiled binary does not carry the attribution its sources
-did, and no complete list can be recovered from the artifact. See the accompanying audit report
-for what this leaves open.
-
-    github.com/BurntSushi/ripgrep
-    github.com/DefinitelyTyped/DefinitelyTyped
-    github.com/Effect-TS/effect
-    github.com/Fast-Editor/Lynkr
-    github.com/Microsoft/TypeScript
-    github.com/MikeMcl/decimal.js
-    github.com/OpenRouterTeam/ai-sdk-provider
-    github.com/alex-pinkus/tree-sitter-swift
-    github.com/anomalyco/opencode
-    github.com/anomalyco/tree-sitter-clojure
-    github.com/anomalyco/tree-sitter-vue
-    github.com/anthropics/anthropic-sdk-typescript
-    github.com/ashtuchkin/iconv-lite
-    github.com/ast-grep/ast-grep.github.io
-    github.com/aws/aws-sdk-js-v3
-    github.com/babel/babel
-    github.com/bowser-js/bowser
-    github.com/broofa/mime
-    github.com/browserify/crypto-browserify
-    github.com/browserslist/update-db
-    github.com/cure53/DOMPurify
-    github.com/devongovett/rsc-html-stream
-    github.com/dmtrKovalenko/fff
-    github.com/dominikwilkowski/cfonts
-    github.com/editorconfig/editorconfig-core-js
-    github.com/elixir-lang/tree-sitter-elixir
-    github.com/elixir-lsp/elixir-ls
-    github.com/emilkowalski/sonner
-    github.com/facebook/react
-    github.com/fwcd/tree-sitter-kotlin
-    github.com/googleapis/google-cloud-node-core
-    github.com/indutny/elliptic
-    github.com/ionide/ionide-fsgrammar
-    github.com/ionide/tree-sitter-fsharp
-    github.com/isaacs/minipass-fetch
-    github.com/jonschlinkert/fill-range
-    github.com/jonschlinkert/is-extendable
-    github.com/jonschlinkert/is-extglob
-    github.com/jonschlinkert/is-glob
-    github.com/jonschlinkert/is-number
-    github.com/jonschlinkert/strip-bom-string
-    github.com/llvm/llvm-project
-    github.com/markedjs/marked
-    github.com/mcollina/thread-stream
-    github.com/micromatch/to-regex-range
-    github.com/microsoft/vscode-eslint
-    github.com/npm/cacache
-    github.com/npm/cli
-    github.com/npm/init-package-json
-    github.com/npm/make-fetch-happen
-    github.com/npm/minipass-fetch
-    github.com/npm/npm-registry-fetch
-    github.com/npm/pacote
-    github.com/npm/rfcs
-    github.com/nvim-treesitter/nvim-treesitter
-    github.com/octokit/octokit.js
-    github.com/oven-sh/WebKit
-    github.com/oven-sh/bun
-    github.com/oven-sh/webkit
-    github.com/pinojs/pino-pretty
-    github.com/r-lib/tree-sitter-r
-    github.com/sigstore/sigstore-js
-    github.com/theupdateframework/tuf-js
-    github.com/thlorenz/convert-source-map
-    github.com/tree-sitter-grammars/tree-sitter-diff
-    github.com/tree-sitter-grammars/tree-sitter-hcl
-    github.com/tree-sitter-grammars/tree-sitter-lua
-    github.com/tree-sitter-grammars/tree-sitter-make
-    github.com/tree-sitter-grammars/tree-sitter-toml
-    github.com/tree-sitter-grammars/tree-sitter-vim
-    github.com/tree-sitter-grammars/tree-sitter-xml
-    github.com/tree-sitter-grammars/tree-sitter-yaml
-    github.com/tree-sitter/tree-sitter-agda
-    github.com/tree-sitter/tree-sitter-bash
-    github.com/tree-sitter/tree-sitter-c
-    github.com/tree-sitter/tree-sitter-c-sharp
-    github.com/tree-sitter/tree-sitter-cpp
-    github.com/tree-sitter/tree-sitter-css
-    github.com/tree-sitter/tree-sitter-go
-    github.com/tree-sitter/tree-sitter-haskell
-    github.com/tree-sitter/tree-sitter-html
-    github.com/tree-sitter/tree-sitter-java
-    github.com/tree-sitter/tree-sitter-json
-    github.com/tree-sitter/tree-sitter-julia
-    github.com/tree-sitter/tree-sitter-ocaml
-    github.com/tree-sitter/tree-sitter-php
-    github.com/tree-sitter/tree-sitter-python
-    github.com/tree-sitter/tree-sitter-ruby
-    github.com/tree-sitter/tree-sitter-rust
-    github.com/tree-sitter/tree-sitter-scala
-    github.com/vercel/ai
-    github.com/vercel/next.js
-    github.com/visionmedia/page.js
-    github.com/yargs/yargs-parser
-    github.com/ziglang/zig-bootstrap
-
-------------------------------------------------------------------------------------------------
-2. BUNDLED FONTS
+1. BUNDLED FONTS
 ------------------------------------------------------------------------------------------------
 
 The woff2 files in `apps/desktop/public/fonts/`, copied verbatim into `dist/fonts/` by the
 bundler and declared by `apps/desktop/src/styles/fonts.css`. They are not dependencies of the
-frontend in the sense section 4 means: nothing imports them, so the production closure cannot
+frontend in the sense section 3 means: nothing imports them, so the production closure cannot
 reach them and they are listed here instead. Total 5,201,044 bytes (5.0 MB).
 
 Eight families are the published Fontsource 5.3.0 artifacts, byte for byte, unmodified:
@@ -241,14 +82,19 @@ pyftsubset writes woff2 through the python `brotli` module, which is not install
 the flavour is applied by the system `woff2_compress` — the same encoder Fontsource uses. The
 `wght` variable axis survives both steps; `fonts.css` declares each family's real axis range.
 
+The GB2312 subsets cover Chinese, Japanese kana and the standard's other symbols, but no Hangul.
+The in-app PDF renderer (`apps/desktop/src/services/pdf-export.ts`) detects Korean text and
+refuses that export with a visible explanation rather than printing empty boxes; a Korean font
+is not bundled in this release.
+
 ------------------------------------------------------------------------------------------------
-3. RUST CRATES LINKED INTO THE SHIPPED EXECUTABLE (429 crates)
+2. RUST CRATES LINKED INTO THE SHIPPED EXECUTABLE (429 crates)
 ------------------------------------------------------------------------------------------------
 
 Every crate the release dependency graph reaches through normal (not build, not dev) edges, for
 x86_64-unknown-linux-gnu. Build-script-only crates such as tauri-build, cc and pkg-config are
 excluded because their code is not in the binary. Full licence text for each identifier is in
-section 5.
+section 4.
 
 CRATE                                    VERSION        LICENCE
 ---------------------------------------- -------------- ----------------------------------------
@@ -683,11 +529,11 @@ zvariant_derive                          5.15.0         MIT
 zvariant_utils                           4.2.0          MIT
 
 ------------------------------------------------------------------------------------------------
-4. npm PACKAGES IN THE SHIPPED FRONTEND (286 packages)
+3. npm PACKAGES IN THE SHIPPED FRONTEND (290 packages)
 ------------------------------------------------------------------------------------------------
 
 The production dependency closure of the frontend bundle. Licence identifiers are read from each
-package's own package.json; the texts in section 5 are the licence files those packages ship.
+package's own package.json; the texts in section 4 are the licence files those packages ship.
 
 PACKAGE                                              VERSION        LICENCE
 ---------------------------------------------------- -------------- ------------------------------
@@ -853,6 +699,7 @@ is-hexadecimal                                       2.0.1          MIT
 is-plain-obj                                         4.1.0          MIT
 katex                                                0.16.47        MIT
 katex                                                0.18.4         MIT
+linebreak                                            1.1.0          MIT
 lodash-es                                            4.18.1         MIT
 longest-streak                                       3.1.0          MIT
 lucide-vue-next                                      1.0.0          ISC
@@ -923,6 +770,8 @@ node-fetch                                           2.6.13         MIT
 node-fetch                                           2.7.0          MIT
 orderedmap                                           2.1.1          MIT
 parse-entities                                       4.0.2          MIT
+pdfkit                                               0.20.2         MIT
+pdfmake                                              0.3.13         MIT
 perfect-debounce                                     1.0.0          MIT
 picocolors                                           1.1.1          ISC
 pinia                                                3.0.4          MIT
@@ -976,6 +825,7 @@ vue                                                  3.5.42         MIT
 w3c-keyname                                          2.2.8          MIT
 webidl-conversions                                   3.0.1          BSD-2-Clause
 whatwg-url                                           5.0.0          MIT
+xmldoc                                               2.0.3          MIT
 zwitch                                               2.0.4          MIT
 
   @tauri-apps/api@2.11.1: Offered as "Apache-2.0 OR MIT"; NekoWite distributes it under MIT.
@@ -988,16 +838,16 @@ zwitch                                               2.0.4          MIT
     Public License (AGPL) ... either version 3 of the AGPL, or (at your option) any later version".
     Its package.json declares the SPDX expression "CPAL-1.0 OR AGPL-1.0", which names AGPL version 1
     and disagrees with the LICENSE file it ships; the LICENSE file is the grant and is reproduced
-    below. Full CPAL-1.0 and AGPL-3.0 texts follow in section 5. Whoever distributes a NekoWite
+    below. Full CPAL-1.0 and AGPL-3.0 texts follow in section 4. Whoever distributes a NekoWite
     artifact must make and record this election first.
 
 ------------------------------------------------------------------------------------------------
-5. LICENCE TEXTS
+4. LICENCE TEXTS
 ------------------------------------------------------------------------------------------------
 
-Section 5.1 lists the licence texts of the Rust crates in section 3, grouped so that an
-identical text appears once with the crates that use it. Section 5.2 does the same for the npm
-packages in section 4. Section 5.3 holds the canonical texts of licences that some package
+Section 4.1 lists the licence texts of the Rust crates in section 2, grouped so that an
+identical text appears once with the crates that use it. Section 4.2 does the same for the npm
+packages in section 3. Section 4.3 holds the canonical texts of licences that some package
 declares but ships no copy of, and of the two copyleft licences citeproc is offered under.
 
 ................................................................................................
@@ -16114,6 +15964,99 @@ declares but ships no copy of, and of the two copyleft licences citeproc is offe
     CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
     TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
     SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+--- 4.2.287  linebreak@1.1.0  [MIT] ---
+    source: https://github.com/devongovett/linebreak
+
+    (LICENSE)
+    MIT License
+
+    Copyright (c) 2014-present Devon Govett
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+--- 4.2.288  pdfkit@0.20.2  [MIT] ---
+    source: git://github.com/foliojs/pdfkit.git
+
+    (LICENSE)
+    MIT LICENSE
+    Copyright (c) 2014 Devon Govett
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+--- 4.2.289  pdfmake@0.3.13  [MIT] ---
+    source: git://github.com/bpampuch/pdfmake.git
+
+    (LICENSE)
+    The MIT License (MIT)
+
+    Copyright (c) 2014-2015 bpampuch
+                  2016-2026 liborm85
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy of
+    this software and associated documentation files (the "Software"), to deal in
+    the Software without restriction, including without limitation the rights to
+    use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+    the Software, and to permit persons to whom the Software is furnished to do so,
+    subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+    FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+    COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+    IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+    CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+--- 4.2.290  xmldoc@2.0.3  [MIT] ---
+    source: https://github.com/nfarina/xmldoc.git
+
+    (LICENSE)
+    Copyright 2012 Nick Farina.
+    All rights reserved.
+
+    Permission is hereby granted, free of charge, to any person
+    obtaining a copy of this software and associated documentation
+    files (the "Software"), to deal in the Software without
+    restriction, including without limitation the rights to use,
+    copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following
+    conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+    OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+    NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+    HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+    WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+    OTHER DEALINGS IN THE SOFTWARE.
 
 ................................................................................................
 4.3 ADDITIONAL LICENCE TEXTS

@@ -34,6 +34,7 @@ try {
   executable(path.join(mockBin, 'xvfb-run'), '#!/bin/bash\nshift 3\nexec "$@"\n')
   executable(path.join(mockBin, 'dbus-run-session'), '#!/bin/bash\n[ "$1" != -- ] || shift\nexec "$@"\n')
   executable(path.join(mockBin, 'pkill'), '#!/bin/bash\nprintf called > "$PKILL_RECORD"\n')
+  check('fixture has no engine beside the binary', () => assert.ok(!fs.existsSync(path.join(root, 'release/opencode'))))
   const app = `#!${process.execPath}
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
@@ -47,7 +48,6 @@ setInterval(() => {}, 1000);
   for (const name of ['nekowite_1.0.0_x64', 'nekowite_9.8.7_x64', 'custom-app']) {
     executable(path.join(root, 'release', name), app)
   }
-  executable(path.join(root, 'release/opencode'), '#!/bin/bash\nexit 0\n')
   const sentinel = spawn('/bin/sleep', ['60'], { stdio: 'ignore' })
   children.push(sentinel.pid)
   for (const mode of ['crash', 'early', 'survive']) {

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build either Linux distribution from the verified portable executable.
-# `full` carries OpenCode; `lean` is the ACP-only edition and discovers the
-# user's own agents from PATH.
+# Build the single Linux distribution from the verified portable executable.
+# The ACP-only edition discovers the user's own agents from PATH and ships no
+# engine beside the application.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 VERSION="$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")"
@@ -11,56 +11,25 @@ VERSION="$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version"
 # intact and normalize only the package metadata version.
 PKGVER="${VERSION//-/.}"
 BIN="${BIN:-$ROOT/release/nekowite_${VERSION}_x64}"
-ENGINE="${ENGINE:-$ROOT/release/opencode}"
 OUT="$ROOT/release"
-MODE="${BUNDLE_MODE:-full}"
-
-case "$MODE" in
-  full)
-    PACKAGE_NAME="nekowite-full"
-    PACKAGE_DESCRIPTION="NekoWite with the built-in OpenCode ACP engine"
-    CONFLICTS="'nekowite'"
-    PROVIDES="'nekowite'"
-    ENGINE_SOURCE="'opencode' "
-    ENGINE_SUM="'SKIP' "
-    ENGINE_INSTALL='  install -Dm755 "$srcdir/opencode" "$pkgdir/usr/bin/opencode"'
-    ;;
-  lean)
-    PACKAGE_NAME="nekowite"
-    PACKAGE_DESCRIPTION="NekoWite ACP edition for user-installed agents"
-    CONFLICTS="'nekowite-full'"
-    PROVIDES="'nekowite'"
-    ENGINE_SOURCE=""
-    ENGINE_SUM=""
-    ENGINE_INSTALL=""
-    ;;
-  *)
-    echo "FAIL: BUNDLE_MODE must be full or lean, got: $MODE" >&2
-    exit 2
-    ;;
-esac
+PACKAGE_NAME="nekowite"
 
 [ -x "$BIN" ] || { echo "FAIL: executable not found: $BIN" >&2; exit 1; }
-if [ "$MODE" = full ]; then
-  [ -x "$ENGINE" ] || { echo "FAIL: engine not found: $ENGINE" >&2; exit 1; }
-fi
 command -v makepkg >/dev/null || { echo "FAIL: makepkg is required on Arch Linux" >&2; exit 1; }
 command -v pacman >/dev/null || { echo "FAIL: pacman is required to verify the package" >&2; exit 1; }
 
+mkdir -p "$ROOT/target"
 WORK="$(mktemp -d "$ROOT/target/package-arch.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/src" "$WORK/pkgdest"
 cp -p "$BIN" "$WORK/src/nekowite"
-if [ "$MODE" = full ]; then
-  cp -p "$ENGINE" "$WORK/src/opencode"
-fi
 cp -p "$ROOT/apps/desktop/src-tauri/icons/32x32.png" "$WORK/src/nekowite-32x32.png"
 cp -p "$ROOT/apps/desktop/src-tauri/icons/128x128.png" "$WORK/src/nekowite-128x128.png"
 cp -p "$ROOT/apps/desktop/src-tauri/icons/128x128@2x.png" "$WORK/src/nekowite-256x256.png"
 cp -p "$ROOT/apps/desktop/src-tauri/icons/icon.png" "$WORK/src/nekowite-512x512.png"
 cp -p "$ROOT/apps/desktop/src-tauri/THIRD-PARTY-NOTICES.txt" "$WORK/src/THIRD-PARTY-NOTICES.txt"
 
-cat > "$WORK/src/nekowite.desktop" <<'EOF'
+cat > "$WORK/src/nekowite.desktop" <<'DESKTOP'
 [Desktop Entry]
 Categories=Utility;TextEditor;
 Comment=A local-first knowledge base for Markdown and MDX
@@ -71,26 +40,23 @@ Terminal=false
 Type=Application
 MimeType=text/markdown;
 StartupWMClass=nekowite
-EOF
+DESKTOP
 
-cat > "$WORK/PKGBUILD" <<EOF
+cat > "$WORK/PKGBUILD" <<PKGBUILD
 pkgname=$PACKAGE_NAME
 pkgver=$PKGVER
 pkgrel=1
-pkgdesc='$PACKAGE_DESCRIPTION'
+pkgdesc='ACP edition for user-installed agents'
 arch=('x86_64')
 url='https://github.com/NekoRain404/NekoWrite'
 license=('MIT')
 depends=('gtk3' 'webkit2gtk-4.1')
-conflicts=($CONFLICTS)
-provides=($PROVIDES)
-source=('nekowite' $ENGINE_SOURCE'nekowite.desktop' 'nekowite-32x32.png' 'nekowite-128x128.png' 'nekowite-256x256.png' 'nekowite-512x512.png' 'THIRD-PARTY-NOTICES.txt')
-sha256sums=('SKIP' $ENGINE_SUM'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+source=('nekowite' 'nekowite.desktop' 'nekowite-32x32.png' 'nekowite-128x128.png' 'nekowite-256x256.png' 'nekowite-512x512.png' 'THIRD-PARTY-NOTICES.txt')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 options=('!strip' '!debug')
 
 package() {
   install -Dm755 "\$srcdir/nekowite" "\$pkgdir/usr/bin/nekowite"
-$ENGINE_INSTALL
   install -Dm644 "\$srcdir/nekowite.desktop" "\$pkgdir/usr/share/applications/nekowite.desktop"
   install -Dm644 "\$srcdir/nekowite-32x32.png" "\$pkgdir/usr/share/icons/hicolor/32x32/apps/nekowite.png"
   install -Dm644 "\$srcdir/nekowite-128x128.png" "\$pkgdir/usr/share/icons/hicolor/128x128/apps/nekowite.png"
@@ -98,7 +64,7 @@ $ENGINE_INSTALL
   install -Dm644 "\$srcdir/nekowite-512x512.png" "\$pkgdir/usr/share/icons/hicolor/512x512/apps/nekowite.png"
   install -Dm644 "\$srcdir/THIRD-PARTY-NOTICES.txt" "\$pkgdir/usr/share/licenses/nekowite/THIRD-PARTY-NOTICES.txt"
 }
-EOF
+PKGBUILD
 
 cp -p "$WORK/src/"* "$WORK/"
 echo "[1/2] Building Arch package"
@@ -111,10 +77,9 @@ echo "[2/2] Verifying package metadata"
 pacman -Qp "$PACKAGE" >/dev/null
 pacman -Qip "$PACKAGE" | sed -n '1,14p'
 pacman -Qlp "$PACKAGE" | rg '/usr/bin/nekowite$' >/dev/null
-if [ "$MODE" = full ]; then
-  pacman -Qlp "$PACKAGE" | rg '/usr/bin/opencode$' >/dev/null
-else
-  ! pacman -Qlp "$PACKAGE" | rg '/usr/bin/opencode$' >/dev/null
+if pacman -Qlp "$PACKAGE" | rg '/usr/bin/opencode$' >/dev/null; then
+  echo "FAIL: package ships /usr/bin/opencode; this is the ACP-only edition" >&2
+  exit 1
 fi
 sha256sum "$PACKAGE"
 echo "Published $PACKAGE"

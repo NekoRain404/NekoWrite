@@ -23,8 +23,7 @@ mod remembered;
 mod vault_confinement;
 
 pub use app_state::{
-    edit_registry, program_to_launch, registry_of, start_session, AgentRuntimeState, AiState,
-    KeyVault, WatcherState,
+    edit_registry, registry_of, start_session, AgentRuntimeState, AiState, KeyVault, WatcherState,
 };
 pub use desktop_pet_state::DesktopPetState;
 pub use live_note_windows::live_notes;

@@ -50,9 +50,12 @@ impl Platform {
 
     /// The target this build runs on, or `None` on one the schema does not name.
     ///
-    /// Follows the platform this app ships for (§3.2: Linux, and WebKitGTK 4.1 as the engine), so
-    /// the arm that matters here is Linux — the others are named because the schema names them and
-    /// a document is read in full, not because this build offers them.
+    /// The app still ships for Linux with WebKitGTK 4.1 (§3.2), and that is the arm that is
+    /// exercised. The other arms are here because the schema names six targets and a document is
+    /// read in full: a build for macOS or Windows must answer with its own key rather than
+    /// pretending to be Linux, and a target the schema does not name still gets `None` —
+    /// `Standing::Unsupported`'s honest answer, not a guess that would offer a download for a
+    /// machine this app cannot run on.
     pub fn current() -> Option<Self> {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         {
@@ -62,9 +65,24 @@ impl Platform {
         {
             return Some(Platform::LinuxAarch64);
         }
-        // Not a target this build ships for. `None` is the honest answer and the one
-        // `Standing::Unsupported` is built for, rather than a guess that would offer a download
-        // for a machine this app cannot run on.
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        {
+            return Some(Platform::DarwinAarch64);
+        }
+        #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+        {
+            return Some(Platform::DarwinX86_64);
+        }
+        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        {
+            return Some(Platform::WindowsX86_64);
+        }
+        #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+        {
+            return Some(Platform::WindowsAarch64);
+        }
+        // No target this build ships for, or an architecture the schema does not
+        // name. `None` is the honest answer rather than a guess.
         #[allow(unreachable_code)]
         None
     }

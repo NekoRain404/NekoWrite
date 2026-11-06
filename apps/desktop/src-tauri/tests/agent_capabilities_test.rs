@@ -162,7 +162,7 @@ async fn wired(label: &str, behaviour: &str, adapter_id: &str) -> Wired {
         .register(&vault_root.to_string_lossy(), None)
         .expect("and it is now the open vault");
 
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     registry
         .register(fixture_agent("fake", behaviour, adapter_id))
         .expect("registers");

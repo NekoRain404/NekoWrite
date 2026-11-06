@@ -1,13 +1,19 @@
-//! ACP presets and read-only discovery of their Linux launch dependencies.
+//! ACP presets and read-only discovery of their launch dependencies.
 //!
 //! The closed catalog is always returned, including presets that are not currently installed. A
 //! PATH can contain arbitrary executables, so the scan only checks known launch dependencies and
 //! never executes them; adding a preset remains an explicit registry action.
+//!
+//! The search is platform-shaped: Linux and macOS use the executable bit, Windows uses the same
+//! PATHEXT extension list `CreateProcess` does, and the fixed directory list follows each
+//! platform's conventions. No branch runs a candidate — discovery is still a file check.
 
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::path::{Path, PathBuf};
+
+use super::adapters::opencode;
 
 #[derive(Debug, Clone, Copy)]
 struct KnownAgent {
@@ -21,12 +27,12 @@ struct KnownAgent {
 
 const KNOWN_AGENTS: &[KnownAgent] = &[
     KnownAgent {
-        id: "opencode",
-        display_name: "OpenCode",
+        id: opencode::AGENT_ID,
+        display_name: opencode::DISPLAY_NAME,
         launcher: "opencode",
         required_commands: &["opencode"],
-        adapter_id: "opencode",
-        args: &["acp"],
+        adapter_id: opencode::ADAPTER_ID,
+        args: &opencode::LAUNCH_ARGS,
     },
     KnownAgent {
         id: "claude-acp",
@@ -58,7 +64,7 @@ const KNOWN_AGENTS: &[KnownAgent] = &[
         launcher: "qwen",
         required_commands: &["qwen"],
         adapter_id: "generic-acp",
-        args: &["--acp"],
+        args: &["acp"],
     },
     KnownAgent {
         id: "cursor-agent",
@@ -67,6 +73,83 @@ const KNOWN_AGENTS: &[KnownAgent] = &[
         required_commands: &["cursor-agent"],
         adapter_id: "generic-acp",
         args: &["--acp"],
+    },
+    KnownAgent {
+        id: "qwen-code",
+        display_name: "Qwen Code (npx)",
+        launcher: "npx",
+        required_commands: &["npx"],
+        adapter_id: "generic-acp",
+        args: &[
+            "--yes",
+            "@qwen-code/qwen-code",
+            "--acp",
+            "--experimental-skills",
+        ],
+    },
+    KnownAgent {
+        id: "grok-build",
+        display_name: "Grok Build",
+        launcher: "npx",
+        required_commands: &["npx"],
+        adapter_id: "generic-acp",
+        args: &["--yes", "@xai-official/grok", "agent", "stdio"],
+    },
+    KnownAgent {
+        id: "github-copilot-cli",
+        display_name: "GitHub Copilot",
+        launcher: "npx",
+        required_commands: &["npx"],
+        adapter_id: "generic-acp",
+        args: &["--yes", "@github/copilot", "--acp"],
+    },
+    KnownAgent {
+        id: "cline",
+        display_name: "Cline",
+        launcher: "npx",
+        required_commands: &["npx"],
+        adapter_id: "generic-acp",
+        args: &["--yes", "cline", "--acp"],
+    },
+    KnownAgent {
+        id: "auggie",
+        display_name: "Auggie CLI",
+        launcher: "npx",
+        required_commands: &["npx"],
+        adapter_id: "generic-acp",
+        args: &["--yes", "@augmentcode/auggie", "--acp"],
+    },
+    KnownAgent {
+        id: "kimi",
+        display_name: "Kimi CLI",
+        launcher: "kimi",
+        required_commands: &["kimi"],
+        adapter_id: "generic-acp",
+        args: &["acp"],
+    },
+    KnownAgent {
+        id: "goose",
+        display_name: "goose",
+        launcher: "goose",
+        required_commands: &["goose"],
+        adapter_id: "generic-acp",
+        args: &["acp"],
+    },
+    KnownAgent {
+        id: "amp-acp",
+        display_name: "Amp",
+        launcher: "amp-acp",
+        required_commands: &["amp-acp"],
+        adapter_id: "generic-acp",
+        args: &[],
+    },
+    KnownAgent {
+        id: "mistral-vibe",
+        display_name: "Mistral Vibe",
+        launcher: "vibe-acp",
+        required_commands: &["vibe-acp"],
+        adapter_id: "generic-acp",
+        args: &[],
     },
 ];
 
@@ -83,13 +166,50 @@ pub struct DiscoveryCandidate {
 }
 
 pub fn discover_known_agents(path_var: Option<&str>) -> Vec<DiscoveryCandidate> {
-    discover_in_dirs(&linux_search_dirs(
-        path_var,
-        env::var_os("HOME").map(PathBuf::from),
-    ))
+    let home = env::var_os("HOME")
+        .or_else(|| env::var_os("USERPROFILE"))
+        .map(PathBuf::from);
+    discover_in_dirs(&linux_search_dirs(path_var, home))
 }
 
+/// The ordered search directories this build uses.
+///
+/// Kept under the name `registration::launch` already calls, which is why the
+/// name says Linux while the body is the platform's own: PATH first, in the
+/// shell's order, then the fixed and per-user locations a desktop launcher's
+/// reduced environment tends to omit. Linux keeps the list it always had;
+/// macOS adds Homebrew's Apple-silicon prefix, and Windows supplies its own
+/// locations because none of the POSIX ones exist there.
 pub(crate) fn linux_search_dirs(path_var: Option<&str>, home: Option<PathBuf>) -> Vec<PathBuf> {
+    #[cfg(target_os = "linux")]
+    {
+        linux_dirs(path_var, home)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        macos_dirs(path_var, home)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        windows_dirs(path_var, home)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        let _ = (path_var, home);
+        Vec::new()
+    }
+}
+
+/// PATH and the fixed locations, deduplicated in the order they were offered.
+///
+/// A path that cannot be represented in this platform's PATH syntax is dropped
+/// rather than joined: `env::join_paths` is also what `registration::launch`
+/// calls on the result, so an entry that would make that call panic is not one
+/// this list may contain.
+fn collect_dirs(
+    path_var: Option<&str>,
+    additions: impl IntoIterator<Item = PathBuf>,
+) -> Vec<PathBuf> {
     let mut search_dirs = Vec::new();
     let mut seen = BTreeSet::new();
     let mut add = |dir: PathBuf| {
@@ -104,6 +224,17 @@ pub(crate) fn linux_search_dirs(path_var: Option<&str>, home: Option<PathBuf>) -
             }
         }
     }
+    for dir in additions {
+        if !dir.as_os_str().is_empty() {
+            add(dir);
+        }
+    }
+    search_dirs
+}
+
+#[cfg(target_os = "linux")]
+fn linux_dirs(path_var: Option<&str>, home: Option<PathBuf>) -> Vec<PathBuf> {
+    let mut additions = Vec::new();
     // GUI launchers often receive a reduced PATH. Include the standard per-user Linux bin
     // locations so discovery behaves the same from a desktop file and from a shell.
     if let Some(home) = home {
@@ -114,15 +245,61 @@ pub(crate) fn linux_search_dirs(path_var: Option<&str>, home: Option<PathBuf>) -
             ".cargo/bin",
             ".bun/bin",
         ] {
-            add(home.join(relative));
+            additions.push(home.join(relative));
         }
     }
-    add(PathBuf::from("/snap/bin"));
+    additions.push(PathBuf::from("/snap/bin"));
     for dir in ["/usr/local/bin", "/usr/bin", "/bin"] {
-        add(PathBuf::from(dir));
+        additions.push(PathBuf::from(dir));
     }
+    collect_dirs(path_var, additions)
+}
 
-    search_dirs
+#[cfg(target_os = "macos")]
+fn macos_dirs(path_var: Option<&str>, home: Option<PathBuf>) -> Vec<PathBuf> {
+    let mut additions = Vec::new();
+    if let Some(home) = home {
+        for relative in [
+            ".local/bin",
+            ".local/share/pnpm",
+            ".npm-global/bin",
+            ".cargo/bin",
+            ".bun/bin",
+        ] {
+            additions.push(home.join(relative));
+        }
+    }
+    // Apple silicon installs Homebrew under /opt/homebrew, which a GUI launch
+    // does not inherit from the shell's PATH. Intel Homebrew and MacPorts keep
+    // their historical prefixes below it.
+    for dir in [
+        "/opt/homebrew/bin",
+        "/usr/local/bin",
+        "/usr/bin",
+        "/bin",
+        "/opt/local/bin",
+    ] {
+        additions.push(PathBuf::from(dir));
+    }
+    collect_dirs(path_var, additions)
+}
+
+#[cfg(target_os = "windows")]
+fn windows_dirs(path_var: Option<&str>, home: Option<PathBuf>) -> Vec<PathBuf> {
+    let mut additions = Vec::new();
+    // Windows has no ~/.local/bin convention; the package managers this app
+    // discovers put their shims under these per-user directories instead.
+    if let Some(app_data) = env::var_os("APPDATA") {
+        additions.push(PathBuf::from(app_data).join("npm"));
+    }
+    if let Some(local) = env::var_os("LOCALAPPDATA") {
+        additions.push(PathBuf::from(local).join("pnpm"));
+    }
+    if let Some(home) = home.or_else(|| env::var_os("USERPROFILE").map(PathBuf::from)) {
+        additions.push(home.join(".cargo").join("bin"));
+        additions.push(home.join(".bun").join("bin"));
+    }
+    collect_dirs(path_var, additions)
 }
 
 fn discover_in_dirs(search_dirs: &[PathBuf]) -> Vec<DiscoveryCandidate> {
@@ -157,8 +334,53 @@ fn discover_in_dirs(search_dirs: &[PathBuf]) -> Vec<DiscoveryCandidate> {
 fn find_program(search_dirs: &[PathBuf], command: &str) -> Option<PathBuf> {
     search_dirs
         .iter()
-        .map(|directory| directory.join(command))
-        .find(|path| is_executable(path))
+        .find_map(|directory| locate_program(directory, command))
+}
+
+#[cfg(not(windows))]
+fn locate_program(directory: &Path, command: &str) -> Option<PathBuf> {
+    let path = directory.join(command);
+    is_executable(&path).then_some(path)
+}
+
+/// Windows resolves an extension at launch time; discovery has to do the same.
+///
+/// The command names (`npx`, `opencode`, …) carry no extension, and `npx` on
+/// Windows is `npx.cmd`. Answering with the extension-less path would fail
+/// `CreateProcess`, so each PATHEXT suffix is tried and the existing file is
+/// what `DiscoveryCandidate::program` receives.
+#[cfg(windows)]
+fn locate_program(directory: &Path, command: &str) -> Option<PathBuf> {
+    let direct = directory.join(command);
+    if is_executable(&direct) {
+        return Some(direct);
+    }
+    if Path::new(command).extension().is_some() {
+        return None;
+    }
+    pathext().into_iter().find_map(|extension| {
+        let candidate = directory.join(format!("{command}{extension}"));
+        is_executable(&candidate).then_some(candidate)
+    })
+}
+
+/// PATHEXT's entries, with a leading dot and de-duplicated.
+///
+/// The variable is read rather than hard-coded because a Windows install may
+/// have added an interpreter this app should accept; the default is the list
+/// `cmd.exe` uses when the variable is absent.
+#[cfg(windows)]
+fn pathext() -> Vec<String> {
+    let raw = env::var_os("PATHEXT").unwrap_or_else(|| ".COM;.EXE;.BAT;.CMD".into());
+    let mut seen = BTreeSet::new();
+    raw.to_string_lossy()
+        .split(';')
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty())
+        .map(|entry| entry.trim_start_matches('.').to_ascii_lowercase())
+        .filter(|entry| seen.insert(entry.clone()))
+        .map(|entry| format!(".{entry}"))
+        .collect()
 }
 
 fn is_executable(path: &Path) -> bool {
@@ -173,7 +395,22 @@ fn is_executable(path: &Path) -> bool {
         use std::os::unix::fs::PermissionsExt;
         metadata.permissions().mode() & 0o111 != 0
     }
-    #[cfg(not(unix))]
+    // Windows has no executable bit. `CreateProcess` decides by extension
+    // against PATHEXT, so the same list decides here; a regular file whose
+    // extension is not on it is not launchable by name.
+    #[cfg(windows)]
+    {
+        path.extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| {
+                pathext().iter().any(|known| {
+                    known
+                        .trim_start_matches('.')
+                        .eq_ignore_ascii_case(extension)
+                })
+            })
+    }
+    #[cfg(not(any(unix, windows)))]
     {
         true
     }
@@ -273,7 +510,7 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).expect("mkdir");
         let found = discover_in_dirs(&[root.clone()]);
-        assert_eq!(found.len(), 6);
+        assert_eq!(found.len(), 15);
         assert!(found.iter().all(|candidate| !candidate.available));
         let _ = fs::remove_dir_all(root);
     }

@@ -60,10 +60,23 @@ pub fn is_mounted_in(mountinfo: &str, target: &Path) -> bool {
     })
 }
 
+#[cfg(target_os = "linux")]
 pub(crate) fn is_mounted(target: &Path) -> Result<bool, String> {
     let mounts = fs::read_to_string("/proc/self/mountinfo")
         .map_err(|error| format!("could not inspect mounts: {error}"))?;
     Ok(is_mounted_in(&mounts, target))
+}
+
+/// The mount table this module reads is Linux's `/proc/self/mountinfo`.
+///
+/// macOS and Windows have no such file, and the rest of the connection is built
+/// around FUSE (`sshfs`, `fusermount3`), so an explicit refusal is more honest
+/// than a filesystem read that fails with "No such file or directory" and reads
+/// as a broken mount. The commands remain registered; a caller on another
+/// platform is told what is missing.
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn is_mounted(_target: &Path) -> Result<bool, String> {
+    Err("remote folders use FUSE and the Linux mount table; this build does not support them on this platform".into())
 }
 
 impl RemoteMountState {

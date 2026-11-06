@@ -17,8 +17,6 @@ export const runtime = {
         adapter: 'Adapter',
       },
       provenance: {
-        bundled: 'Bundled with NekoWite',
-        managed: 'Installed by NekoWite',
         external: 'Your own installation',
       },
       /* The two states a read of the instance slot can be taken in. `starting` and `failed`
@@ -99,9 +97,15 @@ export const runtime = {
            this one for a qualification of it would be reading it backwards. */
         hostNothing: 'This engine reports that it can do this, and nothing in this build can ask it to. There is no button, no command and no call for it here: the line above is about the engine, not about what you can do in this window.',
       },
+      /* The state the runtime read cannot answer in: the backend refuses to describe a default
+         engine that does not exist, and retrying that call cannot succeed until an ACP program is
+         registered. One sentence and the one control that changes the state. */
+      noEngine: {
+        message: 'No ACP engine is registered yet. NekoWite runs ACP programs you install yourself — register one under Settings → Agents, and this page will describe it.',
+        action: 'Open the engine registry',
+      },
       update: {
         label: 'Updates',
-        hostManaged: 'This app may fetch and switch a new version of this program.',
         reportedOnly: 'NekoWite never replaces a program you installed. A newer version may be reported here, and nothing more.',
       },
     },
@@ -123,8 +127,6 @@ export const runtime = {
         adapter: '适配器',
       },
       provenance: {
-        bundled: '随 NekoWite 附带',
-        managed: '由 NekoWite 安装',
         external: '你自己安装的程序',
       },
       process: {
@@ -179,9 +181,14 @@ export const runtime = {
            正好读反了。 */
         hostNothing: '该引擎报告它能做这件事，而本构建没有任何办法请它做。这里没有按钮、没有命令、也没有调用：上面那一行说的是引擎，不是你在本窗口里能做的事。',
       },
+      /* 运行时读取无法回答的状态：后端拒绝描述一个不存在的默认引擎，在注册 ACP 程序之前，
+         重试那次调用也不可能成功。一句说明，加上唯一能改变这个状态的控件。 */
+      noEngine: {
+        message: '还没有注册 ACP 引擎。NekoWite 运行的是你自己安装的 ACP 程序——请到「设置 → 智能体」注册一个，本页就会描述它。',
+        action: '打开引擎注册表',
+      },
       update: {
         label: '更新',
-        hostManaged: '本应用可以下载并切换该程序的新版本。',
         reportedOnly: 'NekoWite 不会替换你自己安装的程序。这里最多只会报告存在更新的版本，仅此而已。',
       },
     },

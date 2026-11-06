@@ -157,8 +157,8 @@ fn the_capability_files_are_the_policy_and_nothing_else() {
         .collect();
     assert_eq!(
         declared.len(),
-        92,
-        "the declared surface includes three main-only remote connection commands"
+        94,
+        "the declared surface includes three main-only remote connection commands and the two export/print commands"
     );
 
     let pet: Vec<String> = allows(&capability("desktop-pet.json"));

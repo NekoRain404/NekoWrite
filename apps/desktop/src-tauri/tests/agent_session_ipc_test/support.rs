@@ -155,7 +155,7 @@ pub async fn wired_at(
         .register(&vault_root.to_string_lossy(), None)
         .expect("and it is now the open vault");
 
-    let mut registry = AgentRegistry::with_bundled("/opt/nekowite/opencode");
+    let mut registry = AgentRegistry::new();
     let mut registration = fixture_agent("fake", behaviour);
     if let Some(frame) = fs_frame {
         registration

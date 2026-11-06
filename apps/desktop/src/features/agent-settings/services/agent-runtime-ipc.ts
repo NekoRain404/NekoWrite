@@ -13,12 +13,12 @@
  * page's whole honesty rule exists to prevent — a page may not say an engine is absent because it
  * could not read one.
  *
- * **The two closed sets are read as closed sets.** `source`, `process`, `updatePolicy` and the two
- * standings are checked against their own lists rather than cast to their unions, so a fourth
- * provenance or a third process state is a rejection here and a compile error in the list — the one
- * place a new arm has to be acknowledged. That matters more on this wire than on most: `process`
- * was four arms wide until this readout existed, and only two of them were states the host could
- * ever be in.
+ * **The closed sets are read as closed sets.** `source`, `process`, `updatePolicy` and the two
+ * standings are checked against their own lists rather than cast to their unions, so an arm this
+ * build no longer has — `bundled`, `host-managed`, a fourth provenance or a third process state —
+ * is a rejection here and a compile error in the list. That matters more on this wire than on most:
+ * `process` was four arms wide until this readout existed, and only two of them were states the
+ * host could ever be in.
  *
  * **The handshake's absence is an arm, not a missing member.** `status: 'not-read'` carries the
  * backend's own id for which of the two states this host is in, and this file checks it against the
@@ -59,8 +59,8 @@ export interface AgentRuntimeWire {
   read(): Promise<unknown>
 }
 
-/** The three provenances a registration can have, listed once each. */
-const SOURCES: readonly AgentRuntimeReadout['source'][] = ['bundled', 'managed', 'external']
+/** The one provenance this build has: a program the user installed. */
+const SOURCES: readonly AgentRuntimeReadout['source'][] = ['external']
 
 /**
  * The two process states this host can answer — and there are two.
@@ -72,8 +72,8 @@ const SOURCES: readonly AgentRuntimeReadout['source'][] = ['bundled', 'managed',
  */
 const PROCESS: readonly AgentRuntimeReadout['process'][] = ['stopped', 'ready']
 
-/** The two update policies provenance implies. */
-const POLICIES: readonly AgentRuntimeReadout['updatePolicy'][] = ['host-managed', 'reported-only']
+/** The one update policy this build has: report, never replace. */
+const POLICIES: readonly AgentRuntimeReadout['updatePolicy'][] = ['reported-only']
 
 /** The two states in which nothing has been negotiated. */
 const ABSENCES: readonly RuntimeHandshakeAbsent[] = ['no-engine', 'not-yet']

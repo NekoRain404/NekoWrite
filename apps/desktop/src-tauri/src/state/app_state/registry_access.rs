@@ -15,7 +15,6 @@ use crate::agent_runtime::registry::AgentRegistry;
 use crate::agent_runtime::registry::{AgentRegistration, EnvPolicy, InstallSource};
 
 use super::agent::AgentRuntimeState;
-use super::launch::{executable_dir, program_to_launch_or_none};
 
 /// The definitions this app knows, for a reader that only looks — the settings surface's read.
 ///
@@ -105,10 +104,7 @@ pub(super) fn registry_for(
 fn load_registry(managed: &Path) -> Result<AgentRegistry, String> {
     let storage = RegistryFile(managed);
     let seed_needed = AgentRegistry::needs_preset_seed(&storage)?;
-    let mut registry = match program_to_launch_or_none(managed, &executable_dir())? {
-        Some(program) => AgentRegistry::with_bundled(program),
-        None => AgentRegistry::without_bundled(),
-    };
+    let mut registry = AgentRegistry::new();
     registry.load_persisted(&storage)?;
     // Persist the first-run set, including an empty set, so a deliberate later deletion stays
     // deleted. Existing registrations are never overwritten by auto-discovery.
@@ -150,25 +146,14 @@ fn seed_registry(
             .register(registration)
             .map_err(|error| format!("cannot add discovered ACP preset: {error:?}"))?;
     }
-    if registry.default_agent_id() == "opencode" && registry.get("opencode").is_none() {
-        let first_available = registry
-            .registrations()
-            .filter(|registration| registration.enabled)
-            .min_by_key(|registration| {
-                // Local ACP executables can answer immediately. An npx bridge may need to
-                // download its package before it can even receive initialize.
-                (
-                    registration
-                        .program
-                        .file_name()
-                        .is_some_and(|name| name == "npx"),
-                    registration.agent_id.as_str(),
-                )
-            })
-            .map(|registration| registration.agent_id.clone());
-        if let Some(first_available) = first_available {
-            registry.set_default_if_unregistered(&first_available);
-        }
+    // No engine is privileged here, including the discovered OpenCode preset: the default is
+    // whichever enabled registration sorts first, unless a persisted choice is still valid.
+    let first_enabled = registry
+        .registrations()
+        .find(|registration| registration.enabled)
+        .map(|registration| registration.agent_id.clone());
+    if let Some(first_enabled) = first_enabled {
+        registry.set_default_if_unregistered(&first_enabled);
     }
     storage.write(&registry.persisted_document()?)?;
     Ok(())
@@ -228,7 +213,7 @@ mod tests {
     #[test]
     fn first_run_presets_installed_agents_and_keeps_deletions_across_restart() {
         let storage = MemoryStorage::default();
-        let mut registry = AgentRegistry::without_bundled();
+        let mut registry = AgentRegistry::new();
         let candidate = DiscoveryCandidate {
             agent_id: "codex-acp".into(),
             display_name: "Codex ACP".into(),
@@ -260,7 +245,7 @@ mod tests {
         storage
             .write(&registry.persisted_document().unwrap())
             .unwrap();
-        let mut restarted = AgentRegistry::without_bundled();
+        let mut restarted = AgentRegistry::new();
         restarted.load_persisted(&storage).unwrap();
         assert!(restarted.get("codex-acp").is_some());
         assert_eq!(restarted.default_agent_id(), "codex-acp");
@@ -268,7 +253,7 @@ mod tests {
             .edit_persisted(&storage, |registry| registry.remove("codex-acp"))
             .unwrap()
             .unwrap();
-        let mut after_delete = AgentRegistry::without_bundled();
+        let mut after_delete = AgentRegistry::new();
         after_delete.load_persisted(&storage).unwrap();
         assert!(after_delete.get("codex-acp").is_none());
         assert_eq!(after_delete.default_agent_id(), "claude-acp");
@@ -276,16 +261,16 @@ mod tests {
             .edit_persisted(&storage, |registry| registry.remove("claude-acp"))
             .unwrap()
             .unwrap();
-        let mut after_last_delete = AgentRegistry::without_bundled();
+        let mut after_last_delete = AgentRegistry::new();
         after_last_delete.load_persisted(&storage).unwrap();
         assert!(after_last_delete.default_agent_id().is_empty());
         assert!(storage.read().unwrap().is_some());
     }
 
     #[test]
-    fn first_run_prefers_native_acp_over_a_bridge_that_may_download() {
+    fn first_run_defaults_to_the_first_enabled_registration_in_id_order() {
         let storage = MemoryStorage::default();
-        let mut registry = AgentRegistry::without_bundled();
+        let mut registry = AgentRegistry::new();
         let candidates = [
             (
                 "claude-acp",
@@ -306,7 +291,8 @@ mod tests {
         })
         .collect();
         seed_registry(&mut registry, &storage, candidates).unwrap();
-        assert_eq!(registry.default_agent_id(), "qwen");
+        // BTreeMap order, not a preference for a native executable over an `npx` bridge.
+        assert_eq!(registry.default_agent_id(), "claude-acp");
     }
 
     #[test]
@@ -315,7 +301,7 @@ mod tests {
             r#"{"version":1,"registrations":[{"agentId":"codex-acp","displayName":"Custom Codex","program":"/opt/my-codex","args":["acp"],"enabled":true,"adapterId":"generic-acp"}],"profileOwners":{}}"#.into(),
         )));
         assert!(AgentRegistry::needs_preset_seed(&storage).unwrap());
-        let mut registry = AgentRegistry::without_bundled();
+        let mut registry = AgentRegistry::new();
         registry.load_persisted(&storage).unwrap();
         seed_registry(
             &mut registry,

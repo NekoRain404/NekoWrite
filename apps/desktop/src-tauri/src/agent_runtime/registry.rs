@@ -1,11 +1,10 @@
 //! Agent definitions: which engines this app may start, and what identity each launch
 //! carries.
 //!
-//! §3.4 splits this in two: `registry.rs` owns the *definitions* — id, source, program,
-//! arguments, environment policy, enabled flag, config adapter — while
-//! `binary_registry.rs` (T14) owns version and path *selection*. Not one manager, because
-//! merging them would make "update this engine" and "start the engine the user registered"
-//! the same operation.
+//! This module owns the *definitions* — id, source, program, arguments, environment policy,
+//! enabled flag, config adapter. Every program here belongs to the user: this app ships no
+//! engine binary and has no path that replaces one, so provenance and its update policy have
+//! exactly one answer.
 //!
 //! Two rules shape the rest. **Identity is composite** (§6.1): agentId + profileId +
 //! vaultId + runtimeEpoch, the epoch minted here and never supplied by a caller — two
@@ -34,9 +33,9 @@
 //!   that needs all three of the above at once.
 //!
 //! Every name a caller outside this module reached before is re-exported below, so the split moved
-//! no path: `state::app_state`, `commands::agent_registry`, `agent_runtime::update`,
-//! `binary_registry`, `environment`, `profile`, `driver`, `adapters::opencode` and the integration
-//! tests under `tests/` name the same symbols through `agent_runtime::registry` as they always did.
+//! no path: `state::app_state`, `commands::agent_registry`, `commands::agent_runtime`,
+//! `agent_runtime::driver` and the integration tests under `tests/` name the same symbols through
+//! `agent_runtime::registry` as they always did.
 
 // The six reasons-to-change this file had, each now a file that says why it is the one that moves
 // when its subject does.
@@ -48,22 +47,22 @@ mod table;
 mod taxonomy;
 mod validation;
 
-// Seven of the re-exports below carry `unused_imports`, and only in a target that `#[path]`-includes
+// Most of the re-exports below carry `unused_imports`, and only in a target that `#[path]`-includes
 // this tree whole: `tests/agent_settings_ipc_test.rs` declares `pub mod registry` because
-// `permission_grants` is named through it, and that target names none of these seven itself, so the
-// compiler counts no caller for them there. The library does count one — every path below is reached
-// as `agent_runtime::registry::…` — which is why the import is allowed rather than dropped: dropping
-// it would take away a path that existed before the split. The same allow, for the same reason, is
-// recorded in `agent_runtime::process`, `profile`, `session` and `capabilities`. `AgentRegistration`,
-// `EnvPolicy` and `InstallSource` need no allow because `adapters::opencode.rs`, which that target
-// does compile, imports exactly those three from here.
+// `permission_grants` is named through it, and that target names none of these symbols itself, so
+// the compiler counts no caller for them there. The library does count one — every path below is
+// reached as `agent_runtime::registry::…` — which is why the import is allowed rather than dropped:
+// dropping it would take away a path that existed before the split. The same allow, for the same
+// reason, is recorded in `agent_runtime::process`, `profile`, `session` and `capabilities`.
 #[allow(unused_imports)]
 pub use error::RegistryError;
 #[allow(unused_imports)]
 pub use instances::AgentInstance;
+#[allow(unused_imports)]
 pub use registration::AgentRegistration;
 #[allow(unused_imports)]
 pub use table::AgentRegistry;
+#[allow(unused_imports)]
 pub use taxonomy::{EnvPolicy, InstallSource};
 #[allow(unused_imports)]
 pub use taxonomy::{ProgramState, UpdatePolicy};
