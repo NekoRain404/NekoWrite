@@ -77,7 +77,7 @@ watch(
 // replaces every tab and clears it. Closing the preview from its own button
 // never goes through here, which is why it stays open while the reader is in it.
 watch(
-  [() => tabs.activeId, () => tabs.vault],
+  [() => tabs.openNonce, () => tabs.vault],
   () => filePreview.close(),
 )
 

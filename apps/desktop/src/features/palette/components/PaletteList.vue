@@ -16,7 +16,7 @@
  * is given back (§10.2: no store access, no decisions).
  */
 import { ref, type Component } from 'vue'
-import { FileText } from 'lucide-vue-next'
+import { FileText, Hash } from 'lucide-vue-next'
 import { t } from '../../../i18n'
 import { catalogOf } from '../../../ui/command-catalog'
 import type { PaletteEntry } from '../services/command-palette-logic'
@@ -38,10 +38,12 @@ defineEmits<{
 
 const listEl = ref<HTMLElement | null>(null)
 
-/** Files are all notes, so they share one icon; a command brings its own from
- *  the catalog (unknown ids fall back to a puzzle piece). */
+/** Files are all notes and headings share one mark; a command brings its own
+ *  from the catalog (unknown ids fall back to a puzzle piece). */
 function iconFor(entry: PaletteEntry): Component {
-  return entry.kind === 'file' ? FileText : catalogOf(entry.id).icon
+  if (entry.kind === 'file') return FileText
+  if (entry.kind === 'heading') return Hash
+  return catalogOf(entry.id).icon
 }
 
 function scrollActiveIntoView(index: number): void {
@@ -99,6 +101,10 @@ defineExpose({ scrollActiveIntoView })
           v-if="row.entry.hint"
           class="palette-item-hint"
         >{{ row.entry.hint }}</span>
+        <kbd
+          v-if="row.entry.shortcut"
+          class="palette-item-shortcut"
+        >{{ row.entry.shortcut }}</kbd>
       </button>
     </template>
     <div
@@ -166,11 +172,23 @@ defineExpose({ scrollActiveIntoView })
 }
 .palette-item-hint {
   flex: none;
-  max-width: 45%;
+  max-width: 35%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 11px;
+  color: var(--app-muted);
+}
+.palette-item-shortcut {
+  flex: none;
+  margin-left: 2px;
+  padding: 1px 5px;
+  border: 1px solid color-mix(in srgb, var(--app-border) 64%, transparent);
+  border-radius: var(--app-radius-xs);
+  background: color-mix(in srgb, var(--app-panel) 62%, transparent);
+  font-family: var(--app-font);
+  font-size: 10px;
+  line-height: 1.5;
   color: var(--app-muted);
 }
 .palette-empty {

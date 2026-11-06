@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getWindowControls } from '../platform/window'
 import { Copy, Minus, PanelLeftClose, PanelLeftOpen, Square, X } from 'lucide-vue-next'
 import { t } from '../i18n'
+import { directorySegments } from '../app/tab-meta'
+import { useDocumentListStore } from '../stores/document-list'
+import { useViewStore } from '../stores/view'
 
 const props = defineProps<{
   sidebarVisible: boolean
@@ -13,6 +16,96 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'toggle-sidebar'): void
 }>()
+
+/**
+ * The current heading, published by whichever editor pane is scrolling.
+ *
+ * The titlebar is outside the editor, and the shell already gives it the
+ * document's directory; the heading is the one piece of the breadcrumb only the
+ * panes can measure. They announce it on the same window event the outline
+ * listens to, so the bar does not need a prop threaded through App → AppShell
+ * for a value that changes on every wheel tick.
+ */
+const OUTLINE_POSITION_EVENT = 'nekowite:outline-position'
+
+interface OutlinePositionDetail {
+  tabId: string
+  pane: 'source' | 'rendered'
+  item: { index: number; line: number; text: string; level: number } | null
+}
+
+interface HeadingSegment {
+  index: number
+  line: number
+  text: string
+  level: number
+}
+
+const heading = ref<HeadingSegment | null>(null)
+/** Whether a pane has reported the current document yet. Before the first
+ *  report the filename is the honest fallback; after a report that says "no
+ *  headings", showing it again would contradict the pane. */
+const positionKnown = ref(false)
+
+const dirs = computed(() => directorySegments(props.subtitle))
+/** `activeTabTitle` labels a tab with no path with this same placeholder; a
+ *  document that has never been named keeps that label instead of a heading. */
+const untitled = computed(
+  () => props.subtitle === '' && props.title === t('tabs.untitled'),
+)
+const headingText = computed(() => {
+  if (untitled.value || !heading.value) return ''
+  return heading.value.text || t('notelist.outlineHeading')
+})
+const headingTitle = computed(() =>
+  heading.value ? t('notelist.jumpLine', { n: heading.value.line + 1 }) : '',
+)
+/** The filename stands in until the document's first heading is known — and
+ *  for a document with no path, which has no heading to name it. A document
+ *  that reported "no headings" shows only its directories. */
+const showFallbackTitle = computed(
+  () => untitled.value || (!heading.value && (dirs.value.length === 0 || !positionKnown.value)),
+)
+
+function onOutlinePosition(event: Event): void {
+  const detail = (event as CustomEvent<OutlinePositionDetail>).detail
+  if (!detail) return
+  const next = detail.item
+  heading.value =
+    next &&
+    Number.isFinite(next.index) &&
+    Number.isFinite(next.line) &&
+    Number.isFinite(next.level)
+      ? { index: next.index, line: next.line, text: next.text, level: next.level }
+      : null
+  positionKnown.value = true
+}
+
+/** A different document starts with no heading and no report; its own panes
+ *  will supply both once they have measured it. */
+watch([() => props.title, () => props.subtitle], () => {
+  heading.value = null
+  positionKnown.value = false
+})
+
+/** The breadcrumb's directory segments reuse the sidebar's “folders” view —
+ *  the same action its navigation entry runs. Opening the sidebar too when it
+ *  is collapsed is what makes the click land somewhere the user can see. */
+function openFolderView(): void {
+  useDocumentListStore().setListView('folders')
+  if (!props.sidebarVisible) emit('toggle-sidebar')
+}
+
+/** The outline's own jump: the same store request its rows emit, so a heading
+ *  picked here lands through the one consumer that knows how each pane moves. */
+function jumpToHeading(): void {
+  const item = heading.value
+  if (!item || untitled.value) return
+  useViewStore().requestOutlineTarget({ line: item.line, index: item.index })
+}
+
+onMounted(() => window.addEventListener(OUTLINE_POSITION_EVENT, onOutlinePosition))
+onBeforeUnmount(() => window.removeEventListener(OUTLINE_POSITION_EVENT, onOutlinePosition))
 
 const inTauri = typeof (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ !== 'undefined'
 const maximized = ref(false)
@@ -113,15 +206,49 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="tb-center">
-      <span
-        class="tb-title"
-        :title="props.title"
-      >{{ props.title }}</span>
-      <span
-        v-if="props.subtitle"
-        class="tb-subtitle"
-        :title="props.subtitle"
-      >{{ props.subtitle }}</span>
+      <nav
+        class="tb-crumbs"
+        :aria-label="t('notelist.breadcrumbLabel')"
+      >
+        <template
+          v-for="(dir, i) in dirs"
+          :key="`${i}-${dir}`"
+        >
+          <span
+            v-if="i > 0"
+            class="tb-sep"
+            aria-hidden="true"
+          >/</span>
+          <button
+            type="button"
+            class="tb-crumb tb-crumb-dir"
+            :title="t('notelist.openFolderView')"
+            @click="openFolderView"
+          >
+            {{ dir }}
+          </button>
+        </template>
+        <template v-if="headingText">
+          <span
+            v-if="dirs.length > 0"
+            class="tb-sep"
+            aria-hidden="true"
+          >/</span>
+          <button
+            type="button"
+            class="tb-crumb tb-crumb-heading"
+            :title="headingTitle"
+            @click="jumpToHeading"
+          >
+            {{ headingText }}
+          </button>
+        </template>
+        <span
+          v-else-if="showFallbackTitle"
+          class="tb-title"
+          :title="props.title"
+        >{{ props.title }}</span>
+      </nav>
     </div>
 
     <div class="tb-right">
@@ -218,13 +345,66 @@ onBeforeUnmount(() => {
 
 .tb-center {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
   min-width: 0;
   flex: 1;
   justify-content: center;
 }
+/* The breadcrumb is one line that gives way from its left edge: a long folder
+   chain shrinks and clips first, while the heading keeps enough width to stay
+   readable. The container is the drag zone, so its children are the only
+   interactive parts and must be actual controls. */
+.tb-crumbs {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.tb-sep {
+  flex: none;
+  font-size: 10px;
+  color: var(--app-muted);
+}
+.tb-crumb {
+  min-width: 0;
+  padding: 0 2px;
+  border: none;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--app-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: color var(--app-motion-fast) var(--app-ease),
+              background var(--app-motion-fast) var(--app-ease);
+}
+.tb-crumb:hover {
+  color: var(--app-text);
+  background: color-mix(in srgb, var(--app-elevated) 62%, transparent);
+}
+.tb-crumb:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 1px;
+}
+.tb-crumb-dir {
+  flex: 0 1 auto;
+  max-width: 14vw;
+}
+.tb-crumb-heading {
+  flex: 0 0 auto;
+  max-width: 40vw;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--app-text);
+}
 .tb-title {
+  min-width: 0;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -233,13 +413,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 40vw;
-}
-.tb-subtitle {
-  font-size: 10px;
-  color: var(--app-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .tb-right {

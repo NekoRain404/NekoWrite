@@ -25,6 +25,8 @@ import {
 } from '../services/source-view'
 import { markSourceAuthored } from '../services/editor-ownership'
 import { resolveDirection } from '../services/rtl'
+import { parseOutline, type OutlineItem } from '../services/outline'
+import { anchorHeadingIndex } from '../services/scroll-sync-anchors'
 
 const tabs = useTabsStore()
 const view = useViewStore()
@@ -41,6 +43,82 @@ const props = defineProps<{
    *  pane's own scroller came out a scrollbar short of the rendered pane's. */
   tailSpacePx: number
 }>()
+
+/**
+ * The heading at the viewport's top, announced for the outline and the
+ * titlebar's breadcrumb. The name matches `RenderedPane.vue`, which spells out
+ * the same event: the two panes and the two consumers share no module, because
+ * one side is the lazy editor chunk and the other is the shell's first paint.
+ */
+const OUTLINE_POSITION_EVENT = 'nekowite:outline-position'
+/** A consumer that has just mounted and needs the current position once. */
+const OUTLINE_POSITION_REQUEST_EVENT = 'nekowite:outline-position-request'
+/** One report per burst, not one per wheel event: the outline only has to
+ *  follow at a readable pace, and parsing/measuring on every event would be
+ *  wasted on frames nobody sees. Not a poll — nothing runs while the reader
+ *  is still. */
+const OUTLINE_POSITION_THROTTLE_MS = 80
+
+interface OutlinePositionDetail {
+  tabId: string
+  pane: 'source' | 'rendered'
+  item: OutlineItem | null
+}
+
+let outlineTimer: ReturnType<typeof setTimeout> | null = null
+/** The outline parsed from the document text it was parsed from; a scroll burst
+ *  re-uses it instead of re-parsing the whole note per report. */
+let outlineSource = ''
+let outlineItems: OutlineItem[] = []
+
+function outlineFor(content: string): OutlineItem[] {
+  if (content !== outlineSource) {
+    outlineSource = content
+    outlineItems = parseOutline(content)
+  }
+  return outlineItems
+}
+
+/** The heading whose section holds the viewport's first visible line: the last
+ *  heading at or above it, which is `anchorHeadingIndex`'s definition. */
+function activeOutlineItem(): OutlineItem | null {
+  const items = outlineFor(tabs.activeTab?.content ?? '')
+  if (items.length === 0) return null
+  const index = anchorHeadingIndex(items, getVisibleLine())
+  return index === null ? null : items[index] ?? null
+}
+
+function publishOutlinePosition(): void {
+  outlineTimer = null
+  const tab = tabs.activeTab
+  if (!tab || view.mode === 'rendered') return
+  const item = activeOutlineItem()
+  const detail: OutlinePositionDetail = {
+    tabId: tab.id,
+    pane: 'source',
+    item: item
+      ? { index: item.index, line: item.line, text: item.text, level: item.level }
+      : null,
+  }
+  window.dispatchEvent(new CustomEvent(OUTLINE_POSITION_EVENT, { detail }))
+}
+
+function scheduleOutlinePosition(): void {
+  if (outlineTimer !== null) return
+  outlineTimer = setTimeout(publishOutlinePosition, OUTLINE_POSITION_THROTTLE_MS)
+}
+
+function cancelOutlinePosition(): void {
+  if (outlineTimer === null) return
+  clearTimeout(outlineTimer)
+  outlineTimer = null
+}
+
+/** Answer an outline that has just mounted: one immediate report, not a poll. */
+function onOutlinePositionRequest(): void {
+  cancelOutlinePosition()
+  publishOutlinePosition()
+}
 
 /**
  * The rendered pane already lays its content out from the correct edge; the
@@ -108,6 +186,10 @@ onMounted(() => {
     },
   }
   setSourceViewHandle(sourceHandle)
+  window.addEventListener(OUTLINE_POSITION_REQUEST_EVENT, onOutlinePositionRequest)
+  // A pane that appears after the outline (lazy source chunk, a mode switch)
+  // has to tell it where the viewport is; no scroll event accompanies a mount.
+  scheduleOutlinePosition()
 })
 
 // Hot-swap the source view layout when line-number / soft-wrap toggles change.
@@ -125,6 +207,9 @@ watch(
   () => tabs.activeId,
   (id) => {
     if (!host) return
+    // A report scheduled for the note being left must not land on the one
+    // arriving; the new document's own position follows from its scroll.
+    cancelOutlinePosition()
     // Flush the pending burst into the tab being LEFT before the mirror
     // moves on (this watcher runs before the content watcher below).
     host.flush()
@@ -138,6 +223,10 @@ watch(
     // so the stack is dropped here unconditionally (idempotent when `setText`
     // already did it).
     host.resetHistory()
+    // The new note's first heading becomes the outline's current row without
+    // waiting for a wheel: the source pane is the visible one, so its viewport
+    // is the position the outline should show.
+    void nextTick(scheduleOutlinePosition)
   },
 )
 
@@ -223,6 +312,9 @@ function onScroll(): void {
   // whether this scroll is the USER's (a sync request) — not whether it counts
   // as position.
   view.syncScroll('source', el.scrollTop, scrollRange())
+  // The outline follows the viewport whoever moved it: a jump and a mode switch
+  // are positions too, not only the reader's own wheel.
+  scheduleOutlinePosition()
   // A programmatic scroll fires its scroll event asynchronously, and that event
   // is this pane's own echo — not a scroll the user made, so it must not become
   // a new sync request. The record holds the offset the engine kept, so its echo
@@ -405,6 +497,8 @@ defineExpose({
 })
 
 onBeforeUnmount(() => {
+  cancelOutlinePosition()
+  window.removeEventListener(OUTLINE_POSITION_REQUEST_EVENT, onOutlinePositionRequest)
   host?.getView()?.scrollDOM.removeEventListener('scroll', onScroll)
   if (sourceHandle) releaseSourceViewHandle(sourceHandle)
   sourceHandle = null

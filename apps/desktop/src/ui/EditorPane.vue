@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { chordMatches } from '../services/keybindings'
+import { useKeybindingsStore } from '../stores/keybindings'
 import { onBeforeUnmount, onMounted, computed, defineAsyncComponent, ref, watch } from 'vue'
 import { setImageInsertHandler } from '@nekowite/editor-core'
 import { FileText } from 'lucide-vue-next'
@@ -66,6 +68,7 @@ const props = withDefaults(
 // not kept resident while the rendered editor is displayed. What that costs —
 // and how the slot it leaves behind is warmed and held — is the composable's.
 const SourcePane = defineAsyncComponent(() => import('../view/SourcePane.vue'))
+const keybindings = useKeybindingsStore()
 
 const view = useViewStore()
 const tabs = useTabsStore()
@@ -162,7 +165,7 @@ function handleCommand(id: string): void {
 }
 
 function onKeydown(e: KeyboardEvent): void {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+  if (chordMatches(e, keybindings.chordOf('editor.save'))) {
     e.preventDefault()
     // saveTab flushes the source pane itself, so the save always sees the live
     // document.

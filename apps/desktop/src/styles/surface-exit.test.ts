@@ -51,9 +51,10 @@ function vueFiles(dir: string): string[] {
  * is exactly the defect this file was written after measuring.
  */
 const DIALOG_HOSTS: Record<string, number> = {
-  '../app/AppDialogs.vue': 5,
+  '../app/AppDialogs.vue': 6,
   '../ui/EditorPane.vue': 1,
   '../features/sidebar/components/AppSidebar.vue': 2,
+  '../features/export/components/ExportPdfPreviewDialog.vue': 1,
 }
 
 describe('a dialog that arrives can leave', () => {
@@ -111,7 +112,7 @@ describe('a dialog that arrives can leave', () => {
     // `components/` or `ui/` without a host transition is caught by the count
     // in the test above rather than by a person remembering.
     const surfaces = vueFiles('..').filter((file) =>
-      /class="(?:dialog|settings)-overlay"/.test(read(file)),
+      /class="(?:dialog|settings)-overlay(?:\s|")/.test(read(file)),
     )
     const hosts = Object.values(DIALOG_HOSTS).reduce((a, b) => a + b, 0)
     expect(

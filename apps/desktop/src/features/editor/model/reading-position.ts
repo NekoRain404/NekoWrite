@@ -28,6 +28,8 @@
  *  both have to land on the same line, so the claim is per pane. */
 export type PaneSide = 'source' | 'rendered'
 
+import { clearPersistedReadingPositions } from './reading-position-store'
+
 /** Top-of-viewport line of each note, 1-based and possibly fractional — the
  *  same unit `getVisibleLine` reports. */
 const readingLines = new Map<string, number>()
@@ -94,4 +96,7 @@ export function resetReadingLines(): void {
   readingLines.clear()
   armed = null
   claimed.clear()
+  // Tests use this as the one reset; the persisted map is part of the same
+  // memory, so leaving it behind would make one case inherit another's line.
+  clearPersistedReadingPositions()
 }

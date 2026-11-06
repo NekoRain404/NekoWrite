@@ -1,19 +1,27 @@
 import { t } from '../../../i18n'
 import { baseName, dirName, stripVaultPrefix } from '../../../services/paths'
 
-export type PaletteKind = 'command' | 'file'
+export type PaletteKind = 'command' | 'file' | 'heading'
+
+/** The groups the palette can draw. The recent groups are empty-query only and
+ *  are deliberately separate from `kind`: a recent command is still a command
+ *  entry, but it is grouped under "Recently used" rather than "Commands". */
+export type PaletteGroupKey = PaletteKind | 'recentCommand' | 'recentFile'
 
 export interface PaletteEntry {
   id: string
   kind: PaletteKind
   label: string
   hint?: string
+  /** A display-only shortcut hint from the command catalog. It is shown beside
+   *  the row; it is not a binding this module implements. */
+  shortcut?: string
   keywords?: string
   run: () => void
 }
 
 export interface PaletteGroup {
-  key: PaletteKind
+  key: PaletteGroupKey
   label: string
   entries: PaletteEntry[]
 }
@@ -21,21 +29,59 @@ export interface PaletteGroup {
 export const GROUP_LABELS: Record<PaletteKind, string> = {
   command: t('palette.groupCommand'),
   file: t('palette.groupFile'),
+  heading: t('palette.groupHeading'),
 }
 
-const GROUP_ORDER: PaletteKind[] = ['command', 'file']
+const GROUP_ORDER: PaletteKind[] = ['command', 'file', 'heading']
+
+/** The character that turns any palette query into a command-only search. */
+export const COMMAND_PREFIX = '>'
+
+export interface PaletteQuery {
+  needle: string
+  commandOnly: boolean
+}
+
+/** Split the typed query into what is matched and whether the `>` prefix asked
+ *  for commands alone. The prefix stays visible in the input, as it does in
+ *  VS Code; only the matching side drops it. */
+export function parsePaletteQuery(raw: string): PaletteQuery {
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith(COMMAND_PREFIX)) return { needle: trimmed, commandOnly: false }
+  return { needle: trimmed.slice(COMMAND_PREFIX.length).trim(), commandOnly: true }
+}
+
+/** Subsequence match: every character of `needle` appears in `haystack` in
+ *  order. Used after the exact/prefix/substring rungs, so adding it can only
+ *  add hits below the ones the palette already ranked. */
+export function isSubsequence(needle: string, haystack: string): boolean {
+  if (needle.length === 0) return true
+  let at = 0
+  for (const char of haystack) {
+    if (char === needle[at]) {
+      at += 1
+      if (at === needle.length) return true
+    }
+  }
+  return false
+}
 
 /** 0 exact label/keyword word · 1 label prefix · 2 secondary prefix · 3
- * label includes · 4 secondary includes · -1 no match. Case-insensitive. */
+ * label includes · 4 secondary includes · 5 label subsequence · 6 secondary
+ * subsequence · -1 no match. Case-insensitive. */
 export function scoreEntry(entry: PaletteEntry, needle: string): number {
+  const query = needle.trim().toLowerCase()
+  if (!query) return 0
   const label = entry.label.toLowerCase()
   const extra = (entry.keywords ?? '').toLowerCase()
-  if (label === needle) return 0
-  if (extra.split(/\s+/).includes(needle)) return 0
-  if (label.startsWith(needle)) return 1
-  if (extra.startsWith(needle)) return 2
-  if (label.includes(needle)) return 3
-  if (extra.includes(needle)) return 4
+  if (label === query) return 0
+  if (extra.split(/\s+/).includes(query)) return 0
+  if (label.startsWith(query)) return 1
+  if (extra.startsWith(query)) return 2
+  if (label.includes(query)) return 3
+  if (extra.includes(query)) return 4
+  if (isSubsequence(query, label)) return 5
+  if (isSubsequence(query, extra)) return 6
   return -1
 }
 
@@ -58,7 +104,32 @@ export function filterEntries(entries: PaletteEntry[], query: string, limit = Nu
   return scored.slice(0, limit).map((s) => s.entry)
 }
 
-/** Command group first, file group second; empty groups are dropped. */
+/** Split known entries into the ones a stored history names, in history order
+ *  (most recent first), and the rest in their original order. Unknown ids in
+ *  the history are ignored, so a removed command can never leave a ghost row. */
+export interface RecentPartition {
+  recent: PaletteEntry[]
+  rest: PaletteEntry[]
+}
+
+export function partitionRecent(entries: PaletteEntry[], ids: readonly string[]): RecentPartition {
+  const byId = new Map(entries.map((entry) => [entry.id, entry]))
+  const seen = new Set<string>()
+  const recent: PaletteEntry[] = []
+  for (const id of ids) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    const entry = byId.get(id)
+    if (entry) recent.push(entry)
+  }
+  return {
+    recent,
+    rest: entries.filter((entry) => !seen.has(entry.id)),
+  }
+}
+
+/** Command group first, file group second, headings last; empty groups are
+ *  dropped. */
 export function groupEntries(entries: PaletteEntry[]): PaletteGroup[] {
   const buckets = new Map<PaletteKind, PaletteEntry[]>()
   for (const entry of entries) {

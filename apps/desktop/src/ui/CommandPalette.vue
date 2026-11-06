@@ -1,17 +1,19 @@
 <script setup lang="ts">
 /**
- * The palette's mount point: the modal it raises, and the two global keys that
- * raise and dismiss it.
+ * The palette's mount point: the modal it raises, and the global keys that
+ * raise, switch and dismiss it.
  *
  * What it offers and which row the arrows are on come from the feature's
  * composables and the rows are drawn by `PaletteList` (§13.3), so what is left
  * here is the on-screen lifecycle: the fade in and out with its cancellable
  * paint, the modal-stack claim that arbitrates Escape between two open dialogs,
- * the focus trap and the Ctrl+K listener. The component lives for the app's
- * whole life and renders nothing while closed, which is why those listeners are
- * its own rather than a parent's.
+ * the focus trap and the global listeners. Ctrl+K opens the combined palette,
+ * Ctrl+P the file-only list and Ctrl+Shift+P the command-only list; a `>` at
+ * the start of the query narrows any of them to commands. The component lives
+ * for the app's whole life and renders nothing while closed, which is why
+ * those listeners are its own rather than a parent's.
  */
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Search } from 'lucide-vue-next'
 import { useFocusTrap } from '../composables/use-focus-trap'
 import { isComposingKey } from '../services/key-guard'
@@ -22,8 +24,11 @@ import {
   usePaletteEntries,
   usePaletteNavigation,
   type PaletteEntry,
+  type PaletteMode,
 } from '../features/palette'
 import { t } from '../i18n'
+import { chordMatches } from '../services/keybindings'
+import { useKeybindingsStore } from '../stores/keybindings'
 
 /**
  * How long the overlay stays in the tree after the palette has closed, so its
@@ -83,10 +88,14 @@ function holdMs(): number {
  * fading overlay. That is the defect this split removes.
  */
 const open = ref(false)
+const keybindings = useKeybindingsStore()
 const visible = ref(false)
 /** True while the overlay must exist for its own exit to run on. */
 const mounted = ref(false)
 const query = ref('')
+/** How the palette was raised. The query's `>` prefix overrides this to
+ *  commands-only; deleting the prefix returns to this mode. */
+const mode = ref<PaletteMode>('all')
 const inputRef = ref<HTMLInputElement | null>(null)
 /** The listbox owns its element and scrolls the active row into view itself. */
 const listRef = ref<InstanceType<typeof PaletteList> | null>(null)
@@ -103,9 +112,24 @@ let hideTimer: ReturnType<typeof setTimeout> | null = null
 let paintRaf = 0
 let prevFocus: HTMLElement | null = null
 
-const { hasDocument, rows, flatRows, refreshForOpen } = usePaletteEntries({
+const {
+  commandOnly,
+  effectiveMode,
+  hasDocument,
+  rows,
+  flatRows,
+  refreshForOpen,
+  recordUse,
+} = usePaletteEntries({
   query,
+  mode,
   isOpen: () => open.value,
+})
+
+const placeholder = computed(() => {
+  if (commandOnly.value || mode.value === 'commands') return t('palette.placeholderCommands')
+  if (mode.value === 'files') return t('palette.placeholderFiles')
+  return t('palette.placeholder')
 })
 
 const { activeIndex, activeId, setActive, onInputKeydown } = usePaletteNavigation({
@@ -124,7 +148,18 @@ function prefersReducedMotion(): boolean {
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-function show(): void {
+function show(nextMode: PaletteMode = 'all'): void {
+  // Another shortcut while the palette is already up switches its mode rather
+  // than closing and reopening it. The prefix is cleared so the new mode starts
+  // from its own empty state.
+  if (open.value) {
+    mode.value = nextMode
+    query.value = ''
+    activeIndex.value = 0
+    refreshForOpen()
+    void nextTick(() => inputRef.value?.focus())
+    return
+  }
   if (hideTimer) {
     clearTimeout(hideTimer)
     hideTimer = null
@@ -132,6 +167,7 @@ function show(): void {
   if (!modalToken) modalToken = modalStack.claimModal('command-palette')
   open.value = true
   mounted.value = true
+  mode.value = nextMode
   query.value = ''
   activeIndex.value = 0
   refreshForOpen()
@@ -189,6 +225,9 @@ function hide(): void {
 }
 
 function execute(entry: PaletteEntry): void {
+  // The MRU is the palette's own use history; only commands enter it. A file
+  // opened here is recorded by the library's recent-file list instead.
+  recordUse(entry)
   hide()
   entry.run()
 }
@@ -201,7 +240,7 @@ function scrollActiveIntoView(): void {
 
 function onGlobalKeydown(e: KeyboardEvent): void {
   if (isComposingKey(e)) return
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+  if (chordMatches(e, keybindings.chordOf('palette.open'))) {
     // The palette is a modal. Raising it over another open modal (the settings
     // panel is also z-index 10000) put two dialogs on screen with no defined
     // order, and one Escape then closed both.
@@ -216,7 +255,22 @@ function onGlobalKeydown(e: KeyboardEvent): void {
     // makes a quick Escape-then-Ctrl+K revive the palette instead of being
     // swallowed by the in-flight close.
     if (open.value) hide()
-    else show()
+    else show('all')
+    return
+  }
+  if (chordMatches(e, keybindings.chordOf('palette.files'))) {
+    // Ctrl+P is quick-open for files; Ctrl+Shift+P is the command list. Both
+    // stay inside the same modal, so raising one over an already-open palette
+    // switches modes instead of stacking a second dialog.
+    e.preventDefault()
+    e.stopPropagation()
+    show('files')
+    return
+  }
+  if (chordMatches(e, keybindings.chordOf('palette.commands'))) {
+    e.preventDefault()
+    e.stopPropagation()
+    show('commands')
     return
   }
   // `open` again: Escape must work the instant the palette appears, which is
@@ -306,7 +360,7 @@ onBeforeUnmount(() => {
           v-model="query"
           class="palette-input"
           type="text"
-          :placeholder="t('palette.placeholder')"
+          :placeholder="placeholder"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded="true"
@@ -318,7 +372,7 @@ onBeforeUnmount(() => {
         >
       </div>
       <p
-        v-if="!hasDocument"
+        v-if="!hasDocument && effectiveMode !== 'files'"
         class="palette-note"
       >
         {{ t('palette.noDocument') }}
@@ -327,7 +381,7 @@ onBeforeUnmount(() => {
         ref="listRef"
         :rows="rows"
         :active-index="activeIndex"
-        :show-empty="!flatRows.length && hasDocument"
+        :show-empty="!flatRows.length && (hasDocument || effectiveMode === 'files')"
         @activate="execute"
         @highlight="setActive"
       />

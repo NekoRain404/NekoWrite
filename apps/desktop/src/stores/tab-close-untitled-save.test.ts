@@ -14,9 +14,10 @@
  * here: the dialog is raised, and cancelling it keeps the text.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useTabsStore } from './tabs'
+import { onUntitledClosePrompt, type UntitledCloseAnswer } from '../services/untitled-close-prompt'
 
 const readMock = vi.hoisted(() => vi.fn())
 const writeMock = vi.hoisted(() => vi.fn())
@@ -59,9 +60,20 @@ function resetFsMocks(): void {
 }
 
 describe('closeTab on a dirty untitled tab', () => {
+  let answer: UntitledCloseAnswer = 'save'
+  let stopPrompt: (() => void) | null = null
+
   beforeEach(() => {
     setActivePinia(createPinia())
     resetFsMocks()
+    answer = 'save'
+    stopPrompt?.()
+    stopPrompt = onUntitledClosePrompt((request) => request.resolve(answer))
+  })
+
+  afterEach(() => {
+    stopPrompt?.()
+    stopPrompt = null
   })
 
   it('asks where the text should go, writes it there, and closes', async () => {
@@ -80,7 +92,7 @@ describe('closeTab on a dirty untitled tab', () => {
     expect(s.tabs).toHaveLength(0)
   })
 
-  it('keeps the tab, and its text, when the user cancels the dialog', async () => {
+  it('keeps the tab, and its text, when the user cancels the Save-As dialog', async () => {
     saveFileDialogMock.mockResolvedValue(null)
     const s = useTabsStore()
     s.setVault('/vault')
@@ -93,6 +105,36 @@ describe('closeTab on a dirty untitled tab', () => {
     expect(writeMock).not.toHaveBeenCalled()
     expect(s.tabs).toHaveLength(1)
     expect(s.tabs[0].dirty).toBe(true)
+    expect(s.tabs[0].content).toBe('typed and never named')
+  })
+
+  it('closes without a Save-As dialog when the user chooses not to save', async () => {
+    answer = 'discard'
+    const s = useTabsStore()
+    s.setVault('/vault')
+    await s.openTab(null, 'typed and never named')
+    const tab = s.tabs[0]
+    s.markDirty(tab.id)
+
+    await s.closeTab(tab.id)
+
+    expect(saveFileDialogMock).not.toHaveBeenCalled()
+    expect(writeMock).not.toHaveBeenCalled()
+    expect(s.tabs).toHaveLength(0)
+  })
+
+  it('keeps the tab and its text when the user cancels the first question', async () => {
+    answer = 'cancel'
+    const s = useTabsStore()
+    s.setVault('/vault')
+    await s.openTab(null, 'typed and never named')
+    const tab = s.tabs[0]
+    s.markDirty(tab.id)
+
+    await s.closeTab(tab.id)
+
+    expect(saveFileDialogMock).not.toHaveBeenCalled()
+    expect(s.tabs).toHaveLength(1)
     expect(s.tabs[0].content).toBe('typed and never named')
   })
 })

@@ -40,6 +40,7 @@ vi.mock('../../../services/vault-files', () => ({
 }))
 
 import { usePaletteEntries } from './use-palette-entries'
+import type { PaletteMode } from '../types'
 
 let mounted: VueApp[] = []
 
@@ -48,7 +49,7 @@ function mountPalette(isOpen: () => boolean): VueApp {
   const app = createApp(
     defineComponent({
       setup() {
-        usePaletteEntries({ query: ref(''), isOpen })
+        usePaletteEntries({ query: ref(''), mode: ref<PaletteMode>('all'), isOpen })
         return () => null
       },
     }),

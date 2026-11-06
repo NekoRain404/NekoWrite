@@ -12,6 +12,10 @@ import {
   readingLineOf,
   rememberReadingLine,
 } from '../model/reading-position'
+import {
+  loadPersistedReadingLine,
+  savePersistedReadingLine,
+} from '../model/reading-position-store'
 
 /**
  * Switching notes must not throw the reader back to the top.
@@ -198,9 +202,25 @@ export function useReadingPosition(options: ReadingPositionOptions): void {
       // note: this is the last moment they hold the one being left.
       if (prevId && prevId !== id) {
         const line = leavingLine(prevId)
-        if (line !== null) rememberReadingLine(prevId, line)
+        if (line !== null) {
+          rememberReadingLine(prevId, line)
+          // The session map is keyed by tab id and dies with the tab; the path
+          // keyed map is what makes the position survive a restart.
+          const path = tabs.tabs.find((tab) => tab.id === prevId)?.path
+          if (path) savePersistedReadingLine(path, line)
+        }
       }
-      if (id) armReadingRestore(id)
+      if (id) {
+        // A fresh tab has no in-memory line. Seed it from the path before
+        // arming, so both the restore and the starts-at-top decision see the
+        // stored position as if this session had already visited the note.
+        if (readingLineOf(id) === null) {
+          const path = tabs.tabs.find((tab) => tab.id === id)?.path
+          const persisted = path ? loadPersistedReadingLine(path) : null
+          if (persisted !== null) rememberReadingLine(id, persisted)
+        }
+        armReadingRestore(id)
+      }
       // The complementary half of the same activation, and read from the same
       // place: a note the memory has nothing for is the note this pane has to
       // open at its own top. Both ask `model/reading-position` the one question

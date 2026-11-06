@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import SettingsPanel from '../features/settings/components/SettingsPanel.vue'
 import type { SettingsOpenTarget } from '../features/settings'
 import ConflictDialog from '../components/ConflictDialog.vue'
 import AiWriteDialog from '../components/AiWriteDialog.vue'
 import PermissionDialog from '../components/PermissionDialog.vue'
 import PluginIntegrityDialog from '../components/PluginIntegrityDialog.vue'
+import UntitledCloseDialog from '../components/UntitledCloseDialog.vue'
+import {
+  onUntitledClosePrompt,
+  type UntitledCloseRequest,
+} from '../services/untitled-close-prompt'
 import type { PendingAiWrite } from '../stores/ai-permission'
 import type { PluginIntegrityRequest, PluginPermissionRequest } from '../services/plugins'
 
@@ -64,6 +70,35 @@ const emit = defineEmits<{
   (e: 'resolve-permission', allowed: boolean): void
   (e: 'resolve-integrity', reapprove: boolean): void
 }>()
+
+/**
+ * The one close question a component owns rather than a prop: the tabs store
+ * asks it through the prompt service because the store must stay usable in a
+ * test with no dialogs mounted. A second request resolves the first as Cancel,
+ * so two X presses cannot leave the dialog showing a question nobody awaits.
+ */
+const untitledClose = ref<UntitledCloseRequest | null>(null)
+let stopUntitledPrompt: (() => void) | null = null
+
+onMounted(() => {
+  stopUntitledPrompt = onUntitledClosePrompt((request) => {
+    untitledClose.value?.resolve('cancel')
+    untitledClose.value = request
+  })
+})
+
+onBeforeUnmount(() => {
+  stopUntitledPrompt?.()
+  stopUntitledPrompt = null
+  untitledClose.value?.resolve('cancel')
+  untitledClose.value = null
+})
+
+function answerUntitled(answer: 'save' | 'discard' | 'cancel'): void {
+  const request = untitledClose.value
+  untitledClose.value = null
+  request?.resolve(answer)
+}
 </script>
 
 <template>
@@ -128,6 +163,17 @@ const emit = defineEmits<{
       :actual-digest="pluginIntegrity.actualDigest"
       @allow="emit('resolve-integrity', true)"
       @deny="emit('resolve-integrity', false)"
+    />
+  </Transition>
+
+  <Transition
+    name="dialog"
+    type="transition"
+  >
+    <UntitledCloseDialog
+      v-if="untitledClose"
+      :count="untitledClose.count"
+      @answer="answerUntitled"
     />
   </Transition>
 </template>

@@ -69,6 +69,8 @@ export interface TabLifecycleDeps {
    *  `app/recoveryClosedLoop` — see the module header. Resolves `'save'` to
    *  save them through Save-As first, `'discard'` to drop them. */
   requestUntitledClose(count: number): Promise<UntitledCloseChoice>
+  /** The single-tab Save / Don't save / Cancel question. */
+  requestUntitledCloseSingle(count: number): Promise<'save' | 'discard' | 'cancel'>
 }
 
 export function createTabLifecycle(deps: TabLifecycleDeps) {
@@ -91,6 +93,7 @@ export function createTabLifecycle(deps: TabLifecycleDeps) {
     checkCrashRecovery,
     restoreHistoryToActive,
     requestUntitledClose,
+    requestUntitledCloseSingle,
   } = deps
 
   let seq = 0
@@ -350,6 +353,7 @@ export function createTabLifecycle(deps: TabLifecycleDeps) {
     flushDirty,
     rescueUnflushableTabs,
     requestUntitledClose,
+    requestUntitledCloseSingle,
     untitledDirtyTabs,
     captureSession,
     rescuePlaceholderTyping,

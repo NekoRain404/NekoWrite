@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { chordMatches } from '../services/keybindings'
+import { useKeybindingsStore } from '../stores/keybindings'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useTabsStore } from '../stores/tabs'
 import { useViewStore } from '../stores/view'
 import { useFloatStore } from '../stores/float'
 import { useAppearanceStore } from '../stores/appearance'
 import { useDocumentListStore } from '../stores/document-list'
 import { resolveDirection } from '../services/rtl'
+import { parseOutline, type OutlineItem } from '../services/outline'
+import { nearestHeadingIndex } from '../services/scroll-sync-anchors'
 import { t } from '../i18n'
 import { resolveLinkPath } from '../features/vault'
 import { dirRelativeToVault } from '../features/notes'
@@ -17,6 +21,7 @@ import { useRenderedEditorStack } from '../features/editor'
 // not part of this change, and both panes have to apply the one number the
 // panel measured rather than each measuring its own scroller.
 import { useTailSpaceApplication } from '../features/editor/composables/use-editor-tail-space'
+const keybindings = useKeybindingsStore()
 
 const tabs = useTabsStore()
 const view = useViewStore()
@@ -73,8 +78,110 @@ const {
   handlers: { onEditorClick, onKeydown },
 })
 
+/**
+ * The heading at the viewport's top, announced for the outline and the
+ * titlebar's breadcrumb. `SourcePane.vue` spells out the same event: the two
+ * panes and the two consumers share no module, because one side is the lazy
+ * editor chunk and the other is the shell's first paint.
+ */
+const OUTLINE_POSITION_EVENT = 'nekowite:outline-position'
+/** A consumer that has just mounted and needs the current position once. */
+const OUTLINE_POSITION_REQUEST_EVENT = 'nekowite:outline-position-request'
+/** One report per burst, not one per wheel event: each report measures every
+ *  rendered heading, so a wheel burst would read the layout dozens of times to
+ *  move a highlight the reader cannot follow anyway. Not a poll — nothing runs
+ *  while the reader is still. */
+const OUTLINE_POSITION_THROTTLE_MS = 80
+
+interface OutlinePositionDetail {
+  tabId: string
+  pane: 'source' | 'rendered'
+  item: OutlineItem | null
+}
+
+let outlineTimer: ReturnType<typeof setTimeout> | null = null
+/** Parsed once per document text: a scroll burst re-uses the outline instead of
+ *  re-parsing the whole note for every report. */
+let outlineSource = ''
+let outlineItems: OutlineItem[] = []
+
+function outlineFor(content: string): OutlineItem[] {
+  if (content !== outlineSource) {
+    outlineSource = content
+    outlineItems = parseOutline(content)
+  }
+  return outlineItems
+}
+
+/** The heading whose section holds `scrollTop`: heading offsets and the outline
+ *  come from the DOM and from the text, so `nearestHeadingIndex` refuses the
+ *  mapping when the two are out of step (a heading mid-render) rather than
+ *  pointing at the wrong row. */
+function activeOutlineItem(): OutlineItem | null {
+  const items = outlineFor(tabs.activeTab?.content ?? '')
+  if (items.length === 0) return null
+  const index = nearestHeadingIndex(scrollSync.getHeadingTops(), scrollSync.getScrollTop(), items)
+  return index === null ? null : items[index] ?? null
+}
+
+function publishOutlinePosition(): void {
+  outlineTimer = null
+  const tab = tabs.activeTab
+  if (!tab || view.mode === 'source') return
+  const item = activeOutlineItem()
+  const detail: OutlinePositionDetail = {
+    tabId: tab.id,
+    pane: 'rendered',
+    item: item
+      ? { index: item.index, line: item.line, text: item.text, level: item.level }
+      : null,
+  }
+  window.dispatchEvent(new CustomEvent(OUTLINE_POSITION_EVENT, { detail }))
+}
+
+function scheduleOutlinePosition(): void {
+  if (outlineTimer !== null) return
+  outlineTimer = setTimeout(publishOutlinePosition, OUTLINE_POSITION_THROTTLE_MS)
+}
+
+function cancelOutlinePosition(): void {
+  if (outlineTimer === null) return
+  clearTimeout(outlineTimer)
+  outlineTimer = null
+}
+
+/** Answer an outline that has just mounted: one immediate report, not a poll. */
+function onOutlinePositionRequest(): void {
+  cancelOutlinePosition()
+  publishOutlinePosition()
+}
+
+onMounted(() => {
+  window.addEventListener(OUTLINE_POSITION_REQUEST_EVENT, onOutlinePositionRequest)
+  // A pane that appears after the outline has no scroll event to announce it.
+  scheduleOutlinePosition()
+})
+onBeforeUnmount(() => {
+  cancelOutlinePosition()
+  window.removeEventListener(OUTLINE_POSITION_REQUEST_EVENT, onOutlinePositionRequest)
+})
+
+// The model is rebuilt asynchronously, so a note switch cannot report a heading
+// on the flush that opened it. `documentVersion` is the pane's own signal that
+// the arriving document is in the model; one report then seeds the outline and
+// breadcrumb before the reader scrolls.
+watch(
+  () => documentVersion.value,
+  () => scheduleOutlinePosition(),
+)
+watch(
+  () => tabs.activeId,
+  () => cancelOutlinePosition(),
+)
+
 function onScroll(): void {
   if (scrollSync.onScroll()) emit('user-scroll')
+  scheduleOutlinePosition()
 }
 
 function onEditorClick(e: MouseEvent): void {
@@ -169,7 +276,7 @@ function onKeydown(e: KeyboardEvent): void {
   // Ctrl/Cmd+F opens the rendered-pane find panel. In source mode and when
   // focus is inside the CodeMirror host (split mode), leave the shortcut to
   // the source view's own search panel.
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+  if (chordMatches(e, keybindings.chordOf('editor.find'))) {
     if (view.mode === 'source') return
     const target = e.target as Element | null
     if (target && target.closest('.cm-editor')) return

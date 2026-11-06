@@ -56,6 +56,10 @@ export interface TabCloseDeps {
    *  Resolves `'save'` to save them through Save-As first, `'discard'` to drop
    *  them. */
   requestUntitledClose(count: number): Promise<UntitledCloseChoice>
+  /** The single-tab question: Save / Don't save / Cancel. It is separate from
+   *  the bulk toast because closing one unnamed scratch note is an ordinary
+   *  gesture and deserves a dialog that can be cancelled. */
+  requestUntitledCloseSingle(count: number): Promise<'save' | 'discard' | 'cancel'>
   untitledDirtyTabs(): OpenTab[]
   captureSession(): void
   /** Give a placeholder's typing a document of its own — the state it is
@@ -78,6 +82,7 @@ export function createTabClose(deps: TabCloseDeps) {
     flushDirty,
     rescueUnflushableTabs,
     requestUntitledClose,
+    requestUntitledCloseSingle,
     untitledDirtyTabs,
     captureSession,
     rescuePlaceholderTyping,
@@ -229,13 +234,27 @@ export function createTabClose(deps: TabCloseDeps) {
     // `onCloseTab` that follows it by a microtask for every ordinary close, and
     // the clean close is meant to be untouched by this fix.
     flushSourceEdits()
-    const current = tabs.value.find((x) => x.id === id)
-    // `mayNameNewFile` is the X speaking: a user who closes a dirty tab with no
-    // path is asking for the save, so "where should this go?" is the question
-    // they mean — the same latitude Ctrl+S has. It is inert for a tab that has a
-    // path; withholding it here would not make the close safer, it would make
-    // the X a silent no-op on exactly the document that exists nowhere else.
-    if (current?.dirty && !(await saveUntilSettled(id, { mayNameNewFile: true }))) return
+    let current = tabs.value.find((x) => x.id === id)
+    if (!current) return
+    // An unnamed dirty document gets the three-way question first. The old
+    // flow called the save gate with `mayNameNewFile`, which opened a native
+    // Save-As dialog before the user had said they wanted to save at all —
+    // closing a scratch note should not force a file name.
+    if (current.dirty && current.path === null) {
+      const answer = await requestUntitledCloseSingle(1)
+      current = tabs.value.find((x) => x.id === id)
+      if (!current) return
+      if (answer === 'cancel') return
+      if (answer === 'discard') {
+        removeTab(id)
+        captureSession()
+        return
+      }
+    }
+    // `mayNameNewFile` is the X speaking AFTER the answer above: a user who
+    // chose Save is asking for the save, so "where should this go?" is the
+    // question they mean — the same latitude Ctrl+S has.
+    if (current.dirty && !(await saveUntilSettled(id, { mayNameNewFile: true }))) return
     removeTab(id)
     captureSession()
   }

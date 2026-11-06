@@ -4,11 +4,15 @@
  * `PaletteEntry` and the functions that rank it stay in
  * `services/commandPaletteLogic.ts`, which is the pure matching code. What is
  * here is what the *rendered* palette adds on top of an entry: the flat row
- * numbering a highlight is addressed by, the two labelled groups the listbox
- * draws, and the id wiring that ties the search field to that listbox.
+ * numbering a highlight is addressed by, the labelled groups the listbox draws,
+ * and the id wiring that ties the search field to that listbox.
  */
 
-import type { PaletteEntry, PaletteKind } from './services/command-palette-logic'
+import type { PaletteEntry, PaletteGroupKey } from './services/command-palette-logic'
+
+/** How the palette was raised. `>` in the query can still narrow any of these
+ *  to commands alone; `commands` and `files` are the shortcut-opened modes. */
+export type PaletteMode = 'all' | 'files' | 'commands'
 
 /** A row as rendered: the entry plus the index the arrow keys move through it
  *  by, and the index `aria-activedescendant` points at. */
@@ -18,7 +22,7 @@ export interface PaletteRow {
 }
 
 export interface PaletteGroupRows {
-  key: PaletteKind
+  key: PaletteGroupKey
   label: string
   entries: PaletteRow[]
 }

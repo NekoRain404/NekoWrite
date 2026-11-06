@@ -19,7 +19,6 @@
  * never constructs a Pinia store or reaches for Tauri itself.
  */
 
-import { joinPath } from '../../../services/paths'
 import { deleteNoteWithAssets } from '../../../services/note-delete'
 import { dirName, joinPath } from '../../../services/paths'
 

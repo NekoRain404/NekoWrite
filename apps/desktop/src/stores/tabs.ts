@@ -20,6 +20,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { notifyError, notifyRecovery } from '../services/errors'
+import { requestUntitledClosePrompt } from '../services/untitled-close-prompt'
 import { announce } from '../services/announcer'
 import { t as i18nT } from '../i18n'
 import { fsService } from '../platform/gateways/fs'
@@ -93,6 +94,14 @@ function mintPageNonce(): string {
 
 export const useTabsStore = defineStore('tabs', () => {  const tabs = ref<OpenTab[]>([])
   const activeId = ref<string | null>(null)
+  /**
+   * Bumped whenever a tab is opened or activated. A preview overlay is a layer
+   * over the editor rather than a tab, so it cannot see a click on the note it
+   * hides when that note is ALREADY the active tab: `activeId` does not move,
+   * and a watch on it would leave the overlay in place. This counter is the
+   * event, not the value.
+   */
+  const openNonce = ref(0)
   const vault = ref<string | null>(null)
   const activeTab = computed(
     () => tabs.value.find((t) => t.id === activeId.value) ?? null,
@@ -191,6 +200,7 @@ export const useTabsStore = defineStore('tabs', () => {  const tabs = ref<OpenTa
     checkCrashRecovery: recovery.checkCrashRecovery,
     restoreHistoryToActive: recovery.restoreHistoryToActive,
     requestUntitledClose,
+    requestUntitledCloseSingle: (count) => requestUntitledClosePrompt(count),
   })
 
   const fileOperations = createTabFileOperations({
@@ -286,6 +296,21 @@ export const useTabsStore = defineStore('tabs', () => {  const tabs = ref<OpenTa
     await persistence.restoreSession({ openTab: lifecycle.openTab, focusTab: lifecycle.focusTab })
   }
 
+  /** Open or focus a tab, and tell the preview overlay that the user came back
+   *  to the tab world. The lifecycle owns what opening means; this only counts
+   *  the event (`openNonce`). */
+  function openTab(path: string | null, initial = ''): Promise<void> {
+    openNonce.value += 1
+    return lifecycle.openTab(path, initial)
+  }
+
+  /** Activate an existing tab for the same reason as {@link openTab}: a click
+   *  on the active tab is still a request to leave the preview. */
+  function setActive(id: string): void {
+    openNonce.value += 1
+    lifecycle.setActive(id)
+  }
+
   return {
     // state
     tabs,
@@ -299,7 +324,8 @@ export const useTabsStore = defineStore('tabs', () => {  const tabs = ref<OpenTa
      *  read one value rather than three spellings of it. */
     lookUpLiveNote,
     // lifecycle
-    openTab: lifecycle.openTab,
+    openNonce,
+    openTab,
     closeTab: lifecycle.closeTab,
     closeAll: lifecycle.closeAll,
     removeAllTabs: lifecycle.removeAllTabs,
@@ -309,7 +335,7 @@ export const useTabsStore = defineStore('tabs', () => {  const tabs = ref<OpenTa
      *  before its own flush and untitled prompt (see `tab-close.ts`). */
     reconcilePlaceholders: lifecycle.reconcilePlaceholders,
     removeTab: lifecycle.removeTab,
-    setActive: lifecycle.setActive,
+    setActive,
     markDirty: lifecycle.markDirty,
     // save transaction
     markSaving: save.markSaving,

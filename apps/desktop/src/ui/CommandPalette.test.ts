@@ -23,7 +23,9 @@ const runEditorCommandMock = vi.hoisted(() => vi.fn(() => true))
 vi.mock('../services/run-editor-command', () => ({ runEditorCommand: runEditorCommandMock }))
 
 import CommandPalette from './CommandPalette.vue'
+import { useDocumentListStore } from '../stores/document-list'
 import { useTabsStore } from '../stores/tabs'
+import { useViewStore } from '../stores/view'
 import { t } from '../i18n'
 
 let pinia: Pinia
@@ -89,6 +91,24 @@ function pressCtrlK(): void {
   )
 }
 
+function pressCtrlP(): void {
+  window.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'p', ctrlKey: true, bubbles: true, cancelable: true }),
+  )
+}
+
+function pressCtrlShiftP(): void {
+  window.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'P',
+      ctrlKey: true,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}
+
 function pressEscape(): void {
   window.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
@@ -126,6 +146,10 @@ function painted(): boolean {
   return overlay()?.classList.contains('is-open') ?? false
 }
 
+function inputPlaceholder(): string {
+  return document.body.querySelector<HTMLInputElement>('.palette-input')?.placeholder ?? ''
+}
+
 const settle = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 /**
@@ -146,6 +170,7 @@ beforeEach(async () => {
   document.body.innerHTML = ''
   mounted = []
   reducedMotion = true
+  runEditorCommandMock.mockClear()
   stubRaf()
   stubMotion()
   mount()
@@ -359,5 +384,134 @@ describe('where the palette is rendered', () => {
     expect(overlay()?.parentElement).not.toBe(document.body)
     expect(document.querySelectorAll('.palette-overlay')).toHaveLength(1)
     expect(document.body.querySelector(':scope > .palette-overlay')).toBeNull()
+  })
+})
+
+
+describe('CommandPalette modes', () => {
+  it('opens quick-file on Ctrl+P and lists recent files, not open tabs', async () => {
+    await useTabsStore().openTab(null)
+    useDocumentListStore().touchRecent('/v/notes/alpha.md')
+
+    pressCtrlP()
+    await nextTick()
+
+    expect(overlay(), 'Ctrl+P opens the palette').not.toBeNull()
+    expect(inputPlaceholder()).toBe(t('palette.placeholderFiles'))
+    expect(itemLabels()).toContain('alpha.md')
+    // The command set exists (a document is open) but belongs to the other mode.
+    expect(itemLabels()).not.toContain(t('command.bold'))
+    expect(document.body.textContent).toContain(t('palette.groupRecentFiles'))
+  })
+
+  it('opens the command list on Ctrl+Shift+P and shows shortcut hints', async () => {
+    await useTabsStore().openTab(null)
+    useDocumentListStore().touchRecent('/v/notes/alpha.md')
+
+    pressCtrlShiftP()
+    await nextTick()
+
+    expect(overlay()).not.toBeNull()
+    expect(inputPlaceholder()).toBe(t('palette.placeholderCommands'))
+    expect(itemLabels()).toContain(t('command.bold'))
+    expect(itemLabels()).not.toContain('alpha.md')
+
+    const bold = itemWithLabel(t('command.bold'))
+    expect(bold, 'the command row is rendered').not.toBeNull()
+    expect(bold?.querySelector('.palette-item-shortcut')?.textContent).toBe('Ctrl+B')
+  })
+
+  it('narrows any palette to commands when the query starts with >', async () => {
+    await useTabsStore().openTab(null)
+    useDocumentListStore().touchRecent('/v/notes/alpha.md')
+
+    pressCtrlK()
+    await nextTick()
+    typeQuery('>')
+    await nextTick()
+
+    expect(itemLabels()).toContain(t('command.bold'))
+    expect(itemLabels()).not.toContain('alpha.md')
+
+    typeQuery('>bold')
+    await nextTick()
+    expect(itemLabels()).toEqual([t('command.bold')])
+  })
+
+  it('finds commands by subsequence in the real catalogue (bt, hd2)', async () => {
+    await useTabsStore().openTab(null)
+    pressCtrlShiftP()
+    await nextTick()
+
+    typeQuery('bt')
+    await nextTick()
+    expect(itemLabels()).toContain(t('command.bold'))
+
+    typeQuery('hd2')
+    await nextTick()
+    expect(itemLabels()).toContain(t('command.heading:h2'))
+  })
+
+  it('ignores Ctrl+P while an IME is composing', async () => {
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'p',
+        ctrlKey: true,
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await nextTick()
+    expect(overlay()).toBeNull()
+  })
+})
+
+describe('CommandPalette command execution and history', () => {
+  it('runs the highlighted command on Enter and remembers it for the empty state', async () => {
+    await useTabsStore().openTab(null)
+    pressCtrlShiftP()
+    await nextTick()
+
+    typeQuery('bold')
+    await nextTick()
+    const input = document.body.querySelector<HTMLInputElement>('.palette-input')!
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    )
+    await nextTick()
+
+    expect(runEditorCommandMock).toHaveBeenCalledWith('bold')
+    expect(overlay()).toBeNull()
+
+    // Reopen with the combined shortcut: the persisted MRU is the first group,
+    // and the command row is reachable there without typing.
+    pressCtrlK()
+    await nextTick()
+    expect(document.body.textContent).toContain(t('palette.groupRecentCommands'))
+    expect(itemWithLabel(t('command.bold'))).not.toBeNull()
+  })
+})
+
+describe('CommandPalette headings', () => {
+  it('lists the current document headings and jumps through the view store', async () => {
+    await useTabsStore().openTab(null, '# Alpha\n## Beta')
+
+    pressCtrlK()
+    await nextTick()
+    typeQuery('Beta')
+    await nextTick()
+
+    expect(itemLabels()).toContain('Beta')
+    expect(document.body.textContent).toContain(t('palette.groupHeading'))
+    const row = itemWithLabel('Beta')
+    expect(row).not.toBeNull()
+    expect(row?.querySelector('.palette-item-hint')?.textContent).toBe('H2')
+
+    row?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+
+    // The palette reuses the outline panel's target, not a second scroll path.
+    expect(useViewStore().pendingOutlineTarget).toEqual({ line: 1, index: 1 })
   })
 })

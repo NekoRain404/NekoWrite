@@ -31,6 +31,9 @@ export interface CatalogMeta {
   label: string
   icon: Component
   keywords?: string
+  /** A static, display-only shortcut hint for the palette row. The catalog
+   *  does not bind keys; the palette shows this text beside the command. */
+  shortcut?: string
 }
 
 /** id → localized label + icon. Builtins use the editor-core command ids; the
@@ -39,29 +42,30 @@ export interface CatalogMeta {
  * resolved through `t()` so the palette never renders hardcoded text; the
  * reactive display path uses `COMMAND_KEYS` instead (see CommandPalette). */
 export const COMMAND_CATALOG: Record<string, CatalogMeta> = {
-  'heading:h1': { label: t('command.heading:h1'), icon: markRaw(Heading1), keywords: 'heading h1' },
-  'heading:h2': { label: t('command.heading:h2'), icon: markRaw(Heading2), keywords: 'heading h2' },
-  'heading:h3': { label: t('command.heading:h3'), icon: markRaw(Heading3), keywords: 'heading h3' },
-  'heading:h4': { label: t('command.heading:h4'), icon: markRaw(Heading4), keywords: 'heading h4' },
-  'heading:h5': { label: t('command.heading:h5'), icon: markRaw(Heading5), keywords: 'heading h5' },
-  'heading:h6': { label: t('command.heading:h6'), icon: markRaw(Heading6), keywords: 'heading h6' },
-  bold: { label: t('command.bold'), icon: markRaw(Bold), keywords: 'bold b' },
-  italic: { label: t('command.italic'), icon: markRaw(Italic), keywords: 'italic i' },
-  strike: { label: t('command.strike'), icon: markRaw(Strikethrough), keywords: 'strike strikethrough' },
-  'inline-code': { label: t('command.inline-code'), icon: markRaw(Code), keywords: 'code' },
-  'list-unordered': { label: t('command.list-unordered'), icon: markRaw(List), keywords: 'bullet ul' },
-  'list-ordered': { label: t('command.list-ordered'), icon: markRaw(ListOrdered), keywords: 'number ol' },
-  'list-task': { label: t('command.list-task'), icon: markRaw(ListTodo), keywords: 'todo check' },
-  quote: { label: t('command.quote'), icon: markRaw(Quote), keywords: 'blockquote' },
-  link: { label: t('command.link'), icon: markRaw(Link), keywords: 'url href' },
-  image: { label: t('command.image'), icon: markRaw(Image), keywords: 'img picture' },
-  'code-block': { label: t('command.code-block'), icon: markRaw(SquareCode), keywords: 'fence code' },
-  hr: { label: t('command.hr'), icon: markRaw(Minus), keywords: 'rule separator' },
-  'insert-component': { label: t('command.insert-component'), icon: markRaw(Braces), keywords: 'mdx component' },
-  'math.insert': { label: t('command.math.insert'), icon: markRaw(Sigma), keywords: 'math latex' },
-  'table.insert': { label: t('command.table.insert'), icon: markRaw(Table), keywords: 'table grid' },
-  'callout.insert': { label: t('command.callout.insert'), icon: markRaw(MessageSquareQuote), keywords: 'callout' },
-  'floatbox.insert': { label: t('command.floatbox.insert'), icon: markRaw(Boxes), keywords: 'float box' },
+  'heading:h1': { label: t('command.heading:h1'), icon: markRaw(Heading1), keywords: 'heading h1', shortcut: 'Ctrl+Alt+1' },
+  'heading:h2': { label: t('command.heading:h2'), icon: markRaw(Heading2), keywords: 'heading h2', shortcut: 'Ctrl+Alt+2' },
+  'heading:h3': { label: t('command.heading:h3'), icon: markRaw(Heading3), keywords: 'heading h3', shortcut: 'Ctrl+Alt+3' },
+  'heading:h4': { label: t('command.heading:h4'), icon: markRaw(Heading4), keywords: 'heading h4', shortcut: 'Ctrl+Alt+4' },
+  'heading:h5': { label: t('command.heading:h5'), icon: markRaw(Heading5), keywords: 'heading h5', shortcut: 'Ctrl+Alt+5' },
+  'heading:h6': { label: t('command.heading:h6'), icon: markRaw(Heading6), keywords: 'heading h6', shortcut: 'Ctrl+Alt+6' },
+  // `bold-text` is an alias for the compact query `bt`; "bold" alone has no `t`.
+  bold: { label: t('command.bold'), icon: markRaw(Bold), keywords: 'bold b bold-text', shortcut: 'Ctrl+B' },
+  italic: { label: t('command.italic'), icon: markRaw(Italic), keywords: 'italic i', shortcut: 'Ctrl+I' },
+  strike: { label: t('command.strike'), icon: markRaw(Strikethrough), keywords: 'strike strikethrough', shortcut: 'Ctrl+Shift+X' },
+  'inline-code': { label: t('command.inline-code'), icon: markRaw(Code), keywords: 'code', shortcut: 'Ctrl+E' },
+  'list-unordered': { label: t('command.list-unordered'), icon: markRaw(List), keywords: 'bullet ul', shortcut: 'Ctrl+Shift+8' },
+  'list-ordered': { label: t('command.list-ordered'), icon: markRaw(ListOrdered), keywords: 'number ol', shortcut: 'Ctrl+Shift+7' },
+  'list-task': { label: t('command.list-task'), icon: markRaw(ListTodo), keywords: 'todo check', shortcut: 'Ctrl+Shift+9' },
+  quote: { label: t('command.quote'), icon: markRaw(Quote), keywords: 'blockquote', shortcut: 'Ctrl+Shift+.' },
+  link: { label: t('command.link'), icon: markRaw(Link), keywords: 'url href', shortcut: 'Ctrl+Shift+K' },
+  image: { label: t('command.image'), icon: markRaw(Image), keywords: 'img picture', shortcut: 'Ctrl+Shift+I' },
+  'code-block': { label: t('command.code-block'), icon: markRaw(SquareCode), keywords: 'fence code', shortcut: 'Ctrl+Alt+C' },
+  hr: { label: t('command.hr'), icon: markRaw(Minus), keywords: 'rule separator', shortcut: 'Ctrl+Alt+H' },
+  'insert-component': { label: t('command.insert-component'), icon: markRaw(Braces), keywords: 'mdx component', shortcut: 'Ctrl+Alt+M' },
+  'math.insert': { label: t('command.math.insert'), icon: markRaw(Sigma), keywords: 'math latex', shortcut: 'Ctrl+Alt+E' },
+  'table.insert': { label: t('command.table.insert'), icon: markRaw(Table), keywords: 'table grid', shortcut: 'Ctrl+Alt+T' },
+  'callout.insert': { label: t('command.callout.insert'), icon: markRaw(MessageSquareQuote), keywords: 'callout', shortcut: 'Ctrl+Alt+O' },
+  'floatbox.insert': { label: t('command.floatbox.insert'), icon: markRaw(Boxes), keywords: 'float box', shortcut: 'Ctrl+Alt+F' },
 }
 
 export const FALLBACK_COMMAND_ICON: Component = markRaw(Puzzle)

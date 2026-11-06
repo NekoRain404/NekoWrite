@@ -24,3 +24,19 @@ export function activeTabSubtitle(tab: { path: string | null } | null, vault: st
   // normalizes for the comparison and always answers with `/`.
   return stripVaultPrefix(dir, vault).replace(/\/+$/, '')
 }
+
+/**
+ * The individual folders of a vault-relative directory, in reading order.
+ *
+ * The titlebar's breadcrumb draws one clickable segment per folder, so the
+ * subtitle's single string has to be split without assuming a separator: a
+ * path that still carries backslashes (an unopened vault session, a Windows
+ * spelling) must produce the same segments as its `/`-separated twin. Empty
+ * segments — a root, a leading slash, a doubled separator — are dropped.
+ */
+export function directorySegments(relativeDir: string): string[] {
+  return relativeDir
+    .replace(/\\/g, '/')
+    .split('/')
+    .filter((segment) => segment !== '')
+}
