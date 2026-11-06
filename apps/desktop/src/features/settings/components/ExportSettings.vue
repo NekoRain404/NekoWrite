@@ -136,6 +136,7 @@ const disabled = computed(() => !hasActiveTab.value)
     <span class="settings-label">{{ t('settings.export.preview') }}</span>
     <button
       class="btn btn-secondary btn-sm"
+      data-test="open-pdf-preview"
       :disabled="disabled"
       @click="openPdfPreview"
     >

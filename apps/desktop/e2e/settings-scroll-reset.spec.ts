@@ -30,14 +30,14 @@
  *   `AppShell.vue` status bar's settings button (`.status-btn`, the last one)
  *     → `AppDialogs.vue` mounts `SettingsPanel`
  *     → `SettingsNavigation.vue:50` a `.dialog-nav .nav-row`      (the dialog's rail)
- *     → `AgentSettingsNavigation.vue:69` an `.agents-rail [role="tab"]`  (the agents tree's rail)
+ *     → `AgentSettingsNavigation.vue:69` an `.agent-settings__rail [role="tab"]`  (the agents tree's rail)
  */
 import { expect, test, type Page } from '@playwright/test'
 import { openNote } from './support/editorHarness'
 import { settled } from './support/settled'
 
 /** Every page id the agents rail must offer, in `AGENT_SETTINGS_SECTIONS`'s order. */
-const AGENT_PAGES = ['runtime', 'provider', 'configuration', 'skills', 'permission', 'registry', 'catalogue']
+const AGENT_PAGES = ['runtime', 'registry', 'catalogue', 'provider', 'configuration', 'skills', 'permission']
 
 /** The dialog rail's rows, in `SettingsNavigation.vue`'s order — the ids the spec clicks by index. */
 const SECTIONS = ['usage', 'general', 'appearance', 'editor', 'shortcuts', 'export', 'ai', 'plugins', 'agents', 'desktop-pet', 'about']
@@ -208,9 +208,9 @@ async function openAgents(page: Page): Promise<void> {
       cmd === 'agent_registry_read' ? readout : original(cmd, args)
   }, REGISTRY)
   await page.locator('.dialog-nav .nav-row').nth(SECTIONS.indexOf('agents')).click()
-  await page.locator('.agents-rail').waitFor({ state: 'visible', timeout: 5000 })
+  await page.locator('.agent-settings__rail').waitFor({ state: 'visible', timeout: 5000 })
   await page.waitForFunction(
-    () => document.querySelectorAll('.agents-rail [role="tab"]').length === 7,
+    () => document.querySelectorAll('.agent-settings__rail [role="tab"]').length === 7,
     undefined,
     { timeout: 5000 },
   )
@@ -284,7 +284,7 @@ test.describe('the settings dialog, when its content is swapped', () => {
 
     // Where a page stands when the container is at rest: the section has just opened on `runtime`
     // and nothing has been scrolled, so this number cannot be the thing under test.
-    const rest = await landed(page, '[data-test="agents-pages"] > [data-page]', '.agents-rail [role="tab"]')
+    const rest = await landed(page, '[data-test="agents-pages"] > [data-page]', '.agent-settings__rail [role="tab"]')
     expect(rest.scrollTop).toBe(0)
 
     const seen: string[] = []
@@ -294,13 +294,13 @@ test.describe('the settings dialog, when its content is swapped', () => {
       // loop that pressed each row where it stood would measure a no-op against itself and report
       // whatever offset the case had just set. The one after it is always a different page.
       const from_ = AGENT_PAGES[(AGENT_PAGES.indexOf(id) + 1) % AGENT_PAGES.length]
-      await page.locator(`.agents-rail [role="tab"][data-page="${from_}"]`).click()
+      await page.locator(`.agent-settings__rail [role="tab"][data-page="${from_}"]`).click()
       await page.waitForTimeout(200)
       const from = await scrollToBottom(page)
       expect(from.max, `the page before ${id} had nothing to scroll`).toBeGreaterThan(0)
-      await page.locator(`.agents-rail [role="tab"][data-page="${id}"]`).click()
+      await page.locator(`.agent-settings__rail [role="tab"][data-page="${id}"]`).click()
       await page.waitForTimeout(250)
-      const to = await landed(page, '[data-test="agents-pages"] > [data-page]', '.agents-rail [role="tab"]')
+      const to = await landed(page, '[data-test="agents-pages"] > [data-page]', '.agent-settings__rail [role="tab"]')
       seen.push(`${id}:${to.scrollTop}/${to.firstLineOffset}`)
       // Two measurements that must agree, the same pair the first case takes: the container's own
       // offset, and where the page that was opened actually landed. Before the fix the first of

@@ -31,23 +31,12 @@
  * unavailable page has no button in the tree at all.
  */
 import { computed } from 'vue'
-import { Activity, Cable, FileCog, Globe, Server, ShieldCheck, Wand2 } from 'lucide-vue-next'
 import { t } from '../../../i18n'
 import type { AgentPageId } from '../types'
+import { AGENT_PAGE_ICONS, agentPageLabel } from './agent-settings-pages'
 
 const props = defineProps<{ pages: readonly AgentPageId[]; active: AgentPageId }>()
 const emit = defineEmits<{ (e: 'update:active', page: AgentPageId): void }>()
-
-/** The page's own heading, so the row and the page cannot say two different things. */
-const LABELS: Record<AgentPageId, string> = {
-  runtime: t('agent.settings.runtime.section.title'),
-  provider: t('agent.settings.provider.section.title'),
-  configuration: t('agent.settings.config.section.title'),
-  skills: t('agent.settings.skills.section.title'),
-  permission: t('agent.settings.permission.section.title'),
-  registry: t('agent.registry.section.title'),
-  catalogue: t('agent.catalogue.section.title'),
-}
 
 type GroupId = 'status' | 'engines' | 'configuration' | 'permission'
 interface PageGroup {
@@ -77,16 +66,7 @@ const GROUP_LABELS: Record<GroupId, string> = {
   permission: t('agent.settings.agents.groups.governance'),
 }
 
-/** One icon per page, by what the page is about rather than by which engine it configures. */
-const ICONS: Record<AgentPageId, typeof Activity> = {
-  runtime: Activity,
-  provider: Cable,
-  configuration: FileCog,
-  skills: Wand2,
-  permission: ShieldCheck,
-  registry: Server,
-  catalogue: Globe,
-}
+const ICONS = AGENT_PAGE_ICONS
 
 /** Groups with their unavailable rows removed; an empty group is not drawn at all. */
 const groups = computed(() =>
@@ -128,7 +108,7 @@ const groups = computed(() =>
             :stroke-width="1.8"
             class="agents-tab-icon"
           />
-          <span class="agents-tab-label">{{ LABELS[page] }}</span>
+          <span class="agents-tab-label">{{ agentPageLabel(page) }}</span>
         </button>
       </div>
     </div>

@@ -157,7 +157,8 @@ describe('PdfPreview', () => {
     const host = mountPreview()
     await flush()
 
-    expect(query(host, 'pdf-error')?.textContent?.trim()).toBe(t('preview.pdfPassword'))
+    expect(query(host, 'pdf-error')?.textContent?.trim()).toContain(t('preview.pdfPassword'))
+    expect(query(host, 'pdf-error-detail')?.textContent?.trim()).toBe('needs a password')
     expect(query(host, 'pdf-loading')).toBeNull()
   })
 
@@ -167,7 +168,8 @@ describe('PdfPreview', () => {
     const host = mountPreview()
     await flush()
 
-    expect(query(host, 'pdf-error')?.textContent?.trim()).toBe(t('preview.pdfFailed'))
+    expect(query(host, 'pdf-error')?.textContent?.trim()).toContain(t('preview.pdfFailed'))
+    expect(query(host, 'pdf-error-detail')?.textContent?.trim()).toBe('truncated file')
   })
 
   it('moves forward and back and releases the page that left the screen', async () => {

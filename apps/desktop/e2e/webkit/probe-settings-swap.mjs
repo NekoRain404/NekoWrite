@@ -128,13 +128,13 @@ export const settingsSwapProbe = {
     // The agents tree's own rail, which shares the container: the same reading on the second rail,
     // because they are two swaps and one rule.
     await clickByText(wd, ROW, '', 6)
-    await until(() => wd.execute(`return Boolean(document.querySelector('.agents-rail'))`), {
+    await until(() => wd.execute(`return Boolean(document.querySelector('.agent-settings__rail'))`), {
       timeout: 10_000,
       what: 'the agents section',
     })
     await settle(1_200)
     const agentsFrom = await scrollToEnd(wd)
-    await clickByText(wd, '.agents-rail [role="tab"]', '', 1)
+    await clickByText(wd, '.agent-settings__rail [role="tab"]', '', 1)
     await settle(600)
     const afterPage = await wd.execute(READ_LANDING)
 

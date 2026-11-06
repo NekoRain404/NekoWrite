@@ -81,9 +81,9 @@ async function openAgents(page: Page): Promise<void> {
       cmd === 'agent_registry_read' ? readout : original(cmd, args)
   }, REGISTRY)
   await page.locator('.dialog-nav .nav-row[data-section="agents"]').click()
-  await expect(page.locator('.agents-rail')).toBeVisible({ timeout: 5000 })
+  await expect(page.locator('.agent-settings__rail')).toBeVisible({ timeout: 5000 })
   await page.waitForFunction(
-    () => document.querySelectorAll('.agents-rail [role="tab"]').length === 7,
+    () => document.querySelectorAll('.agent-settings__rail [role="tab"]').length === 7,
     undefined,
     { timeout: 5000 },
   )
@@ -124,7 +124,7 @@ async function density(page: Page): Promise<Density> {
         0,
       ),
       viewport: content.clientHeight,
-      railRows: document.querySelectorAll('.agents-rail [role="tab"]').length,
+      railRows: document.querySelectorAll('.agent-settings__rail [role="tab"]').length,
     }
     function measure(el: HTMLElement): number {
       // A hidden element has no box, so it is measured by un-hiding it for one frame inside the
@@ -151,7 +151,7 @@ test.describe('the agents section, one page at a time', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await openAgents(page)
 
-    const rows = await page.locator('.agents-rail [role="tab"]').evaluateAll((els) =>
+    const rows = await page.locator('.agent-settings__rail [role="tab"]').evaluateAll((els) =>
       els.map((el) => (el as HTMLElement).dataset.page),
     )
     expect(rows).toEqual(RAIL)
@@ -191,13 +191,13 @@ test.describe('the agents section, one page at a time', () => {
 
     const seen: string[] = []
     for (const id of RAIL) {
-      await page.locator(`.agents-rail [role="tab"][data-page="${id}"]`).click()
+      await page.locator(`.agent-settings__rail [role="tab"][data-page="${id}"]`).click()
       await page.waitForTimeout(160)
       const read = await density(page)
       seen.push(`${read.drawnPage}:${read.box === read.drawn + read.frame}`)
 
       const selected = await page
-        .locator('.agents-rail [role="tab"][aria-selected="true"]')
+        .locator('.agent-settings__rail [role="tab"][aria-selected="true"]')
         .getAttribute('data-page')
       // The row the rail highlights and the page the box draws are two elements that must agree —
       // a rail that lit a row for a page it never opened passes either assertion alone.
@@ -223,7 +223,7 @@ test.describe('the agents section, one page at a time', () => {
 
     const overflow = await page.evaluate(() => {
       const content = document.querySelector('.dialog-content') as HTMLElement
-      const rail = document.querySelector('.agents-rail') as HTMLElement
+      const rail = document.querySelector('.agent-settings__rail') as HTMLElement
       const dialog = document.querySelector('.settings-dialog')!.getBoundingClientRect()
       const escaped: string[] = []
       for (const el of Array.from(document.querySelectorAll('.dialog-content input, .dialog-content select, .dialog-content textarea, .dialog-content button'))) {

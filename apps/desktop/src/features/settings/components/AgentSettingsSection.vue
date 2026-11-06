@@ -33,6 +33,15 @@ const props = withDefaults(defineProps<{
   showNavigation?: boolean
 }>(), { showNavigation: true })
 const active = defineModel<AgentPageId>('page', { default: 'runtime' })
+/**
+ * The pages this build can mount, for a navigation that lives outside this component.
+ *
+ * The dialog draws the agents tree in its own rail drawer. It cannot know which pages have a
+ * client — that depends on the registry's answer — so this section, which does know, reports
+ * the list and the drawer filters its rows with it. The section's own rail (`showNavigation`)
+ * still exists for direct mounts and uses the same list.
+ */
+const emit = defineEmits<{ 'pages-changed': [pages: readonly AgentPageId[]] }>()
 
 const { agentPanel, setAgentPanel } = useAgentPanel()
 
@@ -219,6 +228,7 @@ const available = computed<AgentPageId[]>(() =>
     .filter((id): id is AgentPageId => Object.hasOwn(mountable.value, id))
     .filter((id) => mountable.value[id]),
 )
+watch(available, (pages) => emit('pages-changed', pages), { immediate: true })
 
 function landing(id: AgentPageId): AgentPageId {
   // No default engine is a state the registry page fixes; landing on the runtime page would show

@@ -373,9 +373,9 @@ export function section(): HTMLElement {
 
 /** The sub-navigation's rows, in the order they are drawn. */
 export function railRows(): HTMLElement[] {
-  // The grouped navigation lives inside the agents section now, not in the
-  // dialog's rail; the rail has one row for the section.
-  return [...document.querySelectorAll<HTMLElement>('.agents-rail [role="tab"]')]
+  // The agents tree is a drawer under the dialog's own rail, the same shape the
+  // pet's pages use. The section is left a single page with no second rail.
+  return [...document.querySelectorAll<HTMLElement>('.agent-settings__rail [role="tab"]')]
 }
 
 export function switchInput(): HTMLInputElement {

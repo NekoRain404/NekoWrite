@@ -38,6 +38,15 @@ type ErrorKind = 'password' | 'other'
 
 const status = ref<Status>('loading')
 const errorKind = ref<ErrorKind>('other')
+/**
+ * The engine's own sentence about a failed load or render.
+ *
+ * The UI keeps the actionable generic line, but a PDF that cannot be opened is
+ * a bug report with no reproduction unless the reason is visible: a worker that
+ * could not start, a CSP refusal and a malformed file all draw the same
+ * sentence otherwise. Raw text, not a translation — it is the engine's.
+ */
+const errorDetail = ref<string | null>(null)
 const pageNumber = ref(1)
 const pageCount = ref(0)
 const zoom = ref(1)
@@ -90,6 +99,7 @@ function isCancellation(error: unknown): boolean {
 
 function fail(error: unknown): void {
   errorKind.value = isPasswordError(error) ? 'password' : 'other'
+  errorDetail.value = error instanceof Error ? error.message : String(error)
   status.value = 'error'
 }
 
@@ -241,6 +251,7 @@ async function load(url: string): Promise<void> {
   const generation = ++loadSeq
   status.value = 'loading'
   errorKind.value = 'other'
+  errorDetail.value = null
   pageNumber.value = 1
   pageCount.value = 0
   zoom.value = 1
@@ -435,7 +446,12 @@ watch(
         data-test="pdf-error"
         role="alert"
       >
-        {{ errorText }}
+        <span>{{ errorText }}</span>
+        <span
+          v-if="errorDetail"
+          class="pdf-error-detail"
+          data-test="pdf-error-detail"
+        >{{ errorDetail }}</span>
       </div>
       <canvas
         v-show="status !== 'error'"
@@ -544,6 +560,13 @@ watch(
 }
 .pdf-error {
   color: var(--app-danger);
+}
+.pdf-error-detail {
+  display: block;
+  margin-top: 6px;
+  color: var(--app-muted);
+  font-size: .92em;
+  overflow-wrap: anywhere;
 }
 .pdf-canvas {
   display: block;

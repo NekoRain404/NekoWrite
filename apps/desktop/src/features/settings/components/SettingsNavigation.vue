@@ -9,11 +9,20 @@ import { t } from '../../../i18n'
 import {
   PET_SETTINGS_PAGES, PET_SETTINGS_SECTION, type PetSettingsPage,
 } from '../../../platform/gateways/pet-contracts'
-import type { SettingsSectionId } from '../types'
+import type { AgentPageId, SettingsSectionId } from '../types'
+import {
+  AGENT_PAGE_ALWAYS_AVAILABLE,
+  AGENT_PAGE_ICONS,
+  agentPageLabel,
+} from './agent-settings-pages'
 
 const activeSection = defineModel<SettingsSectionId>('activeSection', { required: true })
 const petPage = defineModel<PetSettingsPage>('petPage', { required: true })
-defineProps<{ petPagesEnabled?: boolean }>()
+const agentPage = defineModel<AgentPageId>('agentPage', { required: true })
+const props = withDefaults(defineProps<{
+  petPagesEnabled?: boolean
+  agentPages?: readonly AgentPageId[]
+}>(), { agentPages: () => AGENT_PAGE_ALWAYS_AVAILABLE })
 
 const SECTIONS = computed<Array<{ id: SettingsSectionId; label: string; icon: typeof Type }>>(() => [
   { id: 'usage', label: t('settings.section.usage'), icon: BarChart3 },
@@ -45,17 +54,42 @@ const PET_PAGES = computed(() => PET_SETTINGS_PAGES.map((id) => ({
   id, label: t(`settings.pet.page.${id}`), icon: PET_ICONS[id],
 })))
 
+/** The agents pages the section can actually mount, in the drawer's reading order. */
+const AGENT_PAGES = computed(() => props.agentPages.map((id) => ({
+  id, label: agentPageLabel(id), icon: AGENT_PAGE_ICONS[id],
+})))
+
+/**
+ * The two sections with a second level.
+ *
+ * Both are drawers in this rail, and for the same reason: a second navigation inside the content
+ * column pushed the page down and, at the product's 560px minimum window, put the agents section's
+ * own switch below the fold. A sub-list under the row that owns it keeps the section itself a
+ * single page, and the rail already scrolls.
+ */
 function isExpandable(id: SettingsSectionId): boolean {
-  return id === PET_SETTINGS_SECTION
+  return id === PET_SETTINGS_SECTION || id === 'agents'
 }
 
-// The agents tree has its own grouped navigation inside the section (`AgentSettingsSection`
-// with `showNavigation`), so the dialog's rail carries one row for it rather than seven. The
-// pet's pages are the only second level the dialog's rail still reveals.
 const petExpanded = ref(activeSection.value === PET_SETTINGS_SECTION)
+const agentsExpanded = ref(activeSection.value === 'agents')
 
 function isExpanded(id: SettingsSectionId): boolean {
-  return id === PET_SETTINGS_SECTION && petExpanded.value
+  if (id === PET_SETTINGS_SECTION) return petExpanded.value
+  if (id === 'agents') return agentsExpanded.value
+  return false
+}
+
+function toggleExpanded(id: SettingsSectionId): boolean {
+  if (id === PET_SETTINGS_SECTION) {
+    petExpanded.value = !petExpanded.value
+    return petExpanded.value
+  }
+  if (id === 'agents') {
+    agentsExpanded.value = !agentsExpanded.value
+    return agentsExpanded.value
+  }
+  return false
 }
 
 function openSection(id: SettingsSectionId): void {
@@ -65,7 +99,9 @@ function openSection(id: SettingsSectionId): void {
   }
   const wasActive = activeSection.value === id
   activeSection.value = id
-  petExpanded.value = wasActive ? !petExpanded.value : true
+  // A click on the already-open section folds its drawer; any other click opens it.
+  if (wasActive) toggleExpanded(id)
+  else if (!isExpanded(id)) toggleExpanded(id)
 }
 
 function openPetPage(page: PetSettingsPage): void {
@@ -74,11 +110,18 @@ function openPetPage(page: PetSettingsPage): void {
   petPage.value = page
 }
 
+function openAgentPage(page: AgentPageId): void {
+  activeSection.value = 'agents'
+  agentsExpanded.value = true
+  agentPage.value = page
+}
+
 // A setting-location request can arrive from another window while this dialog
 // is already open. Keep both trees independent, but reveal the requested tree
 // so its selected child page is reachable and announced.
 watch(activeSection, (section) => {
   if (section === PET_SETTINGS_SECTION) petExpanded.value = true
+  if (section === 'agents') agentsExpanded.value = true
 })
 
 </script>
@@ -122,7 +165,7 @@ watch(activeSection, (section) => {
 
       <Transition name="subnav">
         <div
-          v-if="s.id === PET_SETTINGS_SECTION && isExpanded(s.id) && petPagesEnabled"
+          v-if="s.id === PET_SETTINGS_SECTION && isExpanded(s.id) && props.petPagesEnabled"
           class="settings-subnav pet-settings__rail"
           role="tablist"
           :aria-label="t('settings.section.desktopPet')"
@@ -137,6 +180,34 @@ watch(activeSection, (section) => {
             :aria-selected="activeSection === PET_SETTINGS_SECTION && petPage === page.id"
             :data-page="page.id"
             @click="openPetPage(page.id)"
+          >
+            <component
+              :is="page.icon"
+              :size="13"
+              :stroke-width="1.8"
+            />
+            <span>{{ page.label }}</span>
+          </button>
+        </div>
+      </Transition>
+
+      <Transition name="subnav">
+        <div
+          v-if="s.id === 'agents' && isExpanded(s.id)"
+          class="settings-subnav agent-settings__rail"
+          role="tablist"
+          :aria-label="t('settings.section.agents')"
+        >
+          <button
+            v-for="page in AGENT_PAGES"
+            :key="page.id"
+            type="button"
+            role="tab"
+            class="settings-subnav-row agent-settings__tab"
+            :class="{ active: activeSection === 'agents' && agentPage === page.id }"
+            :aria-selected="activeSection === 'agents' && agentPage === page.id"
+            :data-page="page.id"
+            @click="openAgentPage(page.id)"
           >
             <component
               :is="page.icon"

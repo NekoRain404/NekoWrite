@@ -56,6 +56,7 @@ import { useSettingsDialog } from '../composables/use-settings-dialog'
 import { DIALOG_WIDTH_MIN, useDialogSize } from '../composables/use-dialog-size'
 import { resetContentScroll } from '../composables/content-scroll'
 import { markArrived, markLeaving } from '../../../composables/surface-leave'
+import { AGENT_PAGE_ALWAYS_AVAILABLE } from './agent-settings-pages'
 import type { AgentPageId, SettingsOpenTarget, SettingsSectionId } from '../types'
 
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved', path: string): void }>()
@@ -79,6 +80,14 @@ const props = withDefaults(
 
 const activeSection = ref<SettingsSectionId>(props.target?.section ?? 'general')
 const agentPage = ref<AgentPageId>(props.target?.agentPage ?? 'runtime')
+/**
+ * The agents pages the drawer may draw.
+ *
+ * It starts with the three that need no engine/profile pair. The section reports the rest as soon
+ * as it mounts and its registry read answers; a page this build cannot mount never becomes a row,
+ * so the drawer cannot offer a control that lands somewhere else.
+ */
+const agentPages = ref<AgentPageId[]>([...AGENT_PAGE_ALWAYS_AVAILABLE])
 
 /**
  * §5.1's sub-page the caller named.
@@ -209,7 +218,9 @@ watch(
         <SettingsNavigation
           v-model:active-section="activeSection"
           v-model:pet-page="petPage"
+          v-model:agent-page="agentPage"
           :pet-pages-enabled="petConnection !== null"
+          :agent-pages="agentPages"
         />
         <div
           ref="contentRef"
@@ -280,6 +291,8 @@ watch(
               v-else-if="activeSection === 'agents'"
               v-model:page="agentPage"
               :clients="agentClients"
+              :show-navigation="false"
+              @pages-changed="agentPages = [...$event]"
             />
             <!-- The pet's settings tree (§5.1), and the one section that is not this
                  feature's: the id is D1's constant (a literal here would be a second spelling

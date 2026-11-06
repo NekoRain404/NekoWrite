@@ -101,7 +101,7 @@ describe('SettingsPanel modal focus', () => {
     expect(rows.filter((r) => r.classList.contains('active'))).toHaveLength(1)
   })
 
-  it('keeps the pet disclosure independent of the agents section', async () => {
+  it('keeps the pet and agents disclosures independent', async () => {
     mountPanel()
     await settle()
 
@@ -111,15 +111,26 @@ describe('SettingsPanel modal focus', () => {
     expect(agents).toBeDefined()
     expect(pet).toBeDefined()
 
-    // Agents is a plain section now: its seven pages live in the section's own
-    // grouped navigation, so the dialog's rail has no disclosure to expand.
+    // Both second levels are drawers in the rail: opening one must not fold the
+    // other, and folding one must not take the other's rows away.
     agents!.click()
     await settle()
-    expect(agents!.getAttribute('aria-expanded')).toBeNull()
+    expect(agents!.getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('.agent-settings__rail')).not.toBeNull()
+    expect(pet!.getAttribute('aria-expanded')).toBe('false')
 
     pet!.click()
     await settle()
     expect(pet!.getAttribute('aria-expanded')).toBe('true')
-    expect(agents!.getAttribute('aria-expanded')).toBeNull()
+    expect(agents!.getAttribute('aria-expanded')).toBe('true')
+
+    // The agents row is now inactive; the first click opens it (it is already
+    // open), the second folds only its own drawer.
+    agents!.click()
+    await settle()
+    agents!.click()
+    await settle()
+    expect(agents!.getAttribute('aria-expanded')).toBe('false')
+    expect(pet!.getAttribute('aria-expanded')).toBe('true')
   })
 })

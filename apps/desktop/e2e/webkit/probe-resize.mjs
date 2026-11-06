@@ -225,13 +225,13 @@ export const resizeProbe = {
     // it — two elements, measured independently, that have to agree. A box that kept the six
     // hidden pages' height would be the 4.64 screens this change exists to remove.
     await clickByText(wd, '.dialog-nav .nav-row', AGENTS_ROW)
-    await until(() => wd.execute(`return Boolean(document.querySelector('.agents-rail'))`), {
+    await until(() => wd.execute(`return Boolean(document.querySelector('.agent-settings__rail'))`), {
       timeout: 10_000,
       what: 'the agents rail',
     })
     await new Promise((r) => setTimeout(r, 500))
     const agents = await wd.execute(`const box = document.querySelector('[data-test="agents-pages"]')
-const rail = document.querySelector('.agents-rail')
+const rail = document.querySelector('.agent-settings__rail')
 const content = document.querySelector('.dialog-content')
 if (!box || !rail || !content) return { error: 'the rail, its box or the scroller is missing' }
 const pages = Array.from(box.querySelectorAll(':scope > [data-page]'))
