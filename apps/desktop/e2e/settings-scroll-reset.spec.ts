@@ -40,7 +40,7 @@ import { settled } from './support/settled'
 const AGENT_PAGES = ['runtime', 'provider', 'configuration', 'skills', 'permission', 'registry', 'catalogue']
 
 /** The dialog rail's rows, in `SettingsNavigation.vue`'s order — the ids the spec clicks by index. */
-const SECTIONS = ['usage', 'general', 'appearance', 'editor', 'export', 'ai', 'plugins', 'agents', 'desktop-pet', 'about']
+const SECTIONS = ['usage', 'general', 'appearance', 'editor', 'shortcuts', 'export', 'ai', 'plugins', 'agents', 'desktop-pet', 'about']
 
 /** The pet's own rail, in `DesktopPetSettings.vue`'s order — `PET_SETTINGS_PAGES`'s. */
 const PET_PAGES = ['general', 'character', 'bubble', 'notification', 'care', 'project', 'advanced']

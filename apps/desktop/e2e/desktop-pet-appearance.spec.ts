@@ -48,7 +48,7 @@ import { openNote } from './support/editorHarness'
 
 /** The bubble's alpha for these cases: not the default, so a surface ignoring the setting shows. */
 /** The dialog rail's rows, in `SettingsNavigation.vue`'s order — the row is found, not guessed. */
-const SECTIONS = ['usage', 'general', 'appearance', 'editor', 'export', 'ai', 'plugins', 'agents', 'desktop-pet', 'about']
+const SECTIONS = ['usage', 'general', 'appearance', 'editor', 'shortcuts', 'export', 'ai', 'plugins', 'agents', 'desktop-pet', 'about']
 
 const OPACITY = 0.6
 

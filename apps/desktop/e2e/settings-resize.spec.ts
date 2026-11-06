@@ -384,7 +384,7 @@ test.describe('the settings dialog’s size', () => {
     // point: `settings-dialog-scope.spec.ts` measures the same equality, and every value here is
     // deliberately *not* the clean-install one, so the fence is about a setting and not about a
     // default that happens to be on both sides.
-    await page.locator('.dialog-nav .nav-row').nth(1).click()
+    await page.locator('.dialog-nav .nav-row[data-section="appearance"]').click()
     const content = page.locator('.dialog-content')
     await content.locator('.view-modes .switch-option').nth(1).click()
     await content.locator('.color-scheme-card[data-scheme="forest"]').click()
@@ -442,7 +442,7 @@ test.describe('the settings dialog’s size', () => {
     // `AiSettings.vue:90`'s model field — the app's only `ComboBox`, and the popup that has the
     // most to lose from a dialog that moves under it. Its trigger is far enough down the page that
     // a resize visibly moves it, which a first-screen control would not.
-    await page.locator('.dialog-nav .nav-row').nth(4).click()
+    await page.locator('.dialog-nav .nav-row[data-section="ai"]').click()
     await page.locator('#settings-ai-model').waitFor({ state: 'visible', timeout: 5000 })
     await settle(page)
 

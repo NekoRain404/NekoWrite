@@ -116,7 +116,7 @@ async function openAppearanceWithOwnValues(page: Page): Promise<void> {
   await page.locator('.settings-overlay').waitFor({ state: 'visible', timeout: 5000 })
 
   // `SettingsNavigation.vue:45` — the second row of the rail, by id order (`general, appearance, …`).
-  await page.locator('.dialog-nav .nav-row').nth(1).click()
+  await page.locator('.dialog-nav .nav-row[data-section="appearance"]').click()
   const content = page.locator('.dialog-content')
 
   // Theme, scheme and accent: three clicks, three buttons a user sees on that page.

@@ -385,6 +385,30 @@ const gaps = computed(() => [
       {{ identity === null ? '' : showing }}
     </p>
 
+
+    <!-- The panel switch is a shell setting, not one of the engine's pages, so it is not in
+         the rail. It sits ABOVE the pages rather than after them: at the product's minimum
+         window (860x560) the summary and the rail already fill the dialog, and a switch placed
+         below a full page would be off screen until the reader scrolled past it. -->
+    <section
+      class="agents-panel-group"
+      data-test="agents-panel"
+    >
+      <label class="settings-field settings-toggle agents-panel-toggle">
+        <span>{{ t('agent.settings.agents.panel.label') }}</span>
+        <input
+          :checked="agentPanel"
+          data-agent-panel-switch
+          type="checkbox"
+          class="checkbox"
+          @change="setAgentPanel(($event.target as HTMLInputElement).checked)"
+        >
+      </label>
+      <p class="settings-note">
+        {{ t('agent.settings.agents.panel.hint') }}
+      </p>
+    </section>
+
     <div
       class="agents-pages"
       data-test="agents-pages"
@@ -446,27 +470,6 @@ const gaps = computed(() => [
         :verified-open-code="verifiedOpenCode"
       />
     </div>
-
-    <!-- The shell setting belongs to the panel, not to the engine's configuration, so it sits
-         after the pages instead of between the summary and them. -->
-    <section
-      class="agents-panel-group"
-      data-test="agents-panel"
-    >
-      <label class="settings-field settings-toggle agents-panel-toggle">
-        <span>{{ t('agent.settings.agents.panel.label') }}</span>
-        <input
-          :checked="agentPanel"
-          data-agent-panel-switch
-          type="checkbox"
-          class="checkbox"
-          @change="setAgentPanel(($event.target as HTMLInputElement).checked)"
-        >
-      </label>
-      <p class="settings-note">
-        {{ t('agent.settings.agents.panel.hint') }}
-      </p>
-    </section>
 
     <div
       v-if="gaps.length"

@@ -106,7 +106,7 @@ async function openAppearance(page: Page): Promise<void> {
   await page.locator('.status-btn').last().click()
   await page.locator('.settings-overlay').waitFor({ state: 'visible', timeout: 5000 })
   // `SettingsNavigation.vue:45` — the second row of the rail.
-  await page.locator('.dialog-nav .nav-row').nth(1).click()
+  await page.locator('.dialog-nav .nav-row[data-section="appearance"]').click()
 }
 
 /**

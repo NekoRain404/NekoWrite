@@ -67,11 +67,11 @@ import { settled } from './support/settled'
  */
 const SUBPIXEL = 1
 
-/** The dialog rail's rows, in `SettingsNavigation.vue`'s order, by index. */
-const GENERAL = 0
-const APPEARANCE = 1
-const EDITOR = 2
-const EXPORT = 3
+/** The dialog rail's rows, by the section id the row carries. */
+const GENERAL = 'general'
+const APPEARANCE = 'appearance'
+const EDITOR = 'editor'
+const EXPORT = 'export'
 
 /**
  * One control per page, so the equality is a claim about the component rather than about one call
@@ -160,7 +160,7 @@ test.describe('the width of a select’s list', () => {
 
     const seen: string[] = []
     for (const control of CONTROLS) {
-      await page.locator('.dialog-nav .nav-row').nth(control.row).click()
+      await page.locator(`.dialog-nav .nav-row[data-section="${control.row}"]`).click()
       await page.waitForTimeout(400)
       const read = await widths(page, control.id)
       seen.push(`${control.id} ${read.popup}/${read.trigger} natural=${read.natural}`)
@@ -179,7 +179,7 @@ test.describe('the width of a select’s list', () => {
     // The maintainer's own case: the dialog is resizable now (`settings-resize.spec.ts`), and a list
     // pinned to a constant is the one thing in it that does not come along.
     await openDialog(page)
-    await page.locator('.dialog-nav .nav-row').nth(APPEARANCE).click()
+    await page.locator(`.dialog-nav .nav-row[data-section="${APPEARANCE}"]`).click()
     await page.waitForTimeout(400)
 
     const before = await widths(page, 'settings-ui-font')
@@ -204,7 +204,7 @@ test.describe('the width of a select’s list', () => {
     // answered the width defect by never being bounded again would open past the window's edge, and
     // a row clipped by the window is worse than a row clipped by a constant.
     await openDialog(page, 860, 560)
-    await page.locator('.dialog-nav .nav-row').nth(EXPORT).click()
+    await page.locator(`.dialog-nav .nav-row[data-section="${EXPORT}"]`).click()
     await page.waitForTimeout(400)
 
     const read = await widths(page, 'settings-export-page-size')

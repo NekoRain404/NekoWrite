@@ -98,6 +98,7 @@ watch(activeSection, (section) => {
         type="button"
         class="nav-row"
         role="tab"
+        :data-section="s.id"
         :class="{ active: activeSection === s.id, 'nav-row-major': s.id === 'agents' }"
         :aria-current="activeSection === s.id ? 'page' : undefined"
         :aria-selected="activeSection === s.id"

@@ -42,7 +42,7 @@ import { settled } from './support/settled'
 
 /** The dialog rail's `ai` row, in `SettingsNavigation.vue`'s order. Named rather than indexed so a
  *  row inserted above it cannot silently move this file onto another page. */
-const AI_ROW = 4
+const AI = 'ai'
 
 /**
  * The tolerance on the equality: the list's width is written as `min-width: <field width>px` — an
@@ -73,7 +73,7 @@ async function openDialog(page: Page, width = 1280, height = 800): Promise<void>
   await page.locator('.settings-overlay').waitFor({ state: 'visible', timeout: 5000 })
   await page.setViewportSize({ width, height })
   await page.waitForFunction((w) => window.innerWidth === w, width, { timeout: 5000 })
-  await page.locator('.dialog-nav .nav-row').nth(AI_ROW).click()
+  await page.locator(`.dialog-nav .nav-row[data-section="${AI}"]`).click()
   await page.waitForTimeout(400)
 }
 

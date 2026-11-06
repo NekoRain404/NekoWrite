@@ -82,8 +82,8 @@ const UI_FONT = 'serif'
  * below settle on one and presses the other's row, which is what makes the select arrive under the
  * press rather than stand still for it.
  */
-const APPEARANCE_ROW = 1
-const AI_ROW = 4
+const APPEARANCE = 'appearance'
+const AI = 'ai'
 
 /** The dark `forest` `--app-text`, the face and the shadow — the numbers the defect was measured at,
  *  and their light counterparts, which are what a popup outside `.shell` draws. */
@@ -143,8 +143,8 @@ async function openAppearanceWithOwnValues(page: Page): Promise<void> {
   await page.locator('.status-btn').last().click()
   await page.locator('.settings-overlay').waitFor({ state: 'visible', timeout: 5000 })
 
-  // `SettingsNavigation.vue:45` — the second row of the rail, by id order (`general, appearance, …`).
-  await page.locator('.dialog-nav .nav-row').nth(1).click()
+  // The appearance row, addressed by the section id it carries.
+  await page.locator('.dialog-nav .nav-row[data-section="appearance"]').click()
   const content = page.locator('.dialog-content')
 
   // Theme, scheme and accent: three clicks, three buttons a user sees on that page.
@@ -359,11 +359,11 @@ test('the select’s list follows its trigger through the settings page swap', a
   // Settle on the AI page first. Without this the appearance row's press would be a no-op — the
   // dialog opens on the first page — and the select would be pressed at rest, which is the
   // reading the case above already makes.
-  await page.locator('.dialog-nav .nav-row').nth(AI_ROW).click()
+  await page.locator(`.dialog-nav .nav-row[data-section="${AI}"]`).click()
   await page.waitForTimeout(900)
 
   const content = page.locator('.dialog-content')
-  await page.locator('.dialog-nav .nav-row').nth(APPEARANCE_ROW).click()
+  await page.locator(`.dialog-nav .nav-row[data-section="${APPEARANCE}"]`).click()
   await content.locator('#settings-ui-font').click({ force: true })
   await page.locator('.select-popup').waitFor({ state: 'visible', timeout: 5000 })
   // The spring, the list's own arrival and the last frame the follow loop reads: what is measured

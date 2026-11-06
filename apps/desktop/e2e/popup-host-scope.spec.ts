@@ -106,8 +106,8 @@ const LIGHT_SHADOW = 'rgba(37, 33, 27,'
 const DARK_SHADOW = 'rgba(0, 0, 0,'
 
 /** The settings dialog's rail rows, by the order `SettingsNavigation.vue:17-24` declares them. */
-const APPEARANCE_ROW = 1
-const AI_ROW = 4
+const APPEARANCE = 'appearance'
+const AI = 'ai'
 
 interface SurfaceReading {
   /** The thirteen published and palette properties, as CSS text ('' when it cannot see one). */
@@ -143,7 +143,7 @@ async function openAppearance(page: Page): Promise<void> {
   await page.locator('.status-btn').last().click()
   await page.locator('.settings-overlay').waitFor({ state: 'visible', timeout: 5000 })
   // `SettingsNavigation.vue:17-24` — the rail's rows, by id order.
-  await page.locator('.dialog-nav .nav-row').nth(APPEARANCE_ROW).click()
+  await page.locator(`.dialog-nav .nav-row[data-section="${APPEARANCE}"]`).click()
   await page.locator('.dialog-content').waitFor({ state: 'visible', timeout: 5000 })
 }
 
@@ -632,7 +632,7 @@ test('the AI model combobox’s list resolves the shell’s appearance', async (
   await driveAppearance(page)
 
   // `SettingsNavigation.vue:22` — the AI row, the fifth of the rail's own order.
-  await page.locator('.dialog-nav .nav-row').nth(AI_ROW).click()
+  await page.locator(`.dialog-nav .nav-row[data-section="${AI}"]`).click()
   const content = page.locator('.dialog-content')
   // `AiSettings.vue:90-97` — the model field, the app's only `ComboBox`. Its own press opens the
   // list (`ComboBox.vue:302`), which is the `Teleport` this case is about.

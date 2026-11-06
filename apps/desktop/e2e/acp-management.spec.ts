@@ -72,7 +72,10 @@ for (const width of [1280, 390]) {
     await page.screenshot({ path: info.outputPath('registry.png') })
     await page.locator('[data-test="registry-confirm-delete"]').click()
     await expect(page.locator('[data-test="registry-row-custom"]')).toHaveCount(0)
-    await expect(page.locator('[data-test="registry-delete-opencode"]')).toBeDisabled()
+    // The default engine is a user's own installation now: deleting it is allowed
+    // (the app falls back to another registration). The lock that remains is the
+    // disable switch, because switching the default off would leave no engine.
+    await expect(page.locator('[data-test="registry-toggle-opencode"]')).toBeDisabled()
 
     await mount(page, 'permissions')
     await page.locator('[data-test="permission-editor-edit"]').click()

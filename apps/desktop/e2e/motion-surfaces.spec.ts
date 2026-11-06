@@ -569,9 +569,9 @@ test('the settings section swap, and what the leaving page still exposes', async
   await page.waitForTimeout(700)
   // Appearance has colour schemes and accents; Editor has neither, so anything
   // the selector still finds after the switch is the page that is leaving.
-  await page.locator('.dialog-nav .nav-row').nth(1).click()
+  await page.locator('.dialog-nav .nav-row[data-section="appearance"]').click()
   await page.waitForTimeout(700)
-  await page.locator('.dialog-nav .nav-row').nth(2).click()
+  await page.locator('.dialog-nav .nav-row[data-section="editor"]').click()
   await page.waitForTimeout(60)
 
   const during = await page.evaluate(() => {

@@ -94,7 +94,7 @@ interface SurfaceReading {
 async function driveAppearance(page: Page): Promise<void> {
   await page.locator('.status-btn').last().click()
   await page.locator('.settings-overlay').waitFor({ state: 'visible', timeout: 5000 })
-  await page.locator('.dialog-nav .nav-row').nth(1).click()
+  await page.locator('.dialog-nav .nav-row[data-section="appearance"]').click()
   const content = page.locator('.dialog-content')
   await content.locator('.view-modes .switch-option').nth(1).click()
   await content.locator('.color-scheme-card[data-scheme="forest"]').click()

@@ -152,7 +152,7 @@ test('the AI model list fits under its field at the smallest window, so a resize
   // `options` binds is filled by the product's own call and not by a write from this test.
   await page.locator('.status-btn').last().click()
   await page.locator('.settings-overlay').waitFor({ state: 'visible', timeout: 5000 })
-  await page.locator('.dialog-nav .nav-row').nth(4).click()
+  await page.locator('.dialog-nav .nav-row[data-section="ai"]').click()
   // The page arrives through the `scale`/`translate` spring; a rect read mid-flight is a reading of
   // the animation, and the follow loop needs the frame it settles on.
   await page.waitForTimeout(900)

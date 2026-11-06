@@ -462,7 +462,7 @@ test.describe('what the runtime has actually been measured to do', () => {
     // §3.1.4: 进程就绪 is not 模型可用, and the page says it next to the states it could be confused with.
     await expect(row(page, '[data-test="runtime-process"]')).toContainText('Running')
     await expect(row(page, '[data-test="runtime-not-a-model"]')).toContainText('not a model')
-    await expect(row(page, '[data-test="runtime-source"]')).toContainText('Bundled with NekoWite')
+    await expect(row(page, '[data-test="runtime-source"]')).toContainText('Your own installation')
     // §3.4.6: 未实测 is a third answer, not a synonym for "does not support it".
     const standings = await page.locator(`#${SECTIONS.runtime.host} [data-standing]`).allInnerTexts()
     expect(new Set(standings.map((line) => line.trim())).size).toBe(3)

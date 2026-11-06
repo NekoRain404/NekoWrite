@@ -36,7 +36,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { openNote } from './support/editorHarness'
 
 /** Every page id the rail must offer, in `AGENT_SETTINGS_SECTIONS`'s order. */
-const RAIL = ['runtime', 'provider', 'configuration', 'skills', 'permission', 'registry', 'catalogue']
+const RAIL = ['runtime', 'registry', 'catalogue', 'provider', 'configuration', 'skills', 'permission']
 
 /**
  * The registry's answer, as `agent_registry_read` serializes it — the same shape
@@ -80,7 +80,7 @@ async function openAgents(page: Page): Promise<void> {
     internals.invoke = async (cmd: string, args?: unknown) =>
       cmd === 'agent_registry_read' ? readout : original(cmd, args)
   }, REGISTRY)
-  await page.locator('.dialog-nav .nav-row').nth(6).click()
+  await page.locator('.dialog-nav .nav-row[data-section="agents"]').click()
   await expect(page.locator('.agents-rail')).toBeVisible({ timeout: 5000 })
   await page.waitForFunction(
     () => document.querySelectorAll('.agents-rail [role="tab"]').length === 7,
