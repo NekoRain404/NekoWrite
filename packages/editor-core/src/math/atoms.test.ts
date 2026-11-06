@@ -1,14 +1,35 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import { createMathEditor, createMathEditorWhenReady, renderLatexMarkup, upgradeMathEditor, warmMathLive } from './atoms'
+import {
+  createMathEditor,
+  createMathEditorWhenReady,
+  insertMathTemplate,
+  renderLatexMarkup,
+  upgradeMathEditor,
+  warmMathLive,
+} from './atoms'
 
 const { MFE, instances } = vi.hoisted(() => {
-  type MockMathfield = HTMLElement & { value: string }
+  type MockMathfield = HTMLElement & {
+    value: string
+    inserted: string[]
+    focuses: number
+    insert(latex: string): void
+    focus(): void
+  }
   const instances: MockMathfield[] = []
   class MockMFE extends HTMLElement {
     value = ''
+    inserted: string[] = []
+    focuses = 0
     constructor() {
       super()
       instances.push(this)
+    }
+    insert(latex: string): void {
+      this.inserted.push(latex)
+    }
+    focus(): void {
+      this.focuses += 1
     }
   }
   customElements.define('math-field-mock', MockMFE)
@@ -60,6 +81,23 @@ describe('createMathEditor', () => {
     expect(el.contains(mfe as unknown as Node)).toBe(false)
   })
 
+  it('insert() delegates to the MathLive field and keeps focus in it', async () => {
+    await warmMathLive()
+    const el = document.createElement('div')
+    const editor = createMathEditor(el, { value: 'a+' })
+    const mfe = instances[0]
+
+    editor.insert('\\alpha')
+    expect(mfe.inserted).toEqual(['\\alpha'])
+    expect(mfe.focuses, 'the insert leaves the caret in the field').toBe(1)
+
+    editor.focus()
+    expect(mfe.focuses).toBe(2)
+    // Insertion is MathLive's job; the handle must still report the whole
+    // current value, not just what was inserted by the palette.
+    expect(editor.getValue()).toBe('a+')
+  })
+
   it('contenteditable fallback fires onChange on input', () => {
     vi.stubGlobal('MathLive', {})
     const el = document.createElement('div')
@@ -72,6 +110,64 @@ describe('createMathEditor', () => {
     expect(editor.getValue()).toBe('c^2')
     editor.dispose()
     expect(el.getAttribute('contenteditable')).toBeNull()
+  })
+
+  it('inserts into the fallback value without replacing it and refocuses the box', () => {
+    vi.stubGlobal('MathLive', {})
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const onChange = vi.fn()
+    const editor = createMathEditor(el, { value: 'a+', onChange })
+
+    editor.insert('\\frac{}{}')
+
+    expect(editor.getValue(), 'existing text must survive a template').toBe('a+\\frac{}{}')
+    expect(document.activeElement).toBe(el)
+    expect(onChange).toHaveBeenLastCalledWith('a+\\frac{}{}')
+    editor.dispose()
+    el.remove()
+  })
+
+  it('inserts at the caret, not at the end', () => {
+    vi.stubGlobal('MathLive', {})
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const editor = createMathEditor(el, { value: 'a+b' })
+
+    const text = el.firstChild as Text
+    const range = document.createRange()
+    range.setStart(text, 2)
+    range.collapse(true)
+    const selection = document.getSelection() as Selection
+    selection.removeAllRanges()
+    selection.addRange(range)
+
+    editor.insert('\\alpha')
+
+    expect(editor.getValue()).toBe('a+\\alphab')
+    editor.dispose()
+    el.remove()
+  })
+})
+
+describe('insertMathTemplate', () => {
+  it('inserts through the handle and then focuses it', () => {
+    const calls: string[] = []
+    const handle = {
+      getValue: () => '',
+      setValue: () => undefined,
+      insert: (latex: string) => {
+        calls.push(`insert:${latex}`)
+      },
+      focus: () => {
+        calls.push('focus')
+      },
+      dispose: () => undefined,
+    }
+
+    insertMathTemplate(handle, '\\beta')
+
+    expect(calls).toEqual(['insert:\\beta', 'focus'])
   })
 })
 

@@ -5,6 +5,8 @@ import { getCommand, getToolbar } from '../registry'
 import { docCheck, placeCursor, tableCount, withTable } from '../testkit'
 import { MATH_COMMAND_ID, insertMath } from './feature'
 import { openMathDialog } from './dialog'
+import { mathDialogMessages } from './messages'
+import { MATH_PALETTE, MATH_PALETTE_GROUPS } from './palette'
 
 vi.mock('mathlive', () => ({ MathfieldElement: undefined, convertLatexToMarkup: undefined }))
 
@@ -70,7 +72,7 @@ describe('openMathDialog', () => {
     expect(overlay).not.toBeNull()
 
     const cancel = Array.from(overlay?.querySelectorAll('button') ?? []).find(
-      (b) => b.textContent === '取消',
+      (b) => b.textContent === mathDialogMessages().cancel,
     )
     cancel?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     expect(document.querySelector('.math-overlay')).toBeNull()
@@ -90,7 +92,7 @@ describe('openMathDialog', () => {
     if (host) host.textContent = 'a+b'
 
     const ok = Array.from(overlay?.querySelectorAll('button') ?? []).find(
-      (b) => b.textContent === '确定',
+      (b) => b.textContent === mathDialogMessages().confirm,
     )
     ok?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
@@ -110,7 +112,7 @@ describe('openMathDialog', () => {
     openMathDialog(view, { mode: 'inline' })
     const overlay = document.querySelector('.math-overlay')
     const ok = Array.from(overlay?.querySelectorAll('button') ?? []).find(
-      (b) => b.textContent === '确定',
+      (b) => b.textContent === mathDialogMessages().confirm,
     )
     ok?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
@@ -146,7 +148,7 @@ describe('openMathDialog', () => {
     radios[1]?.dispatchEvent(new MouseEvent('change', { bubbles: true }))
 
     const ok = Array.from(overlay?.querySelectorAll('button') ?? []).find(
-      (b) => b.textContent === '确定',
+      (b) => b.textContent === mathDialogMessages().confirm,
     )
     ok?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
@@ -170,7 +172,7 @@ describe('openMathDialog', () => {
     if (host) host.setAttribute('contenteditable', 'true')
 
     const cancel = Array.from(overlay?.querySelectorAll('button') ?? []).find(
-      (b) => b.textContent === '取消',
+      (b) => b.textContent === mathDialogMessages().cancel,
     )
     cancel?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
@@ -199,7 +201,7 @@ describe('openMathDialog: a refused insert keeps the dialog and the formula', ()
 
   /** The dialog's 确定 button. */
   const confirmIn = (overlay: Element): HTMLButtonElement | undefined =>
-    Array.from(overlay.querySelectorAll('button')).find((b) => b.textContent === '确定')
+    Array.from(overlay.querySelectorAll('button')).find((b) => b.textContent === mathDialogMessages().confirm)
 
   /** Type into the dialog's field the way the fallback editor exposes its value. */
   const typeInto = (overlay: Element, latex: string): HTMLElement => {
@@ -316,10 +318,133 @@ describe('openMathDialog with MathLive available', () => {
     })
     const host = document.querySelector('.math-field-host')
     expect(host?.getAttribute('contenteditable')).toBeNull()
-    document.querySelector('.math-overlay button:last-child')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    Array.from(document.querySelectorAll('.math-overlay button'))
+      .find((b) => b.textContent === mathDialogMessages().confirm)
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     vi.doUnmock('mathlive')
     vi.resetModules()
     editor.destroy()
   })
 
+})
+
+describe('openMathDialog palette', () => {
+  afterEach(() => {
+    document.querySelector('.math-overlay')?.remove()
+  })
+
+  /** Open the dialog on an empty editor and hand back its overlay. */
+  async function openOnEmpty(latex?: string) {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const editor = createEditor(el, { plugins: basicPlugins })
+    await editor.open(latex ? `Before $${latex}$ after` : '')
+    const view = editor.getView()
+    openMathDialog(view, { mode: 'inline' })
+    return { editor, overlay: document.querySelector('.math-overlay') as HTMLElement }
+  }
+
+  const buttonsIn = (overlay: Element): HTMLButtonElement[] =>
+    Array.from(overlay.querySelectorAll<HTMLButtonElement>('.math-palette-button'))
+
+  it('renders one headed, horizontally scrolling group per palette group', async () => {
+    const { editor, overlay } = await openOnEmpty()
+    try {
+      const messages = mathDialogMessages()
+      const groups = Array.from(overlay.querySelectorAll('.math-palette-group'))
+      expect(groups.map((g) => g.querySelector('.math-palette-heading')?.textContent)).toEqual([
+        messages.paletteGroup.structure,
+        messages.paletteGroup.common,
+        messages.paletteGroup.greek,
+      ])
+
+      const buttons = buttonsIn(overlay)
+      expect(buttons).toHaveLength(MATH_PALETTE.length)
+      for (const button of buttons) {
+        expect(button.tagName, 'a click target must be a real button').toBe('BUTTON')
+        expect(button.type, 'type=button keeps it out of form submission').toBe('button')
+        expect(button.getAttribute('aria-label')?.trim()).not.toBe('')
+      }
+      expect(MATH_PALETTE.filter((i) => i.group === MATH_PALETTE_GROUPS[0])).toHaveLength(
+        groups[0].querySelectorAll('.math-palette-button').length,
+      )
+    } finally {
+      editor.destroy()
+      overlay.remove()
+    }
+  })
+
+  it('inserts a clicked template into the existing value and refocuses the field', async () => {
+    const { editor, overlay } = await openOnEmpty()
+    try {
+      const host = overlay.querySelector('.math-field-host') as HTMLElement
+      host.textContent = 'a+'
+
+      const alpha = buttonsIn(overlay).find((b) => b.getAttribute('aria-label') === 'Alpha')
+      expect(alpha).toBeDefined()
+      alpha?.click()
+
+      // Appended, not replaced: the template is an edit of what is already
+      // there, and the caret follows it.
+      expect(host.textContent).toBe('a+\\alpha')
+      expect(document.activeElement, 'the caret must return to the math field').toBe(host)
+
+      // Clicking a template is not a dialog action: it must not close it.
+      expect(document.querySelector('.math-overlay')).toBe(overlay)
+
+      const confirm = Array.from(overlay.querySelectorAll<HTMLButtonElement>('button')).find(
+        (b) => b.textContent === mathDialogMessages().confirm,
+      )
+      confirm?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      expect(await editor.save()).toContain('a+\\alpha')
+    } finally {
+      editor.destroy()
+      overlay.remove()
+    }
+  })
+
+  it('inserts into the latex of an existing math node', async () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const editor = createEditor(el, { plugins: basicPlugins })
+    await editor.open('Before $a+b$ after')
+    const view = editor.getView()
+
+    let existingPos: number | null = null
+    view.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'math_inline') {
+        existingPos = pos
+        return false
+      }
+      return true
+    })
+    expect(existingPos).not.toBeNull()
+
+    openMathDialog(view, {
+      mode: 'inline',
+      latex: 'a+b',
+      existingPos,
+      schema: view.state.schema,
+    })
+    const overlay = document.querySelector('.math-overlay') as HTMLElement
+    try {
+      const host = overlay.querySelector('.math-field-host') as HTMLElement
+      expect(host.textContent).toBe('a+b')
+
+      // The palette edits the LaTeX already carried by the dialog, rather than
+      // starting from an empty field.
+      const gamma = buttonsIn(overlay).find((b) => b.getAttribute('aria-label') === 'Gamma')
+      gamma?.click()
+      expect(host.textContent).toBe('a+b\\gamma')
+
+      const confirm = Array.from(overlay.querySelectorAll<HTMLButtonElement>('button')).find(
+        (b) => b.textContent === mathDialogMessages().confirm,
+      )
+      confirm?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      expect(await editor.save()).toContain('a+b\\gamma')
+    } finally {
+      editor.destroy()
+      overlay.remove()
+    }
+  })
 })

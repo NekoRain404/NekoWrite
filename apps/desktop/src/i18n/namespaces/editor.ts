@@ -131,6 +131,23 @@ export const editor = {
        *  nothing in silence reads as broken rather than as a refusal. */
       refused: 'Not available here — the header row and the last row or column stay',
     },
+
+    /* The formula dialog. `editor-core` has no i18n of its own; the host
+       installs these through `configureMathDialogMessages` (see
+       `editor-controller.ts`), the same arrangement the image node view uses. */
+    mathDialog: {
+      title: 'Insert / edit formula',
+      inline: 'Inline $…$',
+      display: 'Display $$…$$',
+      cancel: 'Cancel',
+      confirm: 'Confirm',
+      groupStructure: 'Structure',
+      groupCommon: 'Common',
+      groupGreek: 'Greek letters',
+      /** Display math is a block and would split a table when inserted into a
+       *  cell; the dialog stays open and says why instead of appearing inert. */
+      refusalInCell: 'Display math $$…$$ cannot be inserted inside a table cell — it would split the table in two. Use inline math $…$ instead, or insert it outside the table.',
+    },
   },
   zh: {
     toolbar: {
@@ -252,6 +269,23 @@ export const editor = {
       /** 表格操作被拒绝时的说明：表头行与最后一行/列不能删除，静默无反应的按钮
        *  会被当成故障，而不是一次拒绝。 */
       refused: '此处不可用——表头行与最后一行/列保留',
+    },
+
+    /* 公式对话框。`editor-core` 自身没有 i18n，由宿主通过
+       `configureMathDialogMessages` 注入（见 `editor-controller.ts`），与图片
+       节点视图是同一套做法。 */
+    mathDialog: {
+      title: '插入 / 编辑公式',
+      inline: '行内 $…$',
+      display: '块级 $$…$$',
+      cancel: '取消',
+      confirm: '确定',
+      groupStructure: '结构',
+      groupCommon: '常用',
+      groupGreek: '希腊字母',
+      /** 块级公式会拆开表格，因此单元格内插入会被拒绝；对话框保持打开并说明
+       *  原因，而不是看起来毫无反应。 */
+      refusalInCell: '表格单元格内不能插入块级公式 $$…$$——它会把表格拆成两半。请改用行内公式 $…$，或在表格外的位置插入。',
     },
   },
 }

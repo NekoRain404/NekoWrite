@@ -996,6 +996,17 @@
     "aria": "表格操作",
     "refused": "此處不可用——表頭行與最後一行/列保留"
   },
+  "mathDialog": {
+    "title": "插入 / 編輯公式",
+    "inline": "行內 $…$",
+    "display": "塊級 $$…$$",
+    "cancel": "取消",
+    "confirm": "確定",
+    "groupStructure": "結構",
+    "groupCommon": "常用",
+    "groupGreek": "希臘字母",
+    "refusalInCell": "表格單元格內不能插入塊級公式 $$…$$——它會把表格拆成兩半。請改用行內公式 $…$，或在表格外的位置插入。"
+  },
   "palette": {
     "noDocument": "打開一個文檔後即可使用這些命令",
     "aria": "命令面板",

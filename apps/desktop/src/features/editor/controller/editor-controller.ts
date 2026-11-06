@@ -4,6 +4,7 @@ import {
   configureHeadingAnchorUrl,
   configureImageNodeMessages,
   configureImageResolver,
+  configureMathDialogMessages,
   configureWikilinkHandler,
   createEditor,
   invalidateImageResolution,
@@ -134,6 +135,21 @@ export function createEditorController(deps: EditorControllerDeps): EditorContro
       remoteBlocked: t('imageNode.remoteBlocked'),
       openInBrowser: t('imageNode.openInBrowser'),
     })
+    // The formula dialog's chrome, for the same reason as the image strings: the
+    // editor package cannot read the app's locale, so the host installs it.
+    configureMathDialogMessages({
+      title: t('mathDialog.title'),
+      inlineLabel: t('mathDialog.inline'),
+      displayLabel: t('mathDialog.display'),
+      cancel: t('mathDialog.cancel'),
+      confirm: t('mathDialog.confirm'),
+      paletteGroup: {
+        structure: t('mathDialog.groupStructure'),
+        common: t('mathDialog.groupCommon'),
+        greek: t('mathDialog.groupGreek'),
+      },
+      refusalInCell: t('mathDialog.refusalInCell'),
+    })
     // Heading anchors copy a deep-link fragment. Prefer the note's vault-relative
     // path so the link is resolvable from anywhere; fall back to a bare fragment
     // for unsaved docs. Reads live tab state at click time.
@@ -169,6 +185,7 @@ export function createEditorController(deps: EditorControllerDeps): EditorContro
     clearImageSelection()
     configureImageResolver(null)
     configureImageNodeMessages(null)
+    configureMathDialogMessages(null)
     configureHeadingAnchorUrl(null)
     configureWikilinkHandler(null)
     // Tear down this controller's session — `destroySession` is the single owner

@@ -117,7 +117,7 @@ describe('openMathDialog: a formula typed while MathLive is still loading', () =
     const { overlay, editor } = await typeBeforeMathLiveArrives('a^2+b^2')
 
     const confirm = Array.from(overlay.querySelectorAll('button')).find(
-      (b) => b.textContent === '确定',
+      (b) => b.textContent === 'Confirm',
     )
     confirm?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
@@ -125,6 +125,35 @@ describe('openMathDialog: a formula typed while MathLive is still loading', () =
     // up and inserted nothing — the dialog closed over a lost formula.
     expect(document.querySelector('.math-overlay')).toBeNull()
     expect(await editor.save()).toContain('$a^2+b^2$')
+
+    editor.destroy()
+  })
+
+  it('routes a palette click made before the upgrade into the field it builds', async () => {
+    const { release } = holdMathLiveImport()
+    const { openMathDialog } = await import('./dialog')
+
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const editor = createEditor(el, { plugins: basicPlugins })
+    await editor.open('')
+    openMathDialog(editor.getView(), { mode: 'inline' })
+
+    const overlay = document.querySelector('.math-overlay') as HTMLElement
+    const host = overlay.querySelector('.math-field-host') as HTMLElement
+    expect(host.getAttribute('contenteditable'), 'degraded editor is live').toBe('true')
+
+    const alpha = Array.from(overlay.querySelectorAll<HTMLButtonElement>('.math-palette-button')).find(
+      (b) => b.getAttribute('aria-label') === 'Alpha',
+    )
+    alpha?.click()
+    expect(host.textContent, 'the template lands in the handle current at click time').toBe(
+      '\\alpha',
+    )
+
+    release()
+    await vi.waitFor(() => expect(mathFieldIn(host)).not.toBeNull())
+    expect(mathFieldIn(host)?.value, 'and survives the swap into MathLive').toBe('\\alpha')
 
     editor.destroy()
   })

@@ -87,7 +87,86 @@ function getMathLive(): MathLiveGlobal | null {
 export interface MathEditorHandle {
   getValue(): string
   setValue(latex: string): void
+  /**
+   * Insert `latex` at the caret, keeping the text already in the field.
+   *
+   * The dialog's palette needs an edit, not a replacement: `setValue` would
+   * discard the formula the user is editing. Focus returns to the field as
+   * part of the operation, because the click that asked for the template took
+   * it away.
+   */
+  insert(latex: string): void
+  focus(): void
   dispose(): void
+}
+
+/**
+ * Apply a palette template through `handle` and leave the caret in the field.
+ *
+ * A separate function keeps the palette's intent in one place and gives the
+ * focus half of the action a name: an `insert` implementation that forgets to
+ * refocus would otherwise turn every palette click into a click that ends
+ * typing.
+ */
+export function insertMathTemplate(handle: MathEditorHandle, latex: string): void {
+  handle.insert(latex)
+  handle.focus()
+}
+
+/**
+ * Insert into a plain contenteditable host without replacing its content.
+ *
+ * The Range path is the load-bearing one: happy-dom (where the tests run) has
+ * no `document.execCommand`, and engines that do have it may report success
+ * while changing nothing. Where it genuinely works it is preferred, because
+ * the insertion joins the native undo stack.
+ */
+function insertIntoContentEditable(el: HTMLElement, latex: string): void {
+  // The palette button took focus on mousedown (the dialog prevents that, but
+  // an insert may also be triggered programmatically), and the selection the
+  // caret lives in is only usable once the box is focused again.
+  el.focus()
+  const selection = typeof document.getSelection === 'function' ? document.getSelection() : null
+  const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null
+  // A caret anywhere else in the document is not this field's caret; appending
+  // is safer than inserting a stray text node into the editor behind the dialog.
+  const inEditor = range !== null && el.contains(range.commonAncestorContainer)
+
+  if (range && inEditor && typeof document.execCommand === 'function') {
+    const before = el.textContent ?? ''
+    try {
+      const applied = document.execCommand('insertText', false, latex)
+      // A true that changed nothing is the silent no-op some engines ship, so
+      // the resulting text — not the return value — decides whether to stop.
+      if (applied && (el.textContent ?? '') !== before) return
+    } catch {
+      /* fall through to the Range path */
+    }
+  }
+
+  if (range && inEditor) {
+    range.deleteContents()
+    const node = document.createTextNode(latex)
+    range.insertNode(node)
+    range.setStartAfter(node)
+    range.collapse(true)
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+  } else {
+    // No caret in the box (first open, or focus went elsewhere): append, the
+    // one position that cannot destroy the existing formula.
+    el.appendChild(document.createTextNode(latex))
+    if (selection) {
+      const end = document.createRange()
+      end.selectNodeContents(el)
+      end.collapse(false)
+      selection.removeAllRanges()
+      selection.addRange(end)
+    }
+  }
+  // Programmatic insertion fires no `input`, and every consumer (the dialog's
+  // value, a preview) listens for that event rather than polling the DOM.
+  el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
 /**
@@ -170,6 +249,13 @@ export function createMathEditor(
       setValue: (l) => {
         mfe.value = l
       },
+      // MathLive inserts at its own selection and keeps the existing formula.
+      // Focus follows the insert, as the palette contract promises.
+      insert: (latex) => {
+        mfe.insert(latex)
+        mfe.focus()
+      },
+      focus: () => mfe.focus(),
       dispose: () => {
         mfe.removeEventListener('input', onInput)
         mfe.remove()
@@ -186,6 +272,8 @@ export function createMathEditor(
     setValue: (l) => {
       el.textContent = l
     },
+    insert: (latex) => insertIntoContentEditable(el, latex),
+    focus: () => el.focus(),
     dispose: () => {
       el.removeEventListener('input', onInput)
       el.removeAttribute('contenteditable')
