@@ -51,9 +51,9 @@ async function confirmWith(rows: number, cols: number): Promise<void> {
   }
   await step(fields[0], rows)
   await step(fields[1], cols)
-  const ok = [...document.querySelectorAll('.table-dialog-actions button')].find(
-    (b) => b.textContent?.trim() === '确定',
-  ) as HTMLButtonElement
+  // The primary action, not its label: the dialog's copy is installed by the
+  // host and follows the interface language.
+  const ok = document.querySelector('.table-dialog-actions .primary') as HTMLButtonElement
   ok.click()
 }
 

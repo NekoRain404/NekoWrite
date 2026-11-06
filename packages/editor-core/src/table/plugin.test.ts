@@ -133,9 +133,9 @@ describe('insertTable', () => {
     await Promise.resolve()
 
     expect(document.querySelector('.table-dialog')).toBeTruthy()
-    const ok = [...document.querySelectorAll('.table-dialog-actions button')].find(
-      (b) => b.textContent?.trim() === '确定',
-    ) as HTMLButtonElement
+    // The primary action, not its label: the dialog's copy is installed by the
+    // host and follows the interface language.
+    const ok = document.querySelector('.table-dialog-actions .primary') as HTMLButtonElement
     ok.click()
 
     // The Markdown that came back is the size the dialog is showing. What the
