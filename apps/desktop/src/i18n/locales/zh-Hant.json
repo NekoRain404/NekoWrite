@@ -1632,7 +1632,6 @@
           "unavailable": "本應用還不能更改這個選項。",
           "failed": "更改沒有生效：{reason}",
           "model": "模型",
-          "reasoning": "思考深度",
           "picker": {
             "list": "從這個選項的值中選擇",
             "filter": "輸入以篩選",

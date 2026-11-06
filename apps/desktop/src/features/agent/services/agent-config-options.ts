@@ -75,8 +75,6 @@ interface AgentConfigControlFields {
    * shape this app's transport can send", and the row draws such a control as unavailable.
    */
   movable: boolean
-  /** This control is the host's compatibility fallback, not an engine report. */
-  host?: boolean
 }
 
 /** A select: one of the engine's own values, or none of them yet. */
@@ -155,54 +153,9 @@ export function configControls(
   reported: readonly AgentConfigOption[],
 ): AgentConfigControl[] {
   const source = reported.length > 0 ? reported : session.options
-  const controls = source
+  return source
     .map((option) => toControl(option))
     .filter((control): control is AgentConfigControl => control !== null)
-  addCodexReasoningFallback(session, controls)
-  return controls
-}
-
-/**
- * Codex's reasoning effort, when the engine's own list does not name it.
- *
- * Codex builds `reasoning_effort` from the model's supported efforts, and the
- * option is absent when that list is empty — which is exactly the state a
- * session can reach before a reasoning-capable model has been chosen. The host
- * cannot read the engine's supported values from anywhere else, so this adds
- * the three values every current OpenAI reasoning model accepts. It is marked
- * `host`: the engine's own answer still wins the moment it arrives, and the row
- * says where the control came from by its key rather than pretending the
- * engine reported it.
- *
- * This is a fallback, not a second source of truth. A session without a model
- * option, an agent other than Codex, or a model that does not look
- * reasoning-capable gets nothing.
- */
-const HOST_REASONING_KEY = 'reasoning_effort'
-const HOST_REASONING_VALUES = ['low', 'medium', 'high'] as const
-const hostReasoning = new Map<string, string>()
-
-function addCodexReasoningFallback(session: AgentSession, controls: AgentConfigControl[]): void {
-  if (session.agentId !== 'codex-acp') return
-  if (controls.some((control) => control.key === HOST_REASONING_KEY)) return
-  const model = controls.find((control) => control.key === 'model')
-  if (!model || model.kind !== 'select') return
-  if (!/(gpt-5|o3|o4|codex)/i.test(model.current)) return
-  const remembered = hostReasoning.get(session.sessionId) ?? ''
-  controls.push({
-    key: HOST_REASONING_KEY,
-    name: t('agent.panel.composer.config.reasoning'),
-    movable: true,
-    host: true,
-    kind: 'select',
-    current: remembered,
-    currentName: remembered ? remembered[0]!.toUpperCase() + remembered.slice(1) : '',
-    choices: HOST_REASONING_VALUES.map((value) => ({
-      value,
-      name: value[0]!.toUpperCase() + value.slice(1),
-    })),
-    filterable: false,
-  })
 }
 
 /** What became of a value the reader chose. */
@@ -245,9 +198,6 @@ export async function setConfigOption(
   }
   try {
     const options = await gateway.setConfigOption(session, control.key, value)
-    if (control.host && control.key === HOST_REASONING_KEY && typeof value === 'string') {
-      hostReasoning.set(session.sessionId, value)
-    }
     return { accepted: true, options }
   } catch (error) {
     return { accepted: false, reason: 'refused', ...describeFailure(error) }
