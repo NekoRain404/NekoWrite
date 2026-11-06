@@ -19,6 +19,7 @@
 - **ACP-only**：移除内嵌 OpenCode 与 full/ACP 双版本；发布包不再包含 `opencode`，只使用用户安装的 ACP 引擎；自带 AI（设置 → AI）保持独立。空注册表是可操作状态，不再报模糊错误。
 - 设置导航把「用量」放在最上方，「关于」固定为最后一项；智能体的七页合并到设置内容区的分组导航，不再占用设置左栏的七个子行。
 - 版本重置为 `0.1.0-1`；README、发布指南和平台范围同步为 ACP-only + Linux 主目标 + Windows 可移植性/Wine 冒烟。
+- Windows 便携版补上 `WebView2Loader.dll` 的随附规则，并在发布指南记录从 Linux 用 mingw 交叉编译的完整命令（含 libsodium 的 `memset_explicit` 处理与 Wine 前缀限制）。
 
 ### Fixed
 
@@ -28,6 +29,7 @@
 - **Git 云同步真正可用**：`vault_git` 命令按 `snake_case` 声明参数，前端此前发送 `vaultRoot`，所有状态/初始化/提交/拉取/推送都在参数解码阶段失败。现在按声明名发送并有回归测试。
 - **Git 同步不再提交应用内部数据**：`.nekowite/`（历史快照与索引）、`.nekowite-trash/` 与 `.tmp/` 通过 Git pathspec 排除，避免把已删除的旧版本笔记推到远端，也不会让内部索引写入把工作区变脏。
 - 缺少 Git 作者身份时，错误信息直接给出 `git config --global user.name/user.email` 两条命令。
+- **Windows 盘符路径**：桌宠库、养成账本、提醒账本与设置存储此前要求路径首段是 Unix 的 `RootDir`，Windows 的 `C:\…` 会被当成相对路径而全部拒绝；现在统一用 `Path::is_absolute()`。
 - Codex 的思考深度交给引擎上报：当前 `@agentclientprotocol/codex-acp` 自带 `reasoning_effort` 选项，宿主不再伪造一个会被引擎拒绝的控件。
 
 ### Improved
