@@ -9,6 +9,7 @@ import { debounce } from '../../../services/timing'
 import { t } from '../../../i18n'
 import { documentKey } from '../model/document-session'
 import type { DocumentSession } from '../model/document-session'
+import type { ReadingAnchor } from '../model/reading-anchor'
 
 export interface EditorExternalSyncDeps {
   session: DocumentSession
@@ -36,6 +37,19 @@ export interface EditorExternalSyncDeps {
    * replaced.
    */
   onDocumentApplied?: (content: string) => void
+  /**
+   * Capture where the reader is before a same-document model rebuild, and put
+   * them back after it.
+   *
+   * The apply is a whole-document re-parse — `open()` rebuilds the ProseMirror
+   * state — and a pixel offset is not a position in a document that has just
+   * been laid out again. Without this, every typing pause in split mode leaves
+   * the preview's `scrollTop` to mean whatever block the new layout happens to
+   * put there. The two callbacks are the pane's, because only it knows its
+   * scroller; this module owns WHEN, which is the apply boundary.
+   */
+  captureReadingAnchor?: () => ReadingAnchor | null
+  restoreReadingAnchor?: (anchor: ReadingAnchor) => void
 }
 
 export interface EditorExternalSync {
@@ -219,6 +233,16 @@ export function createEditorExternalSync(deps: EditorExternalSyncDeps): EditorEx
       if (deps.session.gen !== myGen) return
       if (key !== activeDocumentKey()) return
     }
+    // The reading anchor belongs to an apply that replaces the document the
+    // pane is ALREADY showing: a note switch is the reading position's own
+    // hand-off (the blocks belong to the note being left), and a hidden pane
+    // has no geometry to capture. Captured here, after the hand-off's await
+    // and immediately before the rebuild, so the offset compared at restore
+    // time is the one the reader was actually at.
+    const readingAnchor =
+      modelHolds(key) && renderedPaneOwnsText()
+        ? deps.captureReadingAnchor?.() ?? null
+        : null
     deps.session.applyingExternal = true
     try {
       // The file's path, because it is what says whether the document is MDX:
@@ -227,6 +251,13 @@ export function createEditorExternalSync(deps: EditorExternalSyncDeps): EditorEx
       // no path is Markdown. Read here rather than after the await: this text
       // belongs to the tab that is active NOW.
       await editor.open(content, tabs.activeTab?.path ?? null)
+      // The model has been rebuilt; put the reader back on the block they were
+      // reading. Generation-guarded like the rest of the apply: a newer content
+      // write (or a note switch) while `open()` ran owns the model now, and a
+      // position from the superseded document must not be written into it.
+      if (readingAnchor && deps.session.gen === myGen && key === activeDocumentKey()) {
+        deps.restoreReadingAnchor?.(readingAnchor)
+      }
       // The model holds this document now, whatever it refused before.
       clearRefusedDocument()
       // Mark the exact content as applied immediately after open() succeeds.

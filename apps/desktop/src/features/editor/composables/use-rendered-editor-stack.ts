@@ -86,10 +86,24 @@ export function useRenderedEditorStack(options: RenderedEditorStackOptions) {
     session,
     getEditor: () => session.editor,
   })
+  const scrollSync = createEditorScrollSync({
+    getScrollEl: () => options.getScrollEl(),
+    getEditorEl: () => options.getEditorEl(),
+    // The caret lives in the model, not in the scroll box: the pane's own
+    // line↔offset mapping needs the view to read one and place the other.
+    getEditor: () => session.editor,
+  })
   const externalSync = createEditorExternalSync({
     session,
     getEditor: () => session.editor,
     scheduleOverlayRefresh: () => searchOverlay.scheduleRefresh(),
+    // A same-document re-parse must not move the preview under the reader: the
+    // anchor is the block at the top of the viewport, re-planted once the new
+    // model has a layout (see `model/reading-anchor`).
+    captureReadingAnchor: () => scrollSync.captureReadingAnchor(),
+    restoreReadingAnchor: (anchor) => {
+      scrollSync.restoreReadingAnchor(anchor)
+    },
     // The document switch's hand-off: a whole-document serialization of the
     // document the model is still holding, published to that document's tab
     // before `open()` replaces the model. The persistence layer owns both
@@ -102,13 +116,6 @@ export function useRenderedEditorStack(options: RenderedEditorStackOptions) {
       scrollSync.markDocumentLoaded()
       if (tabs.activeTab?.content === content) documentVersion.value += 1
     },
-  })
-  const scrollSync = createEditorScrollSync({
-    getScrollEl: () => options.getScrollEl(),
-    getEditorEl: () => options.getEditorEl(),
-    // The caret lives in the model, not in the scroll box: the pane's own
-    // line↔offset mapping needs the view to read one and place the other.
-    getEditor: () => session.editor,
   })
   const selection = createEditorSelection({ getEditor: () => session.editor })
 

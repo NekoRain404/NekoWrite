@@ -45,7 +45,7 @@
 - **包体**：pdfjs、CodeMirror 语言包、预览浮层都必须是懒加载，不进入启动 chunk。
 - **数据安全**：预览编辑保存必须带 expected-content 检查；关闭未保存修改必须确认；不引入静默覆盖路径。
 
-## 当前状态（2026-11-05）
+## 当前状态（2026-11-06）
 
 - 预览核心已落地：`services/file-preview.ts`、`stores/file-preview.ts`、`services/bounded-pool.ts`、`FilePreviewPane.vue`、AppShell/App/FileTree 接线；附件库并发与附件面板预览入口已改。
 - Rust `asset://` 白名单已扩展到 PDF/视频/音频，并补了正向/反向测试。
@@ -54,6 +54,10 @@
 - 尚未执行：全量 `gate.sh`、Rust 全量测试、构建包体检查、OpenCode 移除实现。
 - 六语言：`zh`/`en` 完整，`zh-Hant` 由完整中文经 OpenCC `s2tw` 生成；`ja`/`ko`/`es` 已覆盖 common/shell/sidebar/notes/vault/attachments/graph/editor/search/documents/references/history/chat/ai/preview/settings-general 共 707 个 key，agent/pet/settings 深层页仍回退英文。
 - Kate 借鉴：已实现阅读位置持久化（按路径）、源码多光标/括号匹配、大纲联动、面包屑；跨文件搜索/替换、书签、两篇笔记分屏仍待做，清单见 `docs/development/KATE-REVIEW.md`。
+- 渲染编辑稳定性：`features/editor/model/reading-anchor.ts` 在渲染模型被同文档重解析前记录「首个可见顶层块 + 块内偏移」，解析后按块元素/文本签名恢复；分屏源码上方插入 40 段的 e2e 用例证明视口停留原块（修复前同一 `scrollTop` 落在别的段落）。普通打字由 ProseMirror 自身保持，不写 `scrollTop`。
+- 表格与数学：方向键跨单元格、`Ctrl+Enter` / `Ctrl+Shift+Enter` 增行、浮动工具栏删除整表；公式对话框 47 个模板与六语言文案。
+- 云同步：修复 `vault_git` 参数名（`vault_root`）导致的所有操作失败；Git pathspec 排除 `.nekowite/`、`.nekowite-trash/`、`.tmp/`；缺少作者身份时给出两条 `git config` 命令。
+- 桌面宠物设置页报告两个保存域中较差的状态并可重试；桌宠窗口的外观读取增加代际保护。
 - 仓库整理：参考代码已移到 `../NekoWite-references/`，旧 release/日志归档到 `../NekoWite-archive/2026-11-05/`；详见 `docs/development/EXTERNAL-REFERENCES.md`。`target/` 与一次性探针目录已清理。
 
 ## 文档维护

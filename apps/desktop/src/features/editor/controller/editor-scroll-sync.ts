@@ -8,6 +8,13 @@ import {
   lineRatio,
 } from '../../../services/scroll-sync-anchors'
 import { createEditorCaret, type RenderedGeometry } from './editor-caret'
+import {
+  captureReadingAnchor,
+  restoreReadingAnchor,
+  type ReadingAnchor,
+  type ReadingAnchorBlock,
+  type ReadingAnchorView,
+} from '../model/reading-anchor'
 
 export interface EditorScrollSyncDeps {
   getScrollEl: () => HTMLElement | null
@@ -29,6 +36,16 @@ export interface EditorScrollSync {
   setScrollTop(top: number, token: number): void
   /** Content-space top offsets of the rendered headings, in document order. */
   getHeadingTops(): number[]
+  /**
+   * Where the reader is, in document space, before the model is rebuilt from
+   * external content. Null when there is nothing to hold on to (hidden pane,
+   * empty document, a note that fits its pane).
+   */
+  captureReadingAnchor(): ReadingAnchor | null
+  /** Put that position back once the rebuilt model has been laid out. The
+   *  write is the program's, so its scroll event is not reported as the
+   *  reader's (see `onScroll`). */
+  restoreReadingAnchor(anchor: ReadingAnchor): boolean
   /** Scroll so the block containing the given 1-based source line is top-most,
    *  anchored on the nearest heading; falls back to a line-proportional ratio. */
   setScrollToLine(line: number, token: number): void
@@ -152,6 +169,96 @@ export function createEditorScrollSync(deps: EditorScrollSyncDeps): EditorScroll
     return getHeadingEls().map((heading) => heading.getBoundingClientRect().top - origin)
   }
 
+  /**
+   * The short identity of a top-level block: element, text length and leading
+   * text. Enough to find the anchored block again when a structural edit above
+   * the viewport shifted the list; the whole text would duplicate the
+   * serializer's work for a value only one block uses.
+   */
+  function blockSignature(block: HTMLElement): string {
+    const text = block.textContent ?? ''
+    return `${block.tagName}:${text.length}:${text.slice(0, 80)}`
+  }
+
+  /**
+   * The rendered document's top-level blocks, measured in content space.
+   *
+   * `.ProseMirror` is the editor's own root (the mount element contains the
+   * panels and the editor), and its CHILDREN are the blocks a re-parse keeps
+   * as units: a heading, a paragraph, a table. Measuring each against the
+   * scroller's own origin is what makes the result survive a layout change
+   * above the viewport — that is the whole point of the anchor.
+   */
+  function getReadingBlocks(): ReadingAnchorBlock[] {
+    const el = deps.getScrollEl()
+    const root = deps.getEditorEl()?.querySelector<HTMLElement>('.ProseMirror')
+    if (!el || !root) return []
+    const origin = el.getBoundingClientRect().top - el.scrollTop
+    return Array.from(root.children).map((child) => {
+      const block = child as HTMLElement
+      const rect = block.getBoundingClientRect()
+      return {
+        top: rect.top - origin,
+        height: rect.height,
+        signature: blockSignature(block),
+      }
+    })
+  }
+
+  function readingAnchorView(): ReadingAnchorView {
+    const editorRoot = () => deps.getEditorEl()?.querySelector<HTMLElement>('.ProseMirror') ?? null
+    return {
+      getScrollTop,
+      getScrollRange: scrollRange,
+      getBlocks: getReadingBlocks,
+      // The block's element, because the state rebuild reuses it in place: its
+      // top after the apply is the same document position even when content
+      // above the viewport changed the block's numeric index.
+      captureBlockHandle: (index) => editorRoot()?.children[index] ?? null,
+      blockHandleTop: (handle, signature) => {
+        const el = deps.getScrollEl()
+        const root = editorRoot()
+        const block = handle instanceof HTMLElement ? handle : null
+        // Gone, or no longer a top-level block of THIS editor: there is no
+        // honest measurement, and the caller falls back to the identity search.
+        if (!el || !root || !block || !block.isConnected || block.parentElement !== root) return null
+        // The update may reuse an element for a DIFFERENT block (it matches by
+        // node type and position, not by text). A handle whose content no
+        // longer carries the captured identity is not the reader's block.
+        if (signature !== undefined && blockSignature(block) !== signature) return null
+        const origin = el.getBoundingClientRect().top - el.scrollTop
+        return block.getBoundingClientRect().top - origin
+      },
+    }
+  }
+
+  /** A token no sync hands out, for a write that belongs to the apply rather
+   *  than to either pane's follow. `onScroll` recognises the echo by the offset
+   *  it kept, so the value itself is only a label. */
+  const READING_ANCHOR_TOKEN = -1
+
+  function captureAnchor(): ReadingAnchor | null {
+    try {
+      return captureReadingAnchor(readingAnchorView())
+    } catch {
+      // A measurement failure must not fail the document load it runs beside:
+      // no anchor means the apply behaves exactly as it did before this
+      // mechanism existed.
+      return null
+    }
+  }
+
+  function restoreAnchor(anchor: ReadingAnchor): boolean {
+    try {
+      return restoreReadingAnchor(anchor, {
+        ...readingAnchorView(),
+        setScrollTop: (top) => write(top, READING_ANCHOR_TOKEN),
+      })
+    } catch {
+      return false
+    }
+  }
+
   /** Everything the line↔offset mapping needs, read live from the document, the
    *  DOM and the pane. Shared by the three callers so none of them can disagree
    *  with the others about which heading sits where. */
@@ -223,6 +330,8 @@ export function createEditorScrollSync(deps: EditorScrollSyncDeps): EditorScroll
     getScrollRange: scrollRange,
     setScrollTop: write,
     getHeadingTops,
+    captureReadingAnchor: captureAnchor,
+    restoreReadingAnchor: restoreAnchor,
     setScrollToLine,
     scrollToHeading,
     getCaretLine: caret.getCaretLine,
