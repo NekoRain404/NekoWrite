@@ -31,7 +31,7 @@ A local-first desktop knowledge base: WYSIWYG writing, files that stay plain Mar
 | **文件预览** | 图片、PDF、视频、音频、HTML 与纯文本直接在应用内预览；文本/HTML 可编辑保存 |
 | **结构化内容** | Markdown / MDX 往返保真、YAML frontmatter、表格网格、Callout / FloatBox |
 | **研究与引用** | 导入 `.bib`、`.ris`、CSL，侧栏管理 `@citekey` 并自动编号 |
-| **公式与发布** | MathLive 可视化编辑 `$…$` / `$$…$$`，导出 HTML 与 PDF |
+| **公式与发布** | MathLive 可视化编辑 `$…$` / `$$…$$`，对话框内置结构 / 运算符 / 希腊字母模板；导出 HTML 与 PDF |
 | **AI 辅助** | 自备密钥；续写（Tab）、侧栏聊天、选区改写 / 润色 / 翻译。可接 OpenAI、Claude、Gemini、Grok、DeepSeek，或本地 LM Studio / Ollama |
 | **智能体** | 右侧栏的智能体面板，在当前知识库工作；可扫描、注册和编辑本机 ACP 智能体。应用不内嵌 OpenCode，使用你安装的引擎；自带 AI 仍通过设置 → AI 配置 |
 | **同步与远程** | 知识库内手动执行 Git 提交、拉取、推送；通过 SSHFS 挂载远程目录实时编辑，或通过 rsync 导入副本 |

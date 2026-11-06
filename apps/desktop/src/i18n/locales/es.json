@@ -499,7 +499,8 @@
     "alignCenter": "Centrar",
     "alignRight": "Alinear a la derecha",
     "aria": "Acciones de tabla",
-    "refused": "No disponible aquí: se mantienen la fila de encabezado y la última fila o columna"
+    "refused": "No disponible aquí: se mantienen la fila de encabezado y la última fila o columna",
+    "deleteTable": "Eliminar tabla"
   },
   "aiperm": {
     "title": "La AI quiere cambiar este documento",
@@ -857,5 +858,24 @@
     "restoreTitle": "Reemplazar el contenido actual con esta versión histórica",
     "identical": "Esta versión coincide con el contenido actual; no hay diferencias",
     "partial": "Solo se comparan las primeras {n} líneas; los cambios posteriores no se muestran"
+  },
+  "tableDialog": {
+    "title": "Insertar tabla",
+    "rows": "Filas",
+    "columns": "Columnas",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "refusalInCell": "No se puede insertar una tabla dentro de una celda — partiría la tabla actual en dos. Cierra este cuadro, mueve el cursor fuera de la tabla e insértala allí."
+  },
+  "mathDialog": {
+    "title": "Insertar / editar fórmula",
+    "inline": "En línea $…$",
+    "display": "En bloque $$…$$",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "groupStructure": "Estructura",
+    "groupCommon": "Comunes",
+    "groupGreek": "Letras griegas",
+    "refusalInCell": "La fórmula en bloque $$…$$ no se puede insertar dentro de una celda — partiría la tabla en dos. Usa una fórmula en línea $…$ o insértala fuera de la tabla."
   }
 }

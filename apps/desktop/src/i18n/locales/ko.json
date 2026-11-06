@@ -467,7 +467,8 @@
     "alignCenter": "가운데 정렬",
     "alignRight": "오른쪽 정렬",
     "aria": "표 작업",
-    "refused": "여기에서는 사용할 수 없습니다 — 머리글 행과 마지막 행/열은 유지됩니다"
+    "refused": "여기에서는 사용할 수 없습니다 — 머리글 행과 마지막 행/열은 유지됩니다",
+    "deleteTable": "표 삭제"
   },
   "searchPanel": {
     "find": "찾기",
@@ -857,5 +858,24 @@
     "zoomOut": "축소",
     "zoomReset": "창에 맞추기",
     "percent": "{percent}%"
+  },
+  "tableDialog": {
+    "title": "표 삽입",
+    "rows": "행 수",
+    "columns": "열 수",
+    "cancel": "취소",
+    "confirm": "확인",
+    "refusalInCell": "표 셀 안에는 표를 삽입할 수 없습니다 — 현재 표가 둘로 나뉩니다. 대화 상자를 닫고 커서를 표 밖으로 옮긴 뒤 삽입하세요."
+  },
+  "mathDialog": {
+    "title": "수식 삽입 / 편집",
+    "inline": "인라인 $…$",
+    "display": "블록 $$…$$",
+    "cancel": "취소",
+    "confirm": "확인",
+    "groupStructure": "구조",
+    "groupCommon": "자주 사용",
+    "groupGreek": "그리스 문자",
+    "refusalInCell": "표 셀 안에는 블록 수식 $$…$$을(를) 삽입할 수 없습니다 — 표가 둘로 나뉩니다. 인라인 수식 $…$을(를) 사용하거나 표 밖에서 삽입하세요."
   }
 }
