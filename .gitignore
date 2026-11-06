@@ -81,12 +81,6 @@ Thumbs.db
 # of commits; build/package inputs must also exclude this reference directory.
 /references/desktop-pet/
 
-# The bundled OpenCode engine (scripts/fetch-opencode-linux.sh installs it here).
-# 176 MB per release: it belongs in the packaging pipeline's output, not in a
-# commit. The path is what Tauri's `bundle.externalBin` resolves, so it must
-# exist to build a bundle — and must never be tracked.
-/apps/desktop/src-tauri/binaries/
-
 # P0 scratch: the throwaway OpenCode profile and probe scripts for the ACP
 # compatibility work. The profile must live inside the repo (plan §3.2) and must
 # never be committed — it is a test identity, not project state.

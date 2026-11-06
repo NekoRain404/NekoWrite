@@ -21,6 +21,9 @@
 | **G5** | ACP 接入优化 | 空 registry、发现失败、启动超时、会话/权限/技能/更新策略在无内置引擎时仍然完整；错误可行动 | **P1** | 不安装任何引擎时应用正常启动；安装一个 ACP 后能扫描、启动、开会话、拒绝/允许权限；Rust 与 e2e 有覆盖 |
 | **G6** | 跨平台支持 | 代码可移植：路径/分隔符/盘符/大小写不敏感；平台 API 抽象；`#[cfg]` 拆分 Linux-only 模块；Windows 用 mingw 交叉编译 + Wine 冒烟 | **P1** | Linux 保持全绿；Windows 便携包能启动并完成打开 vault/编辑/保存；跨平台路径测试覆盖；macOS 暂不作为本轮目标 |
 | **G7** | VS Code 式编辑器增强 | 从审计清单中选 3–5 个高价值项（候选：面包屑、转到行、多光标/列选择、命令面板最近使用、快捷键面板、粘性标题、文件树多选） | **P1** | 每项都有用户可见入口、快捷键、测试和真机验收；不做 minimap/终端/代码折叠等不适合写作的功能 |
+| **G9** | 六种界面语言 | 简体中文、繁體中文、English、日本語、한국어、Español；语言选择写入设置并持久化；`zh`/`en` 完整，`zh-Hant` 由完整中文转换，`ja`/`ko`/`es` 先覆盖 shell/编辑/设置高频文案，缺失回退英文 | **P1** | 六种语言可选并生效；`document.lang` 同步；`zh-Hant` 与 `zh` key 集完全一致；翻译 overlay 不新增 key；i18n 测试通过 |
+| **G10** | 自包含 PDF 导出与独立预览 | 不再依赖系统打印对话框；用库在应用内生成 PDF（文本可搜索、图片/公式/表格保留）；导出预览成为独立入口/对话框，不埋在设置页 | **P1** | 无打印机的 Linux/Windows 环境都能导出 PDF；预览与导出使用同一份渲染结果；中文/日文/韩文不出现豆腐块；生成失败有可行动错误；包体与依赖许可证记录完整 |
+| **G11** | Token 用量记录 | 在设置中记录 AI 请求的 token 用量：总计、30 天趋势、provider/model 占比、未知用量计数；只存按天/模型聚合，不含正文与提示词 | **P1** | 所有 `startChatCompletion` 调用都记账；缺 usage 显示“未知”而非 0；设置页可查看/清空；本地存储有版本与容量上限；见 `docs/development/TOKEN-USAGE-PLAN.md` |
 | **G8** | 版本与发布纪律 | 统一版本号（4 个文件 + CHANGELOG + tag）；所有包从同一提交构建；SHA-256 记录；取消 full/ACP 双版本叙事 | **P2** | `git status` 干净、tag/产物/版本一一对应；发布说明不再提内置 OpenCode |
 | **G0** | 质量门禁 | `scripts/gate.sh`、Rust 全套、三个仪器、脚本套件、WebKit 探针、e2e | **贯穿** | 每个 Goal 合入前跑对应子集；最终全量门禁退出 0 |
 
@@ -30,7 +33,9 @@
 2. **G4 + G5**：移除内嵌 OpenCode，同时把 ACP 的空 registry/错误路径补齐；这两项会动打包、Rust registry 和文档，必须一起做。
 3. **G6**：跨平台。先做路径/API/`cfg` 与 Windows mingw 编译，再做 Wine 冒烟；macOS 暂不做。
 4. **G7**：VS Code 增强。等审计清单出来后选 3–5 项，不一次铺开。
-5. **G8**：版本与发布，等代码稳定后统一改。
+5. **G9**：六语言。先做语言基础设施与完整繁體中文，再补日/韩/西语高频文案。
+6. **G10**：自包含 PDF 导出。先选库做 spike，再接独立预览；不要把打印对话框作为唯一路径。
+7. **G8**：版本与发布，等代码稳定后统一改。
 
 ## 已确定的决策
 
@@ -47,6 +52,8 @@
 - 33 个聚焦测试（预览类型、store、有界并发、附件库）已通过。
 - 并行进行中：PDF 预览、图片/媒体/文本/HTML 组件、HTML/文本编辑器、窗口隐藏省电、跨平台审计、OpenCode 移除审计、VS Code 能力审计。
 - 尚未执行：全量 `gate.sh`、Rust 全量测试、构建包体检查、OpenCode 移除实现。
+- 六语言：`zh`/`en` 完整，`zh-Hant` 由完整中文经 OpenCC `s2tw` 生成；`ja`/`ko`/`es` 已覆盖 common/shell/sidebar/notes/vault/attachments/graph/editor/search/documents/references/history/chat/ai/preview/settings-general 共 707 个 key，agent/pet/settings 深层页仍回退英文。
+- Kate 借鉴：已实现阅读位置持久化（按路径）、源码多光标/括号匹配、大纲联动、面包屑；跨文件搜索/替换、书签、两篇笔记分屏仍待做，清单见 `docs/development/KATE-REVIEW.md`。
 - 仓库整理：参考代码已移到 `../NekoWite-references/`，旧 release/日志归档到 `../NekoWite-archive/2026-11-05/`；详见 `docs/development/EXTERNAL-REFERENCES.md`。`target/` 与一次性探针目录已清理。
 
 ## 文档维护

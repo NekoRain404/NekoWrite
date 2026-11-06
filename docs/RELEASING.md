@@ -1,9 +1,8 @@
-# 发布流程（Beta 与 1.0）
+# 发布流程（0.1 与后续版本）
 
 > 面向维护者：把当前工作区变成一次公开发布的清单。命令都在仓库根目录执行。
 >
-> **本文件的主线是 Linux（完全版 / ACP 版、Arch 包、deb / rpm / AppImage / 便携二进制），那是 `AGENTS.md` 指定的目标平台。** 原有 Linux 打包链有 CI 覆盖，Arch 包仍需在 Arch 环境单独验收。Windows 便携版是另一条线，历史上是主要交付物，
-> 现在没有 CI 覆盖，其流程保留在 §7 作为附录。
+> **本文件的主线是 Linux（ACP 版、Arch 包、deb / rpm / AppImage / 便携二进制），Linux 是主要交付目标。** Linux 打包链有 CI 覆盖，Arch 包仍需在 Arch 环境单独验收。Windows 是代码可移植 + mingw 编译 + Wine 冒烟的验证目标，不是当前正式发行平台；其历史流程保留在 §7 作为附录。
 
 仓库采用单一 `main` 分支。发布前所有本地提交先合并到 `main`，再创建版本 tag 并推送；不要为发布保留长期功能分支。发布产物只从通过门禁的 `main` 提交生成。
 
@@ -60,74 +59,49 @@ instrument 与 e2e 都不在其中，所以先跑 §2 的命令，再打包。
 
 ## 3. 打包（Linux）
 
-### 完全版与 ACP 版
+只发布一个 **ACP 版**：应用本体不内嵌 OpenCode，使用用户自己安装的 ACP 智能体；自带 AI（设置 → AI）不受影响。
 
-先构建当前平台的 release 二进制，再运行对应发行脚本。ACP AppImage 必须在 `package:linux` 构建完整 AppDir 后生成：
+先构建当前平台的 release 二进制，再运行发行脚本：
 
 ```bash
 pnpm --filter @nekowite/desktop exec tauri build --no-bundle
-pnpm package:portable:full  # release/nekowite_<version>_x64，旁边必须有 release/opencode
-pnpm package:portable:acp   # release/nekowite-acp_<version>_x64-standalone，不附带引擎
-pnpm package:arch:full      # release/nekowite-full-<version>-1-x86_64.pkg.tar.zst
-pnpm package:arch:acp       # release/nekowite-<version>-1-x86_64.pkg.tar.zst
+pnpm package:portable   # release/nekowite_<version>_x64
+pnpm package:arch       # Arch 包
+pnpm package:linux      # deb / rpm / AppImage
 ```
 
-ACP 版的应用 ELF 可以作为单个可执行文件分发，但仍要求系统 GTK / WebKitGTK 依赖，并需要用户安装可执行的 ACP 智能体。完全版把 OpenCode 一同交付；便携版的应用 ELF 本身并不包含引擎。Arch 脚本必须在提供 `makepkg` 和 `pacman` 的环境中运行，以预先生成的 `release/nekowite_<version>_x64` 为输入，完整包还读取旁边的 `release/opencode`；两种 Arch 包互相冲突，不能同时安装。`package:portable:acp` 原子替换同名 ACP 单文件，上传时只选择该文件。
+`package:linux` 自己会走五步，任何一步失败都会退出 1（并用 flock 拒绝并发的第二次运行）：
 
-### deb / rpm / AppImage
-
-```bash
-pnpm package:linux        # 即 bash scripts/package-linux.sh
-pnpm test:package:appimage-acp
-pnpm package:appimage:acp # 从本次集成 AppDir 构建 ACP AppImage
-```
-
-脚本自己会走七步，失败即停（`set -euo pipefail`，并用 flock 拒绝并发的第二次运行）：
-
-1. `[1/7]` 校验待打入的引擎：`bash scripts/verify-opencode-linux.sh`。
-2. `[2/7]`–`[3/7]` desktop 的测试与 typecheck / lint。
-3. `[4/7]` `tauri build` 一次产出 deb、rpm、AppImage；AppImage 用缓存的 type2 runtime。
-   **这一步在容器和这台机器上会遇到三个环境坑，脚本自己吸收**（2026-09-22 实测，三者互相独立）：
+1. `[1/5]` desktop 测试。
+2. `[2/5]` typecheck + lint。
+3. `[3/5]` `tauri build` 一次产出 deb、rpm、AppImage；AppImage 用缓存的 type2 runtime。
+   **这一步在容器和这台机器上会遇到两个环境坑，脚本自己吸收**（2026-09-22 实测）：
    `linuxdeploy` 自己就是一个 AppImage，没有 `/dev/fuse` 时它会死；它自带的 `strip` 早于 `.relr.dyn`
-   （binutils 2.36+），在本发行版上 strip 系统库时报 `unknown type [0x13] section '.relr.dyn'`；而
-   tauri 给随包引擎重链 `$ORIGIN/../lib` 时会给这个 176 MB 的 sidecar 加一个加载器无法消化的 LOAD
-   段，产物 `--version` 直接 core dump、`ldd` 无声退出 1，linuxdeploy 于是报 `Failed to run ldd`。
-   脚本的做法：`APPIMAGE_EXTRACT_AND_RUN=1`（自解压运行）、`NO_STRIP=1`（AppImage 因此大 0.9 MB）、
-   以及恢复分支里用 `patchelf --set-rpath` 给**未打过补丁的** pinned 引擎重新链接后端到端重建 AppImage
-   （重建前先运行一次 `--version` 确认能跑）。deb 与 rpm 不受第三个坑影响。
-4. `[5/7]` 把**本次构建的**产物暂存到 `release/.candidate.XXXXXX/`：便携二进制
-   `nekowite_<version>_x64`、引擎 `opencode`、以及三个包。
-5. `[6/7]` 校验引擎：暂存的 `opencode` 必须与
-   `apps/desktop/src-tauri/binaries/opencode-x86_64-unknown-linux-gnu` 逐字节相同，
-   且每个包解开后引擎同样通过 `verify-opencode-linux.sh --bundle`。
-6. `[7/7]` 校验第三方声明：每个包解开后的 `copyright`（deb / AppImage）或
+   （binutils 2.36+），在本发行版上 strip 系统库时报 `unknown type [0x13] section '.relr.dyn'`。
+   脚本的做法是 `APPIMAGE_EXTRACT_AND_RUN=1`（自解压运行）与 `NO_STRIP=1`（AppImage 因此大 0.9 MB）。
+4. `[4/5]` 把**本次构建的**产物暂存到 `release/.candidate.XXXXXX/`：便携二进制
+   `nekowite_<version>_x64` 与三个包。暂存之前先移除同名旧产物，证明这些文件来自本次构建。
+5. `[5/5]` 校验第三方声明：每个包解开后的 `copyright`（deb / AppImage）或
    `THIRD-PARTY-NOTICES.txt`（rpm）必须与 `src-tauri/THIRD-PARTY-NOTICES.txt` 逐字节相同，
    且以 `END OF THIRD-PARTY NOTICES` 结尾。
-7. 发布（这一步没有编号）：逐个改名到 `release/`，**先前的同名产物先备份到
+6. 发布（没有编号）：逐个改名到 `release/`，**先前的同名产物先备份到
    `release/superseded/build.XXXXXX/`**（任何一次改名失败都会把上一代恢复回来），
    最后对每个发布的文件打印 `sha256sum`。
 
-`package:linux` 生成自带 OpenCode 的 deb、rpm 和 AppImage，以及完全版便携 ELF 与 OpenCode sidecar。完成后运行 `pnpm test:package:appimage-acp` 和 `pnpm package:appimage:acp`，从已验证的完整 AppDir 额外生成不带 OpenCode 的 ACP AppImage。ACP 镜像在独立临时 AppDir 中构建，并解包确认 sidecar 缺失。
+Arch 脚本必须在提供 `makepkg` 和 `pacman` 的环境中运行，以预先生成的 `release/nekowite_<version>_x64`
+为输入。`package:portable` 原子替换同名单文件，上传时只选择该文件。
 
 这条流程的产物（`release/`，已在 `.gitignore` 里，不入库）：
 
 | 文件 | 用途 |
 | --- | --- |
-| `nekowite_<version>_x64` | 完全版便携二进制，需与 `opencode` 同目录 |
-| `nekowite-acp_<version>_x64-standalone` | 不附带 OpenCode 的单个应用 ELF |
-| `opencode` | 内置智能体引擎，**必须与便携二进制放在同一目录** |
-| `nekowite-<arch-version>-1-x86_64.pkg.tar.zst` | Arch ACP 安装包，beta 版本的连字符按 Arch 规则规范化为点 |
-| `nekowite-full-<arch-version>-1-x86_64.pkg.tar.zst` | Arch 完全版安装包 |
+| `nekowite_<version>_x64` | 便携二进制，可直接使用用户安装的 ACP 智能体 |
+| `nekowite-<arch-version>-1-x86_64.pkg.tar.zst` | Arch 安装包，beta 版本的连字符按 Arch 规则规范化为点 |
 | `nekowite_<version>_amd64.deb` | Debian / Ubuntu 安装包 |
 | `nekowite-<version>-1.x86_64.rpm` | Fedora / RHEL 安装包 |
 | `nekowite_<version>_amd64.AppImage` | 免安装单体 |
-| `nekowite_<version>_amd64-acp.AppImage` | 不附带 OpenCode 的免安装 ACP 单体 |
 
-**为什么要强调引擎和便携二进制放在一起**：便携产物不是自包含的，应用启动智能体时会去找同目录的
-`opencode`。只复制 `nekowite_<version>_x64` 一个文件，装出来的应用其他功能都正常、只有智能体面板起不来
-——这是这个仓库最典型的「开发树是绿的、包是坏的」，而且**真的发生过**：
-`b14e2de fix(package): the portable executable shipped without its engine` 就是为它补的 37 行。
-`[6/7]` 的存在就是为了让这件事在发布前失败，而不是在用户机器上失败。
+**不再有完全版、`opencode` sidecar、`nekowite-full-*` 或 `-acp.AppImage`。** 旧的「引擎必须和便携二进制放在一起」规则随内嵌引擎一起删除；应用启动智能体时只读取注册表里用户安装的程序。
 
 ## 4. 签名现状
 
@@ -154,7 +128,7 @@ pnpm package:appimage:acp # 从本次集成 AppDir 构建 ACP AppImage
 2. 打开一个测试文件夹作为知识库；新建、编辑、`Ctrl+S` 保存，重启确认内容还在。
 3. 删除一篇笔记 → 回收站恢复；连续保存几次 → 历史版本可对比并恢复。
 4. 导出 HTML 与 PDF（PDF 走系统打印对话框）。
-5. 打开智能体面板，确认内置引擎能起来（这一步验证的正是 §3 里那个「引擎必须在旁边」的条件）。
+5. 打开智能体面板，确认已注册的 ACP 引擎能起来（没有安装引擎时应显示可操作的「还没有注册」提示，而不是崩溃）。
 6. 配置本地模型（默认 `http://localhost:1234/v1`），验证 Tab 续写、聊天、选区改写；
    关掉「启用 AI 功能」后确认不再发请求；设置 → AI →「最近的 AI 活动」有记录且不含正文。
 7. 确认知识库里出现 `.nekowite/`，删除笔记后出现 `.nekowite-trash/`；
@@ -174,9 +148,8 @@ PORTABLE=0 bash scripts/package-win.sh      # NSIS 安装包：release/nekowite_
   `Get-AuthenticodeSignature <路径>`，未签名时 `Status` 为 `NotSigned`。
 - 这条路径产出的 `.exe` 不在 `release/` 里（本机只构建 Linux 产物），所以上面的命令必须用你自己
   刚生成的路径，而不是抄一个示例文件名。
-- 引擎由 `tauri.conf.json` 的 `bundle.externalBin` 声明（`:35`），必须随应用一起分发；
-  `scripts/package-win.sh` 对此没有任何校验（它不出现 `opencode` 这个词），所以 Windows 侧的
-  这一条只能人工确认：产物旁边应当有 `opencode.exe`。
+- Windows 也是 ACP-only：产物不附带 `opencode`。`scripts/package-win.sh` 只构建应用本体；
+  用户需要自己安装并注册 ACP 引擎。
 
 ## 8. 待决事项（不是工程工作）
 
