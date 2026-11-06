@@ -219,7 +219,21 @@ pub async fn git_operation(
                 return Err("enter a single-line commit message (up to 240 characters)".into());
             }
             git(&root, &scoped_paths(&["add", "-A", "--", "."])).await?;
-            git(&root, &["commit", "-m", &message]).await?;
+            git(&root, &["commit", "-m", &message]).await.map_err(|error| {
+                // Git's own sentence names the missing setting but not the two
+                // commands that fix it; on a fresh machine this is the first
+                // failure every Git sync meets.
+                if error.contains("Author identity unknown")
+                    || error.contains("unable to auto-detect email address")
+                    || error.contains("Please tell me who you are")
+                {
+                    format!(
+                        "{error}\n\nGit needs an author identity. Run:                          git config --global user.name \"Your Name\" and                          git config --global user.email \"you@example.com\",                          then commit again."
+                    )
+                } else {
+                    error
+                }
+            })?;
         }
         GitAction::Pull => {
             validate_origin(
