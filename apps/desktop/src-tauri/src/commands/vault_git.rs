@@ -122,6 +122,28 @@ async fn git(root: &Path, args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// The app's own bookkeeping, which must never enter a commit.
+///
+/// The history snapshots (`.nekowite/history/`), the index cache and the trash
+/// live inside the user's vault. Committing them would upload every deleted
+/// version of every note — including text the user believed they had thrown
+/// away — and would make the working tree dirty after almost every edit. They
+/// are excluded at the command line rather than in a `.gitignore` the app would
+/// have to write into someone else's repository: a user's own ignore rules stay
+/// untouched, and the exclusion covers every operation this panel performs.
+const INTERNAL_PATHSPECS: [&str; 3] = [
+    ":(exclude).nekowite",
+    ":(exclude).nekowite-trash",
+    ":(exclude).tmp",
+];
+
+/// `base`, then the vault-root-relative exclusions above.
+fn scoped_paths<'a>(base: &[&'a str]) -> Vec<&'a str> {
+    let mut args = base.to_vec();
+    args.extend(INTERNAL_PATHSPECS);
+    args
+}
+
 async fn require_repository(root: &Path) -> Result<(), String> {
     let top = git(root, &["rev-parse", "--show-toplevel"]).await?;
     let top = PathBuf::from(top)
@@ -151,7 +173,11 @@ async fn status(root: &Path) -> Result<GitReadout, String> {
     let origin = git(root, &["config", "--local", "--get", "remote.origin.url"])
         .await
         .unwrap_or_default();
-    let changes = git(root, &["status", "--short", "--untracked-files=normal"]).await?;
+    let changes = git(
+        root,
+        &scoped_paths(&["status", "--short", "--untracked-files=normal", "--", "."]),
+    )
+    .await?;
     Ok(GitReadout {
         initialized: true,
         branch,
@@ -192,14 +218,17 @@ pub async fn git_operation(
             {
                 return Err("enter a single-line commit message (up to 240 characters)".into());
             }
-            git(&root, &["add", "-A", "--", "."]).await?;
+            git(&root, &scoped_paths(&["add", "-A", "--", "."])).await?;
             git(&root, &["commit", "-m", &message]).await?;
         }
         GitAction::Pull => {
             validate_origin(
                 &git(&root, &["config", "--local", "--get", "remote.origin.url"]).await?,
             )?;
-            if !git(&root, &["status", "--porcelain"]).await?.is_empty() {
+            if !git(&root, &scoped_paths(&["status", "--porcelain", "--", "."]))
+                .await?
+                .is_empty()
+            {
                 return Err("commit or discard local changes before pulling".into());
             }
             let branch = git(&root, &["symbolic-ref", "--quiet", "--short", "HEAD"]).await?;
