@@ -107,7 +107,7 @@ export const EFFORT_OPTIONS: readonly { value: ReasoningEffort; labelKey: string
 /** Every provider's model, with the legacy single scalar attributed to the
  *  provider that was selected when it was stored. */
 function readModelsByProvider(active: string): Record<string, string> {
-  let stored: Record<string, string> = {}
+  const stored: Record<string, string> = {}
   try {
     const parsed: unknown = JSON.parse(persistence.get(LS_MODELS) || '{}')
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
