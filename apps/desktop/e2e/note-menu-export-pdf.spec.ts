@@ -25,7 +25,12 @@ test('the card menu exports the right-clicked note through the shared PDF previe
 
   // Long enough to run past one page: the page count is then a reading of
   // WHICH note was laid out, since the active note is a short one.
-  const body = Array.from({ length: 90 }, (_, i) => `Delta paragraph ${i + 1}.`).join('\n\n')
+  const body = [
+    // Traditional characters the old GB2312 subset could not draw: the export
+    // must keep them on the page, not turn them into blank cells.
+    '繁體中文：開關門間長東車國發',
+    ...Array.from({ length: 90 }, (_, i) => `Delta paragraph ${i + 1}.`),
+  ].join('\n\n')
   await openNote(page, {
     files: { 'test-fixtures/notes/delta.md': `# Delta\n\n${body}\n` },
   })
@@ -87,4 +92,50 @@ test('the card menu exports the right-clicked note through the shared PDF previe
   // Opening the preview did not switch the note behind it.
   await expect(page.locator('.pane.rendered .ProseMirror h1')).toHaveText('Welcome')
   expect(errors).toEqual([])
+})
+
+
+test('a Traditional Chinese note keeps its characters on the page', async ({ page }) => {
+  // The CJK face used to be a GB2312 subset: it had no traditional characters,
+  // so a zh-Hant note exported as blank cells. Ink on a page whose ONLY text is
+  // traditional is what proves the Big5 coverage reached the PDF.
+  await openNote(page, {
+    files: {
+      'test-fixtures/traditional.md': '# 繁體中文\n\n開關門間長東車國發說個們來時會無為與後發國東車長門問間開關\n',
+    },
+  })
+  await page.locator('.nav-item', { hasText: '全部笔记' }).click()
+  const card = page.locator('.note-card', { hasText: /traditional|繁體/ }).first()
+  await expect(card).toBeVisible()
+  await card.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: '导出 PDF' }).click()
+
+  await expect(page.locator('[data-test="pdf-preview"]')).toHaveAttribute('data-status', 'ready', {
+    timeout: 60_000,
+  })
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const canvas = document.querySelector<HTMLCanvasElement>('[data-test="pdf-canvas"]')
+          if (!canvas || canvas.width === 0) return 0
+          const context = canvas.getContext('2d')
+          if (!context) return 0
+          const data = context.getImageData(
+            0,
+            0,
+            Math.min(canvas.width, 600),
+            Math.min(canvas.height, 600),
+          ).data
+          let dark = 0
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3]! > 0 && (data[i]! < 200 || data[i + 1]! < 200 || data[i + 2]! < 200)) {
+              dark += 1
+            }
+          }
+          return dark
+        }),
+      { timeout: 20_000 },
+    )
+    .toBeGreaterThan(200)
 })

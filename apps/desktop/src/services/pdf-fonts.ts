@@ -1,21 +1,21 @@
 /**
  * The two faces a PDF may use, and the rule that chooses between them.
  *
- * The bundled CJK subset is a GB2312 face: it has Han, kana, Greek and
- * Cyrillic, but its cmap starts after ASCII. A document therefore cannot be set
- * in one font — Latin letters and spaces in the CJK face map to glyph 0, which
- * is why an English note exported as a blank page. Latin text uses the bundled
- * Inter subset; everything else uses the CJK face, and a mixed run becomes a
- * pdfmake text array with one entry per face.
+ * The bundled CJK face is Noto Sans CJK TC, subset to the union of GB2312 and
+ * Big5: Han, kana, Greek and Cyrillic, simplified and traditional. Its cmap
+ * starts after ASCII (the Latin half of the document is set in Inter, and a
+ * mixed run becomes a pdfmake text array with one entry per face). An earlier
+ * GB2312-only subset had no traditional characters at all, so a zh-Hant note
+ * exported as blank cells; Big5 coverage is what closes that.
  *
  * The files are static instances, not the variable WOFF2 files: PDFKit parses a
  * variable WOFF2 for metrics but embeds a subset whose glyphs render empty.
  */
-export const PDF_CJK_FONT = 'NotoSansSC'
+export const PDF_CJK_FONT = 'NotoSansCJKtc'
 export const PDF_LATIN_FONT = 'InterLatin'
 
 export const PDF_FONT_FILES = {
-  cjk: 'noto-sans-sc-gb2312-regular.ttf',
+  cjk: 'noto-sans-cjk-tc-big5.otf',
   latinRegular: 'inter-latin-regular.ttf',
   latinBold: 'inter-latin-bold.ttf',
   latinItalic: 'inter-latin-italic.ttf',

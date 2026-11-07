@@ -8,13 +8,14 @@
  * 2.2 MB TTF is a cost this path pays only when it is used.
  *
  * Two faces are registered: a static Inter instance for Latin text and a static
- * Noto Sans SC GB2312 instance for everything else. The CJK subset's cmap has
+ * Noto Sans CJK TC instance for everything else, subset to GB2312 plus Big5 so
+ * both simplified and traditional Hanzi are covered. The CJK subset's cmap has
  * no ASCII, so a one-font document drew Latin as glyph 0; the walker splits
  * each text node into runs and names the face per run. Both files are static
  * instances rather than the UI's variable WOFF2 files: PDFKit can read a
  * variable WOFF2 for metrics, but the glyphs it embeds from one render empty.
  *
- * Korean is the one known gap. The bundled GB2312 subset has no Hangul
+ * Korean is the one known gap. The bundled CJK subset has no Hangul
  * syllables, and PDFKit would draw empty boxes rather than fail loudly, so
  * {@link createPdfBytes} refuses a document that contains Hangul with a
  * visible, actionable error instead of shipping tofu.

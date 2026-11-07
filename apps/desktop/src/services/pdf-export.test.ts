@@ -98,11 +98,11 @@ describe('createPdfBytes', () => {
     // embeds empty glyphs, so the PDF path loads static TTF instances.
     expect(fetchMock).toHaveBeenCalledTimes(5)
     const urls = fetchMock.mock.calls.map((call) => String(call[0]))
-    expect(urls).toContainEqual(expect.stringContaining('fonts/noto-sans-sc-gb2312-regular.ttf'))
+    expect(urls).toContainEqual(expect.stringContaining('fonts/noto-sans-cjk-tc-big5.otf'))
     expect(urls).toContainEqual(expect.stringContaining('fonts/inter-latin-regular.ttf'))
     expect(pdfMakeMock.addVirtualFileSystem).toHaveBeenCalledTimes(2)
     const fontVfs = pdfMakeMock.addVirtualFileSystem.mock.calls[1]?.[0] as Record<string, string>
-    expect(fontVfs['noto-sans-sc-gb2312-regular.ttf']).toBe(
+    expect(fontVfs['noto-sans-cjk-tc-big5.otf']).toBe(
       bytesToBase64(new Uint8Array([1, 2, 3, 4])),
     )
     expect(fontVfs['inter-latin-regular.ttf']).toBe(bytesToBase64(new Uint8Array([1, 2, 3, 4])))
@@ -113,11 +113,11 @@ describe('createPdfBytes', () => {
         italics: 'inter-latin-italic.ttf',
         bolditalics: 'inter-latin-bold-italic.ttf',
       },
-      NotoSansSC: {
-        normal: 'noto-sans-sc-gb2312-regular.ttf',
-        bold: 'noto-sans-sc-gb2312-regular.ttf',
-        italics: 'noto-sans-sc-gb2312-regular.ttf',
-        bolditalics: 'noto-sans-sc-gb2312-regular.ttf',
+      NotoSansCJKtc: {
+        normal: 'noto-sans-cjk-tc-big5.otf',
+        bold: 'noto-sans-cjk-tc-big5.otf',
+        italics: 'noto-sans-cjk-tc-big5.otf',
+        bolditalics: 'noto-sans-cjk-tc-big5.otf',
       },
     })
 
