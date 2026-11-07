@@ -1,9 +1,27 @@
-import { Cite } from '@citation-js/core'
-import '@citation-js/plugin-bibtex'
-import '@citation-js/plugin-ris'
-import '@citation-js/plugin-csl'
+import type { Cite as CiteInstance } from '@citation-js/core'
+import type { RefFormat } from './ref-format'
 
-export type RefFormat = 'bib' | 'ris' | 'csl'
+export { detectFormat, type RefFormat } from './ref-format'
+
+/** The constructor the plugins register themselves on. Loaded on first parse:
+ *  the library is ~300 KB and a vault with no reference file should never pay
+ *  for it. */
+type CiteCtor = new (input: string, options: { forceType: string }) => CiteInstance
+
+let citeLoader: Promise<CiteCtor> | null = null
+
+function loadCite(): Promise<CiteCtor> {
+  citeLoader ??= (async () => {
+    const [core] = await Promise.all([
+      import('@citation-js/core'),
+      import('@citation-js/plugin-bibtex'),
+      import('@citation-js/plugin-ris'),
+      import('@citation-js/plugin-csl'),
+    ])
+    return core.Cite as unknown as CiteCtor
+  })()
+  return citeLoader
+}
 
 export interface Reference {
   key: string
@@ -26,18 +44,6 @@ const FORCE_TYPE: Record<RefFormat, string> = {
   csl: '@else/json',
 }
 
-export function detectFormat(filename: string): RefFormat | null {
-  // Lowercased first: reference managers export `Library.BIB` and `Refs.RIS`
-  // routinely, and a case-sensitive suffix test made those files invisible — the
-  // panel showed every citation as missing and the export printed bare keys,
-  // while the user believed their library was loaded. Everything else in the app
-  // that matches an extension is already case-insensitive (`/\.(md|mdx)$/i`).
-  const name = filename.toLowerCase()
-  if (name.endsWith('.bib')) return 'bib'
-  if (name.endsWith('.ris')) return 'ris'
-  if (name.endsWith('.json')) return 'csl'
-  return null
-}
 
 function authorName(a: { family?: string; given?: string } | string | undefined): string {
   if (typeof a === 'string') return a
@@ -133,7 +139,7 @@ function stableKey(entry: Record<string, unknown>, used: Set<string>): string {
 /** Map a parsed Cite into the app's Reference shape, drawing keys from a shared
  *  `used` set so entries parsed in separate batches keep the same keys they
  *  would have had in one whole-file parse. */
-function toReferences(cite: Cite, used: Set<string>): Reference[] {
+function toReferences(cite: CiteInstance, used: Set<string>): Reference[] {
   return cite.data.map((entry: Record<string, unknown>) => {
     const authors = Array.isArray(entry.author)
       ? entry.author.map(authorName)
@@ -161,7 +167,7 @@ function toReferences(cite: Cite, used: Set<string>): Reference[] {
 }
 
 /** Parse a whole file, or nothing when the parser rejects it. */
-function parseWhole(text: string, format: RefFormat, used: Set<string>): Reference[] {
+function parseWhole(Cite: CiteCtor, text: string, format: RefFormat, used: Set<string>): Reference[] {
   try {
     return toReferences(new Cite(text, { forceType: FORCE_TYPE[format] }), used)
   } catch {
@@ -245,12 +251,12 @@ function expectedEntryCount(text: string, format: RefFormat): number {
  *  entries, with no message anywhere: the panel showed its "put a .bib in the
  *  vault" empty state and every citation rendered as missing. Per-block parsing
  *  keeps the recoverable majority. */
-function salvageEntries(text: string, format: RefFormat, used: Set<string>): Reference[] {
+function salvageEntries(Cite: CiteCtor, text: string, format: RefFormat, used: Set<string>): Reference[] {
   if (format === 'ris') {
     const out: Reference[] = []
     for (const record of splitRisRecords(text)) {
       if (!record.trim()) continue
-      out.push(...parseWhole(record, 'ris', used))
+      out.push(...parseWhole(Cite, record, 'ris', used))
     }
     return out
   }
@@ -259,7 +265,7 @@ function salvageEntries(text: string, format: RefFormat, used: Set<string>): Ref
   const out: Reference[] = []
   for (const entry of entries) {
     // Macros first so `journal = jname` expands the way it does in the file.
-    out.push(...parseWhole(`${macros.join('\n')}\n${entry}`, 'bib', used))
+    out.push(...parseWhole(Cite, `${macros.join('\n')}\n${entry}`, 'bib', used))
   }
   return out
 }
@@ -293,10 +299,11 @@ function isUsableRef(ref: Reference): boolean {
 
 /** Parse a reference file, salvaging the entries of one that the parser rejects
  *  as a whole. */
-export function scanRefs(text: string, format: RefFormat): ParsedRefs {
+export async function scanRefs(text: string, format: RefFormat): Promise<ParsedRefs> {
   if (format === 'csl' && !isCslLibrary(text)) return { refs: [], skipped: 0 }
+  const Cite = await loadCite()
   const used = new Set<string>()
-  const whole = parseWhole(text, format, used)
+  const whole = parseWhole(Cite, text, format, used)
   // citation-js turns ANY JSON object into an entry. A vault's data files are
   // not a library, and entries with no title and no author are not references
   // anyone can use — so a file that yields nothing usable is not a library.
@@ -305,13 +312,13 @@ export function scanRefs(text: string, format: RefFormat): ParsedRefs {
   }
   const expected = expectedEntryCount(text, format)
   if (whole.length >= expected) return { refs: whole, skipped: 0 }
-  const salvaged = salvageEntries(text, format, new Set<string>())
+  const salvaged = salvageEntries(Cite, text, format, new Set<string>())
   if (salvaged.length > whole.length) {
     return { refs: salvaged, skipped: Math.max(0, expected - salvaged.length) }
   }
   return { refs: whole, skipped: Math.max(0, expected - whole.length) }
 }
 
-export function parseRefs(text: string, format: RefFormat): Reference[] {
-  return scanRefs(text, format).refs
+export async function parseRefs(text: string, format: RefFormat): Promise<Reference[]> {
+  return (await scanRefs(text, format)).refs
 }

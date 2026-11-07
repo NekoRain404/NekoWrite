@@ -22,6 +22,29 @@ useFocusTrap(dialogEl, active, { initialFocus: false })
 
 useModalEscape('template-picker', () => close())
 
+/** Built-in names are display text, not identifiers: `TemplateEntry.name` is
+ *  the Chinese label the override lookup keys on, so translating it in the
+ *  service would break a user template that shadows a built-in by name. The
+ *  slug is stable, and the literal `t()` calls are what the i18n guard reads. */
+const BUILTIN_NAMES: Record<string, string> = {
+  daily: t('template.builtinName.daily'),
+  weekly: t('template.builtinName.weekly'),
+  meeting: t('template.builtinName.meeting'),
+  study: t('template.builtinName.study'),
+  reading: t('template.builtinName.reading'),
+  experiment: t('template.builtinName.experiment'),
+  literature: t('template.builtinName.literature'),
+  'research-plan': t('template.builtinName.research-plan'),
+  'test-case': t('template.builtinName.test-case'),
+  decision: t('template.builtinName.decision'),
+}
+
+function displayName(entry: TemplateEntry): string {
+  const slug = entry.slug
+  if (!isBuiltinTemplate(entry) || !slug) return entry.name
+  return BUILTIN_NAMES[slug] ?? entry.name
+}
+
 function pick(entry: TemplateEntry): void {
   emit('select', entry)
 }
@@ -78,7 +101,7 @@ onMounted(() => {
           class="template-option"
           @click="pick(entry)"
         >
-          <span class="template-name">{{ entry.name }}</span>
+          <span class="template-name">{{ displayName(entry) }}</span>
           <span class="template-path">{{ isBuiltinTemplate(entry) ? t('template.builtin') : entry.path }}</span>
         </button>
         <p

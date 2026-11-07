@@ -155,6 +155,13 @@ export function openTableSizeDialog(target: TableInsertTarget, opts: TableDialog
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) cleanup()
   })
+  // Same dismissal rule as the math dialog: Escape cancels without inserting.
+  overlay.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return
+    e.preventDefault()
+    e.stopPropagation()
+    cleanup()
+  })
   app.mount(overlay)
   ;(overlay.firstElementChild as HTMLElement | null)?.focus?.()
 }

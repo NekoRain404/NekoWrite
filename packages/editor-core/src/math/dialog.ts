@@ -274,6 +274,15 @@ export function openMathDialog(view: EditorView, opts: OpenMathOptions): void {
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) onCancel()
   })
+  // Escape is the dialog's own dismissal, and it is the one gesture that does
+  // not depend on finding the Cancel button: without it a keyboard user had no
+  // way out but to confirm a formula they did not want.
+  overlay.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return
+    e.preventDefault()
+    e.stopPropagation()
+    onCancel()
+  })
   app.mount(overlay)
   ;(overlay.firstElementChild as HTMLElement | null)?.focus?.()
 }

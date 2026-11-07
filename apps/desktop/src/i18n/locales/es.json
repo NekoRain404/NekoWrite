@@ -195,7 +195,19 @@
     "empty": "No hay plantillas disponibles. Las plantillas integradas siempre están disponibles.",
     "createFailed": "No se pudo crear la nota desde la plantilla. Inténtalo de nuevo",
     "nameTaken": "No se pudo crear la nota: los nombres candidatos ({count}, incluido “{base}”) están ocupados. Cambia el nombre o elimina antes las notas existentes.",
-    "readFailed": "No se pudo leer la plantilla. Inténtalo de nuevo"
+    "readFailed": "No se pudo leer la plantilla. Inténtalo de nuevo",
+    "builtinName": {
+      "daily": "Nota diaria",
+      "weekly": "Revisión semanal",
+      "meeting": "Notas de reunión",
+      "study": "Notas de estudio",
+      "reading": "Notas de lectura",
+      "experiment": "Registro de experimentos",
+      "literature": "Notas de literatura",
+      "research-plan": "Plan de investigación",
+      "test-case": "Casos de prueba",
+      "decision": "Registro de decisiones"
+    }
   },
   "notelist": {
     "notes": "Notas",

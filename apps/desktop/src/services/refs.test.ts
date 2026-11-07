@@ -8,7 +8,7 @@ const BIB = `@article{smith2020,
 }`
 
 describe('detectFormat', () => {
-  it('detects by extension', () => {
+  it('detects by extension', async () => {
     expect(detectFormat('refs.bib')).toBe('bib')
     expect(detectFormat('refs.ris')).toBe('ris')
     expect(detectFormat('refs.json')).toBe('csl')
@@ -17,8 +17,8 @@ describe('detectFormat', () => {
 })
 
 describe('parseRefs', () => {
-  it('parses bibtex into Reference', () => {
-    const refs = parseRefs(BIB, 'bib')
+  it('parses bibtex into Reference', async () => {
+    const refs = await parseRefs(BIB, 'bib')
     expect(refs.length).toBeGreaterThan(0)
     const r = refs[0]
     expect(r.key).toBe('smith2020')
@@ -27,7 +27,7 @@ describe('parseRefs', () => {
     expect(r.year).toBe('2020')
   })
 
-  it('parses CSL json into Reference', () => {
+  it('parses CSL json into Reference', async () => {
     const CSL = `[{
       "id": "doe2019",
       "title": "The JSON Paper",
@@ -35,7 +35,7 @@ describe('parseRefs', () => {
       "issued": { "date-parts": [[2019]] },
       "type": "article-journal"
     }]`
-    const refs = parseRefs(CSL, 'csl')
+    const refs = await parseRefs(CSL, 'csl')
     expect(refs.length).toBe(1)
     const r = refs[0]
     expect(r.key).toBe('doe2019')
@@ -44,14 +44,14 @@ describe('parseRefs', () => {
     expect(r.year).toBe('2019')
   })
 
-  it('parses raw author strings regardless of shape', () => {
+  it('parses raw author strings regardless of shape', async () => {
     const CSL = `[{ "id": "raw1", "title": "Raw Author", "author": "Doe, Jane", "type": "article" }]`
-    const refs = parseRefs(CSL, 'csl')
+    const refs = await parseRefs(CSL, 'csl')
     expect(refs.length).toBe(1)
     expect(refs[0].authors).toContain('Doe, Jane')
   })
 
-  it('extracts metadata fields from bibtex (journal/volume/issue/pages/doi/publisher/url)', () => {
+  it('extracts metadata fields from bibtex (journal/volume/issue/pages/doi/publisher/url)', async () => {
     const BIB = `@article{smith2020,
   title = {A Great Paper},
   author = {Smith, John},
@@ -64,7 +64,7 @@ describe('parseRefs', () => {
   publisher = {Foo Press},
   url = {https://example.com/paper},
 }`
-    const r = parseRefs(BIB, 'bib')[0]
+    const r = (await parseRefs(BIB, 'bib'))[0]
     expect(r.journal).toBe('Journal of Testing')
     expect(r.volume).toBe('12')
     expect(r.issue).toBe('3')
@@ -74,7 +74,7 @@ describe('parseRefs', () => {
     expect(r.url).toBe('https://example.com/paper')
   })
 
-  it('extracts metadata fields from RIS (JO/VL/IS/SP-EP/DO/UR)', () => {
+  it('extracts metadata fields from RIS (JO/VL/IS/SP-EP/DO/UR)', async () => {
     const RIS = `TY  - JOUR
 AU  - Smith, John
 TI  - A RIS Paper
@@ -87,7 +87,7 @@ PY  - 2021
 DO  - 10.2000/ris
 UR  - https://example.com/ris
 ER  -`
-    const r = parseRefs(RIS, 'ris')[0]
+    const r = (await parseRefs(RIS, 'ris'))[0]
     expect(r.journal).toBe('Journal of RIS')
     expect(r.volume).toBe('5')
     expect(r.issue).toBe('2')
@@ -96,7 +96,7 @@ ER  -`
     expect(r.url).toBe('https://example.com/ris')
   })
 
-  it('extracts metadata fields from CSL JSON (container-title/volume/issue/page/DOI/publisher/URL)', () => {
+  it('extracts metadata fields from CSL JSON (container-title/volume/issue/page/DOI/publisher/URL)', async () => {
     const CSL = `[{
       "id": "doe2019",
       "title": "The JSON Paper",
@@ -111,7 +111,7 @@ ER  -`
       "publisher": "Baz Press",
       "URL": "https://example.com/json"
     }]`
-    const r = parseRefs(CSL, 'csl')[0]
+    const r = (await parseRefs(CSL, 'csl'))[0]
     expect(r.journal).toBe('Journal of JSON')
     expect(r.volume).toBe('9')
     expect(r.issue).toBe('1')
@@ -121,20 +121,20 @@ ER  -`
     expect(r.url).toBe('https://example.com/json')
   })
 
-  it('returns empty array for unparseable content', () => {
-    expect(parseRefs('this is not a reference format', 'bib')).toEqual([])
-    expect(parseRefs('', 'ris')).toEqual([])
+  it('returns empty array for unparseable content', async () => {
+    expect(await parseRefs('this is not a reference format', 'bib')).toEqual([])
+    expect(await parseRefs('', 'ris')).toEqual([])
   })
 
-  it('derives a stable slug key for RIS entries (not a temp id)', () => {
+  it('derives a stable slug key for RIS entries (not a temp id)', async () => {
     const RIS = `TY  - JOUR
 AU  - Smith, John
 AU  - Doe, Jane
 TI  - The Great Paper on Neural Nets
 PY  - 2021
 ER  -`
-    const a = parseRefs(RIS, 'ris')
-    const b = parseRefs(RIS, 'ris')
+    const a = await parseRefs(RIS, 'ris')
+    const b = await parseRefs(RIS, 'ris')
     expect(a.length).toBe(1)
     const key = a[0].key
     expect(key).not.toMatch(/^temp_id_/)
@@ -143,27 +143,27 @@ ER  -`
     expect(key).toMatch(/2021/)
   })
 
-  it('prefers a stable citation-js id over the derived slug', () => {
+  it('prefers a stable citation-js id over the derived slug', async () => {
     const BIB = `@article{smith2020,
   title = {A Great Paper},
   author = {Smith, John},
   year = {2020},
 }`
-    const refs = parseRefs(BIB, 'bib')
+    const refs = await parseRefs(BIB, 'bib')
     expect(refs[0].key).toBe('smith2020')
   })
 
-  it('falls back to a generic slug when the entry has no stable fields', () => {
+  it('falls back to a generic slug when the entry has no stable fields', async () => {
     const EMPTY = `TY  - JOUR
 ER  -`
-    const a = parseRefs(EMPTY, 'ris')
-    const b = parseRefs(EMPTY, 'ris')
+    const a = await parseRefs(EMPTY, 'ris')
+    const b = await parseRefs(EMPTY, 'ris')
     expect(a.length).toBe(1)
     expect(a[0].key).not.toBe('')
     expect(a[0].key).toBe(b[0].key)
   })
 
-  it('keeps CJK characters in the slug so Chinese RIS refs get distinct keys per year', () => {
+  it('keeps CJK characters in the slug so Chinese RIS refs get distinct keys per year', async () => {
     const RIS = `TY  - JOUR
 AU  - 张伟
 TI  - 关于神经网络的研究
@@ -174,8 +174,8 @@ AU  - 王芳
 TI  - 深度学习综述
 PY  - 2021
 ER  -`
-    const a = parseRefs(RIS, 'ris')
-    const b = parseRefs(RIS, 'ris')
+    const a = await parseRefs(RIS, 'ris')
+    const b = await parseRefs(RIS, 'ris')
     expect(a.length).toBe(2)
     expect(a[0].key).not.toBe(a[1].key)
     expect(b[0].key).toBe(a[0].key)
@@ -186,7 +186,7 @@ ER  -`
     expect(a[1].key).toContain('2021')
   })
 
-  it('disambiguates colliding base slugs deterministically so distinct entries never share a key', () => {
+  it('disambiguates colliding base slugs deterministically so distinct entries never share a key', async () => {
     const RIS = `TY  - JOUR
 AU  - Smith, John
 TI  - The Study of Neural Networks
@@ -197,8 +197,8 @@ AU  - Smith, John
 TI  - The Study of Deep Learning
 PY  - 2021
 ER  -`
-    const a = parseRefs(RIS, 'ris')
-    const b = parseRefs(RIS, 'ris')
+    const a = await parseRefs(RIS, 'ris')
+    const b = await parseRefs(RIS, 'ris')
     expect(a.length).toBe(2)
     expect(a[0].key).not.toBe(a[1].key)
     expect(b[0].key).toBe(a[0].key)
@@ -207,13 +207,13 @@ ER  -`
 })
 
 describe('non-ASCII reference data', () => {
-  it('keeps accented and CJK author names and titles intact (UTF-8 bibtex)', () => {
+  it('keeps accented and CJK author names and titles intact (UTF-8 bibtex)', async () => {
     const BIB = `@article{mueller2019,
   title = {Über die Prüfung der Moleküle},
   author = {Müller, Jörg and 张伟 and Ó Súilleabháin, Seán},
   year = {2019},
 }`
-    const refs = parseRefs(BIB, 'bib')
+    const refs = await parseRefs(BIB, 'bib')
     expect(refs).toHaveLength(1)
     expect(refs[0]?.title).toContain('Über die Prüfung der Moleküle')
     expect(refs[0]?.authors.join(' | ')).toContain('Jörg Müller')
@@ -221,21 +221,21 @@ describe('non-ASCII reference data', () => {
     expect(refs[0]?.authors.join(' | ')).toContain('Seán Ó Súilleabháin')
   })
 
-  it('reads a CRLF (Windows-exported) bibtex file like an LF one', () => {
+  it('reads a CRLF (Windows-exported) bibtex file like an LF one', async () => {
     const LF = `@article{smith2020,
   title = {A Great Paper},
   author = {Smith, John},
   year = {2020},
 }`
-    const crlf = parseRefs(LF.replace(/\n/g, '\r\n'), 'bib')
-    expect(crlf.map((r) => r.key)).toEqual(parseRefs(LF, 'bib').map((r) => r.key))
+    const crlf = await parseRefs(LF.replace(/\n/g, '\r\n'), 'bib')
+    expect(crlf.map((r) => r.key)).toEqual((await parseRefs(LF, 'bib')).map((r) => r.key))
     expect(crlf[0]?.title).toBe('A Great Paper')
     expect(crlf[0]?.authors).toEqual(['John Smith'])
   })
 })
 
 describe('scanRefs (a broken entry must not empty the library)', () => {
-  it('keeps the good entries of a bibtex file containing one entry with no key', () => {
+  it('keeps the good entries of a bibtex file containing one entry with no key', async () => {
     const BIB = `@article{good1,
   title = {Good One},
   author = {Smith, John},
@@ -252,14 +252,14 @@ describe('scanRefs (a broken entry must not empty the library)', () => {
   author = {Doe, Jane},
   year = {2021},
 }`
-    const out = scanRefs(BIB, 'bib')
+    const out = await scanRefs(BIB, 'bib')
     // citation-js rejects the file as a whole, so before the salvage this was
     // `[]` and every citation in the vault rendered as missing.
     expect(out.refs.map((r) => r.key)).toEqual(['good1', 'good2'])
     expect(out.skipped).toBe(1)
   })
 
-  it('keeps the good entries of a bibtex file whose last entry is truncated', () => {
+  it('keeps the good entries of a bibtex file whose last entry is truncated', async () => {
     const BIB = `@article{good1,
   title = {Good One},
   year = {2020},
@@ -267,11 +267,11 @@ describe('scanRefs (a broken entry must not empty the library)', () => {
 
 @article{broken,
   title = {Unclosed`
-    const out = scanRefs(BIB, 'bib')
+    const out = await scanRefs(BIB, 'bib')
     expect(out.refs.map((r) => r.key)).toContain('good1')
   })
 
-  it('expands @string macros in salvaged entries the way the whole-file parse would', () => {
+  it('expands @string macros in salvaged entries the way the whole-file parse would', async () => {
     const BIB = `@string{jtest = {Journal of Testing}}
 
 @article{macro1,
@@ -284,23 +284,23 @@ describe('scanRefs (a broken entry must not empty the library)', () => {
 @article{,
   title = {No Key},
 }`
-    const out = scanRefs(BIB, 'bib')
+    const out = await scanRefs(BIB, 'bib')
     expect(out.refs.map((r) => r.key)).toEqual(['macro1'])
     expect(out.refs[0]?.journal).toBe('Journal of Testing')
   })
 
-  it('reports how many entries it could not recover', () => {
-    const out = scanRefs('@article{,\n  title = {No Key},\n}', 'bib')
+  it('reports how many entries it could not recover', async () => {
+    const out = await scanRefs('@article{,\n  title = {No Key},\n}', 'bib')
     expect(out).toEqual({ refs: [], skipped: 1 })
   })
 
-  it('still parses a healthy file without reporting anything skipped', () => {
-    const out = scanRefs(BIB, 'bib')
+  it('still parses a healthy file without reporting anything skipped', async () => {
+    const out = await scanRefs(BIB, 'bib')
     expect(out.refs).toHaveLength(1)
     expect(out.skipped).toBe(0)
   })
 
-  it('keeps every RIS record when one record is malformed', () => {
+  it('keeps every RIS record when one record is malformed', async () => {
     const RIS = `TY  - JOUR
 AU  - Smith, John
 TI  - First
@@ -310,33 +310,33 @@ TY  - JOUR
 TI  - Second
 PY  - 2021
 ER  -`
-    const out = scanRefs(RIS, 'ris')
+    const out = await scanRefs(RIS, 'ris')
     expect(out.refs).toHaveLength(2)
     expect(out.skipped).toBe(0)
   })
 })
 
 describe('non-library JSON files', () => {
-  it('does not treat a vault object JSON (package.json) as a CSL library', () => {
-    const out = scanRefs('{"name":"myapp","version":"1.0.0"}', 'csl')
+  it('does not treat a vault object JSON (package.json) as a CSL library', async () => {
+    const out = await scanRefs('{"name":"myapp","version":"1.0.0"}', 'csl')
     expect(out).toEqual({ refs: [], skipped: 0 })
-    expect(parseRefs('{"name":"myapp","version":"1.0.0"}', 'csl')).toEqual([])
+    expect(await parseRefs('{"name":"myapp","version":"1.0.0"}', 'csl')).toEqual([])
   })
 
-  it('does not treat an array of unrelated objects as a CSL library', () => {
-    expect(scanRefs('[{"foo":"bar"},{"baz":1}]', 'csl').refs).toEqual([])
+  it('does not treat an array of unrelated objects as a CSL library', async () => {
+    expect((await scanRefs('[{"foo":"bar"},{"baz":1}]', 'csl')).refs).toEqual([])
   })
 
-  it('still parses a real CSL array', () => {
+  it('still parses a real CSL array', async () => {
     const CSL = `[{"id":"doe2019","title":"The JSON Paper","author":[{"family":"Doe","given":"Jane"}]}]`
-    const out = scanRefs(CSL, 'csl')
+    const out = await scanRefs(CSL, 'csl')
     expect(out.refs.map((r) => r.key)).toEqual(['doe2019'])
     expect(out.skipped).toBe(0)
   })
 })
 
 describe('reference file detection', () => {
-  it('accepts the uppercase extensions reference managers export', () => {
+  it('accepts the uppercase extensions reference managers export', async () => {
     // Zotero writes `Library.BIB`; the case-sensitive test hid it entirely.
     expect(detectFormat('Library.BIB')).toBe('bib')
     expect(detectFormat('Refs.RIS')).toBe('ris')

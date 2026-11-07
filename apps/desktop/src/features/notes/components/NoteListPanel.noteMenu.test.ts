@@ -446,6 +446,24 @@ describe('Note card context menu', () => {
       expect(host!.querySelector('.nl-del-confirm')).toBeNull()
     })
 
+    it('puts focus on the confirmation, and Escape answers it with cancel', async () => {
+      await rightClick(cardFor('Gamma'))
+      clickMenuLabel('删除')
+      await flush()
+
+      const yes = host!.querySelector<HTMLButtonElement>('.nl-del-confirm .nl-del-yes')
+      expect(yes).not.toBeNull()
+      // The card that had focus is gone; without this the keyboard user is on
+      // the body and has to Tab through the window to answer a visible question.
+      expect(document.activeElement).toBe(yes)
+
+      yes!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await flush()
+
+      expect(host!.querySelector('.nl-del-confirm')).toBeNull()
+      expect(fsMocks.deleteFile).not.toHaveBeenCalled()
+    })
+
     it('deletes straight away when "confirm before deleting" is off', async () => {
       useAppearanceStore().setConfirmBeforeDelete(false)
       fsMocks.stat.mockRejectedValue(new Error('no images folder'))

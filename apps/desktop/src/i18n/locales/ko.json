@@ -195,7 +195,19 @@
     "empty": "사용할 수 있는 템플릿이 없습니다. 기본 제공 템플릿은 항상 사용할 수 있습니다.",
     "createFailed": "템플릿으로 노트를 만들지 못했습니다. 다시 시도하세요",
     "nameTaken": "노트를 만들 수 없습니다. 후보 이름 {count}개(예: “{base}”)가 모두 사용 중입니다. 기존 노트의 이름을 바꾸거나 삭제하세요.",
-    "readFailed": "템플릿을 읽지 못했습니다. 다시 시도하세요"
+    "readFailed": "템플릿을 읽지 못했습니다. 다시 시도하세요",
+    "builtinName": {
+      "daily": "데일리 노트",
+      "weekly": "주간 회고",
+      "meeting": "회의록",
+      "study": "학습 노트",
+      "reading": "독서 노트",
+      "experiment": "실험 기록",
+      "literature": "문헌 노트",
+      "research-plan": "연구 계획",
+      "test-case": "테스트 케이스",
+      "decision": "결정 기록"
+    }
   },
   "notelist": {
     "notes": "노트",

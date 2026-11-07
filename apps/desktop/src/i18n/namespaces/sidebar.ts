@@ -65,6 +65,18 @@ export const sidebar = {
     template: {
       pickTitle: 'New from template',
       builtin: 'Built-in template',
+      builtinName: {
+        daily: 'Daily note',
+        weekly: 'Weekly review',
+        meeting: 'Meeting notes',
+        study: 'Study notes',
+        reading: 'Reading notes',
+        experiment: 'Experiment log',
+        literature: 'Literature notes',
+        'research-plan': 'Research plan',
+        'test-case': 'Test cases',
+        decision: 'Decision record',
+      },
       empty: 'No templates available. Built-in templates are always available.',
       createFailed: 'Failed to create a note from the template, please retry',
       nameTaken:
@@ -137,6 +149,18 @@ export const sidebar = {
     template: {
       pickTitle: '从模板新建',
       builtin: '内置模板',
+      builtinName: {
+        daily: '每日日记',
+        weekly: '每周复盘',
+        meeting: '会议记录',
+        study: '学习笔记',
+        reading: '读书笔记',
+        experiment: '实验记录',
+        literature: '文献阅读',
+        'research-plan': '研究计划',
+        'test-case': '测试用例',
+        decision: '决策记录',
+      },
       empty: '暂无可选模板，内置模板始终可用。',
       createFailed: '从模板创建笔记失败，请重试',
       nameTaken: '无法创建笔记：{count} 个候选文件名（含 {base}）都已被占用，请先重命名或删除同名笔记',

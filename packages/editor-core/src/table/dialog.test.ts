@@ -45,6 +45,16 @@ describe('openTableDialog', () => {
     el.remove()
   })
 
+  it('Escape dismisses the dialog without inserting a table', async () => {
+    const { editor } = await makeEditor('# T\n\nbody\n')
+    openTableDialog(editor.getView(), {})
+    const overlay = document.querySelector('.table-overlay')
+    expect(overlay).not.toBeNull()
+    overlay!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(document.querySelector('.table-overlay')).toBeNull()
+    expect(await editor.save()).not.toContain('|')
+  })
+
   it('still inserts when 确定 is pressed with a NON-collapsed selection', async () => {
     // Reported from a real session: select a line, then 表格 -> 确定. The dialog
     // closed and nothing was inserted, because the handler required an empty

@@ -683,7 +683,19 @@
     "empty": "暫無可選模板，內置模板始終可用。",
     "createFailed": "從模板創建筆記失敗，請重試",
     "nameTaken": "無法創建筆記：{count} 個候選文件名（含 {base}）都已被佔用，請先重命名或刪除同名筆記",
-    "readFailed": "讀取模板失敗，請重試"
+    "readFailed": "讀取模板失敗，請重試",
+    "builtinName": {
+      "daily": "每日日記",
+      "weekly": "每週復盤",
+      "meeting": "會議記錄",
+      "study": "學習筆記",
+      "reading": "讀書筆記",
+      "experiment": "實驗記錄",
+      "literature": "文獻閱讀",
+      "research-plan": "研究計劃",
+      "test-case": "測試用例",
+      "decision": "決策記錄"
+    }
   },
   "notelist": {
     "notes": "筆記",

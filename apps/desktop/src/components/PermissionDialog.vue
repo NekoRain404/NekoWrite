@@ -30,7 +30,10 @@ const LABEL_KEYS: Record<PluginPermission, string> = {
 }
 
 const permLabel = computed(() => {
-  const sep = getLocale() === 'zh' ? '、' : ', '
+  // The ideographic comma is the list separator in all three CJK interfaces;
+  // only the two western locales use the ASCII one.
+  const locale = getLocale()
+  const sep = locale === 'zh' || locale === 'zh-Hant' || locale === 'ja' ? '、' : ', '
   return props.permissions.map((p) => t(LABEL_KEYS[p])).join(sep)
 })
 </script>

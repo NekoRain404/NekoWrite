@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { fsService } from '../platform/gateways/fs'
-import { detectFormat, scanRefs, type Reference } from '../services/refs'
+import { scanRefs, type Reference } from '../services/refs'
+import { detectFormat } from '../services/ref-format'
 import { notifyError } from '../services/errors'
 import { t } from '../i18n'
 
@@ -26,7 +27,7 @@ export const useRefsStore = defineStore('refs', () => {
       try {
         const text = await fsService.read(vault, entry.path)
         if (opts?.signal?.aborted) return
-        const parsed = scanRefs(text, format)
+        const parsed = await scanRefs(text, format)
         // A file the parser could only partially recover is still a library the
         // user believes in, so say what was dropped. Silently offering the
         // salvaged subset is how a broken entry became "my citations are gone".

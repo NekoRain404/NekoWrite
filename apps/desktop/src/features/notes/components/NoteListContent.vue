@@ -9,6 +9,7 @@
  * any source of notes, and the rename name is the one exception to the one-way
  * flow: it is a `defineModel`, because the user is typing into it.
  */
+import { nextTick, ref, watch } from 'vue'
 import NoteCard from '../../../ui/NoteCard.vue'
 import type { NoteCardContextTarget } from '../../../ui/NoteCard.vue'
 import { t } from '../../../i18n'
@@ -42,6 +43,23 @@ const emit = defineEmits<{
   (e: 'delete-confirm', path: string): void
   (e: 'delete-cancel'): void
 }>()
+
+/** The delete question replaces the card it belongs to. The card that had
+ *  focus is unmounted, so without moving focus the keyboard user lands on the
+ *  body and has to Tab through the whole window to answer a question that is
+ *  already on screen in front of them. */
+// The element lives inside a `v-for`, so Vue collects the ref into an array.
+const confirmEl = ref<HTMLElement | HTMLElement[] | null>(null)
+watch(
+  () => props.deleteConfirmPath,
+  (path) => {
+    if (!path) return
+    void nextTick(() => {
+      const el = Array.isArray(confirmEl.value) ? confirmEl.value[0] : confirmEl.value
+      el?.querySelector<HTMLButtonElement>('.nl-del-yes')?.focus()
+    })
+  },
+)
 
 /** Focus and pre-select the name as soon as the input renders, so a rename is
  *  type-then-Enter (the tree's inline rename behaves the same way). */
@@ -126,7 +144,9 @@ function setRenameInput(el: unknown): void {
              the note under it is never in doubt. -->
         <div
           v-else-if="props.deleteConfirmPath === note.path"
+          ref="confirmEl"
           class="nl-del-confirm"
+          @keydown.escape.stop="emit('delete-cancel')"
         >
           <span
             class="nl-del-name"

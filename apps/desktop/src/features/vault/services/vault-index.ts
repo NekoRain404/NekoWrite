@@ -278,6 +278,11 @@ export function createVaultIndexCoordinator(deps: VaultIndexCoordinatorDeps): Va
   async function rebuildIndex(): Promise<void> {
     const vault = currentVault
     if (!vault) return
+    // Captured before the first await: an await lets a vault switch run, and
+    // `indexSeq` would then be the NEW session's generation. Taking it after
+    // the await let this rebuild publish the old vault's notes into the new
+    // one's list and prune the new list's favorites against them.
+    const mySeq = indexSeq
     // Rebuild has to mean re-list: the vault file list is cached until an fs
     // event invalidates it, and a note created while the subscription was
     // missing has no event coming, so reusing the cached list would leave it
@@ -288,17 +293,17 @@ export function createVaultIndexCoordinator(deps: VaultIndexCoordinatorDeps): Va
     // Both are retried before the rebuild, and the user hears when they return.
     void armBackendWatch(vault)
     if (fsWatch.isDown()) {
-      const mySeq = indexSeq
       const listener = await fsWatch.subscribe(vault)
-      if (mySeq === indexSeq && listener) {
+      if (mySeq !== indexSeq || currentVault !== vault) return
+      if (listener) {
         unlistenFs?.()
         unlistenFs = listener
       }
     }
     // Catch the note list up first: content search iterates it, so a note that
     // is missing there cannot be found by any query, however fresh the index.
-    const seq = indexSeq
-    await runIndex(vault, seq)
+    await runIndex(vault, mySeq)
+    if (mySeq !== indexSeq || currentVault !== vault) return
     await search.rebuild(vault)
   }
 

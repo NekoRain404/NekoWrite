@@ -79,6 +79,22 @@ describe('openMathDialog', () => {
     editor.destroy()
   })
 
+  it('Escape dismisses the dialog without inserting', async () => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const editor = createEditor(el, { plugins: basicPlugins })
+    await editor.open('')
+    const view = editor.getView()
+
+    openMathDialog(view, { mode: 'inline' })
+    const overlay = document.querySelector('.math-overlay')
+    expect(overlay).not.toBeNull()
+    overlay!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(document.querySelector('.math-overlay')).toBeNull()
+    expect(await editor.save()).not.toContain('$')
+    editor.destroy()
+  })
+
   it('confirm inserts inline math from the editor field', async () => {
     const el = document.createElement('div')
     document.body.appendChild(el)
