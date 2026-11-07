@@ -20,7 +20,11 @@ export const Callout = defineComponent({
       h(
         'aside',
         { class: `callout callout-${props.type}` },
-        [h('div', { innerHTML: props.children })],
+        // Text, not markup: `children` is the MDX source between the tags, and
+        // a note can arrive through a synced or shared vault. `innerHTML` made
+        // that source live HTML inside the app's own document — enough to
+        // overlay a fake credential prompt even with scripts blocked.
+        [h('div', { class: 'callout-body' }, props.children)],
       )
   },
 })

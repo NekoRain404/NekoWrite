@@ -390,6 +390,32 @@ fn a_revision_that_is_not_the_shape_this_host_issues_never_reaches_a_comparison(
     assert!(Revision::parse(&"a".repeat(63)).is_none());
 }
 
+/// The renderer names the document, so the name is the boundary.
+///
+/// `document_path` only proves a path stays inside the profile root, and that
+/// root also holds `credentials.json` (this host's injected secret values) and
+/// `profile.json` (the agent binding). A renderer asking for either by name
+/// must be refused, not served: the editor's document is the engine's
+/// configuration file and nothing else.
+#[test]
+fn other_files_in_the_profile_root_are_not_openable_documents() {
+    let store = ProfileStore::new(scratch("config-document-guard"));
+    store.open("engine-alpha", "alpha").unwrap();
+
+    for relative in ["credentials.json", "profile.json", "../outside.json"] {
+        let read = crate::agent_settings::read_document(&store, "engine-alpha", "alpha", relative);
+        assert!(
+            read.is_err(),
+            "read of {relative} must be refused: {read:?}"
+        );
+        let edit = submit_document(&store, "engine-alpha", "alpha", relative, None, &[]);
+        assert!(
+            edit.is_err(),
+            "edit of {relative} must be refused: {edit:?}"
+        );
+    }
+}
+
 /// The document the editor opens, named by the backend rather than spelled by a window.
 ///
 /// `configDocument` is the one fact the configuration editor cannot derive: the relative path

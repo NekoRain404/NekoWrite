@@ -164,12 +164,14 @@ impl Profile {
         let edit = ConfigEdit::set(vec![PERMISSION_MEMBER.to_string()], block.clone())?;
         match config_edit::read(&path)? {
             None => {
-                // The whole document is this host's, so it is written as one: the engine writes
-                // nothing here until something configures it, and an `apply` against a document
-                // that is not there can only refuse.
-                let created = json!({ PERMISSION_MEMBER: shipped_permission_block() });
-                config_edit::write_replacing(&path, &created.to_string())?;
-                Ok(PermissionDefaults::Written)
+                // Through the one claim path, not `write_replacing`: a settings save can create
+                // the document between this read and this write, and replacing it would throw the
+                // provider block away while both writers report success. If the claim loses that
+                // race the document is somebody else's for now; the next open applies the default.
+                match config_edit::apply_claim(&path, None, std::slice::from_ref(&edit))? {
+                    WriteOutcome::Written { .. } => Ok(PermissionDefaults::Written),
+                    WriteOutcome::Conflicted { .. } => Ok(PermissionDefaults::Left),
+                }
             }
             Some(document) => {
                 // Already this host's, which is the state every open after the first one is in —

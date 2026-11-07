@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::agent_runtime::config_edit::{self, ConfigEdit, Revision};
-use crate::agent_runtime::profile::{ProfileError, ProfileStore};
+use crate::agent_runtime::profile::{ProfileError, ProfileStore, ENGINE_CONFIG_DOCUMENT};
 
 use super::{open, refusal_message, refused_revision};
 
@@ -26,6 +26,31 @@ pub struct EditSubmission {
     pub if_absent: bool,
 }
 
+/// The one document this surface may read or edit.
+///
+/// `relative` arrives from the renderer, and `document_path` only proves it
+/// stays inside the profile root — which also holds `credentials.json` and
+/// `profile.json`. A renderer could therefore ask for the credentials file by
+/// name and get its plaintext, or rebind the profile by editing it. The
+/// profile readout already publishes the exact relative name the editor takes
+/// (`configDocument`), so anything else is not the editor asking.
+fn require_engine_document(
+    profile: &crate::agent_runtime::profile::Profile,
+    relative: &str,
+) -> Result<(), String> {
+    // The engine accepts either extension; a profile that already carries the
+    // JSONC spelling must stay editable. Both live in the engine's own
+    // directory — neither is `credentials.json` or `profile.json`.
+    const ENGINE_CONFIG_DOCUMENT_JSONC: &str = "XDG_CONFIG_HOME/opencode/opencode.jsonc";
+    if relative != ENGINE_CONFIG_DOCUMENT && relative != ENGINE_CONFIG_DOCUMENT_JSONC {
+        return Err("only the engine configuration document may be read or edited".into());
+    }
+    if !profile.mode().host_writes() {
+        return Err(refusal_message(&ProfileError::ReadOnly));
+    }
+    Ok(())
+}
+
 /// The configuration document the editor opens.
 ///
 /// `exists: false` is a normal answer, not a failure: a profile whose engine has never been
@@ -40,6 +65,7 @@ pub fn read_document(
     relative: &str,
 ) -> Result<Value, String> {
     let profile = open(store, agent_id, profile_id)?;
+    require_engine_document(&profile, relative)?;
     let path = profile
         .document_path(relative)
         .map_err(|error| refusal_message(&error))?;
@@ -80,6 +106,7 @@ pub fn submit_document(
     if !profile.mode().host_writes() {
         return Err(refusal_message(&ProfileError::ReadOnly));
     }
+    require_engine_document(&profile, relative)?;
     let path = profile
         .document_path(relative)
         .map_err(|error| refusal_message(&error))?;

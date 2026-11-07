@@ -4,6 +4,7 @@ import {
   createMathEditorWhenReady,
   insertMathTemplate,
   renderLatexMarkup,
+  stripLatexHtmlCommands,
   upgradeMathEditor,
   warmMathLive,
 } from './atoms'
@@ -48,9 +49,43 @@ describe('renderLatexMarkup', () => {
     expect(renderLatexMarkup('E=mc^2')).toBe('<math>E=mc^2</math>')
   })
 
+  it('never hands HTML-attaching commands to MathLive', () => {
+    const seen: string[] = []
+    vi.stubGlobal('MathLive', {
+      convertLatexToMarkup: (value: string) => {
+        seen.push(value)
+        return `<math>${value}</math>`
+      },
+    })
+    expect(renderLatexMarkup('\\htmlClass{evil}{x}')).toBe('<math>x</math>')
+    expect(seen).toEqual(['x'])
+  })
+
   it('degrades to escaped latex when MathLive unavailable', () => {
     vi.stubGlobal('MathLive', undefined)
     expect(renderLatexMarkup('a < b')).toBe('a &lt; b')
+  })
+})
+
+describe('stripLatexHtmlCommands', () => {
+  it('removes the attribute of a MathLive HTML command and keeps the visible text', () => {
+    expect(stripLatexHtmlCommands('\\htmlClass{evil"}{x}')).toBe('x')
+    expect(stripLatexHtmlCommands('\\htmlStyle{position:fixed;inset:0}{x}')).toBe('x')
+    expect(stripLatexHtmlCommands('\\cssId{id}{x}')).toBe('x')
+    expect(stripLatexHtmlCommands('\\htmlData{data}{x}')).toBe('x')
+    expect(stripLatexHtmlCommands('\\href{https://evil.example}{click}')).toBe('click')
+  })
+
+  it('handles braces inside the attribute value', () => {
+    expect(stripLatexHtmlCommands('\\htmlStyle{background:url("a{b}")}{x}')).toBe('x')
+  })
+
+  it('leaves ordinary formulas alone', () => {
+    expect(stripLatexHtmlCommands('\\frac{a}{b}+x^2')).toBe('\\frac{a}{b}+x^2')
+  })
+
+  it('drops an unterminated command rather than passing the markup through', () => {
+    expect(stripLatexHtmlCommands('\\htmlClass{evil')).toBe('')
   })
 })
 
@@ -190,9 +225,9 @@ describe('upgradeMathEditor', () => {
 
     expect(upgraded).not.toBeNull()
     expect(el.getAttribute('contenteditable')).toBeNull()
-    expect(el.textContent).toBe('')                    // fallback text removed
+    expect(el.textContent).toBe('') // fallback text removed
     expect(el.querySelector('math-field-mock')).not.toBeNull()
-    expect(upgraded!.getValue()).toBe('x+1')           // value carried over
+    expect(upgraded!.getValue()).toBe('x+1') // value carried over
   })
 
   it('reads the value at SWAP time, not when the upgrade was requested', async () => {

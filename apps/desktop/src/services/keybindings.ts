@@ -110,12 +110,34 @@ export function chordMatches(event: KeyboardEvent, chord: string): boolean {
     && actualParsed.key.toLowerCase() === expected.key.toLowerCase()
 }
 
+/**
+ * Chords the editing surfaces bind themselves. Handing one to a global command
+ * does not merely collide: the palette's listener runs in the capture phase and
+ * stops the event, so Ctrl+B would open the palette and bold would never reach
+ * the editor. Reserved here rather than in the conflict table because they are
+ * not app commands and have no row to point at.
+ */
+const RESERVED_EDITOR_CHORDS = new Set([
+  'Ctrl+B',
+  'Ctrl+I',
+  'Ctrl+E',
+  'Ctrl+U',
+  'Ctrl+A',
+  'Ctrl+C',
+  'Ctrl+V',
+  'Ctrl+X',
+  'Ctrl+Z',
+  'Ctrl+Shift+Z',
+  'Ctrl+Y',
+])
+
 /** Whether a chord is usable as a global shortcut. A bare letter would fire
  *  while the user types; a function key or a modified chord is a deliberate
- *  gesture. */
+ *  gesture. The editing surface's own chords stay with the editor. */
 export function isUsableGlobalChord(chord: string): boolean {
   const parsed = parseChord(chord)
   if (!parsed) return false
+  if (RESERVED_EDITOR_CHORDS.has(normalizeChord(chord))) return false
   if (parsed.ctrl || parsed.alt) return true
   return /^F([1-9]|1[0-2])$/.test(parsed.key)
 }

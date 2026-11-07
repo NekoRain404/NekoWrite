@@ -80,19 +80,30 @@ fn valid_host(host: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
 }
 
+/// Repository-controlled programs must not run when a user opens an
+/// unfamiliar vault (a shared or synced one is enough): a `.git/config` can
+/// name a hooks directory, a filesystem monitor, a credential helper or an
+/// askpass program, and Git would execute each with the user's privileges.
+/// These overrides are applied to every invocation, before `-C`.
+const GIT_SAFETY_ARGS: &[&str] = &[
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "protocol.ext.allow=never",
+    "-c",
+    "protocol.file.allow=never",
+    "-c",
+    "core.fsmonitor=false",
+    "-c",
+    "credential.helper=",
+    "-c",
+    "core.askPass=",
+];
+
 async fn git(root: &Path, args: &[&str]) -> Result<String, String> {
     let mut process = Command::new("git");
-    // Repository-controlled hooks and transport helpers must not run when a
-    // user opens an unfamiliar vault or configures an unfamiliar origin.
     process
-        .args([
-            "-c",
-            "core.hooksPath=/dev/null",
-            "-c",
-            "protocol.ext.allow=never",
-            "-c",
-            "protocol.file.allow=never",
-        ])
+        .args(GIT_SAFETY_ARGS)
         .arg("-C")
         .arg(root)
         .args(args)
@@ -265,4 +276,33 @@ pub async fn vault_git(
     state: State<'_, VaultRegistry>,
 ) -> Result<GitReadout, String> {
     git_operation(&state, &vault_root, action).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::GIT_SAFETY_ARGS;
+
+    /// Every value that can make Git execute a repository-supplied program is
+    /// overridden on the command line, which beats the repository's config.
+    #[test]
+    fn every_repository_supplied_program_is_disabled() {
+        for key in [
+            "core.hooksPath=/dev/null",
+            "core.fsmonitor=false",
+            "credential.helper=",
+            "core.askPass=",
+        ] {
+            assert!(
+                GIT_SAFETY_ARGS.contains(&key),
+                "missing git safety override: {key}"
+            );
+        }
+        // Each entry is `-c` followed by one key=value, so the vector cannot
+        // end on a `-c` with nothing to configure.
+        assert_eq!(GIT_SAFETY_ARGS.len() % 2, 0);
+        for pair in GIT_SAFETY_ARGS.chunks(2) {
+            assert_eq!(pair[0], "-c");
+            assert!(pair[1].contains('='));
+        }
+    }
 }

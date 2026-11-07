@@ -195,20 +195,78 @@ export async function upgradeMathEditor(
   return handle
 }
 
+/** MathLive commands that attach a caller-supplied string to an HTML
+ *  attribute. `\htmlClass` writes the class attribute unescaped, so a note can
+ *  break out of it and inject markup; `\htmlStyle` can pin an overlay over the
+ *  editor. They have no place in a note, and a formula is user content — strip
+ *  them (and keep the visible argument) before anything renders or edits them.
+ *  See `docs/SECURITY.md` §2. */
+const LATEX_HTML_COMMANDS = new Set(['htmlClass', 'htmlStyle', 'cssId', 'htmlData', 'href'])
+
+function skipSpace(input: string, from: number): number {
+  let i = from
+  while (i < input.length && /\s/.test(input[i]!)) i += 1
+  return i
+}
+
+/** The index just past the balanced group that starts at `start`. */
+function groupEnd(input: string, start: number, open: string, close: string): number {
+  let depth = 0
+  for (let i = start; i < input.length; i += 1) {
+    if (input[i] === open) depth += 1
+    else if (input[i] === close) {
+      depth -= 1
+      if (depth === 0) return i + 1
+    }
+  }
+  return input.length
+}
+
+export function stripLatexHtmlCommands(latex: string): string {
+  let out = ''
+  let i = 0
+  while (i < latex.length) {
+    if (latex[i] !== '\\') {
+      out += latex[i]
+      i += 1
+      continue
+    }
+    const command = /^\\([a-zA-Z]+)/.exec(latex.slice(i))
+    if (!command || !LATEX_HTML_COMMANDS.has(command[1]!)) {
+      out += latex[i]
+      i += 1
+      continue
+    }
+    let j = skipSpace(latex, i + command[0].length)
+    // The attribute argument (and any optional argument before it) goes away.
+    if (latex[j] === '[') j = groupEnd(latex, j, '[', ']')
+    j = skipSpace(latex, j)
+    if (latex[j] === '{') j = groupEnd(latex, j, '{', '}')
+    j = skipSpace(latex, j)
+    // The visible argument stays; only its braces are dropped.
+    if (latex[j] === '{') {
+      const end = groupEnd(latex, j, '{', '}')
+      out += latex.slice(j + 1, end - 1)
+      i = end
+    } else {
+      i = j
+    }
+  }
+  return out
+}
+
 export function renderLatexMarkup(latex: string): string {
+  const safe = stripLatexHtmlCommands(latex)
   const { convertLatexToMarkup } = getMathLive() ?? {}
   if (typeof convertLatexToMarkup === 'function') {
     try {
-      return convertLatexToMarkup(latex)
+      return convertLatexToMarkup(safe)
     } catch {
       /* fall through */
     }
   }
   warmMathLive()
-  return latex
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
+  return safe.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
 /**
@@ -237,10 +295,11 @@ export function createMathEditor(
   el: HTMLElement,
   options: { value?: string; onChange?: (latex: string) => void } = {},
 ): MathEditorHandle {
+  const value = stripLatexHtmlCommands(options.value ?? '')
   const { MathfieldElement: MFE } = getMathLive() ?? {}
   if (typeof MFE === 'function') {
     const mfe = new MFE()
-    mfe.value = options.value ?? ''
+    mfe.value = value
     const onInput = (): void => options.onChange?.(mfe.value)
     mfe.addEventListener('input', onInput)
     el.appendChild(mfe)
@@ -264,7 +323,7 @@ export function createMathEditor(
   }
   warmMathLive()
   el.setAttribute('contenteditable', 'true')
-  el.textContent = options.value ?? ''
+  el.textContent = value
   const onInput = (): void => options.onChange?.(el.textContent ?? '')
   el.addEventListener('input', onInput)
   return {

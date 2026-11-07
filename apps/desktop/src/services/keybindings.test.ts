@@ -29,4 +29,12 @@ describe('keybinding chords', () => {
     expect(isUsableGlobalChord('Ctrl+K')).toBe(true)
     expect(isUsableGlobalChord('F5')).toBe(true)
   })
+
+  it('keeps the editor’s own chords out of the global registry', () => {
+    // The palette handles its chord in the capture phase and stops the event,
+    // so a global Ctrl+B would make bold unreachable rather than both fire.
+    for (const chord of ['Ctrl+B', 'Ctrl+I', 'Ctrl+E', 'Ctrl+Z', 'Ctrl+Shift+Z']) {
+      expect(isUsableGlobalChord(chord), chord).toBe(false)
+    }
+  })
 })

@@ -149,7 +149,7 @@ fn scope_ids(readout: &Value) -> Vec<&str> {
 fn the_readout_is_the_profiles_own_directories_and_not_a_projects() {
     let (store, root) = profile_of("readout");
     write_skill(
-        &root.join("XDG_CONFIG_HOME/skills"),
+        &root.join("XDG_CONFIG_HOME/opencode/skills"),
         "planted",
         "planted",
         Some("a skill this app owns"),
@@ -187,7 +187,7 @@ fn the_readout_is_the_profiles_own_directories_and_not_a_projects() {
     assert_eq!(planted["suppressedBy"], Value::Null);
     assert_eq!(
         planted["directory"],
-        root.join("XDG_CONFIG_HOME/skills/planted")
+        root.join("XDG_CONFIG_HOME/opencode/skills/planted")
             .to_string_lossy()
             .as_ref()
     );
@@ -310,7 +310,7 @@ fn another_engines_pair_is_a_rejection_and_not_a_refusal() {
 fn switching_a_skill_off_moves_it_out_of_every_directory_the_engine_reads() {
     let (store, root) = profile_of("switch");
     let directory = write_skill(
-        &root.join("XDG_CONFIG_HOME/skills"),
+        &root.join("XDG_CONFIG_HOME/opencode/skills"),
         "planted",
         "planted",
         Some("a skill"),
@@ -364,7 +364,7 @@ fn switching_a_skill_off_moves_it_out_of_every_directory_the_engine_reads() {
 fn a_skill_that_is_gone_is_refused_rather_than_resolved_from_the_row() {
     let (store, root) = profile_of("stale");
     let directory = write_skill(
-        &root.join("XDG_CONFIG_HOME/skills"),
+        &root.join("XDG_CONFIG_HOME/opencode/skills"),
         "planted",
         "planted",
         Some("a skill"),
@@ -425,7 +425,7 @@ fn a_directory_with_no_per_skill_switch_is_refused_and_left_alone() {
 fn an_import_over_a_taken_name_is_refused_until_it_is_confirmed() {
     let (store, root) = profile_of("import");
     let installed = write_skill(
-        &root.join("XDG_CONFIG_HOME/skills"),
+        &root.join("XDG_CONFIG_HOME/opencode/skills"),
         "incoming",
         "incoming",
         Some("the one that is there"),

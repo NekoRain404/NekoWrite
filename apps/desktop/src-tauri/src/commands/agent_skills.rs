@@ -78,7 +78,13 @@ impl Roots {
                         .map(|(_, value)| PathBuf::from(value))
                 };
                 Self {
-                    config_root: at("XDG_CONFIG_HOME"),
+                    // The engine's own global directory, which the launch names
+                    // with `OPENCODE_CONFIG_DIR` (`XDG_CONFIG_HOME/opencode`).
+                    // `XDG_CONFIG_HOME` itself is one level too high: a skill
+                    // installed there lands in a directory the engine never
+                    // scans, so the page says "installed" and the agent cannot
+                    // see it.
+                    config_root: at("OPENCODE_CONFIG_DIR"),
                     home: at("HOME").unwrap_or_default(),
                     env,
                 }
