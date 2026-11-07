@@ -225,6 +225,22 @@ describe('createVaultIndexCoordinator (memory fs gateway, no Vue)', () => {
     expect(h.state.truncated).toBe(true)
   })
 
+  it('arms the backend watcher when a vault is indexed', async () => {
+    const watched: string[] = []
+    const h = makeCoordinator({
+      seed: { '/vault/a.md': 'A' },
+      fileIndex: SAME_FILES,
+      watch: async (v) => {
+        watched.push(v)
+      },
+    })
+
+    await h.coordinator.indexVault('/vault')
+    await vi.waitFor(() => {
+      expect(watched).toEqual(['/vault'])
+    })
+  })
+
   it('reports a backend watcher that failed to arm, and retries it on rebuild', async () => {
     // The OS watcher used to be armed with a console-only catch. A vault whose
     // inotify limit is reached then looked up-to-date while every external edit

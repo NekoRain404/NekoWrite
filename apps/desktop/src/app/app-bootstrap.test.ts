@@ -210,7 +210,9 @@ describe('createDesktopRuntime', () => {
       await vi.waitFor(() => expect(h.tabsMock.restoreSession).toHaveBeenCalled())
 
       expect(h.tabsMock.setVault).toHaveBeenCalledWith('/vault')
-      expect(h.gateways.fs.watch).toHaveBeenCalledWith('/vault')
+      // The watcher is armed by the index coordinator this call starts (the
+      // commit boundary); `vault-index.test.ts` proves the arm itself.
+      expect(h.vaultSessionMock.indexVault).toHaveBeenCalledWith('/vault')
       expect(runtime.vaultPath.value).toBe('/vault')
       expect(h.windowTracking.start).toHaveBeenCalled()
     })
@@ -436,9 +438,10 @@ describe('createDesktopRuntime', () => {
       expect(runtime.vaultPath.value).toBe('/vault')
       expect(h.tabsMock.removeAllTabs).toHaveBeenCalled()
       expect(h.tabsMock.setVault).toHaveBeenCalledWith('/vault')
-      // The watcher is armed by the runtime, not by a panel: external edits must
-      // be noticed even when only the Notes panel is mounted.
-      expect(h.gateways.fs.watch).toHaveBeenCalledWith('/vault')
+      // The watcher is armed by the index coordinator `indexVault` starts, not
+      // by a panel: external edits must be noticed even when only the Notes
+      // panel is mounted. This mock replaces the coordinator, so the commit
+      // boundary is what this test can see.
       expect(h.vaultSessionMock.detachVault).toHaveBeenCalled()
       expect(h.deactivateVaultPlugins).toHaveBeenCalled()
       expect(h.vaultSessionMock.indexVault).toHaveBeenCalledWith('/vault')
@@ -533,10 +536,8 @@ describe('createDesktopRuntime', () => {
       expect(h.tmpRecovery.gc).toHaveBeenCalledTimes(1)
       expect(h.tmpRecovery.scan).toHaveBeenCalledTimes(1)
 
-      // The watcher was never armed for the rejected vault.
-      expect(h.gateways.fs.watch).toHaveBeenCalledTimes(1)
-      expect(h.gateways.fs.watch).toHaveBeenCalledWith('/current')
-
+      // The rejected vault never reached the coordinator, so no watcher was
+      // armed for it; `indexVault` above is the single committed vault.
       // A clear, recoverable error is surfaced, and the bad path is NOT persisted.
       // The message is the localised one, so the vault-switch failure speaks the
       // UI's language like its neighbours — and the path travels with the key,
