@@ -12,7 +12,10 @@ import { htmlToPdfContent } from './pdf-html'
 const PAGE = { contentWidthPt: 400 }
 
 function convert(html: string) {
-  return htmlToPdfContent(`<!DOCTYPE html><html><head><title>T</title></head><body>${html}</body></html>`, PAGE)
+  return htmlToPdfContent(
+    `<!DOCTYPE html><html><head><title>T</title></head><body>${html}</body></html>`,
+    PAGE,
+  )
 }
 
 function json(value: unknown): string {
@@ -23,7 +26,7 @@ describe('htmlToPdfContent', () => {
   it('converts headings and paragraphs, keeping inline emphasis', () => {
     const { content, plainText } = convert(
       '<h1>Title</h1><p>plain <strong>bold</strong> <em>italic</em> <code>code</code> ' +
-      '<a href="https://example.test/x">link</a> <mark>mark</mark> <del>gone</del></p>',
+        '<a href="https://example.test/x">link</a> <mark>mark</mark> <del>gone</del></p>',
     )
     expect(content).toHaveLength(2)
     expect(json(content[0])).toContain('Title')
@@ -46,15 +49,17 @@ describe('htmlToPdfContent', () => {
   it('converts ordered and unordered lists, with GFM task state as glyphs', () => {
     const { content } = convert(
       '<ul class="contains-task-list">' +
-      '<li class="task-list-item"><input type="checkbox" disabled checked>' +
-      '<span class="task-list-item-body"><p>done</p></span></li>' +
-      '<li class="task-list-item"><input type="checkbox" disabled>' +
-      '<span class="task-list-item-body"><p>todo</p></span></li>' +
-      '</ul><ol start="3"><li><p>third</p></li></ol>',
+        '<li class="task-list-item"><input type="checkbox" disabled checked>' +
+        '<span class="task-list-item-body"><p>done</p></span></li>' +
+        '<li class="task-list-item"><input type="checkbox" disabled>' +
+        '<span class="task-list-item-body"><p>todo</p></span></li>' +
+        '</ul><ol start="3"><li><p>third</p></li></ol>',
     )
     const text = json(content)
-    expect(text).toContain('☑ ')
-    expect(text).toContain('☐ ')
+    // The bundled faces have neither U+2610 nor U+2611; ASCII markers are the
+    // honest glyph for an exported task list.
+    expect(text).toContain('[x] ')
+    expect(text).toContain('[ ] ')
     expect(text).toContain('"ol"')
     expect(text).toContain('"start":3')
   })
@@ -62,7 +67,7 @@ describe('htmlToPdfContent', () => {
   it('converts a table with a header row and column alignment', () => {
     const { content } = convert(
       '<table><thead><tr><th>h1</th><th>h2</th></tr></thead>' +
-      '<tbody><tr><td style="text-align: right">1</td><td>2</td></tr></tbody></table>',
+        '<tbody><tr><td style="text-align: right">1</td><td>2</td></tr></tbody></table>',
     )
     expect(content).toHaveLength(1)
     const text = json(content)
@@ -86,9 +91,9 @@ describe('htmlToPdfContent', () => {
   it('converts blockquotes, preformatted code, rules and footnote text', () => {
     const { content } = convert(
       '<blockquote><p>quoted</p></blockquote>' +
-      '<pre><code>const a = 1;\n  const b = 2;</code></pre><hr>' +
-      '<div class="footnote" id="fn-1"><span class="footnote-marker">[1]</span>' +
-      '<div class="footnote-body"><p>the note<a class="footnote-backref" href="#fnref-1">↩</a></p></div></div>',
+        '<pre><code>const a = 1;\n  const b = 2;</code></pre><hr>' +
+        '<div class="footnote" id="fn-1"><span class="footnote-marker">[1]</span>' +
+        '<div class="footnote-body"><p>the note<a class="footnote-backref" href="#fnref-1">↩</a></p></div></div>',
     )
     const text = json(content)
     expect(text).toContain('quoted')
@@ -101,7 +106,7 @@ describe('htmlToPdfContent', () => {
   it('degrades unknown structures to their text instead of dropping them', () => {
     const { content, plainText } = convert(
       '<div class="callout"><widget data-x="1"><p>inside the widget</p></widget></div>' +
-      '<custom-inline-not-known>loose text</custom-inline-not-known>',
+        '<custom-inline-not-known>loose text</custom-inline-not-known>',
     )
     const text = json(content)
     expect(text).toContain('inside the widget')

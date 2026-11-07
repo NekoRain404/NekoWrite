@@ -5,14 +5,14 @@
  * user asks for a preview or a saved PDF, so both are reached through dynamic
  * `import()` from inside {@link createPdfBytes}; nothing here is imported by a
  * startup module. The bundled CJK font is fetched for the same reason — the
- * 1.9 MB woff2 is a cost this path pays only when it is used.
+ * 2.2 MB TTF is a cost this path pays only when it is used.
  *
- * The font is registered for every style (normal/bold/italic/bold-italic)
- * pointing at the same variable file. That is honest for this build: PDFKit
- * cannot synthesise a bold face from a variable font's weight axis, and a
- * second embedded copy would double the output for a face this document does
- * not need. Bold text therefore keeps the same weight but the same glyphs,
- * which is what keeps Chinese text from vanishing.
+ * Two faces are registered: a static Inter instance for Latin text and a static
+ * Noto Sans SC GB2312 instance for everything else. The CJK subset's cmap has
+ * no ASCII, so a one-font document drew Latin as glyph 0; the walker splits
+ * each text node into runs and names the face per run. Both files are static
+ * instances rather than the UI's variable WOFF2 files: PDFKit can read a
+ * variable WOFF2 for metrics, but the glyphs it embeds from one render empty.
  *
  * Korean is the one known gap. The bundled GB2312 subset has no Hangul
  * syllables, and PDFKit would draw empty boxes rather than fail loudly, so
@@ -20,12 +20,9 @@
  * visible, actionable error instead of shipping tofu.
  */
 import { invoke } from '@tauri-apps/api/core'
-import type {
-  TDocumentDefinitions,
-  TFontDictionary,
-  TVirtualFileSystem,
-} from 'pdfmake/interfaces'
+import type { TDocumentDefinitions, TFontDictionary, TVirtualFileSystem } from 'pdfmake/interfaces'
 import { htmlToPdfContent } from './pdf-html'
+import { PDF_CJK_FONT, PDF_FONT_FILE_LIST, PDF_FONT_FILES, PDF_LATIN_FONT } from './pdf-fonts'
 import {
   clampMarginMm,
   pageSizeMm,
@@ -36,10 +33,6 @@ import {
 /** PDF points per millimetre (72 / 25.4). The paper sizes and the margins are
  *  stored in millimetres; pdfmake takes points. */
 export const MM_TO_PT = 2.834645669
-
-/** The one CJK face the app ships. See the module comment for the Hangul gap. */
-const FONT_FILE = 'noto-sans-sc-gb2312-var.woff2'
-const FONT_FAMILY = 'NotoSansSC'
 
 /** Hangul syllables, Jamo and compatibility Jamo. The bundled subset covers
  *  Chinese and kana but none of these blocks. */
@@ -110,8 +103,8 @@ function moduleDefault<T>(module: unknown): T {
  * the renderer from an application origin, and the dev server from another;
  * resolving against the document's own URL is the form that works in both.
  */
-async function loadFontBase64(): Promise<string> {
-  const url = new URL(`fonts/${FONT_FILE}`, document.baseURI).toString()
+async function loadFontBase64(file: string): Promise<string> {
+  const url = new URL(`fonts/${file}`, document.baseURI).toString()
   let response: Response
   try {
     response = await fetch(url)
@@ -149,13 +142,28 @@ async function loadPdfMake(): Promise<PdfMakeApi> {
       // the memory it already occupied, and keeps a stray no-font content item
       // from throwing. The CJK face is added under its own name on top.
       pdfMake.addVirtualFileSystem(vfs)
-      pdfMake.addVirtualFileSystem({ [FONT_FILE]: await loadFontBase64() })
+      // Every face the walker may name. The CJK subset has no Latin letters;
+      // the Latin subset is a static Inter instance, because PDFKit embeds a
+      // variable WOFF2 in a form whose glyphs render empty.
+      const fonts = await Promise.all(
+        PDF_FONT_FILE_LIST.map(async (file) => [file, await loadFontBase64(file)] as const),
+      )
+      pdfMake.addVirtualFileSystem(Object.fromEntries(fonts))
       pdfMake.addFonts({
-        [FONT_FAMILY]: {
-          normal: FONT_FILE,
-          bold: FONT_FILE,
-          italics: FONT_FILE,
-          bolditalics: FONT_FILE,
+        [PDF_LATIN_FONT]: {
+          normal: PDF_FONT_FILES.latinRegular,
+          bold: PDF_FONT_FILES.latinBold,
+          italics: PDF_FONT_FILES.latinItalic,
+          bolditalics: PDF_FONT_FILES.latinBoldItalic,
+        },
+        // One CJK face for every weight: the subset has a single instance, and
+        // a second embedded copy would double the output for a face this
+        // document does not need.
+        [PDF_CJK_FONT]: {
+          normal: PDF_FONT_FILES.cjk,
+          bold: PDF_FONT_FILES.cjk,
+          italics: PDF_FONT_FILES.cjk,
+          bolditalics: PDF_FONT_FILES.cjk,
         },
       })
       return pdfMake
@@ -202,7 +210,7 @@ export async function createPdfBytes(html: string, options: PdfExportOptions): P
     pageSize: { width: paper.width, height: paper.height },
     pageMargins: [margin, margin, margin, margin],
     defaultStyle: {
-      font: FONT_FAMILY,
+      font: PDF_LATIN_FONT,
       fontSize: 11,
       lineHeight: 1.35,
       color: '#222222',

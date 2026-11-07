@@ -69,9 +69,13 @@ describe('font coverage', () => {
 
   it('refuses a Korean document instead of emitting tofu', async () => {
     const { createPdfBytes, PdfExportError } = await load()
-    await expect(createPdfBytes('<p>안녕하세요</p>', {
-      pageSize: 'A4', orientation: 'portrait', marginMm: 20,
-    })).rejects.toMatchObject({ code: 'hangul-unsupported' })
+    await expect(
+      createPdfBytes('<p>안녕하세요</p>', {
+        pageSize: 'A4',
+        orientation: 'portrait',
+        marginMm: 20,
+      }),
+    ).rejects.toMatchObject({ code: 'hangul-unsupported' })
     expect(pdfMakeMock.createPdf).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
     expect(PdfExportError).toBeTypeOf('function')
@@ -89,20 +93,31 @@ describe('createPdfBytes', () => {
     })
     expect(Array.from(bytes)).toEqual([0x25, 0x50, 0x44, 0x46])
 
-    // The font is fetched once, from the app's own public directory, and the
-    // four styles all name the same variable face.
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    const url = String(fetchMock.mock.calls[0]?.[0])
-    expect(url).toContain('fonts/noto-sans-sc-gb2312-var.woff2')
+    // One CJK face and four Latin styles, all from the app's public
+    // directory. The CJK subset has no ASCII and the UI's variable WOFF2
+    // embeds empty glyphs, so the PDF path loads static TTF instances.
+    expect(fetchMock).toHaveBeenCalledTimes(5)
+    const urls = fetchMock.mock.calls.map((call) => String(call[0]))
+    expect(urls).toContainEqual(expect.stringContaining('fonts/noto-sans-sc-gb2312-regular.ttf'))
+    expect(urls).toContainEqual(expect.stringContaining('fonts/inter-latin-regular.ttf'))
     expect(pdfMakeMock.addVirtualFileSystem).toHaveBeenCalledTimes(2)
     const fontVfs = pdfMakeMock.addVirtualFileSystem.mock.calls[1]?.[0] as Record<string, string>
-    expect(fontVfs['noto-sans-sc-gb2312-var.woff2']).toBe(bytesToBase64(new Uint8Array([1, 2, 3, 4])))
+    expect(fontVfs['noto-sans-sc-gb2312-regular.ttf']).toBe(
+      bytesToBase64(new Uint8Array([1, 2, 3, 4])),
+    )
+    expect(fontVfs['inter-latin-regular.ttf']).toBe(bytesToBase64(new Uint8Array([1, 2, 3, 4])))
     expect(pdfMakeMock.addFonts).toHaveBeenCalledWith({
+      InterLatin: {
+        normal: 'inter-latin-regular.ttf',
+        bold: 'inter-latin-bold.ttf',
+        italics: 'inter-latin-italic.ttf',
+        bolditalics: 'inter-latin-bold-italic.ttf',
+      },
       NotoSansSC: {
-        normal: 'noto-sans-sc-gb2312-var.woff2',
-        bold: 'noto-sans-sc-gb2312-var.woff2',
-        italics: 'noto-sans-sc-gb2312-var.woff2',
-        bolditalics: 'noto-sans-sc-gb2312-var.woff2',
+        normal: 'noto-sans-sc-gb2312-regular.ttf',
+        bold: 'noto-sans-sc-gb2312-regular.ttf',
+        italics: 'noto-sans-sc-gb2312-regular.ttf',
+        bolditalics: 'noto-sans-sc-gb2312-regular.ttf',
       },
     })
 
@@ -116,7 +131,7 @@ describe('createPdfBytes', () => {
     expect(definition.pageSize.width).toBeCloseTo(210 * 2.834645669, 4)
     expect(definition.pageSize.height).toBeCloseTo(297 * 2.834645669, 4)
     for (const margin of definition.pageMargins) expect(margin).toBeCloseTo(20 * 2.834645669, 4)
-    expect(definition.defaultStyle.font).toBe('NotoSansSC')
+    expect(definition.defaultStyle.font).toBe('InterLatin')
     expect(definition.info?.title).toBe('Doc')
     expect(JSON.stringify(definition.content)).toContain('Hello')
   })
@@ -124,19 +139,29 @@ describe('createPdfBytes', () => {
   it('reports a readable error when the font cannot be fetched', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'))
     const { createPdfBytes } = await load()
-    await expect(createPdfBytes('<p>x</p>', {
-      pageSize: 'A4', orientation: 'portrait', marginMm: 20,
-    })).rejects.toMatchObject({ code: 'font-load-failed' })
+    await expect(
+      createPdfBytes('<p>x</p>', {
+        pageSize: 'A4',
+        orientation: 'portrait',
+        marginMm: 20,
+      }),
+    ).rejects.toMatchObject({ code: 'font-load-failed' })
   })
 
   it('wraps a pdfmake failure instead of swallowing it', async () => {
     pdfMakeMock.createPdf.mockReturnValue({
-      getBuffer: vi.fn(async () => { throw new Error('layout exploded') }),
+      getBuffer: vi.fn(async () => {
+        throw new Error('layout exploded')
+      }),
     })
     const { createPdfBytes } = await load()
-    await expect(createPdfBytes('<p>x</p>', {
-      pageSize: 'A4', orientation: 'portrait', marginMm: 20,
-    })).rejects.toMatchObject({
+    await expect(
+      createPdfBytes('<p>x</p>', {
+        pageSize: 'A4',
+        orientation: 'portrait',
+        marginMm: 20,
+      }),
+    ).rejects.toMatchObject({
       code: 'generation-failed',
       message: expect.stringContaining('layout exploded'),
     })
@@ -147,8 +172,9 @@ describe('IPC calls', () => {
   it('writes the bytes through the vault-confined command', async () => {
     invokeMock.mockResolvedValue('/vault/out.pdf')
     const { savePdfToVault } = await load()
-    await expect(savePdfToVault('/vault', 'out.pdf', new Uint8Array([1, 2, 3]))).resolves
-      .toBe('/vault/out.pdf')
+    await expect(savePdfToVault('/vault', 'out.pdf', new Uint8Array([1, 2, 3]))).resolves.toBe(
+      '/vault/out.pdf',
+    )
     expect(invokeMock).toHaveBeenCalledWith('write_export_file', {
       vault_root: '/vault',
       path: 'out.pdf',
@@ -159,8 +185,10 @@ describe('IPC calls', () => {
   it('sends the bytes to the print command', async () => {
     invokeMock.mockResolvedValue({ job_id: 'Office-1', message: '' })
     const { printPdfBytes } = await load()
-    await expect(printPdfBytes(new Uint8Array([1, 2, 3]))).resolves
-      .toEqual({ job_id: 'Office-1', message: '' })
+    await expect(printPdfBytes(new Uint8Array([1, 2, 3]))).resolves.toEqual({
+      job_id: 'Office-1',
+      message: '',
+    })
     expect(invokeMock).toHaveBeenCalledWith('print_pdf', { base64: 'AQID' })
   })
 })

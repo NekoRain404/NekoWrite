@@ -17,6 +17,7 @@
  * the user's behalf.
  */
 import type { Content, TableCell } from 'pdfmake/interfaces'
+import { pdfTextRuns } from './pdf-fonts'
 
 /** What the conversion needs to know about the page, all in PDF points. */
 export interface PdfHtmlOptions {
@@ -39,14 +40,47 @@ const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'HEAD', 'META', 'TITLE', 'LINK', '
 /** Elements the walker emits as blocks of their own. Everything else is
  *  treated as inline and folded into the current text run. */
 const BLOCK_TAGS = new Set([
-  'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'DD', 'DETAILS', 'DIV', 'DL', 'DT',
-  'FIELDSET', 'FIGCAPTION', 'FIGURE', 'FOOTER', 'FORM', 'H1', 'H2', 'H3', 'H4',
-  'H5', 'H6', 'HEADER', 'HR', 'LI', 'MAIN', 'NAV', 'OL', 'P', 'PRE', 'SECTION',
-  'SUMMARY', 'TABLE', 'UL',
+  'ADDRESS',
+  'ARTICLE',
+  'ASIDE',
+  'BLOCKQUOTE',
+  'DD',
+  'DETAILS',
+  'DIV',
+  'DL',
+  'DT',
+  'FIELDSET',
+  'FIGCAPTION',
+  'FIGURE',
+  'FOOTER',
+  'FORM',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'HEADER',
+  'HR',
+  'LI',
+  'MAIN',
+  'NAV',
+  'OL',
+  'P',
+  'PRE',
+  'SECTION',
+  'SUMMARY',
+  'TABLE',
+  'UL',
 ])
 
 const HEADING_SIZE: Record<string, number> = {
-  H1: 22, H2: 18, H3: 15, H4: 13, H5: 12, H6: 11,
+  H1: 22,
+  H2: 18,
+  H3: 15,
+  H4: 13,
+  H5: 12,
+  H6: 11,
 }
 
 /** The inline properties the walker carries down the tree. Every HTML inline
@@ -80,8 +114,19 @@ function safeLink(href: string | null): string | undefined {
   return undefined
 }
 
+/** One text node, set in the face(s) its characters belong to. */
+function fontedContent(text: string): Content {
+  const runs = pdfTextRuns(text)
+  if (runs.length === 1) {
+    return { text: runs[0]!.text, font: runs[0]!.font } as unknown as Content
+  }
+  return {
+    text: runs.map((run) => ({ text: run.text, font: run.font })),
+  } as unknown as Content
+}
+
 function textItem(text: string, style: InlineStyle): Content {
-  const item: Record<string, unknown> = { text }
+  const item: Record<string, unknown> = { ...(fontedContent(text) as Record<string, unknown>) }
   if (style.bold) item.bold = true
   if (style.italics) item.italics = true
   if (style.decoration) item.decoration = style.decoration
@@ -199,15 +244,17 @@ function headingBlock(el: HTMLElement): Content[] {
   const inline = trimRun(inlineNodes(el, { bold: true }))
   if (inline.length === 0) return []
   const size = HEADING_SIZE[el.tagName] ?? 12
-  return [{
-    text: inline,
-    fontSize: size,
-    bold: true,
-    color: '#111111',
-    // Larger headings get more air above them; the first one on a page starts
-    // at the paper's own margin, which is what a reader expects.
-    margin: [0, size >= 15 ? 14 : 10, 0, 6],
-  }]
+  return [
+    {
+      text: inline,
+      fontSize: size,
+      bold: true,
+      color: '#111111',
+      // Larger headings get more air above them; the first one on a page starts
+      // at the paper's own margin, which is what a reader expects.
+      margin: [0, size >= 15 ? 14 : 10, 0, 6],
+    },
+  ]
 }
 
 /** Put the task marker on the first line of the item instead of giving it a
@@ -215,16 +262,19 @@ function headingBlock(el: HTMLElement): Content[] {
  *  so the glyph is part of the text. */
 function prefixFirst(content: Content[], marker: string): Content[] {
   const first = content[0] as { text?: unknown } | undefined
-  if (!first) return [{ text: marker }]
+  const markerContent = fontedContent(marker)
+  if (!first) return [markerContent]
   if (Array.isArray(first.text)) {
-    first.text.unshift({ text: marker })
+    first.text.unshift(markerContent)
     return content
   }
   if (typeof first.text === 'string') {
-    first.text = marker + first.text
+    // Keep the first item's own styles (a task marker inherits the row's
+    // weight) and let the nested entries carry their own face.
+    first.text = [markerContent, fontedContent(first.text)]
     return content
   }
-  return [{ text: marker }, ...content]
+  return [markerContent, ...content]
 }
 
 function listItemContent(li: HTMLElement, ctx: PdfHtmlOptions): Content[] {
@@ -234,7 +284,7 @@ function listItemContent(li: HTMLElement, ctx: PdfHtmlOptions): Content[] {
     // GFM keeps the state only in the DOM: `checked` is a property, and
     // `hasAttribute` covers the markup the exporter writes for a static file.
     const checked = checkbox.checked || checkbox.hasAttribute('checked')
-    content = prefixFirst(content, checked ? '☑ ' : '☐ ')
+    content = prefixFirst(content, checked ? '[x] ' : '[ ] ')
   }
   return content.length > 0 ? content : [{ text: '' }]
 }
@@ -271,17 +321,20 @@ function tableBlock(el: HTMLElement, ctx: PdfHtmlOptions): Content | null {
   for (const row of rows) {
     const cells = Array.from(row.cells)
     columns = Math.max(columns, cells.length)
-    body.push(cells.map((cell) => {
-      const content = blocksFrom(cell, ctx)
-      const alignment = alignmentOf(cell)
-      const value: Record<string, unknown> = content.length === 0
-        ? { text: '' }
-        : content.length === 1
-          ? { ...(content[0] as unknown as Record<string, unknown>) }
-          : { stack: content }
-      if (alignment) value.alignment = alignment
-      return value as TableCell
-    }))
+    body.push(
+      cells.map((cell) => {
+        const content = blocksFrom(cell, ctx)
+        const alignment = alignmentOf(cell)
+        const value: Record<string, unknown> =
+          content.length === 0
+            ? { text: '' }
+            : content.length === 1
+              ? { ...(content[0] as unknown as Record<string, unknown>) }
+              : { stack: content }
+        if (alignment) value.alignment = alignment
+        return value as TableCell
+      }),
+    )
   }
   if (columns === 0) return null
   for (const row of body) {
@@ -293,7 +346,9 @@ function tableBlock(el: HTMLElement, ctx: PdfHtmlOptions): Content | null {
   // reader sees and what a PDF's repeating header rows are for.
   const headRows = table.tHead
     ? table.tHead.querySelectorAll('tr').length
-    : rows[0] && Array.from(rows[0].cells).every((cell) => cell.tagName === 'TH') ? 1 : 0
+    : rows[0] && Array.from(rows[0].cells).every((cell) => cell.tagName === 'TH')
+      ? 1
+      : 0
 
   return {
     table: {
@@ -318,13 +373,15 @@ function imageBlocks(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
     // picture at the printable width and a page-shaped height and leave a
     // small one at its own size. Both are read by pdfmake's DocMeasure; the
     // bundled @types predate them, hence the cast.
-    return [{
-      image: src,
-      maxWidth: width,
-      maxHeight: width * 1.5,
-      alignment: 'center',
-      margin: [0, 4, 0, 8],
-    } as unknown as Content]
+    return [
+      {
+        image: src,
+        maxWidth: width,
+        maxHeight: width * 1.5,
+        alignment: 'center',
+        margin: [0, 4, 0, 8],
+      } as unknown as Content,
+    ]
   }
   const alt = normalized(el.getAttribute('alt')).trim()
   return alt ? [{ text: alt, italics: true, color: '#57606a', margin: [0, 0, 0, 6] }] : []
@@ -334,19 +391,28 @@ function footnoteBlock(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
   const marker = normalized(el.querySelector('.footnote-marker')?.textContent).trim()
   const body = el.querySelector('.footnote-body')
   const content = blocksFrom(body ?? el, ctx)
-  const stack: Content[] = marker ? [{ text: marker, bold: true }, ...content] : content
-  return stack.length > 0
-    ? [{ stack, margin: [0, 0, 0, 6], color: '#57606a' }]
-    : []
+  const stack: Content[] = marker
+    ? [
+        { ...(fontedContent(marker) as Record<string, unknown>), bold: true } as unknown as Content,
+        ...content,
+      ]
+    : content
+  return stack.length > 0 ? [{ stack, margin: [0, 0, 0, 6], color: '#57606a' }] : []
 }
 
 function elementBlocks(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
   switch (el.tagName) {
-    case 'H1': case 'H2': case 'H3': case 'H4': case 'H5': case 'H6':
+    case 'H1':
+    case 'H2':
+    case 'H3':
+    case 'H4':
+    case 'H5':
+    case 'H6':
       return headingBlock(el)
     case 'P':
       return blockParagraph(el, ctx)
-    case 'UL': case 'OL': {
+    case 'UL':
+    case 'OL': {
       const list = listBlock(el, ctx)
       return list ? [list] : []
     }
@@ -354,37 +420,45 @@ function elementBlocks(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
       return [{ stack: listItemContent(el, ctx) }]
     case 'BLOCKQUOTE': {
       const content = blocksFrom(el, ctx)
-      return content.length > 0
-        ? [{ stack: content, margin: [14, 0, 0, 8], color: '#57606a' }]
-        : []
+      return content.length > 0 ? [{ stack: content, margin: [14, 0, 0, 8], color: '#57606a' }] : []
     }
     case 'PRE': {
       const text = el.textContent ?? ''
       if (text.length === 0) return []
       // Keep the code pane's shape, not only its characters: pdfmake honours
       // the newlines, and the background is what tells a reader it is code.
-      return [{
-        text,
-        fontSize: 9,
-        lineHeight: 1.25,
-        background: '#f6f8fa',
-        preserveLeadingSpaces: true,
-        margin: [0, 2, 0, 8],
-      }]
+      return [
+        {
+          ...(fontedContent(text) as Record<string, unknown>),
+          fontSize: 9,
+          lineHeight: 1.25,
+          background: '#f6f8fa',
+          preserveLeadingSpaces: true,
+          margin: [0, 2, 0, 8],
+        } as unknown as Content,
+      ]
     }
     case 'TABLE': {
       const table = tableBlock(el, ctx)
       return table ? [table] : []
     }
     case 'HR':
-      return [{
-        canvas: [{
-          type: 'line', x1: 0, y1: 0,
-          x2: Math.max(1, ctx.contentWidthPt), y2: 0,
-          lineWidth: 1, lineColor: '#d0d7de',
-        }],
-        margin: [0, 6, 0, 10],
-      }]
+      return [
+        {
+          canvas: [
+            {
+              type: 'line',
+              x1: 0,
+              y1: 0,
+              x2: Math.max(1, ctx.contentWidthPt),
+              y2: 0,
+              lineWidth: 1,
+              lineColor: '#d0d7de',
+            },
+          ],
+          margin: [0, 6, 0, 10],
+        },
+      ]
     case 'IMG':
       return imageBlocks(el, ctx)
     default: {
@@ -392,7 +466,14 @@ function elementBlocks(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
       const content = blocksFrom(el, ctx)
       if (content.length > 0) return content
       const text = normalized(el.textContent).trim()
-      return text.length > 0 ? [{ text, margin: [0, 0, 0, 6] }] : []
+      return text.length > 0
+        ? [
+            {
+              ...(fontedContent(text) as Record<string, unknown>),
+              margin: [0, 0, 0, 6],
+            } as unknown as Content,
+          ]
+        : []
     }
   }
 }
