@@ -122,6 +122,14 @@ async function open(
     localStorage.setItem('nekowite.locale', 'en')
   })
   await page.goto('/')
+  // The app's own mount now waits for its startup locale, so a section mounted
+  // in the same tick raced it and the evaluate context was torn down under the
+  // promise. Wait for the shell the app draws.
+  await page.locator('#app .shell').waitFor()
+  // Vite may still finish a dependency optimization (and the full reload it
+  // sends) right after the first mount; letting that land before this evaluate
+  // is what keeps its promise from being destroyed under the test.
+  await page.waitForTimeout(1500)
   await page.evaluate(
     async ({ url, hostId, profileId, first, fails, session, externalEntry }) => {
       const source = await (await fetch('/src/main.ts')).text()
