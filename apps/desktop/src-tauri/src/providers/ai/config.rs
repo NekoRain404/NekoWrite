@@ -237,13 +237,39 @@ pub fn hydrate_stored_key_with(
 /// Vault access stays HERE, in the wrapper, and only here: the testable part
 /// never sees an `AppHandle`, and `load_ai_key_internal` is still called on the
 /// one path that has one.
+/// Whether this request already carries a key the user typed, in which case the
+/// stored key (and its endpoint binding) is not part of the request at all.
+fn has_typed_key(config: &AIConfig) -> bool {
+    config
+        .api_key
+        .as_deref()
+        .map(is_real_api_key)
+        .unwrap_or(false)
+}
+
+/// [`credential_scope`], but only when the request would actually use the
+/// stored key.
+///
+/// A freshly typed key replaces the stored one before anything is sent, so the
+/// stored key's endpoint must not refuse the request: typing a key for a new
+/// endpoint used to fail with "save the key again" about a key the user had
+/// just replaced, and the only way out was to save the new key first.
+pub fn stored_key_scope(config: &AIConfig, recorded: Option<&str>) -> Result<(), String> {
+    if has_typed_key(config) {
+        return Ok(());
+    }
+    credential_scope(config, recorded)
+}
+
 pub fn hydrate_stored_key(app: &tauri::AppHandle, config: &mut AIConfig) -> Result<(), String> {
     // **Asked before the key is read, and only here.** `credential_scope` needs the endpoint the
     // credential was saved for, which lives in the vault beside the key — so the rule is stated in
     // the pure function above (where a test can drive it with any endpoint it likes) and the *fact*
     // is fetched here, on the one path that has an `AppHandle`. A request that fails this returns
     // before the key is loaded, so nothing is attached and nothing is sent.
-    let recorded = load_ai_key_endpoint(app, &config.provider)?;
-    credential_scope(config, recorded.as_deref())?;
+    if !has_typed_key(config) {
+        let recorded = load_ai_key_endpoint(app, &config.provider)?;
+        credential_scope(config, recorded.as_deref())?;
+    }
     hydrate_stored_key_with(config, |provider| load_ai_key_internal(app, provider))
 }

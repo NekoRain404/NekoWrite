@@ -14,7 +14,9 @@
 
 use std::cell::{Cell, RefCell};
 
-use nekowite_lib::providers::ai::config::{credential_scope, hydrate_stored_key_with, AIConfig};
+use nekowite_lib::providers::ai::config::{
+    credential_scope, hydrate_stored_key_with, stored_key_scope, AIConfig,
+};
 use nekowite_lib::providers::ai::request::with_completion_auth;
 use nekowite_lib::storage::key_store::AI_KEY_MASKED;
 
@@ -286,6 +288,31 @@ fn the_store_is_asked_for_this_configs_provider() {
 /// answers a mask — but before this rule the *request* carried it, backfilled by provider alone and sent
 /// to whatever host the caller named. The assertion names the outcome a user would see, which is a refused
 /// request and not a 401 from a host they did not choose.
+/// A key the user has just typed is not subject to the stored key's binding.
+///
+/// The typed value replaces the stored one before the request is built, so the
+/// stored key's endpoint is not part of this request. Refusing here told the
+/// user to "save the key again" about a key they had already replaced.
+#[test]
+fn a_typed_key_is_not_refused_by_the_stored_keys_endpoint() {
+    let config = AIConfig {
+        provider: "openai".into(),
+        model: "gpt-4o".into(),
+        api_key: Some("sk-typed-by-hand".into()),
+        base_url: Some("https://new-endpoint.example/v1".into()),
+        ..Default::default()
+    };
+
+    stored_key_scope(&config, Some("https://api.openai.com/v1"))
+        .expect("a typed key is the request's credential, not the stored one");
+    // And the rule still applies to a request that would use the stored key.
+    let masked = AIConfig {
+        api_key: Some(AI_KEY_MASKED.to_string()),
+        ..config.clone()
+    };
+    assert!(stored_key_scope(&masked, Some("https://api.openai.com/v1")).is_err());
+}
+
 /// Naming the recorded endpoint in the field the request does not dial is not
 /// a match.
 ///
