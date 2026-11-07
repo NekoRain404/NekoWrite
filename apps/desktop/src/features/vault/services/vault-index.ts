@@ -35,7 +35,10 @@ import { createVaultSearchIndex } from './vault-search-index'
 /** Minimal port over the vault file list cache (see `services/vaultFiles`). */
 export interface FileIndexPort {
   get(vault: string): Promise<string[]>
+  /** The walk hit its directory cap. */
   isTruncated(vault: string): boolean
+  /** A directory could not be listed, so the walk never saw all of the vault. */
+  isIncomplete(vault: string): boolean
   invalidate(vault: string): void
 }
 
@@ -180,7 +183,14 @@ export function createVaultIndexCoordinator(deps: VaultIndexCoordinatorDeps): Va
       if (seq !== indexSeq) return
       noteIndex.replace(results)
       noteIndex.publish()
-      deps.onTruncated(deps.fileIndex.isTruncated(v))
+      const truncated = deps.fileIndex.isTruncated(v)
+      const complete = !truncated && !deps.fileIndex.isIncomplete(v)
+      // Both mean "this result is not the whole vault". The tree warns for
+      // either, and pruning is only safe on a complete walk: a temporarily
+      // unlistable directory (permissions, a dropped mount) would otherwise
+      // permanently delete the favorites and recents of every note under it.
+      deps.onTruncated(!complete)
+      if (!complete) return
       const alive = new Set(results.map((n) => n.path))
       if (deps.getFavorites().some((p) => !alive.has(p)) || deps.getRecents().some((p) => !alive.has(p))) {
         deps.onNotesPruned(

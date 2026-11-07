@@ -54,7 +54,7 @@ interface CoordinatorHarness {
 
 function makeCoordinator(opts: {
   seed: Record<string, string>
-  fileIndex: { get: (v: string) => Promise<string[]>; isTruncated: (v: string) => boolean; invalidate: (v: string) => void }
+  fileIndex: { get: (v: string) => Promise<string[]>; isTruncated: (v: string) => boolean; isIncomplete: (v: string) => boolean; invalidate: (v: string) => void }
   holdFirstFsChange?: () => Promise<() => void>
   /** Fail the first N subscription attempts (models a webview whose event
    *  system is unavailable). */
@@ -150,6 +150,7 @@ function makeCoordinator(opts: {
 const SAME_FILES = {
   get: (v: string) => Promise.resolve([`${v}/根.md`, `${v}/sub/图论.md`]),
   isTruncated: () => false,
+  isIncomplete: () => false,
   invalidate: () => {},
 }
 
@@ -178,7 +179,7 @@ describe('createVaultIndexCoordinator (memory fs gateway, no Vue)', () => {
   it('re-indexes a changed note and drops a removed one from fs-change events', async () => {
     const h = makeCoordinator({
       seed: { '/vault/a.md': 'A', '/vault/b.md': 'B' },
-      fileIndex: { get: () => Promise.resolve(['/vault/a.md', '/vault/b.md']), isTruncated: () => false, invalidate: () => {} },
+      fileIndex: { get: () => Promise.resolve(['/vault/a.md', '/vault/b.md']), isTruncated: () => false, isIncomplete: () => false, invalidate: () => {} },
     })
     await h.coordinator.indexVault('/vault')
     // Change file a.md on disk, then emit a modify event.
@@ -194,10 +195,37 @@ describe('createVaultIndexCoordinator (memory fs gateway, no Vue)', () => {
     })
   })
 
+  it('does not prune favorites/recents when a directory could not be listed', async () => {
+    // An incomplete walk (a permission failure, a dropped mount) hides notes
+    // that still exist. Pruning them would permanently delete their stars and
+    // recents, which is the one delete this callback performs.
+    const h = makeCoordinator({
+      seed: { '/vault/a.md': 'A' },
+      fileIndex: {
+        get: () => Promise.resolve(['/vault/a.md']),
+        isTruncated: () => false,
+        isIncomplete: () => true,
+        invalidate: () => {},
+      },
+    })
+    h.state.favorites = ['/vault/a.md', '/vault/unreadable/b.md']
+    h.state.recents = ['/vault/unreadable/b.md']
+
+    await h.coordinator.indexVault('/vault')
+    await vi.waitFor(() => {
+      expect(h.state.notes).toHaveLength(1)
+    })
+
+    expect(h.state.favorites).toEqual(['/vault/a.md', '/vault/unreadable/b.md'])
+    expect(h.state.recents).toEqual(['/vault/unreadable/b.md'])
+    // The tree is told the list is not the whole vault, too.
+    expect(h.state.truncated).toBe(true)
+  })
+
   it('coalesces a burst of markdown change events into a single re-index', async () => {
     const h = makeCoordinator({
       seed: { '/vault/a.md': 'A' },
-      fileIndex: { get: () => Promise.resolve(['/vault/a.md']), isTruncated: () => false, invalidate: () => {} },
+      fileIndex: { get: () => Promise.resolve(['/vault/a.md']), isTruncated: () => false, isIncomplete: () => false, invalidate: () => {} },
     })
     await h.coordinator.indexVault('/vault')
     const readsBefore = h.readCount()
@@ -227,6 +255,7 @@ describe('createVaultIndexCoordinator (memory fs gateway, no Vue)', () => {
       fileIndex: {
         get: (v) => Promise.resolve([`${v}${v === '/vaultB' ? '/b.md' : '/a.md'}`]),
         isTruncated: () => false,
+        isIncomplete: () => false,
         invalidate: () => {},
       },
       holdFirstFsChange: () => held,
@@ -253,6 +282,7 @@ describe('createVaultIndexCoordinator (memory fs gateway, no Vue)', () => {
       fileIndex: {
         get: () => Promise.resolve(['/vault/a.md', '/vault/sub/b.md']),
         isTruncated: () => false,
+        isIncomplete: () => false,
         invalidate: () => {},
       },
     })
@@ -282,6 +312,7 @@ describe('detach (a coordinator held past it outlives nothing)', () => {
         fileIndex: {
           get: async () => [...files],
           isTruncated: () => false,
+          isIncomplete: () => false,
           invalidate: () => {},
         },
       }),
@@ -355,6 +386,7 @@ describe('attachment badge', () => {
       fileIndex: {
         get: (v) => Promise.resolve(v === '/vaultB' ? ['/vaultB/b.md'] : ['/vaultA/a.md']),
         isTruncated: () => false,
+        isIncomplete: () => false,
         invalidate: () => {},
       },
       // Only the PREVIOUS vault's read is held: the new vault's own count must
@@ -398,6 +430,7 @@ describe('structural folder changes', () => {
       fileIndex: {
         get: async () => [...files],
         isTruncated: () => false,
+        isIncomplete: () => false,
         invalidate: () => {},
       },
     })
@@ -418,6 +451,7 @@ describe('structural folder changes', () => {
       fileIndex: {
         get: async () => ['/v/a.md'],
         isTruncated: () => false,
+        isIncomplete: () => false,
         invalidate: () => {},
       },
     })
@@ -446,6 +480,7 @@ describe('watcher resync', () => {
     return {
       get: async () => [...files],
       isTruncated: () => false,
+      isIncomplete: () => false,
       invalidate: () => {},
     }
   }
@@ -515,6 +550,7 @@ describe('watcher resync', () => {
           return snapshot
         },
         isTruncated: () => false,
+        isIncomplete: () => false,
         invalidate: () => {},
       },
     })
@@ -555,6 +591,7 @@ describe('fs-change subscription failure', () => {
   const ONE_FILE = {
     get: (v: string) => Promise.resolve([`${v}/a.md`]),
     isTruncated: () => false,
+    isIncomplete: () => false,
     invalidate: () => {},
   }
 
@@ -611,6 +648,7 @@ describe('degraded fs watch (a stale index must not answer "no match")', () => {
   const FILES = (files: string[]) => ({
     get: () => Promise.resolve([...files]),
     isTruncated: () => false,
+    isIncomplete: () => false,
     invalidate: () => {},
   })
 
@@ -693,6 +731,7 @@ describe('degraded fs watch (a stale index must not answer "no match")', () => {
           return Promise.resolve([...cached])
         },
         isTruncated: () => false,
+        isIncomplete: () => false,
         invalidate: () => {
           cached = null
         },

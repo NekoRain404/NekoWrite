@@ -302,10 +302,4 @@ const docPanel = computed<Component | null>(() => DOC_PANELS[panelMode.value] ??
   font-size: 12px;
   color: var(--app-muted);
 }
-
-@media (max-width: 920px) {
-  .note-list {
-    display: none;
-  }
-}
 </style>

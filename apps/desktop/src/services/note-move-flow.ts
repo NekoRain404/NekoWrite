@@ -30,6 +30,7 @@
  */
 
 import { fsService } from '../platform/gateways/fs'
+import { useDocumentListStore } from '../stores/document-list'
 import { useTabsStore } from '../stores/tabs'
 import { flushEdits } from './editor-ownership'
 import { moveNote } from './note-move'
@@ -129,6 +130,14 @@ export async function moveOrRepair(
 ): Promise<void> {
   try {
     await moveEntry(vault, from, to, isDir)
+    try {
+      // Favorites/recents are path lists. Left alone, the next re-index sees
+      // the old path as gone and prunes it permanently; the star and the
+      // recent entry would disappear without ever having been removed.
+      useDocumentListStore().migrateMovedPath(from, to, isDir)
+    } catch {
+      // No active Pinia (a unit test or a plugin context): nothing to migrate.
+    }
   } catch (error) {
     await retargetAfterFailedMove(vault, from, to)
     throw error

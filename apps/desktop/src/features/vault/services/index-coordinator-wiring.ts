@@ -53,6 +53,7 @@ export function createBoundVaultIndexCoordinator(
     fileIndex: {
       get: (v) => vaultFileIndex.get(v),
       isTruncated: (v) => vaultFileIndex.isTruncated(v),
+      isIncomplete: (v) => vaultFileIndex.isIncomplete(v),
       invalidate: (v) => vaultFileIndex.invalidate(v),
     },
     cache: contentCache,

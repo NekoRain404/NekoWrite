@@ -18,7 +18,7 @@ import { t } from '../../../i18n'
 import { isPathWithinVault } from '../../attachments'
 import { describeExportError, notifyError } from '../../../services/errors'
 import { exportHtml, type ExportUiOptions } from '../../../services/export'
-import { exportBaseName } from '../../../services/export-name'
+import { exportBaseName, forceExportExtension } from '../../../services/export-name'
 import { toExportRefs } from '../../../services/export-refs'
 import type { Reference } from '../../../services/refs'
 import { flushEdits } from '../../../services/editor-ownership'
@@ -87,27 +87,30 @@ export function useNoteExport(options: UseNoteExportOptions): NoteExportModel {
    */
   async function exportNoteHtml(path: string): Promise<void> {
     const vault = options.vault()
-    // The dialog comes first, so a cancelled save is a decision with no side
-    // effects at all — nothing is read, nothing is exported, nothing is said.
-    const savePath = await fsService.saveFileDialog(
-      exportBaseName(path) + '.html',
-      vault ?? undefined,
-    )
-    if (!savePath) return
-    // The native dialog can aim anywhere (Desktop, Home, …), but the backend's
-    // write is vault-confined: an outside path is rejected with "path escapes
-    // vault" and the export dies silently behind the closed dialog. Refuse it up
-    // front, with the message the settings dialog already shows.
-    if (vault && !isPathWithinVault(savePath, vault)) {
-      notifyError(t('error.exportOutsideVault'))
-      return
-    }
     try {
+      // The dialog comes first, so a cancelled save is a decision with no side
+      // effects at all — nothing is read, nothing is exported, nothing is said.
+      const chosen = await fsService.saveFileDialog(
+        exportBaseName(path) + '.html',
+        vault ?? undefined,
+      )
+      if (!chosen) return
+      // The dialog can hand back any name the user typed; the bytes are HTML,
+      // so the extension follows the format as it does on the settings path.
+      const savePath = forceExportExtension(chosen, 'html')
+      // The native dialog can aim anywhere (Desktop, Home, …), but the backend's
+      // write is vault-confined: an outside path is rejected with "path escapes
+      // vault" and the export dies silently behind the closed dialog. Refuse it
+      // up front, with the message the settings dialog already shows.
+      if (vault && !isPathWithinVault(savePath, vault)) {
+        notifyError(t('error.exportOutsideVault'))
+        return
+      }
       const source = await readTargetContent(exportDeps(), vault, noteActionTarget(path))
       await exportHtml(source, vault ?? '', savePath, exportOptions(path))
     } catch (e) {
-      // Reported, never swallowed: a rejected read (the note is gone) and a
-      // rejected write look exactly like the menu item doing nothing.
+      // Reported, never swallowed: a rejected dialog, read (the note is gone)
+      // or write looks exactly like the menu item doing nothing.
       notifyError(describeExportError(e))
     }
   }

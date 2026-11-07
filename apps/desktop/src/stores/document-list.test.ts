@@ -87,6 +87,37 @@ describe('useDocumentListStore', () => {
     expect(JSON.parse(localStorage.getItem('nekowite.library') ?? '{}')['/vault'].favorites).toEqual([])
   })
 
+  it('moves favorites and recents with the note instead of pruning them', () => {
+    const store = useDocumentListStore()
+    store.resetForVault('/vault')
+    store.toggleFavorite('/vault/deep/a.md')
+    store.touchRecent('/vault/deep/a.md')
+
+    store.migrateMovedPath('/vault/deep/a.md', '/vault/renamed.md', false)
+
+    expect(store.favorites).toEqual(['/vault/renamed.md'])
+    expect(store.recents).toEqual(['/vault/renamed.md'])
+    const saved = JSON.parse(localStorage.getItem('nekowite.library') ?? '{}')
+    expect(saved['/vault'].favorites).toEqual(['/vault/renamed.md'])
+  })
+
+  it('carries every entry under a moved folder, and nothing outside it', () => {
+    const store = useDocumentListStore()
+    store.resetForVault('/vault')
+    store.toggleFavorite('/vault/dir/a.md')
+    store.toggleFavorite('/vault/dir/sub/b.md')
+    store.toggleFavorite('/vault/directory/c.md')
+
+    store.migrateMovedPath('/vault/dir', '/vault/renamed-dir', true)
+
+    expect(store.favorites).toEqual([
+      '/vault/renamed-dir/a.md',
+      '/vault/renamed-dir/sub/b.md',
+      // Prefix matching must respect the separator: `directory` is not `dir`.
+      '/vault/directory/c.md',
+    ])
+  })
+
   // C2: favorites/recents used to share ONE persisted pair for the whole app
   // while the "prune what is gone" callback pruned it against the CURRENT vault.
   // Switching vaults therefore deleted the previous vault's favorites for good:

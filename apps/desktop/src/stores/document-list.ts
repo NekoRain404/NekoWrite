@@ -245,6 +245,29 @@ export const useDocumentListStore = defineStore('documentList', () => {
   /** Replace favorites/recents after a re-index prunes vanished files. Only the
    *  ACTIVE vault's bucket is edited: a path missing from this vault says nothing
    *  about another vault's entries. */
+  /** A note or folder moved on disk: the favorites/recents entries under it
+   *  follow the new path instead of being pruned as vanished by the next
+   *  re-index. `isDir` moves every entry under the folder, not just an exact
+   *  match. */
+  function migrateMovedPath(from: string, to: string, isDir: boolean): void {
+    const separator = from.includes('\\') ? '\\' : '/'
+    const mapped = (path: string): string => {
+      if (path === from) return to
+      if (isDir && path.startsWith(from + separator)) return to + path.slice(from.length)
+      return path
+    }
+    let changed = false
+    for (const list of [favorites, recents]) {
+      const next = list.value.map((path) => {
+        const result = mapped(path)
+        if (result !== path) changed = true
+        return result
+      })
+      list.value = next
+    }
+    if (changed) persist()
+  }
+
   function setFavoritesRecents(favs: string[], recentsNext: string[]): void {
     favorites.value = favs
     recents.value = recentsNext
@@ -281,6 +304,7 @@ export const useDocumentListStore = defineStore('documentList', () => {
     counts,
     toggleFavorite,
     isFavorite,
+    migrateMovedPath,
     touchRecent,
     setFilter,
     setPanelMode,

@@ -126,6 +126,14 @@ const sortLabel = computed(() => {
 })
 
 function openSortMenu(e: MouseEvent): void {
+  // The trigger is a toggle: clicking it again closes the menu. Its
+  // pointerdown is stopped in the template, because the menu's own
+  // outside-pointerdown listener would otherwise close it first and this click
+  // would immediately reopen it.
+  if (sortMenu.value) {
+    sortMenu.value = null
+    return
+  }
   const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
   sortMenu.value = { x: rect.left, y: rect.bottom + 4 }
 }
@@ -208,6 +216,8 @@ function onSortSelect(id: string): void {
       class="nl-sort"
       :title="t('notelist.sortTitle', { label: sortLabel })"
       aria-haspopup="menu"
+      :aria-expanded="sortMenu !== null"
+      @pointerdown.stop
       @click="openSortMenu"
     >
       <ArrowDownWideNarrow
