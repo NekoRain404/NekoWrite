@@ -20,6 +20,7 @@ import { getSharedGateways } from '../../../platform/runtime/gateway-runtime'
 import { useSettingsStore } from '../../../stores/settings'
 import type { AIConfig } from '../../../stores/settings'
 import { recordAiAudit } from '../../../services/ai-audit'
+import { parseAiTokenUsage, recordAiUsage } from '../../../services/ai-usage'
 import { t } from '../../../i18n'
 import { buildAIPrompt, getCursorPrefix, type PrefixView } from './ai-prompt'
 import { aiDisabled, aiWritesForbidden, announceBlock } from './ai-gate'
@@ -107,11 +108,26 @@ async function triggerSuggestion(
     // Only this stream's own id finalizes it: a done/error event from another
     // request (e.g. one that was cancelled while its chunks were still in
     // flight) must not tear down this stream's listeners.
-    const offDone = await getSharedGateways().events.on<{ id: string; full: string }>('ai-done', (e) => {
+    const offDone = await getSharedGateways().events.on<{
+      id: string
+      full: string
+      usage?: unknown
+    }>('ai-done', (e) => {
       if (superseded() || e.id !== myId) return
       releaseRequest(myId)
       cleanupListeners(mySeq)
       markThinking(false)
+      // The completion is counted here too. The ghost writer is an AI request
+      // like any other, and the usage page used to show only chat: a user who
+      // works by tab completion saw an empty ledger.
+      const usage = parseAiTokenUsage(e.usage)
+      recordAiUsage({
+        provider: config.provider,
+        model: config.model,
+        promptTokens: usage?.promptTokens ?? null,
+        completionTokens: usage?.completionTokens ?? null,
+        totalTokens: usage?.totalTokens ?? null,
+      })
     })
     if (superseded()) {
       offChunk()

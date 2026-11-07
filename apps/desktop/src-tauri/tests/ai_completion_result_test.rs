@@ -15,8 +15,8 @@
 
 use nekowite_lib::providers::ai::client::{completion_refusal, CompletionStream};
 
-fn stream_from(frames: &[&str]) -> CompletionStream {
-    let mut stream = CompletionStream::new("openai");
+fn stream_for(provider: &str, frames: &[&str]) -> CompletionStream {
+    let mut stream = CompletionStream::new(provider);
     for frame in frames {
         let mut bytes = frame.as_bytes().to_vec();
         bytes.push(b'\n');
@@ -25,9 +25,52 @@ fn stream_from(frames: &[&str]) -> CompletionStream {
     stream
 }
 
+fn stream_from(frames: &[&str]) -> CompletionStream {
+    stream_for("openai", frames)
+}
+
 /// The provider ran out of output budget before writing a single character.
 fn truncated_to_nothing() -> CompletionStream {
     stream_from(&[r#"data: {"choices":[{"delta":{},"finish_reason":"length"}]}"#])
+}
+
+/// Anthropic says `max_tokens`, not `length`, and Gemini says `MAX_TOKENS`.
+///
+/// Only the OpenAI spelling was recognised, so a half answer from the other two
+/// dialects reached `ai-done` as a normal completion: the user saw a sentence
+/// stop mid-word with nothing saying the budget had run out.
+#[test]
+fn every_dialects_truncation_reason_is_reported_as_a_failure() {
+    let anthropic = stream_for(
+        "anthropic",
+        &[r#"data: {"type":"message_delta","delta":{"stop_reason":"max_tokens"}}"#],
+    );
+    assert!(
+        completion_refusal(&anthropic).is_some(),
+        "anthropic max_tokens must not read as a completed answer"
+    );
+
+    let gemini = stream_for(
+        "gemini",
+        &[
+            r#"data: {"candidates":[{"finishReason":"MAX_TOKENS","content":{"parts":[{"text":"half"}]}}]}"#,
+        ],
+    );
+    assert!(
+        completion_refusal(&gemini).is_some(),
+        "gemini MAX_TOKENS must not read as a completed answer"
+    );
+}
+
+/// Gemini's safety stop reasons are the content-filter arm of the same rule.
+#[test]
+fn geminis_safety_stop_is_reported_as_a_refusal() {
+    let safety = stream_for(
+        "gemini",
+        &[r#"data: {"candidates":[{"finishReason":"SAFETY","content":{"parts":[]}}]}"#],
+    );
+    let message = completion_refusal(&safety).expect("a suppressed answer is not a result");
+    assert!(message.contains("内容过滤"), "{message}");
 }
 
 /// A completion truncated to nothing is a truncation like any other.

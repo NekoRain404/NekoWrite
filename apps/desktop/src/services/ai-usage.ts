@@ -23,6 +23,45 @@ import { createDomainPersister, persistence } from './persistence'
  *  that the localStorage value cannot grow without bound. */
 export const AI_USAGE_MAX_DAYS = 365
 
+/**
+ * Token accounting a provider reported for one completion.
+ *
+ * Every field is `null` when that provider does not report it: Anthropic has no
+ * total, OpenAI-compatible endpoints only send the object on the LAST chunk of
+ * a stream (and only when the request asked for it), Gemini sends all three. A
+ * consumer must render a missing count as unknown, never as 0; a completion the
+ * provider never accounted for at all is `null` as a whole.
+ */
+export interface AiTokenUsage {
+  promptTokens: number | null
+  completionTokens: number | null
+  totalTokens: number | null
+}
+
+/** One reported count, or `null`. Anything that is not a finite, non-negative
+ *  number was measured by nobody, so it must not become a displayed number. */
+function tokenCount(raw: unknown): number | null {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) return null
+  return Math.floor(raw)
+}
+
+/** Normalise the backend's `ai-done` usage object; `null` when nothing was
+ *  reported. The one parser both AI paths share, so a new provider field cannot
+ *  reach one ledger and not the other. */
+export function parseAiTokenUsage(raw: unknown): AiTokenUsage | null {
+  if (raw === null || typeof raw !== 'object') return null
+  const value = raw as Record<string, unknown>
+  const usage: AiTokenUsage = {
+    promptTokens: tokenCount(value['prompt_tokens']),
+    completionTokens: tokenCount(value['completion_tokens']),
+    totalTokens: tokenCount(value['total_tokens']),
+  }
+  if (usage.promptTokens === null && usage.completionTokens === null && usage.totalTokens === null) {
+    return null
+  }
+  return usage
+}
+
 export interface AiUsageTotals {
   requests: number
   prompt: number

@@ -32,6 +32,7 @@ vi.mock('../../editor/session-manager', () => ({
 vi.mock('../../../services/errors', () => ({ notifyError: notifyErrorMock }))
 
 import { aiService } from './ai-ghost'
+import { snapshotAiUsage } from '../../../services/ai-usage'
 
 const cfg = { provider: 'local', model: 'm' } as const
 
@@ -40,6 +41,7 @@ interface Payload {
   text?: string
   full?: string
   message?: string
+  usage?: unknown
 }
 
 type Handler = (e: { payload: Payload }) => void
@@ -146,6 +148,32 @@ describe('a suggestion that fails after it was replaced', () => {
     // The failure is still reported: it is the caller that decides what a
     // replaced request may touch (see `ai-chat`), not the registry.
     expect(notifyErrorMock).toHaveBeenCalled()
+  })
+})
+
+describe('the ghost writer and the token ledger', () => {
+  it('records a completed suggestion like any other AI request', async () => {
+    // The usage page used to count chat only: a user who works by tab
+    // completion saw an empty ledger no matter how much they generated.
+    localStorage.clear()
+    const bus = createBus()
+    holdCompletions()
+    const editor = makeEditor()
+
+    void aiService.triggerSuggestion(editor as never, { ...cfg })
+    await bus.registered(4)
+    const id = completeId(0)
+    bus.emit('ai-done', {
+      id,
+      full: 'a suggestion',
+      usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 },
+    })
+    await settle()
+
+    const snapshot = snapshotAiUsage(Date.now(), 30)
+    expect(snapshot.allTime.requests).toBe(1)
+    expect(snapshot.allTime.total).toBe(5)
+    expect(snapshot.models[0]).toMatchObject({ provider: 'local', model: 'm' })
   })
 })
 

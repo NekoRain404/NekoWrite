@@ -14,7 +14,7 @@
  * the public API; import this module only to reach a constant or a type.
  */
 
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { getSharedGateways } from '../platform/runtime/gateway-runtime'
 import { aiDisabled, announceBlock } from '../features/ai/services/ai-gate'
 import { persistence } from '../services/persistence'
@@ -62,6 +62,10 @@ export interface AIConfig {
 
 const LS_PROVIDER = 'nekowite.ai.provider'
 const LS_MODEL = 'nekowite.ai.model'
+// Per-provider models, so switching provider does not send the previous
+// provider's model id to the new endpoint (a 404 at best). The scalar above is
+// still written and still read, for installs that predate this map.
+const LS_MODELS = 'nekowite.ai.models'
 const LS_TEMPERATURE = 'nekowite.ai.temperature'
 const LS_MAX_TOKENS = 'nekowite.ai.maxTokens'
 const LS_SYSTEM_PROMPT = 'nekowite.ai.systemPrompt'
@@ -100,11 +104,42 @@ export const EFFORT_OPTIONS: readonly { value: ReasoningEffort; labelKey: string
   { value: 'xhigh', labelKey: 'aiSettings.effortXhigh' },
 ]
 
+/** Every provider's model, with the legacy single scalar attributed to the
+ *  provider that was selected when it was stored. */
+function readModelsByProvider(active: string): Record<string, string> {
+  let stored: Record<string, string> = {}
+  try {
+    const parsed: unknown = JSON.parse(persistence.get(LS_MODELS) || '{}')
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      for (const [provider, model] of Object.entries(parsed as Record<string, unknown>)) {
+        if (typeof model === 'string' && model) stored[provider] = model
+      }
+    }
+  } catch {
+    // A hand-edited or truncated key reads as "no per-provider models yet".
+  }
+  return { [active]: readLs(LS_MODEL, 'qwen2.5-coder:3b'), ...stored }
+}
+
 export function createAiSettings() {
   // provider/model persist across sessions (only the API key lives in the
   // stronghold vault), so the configured model is not lost on relaunch.
   const provider = ref(readLs(LS_PROVIDER, 'local'))
-  const model = ref(readLs(LS_MODEL, 'qwen2.5-coder:3b'))
+  const models = ref<Record<string, string>>(readModelsByProvider(provider.value))
+  /** The model of the provider selected RIGHT NOW. A model id is not portable
+   *  across providers: the field used to be one shared scalar, so switching
+   *  from a local model to OpenAI sent `qwen…` to OpenAI and every request
+   *  failed. The map keeps each provider's own choice, and a provider the user
+   *  has never configured starts empty for them to pick. */
+  const model = computed<string>({
+    get: () => models.value[provider.value] ?? '',
+    set: (m) => {
+      const next = { ...models.value }
+      if (m.trim()) next[provider.value] = m
+      else delete next[provider.value]
+      models.value = next
+    },
+  })
   // The endpoint fields are stored per provider. `readBaseUrls` also folds the
   // legacy single scalar into the provider it could have meant; the two maps
   // are written back by the watchers below.
@@ -170,6 +205,7 @@ export function createAiSettings() {
     })
   })
   watch(model, (m) => persistence.set(LS_MODEL, m))
+  watch(models, (map) => persistence.set(LS_MODELS, JSON.stringify(map)), { deep: true })
   watch(baseUrls, (urls) => writeBaseUrls(urls), { deep: true })
   watch(modelsUrls, (urls) => writeModelsUrls(urls), { deep: true })
   watch(temperature, (v) => persistence.set(LS_TEMPERATURE, String(v)))

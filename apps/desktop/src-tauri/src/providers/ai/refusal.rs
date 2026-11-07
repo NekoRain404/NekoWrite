@@ -24,15 +24,27 @@ pub fn completion_refusal(completion: &CompletionStream) -> Option<&'static str>
     // `full: ""` — a silent no-op where the intent is an explanation. The
     // `!saw_reasoning` leaves an answer-less reasoning turn to the more
     // specific message below.
-    if completion.finish_reason() == Some("length")
+    // Each dialect spells the same two outcomes differently: OpenAI-compatible
+    // endpoints say `length`/`content_filter`, Anthropic says `max_tokens`,
+    // Gemini says `MAX_TOKENS` and its safety/recitation reasons. Comparing only
+    // the OpenAI spelling let a half answer from the other two reach `ai-done`
+    // as a normal completion.
+    let reason = completion
+        .finish_reason()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if matches!(reason.as_str(), "length" | "max_tokens")
         && (!completion.answer().is_empty() || !completion.saw_reasoning())
     {
         return Some(
-            "回答因达到最大输出 Tokens 被截断（finish_reason: length）。\n                  内容并不完整，请在设置里调大“最大输出 Tokens”后重试。",
+            "回答因达到最大输出 Tokens 被截断（finish_reason: length / max_tokens）。\n                  内容并不完整，请在设置里调大“最大输出 Tokens”后重试。",
         );
     }
-    if completion.finish_reason() == Some("content_filter") {
-        return Some("服务端的内容过滤中断了这次回答（finish_reason: content_filter）。");
+    if matches!(
+        reason.as_str(),
+        "content_filter" | "safety" | "recitation" | "prohibited_content" | "blocklist" | "spii"
+    ) {
+        return Some("服务端的内容过滤中断了这次回答（finish_reason: content_filter / SAFETY）。");
     }
     if completion.answer().is_empty() && completion.saw_reasoning() {
         return Some(

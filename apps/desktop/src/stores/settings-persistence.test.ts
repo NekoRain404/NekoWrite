@@ -63,6 +63,15 @@ const CASES: PersistedCase[] = [
     readBack: 'claude-sonnet-4-5',
   },
   {
+    setting: 'model',
+    key: 'nekowite.ai.models',
+    // The per-provider map the model field writes beside the legacy scalar:
+    // switching provider must not carry one provider's model id to another.
+    write: (s) => { s.model = 'claude-sonnet-4-5' },
+    stored: JSON.stringify({ local: 'claude-sonnet-4-5' }),
+    readBack: 'claude-sonnet-4-5',
+  },
+  {
     setting: 'baseUrl',
     key: 'nekowite.ai.baseUrls',
     write: (s) => {

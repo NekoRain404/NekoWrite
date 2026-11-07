@@ -61,6 +61,21 @@ describe('useSettingsStore', () => {
     expect(s.baseUrl).toBe('https://api.anthropic.com')
   })
 
+  it('keeps each provider’s own model instead of carrying one across', () => {
+    const s = useSettingsStore()
+    s.provider = 'local'
+    s.model = 'qwen2.5-coder:3b'
+    s.provider = 'openai'
+    // A provider nobody has configured starts empty; sending the local model id
+    // to OpenAI is a 404 the user cannot act on.
+    expect(s.model).toBe('')
+    s.model = 'gpt-4o'
+    s.provider = 'local'
+    expect(s.model).toBe('qwen2.5-coder:3b')
+    s.provider = 'openai'
+    expect(s.model).toBe('gpt-4o')
+  })
+
   it('persists provider/model and the Base URL under the provider it was typed for (I5)', async () => {
     const s = useSettingsStore()
     s.provider = 'gemini'
