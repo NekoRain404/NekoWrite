@@ -259,6 +259,11 @@ pub async fn start_session(
             // not shared between engines, and `start` has just checked that this one belongs to
             // this agent, so nothing here is a credential borrowed from another engine.
             profile.credentials(),
+            // An app-managed profile is this host's own directory: its config
+            // document carries the permission rules, so the engine must resolve
+            // HOME/XDG there. Reusing the user's environment made it read the
+            // user's global config instead and the rules never arrived.
+            profile.mode() == crate::agent_runtime::profile::ConfigMode::AppManaged,
             Arc::new(AgentVaultFiles),
             // The other half of the file capability: a *read* serves the buffer the user is
             // typing into, which means asking the window holding the vault. Same shape as

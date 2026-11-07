@@ -161,6 +161,7 @@ async fn start(registry: &AgentRegistry, agent_id: &str, root: &Path) -> AgentIn
             "vault-1",
             root,
             &Credentials::default(),
+            false,
             Arc::new(NoVault),
             LiveNotes::new(Arc::new(LiveNoteTable::new()), Arc::new(NoWindow)),
         )

@@ -17,7 +17,7 @@
 //! re-exports it — and the two methods stay inherent methods on [`Profile`].
 
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use super::super::config_edit::{self, ConfigEdit, WriteOutcome};
 use super::scope::ConfigMode;

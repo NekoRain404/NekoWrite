@@ -181,7 +181,10 @@ export function createEventChannel(deps: ChannelDeps): EventChannel {
         // would never be told about — §6.2's one named recoverable refusal, and the caller's
         // remedy is to take a fresh snapshot and try again.
         let tailStart = host.sequence + 1
-        for (const frame of host.events) {
+        // Pending permission requests are retained alongside the event tail and
+        // are part of what this snapshot can still replay; a permission at the
+        // oldest retained sequence is not a hole in the history below it.
+        for (const frame of [...host.events, ...host.permissions]) {
           const shape = readFrameShape(frame)
           if (shape !== null && shape.sessionId === record.identity.sessionId) {
             tailStart = Math.min(tailStart, shape.sequence)
@@ -194,6 +197,16 @@ export function createEventChannel(deps: ChannelDeps): EventChannel {
           )
         }
         for (const event of mapAll(host.events, tools, deps.report)) {
+          requireCurrent()
+          if (event.sequence > from.sequence) subscriber.reader(event)
+        }
+        // Permission requests travel apart from the event tail: the host takes
+        // them out of `events` and keeps them in `permissions` because they are
+        // state the host is waiting on, not history. A request that arrived
+        // between the caller's snapshot and this one is therefore in neither
+        // list the loop above reads — and the host has no timeout, so the
+        // engine would wait forever behind a prompt this window never showed.
+        for (const event of mapAll(host.permissions, tools, deps.report)) {
           requireCurrent()
           if (event.sequence > from.sequence) subscriber.reader(event)
         }

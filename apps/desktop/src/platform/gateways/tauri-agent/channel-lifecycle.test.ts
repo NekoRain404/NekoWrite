@@ -81,6 +81,39 @@ describe('agent subscription lifecycle', () => {
     expect(f.unlisten).toHaveBeenCalledOnce()
   })
 
+  it('replays a permission request that landed between the snapshots', async () => {
+    // The window takes its own snapshot, then the channel takes one to close
+    // the registration gap. A permission request that arrived in between is
+    // not in the event tail (the host keeps requests in `permissions`), so
+    // without this replay the prompt never appears and the engine blocks with
+    // no timeout.
+    const f = fixture()
+    const permission = {
+      ...identity,
+      sequence: 1,
+      runId: 'run',
+      kind: 'permission-request',
+      payload: {
+        requestId: 'req-1',
+        toolCallId: 'call-1',
+        title: 'Run a command?',
+        input: { state: 'absent' },
+        content: [],
+        options: [{ optionId: 'yes', name: 'Yes', kind: 'allow_once' }],
+      },
+    }
+    f.ipc.snapshot.mockResolvedValueOnce({
+      ...from,
+      sequence: 1,
+      events: [],
+      permissions: [permission],
+    })
+    const seen = vi.fn()
+    const stop = await f.channel.subscribe(record, from, seen)
+    expect(seen).toHaveBeenCalledWith(expect.objectContaining({ kind: 'permission-request' }))
+    stop()
+  })
+
   it('old snapshot failure cannot release a replacement listener', async () => {
     const f = fixture()
     const pending = deferred<AgentHostSnapshot>()

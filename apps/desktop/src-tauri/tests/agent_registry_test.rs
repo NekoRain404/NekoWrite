@@ -125,6 +125,7 @@ async fn try_start(
             vault_id,
             root,
             &Credentials::default(),
+            false,
             Arc::new(NoVault),
             LiveNotes::new(Arc::new(LiveNoteTable::new()), Arc::new(NoWindow)),
         )
@@ -676,4 +677,46 @@ fn a_credential_cannot_move_the_roots_the_engine_was_isolated_into() {
         Some(root.join("HOME").to_string_lossy().as_ref()),
         "{with_definition:?}"
     );
+}
+
+/// An app-managed profile is launched into its own root, whatever the
+/// registration was stored with.
+///
+/// The permission rules the settings page reports are written into the
+/// profile's configuration document. A registration that says `UserEnvironment`
+/// (every production constructor did) made the engine read the user's global
+/// configuration instead: the rules were never loaded, no permission request
+/// was emitted, and the page still claimed they were in force.
+#[test]
+fn an_app_managed_profile_is_launched_into_its_own_root() {
+    let root = Path::new("/managed");
+    let registration = fixture_agent("fake-a", "good");
+    assert_eq!(
+        registration.env,
+        EnvPolicy::UserEnvironment,
+        "the override is only meaningful against the stored policy"
+    );
+
+    let env = registration
+        .launch_isolated(root, &Credentials::default())
+        .env;
+    let effective = |name: &str| {
+        env.iter()
+            .rfind(|(variable, _)| variable == name)
+            .map(|(_, value)| value.expose().to_string())
+    };
+
+    for (name, sub) in [
+        ("HOME", "HOME"),
+        ("XDG_CONFIG_HOME", "XDG_CONFIG_HOME"),
+        ("XDG_DATA_HOME", "XDG_DATA_HOME"),
+        ("XDG_CACHE_HOME", "XDG_CACHE_HOME"),
+        ("XDG_STATE_HOME", "XDG_STATE_HOME"),
+    ] {
+        assert_eq!(
+            effective(name).as_deref(),
+            Some(root.join(sub).to_string_lossy().as_ref()),
+            "{name} did not move into the profile root"
+        );
+    }
 }

@@ -290,6 +290,10 @@ impl AgentRegistry {
         vault_id: &str,
         managed_root: &Path,
         credentials: &Credentials,
+        // Whether this profile's root is the engine's HOME/XDG root. True for
+        // an app-managed profile: its configuration (permission rules
+        // included) lives there and nowhere else.
+        isolate: bool,
         files: Arc<dyn VaultFiles>,
         live_notes: LiveNotes,
     ) -> Result<AgentInstance, RegistryError> {
@@ -330,7 +334,11 @@ impl AgentRegistry {
         // the process this session is about to talk to over ACP. `None` means this engine has no
         // such surface, which the grants readout reports as its own state rather than as an empty
         // list.
-        let mut launch = registration.launch(managed_root, credentials);
+        let mut launch = if isolate {
+            registration.launch_isolated(managed_root, credentials)
+        } else {
+            registration.launch(managed_root, credentials)
+        };
         let http = super::super::permission_grants::pin_http(&mut launch, adapter.http_api());
         let epoch = self
             .live

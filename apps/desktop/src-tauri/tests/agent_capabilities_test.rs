@@ -175,6 +175,7 @@ async fn wired(label: &str, behaviour: &str, adapter_id: &str) -> Wired {
             "vault-1",
             &dir,
             &agent_runtime::profile::Credentials::default(),
+            false,
             Arc::new(NoVault),
             LiveNotes::new(Arc::new(LiveNoteTable::new()), Arc::new(NoWindow)),
         )
@@ -531,6 +532,7 @@ async fn a_new_incarnation_rediscovers_rather_than_inheriting() {
             "vault-1",
             &wired.managed_root,
             &agent_runtime::profile::Credentials::default(),
+            false,
             Arc::new(NoVault),
             LiveNotes::new(Arc::new(LiveNoteTable::new()), Arc::new(NoWindow)),
         )

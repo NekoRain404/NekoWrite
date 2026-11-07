@@ -62,6 +62,8 @@ function makeCoordinator(opts: {
   /** Lets a test hold one vault's attachment-tree read, so a switch can happen
    *  while that vault's badge count is still being computed. */
   holdAttachmentList?: (vault: string, dir: string) => Promise<void>
+  /** Arm the backend watcher; default succeeds. */
+  watch?: (v: string) => Promise<void>
 }): CoordinatorHarness {
   const gateway = createMemoryFsGateway(opts.seed)
   const cache = new ContentCache()
@@ -92,6 +94,7 @@ function makeCoordinator(opts: {
       if (opts.holdAttachmentList && d === ATTACHMENTS_DIR) await opts.holdAttachmentList(v, d)
       return gateway.list(v, d)
     },
+    watch: opts.watch ?? (async () => {}),
     onFsChange: (cb) => {
       fsCalls += 1
       if (opts.failFsChangeTimes && fsCalls <= opts.failFsChangeTimes) {
@@ -220,6 +223,32 @@ describe('createVaultIndexCoordinator (memory fs gateway, no Vue)', () => {
     expect(h.state.recents).toEqual(['/vault/unreadable/b.md'])
     // The tree is told the list is not the whole vault, too.
     expect(h.state.truncated).toBe(true)
+  })
+
+  it('reports a backend watcher that failed to arm, and retries it on rebuild', async () => {
+    // The OS watcher used to be armed with a console-only catch. A vault whose
+    // inotify limit is reached then looked up-to-date while every external edit
+    // was invisible, and the next save overwrote it.
+    let attempts = 0
+    const h = makeCoordinator({
+      seed: { '/vault/a.md': 'A' },
+      fileIndex: SAME_FILES,
+      watch: async () => {
+        attempts += 1
+        if (attempts === 1) throw new Error('inotify limit reached')
+      },
+    })
+
+    await h.coordinator.indexVault('/vault')
+    await vi.waitFor(() => {
+      expect(h.state.watchReports.some((report) => report.startsWith('fail:'))).toBe(true)
+    })
+
+    await h.coordinator.rebuildIndex()
+    await vi.waitFor(() => {
+      expect(attempts).toBe(2)
+      expect(h.state.watchReports[h.state.watchReports.length - 1]).toBe('ok')
+    })
   })
 
   it('coalesces a burst of markdown change events into a single re-index', async () => {

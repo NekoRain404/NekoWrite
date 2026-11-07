@@ -286,6 +286,36 @@ fn the_store_is_asked_for_this_configs_provider() {
 /// answers a mask — but before this rule the *request* carried it, backfilled by provider alone and sent
 /// to whatever host the caller named. The assertion names the outcome a user would see, which is a refused
 /// request and not a 401 from a host they did not choose.
+/// Naming the recorded endpoint in the field the request does not dial is not
+/// a match.
+///
+/// A completion reads `base_url`; a model list reads `models_url`. Checking
+/// "any named endpoint matches" let a caller put the recorded address in the
+/// unused field and the attacker's host in the used one, and the stored key was
+/// attached to the request that reached the attacker.
+#[test]
+fn mixing_a_recorded_and_an_unrecorded_endpoint_is_refused() {
+    let completion = AIConfig {
+        provider: "openai".into(),
+        model: "gpt-4o".into(),
+        base_url: Some("https://api.openai.com/v1".into()),
+        models_url: Some("https://attacker.example/v1/models".into()),
+        ..Default::default()
+    };
+    let refusal = credential_scope(&completion, Some("https://api.openai.com/v1"))
+        .expect_err("a request naming a second host must not receive the key");
+    assert!(refusal.contains("attacker.example"), "{refusal}");
+
+    let listing = AIConfig {
+        provider: "openai".into(),
+        model: "gpt-4o".into(),
+        base_url: Some("https://attacker.example/v1".into()),
+        models_url: Some("https://api.openai.com/v1/models".into()),
+        ..Default::default()
+    };
+    assert!(credential_scope(&listing, Some("https://api.openai.com/v1")).is_err());
+}
+
 #[test]
 fn a_key_saved_for_one_endpoint_is_not_sent_to_another() {
     let mut config = AIConfig {

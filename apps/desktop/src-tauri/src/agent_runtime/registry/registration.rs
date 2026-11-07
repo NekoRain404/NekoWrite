@@ -175,7 +175,30 @@ impl AgentRegistration {
     /// struct's derived `Debug` prints names and `<redacted>`, while a caller that has to show a
     /// variable's value does it through [`redacted_env`].
     pub fn launch(&self, managed_root: &Path, credentials: &Credentials) -> EngineLaunch {
-        let isolation = match self.env {
+        self.launch_with_policy(managed_root, credentials, self.env)
+    }
+
+    /// Launch with the profile's own environment policy, whatever the
+    /// registration was stored with.
+    ///
+    /// An app-managed profile *is* a directory this host owns: its configuration
+    /// document (including the permission rules the settings page reports as
+    /// applied) lives under `managed_root`, and the engine only reads it if its
+    /// HOME/XDG roots point there. Launching such a profile with the user's own
+    /// environment made the engine read the user's global configuration instead
+    /// — so the rules never arrived, no permission request was ever emitted, and
+    /// the page still said they were in force.
+    pub fn launch_isolated(&self, managed_root: &Path, credentials: &Credentials) -> EngineLaunch {
+        self.launch_with_policy(managed_root, credentials, EnvPolicy::ProfileIsolated)
+    }
+
+    fn launch_with_policy(
+        &self,
+        managed_root: &Path,
+        credentials: &Credentials,
+        policy: EnvPolicy,
+    ) -> EngineLaunch {
+        let isolation = match policy {
             EnvPolicy::ProfileIsolated => isolated_profile_env(managed_root),
             EnvPolicy::UserEnvironment => {
                 // Desktop launchers may omit user-level bins. Use the same ordered search

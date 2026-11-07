@@ -146,7 +146,13 @@ pub fn credential_scope(config: &AIConfig, recorded: Option<&str>) -> Result<(),
         .collect();
     match recorded {
         Some(endpoint) => {
-            if named.iter().any(|url| same_endpoint(url, endpoint)) {
+            // EVERY endpoint the request names has to be the one the key was
+            // saved for, not just one of them. A completion dials `base_url`
+            // and a model list dials `models_url`; accepting the pair when only
+            // one matched let a caller name the recorded endpoint in the field
+            // this request does not use and the attacker's host in the one it
+            // does, and the key went out with the request.
+            if !named.is_empty() && named.iter().all(|url| same_endpoint(url, endpoint)) {
                 Ok(())
             } else {
                 Err(format!(

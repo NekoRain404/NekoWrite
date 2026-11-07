@@ -178,6 +178,7 @@ pub async fn wired_at(
             "vault-1",
             &dir,
             &agent_runtime::profile::Credentials::default(),
+            false,
             Arc::new(NoVault),
             LiveNotes::new(Arc::new(LiveNoteTable::new()), Arc::new(NoWindow)),
         )

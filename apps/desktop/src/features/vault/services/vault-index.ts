@@ -51,6 +51,10 @@ export interface VaultIndexCoordinatorDeps {
   list(vault: string, dir: string): Promise<FileEntry[]>
   /** Subscribe to fs-change events; resolves to an unsubscribe. */
   onFsChange(cb: (e: FsChangeEvent) => void): Promise<() => void>
+  /** Arm the backend's folder watcher for `vault`. Re-armed on every index and
+   *  on Rebuild; failures are reported through `onFsWatch` like a failed
+   *  subscription, because a vault nobody is watching overwrites external edits. */
+  watch(vault: string): Promise<void>
   /** Vault file-list cache. */
   fileIndex: FileIndexPort
   /** Shared bounded content cache. */
@@ -105,6 +109,8 @@ export interface VaultIndexCoordinator {
   cancelSearchIndexBuild(): void
   /** Drop the persisted index and force a from-scratch background rebuild. */
   rebuildIndex(): Promise<void>
+  /** Report the backend watcher's state, for callers outside this module. */
+  reportWatcherState(down: boolean, error?: unknown): void
 }
 
 export function createVaultIndexCoordinator(deps: VaultIndexCoordinatorDeps): VaultIndexCoordinator {
@@ -116,6 +122,8 @@ export function createVaultIndexCoordinator(deps: VaultIndexCoordinatorDeps): Va
   let indexSeq = 0
   let currentVault: string | null = null
   let unlistenFs: (() => void) | null = null
+  /** The backend watcher failed to arm and has not been re-armed successfully. */
+  let backendWatchDown = false
 
   const noteIndex = createVaultNoteIndex({
     read: deps.read,
@@ -207,12 +215,32 @@ export function createVaultIndexCoordinator(deps: VaultIndexCoordinatorDeps): Va
     return noteIndex.readBody(currentVault, path)
   }
 
+  /** Arm the backend watcher; a failure is a reportable down state, not a
+   *  console line. The engine keeps one watcher and replaces it per call. */
+  async function armBackendWatch(v: string): Promise<void> {
+    try {
+      await deps.watch(v)
+      if (backendWatchDown) {
+        backendWatchDown = false
+        reportWatcherState(false)
+      }
+    } catch (error) {
+      backendWatchDown = true
+      reportWatcherState(true, error)
+    }
+  }
+
   async function indexVault(v: string): Promise<void> {
     detach()
     const mySeq = indexSeq
     currentVault = v
     // Do not show the previous vault's notes while the new vault is indexing.
     noteIndex.clear()
+    // The OS watcher is what makes an external edit visible at all. It used to
+    // be armed by the file tree (only while that panel was shown) and later by
+    // the switch with a console-only catch, so a failure left the list claiming
+    // up-to-date while the next save overwrote somebody else's change.
+    void armBackendWatch(v)
     noteIndex.publish()
     deps.onAttachmentCount(0)
     const listener = await fsWatch.subscribe(v)
@@ -255,9 +283,10 @@ export function createVaultIndexCoordinator(deps: VaultIndexCoordinatorDeps): Va
     // missing has no event coming, so reusing the cached list would leave it
     // invisible for good — the one thing this button exists to repair.
     deps.fileIndex.invalidate(vault)
-    // A missing fs subscription is invisible in the index itself, so "refresh
-    // this list" is also the natural place to put it back: retry it before the
-    // rebuild, and tell the user when it comes back.
+    // A missing watcher (backend arm or subscription) is invisible in the index
+    // itself, so "refresh this list" is also the natural place to put it back.
+    // Both are retried before the rebuild, and the user hears when they return.
+    void armBackendWatch(vault)
     if (fsWatch.isDown()) {
       const mySeq = indexSeq
       const listener = await fsWatch.subscribe(vault)
@@ -282,6 +311,7 @@ export function createVaultIndexCoordinator(deps: VaultIndexCoordinatorDeps): Va
     buildSearchIndex: (v) => search.build(v),
     cancelSearchIndexBuild: () => search.cancel(),
     rebuildIndex,
+    reportWatcherState,
   }
 }
 

@@ -463,6 +463,7 @@ async fn started(
             "vault-1",
             root,
             credentials,
+            false,
             Arc::new(NoVault),
             LiveNotes::new(Arc::new(LiveNoteTable::new()), Arc::new(NoWindow)),
         )

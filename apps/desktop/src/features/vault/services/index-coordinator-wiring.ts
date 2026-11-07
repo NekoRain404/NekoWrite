@@ -50,6 +50,7 @@ export function createBoundVaultIndexCoordinator(
     stat: (v, p) => fsService.stat(v, p),
     list: (v, d) => fsService.list(v, d),
     onFsChange: (cb) => fsService.onFsChange(cb),
+    watch: (v) => fsService.watch(v),
     fileIndex: {
       get: (v) => vaultFileIndex.get(v),
       isTruncated: (v) => vaultFileIndex.isTruncated(v),
