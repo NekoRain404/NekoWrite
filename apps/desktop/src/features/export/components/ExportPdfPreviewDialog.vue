@@ -349,8 +349,15 @@ onBeforeUnmount(() => {
        the shell, and a dialog outside it would open in the wrong theme. The
        overlay is `position: fixed`, so nesting it in the settings section does
        not change where it draws. -->
-  <Transition name="dialog" type="transition">
-    <div v-if="open" class="dialog-overlay export-pdf-overlay" @keydown="onKeydown">
+  <Transition
+    name="dialog"
+    type="transition"
+  >
+    <div
+      v-if="open"
+      class="dialog-overlay export-pdf-overlay"
+      @keydown="onKeydown"
+    >
       <div
         ref="dialogEl"
         class="dialog export-pdf-dialog"
@@ -362,16 +369,27 @@ onBeforeUnmount(() => {
         tabindex="-1"
       >
         <header class="export-pdf-head">
-          <h2 id="export-pdf-title" class="export-pdf-title">
+          <h2
+            id="export-pdf-title"
+            class="export-pdf-title"
+          >
             {{ t('settings.export.pdfDialogTitle') }}
           </h2>
-          <button class="btn btn-ghost btn-sm" type="button" data-test="pdf-close" @click="close">
+          <button
+            class="btn btn-ghost btn-sm"
+            type="button"
+            data-test="pdf-close"
+            @click="close"
+          >
             {{ t('common.close') }}
           </button>
         </header>
 
         <div class="export-pdf-controls">
-          <label class="export-pdf-field" for="export-pdf-page-size">
+          <label
+            class="export-pdf-field"
+            for="export-pdf-page-size"
+          >
             <span>{{ t('settings.export.pageSize') }}</span>
             <SelectMenu
               id="export-pdf-page-size"
@@ -381,7 +399,10 @@ onBeforeUnmount(() => {
               @update:model-value="pageSize = $event as ExportPageSize"
             />
           </label>
-          <label class="export-pdf-field" for="export-pdf-orientation">
+          <label
+            class="export-pdf-field"
+            for="export-pdf-orientation"
+          >
             <span>{{ t('settings.export.orientation') }}</span>
             <SelectMenu
               id="export-pdf-orientation"
@@ -391,7 +412,10 @@ onBeforeUnmount(() => {
               @update:model-value="orientation = $event as ExportOrientation"
             />
           </label>
-          <label class="export-pdf-field" for="export-pdf-margin">
+          <label
+            class="export-pdf-field"
+            for="export-pdf-margin"
+          >
             <span>{{ t('settings.export.margin') }}</span>
             <input
               id="export-pdf-margin"
@@ -403,7 +427,7 @@ onBeforeUnmount(() => {
               step="1"
               :value="marginMm"
               @change="setMargin"
-            />
+            >
           </label>
           <label class="export-pdf-toggle">
             <input
@@ -411,7 +435,7 @@ onBeforeUnmount(() => {
               type="checkbox"
               class="checkbox"
               @change="frontmatter = ($event.target as HTMLInputElement).checked"
-            />
+            >
             <span>{{ t('settings.export.frontmatter') }}</span>
           </label>
         </div>
@@ -425,14 +449,29 @@ onBeforeUnmount(() => {
           >
             {{ error }}
           </p>
-          <p v-else-if="!hasNote" class="export-pdf-note">
+          <p
+            v-else-if="!hasNote"
+            class="export-pdf-note"
+          >
             {{ t('settings.export.none') }}
           </p>
-          <p v-else-if="busy && !pdfUrl" class="export-pdf-note" role="status">
+          <p
+            v-else-if="busy && !pdfUrl"
+            class="export-pdf-note"
+            role="status"
+          >
             {{ t('settings.export.pdfGenerating') }}
           </p>
-          <PdfPreview v-if="pdfUrl" :src="pdfUrl" :name="pdfName" />
-          <div v-if="busy && pdfUrl" class="export-pdf-busy" role="status">
+          <PdfPreview
+            v-if="pdfUrl"
+            :src="pdfUrl"
+            :name="pdfName"
+          />
+          <div
+            v-if="busy && pdfUrl"
+            class="export-pdf-busy"
+            role="status"
+          >
             {{ t('settings.export.pdfGenerating') }}
           </div>
         </div>

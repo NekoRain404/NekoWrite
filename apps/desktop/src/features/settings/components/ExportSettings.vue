@@ -75,23 +75,46 @@ const disabled = computed(() => !hasActiveTab.value)
   <section class="settings-section">
     <span class="settings-label">{{ t('settings.export.current') }}</span>
     <div class="view-modes">
-      <button class="btn btn-secondary btn-sm" :disabled="disabled" @click="exportHtmlFile">
+      <button
+        class="btn btn-secondary btn-sm"
+        :disabled="disabled"
+        @click="exportHtmlFile"
+      >
         {{ t('settings.export.html') }}
       </button>
-      <button class="btn btn-secondary btn-sm" :disabled="disabled" @click="openPdfPreview">
+      <button
+        class="btn btn-secondary btn-sm"
+        :disabled="disabled"
+        @click="openPdfPreview"
+      >
         {{ t('settings.export.pdf') }}
       </button>
-      <button class="btn btn-secondary btn-sm" :disabled="disabled" @click="exportImageFile">
+      <button
+        class="btn btn-secondary btn-sm"
+        :disabled="disabled"
+        @click="exportImageFile"
+      >
         {{ t('settings.export.image') }}
       </button>
-      <button class="btn btn-secondary btn-sm" :disabled="disabled" @click="exportTextFile">
+      <button
+        class="btn btn-secondary btn-sm"
+        :disabled="disabled"
+        @click="exportTextFile"
+      >
         {{ t('settings.export.txt') }}
       </button>
-      <button class="btn btn-secondary btn-sm" :disabled="disabled" @click="exportCsvFile">
+      <button
+        class="btn btn-secondary btn-sm"
+        :disabled="disabled"
+        @click="exportCsvFile"
+      >
         {{ t('settings.export.csv') }}
       </button>
     </div>
-    <span v-if="disabled" class="settings-note">{{ t('settings.export.none') }}</span>
+    <span
+      v-if="disabled"
+      class="settings-note"
+    >{{ t('settings.export.none') }}</span>
 
     <span class="settings-label">{{ t('settings.export.preview') }}</span>
     <button
@@ -112,9 +135,12 @@ const disabled = computed(() => !hasActiveTab.value)
         type="checkbox"
         class="checkbox"
         @change="frontmatter = ($event.target as HTMLInputElement).checked"
-      />
+      >
     </label>
-    <label class="settings-field" for="settings-export-page-size">
+    <label
+      class="settings-field"
+      for="settings-export-page-size"
+    >
       <span>{{ t('settings.export.pageSize') }}</span>
       <SelectMenu
         id="settings-export-page-size"
@@ -124,7 +150,10 @@ const disabled = computed(() => !hasActiveTab.value)
         @update:model-value="pageSize = $event as ExportPdfPageSize"
       />
     </label>
-    <label class="settings-field" for="settings-export-orientation">
+    <label
+      class="settings-field"
+      for="settings-export-orientation"
+    >
       <span>{{ t('settings.export.orientation') }}</span>
       <SelectMenu
         id="settings-export-orientation"
@@ -134,7 +163,10 @@ const disabled = computed(() => !hasActiveTab.value)
         @update:model-value="orientation = $event as ExportPdfOrientation"
       />
     </label>
-    <label class="settings-field" for="settings-export-margin">
+    <label
+      class="settings-field"
+      for="settings-export-margin"
+    >
       <span>{{ t('settings.export.margin') }}</span>
       <input
         id="settings-export-margin"
@@ -146,12 +178,15 @@ const disabled = computed(() => !hasActiveTab.value)
         step="1"
         :value="marginMm"
         @change="marginMm = Number(($event.target as HTMLInputElement).value)"
-      />
+      >
     </label>
     <span class="settings-note">{{ t('settings.export.marginNote') }}</span>
 
     <span class="settings-label">{{ t('settings.export.image') }}</span>
-    <label class="settings-field" for="settings-export-image-format">
+    <label
+      class="settings-field"
+      for="settings-export-image-format"
+    >
       <span>{{ t('settings.export.imageFormat') }}</span>
       <SelectMenu
         id="settings-export-image-format"
@@ -161,7 +196,10 @@ const disabled = computed(() => !hasActiveTab.value)
         @update:model-value="imageFormat = $event as ExportImageFormat"
       />
     </label>
-    <label class="settings-field" for="settings-export-image-quality">
+    <label
+      class="settings-field"
+      for="settings-export-image-quality"
+    >
       <span>{{ t('settings.export.imageQuality', { pct: qualityPercent }) }}</span>
       <input
         id="settings-export-image-quality"
@@ -172,7 +210,7 @@ const disabled = computed(() => !hasActiveTab.value)
         step="1"
         :value="qualityPercent"
         @input="qualityPercent = Number(($event.target as HTMLInputElement).value)"
-      />
+      >
     </label>
     <span class="settings-note">{{ t('settings.export.imageQualityNote') }}</span>
   </section>

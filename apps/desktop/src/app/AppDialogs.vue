@@ -125,7 +125,10 @@ function answerUntitled(answer: 'save' | 'discard' | 'cancel'): void {
 </script>
 
 <template>
-  <Transition name="dialog" type="transition">
+  <Transition
+    name="dialog"
+    type="transition"
+  >
     <SettingsPanel
       v-if="showSettings"
       :target="settingsTarget"
@@ -140,7 +143,10 @@ function answerUntitled(answer: 'save' | 'discard' | 'cancel'): void {
     @close="exportPreview.close()"
   />
 
-  <Transition name="dialog" type="transition">
+  <Transition
+    name="dialog"
+    type="transition"
+  >
     <AiWriteDialog
       v-if="aiWrite"
       :pending="aiWrite"
@@ -150,7 +156,10 @@ function answerUntitled(answer: 'save' | 'discard' | 'cancel'): void {
     />
   </Transition>
 
-  <Transition name="dialog" type="transition">
+  <Transition
+    name="dialog"
+    type="transition"
+  >
     <ConflictDialog
       v-if="conflict"
       :tab-id="conflict.tabId"
@@ -161,7 +170,10 @@ function answerUntitled(answer: 'save' | 'discard' | 'cancel'): void {
     />
   </Transition>
 
-  <Transition name="dialog" type="transition">
+  <Transition
+    name="dialog"
+    type="transition"
+  >
     <PermissionDialog
       v-if="pluginPermission"
       :meta="pluginPermission.meta"
@@ -171,7 +183,10 @@ function answerUntitled(answer: 'save' | 'discard' | 'cancel'): void {
     />
   </Transition>
 
-  <Transition name="dialog" type="transition">
+  <Transition
+    name="dialog"
+    type="transition"
+  >
     <PluginIntegrityDialog
       v-if="pluginIntegrity"
       :meta="pluginIntegrity.meta"
@@ -182,7 +197,10 @@ function answerUntitled(answer: 'save' | 'discard' | 'cancel'): void {
     />
   </Transition>
 
-  <Transition name="dialog" type="transition">
+  <Transition
+    name="dialog"
+    type="transition"
+  >
     <UntitledCloseDialog
       v-if="untitledClose"
       :count="untitledClose.count"
