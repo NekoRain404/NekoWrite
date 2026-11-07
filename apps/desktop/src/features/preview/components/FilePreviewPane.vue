@@ -56,7 +56,14 @@ const root = ref<HTMLElement | null>(null)
 const editor = ref<{ flush: () => string } | null>(null)
 const active = ref(true)
 useFocusTrap(root, active, { initialFocus: false })
-useModalEscape('file-preview', () => requestClose())
+useModalEscape('file-preview', () => {
+  // Escape means "answer this question", not "ask it again".
+  if (confirmDiscard.value) {
+    keepEditing()
+    return
+  }
+  requestClose()
+})
 nextTick(() => root.value?.focus())
 
 const request = computed<FilePreviewRequest | null>(() => preview.request)
@@ -69,6 +76,12 @@ const savedContent = ref('')
 const saving = ref(false)
 const savedNotice = ref(false)
 const confirmDiscard = ref(false)
+/** The unsaved-changes question is its own modal: while it is up, Tab belongs
+ *  to it, not to the controls it covers. Declared after `confirmDiscard` so the
+ *  trap's immediate watch can read it. */
+const confirmEl = ref<HTMLElement | null>(null)
+const confirmActive = computed(() => confirmDiscard.value)
+useFocusTrap(confirmEl, confirmActive)
 
 const editable = computed(() => (request.value ? isEditablePreview(request.value.kind) : false))
 const dirty = computed(() => editable.value && content.value !== savedContent.value)
@@ -377,9 +390,11 @@ onBeforeUnmount(() => {
       class="fp-confirm-layer"
     >
       <div
+        ref="confirmEl"
         class="fp-confirm"
         role="alertdialog"
         aria-modal="true"
+        tabindex="-1"
       >
         <p class="fp-confirm-title">
           {{ t('preview.unsavedTitle') }}

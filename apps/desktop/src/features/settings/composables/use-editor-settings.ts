@@ -3,6 +3,7 @@ import { useAppearanceStore } from '../../../stores/appearance'
 import { useSettingsStore } from '../../../stores/settings'
 import type { AutosaveInterval } from '../../../stores/settings'
 import { useViewStore } from '../../../stores/view'
+import { switchViewMode } from '../../../view/switch-mode'
 import type { ViewMode } from '../../../stores/view'
 
 export interface EditorSettingsModel {
@@ -52,7 +53,7 @@ export function useEditorSettings(): EditorSettingsModel {
 
   return {
     viewMode: computed(() => view.mode),
-    setMode: view.setMode,
+    setMode: (m) => { void switchViewMode(view, m) },
     defaultMode: computed(() => view.defaultMode),
     setDefaultMode: view.setDefaultMode,
     autosaveInterval: computed({

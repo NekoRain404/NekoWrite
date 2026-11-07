@@ -12,6 +12,16 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ')
 
+/**
+ * The traps that are currently active, in the order they were activated.
+ * Only the top one handles Tab: several dialogs can be open at once (settings
+ * behind the export preview, the palette over both), and every handler sees
+ * the same keydown. Without this, a lower trap saw focus inside the top dialog,
+ * called it "outside", and pulled focus back to itself before the top trap ran
+ * — so Tab in the top dialog could only ever reach its first control.
+ */
+const trapStack: symbol[] = []
+
 export interface UseFocusTrapOptions {
   /** When true, focus the first focusable element on activation. */
   initialFocus?: boolean
@@ -35,6 +45,7 @@ export function useFocusTrap(
 ): { activate: () => void; deactivate: () => void } {
   let prevFocus: HTMLElement | null = null
   let trapped = false
+  const token = Symbol('focus-trap')
 
   function focusables(): HTMLElement[] {
     const el = container.value
@@ -48,17 +59,25 @@ export function useFocusTrap(
 
   function onKeydown(e: KeyboardEvent): void {
     if (e.key !== 'Tab') return
+    // A dialog opened above this one owns the keyboard; its own trap handles
+    // the key, and this one must not race it.
+    if (trapStack[trapStack.length - 1] !== token) return
     const list = focusables()
     if (list.length === 0) return
     const first = list[0]
     const last = list[list.length - 1]
     const current = document.activeElement
+    // The container itself is the usual initial focus (it carries
+    // `tabindex="-1"`), and it counts as OUTSIDE the cycle: Shift+Tab from it
+    // used to pass straight through to the toolbar behind the dialog.
+    const inside = container.value?.contains(current) ?? false
+    const onContainer = current === container.value
     if (e.shiftKey) {
-      if (current === first || !container.value?.contains(current)) {
+      if (onContainer || current === first || !inside) {
         e.preventDefault()
         last.focus()
       }
-    } else if (current === last || !container.value?.contains(current)) {
+    } else if (onContainer || current === last || !inside) {
       e.preventDefault()
       first.focus()
     }
@@ -68,6 +87,7 @@ export function useFocusTrap(
     if (trapped) return
     trapped = true
     prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    trapStack.push(token)
     document.addEventListener('keydown', onKeydown, true)
     if (options.initialFocus !== false) {
       void nextTick(() => {
@@ -80,6 +100,8 @@ export function useFocusTrap(
   function deactivate(): void {
     if (!trapped) return
     trapped = false
+    const index = trapStack.indexOf(token)
+    if (index >= 0) trapStack.splice(index, 1)
     document.removeEventListener('keydown', onKeydown, true)
     const el = prevFocus
     prevFocus = null

@@ -266,7 +266,6 @@ watch(
     const cm = host.getView()
     const change = cm ? mirrorChange(cm.state.doc.toString(), content) : null
     if (cm && change) {
-      host.resetHistory()
       cm.dispatch({
         changes: change,
         annotations: [

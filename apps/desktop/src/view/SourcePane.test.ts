@@ -155,7 +155,10 @@ describe('SourcePane content direction', () => {
       // The host is still told, so its snapshot bookkeeping stays its own; the
       // document already holds the text, which is its documented no-op path.
       expect(hostMock.setText).toHaveBeenCalledWith('# Note\n\nfirst line EDITED\n')
-      expect(hostMock.resetHistory).toHaveBeenCalled()
+      // Same document: this is a mirror, not a swap. Dropping the stack here
+      // wiped the source pane's own undo entries every time the rendered pane
+      // published a keystroke in split mode.
+      expect(hostMock.resetHistory).not.toHaveBeenCalled()
     })
 
     it('falls back to the host when the view does not exist yet', async () => {

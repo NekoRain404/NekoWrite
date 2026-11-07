@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useViewStore } from '../stores/view'
 import type { ViewMode } from '../stores/view'
+import { switchViewMode } from './switch-mode'
 import { t } from '../i18n'
 
 const view = useViewStore()
@@ -37,7 +38,7 @@ const modes = computed<ModeItem[]>(() => [
       role="tab"
       :aria-selected="view.mode === m.key"
       :title="m.label"
-      @click="view.setMode(m.key)"
+      @click="switchViewMode(view, m.key)"
     >
       {{ m.label }}
     </button>
