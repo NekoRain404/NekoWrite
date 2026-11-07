@@ -74,8 +74,8 @@ Chromium is not WebKitGTK.)*
 
 **The same policy's `frame-src 'none'` does not block the app's own frames**, which is worth
 knowing before either blaming it or relaxing it. Three shipped features put a document into an
-`<iframe>` through `srcdoc`: the PDF export's print frame, the long-image exporter
-(`services/export.ts`, `services/export-image.ts`) and the settings dialog's export preview. On
+`<iframe>` through `srcdoc`: the long-image exporter (`services/export-image.ts`) and the
+HTML file preview (`features/preview/components/HtmlPreview.vue`). On
 2026-09-22 `apps/desktop/e2e/webkit/probe-csp-frame.mjs` measured, on WebKitGTK, on the policy
 string read out of `tauri.conf.json` and with a no-policy control for each case: a frame loading a
 network URL is **refused** and the violation names the directive (`violations=frame-src<-http`),
