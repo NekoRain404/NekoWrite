@@ -19,12 +19,6 @@ import { createImageSrcResolver } from './attachments'
 import { splitFrontmatterRaw } from '../features/notes/services/frontmatter-scan'
 import { useTabsStore } from '../stores/tabs'
 import { useSettingsStore } from '../stores/settings'
-import {
-  EXPORT_MARGIN_MM_DEFAULT,
-  clampMarginMm,
-  type ExportOrientation,
-  type ExportPageSize,
-} from './export-page'
 
 export interface ExportUiOptions {
   title?: string
@@ -37,16 +31,10 @@ export interface ExportUiOptions {
 
 export interface ExportSettings {
   includeFrontmatter: boolean
-  pageSize: ExportPageSize
-  orientation: ExportOrientation
-  marginMm: number
 }
 
 const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
   includeFrontmatter: true,
-  pageSize: 'A4',
-  orientation: 'portrait',
-  marginMm: EXPORT_MARGIN_MM_DEFAULT,
 }
 
 // The export implementation pulls in KaTeX (and the remark/cite parsing
@@ -80,12 +68,7 @@ function storeContext(): { getVault(): string | null; getNotePath(): string | nu
 export function exportSettings(): ExportSettings {
   try {
     const settings = useSettingsStore()
-    return {
-      includeFrontmatter: settings.exportIncludeFrontmatter,
-      pageSize: settings.exportPdfPageSize,
-      orientation: settings.exportPdfOrientation,
-      marginMm: clampMarginMm(settings.exportMarginMm),
-    }
+    return { includeFrontmatter: settings.exportIncludeFrontmatter }
   } catch {
     return DEFAULT_EXPORT_SETTINGS
   }
@@ -98,9 +81,9 @@ export function prepareSource(source: string, includeFrontmatter: boolean): stri
 }
 
 /**
- * `imageSrcTarget` is per destination: a saved .html has to be self-contained
- * (data URLs), while the in-app print/PDF path renders through the asset
- * protocol and keeps the cheap display URL.
+ * `imageSrcTarget` is per destination: the saved .html, the long image and the
+ * PDF all have to be self-contained (data URLs), while plain text, CSV and the
+ * in-app preview keep the cheap display URL.
  *
  * The image export joins the `'data'` side even though it renders in-app: its
  * document is serialised into an `<svg><foreignObject>` and drawn through an
