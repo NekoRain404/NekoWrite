@@ -69,6 +69,7 @@ import type {
   AgentSession,
 } from '../../../platform/gateways/agent-contracts'
 import { reduceAgentEvent, type AgentDropReason, type AgentReduction } from '../services/agent-event-reducer'
+import { recordAiUsage } from '../../../services/ai-usage'
 import {
   closeSubscription,
   createSubscription,
@@ -233,6 +234,29 @@ export const useAgentSessionStore = defineStore('agentSession', () => {
       record.dropped += 1
       record.lastDrop = reduced.outcome.reason
       return
+    }
+    // The run's own token accounting, in the same ledger the chat and ghost
+    // writer feed: the usage page is about what this app spent, and an ACP turn
+    // is a request too. Recorded after the drop check so a replayed or
+    // duplicate ending cannot count a turn twice.
+    if (event.kind === 'run-finished' && event.payload.usage) {
+      const usage = event.payload.usage
+      const modelOption = record.view.config.find(
+        (option) => option.value.kind === 'select' && /model/i.test(`${option.id} ${option.name}`),
+      )
+      const reportedModel =
+        modelOption?.value.kind === 'select' ? modelOption.value.current : event.agentId
+      const prompt = usage.inputTokens ?? null
+      const completion = usage.outputTokens ?? null
+      recordAiUsage({
+        provider: 'acp',
+        model: reportedModel || event.agentId,
+        promptTokens: prompt,
+        completionTokens: completion,
+        totalTokens:
+          usage.totalTokens ??
+          (prompt === null && completion === null ? null : (prompt ?? 0) + (completion ?? 0)),
+      })
     }
     // Copied before the walk: a listener that unsubscribed while another was being called would
     // otherwise change the set under the iteration.

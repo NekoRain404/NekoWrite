@@ -129,6 +129,21 @@ function applyDocumentLanguage(locale: Locale): void {
 
 applyDocumentLanguage(initialLocale)
 
+/** Format a date in the interface language, not the system one: a user reading
+ *  a Japanese interface should not see an American date format because their
+ *  desktop is set to en-US. */
+export function formatDateTime(
+  value: number | Date,
+  options?: Intl.DateTimeFormatOptions,
+): string {
+  const date = value instanceof Date ? value : new Date(value)
+  try {
+    return new Intl.DateTimeFormat(getLocale(), options).format(date)
+  } catch {
+    return date.toLocaleString()
+  }
+}
+
 export function getLocale(): Locale {
   return i18n.global.locale.value as Locale
 }

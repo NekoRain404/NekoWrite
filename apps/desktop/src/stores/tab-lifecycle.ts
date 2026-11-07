@@ -14,6 +14,7 @@
 import type { Ref } from 'vue'
 import { emitLifecycle } from '@nekowite/plugin-host'
 import { flushEdits } from '../services/editor-ownership'
+import { formatDateTime } from '../i18n'
 import { pruneSuppressReapply } from '../services/suppress-reapply'
 import type { HistoryEntry } from '../platform/gateways/contracts'
 import type { RecoveryPrompt } from '../services/errors'
@@ -286,7 +287,7 @@ export function createTabLifecycle(deps: TabLifecycleDeps) {
         const entry = await checkCrashRecovery(tab.id)
         if (entry) {
           notifyRecovery({
-            message: t('tabs.crashRecoveryMsg', { time: new Date(entry.mtime).toLocaleString() }),
+            message: t('tabs.crashRecoveryMsg', { time: formatDateTime(entry.mtime) }),
             onRestore: () => {
               void restoreHistoryToActive(tab.id, entry.id)
             },

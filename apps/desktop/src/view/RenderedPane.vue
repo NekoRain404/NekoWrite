@@ -180,7 +180,13 @@ watch(
 )
 
 function onScroll(): void {
-  if (scrollSync.onScroll()) emit('user-scroll')
+  // Only the user's own scroll reports a position. In split mode the other
+  // pane's scroll is echoed here programmatically; publishing from both panes
+  // on every echo made the outline alternate between two headings that are a
+  // line apart. Mount, document changes and the explicit request event cover
+  // the positions a programmatic move produces.
+  if (!scrollSync.onScroll()) return
+  emit('user-scroll')
   scheduleOutlinePosition()
 }
 

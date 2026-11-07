@@ -10,6 +10,7 @@ import {
 } from 'vue'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import HistoryPanel from './HistoryPanel.vue'
+import { formatDateTime } from '../i18n'
 import { useTabsStore } from '../stores/tabs'
 import { onNotify } from '../services/errors'
 import { t } from '../i18n'
@@ -140,7 +141,7 @@ describe('HistoryPanel', () => {
     const items = host.querySelectorAll('.history-item')
     expect(items).toHaveLength(2)
     const times = Array.from(host.querySelectorAll('.history-time')).map((el) => el.textContent)
-    expect(times).toEqual([new Date(200).toLocaleString(), new Date(100).toLocaleString()])
+    expect(times).toEqual([formatDateTime(200), formatDateTime(100)])
     const sizes = Array.from(host.querySelectorAll('.history-size')).map((el) => el.textContent)
     expect(sizes).toEqual(['2.0 KB', '512 B'])
     const ids = Array.from(host.querySelectorAll('.history-id')).map((el) => el.textContent)

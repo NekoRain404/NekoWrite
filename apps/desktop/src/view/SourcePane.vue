@@ -311,9 +311,6 @@ function onScroll(): void {
   // whether this scroll is the USER's (a sync request) — not whether it counts
   // as position.
   view.syncScroll('source', el.scrollTop, scrollRange())
-  // The outline follows the viewport whoever moved it: a jump and a mode switch
-  // are positions too, not only the reader's own wheel.
-  scheduleOutlinePosition()
   // A programmatic scroll fires its scroll event asynchronously, and that event
   // is this pane's own echo — not a scroll the user made, so it must not become
   // a new sync request. The record holds the offset the engine kept, so its echo
@@ -321,6 +318,10 @@ function onScroll(): void {
   const written = programWrite
   programWrite = null
   if (written && el.scrollTop === written.top) return
+  // The outline follows the READER, not the echo of the other pane's scroll in
+  // split mode. Mount, a note switch, a mode switch and outline requests report
+  // the positions a programmatic move produces.
+  scheduleOutlinePosition()
   emit('user-scroll')
 }
 

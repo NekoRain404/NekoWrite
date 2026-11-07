@@ -2,7 +2,7 @@
 import { GitCompareArrows } from 'lucide-vue-next'
 import { useHistoryPanel } from './use-history-panel'
 import DiffView from './DiffView.vue'
-import { t } from '../i18n'
+import { formatDateTime, t } from '../i18n'
 import { useTabsStore } from '../stores/tabs'
 
 // The data layer lives in the composable (see useHistoryPanel.ts); this file is
@@ -56,7 +56,7 @@ const tabs = useTabsStore()
           :title="e.id"
         >
           <span class="history-meta">
-            <span class="history-time">{{ new Date(e.mtime).toLocaleString() }}</span>
+            <span class="history-time">{{ formatDateTime(e.mtime) }}</span>
             <span class="history-size">{{ formatSize(e.size) }}</span>
           </span>
           <code class="history-id">{{ e.id }}</code>
@@ -87,7 +87,7 @@ const tabs = useTabsStore()
         class="arrives"
         :current="tabs.activeTab?.content ?? ''"
         :history="historyText"
-        :history-time="new Date(comparing.mtime).toLocaleString()"
+        :history-time="formatDateTime(comparing.mtime)"
         @restore="restoreFromDiff"
         @close="closeCompare"
       />

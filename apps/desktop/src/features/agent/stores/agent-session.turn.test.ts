@@ -20,6 +20,7 @@ import { AGENT_TEXT_LIMIT } from '../services/agent-event-reducer'
 import { sessionKey } from '../services/agent-session-view'
 import type { AgentLiveNote } from '../services/agent-context-snapshot'
 import { useAgentSessionStore } from './agent-session'
+import { snapshotAiUsage } from '../../../services/ai-usage'
 
 const AGENT_ID = 'agent-1'
 const PROFILE_ID = 'profile-1'
@@ -61,6 +62,22 @@ describe('the turn', () => {
     expect(record().view.timeline.map((entry) => entry.kind)).toEqual(['user', 'text'])
     expect(record().view.lastResult?.stopReason).toBe('end-turn')
     expect(key).toContain(sessionKey(store.records[key].identity))
+  })
+
+  it('records the run-reported usage in the shared token ledger', async () => {
+    localStorage.clear()
+    const { store, gateway, key } = await attached()
+    gateway.script({
+      chunks: ['hi'],
+      usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+    })
+
+    await store.send(key, 'hello')
+
+    const snapshot = snapshotAiUsage(Date.now(), 30)
+    expect(snapshot.allTime.requests).toBe(1)
+    expect(snapshot.allTime.total).toBe(15)
+    expect(snapshot.models[0]).toMatchObject({ provider: 'acp', model: AGENT_ID })
   })
 
   it('refuses a second turn while one is live, keeps the text, and calls the engine once', async () => {

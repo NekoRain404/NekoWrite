@@ -4,6 +4,7 @@ import type { AiWriteKind, AiWriteSource } from '../../../services/ai-permission
 import { AI_WRITE_POLICIES, describePolicy } from '../../../services/ai-permissions'
 import type { AiWritePolicy } from '../../../services/ai-permissions'
 import { useAiPermissionStore } from '../../../stores/ai-permission'
+import { formatDateTime } from '../../../i18n'
 
 export interface AiPermissionSettingsModel {
   enabled: WritableComputedRef<boolean>
@@ -72,7 +73,7 @@ export function useAiPermissionSettings(): AiPermissionSettingsModel {
   /** Wall-clock time only: these rows are all from today in practice, and a date
    *  on every line would crowd out the part that matters. */
   function clockTime(at: number): string {
-    return new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    return formatDateTime(at, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   }
 
   return {
