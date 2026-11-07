@@ -194,7 +194,6 @@
     "export": {
       "current": "導出（當前文檔）",
       "html": "導出 HTML",
-      "pdf": "導出 PDF",
       "txt": "導出純文本",
       "csv": "導出表格（CSV）",
       "image": "導出長圖",

@@ -4,7 +4,6 @@ export const exportPage = {
     export: {
       current: 'Export (current document)',
       html: 'Export HTML',
-      pdf: 'Export PDF',
       txt: 'Export text',
       csv: 'Export table (CSV)',
       image: 'Export image',
@@ -52,7 +51,6 @@ export const exportPage = {
     export: {
       current: '导出（当前文档）',
       html: '导出 HTML',
-      pdf: '导出 PDF',
       txt: '导出纯文本',
       csv: '导出表格（CSV）',
       image: '导出长图',

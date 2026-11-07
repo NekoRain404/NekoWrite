@@ -85,13 +85,6 @@ const disabled = computed(() => !hasActiveTab.value)
       <button
         class="btn btn-secondary btn-sm"
         :disabled="disabled"
-        @click="openPdfPreview"
-      >
-        {{ t('settings.export.pdf') }}
-      </button>
-      <button
-        class="btn btn-secondary btn-sm"
-        :disabled="disabled"
         @click="exportImageFile"
       >
         {{ t('settings.export.image') }}
