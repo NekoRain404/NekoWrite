@@ -11,7 +11,6 @@
   "error": {
     "exportOutsideVault": "내보낼 경로는 라이브러리 안에서 선택하세요",
     "exportFailed": "내보내기 실패: {msg}",
-    "exportNoPrintDialog": "시스템에서 인쇄 대화상자를 열지 않았습니다 — 이 웹뷰가 인쇄를 시작하지 않았습니다. 대신 “HTML로 내보내기”를 선택한 뒤 브라우저에서 PDF로 인쇄하세요.",
     "aiGenFailed": "AI 생성 실패: {msg}"
   },
   "time": {

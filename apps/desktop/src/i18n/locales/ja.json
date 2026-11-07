@@ -11,7 +11,6 @@
   "error": {
     "exportOutsideVault": "エクスポート先は Vault 内のパスを選んでください",
     "exportFailed": "エクスポートに失敗しました: {msg}",
-    "exportNoPrintDialog": "システムの印刷ダイアログが開きませんでした。この WebView では印刷が開始されていません。「HTML をエクスポート」して、ブラウザーから PDF に印刷してください。",
     "aiGenFailed": "AI の生成に失敗しました: {msg}"
   },
   "time": {

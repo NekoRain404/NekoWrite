@@ -15,6 +15,7 @@ import NoteListPanel from './NoteListPanel.vue'
 import { useAppearanceStore } from '../../../stores/appearance'
 import { useDocumentListStore } from '../../../stores/document-list'
 import { useRefsStore } from '../../../stores/refs'
+import { useExportPreviewStore } from '../../../stores/export-preview'
 import { useTabsStore } from '../../../stores/tabs'
 import { useVaultSessionStore } from '../../../stores/vault-session'
 import { setRenderedFlush } from '../../../services/editor-ownership'
@@ -54,10 +55,9 @@ vi.mock('../../../platform/gateways/fs', () => ({ fsService: fsMocks }))
  * `notePath` steering attachment resolution, the PDF frame's life cycle) is
  * covered by `services/export.test.ts`.
  */
-const exportMocks = vi.hoisted(() => ({ exportHtml: vi.fn(), exportToPdf: vi.fn() }))
+const exportMocks = vi.hoisted(() => ({ exportHtml: vi.fn() }))
 vi.mock('../../../services/export', () => ({
   exportHtml: exportMocks.exportHtml,
-  exportToPdf: exportMocks.exportToPdf,
 }))
 
 let pinia: Pinia
@@ -77,9 +77,39 @@ function mountPanel(): void {
 
 describe('Note card context menu', () => {
   const NOTES: NoteSummary[] = [
-    { path: '/vault/alpha.md', name: 'alpha.md', title: 'Alpha', tags: [], summary: '', mtime: 3, size: 1, dir: '', links: [] },
-    { path: '/vault/beta.md', name: 'beta.md', title: 'Beta', tags: [], summary: '', mtime: 2, size: 1, dir: '', links: [] },
-    { path: '/vault/gamma.md', name: 'gamma.md', title: 'Gamma', tags: [], summary: '', mtime: 1, size: 1, dir: '', links: [] },
+    {
+      path: '/vault/alpha.md',
+      name: 'alpha.md',
+      title: 'Alpha',
+      tags: [],
+      summary: '',
+      mtime: 3,
+      size: 1,
+      dir: '',
+      links: [],
+    },
+    {
+      path: '/vault/beta.md',
+      name: 'beta.md',
+      title: 'Beta',
+      tags: [],
+      summary: '',
+      mtime: 2,
+      size: 1,
+      dir: '',
+      links: [],
+    },
+    {
+      path: '/vault/gamma.md',
+      name: 'gamma.md',
+      title: 'Gamma',
+      tags: [],
+      summary: '',
+      mtime: 1,
+      size: 1,
+      dir: '',
+      links: [],
+    },
   ]
 
   /** The zh labels the user sees (the test locale is zh). */
@@ -318,7 +348,11 @@ describe('Note card context menu', () => {
       // is still ahead of, and the debounced keystrokes overwrite the move.
       expect(order[0]).toBe('flush')
       expect(order.indexOf('flush')).toBeLessThan(order.indexOf('rename'))
-      expect(fsMocks.renameEntry).toHaveBeenCalledWith('/vault', '/vault/beta.md', '/vault/beta-renamed.md')
+      expect(fsMocks.renameEntry).toHaveBeenCalledWith(
+        '/vault',
+        '/vault/beta.md',
+        '/vault/beta-renamed.md',
+      )
       expect(tabs.tabs.map((t) => t.path)).toEqual(['/vault/alpha.md', '/vault/beta-renamed.md'])
       expect(tabs.activeTab?.path).toBe('/vault/alpha.md')
       expect(host!.querySelector('.nl-rename-input')).toBeNull()
@@ -521,10 +555,6 @@ describe('Note card context menu', () => {
 
     beforeEach(async () => {
       exportMocks.exportHtml.mockReset()
-      // A handle, not `undefined`: the caller reads `outcome` off what the exporter
-      // returns, so a mock that answers nothing would fail every case below on a
-      // destructuring error rather than on what the case is about.
-      exportMocks.exportToPdf.mockReset().mockResolvedValue({ outcome: Promise.resolve('printed') })
       fsMocks.saveFileDialog.mockReset()
       // The native dialog hands back an absolute path; echoing the default
       // name under the vault keeps every other assertion about the export
@@ -636,7 +666,7 @@ describe('Note card context menu', () => {
       expect(fsMocks.read).not.toHaveBeenCalledWith('/vault', '/vault/beta.md')
     })
 
-    it('prints the right-clicked note to PDF, with its title and path', async () => {
+    it('opens the shared export preview on the right-clicked note, reading nothing yet', async () => {
       fsMocks.read.mockImplementation(async (_vault, path) =>
         path === '/vault/deep/delta.md' ? '# Delta body\n' : '# Alpha body\n',
       )
@@ -645,13 +675,13 @@ describe('Note card context menu', () => {
       clickMenuLabel('导出 PDF')
       await flush()
 
-      expect(fsMocks.read).toHaveBeenCalledWith('/vault', '/vault/deep/delta.md')
-      // Print goes through the app's own frame; there is no destination to pick.
+      const preview = useExportPreviewStore()
+      // The dialog owns the read: it reads when it opens, so a menu item the
+      // user backs out of costs nothing.
+      expect(preview.open).toBe(true)
+      expect(preview.notePath).toBe('/vault/deep/delta.md')
+      expect(fsMocks.read).not.toHaveBeenCalledWith('/vault', '/vault/deep/delta.md')
       expect(fsMocks.saveFileDialog).not.toHaveBeenCalled()
-      expect(exportMocks.exportToPdf).toHaveBeenCalledWith(
-        '# Delta body\n',
-        expect.objectContaining({ title: 'delta', notePath: '/vault/deep/delta.md' }),
-      )
       expect(exportMocks.exportHtml).not.toHaveBeenCalled()
     })
 
@@ -671,25 +701,6 @@ describe('Note card context menu', () => {
       expect(seen[0]).toContain('导出失败')
       expect(seen[0]).toContain('/vault/gamma.md')
       expect(exportMocks.exportHtml).not.toHaveBeenCalled()
-    })
-
-    it('reports a failed export instead of losing the rejection', async () => {
-      // Awaited and caught: an unhandled rejection here would look exactly
-      // like the menu item doing nothing.
-      exportMocks.exportToPdf.mockRejectedValue(new Error('render exploded'))
-      const seen: string[] = []
-      const off = onNotify((m) => seen.push(m))
-      try {
-        await rightClick(cardFor('Beta'))
-        clickMenuLabel('导出 PDF')
-        await flush()
-      } finally {
-        off()
-      }
-
-      expect(seen).toHaveLength(1)
-      expect(seen[0]).toContain('导出失败')
-      expect(seen[0]).toContain('render exploded')
     })
   })
 })

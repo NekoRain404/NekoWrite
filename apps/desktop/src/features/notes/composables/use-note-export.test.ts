@@ -5,9 +5,9 @@
  * the path arrives from the menu that was opened on a note, and everything — the
  * read, the attachment and citation resolution, the default file name — is
  * resolved against that path. The wrong-note export this prevents is not
- * observable from the settings dialog's own tests, and until this file existed
- * the composable had no test at all: `docs/test-plan.md` §3 named it, and named
- * PDF export as covered only through the print frame's lifecycle.
+ * observable from the settings dialog's own tests. PDF export is no longer a
+ * command here: the card menu opens the shared preview dialog for its target,
+ * and the dialog owns the read.
  *
  * The decisions pinned here are all in the composable, so `readTargetContent` is
  * mocked: it has its own tests, and what it does with a tab is a different
@@ -29,20 +29,21 @@ import { useNoteExport, type UseNoteExportOptions } from './use-note-export'
  * convention this repository uses elsewhere cannot help a mock whose parameters
  * are all ignored — the signature is what the call sites are checked against.
  */
-const read = vi.hoisted(() => vi.fn<(vault: string, path: string) => Promise<string>>(async () => ''))
+const read = vi.hoisted(() =>
+  vi.fn<(vault: string, path: string) => Promise<string>>(async () => ''),
+)
 const saveDialog = vi.hoisted(() =>
   vi.fn<(name: string, dir?: string) => Promise<string | null>>(async () => null),
 )
 const html = vi.hoisted(() =>
-  vi.fn<(source: string, vault: string, savePath: string, opts: ExportUiOptions) => Promise<void>>(async () => {}),
-)
-const pdf = vi.hoisted(() =>
-  vi.fn<(source: string, opts: ExportUiOptions) => Promise<{ outcome: Promise<string> }>>(async () => ({
-    outcome: Promise.resolve('printed'),
-  })),
+  vi.fn<(source: string, vault: string, savePath: string, opts: ExportUiOptions) => Promise<void>>(
+    async () => {},
+  ),
 )
 const readTarget = vi.hoisted(() =>
-  vi.fn<(deps: NoteActionDeps, vault: string | null, target: NoteActionTarget) => Promise<string>>(async () => ''),
+  vi.fn<(deps: NoteActionDeps, vault: string | null, target: NoteActionTarget) => Promise<string>>(
+    async () => '',
+  ),
 )
 
 vi.mock('../../../platform/gateways/fs', () => ({
@@ -51,7 +52,6 @@ vi.mock('../../../platform/gateways/fs', () => ({
 
 vi.mock('../../../services/export', () => ({
   exportHtml: html,
-  exportToPdf: pdf,
 }))
 
 vi.mock('../../../services/note-actions', async (importOriginal) => ({
@@ -74,7 +74,9 @@ function model(overrides: Partial<UseNoteExportOptions> = {}) {
     vault: () => VAULT,
     findTab: () => null,
     openTab: async () => {},
-    refs: () => [{ key: 'smith2020', title: 'A paper', authors: ['Smith'], year: '2020', type: 'article' }],
+    refs: () => [
+      { key: 'smith2020', title: 'A paper', authors: ['Smith'], year: '2020', type: 'article' },
+    ],
     ...overrides,
   })
 }
@@ -85,7 +87,6 @@ beforeEach(() => {
   read.mockClear()
   saveDialog.mockReset().mockResolvedValue(DESTINATION)
   html.mockReset().mockResolvedValue(undefined)
-  pdf.mockReset().mockResolvedValue({ outcome: Promise.resolve('printed') })
   readTarget.mockReset().mockResolvedValue('# A\n\nbody')
 })
 
@@ -157,44 +158,6 @@ describe('exporting the note the menu was opened on', () => {
     expect(reported).toEqual([t('error.exportOutsideVault')])
   })
 
-  it('prints the target without asking for a destination', async () => {
-    readTarget.mockResolvedValue('# A\n\nbody')
-    await model().exportPdf(PATH)
-
-    expect(saveDialog).not.toHaveBeenCalled()
-    expect(pdf).toHaveBeenCalledTimes(1)
-    const [source, options] = pdf.mock.calls[0]
-    expect(source).toBe('# A\n\nbody')
-    expect(options).toMatchObject({ notePath: PATH, title: exportBaseName(PATH) })
-  })
-
-  it('speaks when printing fails', async () => {
-    pdf.mockRejectedValue(new Error('the print frame never loaded'))
-    await model().exportPdf(PATH)
-
-    expect(reported).toHaveLength(1)
-    expect(reported[0]).toContain('the print frame never loaded')
-  })
-
-  it('speaks when the webview never started a print, and says what still works', async () => {
-    // Measured on WebKitGTK 2.52.6: `window.print()` returns, no dialog appears
-    // and nothing is thrown, so without this the menu item closes and the page is
-    // unchanged. `docs/DOC-AUDIT.md` §4 kept this unverified for two rounds.
-    pdf.mockResolvedValue({ outcome: Promise.resolve('no-print-started') })
-    await model().exportPdf(PATH)
-
-    expect(reported).toEqual([t('error.exportNoPrintDialog')])
-  })
-
-  it('says nothing extra when the print did start', async () => {
-    // The control for the case above: the same call, the same wiring, one value
-    // different — so the notice is the outcome's doing and not this path's.
-    pdf.mockResolvedValue({ outcome: Promise.resolve('printed') })
-    await model().exportPdf(PATH)
-
-    expect(reported).toEqual([])
-  })
-
   it('with no vault open, offers the dialog without a directory and skips the vault check', async () => {
     // Not reachable from the UI — the menu that calls this needs a vault to have
     // a note to act on. Pinned so the missing `vault` cannot silently become a
@@ -204,7 +167,12 @@ describe('exporting the note the menu was opened on', () => {
     await model({ vault: () => null }).exportHtml(PATH)
 
     expect(saveDialog).toHaveBeenCalledWith('a.html', undefined)
-    expect(html).toHaveBeenCalledWith('# A\n\nbody', '', OUTSIDE, expect.objectContaining({ notePath: PATH }))
+    expect(html).toHaveBeenCalledWith(
+      '# A\n\nbody',
+      '',
+      OUTSIDE,
+      expect.objectContaining({ notePath: PATH }),
+    )
     expect(reported).toEqual([])
   })
 })

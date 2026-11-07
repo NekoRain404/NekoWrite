@@ -26,14 +26,20 @@ import { useFocusTrap } from '../../../composables/use-focus-trap'
 import { modalStack } from '../../../services/modal-stack'
 import { fsService } from '../../../platform/gateways/fs'
 import { flushEdits } from '../../../services/editor-ownership'
+import { samePath } from '../../../services/paths'
+import {
+  noteActionTarget,
+  readTargetContent,
+  type NoteActionDeps,
+} from '../../../services/note-actions'
 import { describeExportError, notifyError } from '../../../services/errors'
 import { announce } from '../../../services/announcer'
+import { exportBaseName, exportFileName, forceExportExtension } from '../../../services/export-name'
 import {
-  exportBaseName,
-  exportFileName,
-  forceExportExtension,
-} from '../../../services/export-name'
-import { prepareSource, renderDocumentAsync, toRenderOptions } from '../../../services/export-render'
+  prepareSource,
+  renderDocumentAsync,
+  toRenderOptions,
+} from '../../../services/export-render'
 import {
   EXPORT_MARGIN_MM_MAX,
   EXPORT_MARGIN_MM_MIN,
@@ -49,6 +55,7 @@ import {
   savePdfToVault,
 } from '../../../services/pdf-export'
 import { toExportRefs } from '../../../services/export-refs'
+import { useExportPreviewStore } from '../../../stores/export-preview'
 import { useRefsStore } from '../../../stores/refs'
 import { useSettingsStore } from '../../../stores/settings'
 import { useTabsStore } from '../../../stores/tabs'
@@ -65,22 +72,36 @@ const DEBOUNCE_MS = 250
 const tabs = useTabsStore()
 const refs = useRefsStore()
 const settings = useSettingsStore()
+const preview = useExportPreviewStore()
+
+/** The note the dialog was opened for, or `null` when it is the active tab.
+ *  Settings → Export opens the open note; a note card opens the note it was
+ *  right-clicked on, which is usually not the active one. */
+const targetPath = computed(() => preview.notePath)
 
 const pageSize = computed<ExportPageSize>({
   get: () => settings.exportPdfPageSize,
-  set: (value) => { settings.exportPdfPageSize = value },
+  set: (value) => {
+    settings.exportPdfPageSize = value
+  },
 })
 const orientation = computed<ExportOrientation>({
   get: () => settings.exportPdfOrientation,
-  set: (value) => { settings.exportPdfOrientation = value },
+  set: (value) => {
+    settings.exportPdfOrientation = value
+  },
 })
 const marginMm = computed<number>({
   get: () => settings.exportMarginMm,
-  set: (value) => { settings.exportMarginMm = clampMarginMm(value) },
+  set: (value) => {
+    settings.exportMarginMm = clampMarginMm(value)
+  },
 })
 const frontmatter = computed<boolean>({
   get: () => settings.exportIncludeFrontmatter,
-  set: (value) => { settings.exportIncludeFrontmatter = value },
+  set: (value) => {
+    settings.exportIncludeFrontmatter = value
+  },
 })
 
 const pageSizeChoices = computed<SelectOption[]>(() =>
@@ -92,10 +113,13 @@ const orientationChoices = computed<SelectOption[]>(() => [
 ])
 
 const hasNote = computed(() => {
+  if (targetPath.value !== null) return true
   const tab = tabs.activeTab
   return tab !== null && tab.loading !== true
 })
-const pdfName = computed(() => exportFileName(tabs.activeTab?.path ?? null, 'pdf'))
+const pdfName = computed(() =>
+  exportFileName(targetPath.value ?? tabs.activeTab?.path ?? null, 'pdf'),
+)
 
 const dialogEl = ref<HTMLElement | null>(null)
 const active = computed(() => props.open)
@@ -136,6 +160,18 @@ function describePdfError(cause: unknown): string {
   return describeExportError(cause)
 }
 
+/** The dependencies `readTargetContent` resolves a right-clicked note with;
+ *  the tab lookup keys on the target path, never on the active tab. */
+function targetDeps(): NoteActionDeps {
+  return {
+    read: (vault, path) => fsService.read(vault, path),
+    findTab: (path) =>
+      tabs.tabs.find((tab) => tab.path !== null && samePath(tab.path, path)) ?? null,
+    flushEdits: () => flushEdits(),
+    openTab: (path) => tabs.openTab(path),
+  }
+}
+
 /** Render the note and then the PDF. One path for the initial open and every
  *  control change; the sequence check makes the later of two overlapping runs
  *  the only one allowed to publish its bytes. */
@@ -144,8 +180,9 @@ async function generate(): Promise<void> {
   cancelPending()
   error.value = null
 
-  const tab = tabs.activeTab
-  if (!tab || tab.loading === true) {
+  const target = targetPath.value
+  const tab = target === null ? tabs.activeTab : null
+  if (target === null && (!tab || tab.loading === true)) {
     busy.value = false
     bytes.value = null
     replaceUrl(null)
@@ -156,21 +193,32 @@ async function generate(): Promise<void> {
   try {
     // A dialog opened right after typing holds the tab's debounced text; flush
     // once per opening. Later control changes reuse the now-live content.
-    if (needsFlush) {
+    // A target note that is not the active tab is read through
+    // `readTargetContent`, which flushes only when its own tab is the mounted
+    // one and reads the file otherwise.
+    if (tab !== null && needsFlush) {
       await flushEdits()
       needsFlush = false
     }
     if (current !== generation) return
-    const live = tabs.activeTab
-    if (!live) return
+
+    const path = target ?? tab?.path ?? null
+    const source =
+      target !== null
+        ? await readTargetContent(targetDeps(), tabs.vault, noteActionTarget(target))
+        : tab!.content
+    if (current !== generation) return
 
     const html = await renderDocumentAsync(
-      prepareSource(live.content, frontmatter.value),
-      toRenderOptions({
-        title: exportBaseName(live.path),
-        refs: toExportRefs(refs.refs.values()),
-        notePath: live.path,
-      }, 'data'),
+      prepareSource(source, frontmatter.value),
+      toRenderOptions(
+        {
+          title: exportBaseName(path),
+          refs: toExportRefs(refs.refs.values()),
+          notePath: path,
+        },
+        'data',
+      ),
     )
     if (current !== generation) return
 
@@ -178,7 +226,7 @@ async function generate(): Promise<void> {
       pageSize: pageSize.value,
       orientation: orientation.value,
       marginMm: marginMm.value,
-      title: exportBaseName(live.path),
+      title: exportBaseName(path),
     })
     if (current !== generation) return
 
@@ -223,10 +271,10 @@ function setMargin(event: Event): void {
 
 async function save(): Promise<void> {
   const data = bytes.value
-  const tab = tabs.activeTab
-  if (!data || !tab) return
+  if (!data) return
+  const path = targetPath.value ?? tabs.activeTab?.path ?? null
   const vault = tabs.vault
-  const chosen = await fsService.saveFileDialog(exportFileName(tab.path, 'pdf'), vault ?? undefined)
+  const chosen = await fsService.saveFileDialog(exportFileName(path, 'pdf'), vault ?? undefined)
   if (!chosen) return
   if (!vault || !isPathWithinVault(chosen, vault)) {
     notifyError(t('error.exportOutsideVault'))
@@ -247,9 +295,7 @@ async function print(): Promise<void> {
   try {
     const result = await printPdfBytes(data)
     const job = result.job_id || result.message
-    announce(job
-      ? t('settings.export.pdfPrintJob', { job })
-      : t('settings.export.pdfPrinting'))
+    announce(job ? t('settings.export.pdfPrintJob', { job }) : t('settings.export.pdfPrinting'))
   } catch (cause) {
     notifyError(describeExportError(cause))
   } finally {
@@ -283,7 +329,8 @@ watch([pageSize, orientation, marginMm, frontmatter], schedule)
 watch(
   () => tabs.activeId,
   () => {
-    if (!props.open) return
+    // A note card's own target does not change when the user switches tabs.
+    if (!props.open || targetPath.value !== null) return
     needsFlush = true
     schedule()
   },
@@ -302,15 +349,8 @@ onBeforeUnmount(() => {
        the shell, and a dialog outside it would open in the wrong theme. The
        overlay is `position: fixed`, so nesting it in the settings section does
        not change where it draws. -->
-  <Transition
-    name="dialog"
-    type="transition"
-  >
-    <div
-      v-if="open"
-      class="dialog-overlay export-pdf-overlay"
-      @keydown="onKeydown"
-    >
+  <Transition name="dialog" type="transition">
+    <div v-if="open" class="dialog-overlay export-pdf-overlay" @keydown="onKeydown">
       <div
         ref="dialogEl"
         class="dialog export-pdf-dialog"
@@ -318,30 +358,20 @@ onBeforeUnmount(() => {
         aria-modal="true"
         aria-labelledby="export-pdf-title"
         data-test="export-pdf-dialog"
+        :data-note="targetPath ?? tabs.activeTab?.path ?? ''"
         tabindex="-1"
       >
         <header class="export-pdf-head">
-          <h2
-            id="export-pdf-title"
-            class="export-pdf-title"
-          >
+          <h2 id="export-pdf-title" class="export-pdf-title">
             {{ t('settings.export.pdfDialogTitle') }}
           </h2>
-          <button
-            class="btn btn-ghost btn-sm"
-            type="button"
-            data-test="pdf-close"
-            @click="close"
-          >
+          <button class="btn btn-ghost btn-sm" type="button" data-test="pdf-close" @click="close">
             {{ t('common.close') }}
           </button>
         </header>
 
         <div class="export-pdf-controls">
-          <label
-            class="export-pdf-field"
-            for="export-pdf-page-size"
-          >
+          <label class="export-pdf-field" for="export-pdf-page-size">
             <span>{{ t('settings.export.pageSize') }}</span>
             <SelectMenu
               id="export-pdf-page-size"
@@ -351,10 +381,7 @@ onBeforeUnmount(() => {
               @update:model-value="pageSize = $event as ExportPageSize"
             />
           </label>
-          <label
-            class="export-pdf-field"
-            for="export-pdf-orientation"
-          >
+          <label class="export-pdf-field" for="export-pdf-orientation">
             <span>{{ t('settings.export.orientation') }}</span>
             <SelectMenu
               id="export-pdf-orientation"
@@ -364,10 +391,7 @@ onBeforeUnmount(() => {
               @update:model-value="orientation = $event as ExportOrientation"
             />
           </label>
-          <label
-            class="export-pdf-field"
-            for="export-pdf-margin"
-          >
+          <label class="export-pdf-field" for="export-pdf-margin">
             <span>{{ t('settings.export.margin') }}</span>
             <input
               id="export-pdf-margin"
@@ -379,7 +403,7 @@ onBeforeUnmount(() => {
               step="1"
               :value="marginMm"
               @change="setMargin"
-            >
+            />
           </label>
           <label class="export-pdf-toggle">
             <input
@@ -387,7 +411,7 @@ onBeforeUnmount(() => {
               type="checkbox"
               class="checkbox"
               @change="frontmatter = ($event.target as HTMLInputElement).checked"
-            >
+            />
             <span>{{ t('settings.export.frontmatter') }}</span>
           </label>
         </div>
@@ -401,29 +425,14 @@ onBeforeUnmount(() => {
           >
             {{ error }}
           </p>
-          <p
-            v-else-if="!hasNote"
-            class="export-pdf-note"
-          >
+          <p v-else-if="!hasNote" class="export-pdf-note">
             {{ t('settings.export.none') }}
           </p>
-          <p
-            v-else-if="busy && !pdfUrl"
-            class="export-pdf-note"
-            role="status"
-          >
+          <p v-else-if="busy && !pdfUrl" class="export-pdf-note" role="status">
             {{ t('settings.export.pdfGenerating') }}
           </p>
-          <PdfPreview
-            v-if="pdfUrl"
-            :src="pdfUrl"
-            :name="pdfName"
-          />
-          <div
-            v-if="busy && pdfUrl"
-            class="export-pdf-busy"
-            role="status"
-          >
+          <PdfPreview v-if="pdfUrl" :src="pdfUrl" :name="pdfName" />
+          <div v-if="busy && pdfUrl" class="export-pdf-busy" role="status">
             {{ t('settings.export.pdfGenerating') }}
           </div>
         </div>

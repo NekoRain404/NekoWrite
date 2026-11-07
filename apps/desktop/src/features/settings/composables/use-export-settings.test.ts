@@ -1,11 +1,11 @@
 /**
  * The export commands the settings panel owns.
  *
- * `ExportSettings.vue` only emits `export-html` / `export-pdf` (§10.3-C), so
- * these cases are the whole of the section's behaviour that matters: which
- * destination is refused before anything is written, that the live text is
- * flushed before it is exported, and that a failure is reported rather than
- * looking like the button doing nothing.
+ * `ExportSettings.vue` only calls the commands `useExportSettings` returns
+ * (§10.3-C), so these cases are the whole of the section's behaviour that
+ * matters: which destination is refused before anything is written, that the
+ * live text is flushed before it is exported, and that a failure is reported
+ * rather than looking like the button doing nothing.
  *
  * The composable is mounted inside a real component: its computed properties
  * need an effect scope, and mounting is how the app gives it one.
@@ -16,10 +16,10 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { useExportSettings, type ExportSettingsModel } from './use-export-settings'
 import { useSettingsStore } from '../../../stores/settings'
 import type { ExportImageFormat } from '../../../stores/settings'
+import { useExportPreviewStore } from '../../../stores/export-preview'
 import { useTabsStore } from '../../../stores/tabs'
 import type { OpenTab } from '../../../stores/tabs'
 import { onNotify } from '../../../services/errors'
-import { t } from '../../../i18n'
 import type { ExportUiOptions, ExportImageResult } from '../../../services/export'
 import { VAULT_ROOT_DIR } from '../../../platform/gateways/contracts'
 
@@ -27,21 +27,31 @@ import { VAULT_ROOT_DIR } from '../../../platform/gateways/contracts'
 // a gateway double ends up able to answer only `null`, and the test that reads
 // a path through it passes while proving nothing about the path.
 const mocks = vi.hoisted(() => ({
-  exportHtml: vi.fn<(source: string, vault: string, savePath: string, opts: ExportUiOptions) => Promise<void>>(),
-  exportToPdf: vi.fn<(source: string, opts: ExportUiOptions) => Promise<{ outcome: Promise<string> }>>(),
-  exportImage: vi.fn<(source: string, format: ExportImageFormat, quality: number, opts: ExportUiOptions) => Promise<ExportImageResult>>(),
+  exportHtml:
+    vi.fn<
+      (source: string, vault: string, savePath: string, opts: ExportUiOptions) => Promise<void>
+    >(),
+  exportImage:
+    vi.fn<
+      (
+        source: string,
+        format: ExportImageFormat,
+        quality: number,
+        opts: ExportUiOptions,
+      ) => Promise<ExportImageResult>
+    >(),
   renderPlainText: vi.fn<(source: string, opts: ExportUiOptions) => Promise<string>>(),
   renderCsv: vi.fn<(source: string, opts: ExportUiOptions) => Promise<string | null>>(),
   flushEdits: vi.fn<() => Promise<void>>(),
   saveFileDialog: vi.fn<(defaultName: string, startDir?: string) => Promise<string | null>>(),
   write: vi.fn<(vault: string, path: string, content: string) => Promise<string | null>>(),
-  saveAttachment: vi.fn<(vault: string, fileName: string, base64: string, dir?: string) => Promise<string>>(),
+  saveAttachment:
+    vi.fn<(vault: string, fileName: string, base64: string, dir?: string) => Promise<string>>(),
   announce: vi.fn<(text: string) => void>(),
 }))
 
 vi.mock('../../../services/export', () => ({
   exportHtml: mocks.exportHtml,
-  exportToPdf: mocks.exportToPdf,
   exportImage: mocks.exportImage,
   renderPlainText: mocks.renderPlainText,
   renderCsv: mocks.renderCsv,
@@ -96,9 +106,12 @@ beforeEach(() => {
   pinia = createPinia()
   setActivePinia(pinia)
   mocks.exportHtml.mockReset().mockResolvedValue(undefined)
-  mocks.exportToPdf.mockReset().mockResolvedValue({ outcome: Promise.resolve('printed') })
   mocks.exportImage.mockReset().mockResolvedValue({
-    base64: 'AAAA', mime: 'image/png', width: 864, height: 5000, bytes: 1024,
+    base64: 'AAAA',
+    mime: 'image/png',
+    width: 864,
+    height: 5000,
+    bytes: 1024,
   })
   mocks.renderPlainText.mockReset().mockResolvedValue('Alpha')
   mocks.renderCsv.mockReset().mockResolvedValue('a,b\r\n1,2\r\n')
@@ -167,11 +180,12 @@ describe('useExportSettings', () => {
     expect(mocks.exportHtml.mock.calls[0]![0]).toBe('# Alpha edited')
     // The order is the contract: a flush after the read would export the
     // version the source pane has already stopped showing.
-    expect(mocks.flushEdits.mock.invocationCallOrder[0]!)
-      .toBeLessThan(mocks.exportHtml.mock.invocationCallOrder[0]!)
+    expect(mocks.flushEdits.mock.invocationCallOrder[0]!).toBeLessThan(
+      mocks.exportHtml.mock.invocationCallOrder[0]!,
+    )
   })
 
-  it('titles the document with the note\'s name, not its path', async () => {
+  it("titles the document with the note's name, not its path", async () => {
     const m = mountModel()
     openTab({ content: '# Alpha edited' })
     mocks.saveFileDialog.mockResolvedValue('/vault/notes/alpha.html')
@@ -227,31 +241,15 @@ describe('useExportSettings', () => {
     expect(messages).toHaveLength(1)
   })
 
-  it('reports a failed PDF render — the case that used to look like a dead button', async () => {
+  it('opens the shared preview for the active tab', () => {
     const m = mountModel()
-    openTab()
-    const messages: string[] = []
-    const off = onNotify((msg) => messages.push(msg))
-    mocks.exportToPdf.mockRejectedValue(new Error('no vault open'))
+    const preview = useExportPreviewStore()
 
-    await m.exportPdfFile()
-    off()
+    m.openPdfPreview()
 
-    expect(mocks.flushEdits).toHaveBeenCalledTimes(1)
-    expect(messages).toHaveLength(1)
-  })
-
-  it('reports a print the webview never started, which is the button doing nothing', async () => {
-    const m = mountModel()
-    openTab()
-    const messages: string[] = []
-    const off = onNotify((msg) => messages.push(msg))
-    mocks.exportToPdf.mockResolvedValue({ outcome: Promise.resolve('no-print-started') })
-
-    await m.exportPdfFile()
-    off()
-
-    expect(messages).toEqual([t('error.exportNoPrintDialog')])
+    expect(preview.open).toBe(true)
+    // `null` is the active tab, not "no note": the section exports what is open.
+    expect(preview.notePath).toBeNull()
   })
 
   it('does nothing when no note is open', async () => {
@@ -259,10 +257,8 @@ describe('useExportSettings', () => {
     mocks.saveFileDialog.mockResolvedValue('/vault/notes/alpha.html')
 
     await m.exportHtmlFile()
-    await m.exportPdfFile()
 
     expect(mocks.saveFileDialog).not.toHaveBeenCalled()
-    expect(mocks.exportToPdf).not.toHaveBeenCalled()
   })
 
   it('writes the export defaults through to the store', () => {
@@ -348,14 +344,18 @@ describe('useExportSettings', () => {
     expect(mocks.announce).toHaveBeenCalledWith(expect.stringContaining('alpha.png'))
   })
 
-  it('refuses an image over the vault\'s own size limit before shipping it', async () => {
+  it("refuses an image over the vault's own size limit before shipping it", async () => {
     const m = mountModel()
     openTab()
     const messages: string[] = []
     const off = onNotify((msg) => messages.push(msg))
     mocks.saveFileDialog.mockResolvedValue('/vault/notes/alpha.png')
     mocks.exportImage.mockResolvedValue({
-      base64: '', mime: 'image/jpeg', width: 864, height: 40000, bytes: 11 * 1024 * 1024,
+      base64: '',
+      mime: 'image/jpeg',
+      width: 864,
+      height: 40000,
+      bytes: 11 * 1024 * 1024,
     })
 
     await m.exportImageFile()

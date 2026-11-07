@@ -48,7 +48,6 @@
   "error": {
     "exportOutsideVault": "請選擇 vault 內的路徑導出",
     "exportFailed": "導出失敗：{msg}",
-    "exportNoPrintDialog": "系統沒有打開打印對話框——這個 WebView 沒有開始打印。可以改用「導出 HTML」，再在瀏覽器裡打印成 PDF。",
     "aiGenFailed": "AI 生成失敗：{msg}"
   },
   "time": {
@@ -231,12 +230,6 @@
       "pdfPrintNote": "打印使用系統的默認 CUPS 打印機。",
       "pdfKoreanUnsupported": "此版本未內置韓文字體，韓文會打印成空白方框。請改為導出 HTML，或移除韓文後再導出 PDF。",
       "pdfFontFailed": "無法加載 PDF 字體：{message}",
-      "previewModePage": "紙張",
-      "previewModeImage": "長圖",
-      "previewRendering": "正在渲染文檔…",
-      "previewTruncated": "僅顯示開頭部分——導出仍然是整篇文檔。",
-      "previewPages": "虛線處即分頁位置。",
-      "previewWhole": "整篇文檔作為一張圖片。",
       "imageTooLarge": "圖片大小為 {size}，超過書庫允許的 {max}。可以試試 JPG 或更低的質量。",
       "imageSaved": "已保存 {path}——{width} × {height}，{size}",
       "noTables": "這篇文檔裡沒有表格，沒有可導出的表格內容。"

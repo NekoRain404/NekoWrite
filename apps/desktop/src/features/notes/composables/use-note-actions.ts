@@ -25,6 +25,7 @@
 import { watch, type ComputedRef, type Ref } from 'vue'
 import { useAppearanceStore } from '../../../stores/appearance'
 import { useDocumentListStore } from '../../../stores/document-list'
+import { useExportPreviewStore } from '../../../stores/export-preview'
 import { useRefsStore } from '../../../stores/refs'
 import { useTabsStore } from '../../../stores/tabs'
 import { useVaultSessionStore } from '../../../stores/vault-session'
@@ -64,6 +65,7 @@ export interface NoteActionsModel {
 export function useNoteActions(): NoteActionsModel {
   const appearance = useAppearanceStore()
   const documentList = useDocumentListStore()
+  const exportPreview = useExportPreviewStore()
   const refs = useRefsStore()
   const tabs = useTabsStore()
   const vaultSession = useVaultSessionStore()
@@ -115,7 +117,8 @@ export function useNoteActions(): NoteActionsModel {
   const exportNote = useNoteExport({
     vault: () => tabs.vault,
     // Keyed on the path: the target's own tab, never the active one.
-    findTab: (path) => tabs.tabs.find((tab) => tab.path !== null && samePath(tab.path, path)) ?? null,
+    findTab: (path) =>
+      tabs.tabs.find((tab) => tab.path !== null && samePath(tab.path, path)) ?? null,
     openTab: (path) => tabs.openTab(path),
     refs: () => refs.refs.values(),
   })
@@ -126,17 +129,23 @@ export function useNoteActions(): NoteActionsModel {
     toggleFavorite: (path) => documentList.toggleFavorite(path),
     rename: (path) => rename.start(path),
     exportHtml: (path) => void exportNote.exportHtml(path),
-    exportPdf: (path) => void exportNote.exportPdf(path),
+    // The same in-app preview the settings section opens, aimed at THIS note.
+    // It reads the target when it opens, so nothing is read for a menu item
+    // the user never reaches.
+    exportPdf: (path) => exportPreview.openFor(path),
     delete: (path) => remove.request(path),
   })
 
-  watch(() => vaultSession.vault, () => {
-    // A half-finished rename or delete question belongs to the vault that is
-    // being left: the paths it holds are absolute, and the delete would be aimed
-    // at a path of the OLD vault while the new one is current.
-    rename.resetForVault()
-    remove.cancel()
-  })
+  watch(
+    () => vaultSession.vault,
+    () => {
+      // A half-finished rename or delete question belongs to the vault that is
+      // being left: the paths it holds are absolute, and the delete would be aimed
+      // at a path of the OLD vault while the new one is current.
+      rename.resetForVault()
+      remove.cancel()
+    },
+  )
 
   return {
     noteMenu: menu.target,

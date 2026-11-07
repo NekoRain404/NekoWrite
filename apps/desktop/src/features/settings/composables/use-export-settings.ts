@@ -1,9 +1,8 @@
-import { computed, ref, type ComputedRef, type Ref, type WritableComputedRef } from 'vue'
+import { computed, type ComputedRef, type WritableComputedRef } from 'vue'
 import { t } from '../../../i18n'
 import {
   exportHtml,
   exportImage,
-  exportToPdf,
   renderCsv,
   renderPlainText,
   type ExportUiOptions,
@@ -17,6 +16,7 @@ import { flushEdits } from '../../../services/editor-ownership'
 import { describeExportError, notifyError } from '../../../services/errors'
 import { announce } from '../../../services/announcer'
 import { MAX_ATTACHMENT_BYTES, formatAttachmentBytes, isPathWithinVault } from '../../attachments'
+import { useExportPreviewStore } from '../../../stores/export-preview'
 import { useRefsStore } from '../../../stores/refs'
 import { useSettingsStore } from '../../../stores/settings'
 import type {
@@ -39,14 +39,11 @@ export interface ExportSettingsModel {
   marginMm: WritableComputedRef<number>
   imageFormat: WritableComputedRef<ExportImageFormat>
   imageQuality: WritableComputedRef<number>
-  /** Whether the independent PDF preview/print dialog is up. The dialog owns
-   *  its own rendering; this is only the door, so the section does not keep a
-   *  second copy of the visibility rule. */
-  pdfPreviewOpen: Ref<boolean>
+  /** Open the shared PDF preview/print dialog for the active tab. The dialog
+   *  itself is mounted by the shell, so the note card's export reaches the
+   *  same surface without this section owning a second copy of it. */
   openPdfPreview: () => void
-  closePdfPreview: () => void
   exportHtmlFile: () => Promise<void>
-  exportPdfFile: () => Promise<void>
   exportImageFile: () => Promise<void>
   exportTextFile: () => Promise<void>
   exportCsvFile: () => Promise<void>
@@ -65,7 +62,9 @@ export interface ExportSettingsModel {
  *  answer, so that case wrote the file where the user did not put it. The root
  *  gets its own value instead; see {@link VAULT_ROOT_DIR}. */
 function splitVaultPath(vault: string, savePath: string): { dir: string; name: string } {
-  const rel = savePath.replace(/\\/g, '/').slice(vault.replace(/\\/g, '/').replace(/\/+$/, '').length)
+  const rel = savePath
+    .replace(/\\/g, '/')
+    .slice(vault.replace(/\\/g, '/').replace(/\/+$/, '').length)
   const parts = rel.replace(/^\/+/, '').split('/').filter(Boolean)
   const name = parts.pop() ?? ''
   return { dir: parts.length > 0 ? parts.join('/') : VAULT_ROOT_DIR, name }
@@ -88,7 +87,7 @@ export function useExportSettings(): ExportSettingsModel {
   const tabs = useTabsStore()
   const refs = useRefsStore()
   const settings = useSettingsStore()
-  const pdfPreviewOpen = ref(false)
+  const exportPreview = useExportPreviewStore()
 
   // **"A note is open" and not "the note has text".** Those are different questions, and this used to
   // answer the second while the interface above documents the first: `!!tabs.activeTab?.content` left
@@ -145,7 +144,10 @@ export function useExportSettings(): ExportSettingsModel {
     format: ExportFileFormat,
   ): Promise<{ path: string; vault: string } | null> {
     const vault = tabs.vault
-    const chosen = await fsService.saveFileDialog(exportFileName(notePath, format), vault ?? undefined)
+    const chosen = await fsService.saveFileDialog(
+      exportFileName(notePath, format),
+      vault ?? undefined,
+    )
     if (!chosen) return null
     if (!vault) {
       notifyError(t('error.exportOutsideVault'))
@@ -176,24 +178,6 @@ export function useExportSettings(): ExportSettingsModel {
     }
   }
 
-  async function exportPdfFile(): Promise<void> {
-    const tab = tabs.activeTab
-    if (!tab) return
-    try {
-      // Persist the live text into the tab before handing it to the exporter.
-      await flushEdits()
-      // Awaited, and reported on failure: this used to be a bare call whose
-      // rejection went nowhere, so a render error or a missing vault looked
-      // exactly like the button doing nothing at all.
-      const { outcome } = await exportToPdf(tab.content, exportOptions(tab.path))
-      // The same "button did nothing" this path was fixed for once already, from
-      // the other side: a webview that never starts the print reports no error.
-      if ((await outcome) === 'no-print-started') notifyError(t('error.exportNoPrintDialog'))
-    } catch (e) {
-      notifyError(describeExportError(e))
-    }
-  }
-
   async function exportImageFile(): Promise<void> {
     const tab = tabs.activeTab
     if (!tab) return
@@ -202,16 +186,23 @@ export function useExportSettings(): ExportSettingsModel {
     if (!target) return
     try {
       await flushEdits()
-      const image = await exportImage(tab.content, format, settings.exportImageQuality, exportOptions(tab.path))
+      const image = await exportImage(
+        tab.content,
+        format,
+        settings.exportImageQuality,
+        exportOptions(tab.path),
+      )
       // The Rust side caps an attachment at 10 MiB and says so in its own
       // words; checking here means the user gets a sentence about their image
       // instead of a backend error string, and gets it before the encode ships
       // 4/3 of it over IPC.
       if (image.bytes > MAX_ATTACHMENT_BYTES) {
-        notifyError(t('settings.export.imageTooLarge', {
-          size: formatAttachmentBytes(image.bytes),
-          max: formatAttachmentBytes(MAX_ATTACHMENT_BYTES),
-        }))
+        notifyError(
+          t('settings.export.imageTooLarge', {
+            size: formatAttachmentBytes(image.bytes),
+            max: formatAttachmentBytes(MAX_ATTACHMENT_BYTES),
+          }),
+        )
         return
       }
       // `dir` is `VAULT_ROOT_DIR` when the destination is the vault root
@@ -224,12 +215,14 @@ export function useExportSettings(): ExportSettingsModel {
       // it returns, not necessarily the one that was asked for. Say where it
       // actually went.
       const written = await fsService.saveAttachment(target.vault, name, image.base64, dir)
-      announce(t('settings.export.imageSaved', {
-        path: written,
-        width: image.width,
-        height: image.height,
-        size: formatAttachmentBytes(image.bytes),
-      }))
+      announce(
+        t('settings.export.imageSaved', {
+          path: written,
+          width: image.width,
+          height: image.height,
+          size: formatAttachmentBytes(image.bytes),
+        }),
+      )
     } catch (e) {
       notifyError(describeExportError(e))
     }
@@ -242,7 +235,11 @@ export function useExportSettings(): ExportSettingsModel {
     if (!target) return
     try {
       await flushEdits()
-      await fsService.write(target.vault, target.path, await renderPlainText(tab.content, exportOptions(tab.path)))
+      await fsService.write(
+        target.vault,
+        target.path,
+        await renderPlainText(tab.content, exportOptions(tab.path)),
+      )
     } catch (e) {
       notifyError(describeExportError(e))
     }
@@ -273,33 +270,44 @@ export function useExportSettings(): ExportSettingsModel {
     hasActiveTab,
     frontmatter: computed({
       get: () => settings.exportIncludeFrontmatter,
-      set: (on) => { settings.exportIncludeFrontmatter = on },
+      set: (on) => {
+        settings.exportIncludeFrontmatter = on
+      },
     }),
     pageSize: computed({
       get: () => settings.exportPdfPageSize,
-      set: (v) => { settings.exportPdfPageSize = v },
+      set: (v) => {
+        settings.exportPdfPageSize = v
+      },
     }),
     orientation: computed({
       get: () => settings.exportPdfOrientation,
-      set: (v) => { settings.exportPdfOrientation = v },
+      set: (v) => {
+        settings.exportPdfOrientation = v
+      },
     }),
     marginMm: computed({
       get: () => settings.exportMarginMm,
-      set: (v) => { settings.exportMarginMm = v },
+      set: (v) => {
+        settings.exportMarginMm = v
+      },
     }),
     imageFormat: computed({
       get: () => settings.exportImageFormat,
-      set: (v) => { settings.exportImageFormat = v },
+      set: (v) => {
+        settings.exportImageFormat = v
+      },
     }),
     imageQuality: computed({
       get: () => settings.exportImageQuality,
-      set: (v) => { settings.exportImageQuality = v },
+      set: (v) => {
+        settings.exportImageQuality = v
+      },
     }),
-    pdfPreviewOpen,
-    openPdfPreview: () => { pdfPreviewOpen.value = true },
-    closePdfPreview: () => { pdfPreviewOpen.value = false },
+    openPdfPreview: () => {
+      exportPreview.openFor()
+    },
     exportHtmlFile,
-    exportPdfFile,
     exportImageFile,
     exportTextFile,
     exportCsvFile,

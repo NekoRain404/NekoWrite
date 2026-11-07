@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, type App as VueApp } from 'vue'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import ExportPdfPreviewDialog from './ExportPdfPreviewDialog.vue'
+import { useExportPreviewStore } from '../../../stores/export-preview'
 import { useSettingsStore } from '../../../stores/settings'
 import { useTabsStore } from '../../../stores/tabs'
 import { t } from '../../../i18n'
@@ -35,6 +36,7 @@ const mocks = vi.hoisted(() => {
     toRenderOptions: vi.fn(() => ({})),
     flushEdits: vi.fn(),
     saveFileDialog: vi.fn(),
+    read: vi.fn(),
     announce: vi.fn(),
     notifyError: vi.fn(),
     openPdf: vi.fn(),
@@ -53,7 +55,7 @@ vi.mock('../../../services/export-render', () => ({
   toRenderOptions: mocks.toRenderOptions,
 }))
 vi.mock('../../../platform/gateways/fs', () => ({
-  fsService: { saveFileDialog: mocks.saveFileDialog },
+  fsService: { saveFileDialog: mocks.saveFileDialog, read: mocks.read },
 }))
 vi.mock('../../../services/editor-ownership', () => ({ flushEdits: mocks.flushEdits }))
 vi.mock('../../../services/announcer', () => ({ announce: mocks.announce }))
@@ -91,10 +93,13 @@ function mount(open = true): void {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const app = createApp({
-    render: () => h(ExportPdfPreviewDialog, {
-      open,
-      onClose: () => { closed += 1 },
-    }),
+    render: () =>
+      h(ExportPdfPreviewDialog, {
+        open,
+        onClose: () => {
+          closed += 1
+        },
+      }),
   })
   app.use(pinia)
   app.mount(host)
@@ -137,6 +142,7 @@ beforeEach(() => {
   mocks.toRenderOptions.mockReset().mockReturnValue({})
   mocks.flushEdits.mockReset().mockResolvedValue(undefined)
   mocks.saveFileDialog.mockReset().mockResolvedValue(null)
+  mocks.read.mockReset().mockResolvedValue('')
   mocks.announce.mockReset()
   mocks.notifyError.mockReset()
   mocks.openPdf.mockReset().mockRejectedValue(new Error('viewer not exercised here'))
@@ -184,6 +190,43 @@ describe('ExportPdfPreviewDialog', () => {
     expect(button('pdf-print').disabled).toBe(false)
   })
 
+  it('lays out the note a card menu opened, not the active tab', async () => {
+    mocks.read.mockResolvedValue('# Delta body\n')
+    useExportPreviewStore().openFor('/vault/deep/delta.md')
+    mount()
+    await flush()
+
+    // The target is not open as a tab, so its file is read...
+    expect(mocks.read).toHaveBeenCalledWith('/vault', '/vault/deep/delta.md')
+    // ...and the active note's text never reaches the renderer.
+    expect(mocks.prepareSource).toHaveBeenCalledWith('# Delta body\n', true)
+    expect(mocks.prepareSource).not.toHaveBeenCalledWith('# Alpha', true)
+    expect(mocks.createPdfBytes).toHaveBeenCalledWith(
+      '<p>Hello</p>',
+      expect.objectContaining({
+        title: 'delta',
+      }),
+    )
+  })
+
+  it('offers the target note’s own name when saving', async () => {
+    mocks.read.mockResolvedValue('# Delta body\n')
+    mocks.saveFileDialog.mockResolvedValue('/vault/deep/delta.pdf')
+    useExportPreviewStore().openFor('/vault/deep/delta.md')
+    mount()
+    await flush()
+
+    button('pdf-save').click()
+    await flush()
+
+    expect(mocks.saveFileDialog).toHaveBeenCalledWith('delta.pdf', '/vault')
+    expect(mocks.savePdfToVault).toHaveBeenCalledWith(
+      '/vault',
+      '/vault/deep/delta.pdf',
+      new Uint8Array([1, 2, 3]),
+    )
+  })
+
   it('regenerates once after the debounce when the paper changes', async () => {
     mount()
     await flush()
@@ -211,7 +254,10 @@ describe('ExportPdfPreviewDialog', () => {
   it('ignores an earlier render that finishes after a newer one', async () => {
     let finishFirst!: (bytes: Uint8Array) => void
     mocks.createPdfBytes.mockImplementationOnce(
-      () => new Promise<Uint8Array>((resolve) => { finishFirst = resolve }),
+      () =>
+        new Promise<Uint8Array>((resolve) => {
+          finishFirst = resolve
+        }),
     )
     mount()
     await flush()
@@ -248,9 +294,11 @@ describe('ExportPdfPreviewDialog', () => {
       '/vault/notes/alpha.pdf',
       new Uint8Array([1, 2, 3]),
     )
-    expect(mocks.announce).toHaveBeenCalledWith(t('settings.export.pdfSaved', {
-      path: '/vault/notes/alpha.pdf',
-    }))
+    expect(mocks.announce).toHaveBeenCalledWith(
+      t('settings.export.pdfSaved', {
+        path: '/vault/notes/alpha.pdf',
+      }),
+    )
   })
 
   it('refuses to write a destination outside the vault before any work', async () => {
@@ -273,7 +321,9 @@ describe('ExportPdfPreviewDialog', () => {
     await flush()
 
     expect(mocks.printPdfBytes).toHaveBeenCalledWith(new Uint8Array([1, 2, 3]))
-    expect(mocks.announce).toHaveBeenCalledWith(t('settings.export.pdfPrintJob', { job: 'Office-1' }))
+    expect(mocks.announce).toHaveBeenCalledWith(
+      t('settings.export.pdfPrintJob', { job: 'Office-1' }),
+    )
   })
 
   it('shows the Korean glyph refusal as a readable message', async () => {

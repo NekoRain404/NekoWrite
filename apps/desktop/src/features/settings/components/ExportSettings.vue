@@ -13,7 +13,7 @@
  * this section holds the door (`features/export/components/…`), and the async
  * import keeps pdfmake and pdf.js off the settings bundle until it opens.
  */
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed } from 'vue'
 import SelectMenu, { type SelectOption } from '../../../components/SelectMenu.vue'
 import { t } from '../../../i18n'
 import {
@@ -29,14 +29,6 @@ import type {
 } from '../../../stores/settings'
 import { useExportSettings } from '../composables/use-export-settings'
 
-// The preview is a document surface of its own (toolbar, PDF viewer, Save and
-// Print), and everything it needs — pdfmake, pdfjs, the viewer — is only worth
-// loading when the user asks for it. The async component keeps that code out of
-// the settings bundle until this section is opened.
-const ExportPdfPreviewDialog = defineAsyncComponent(
-  () => import('../../export/components/ExportPdfPreviewDialog.vue'),
-)
-
 const {
   hasActiveTab,
   frontmatter,
@@ -45,23 +37,12 @@ const {
   marginMm,
   imageFormat,
   imageQuality,
-  pdfPreviewOpen,
   openPdfPreview,
-  closePdfPreview,
   exportHtmlFile,
   exportImageFile,
   exportTextFile,
   exportCsvFile,
 } = useExportSettings()
-
-// The async component above is not resolved until it is first rendered, so the
-// "ever opened" latch is what turns the door into the first request for that
-// chunk. After that the dialog stays mounted while the section is open, which
-// is what lets its own leave transition run on close.
-const previewEverOpened = ref(false)
-watch(pdfPreviewOpen, (open) => {
-  if (open) previewEverOpened.value = true
-})
 
 // The two dropdowns are bound to the same unions the store holds, and the paper
 // list is the store's own closed list rather than a second copy of it — a size
@@ -82,7 +63,9 @@ const imageFormatChoices = computed<SelectOption[]>(() => [
 /** The quality control is a percentage; the encoder takes 0–1. */
 const qualityPercent = computed({
   get: () => Math.round(imageQuality.value * 100),
-  set: (pct: number) => { imageQuality.value = pct / 100 },
+  set: (pct: number) => {
+    imageQuality.value = pct / 100
+  },
 })
 
 const disabled = computed(() => !hasActiveTab.value)
@@ -92,46 +75,23 @@ const disabled = computed(() => !hasActiveTab.value)
   <section class="settings-section">
     <span class="settings-label">{{ t('settings.export.current') }}</span>
     <div class="view-modes">
-      <button
-        class="btn btn-secondary btn-sm"
-        :disabled="disabled"
-        @click="exportHtmlFile"
-      >
+      <button class="btn btn-secondary btn-sm" :disabled="disabled" @click="exportHtmlFile">
         {{ t('settings.export.html') }}
       </button>
-      <button
-        class="btn btn-secondary btn-sm"
-        :disabled="disabled"
-        @click="openPdfPreview"
-      >
+      <button class="btn btn-secondary btn-sm" :disabled="disabled" @click="openPdfPreview">
         {{ t('settings.export.pdf') }}
       </button>
-      <button
-        class="btn btn-secondary btn-sm"
-        :disabled="disabled"
-        @click="exportImageFile"
-      >
+      <button class="btn btn-secondary btn-sm" :disabled="disabled" @click="exportImageFile">
         {{ t('settings.export.image') }}
       </button>
-      <button
-        class="btn btn-secondary btn-sm"
-        :disabled="disabled"
-        @click="exportTextFile"
-      >
+      <button class="btn btn-secondary btn-sm" :disabled="disabled" @click="exportTextFile">
         {{ t('settings.export.txt') }}
       </button>
-      <button
-        class="btn btn-secondary btn-sm"
-        :disabled="disabled"
-        @click="exportCsvFile"
-      >
+      <button class="btn btn-secondary btn-sm" :disabled="disabled" @click="exportCsvFile">
         {{ t('settings.export.csv') }}
       </button>
     </div>
-    <span
-      v-if="disabled"
-      class="settings-note"
-    >{{ t('settings.export.none') }}</span>
+    <span v-if="disabled" class="settings-note">{{ t('settings.export.none') }}</span>
 
     <span class="settings-label">{{ t('settings.export.preview') }}</span>
     <button
@@ -152,12 +112,9 @@ const disabled = computed(() => !hasActiveTab.value)
         type="checkbox"
         class="checkbox"
         @change="frontmatter = ($event.target as HTMLInputElement).checked"
-      >
+      />
     </label>
-    <label
-      class="settings-field"
-      for="settings-export-page-size"
-    >
+    <label class="settings-field" for="settings-export-page-size">
       <span>{{ t('settings.export.pageSize') }}</span>
       <SelectMenu
         id="settings-export-page-size"
@@ -167,10 +124,7 @@ const disabled = computed(() => !hasActiveTab.value)
         @update:model-value="pageSize = $event as ExportPdfPageSize"
       />
     </label>
-    <label
-      class="settings-field"
-      for="settings-export-orientation"
-    >
+    <label class="settings-field" for="settings-export-orientation">
       <span>{{ t('settings.export.orientation') }}</span>
       <SelectMenu
         id="settings-export-orientation"
@@ -180,10 +134,7 @@ const disabled = computed(() => !hasActiveTab.value)
         @update:model-value="orientation = $event as ExportPdfOrientation"
       />
     </label>
-    <label
-      class="settings-field"
-      for="settings-export-margin"
-    >
+    <label class="settings-field" for="settings-export-margin">
       <span>{{ t('settings.export.margin') }}</span>
       <input
         id="settings-export-margin"
@@ -195,15 +146,12 @@ const disabled = computed(() => !hasActiveTab.value)
         step="1"
         :value="marginMm"
         @change="marginMm = Number(($event.target as HTMLInputElement).value)"
-      >
+      />
     </label>
     <span class="settings-note">{{ t('settings.export.marginNote') }}</span>
 
     <span class="settings-label">{{ t('settings.export.image') }}</span>
-    <label
-      class="settings-field"
-      for="settings-export-image-format"
-    >
+    <label class="settings-field" for="settings-export-image-format">
       <span>{{ t('settings.export.imageFormat') }}</span>
       <SelectMenu
         id="settings-export-image-format"
@@ -213,10 +161,7 @@ const disabled = computed(() => !hasActiveTab.value)
         @update:model-value="imageFormat = $event as ExportImageFormat"
       />
     </label>
-    <label
-      class="settings-field"
-      for="settings-export-image-quality"
-    >
+    <label class="settings-field" for="settings-export-image-quality">
       <span>{{ t('settings.export.imageQuality', { pct: qualityPercent }) }}</span>
       <input
         id="settings-export-image-quality"
@@ -227,15 +172,9 @@ const disabled = computed(() => !hasActiveTab.value)
         step="1"
         :value="qualityPercent"
         @input="qualityPercent = Number(($event.target as HTMLInputElement).value)"
-      >
+      />
     </label>
     <span class="settings-note">{{ t('settings.export.imageQualityNote') }}</span>
-
-    <ExportPdfPreviewDialog
-      v-if="previewEverOpened"
-      :open="pdfPreviewOpen"
-      @close="closePdfPreview"
-    />
   </section>
 </template>
 
@@ -250,9 +189,22 @@ const disabled = computed(() => !hasActiveTab.value)
   flex-direction: column;
   gap: 8px;
 }
-.settings-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--app-text); }
-.settings-field > span { color: var(--app-muted); font-size: 11px; }
-.settings-note { font-size: 11px; line-height: 1.5; color: var(--app-muted); }
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--app-text);
+}
+.settings-field > span {
+  color: var(--app-muted);
+  font-size: 11px;
+}
+.settings-note {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--app-muted);
+}
 .settings-label {
   margin-top: 6px;
   font-size: 10px;
@@ -260,19 +212,31 @@ const disabled = computed(() => !hasActiveTab.value)
   letter-spacing: 0.04em;
   color: var(--app-muted);
 }
-.settings-section .settings-label:first-child { margin-top: 0; }
+.settings-section .settings-label:first-child {
+  margin-top: 0;
+}
 .settings-toggle {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
 }
-.settings-toggle > span { color: var(--app-text); font-size: 12px; }
+.settings-toggle > span {
+  color: var(--app-text);
+  font-size: 12px;
+}
 .checkbox {
   width: 16px;
   height: 16px;
   accent-color: var(--app-accent);
   cursor: pointer;
 }
-.view-modes { display: flex; gap: 6px; flex-wrap: wrap; }
-.view-modes button:disabled { opacity: 0.5; cursor: not-allowed; }
+.view-modes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.view-modes button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 </style>

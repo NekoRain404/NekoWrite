@@ -11,7 +11,6 @@
   "error": {
     "exportOutsideVault": "Elige una ruta dentro de la biblioteca para exportar",
     "exportFailed": "Error al exportar: {msg}",
-    "exportNoPrintDialog": "El sistema no abrió ningún diálogo de impresión: esta vista web no inició la impresión. Usa “Exportar HTML” e imprime ese archivo a PDF desde un navegador.",
     "aiGenFailed": "Error en la generación con AI: {msg}"
   },
   "time": {

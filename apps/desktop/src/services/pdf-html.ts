@@ -114,19 +114,27 @@ function safeLink(href: string | null): string | undefined {
   return undefined
 }
 
+/** A pdfmake text run: one face for plain text, or one entry per face for a
+ *  mixed string. Kept as a local shape rather than `Content` so callers can
+ *  spread it into their own properties without an assertion. */
+interface FontedText {
+  text: string | { text: string; font: string }[]
+  font?: string
+}
+
 /** One text node, set in the face(s) its characters belong to. */
-function fontedContent(text: string): Content {
+function fontedContent(text: string): FontedText {
   const runs = pdfTextRuns(text)
   if (runs.length === 1) {
-    return { text: runs[0]!.text, font: runs[0]!.font } as unknown as Content
+    return { text: runs[0]!.text, font: runs[0]!.font }
   }
   return {
     text: runs.map((run) => ({ text: run.text, font: run.font })),
-  } as unknown as Content
+  }
 }
 
 function textItem(text: string, style: InlineStyle): Content {
-  const item: Record<string, unknown> = { ...(fontedContent(text) as Record<string, unknown>) }
+  const item: Record<string, unknown> = { ...fontedContent(text) }
   if (style.bold) item.bold = true
   if (style.italics) item.italics = true
   if (style.decoration) item.decoration = style.decoration
@@ -392,10 +400,7 @@ function footnoteBlock(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
   const body = el.querySelector('.footnote-body')
   const content = blocksFrom(body ?? el, ctx)
   const stack: Content[] = marker
-    ? [
-        { ...(fontedContent(marker) as Record<string, unknown>), bold: true } as unknown as Content,
-        ...content,
-      ]
+    ? [{ ...fontedContent(marker), bold: true } as unknown as Content, ...content]
     : content
   return stack.length > 0 ? [{ stack, margin: [0, 0, 0, 6], color: '#57606a' }] : []
 }
@@ -429,7 +434,7 @@ function elementBlocks(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
       // the newlines, and the background is what tells a reader it is code.
       return [
         {
-          ...(fontedContent(text) as Record<string, unknown>),
+          ...fontedContent(text),
           fontSize: 9,
           lineHeight: 1.25,
           background: '#f6f8fa',
@@ -469,7 +474,7 @@ function elementBlocks(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
       return text.length > 0
         ? [
             {
-              ...(fontedContent(text) as Record<string, unknown>),
+              ...fontedContent(text),
               margin: [0, 0, 0, 6],
             } as unknown as Content,
           ]

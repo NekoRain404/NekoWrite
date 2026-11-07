@@ -13,10 +13,8 @@
  */
 import { fsService } from '../platform/gateways/fs'
 import { buildComponentRenderers } from './export-renderers'
-import { exportPageCss, injectExportPageCss } from './export-page'
 import { renderHtmlToImage, type ExportImageFormat } from './export-image'
 import { htmlTablesToCsv, htmlToPlainText } from './export-text'
-import { createBrowserPdfImageAdapter, optimizePdfImages } from './pdf-image-optimization'
 import {
   exportSettings,
   prepareSource,
@@ -35,16 +33,17 @@ export {
   EXPORT_MARGIN_MM_MAX,
   EXPORT_MARGIN_MM_MIN,
   EXPORT_PAGE_SIZES,
-  PX_PER_MM,
-  exportPageCss,
-  pageBox,
   pageSizeMm,
   type ExportOrientation,
   type ExportPageSize,
-  type PageBox,
 } from './export-page'
 
-export async function exportHtml(source: string, vault: string, savePath: string, opts: ExportUiOptions): Promise<void> {
+export async function exportHtml(
+  source: string,
+  vault: string,
+  savePath: string,
+  opts: ExportUiOptions,
+): Promise<void> {
   const { includeFrontmatter } = exportSettings()
   // A file the user saves has to stand on its own, images included.
   const html = await renderDocumentAsync(
@@ -54,131 +53,9 @@ export async function exportHtml(source: string, vault: string, savePath: string
   await fsService.write(vault, savePath, html)
 }
 
-/// How long to wait for the export frame's `srcdoc` to load before giving up
-/// on it. Only reached when `onload` never fires.
-const LOAD_SAFETY_MS = 60_000
-
-/// How long the export frame may outlive a print that never reported
-/// `afterprint`. Generous on purpose: the user may leave the print dialog open,
-/// and removing the frame underneath it cancels their print.
-const PRINT_BACKSTOP_MS = 300_000
-
-/// How long the frame is given to report that a print **started** before the
-/// export says none did.
-///
-/// `beforeprint` is fired as the print operation begins — before the dialog is
-/// built — so a frame that has not reported one by now was handed to a webview
-/// that did not print. That is not hypothetical: on WebKitGTK 2.52.6
-/// `window.print()` returns, `beforeprint` never fires and no dialog ever
-/// appears, so 导出 PDF used to do nothing at all with nothing said about it
-/// (measured in `apps/desktop/e2e/webkit/drive-app.mjs --print` and, for the
-/// engine, in `probe-print-dialog.mjs`). The number is a judgement: long enough
-/// that a slow start is not called a failure, short enough that a user who saw
-/// nothing hears about it while they are still looking at the menu.
-const PRINT_OUTCOME_DEADLINE_MS = 10_000
-
-/** What the webview made of the print request. `no-print-started` is the one a
- *  user has to be told about: from their side the item did nothing. */
-export type PdfExportOutcome = 'printed' | 'no-print-started'
-
-export interface PdfExportHandle {
-  /** Resolves as soon as the frame reports a print, or when the deadline above
-   *  passes without one. Never rejects: the export failing and the webview
-   *  refusing to print are the same thing to the person waiting. */
-  outcome: Promise<PdfExportOutcome>
-}
-
-/** The document as the printer should see it: rendered, with the configured
- *  paper size, orientation and margin as its `@page` rule. Shared with the
- *  preview so what the user is shown and what they print are the same bytes. */
-export async function renderForPrint(source: string, opts: ExportUiOptions): Promise<string> {
-  const { includeFrontmatter, pageSize, orientation, marginMm } = exportSettings()
-  const html = await renderDocumentAsync(prepareSource(source, includeFrontmatter), toRenderOptions(opts))
-  return injectExportPageCss(html, exportPageCss(pageSize, orientation, marginMm))
-}
-
-export async function exportToPdf(source: string, opts: ExportUiOptions): Promise<PdfExportHandle> {
-  if (typeof document === 'undefined') return { outcome: Promise.resolve('no-print-started') }
-  const html = await renderForPrint(source, opts)
-  const iframe = document.createElement('iframe')
-  iframe.style.display = 'none'
-  iframe.srcdoc = html
-  document.body.appendChild(iframe)
-
-  let answer: (outcome: PdfExportOutcome) => void = () => undefined
-  const outcome = new Promise<PdfExportOutcome>((resolve) => {
-    answer = resolve
-  })
-  // Armed here rather than when `onload` fires: a frame that never loads must
-  // still produce an answer, or the caller waits for a print that cannot come.
-  const deadline = setTimeout(() => answer('no-print-started'), PRINT_OUTCOME_DEADLINE_MS)
-  const decide = (value: PdfExportOutcome): void => {
-    clearTimeout(deadline)
-    answer(value)
-  }
-
-  let cleanupTimer: ReturnType<typeof setTimeout> | undefined
-  const cleanup = (): void => {
-    if (cleanupTimer !== undefined) {
-      clearTimeout(cleanupTimer)
-      cleanupTimer = undefined
-    }
-    iframe.remove()
-  }
-
-  // Safety net for the case onload never fires at all (a srcdoc that failed to
-  // load): never leave a hidden export iframe attached forever.
-  cleanupTimer = setTimeout(cleanup, LOAD_SAFETY_MS)
-
-  iframe.onload = () => {
-    const win = iframe.contentWindow
-    if (!win) {
-      cleanup()
-      decide('no-print-started')
-      return
-    }
-    const startPrint = (): void => {
-      // `window.print()` returns immediately; keep the frame until afterprint
-      // so the webview can finish reading the rendered document.
-      win.addEventListener(
-        'afterprint',
-        () => {
-          decide('printed')
-          cleanup()
-        },
-        { once: true },
-      )
-      win.addEventListener('beforeprint', () => decide('printed'), { once: true })
-      win.focus()
-      try {
-        win.print()
-      } catch {
-        cleanup()
-        decide('no-print-started')
-        return
-      }
-      if (cleanupTimer !== undefined) clearTimeout(cleanupTimer)
-      cleanupTimer = setTimeout(cleanup, PRINT_BACKSTOP_MS)
-    }
-    // The live frame has applied the print CSS now, so use its actual layout
-    // boxes before deciding how many pixels an embedded raster needs.
-    if (win.document) {
-      void optimizePdfImages(win.document.documentElement.outerHTML, createBrowserPdfImageAdapter(win.document))
-        .catch(() => undefined)
-        .then(() => startPrint())
-    } else {
-      startPrint()
-    }
-
-  }
-
-  return { outcome }
-}
-
-/** Render the document the way the printers do, so every exporter and the
- *  preview agree about what the document is before they disagree about what to
- *  do with it. Only the image path asks for inlined images; the others keep the
- *  cheap display URL. */
+/** Render the document once for every exporter, so they agree about what the
+ *  document is before they disagree about what to do with it. Only the image
+ *  path asks for inlined images; the others keep the cheap display URL. */
 async function renderExportDocument(
   source: string,
   opts: ExportUiOptions,
