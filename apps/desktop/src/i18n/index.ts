@@ -160,7 +160,11 @@ export function setLocale(locale: Locale): Promise<void> {
   } catch {
     // storage unavailable (e.g. tests) — the in-memory locale still switches
   }
-  return ensureLocale(locale)
+  return ensureLocale(locale).catch((error) => {
+    // A missing chunk must not take the interface down: the locale switches,
+    // English fills the gaps, and the failure is visible in the console.
+    console.error(`[NekoWite] the ${locale} language pack could not be loaded`, error)
+  })
 }
 
 /** Translate a message key, interpolating `{name}` placeholders.

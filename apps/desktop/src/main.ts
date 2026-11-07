@@ -64,6 +64,11 @@ async function activateBuiltins(): Promise<void> {
 
 const pinia = createPinia()
 setActivePinia(pinia)
-void Promise.all([activateBuiltins(), ensureLocale(startupLocale)]).then(() => {
+void Promise.all([
+  activateBuiltins(),
+  // A language pack that cannot be fetched must not hold the window on its
+  // loading surface: the catalogues fall back to English.
+  ensureLocale(startupLocale).catch(() => undefined),
+]).then(() => {
   createApp(App).use(pinia).use(i18n).mount('#app')
 })
