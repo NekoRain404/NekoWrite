@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { activatePlugin, loadPlugin } from '@nekowite/plugin-host'
 import type { PluginMeta } from '@nekowite/plugin-host'
 import App from './App.vue'
-import { i18n } from './i18n'
+import { ensureLocale, i18n, startupLocale } from './i18n'
 import { calloutPlugin } from './plugins/callout'
 import { floatboxPlugin } from './plugins/floatbox'
 import { statusPlugin } from './plugins/status'
@@ -64,6 +64,6 @@ async function activateBuiltins(): Promise<void> {
 
 const pinia = createPinia()
 setActivePinia(pinia)
-void activateBuiltins().then(() => {
+void Promise.all([activateBuiltins(), ensureLocale(startupLocale)]).then(() => {
   createApp(App).use(pinia).use(i18n).mount('#app')
 })

@@ -1,10 +1,6 @@
 import { createI18n } from 'vue-i18n'
 import { zh } from './zh'
 import { en } from './en'
-import zhHant from './locales/zh-Hant.json'
-import jaOverlay from './locales/ja.json'
-import koOverlay from './locales/ko.json'
-import esOverlay from './locales/es.json'
 
 /**
  * The interface languages. `zh` is the full Simplified Chinese catalogue and
@@ -44,14 +40,49 @@ function mergeTree<T extends Tree>(base: T, overlay: Tree): T {
   return out as T
 }
 
-export const messages = {
+/**
+ * The catalogues known RIGHT NOW. `zh` and `en` are complete and ship in the
+ * startup chunk; the other four are overlays loaded on first use, because a
+ * session speaks one language and the other three are ~250 KB of text no one
+ * will read. A locale's entry appears here once its overlay has loaded; until
+ * then vue-i18n falls back to English for it.
+ */
+export const messages: Record<Locale, Tree> = {
   zh,
   en,
-  'zh-Hant': zhHant,
-  ja: mergeTree(en, jaOverlay as Tree),
-  ko: mergeTree(en, koOverlay as Tree),
-  es: mergeTree(en, esOverlay as Tree),
-} as const
+  'zh-Hant': {},
+  ja: {},
+  ko: {},
+  es: {},
+}
+
+/** The overlay loaders, one chunk per locale. `zh-Hant` is a conversion of the
+ *  complete Chinese catalogue; the other three are partial translations merged
+ *  over English. */
+const OVERLAY_LOADERS: Record<Exclude<Locale, 'zh' | 'en'>, () => Promise<Tree>> = {
+  'zh-Hant': () => import('./locales/zh-Hant.json').then((module) => module.default as Tree),
+  ja: () => import('./locales/ja.json').then((module) => module.default as Tree),
+  ko: () => import('./locales/ko.json').then((module) => module.default as Tree),
+  es: () => import('./locales/es.json').then((module) => module.default as Tree),
+}
+
+const overlayLoads = new Map<Locale, Promise<void>>()
+
+/** Load a locale's overlay, once. Resolves immediately for the two complete
+ *  catalogues and for an overlay already in memory. */
+export function ensureLocale(locale: Locale): Promise<void> {
+  if (locale === 'zh' || locale === 'en') return Promise.resolve()
+  const existing = overlayLoads.get(locale)
+  if (existing) return existing
+  const load = (async () => {
+    const overlay = await OVERLAY_LOADERS[locale]()
+    const merged = mergeTree(locale === 'zh-Hant' ? zh : en, overlay)
+    messages[locale] = merged
+    i18n.global.setLocaleMessage(locale, merged)
+  })()
+  overlayLoads.set(locale, load)
+  return load
+}
 
 export const LOCALE_KEY = 'nekowite.locale'
 
@@ -73,14 +104,21 @@ function storedLocale(): Locale {
 
 const initialLocale = storedLocale()
 
-export const i18n = createI18n({
+/** The locale the app is starting in; `main.ts` loads its overlay before the
+ *  first mount, so the loading surface never shows English for a Japanese
+ *  install. */
+export const startupLocale: Locale = initialLocale
+
+export const i18n = createI18n<false>({
   legacy: false,
   globalInjection: true,
   locale: initialLocale,
   // English is the fallback for the translated overlays. `zh` and `en` are
   // complete, and `zh-Hant` is converted from the complete `zh` catalogue.
   fallbackLocale: 'en',
-  messages,
+  // The complete catalogues are the only ones the instance is CREATED with;
+  // overlays arrive through `setLocaleMessage` when `ensureLocale` resolves.
+  messages: { zh, en },
 })
 
 /** Keep the document's language in step with the interface, so screen readers
@@ -95,8 +133,11 @@ export function getLocale(): Locale {
   return i18n.global.locale.value as Locale
 }
 
-export function setLocale(locale: Locale): void {
-  if (!isLocale(locale)) return
+/** Switch the interface language. The locale is set immediately so every
+ *  reactive surface starts re-rendering at once; an overlay that is not in
+ *  memory yet arrives a tick later and updates the messages in place. */
+export function setLocale(locale: Locale): Promise<void> {
+  if (!isLocale(locale)) return Promise.resolve()
   i18n.global.locale.value = locale
   applyDocumentLanguage(locale)
   try {
@@ -104,6 +145,7 @@ export function setLocale(locale: Locale): void {
   } catch {
     // storage unavailable (e.g. tests) — the in-memory locale still switches
   }
+  return ensureLocale(locale)
 }
 
 /** Translate a message key, interpolating `{name}` placeholders.

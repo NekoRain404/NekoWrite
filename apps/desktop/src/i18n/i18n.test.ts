@@ -1,7 +1,7 @@
-import { describe, expect, it, beforeEach } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { messages, getLocale, setLocale, t } from './index'
+import { ensureLocale, messages, getLocale, setLocale, t } from './index'
 
 function flatten(obj: object, prefix = ''): string[] {
   const out: string[] = []
@@ -97,6 +97,12 @@ function collectReadership(): Readership {
   walk(join(process.cwd(), 'src'))
   return { used, literals, prefixes }
 }
+
+// The four overlays are loaded on demand in the app; the catalogue checks below
+// read them as data, so this file loads them once, before any assertion.
+beforeAll(async () => {
+  for (const locale of ['zh-Hant', 'ja', 'ko', 'es'] as const) await ensureLocale(locale)
+})
 
 describe('i18n messages', () => {
   it('zh and en expose an identical set of message keys', () => {
