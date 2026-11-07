@@ -132,7 +132,17 @@ export function useAiSettings(): AiSettingsModel {
               notifyError(t('aiSettings.getModelsFailed', { msg: providerFailureMessage(e) }))
             }
           }
-          if (provider === settings.provider) return
+          if (provider === settings.provider) {
+            // A provider with no model of its own yet: its first reported model
+            // is a better default than sending an empty id, which every
+            // provider rejects. Done only for the answer that belongs to the
+            // current provider — doing it inside `listModels` let a stale
+            // answer pick the departing provider's model.
+            if (!settings.model && settings.modelsCache.length > 0) {
+              settings.model = settings.modelsCache[0]!
+            }
+            return
+          }
           // The answer that just landed was fetched for the provider the user
           // left: drop it before it can be picked from. The loop then fetches
           // for the current one.

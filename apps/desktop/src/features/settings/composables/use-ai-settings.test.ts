@@ -51,7 +51,7 @@ beforeEach(() => {
   localStorage.clear()
   pinia = createPinia()
   setActivePinia(pinia)
-  mocks.listModels.mockReset().mockResolvedValue(undefined)
+  mocks.listModels.mockReset().mockResolvedValue([])
   mounted = []
 })
 
