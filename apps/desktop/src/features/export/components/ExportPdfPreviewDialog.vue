@@ -7,7 +7,8 @@
  * document surface with its own toolbar and its own Save/Print actions, and
  * embedding it in a settings column made both smaller than they need to be —
  * the old block could show four pages at 260px and could not print at all.
- * The section now only opens this dialog.
+ * The section now only opens this dialog, and so does a note card's own
+ * "Export PDF"; the shared `export-preview` store is the door both use.
  *
  * The bytes come from the same renderer the other exporters use
  * (`renderDocumentAsync` with `imageSrcTarget: 'data'`, so pictures are
@@ -15,244 +16,58 @@
  * print dialog. The browser's own PDF viewer (the existing `PdfPreview`, backed
  * by pdfjs) displays what was produced, not a second rendering of the note.
  *
- * Every asynchronous step is generation-numbered. Moving a margin twice can
- * finish the first layout after the second, and the old bytes must not replace
- * the new ones — the same rule the PDF viewer follows for its own renders.
+ * The document pipeline — the target-note read, the sequence-numbered render,
+ * Save and Print — lives in `use-pdf-preview-document`; what is left here is
+ * the surface: focus, the modal stack and the toolbar.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import SelectMenu from '../../../components/SelectMenu.vue'
 import { t } from '../../../i18n'
-import SelectMenu, { type SelectOption } from '../../../components/SelectMenu.vue'
 import { useFocusTrap } from '../../../composables/use-focus-trap'
 import { modalStack } from '../../../services/modal-stack'
-import { fsService } from '../../../platform/gateways/fs'
-import { flushEdits } from '../../../services/editor-ownership'
-import { samePath } from '../../../services/paths'
-import {
-  noteActionTarget,
-  readTargetContent,
-  type NoteActionDeps,
-} from '../../../services/note-actions'
-import { describeExportError, notifyError } from '../../../services/errors'
-import { announce } from '../../../services/announcer'
-import { exportBaseName, exportFileName, forceExportExtension } from '../../../services/export-name'
-import {
-  prepareSource,
-  renderDocumentAsync,
-  toRenderOptions,
-} from '../../../services/export-render'
 import {
   EXPORT_MARGIN_MM_MAX,
   EXPORT_MARGIN_MM_MIN,
-  EXPORT_PAGE_SIZES,
-  clampMarginMm,
   type ExportOrientation,
   type ExportPageSize,
 } from '../../../services/export-page'
-import {
-  PdfExportError,
-  createPdfBytes,
-  printPdfBytes,
-  savePdfToVault,
-} from '../../../services/pdf-export'
-import { toExportRefs } from '../../../services/export-refs'
-import { useExportPreviewStore } from '../../../stores/export-preview'
-import { useRefsStore } from '../../../stores/refs'
-import { useSettingsStore } from '../../../stores/settings'
 import { useTabsStore } from '../../../stores/tabs'
-import { isPathWithinVault } from '../../attachments'
 import PdfPreview from '../../preview/components/PdfPreview.vue'
+import { usePdfPreviewDocument } from '../composables/use-pdf-preview-document'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 
-/** Moving a control should settle before the layout runs; this is the same
- *  250ms the app uses for other typed-before-rendered surfaces. */
-const DEBOUNCE_MS = 250
-
 const tabs = useTabsStore()
-const refs = useRefsStore()
-const settings = useSettingsStore()
-const preview = useExportPreviewStore()
 
-/** The note the dialog was opened for, or `null` when it is the active tab.
- *  Settings → Export opens the open note; a note card opens the note it was
- *  right-clicked on, which is usually not the active one. */
-const targetPath = computed(() => preview.notePath)
-
-const pageSize = computed<ExportPageSize>({
-  get: () => settings.exportPdfPageSize,
-  set: (value) => {
-    settings.exportPdfPageSize = value
-  },
-})
-const orientation = computed<ExportOrientation>({
-  get: () => settings.exportPdfOrientation,
-  set: (value) => {
-    settings.exportPdfOrientation = value
-  },
-})
-const marginMm = computed<number>({
-  get: () => settings.exportMarginMm,
-  set: (value) => {
-    settings.exportMarginMm = clampMarginMm(value)
-  },
-})
-const frontmatter = computed<boolean>({
-  get: () => settings.exportIncludeFrontmatter,
-  set: (value) => {
-    settings.exportIncludeFrontmatter = value
-  },
-})
-
-const pageSizeChoices = computed<SelectOption[]>(() =>
-  EXPORT_PAGE_SIZES.map((size) => ({ value: size, label: t(`settings.export.pageSize${size}`) })),
-)
-const orientationChoices = computed<SelectOption[]>(() => [
-  { value: 'portrait', label: t('settings.export.portrait') },
-  { value: 'landscape', label: t('settings.export.landscape') },
-])
-
-const hasNote = computed(() => {
-  if (targetPath.value !== null) return true
-  const tab = tabs.activeTab
-  return tab !== null && tab.loading !== true
-})
-const pdfName = computed(() =>
-  exportFileName(targetPath.value ?? tabs.activeTab?.path ?? null, 'pdf'),
-)
+const {
+  targetPath,
+  pageSize,
+  orientation,
+  marginMm,
+  frontmatter,
+  pageSizeChoices,
+  orientationChoices,
+  hasNote,
+  pdfName,
+  pdfUrl,
+  bytes,
+  busy,
+  printing,
+  error,
+  start,
+  reset,
+  setMargin,
+  save,
+  print,
+  dispose,
+} = usePdfPreviewDocument(() => props.open)
 
 const dialogEl = ref<HTMLElement | null>(null)
 const active = computed(() => props.open)
 useFocusTrap(dialogEl, active)
 
-/** The blob URL the viewer is showing, and its bytes — the same array Save and
- *  Print send, so what was previewed is what leaves the app. */
-const pdfUrl = ref<string | null>(null)
-const bytes = ref<Uint8Array | null>(null)
-const busy = ref(false)
-const printing = ref(false)
-const error = ref<string | null>(null)
-
-let generation = 0
-let timer: ReturnType<typeof setTimeout> | null = null
 let modalToken: symbol | null = null
-let needsFlush = false
-
-function replaceUrl(next: string | null): void {
-  if (pdfUrl.value) URL.revokeObjectURL(pdfUrl.value)
-  pdfUrl.value = next
-}
-
-function cancelPending(): void {
-  if (timer !== null) {
-    clearTimeout(timer)
-    timer = null
-  }
-}
-
-function describePdfError(cause: unknown): string {
-  if (cause instanceof PdfExportError) {
-    if (cause.code === 'hangul-unsupported') return t('settings.export.pdfKoreanUnsupported')
-    if (cause.code === 'font-load-failed') {
-      return t('settings.export.pdfFontFailed', { message: cause.message })
-    }
-  }
-  return describeExportError(cause)
-}
-
-/** The dependencies `readTargetContent` resolves a right-clicked note with;
- *  the tab lookup keys on the target path, never on the active tab. */
-function targetDeps(): NoteActionDeps {
-  return {
-    read: (vault, path) => fsService.read(vault, path),
-    findTab: (path) =>
-      tabs.tabs.find((tab) => tab.path !== null && samePath(tab.path, path)) ?? null,
-    flushEdits: () => flushEdits(),
-    openTab: (path) => tabs.openTab(path),
-  }
-}
-
-/** Render the note and then the PDF. One path for the initial open and every
- *  control change; the sequence check makes the later of two overlapping runs
- *  the only one allowed to publish its bytes. */
-async function generate(): Promise<void> {
-  const current = ++generation
-  cancelPending()
-  error.value = null
-
-  const target = targetPath.value
-  const tab = target === null ? tabs.activeTab : null
-  if (target === null && (!tab || tab.loading === true)) {
-    busy.value = false
-    bytes.value = null
-    replaceUrl(null)
-    return
-  }
-
-  busy.value = true
-  try {
-    // A dialog opened right after typing holds the tab's debounced text; flush
-    // once per opening. Later control changes reuse the now-live content.
-    // A target note that is not the active tab is read through
-    // `readTargetContent`, which flushes only when its own tab is the mounted
-    // one and reads the file otherwise.
-    if (tab !== null && needsFlush) {
-      await flushEdits()
-      needsFlush = false
-    }
-    if (current !== generation) return
-
-    const path = target ?? tab?.path ?? null
-    const source =
-      target !== null
-        ? await readTargetContent(targetDeps(), tabs.vault, noteActionTarget(target))
-        : tab!.content
-    if (current !== generation) return
-
-    const html = await renderDocumentAsync(
-      prepareSource(source, frontmatter.value),
-      toRenderOptions(
-        {
-          title: exportBaseName(path),
-          refs: toExportRefs(refs.refs.values()),
-          notePath: path,
-        },
-        'data',
-      ),
-    )
-    if (current !== generation) return
-
-    const next = await createPdfBytes(html, {
-      pageSize: pageSize.value,
-      orientation: orientation.value,
-      marginMm: marginMm.value,
-      title: exportBaseName(path),
-    })
-    if (current !== generation) return
-
-    bytes.value = next
-    // Copy into a plain ArrayBuffer: the viewer and the IPC path must not share
-    // a buffer whose ownership pdfmake may still be holding.
-    const copy = new Uint8Array(next)
-    replaceUrl(URL.createObjectURL(new Blob([copy.buffer], { type: 'application/pdf' })))
-  } catch (cause) {
-    if (current !== generation) return
-    bytes.value = null
-    replaceUrl(null)
-    error.value = describePdfError(cause)
-  } finally {
-    if (current === generation) busy.value = false
-  }
-}
-
-function schedule(): void {
-  if (!props.open) return
-  cancelPending()
-  timer = setTimeout(() => {
-    timer = null
-    void generate()
-  }, DEBOUNCE_MS)
-}
 
 function close(): void {
   emit('close')
@@ -265,82 +80,25 @@ function onKeydown(event: KeyboardEvent): void {
   close()
 }
 
-function setMargin(event: Event): void {
-  marginMm.value = Number((event.target as HTMLInputElement).value)
-}
-
-async function save(): Promise<void> {
-  const data = bytes.value
-  if (!data) return
-  const path = targetPath.value ?? tabs.activeTab?.path ?? null
-  const vault = tabs.vault
-  const chosen = await fsService.saveFileDialog(exportFileName(path, 'pdf'), vault ?? undefined)
-  if (!chosen) return
-  if (!vault || !isPathWithinVault(chosen, vault)) {
-    notifyError(t('error.exportOutsideVault'))
-    return
-  }
-  try {
-    const written = await savePdfToVault(vault, forceExportExtension(chosen, 'pdf'), data)
-    announce(t('settings.export.pdfSaved', { path: written }))
-  } catch (cause) {
-    notifyError(describeExportError(cause))
-  }
-}
-
-async function print(): Promise<void> {
-  const data = bytes.value
-  if (!data || printing.value) return
-  printing.value = true
-  try {
-    const result = await printPdfBytes(data)
-    const job = result.job_id || result.message
-    announce(job ? t('settings.export.pdfPrintJob', { job }) : t('settings.export.pdfPrinting'))
-  } catch (cause) {
-    notifyError(describeExportError(cause))
-  } finally {
-    printing.value = false
-  }
-}
-
 watch(
   () => props.open,
   (open) => {
     if (open) {
       modalToken = modalStack.claimModal('export-pdf-preview')
-      needsFlush = true
       void nextTick(() => dialogEl.value?.focus())
-      void generate()
+      start()
     } else {
-      cancelPending()
-      generation += 1
+      reset()
       modalStack.releaseModal(modalToken)
       modalToken = null
-      bytes.value = null
-      error.value = null
-      busy.value = false
-      replaceUrl(null)
     }
   },
   { immediate: true },
 )
 
-watch([pageSize, orientation, marginMm, frontmatter], schedule)
-watch(
-  () => tabs.activeId,
-  () => {
-    // A note card's own target does not change when the user switches tabs.
-    if (!props.open || targetPath.value !== null) return
-    needsFlush = true
-    schedule()
-  },
-)
-
 onBeforeUnmount(() => {
-  cancelPending()
-  generation += 1
+  dispose()
   modalStack.releaseModal(modalToken)
-  replaceUrl(null)
 })
 </script>
 
