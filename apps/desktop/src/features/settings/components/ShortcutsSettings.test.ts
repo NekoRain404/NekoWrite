@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import ShortcutsSettings from './ShortcutsSettings.vue'
 import { useKeybindingsStore } from '../../../stores/keybindings'
 import { persistence } from '../../../services/persistence'
+import { modalStack } from '../../../services/modal-stack'
 
 let mounted: VueApp[] = []
 
@@ -23,6 +24,7 @@ function press(init: KeyboardEventInit): void {
 
 describe('ShortcutsSettings', () => {
   beforeEach(() => {
+    modalStack.resetModalStack()
     localStorage.clear()
     persistence.set('nekowite.keybindings', '{}')
     document.body.innerHTML = ''
@@ -55,6 +57,29 @@ describe('ShortcutsSettings', () => {
 
     expect(useKeybindingsStore().chordOf('palette.open')).toBe('Ctrl+K')
     expect(host.querySelector('[data-test="shortcut-status"]')?.textContent).toContain('保存当前文档')
+  })
+
+  it('cancels the recording on Escape without closing the dialog behind it', async () => {
+    // The settings panel listens for Escape on the same window in the same
+    // capture phase, so `stopPropagation` cannot keep it from closing. The
+    // recording claims the modal stack instead.
+    const settingsToken = modalStack.claimModal('settings-panel')
+    let closed = 0
+    const onSettingsEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && modalStack.isTopModal(settingsToken)) closed += 1
+    }
+    window.addEventListener('keydown', onSettingsEscape, true)
+
+    const host = mount()
+    await nextTick()
+    const record = host.querySelector<HTMLButtonElement>('[data-test="shortcut-record-palette.open"]')!
+    record.click()
+    press({ key: 'Escape' })
+    await nextTick()
+
+    expect(closed).toBe(0)
+    expect(record.classList.contains('recording')).toBe(false)
+    window.removeEventListener('keydown', onSettingsEscape, true)
   })
 
   it('refuses a bare letter and resets a recorded binding', async () => {

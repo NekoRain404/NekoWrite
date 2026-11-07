@@ -10,11 +10,22 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Keyboard } from 'lucide-vue-next'
 import { t } from '../../../i18n'
+import { modalStack } from '../../../services/modal-stack'
 import { KEYBINDING_COMMANDS, eventToChord, type CommandId } from '../../../services/keybindings'
 import { useKeybindingsStore } from '../../../stores/keybindings'
 
 const bindings = useKeybindingsStore()
 const recording = ref<CommandId | null>(null)
+/** While a chord is being recorded this section owns the keyboard. Without
+ *  the claim, the settings panel's own Escape listener (same window, same
+ *  capture phase) also fires — `stopPropagation` cannot unqueue it — and Esc
+ *  cancels the recording and closes the dialog in one press. */
+let recordingToken: symbol | null = null
+
+function releaseRecording(): void {
+  modalStack.releaseModal(recordingToken)
+  recordingToken = null
+}
 const error = ref<string | null>(null)
 const saved = ref<string | null>(null)
 
@@ -38,12 +49,15 @@ const defaultOf = (id: CommandId): string =>
   commands.find((command) => command.id === id)?.defaultChord ?? ''
 
 function start(id: CommandId): void {
+  releaseRecording()
+  recordingToken = modalStack.claimModal('shortcut-recording')
   recording.value = id
   error.value = null
   saved.value = null
 }
 
 function cancel(): void {
+  releaseRecording()
   recording.value = null
   error.value = null
 }
@@ -65,6 +79,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (result.ok) {
     saved.value = t('settings.shortcuts.saved')
     recording.value = null
+    releaseRecording()
     return
   }
   error.value = result.reason === 'conflict' && result.conflictWith
@@ -73,7 +88,10 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown, true))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
+onBeforeUnmount(() => {
+  releaseRecording()
+  window.removeEventListener('keydown', onKeydown, true)
+})
 
 const status = computed(() => error.value ?? saved.value)
 </script>

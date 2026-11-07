@@ -81,7 +81,7 @@ export type {
  * this host may write in (`importScope`): a profile reusing the user's own installation has none,
  * and a form whose only possible outcome is a refusal is not a control.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import { skillsLabels, type AgentSkillsLabels } from './agent-skills-labels'
 import type {
@@ -234,6 +234,13 @@ async function load(): Promise<void> {
     state.value = 'unreadable'
   }
 }
+
+// A preview describes one directory. Editing the source makes it a statement
+// about a different one, so the preview (and the Import button that depends on
+// it) goes away instead of installing something the page never showed.
+watch(source, () => {
+  if (preview.value || previewRefusal.value) resetImport()
+})
 
 function resetImport(): void {
   preview.value = null

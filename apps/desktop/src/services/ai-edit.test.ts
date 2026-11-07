@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buildEditPrompt, rewriteSelection } from './ai-edit'
+import { getLocale, setLocale } from '../i18n'
 import type { AiEditDeps, EditView } from './ai-edit'
 import type { ChatStreamHandlers } from '../features/ai'
 
@@ -166,6 +167,27 @@ describe('rewriteSelection', () => {
     await rewriteSelection('translate', deps)
     const start = deps.start as ReturnType<typeof vi.fn>
     expect(start.mock.calls[0][1]).toContain('into Simplified Chinese')
+  })
+
+  it('names the language of every interface locale, not only the two oldest', async () => {
+    const previous = getLocale()
+    try {
+      for (const [locale, language] of [
+        ['zh-Hant', 'Traditional Chinese'],
+        ['ja', 'Japanese'],
+        ['ko', 'Korean'],
+        ['es', 'Spanish'],
+        ['en', 'English'],
+      ] as const) {
+        setLocale(locale)
+        const { deps } = fakeDeps(fakeView())
+        await rewriteSelection('translate', deps)
+        const start = deps.start as ReturnType<typeof vi.fn>
+        expect(start.mock.calls[0][1], locale).toContain(`into ${language}`)
+      }
+    } finally {
+      setLocale(previous)
+    }
   })
 
   it('replaces the selection with the completion on done', async () => {

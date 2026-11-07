@@ -91,6 +91,28 @@ export const useKeybindingsStore = defineStore('keybindings', () => {
   function reset(id: CommandId): void {
     const next = { ...overrides.value }
     delete next[id]
+    // The restored DEFAULT can collide with another command's override: with
+    // `palette.files` moved and `palette.open` taking `Ctrl+P`, resetting
+    // `palette.files` would give two commands the same chord, and the palette
+    // resolves the first — the reset command becomes unreachable. Drop the
+    // override that is in the way (the command being reset keeps its default),
+    // and repeat in case that default collides with a third.
+    let changed = true
+    while (changed) {
+      changed = false
+      const seen = new Map<string, CommandId>()
+      for (const command of KEYBINDING_COMMANDS) {
+        const chord = next[command.id] ?? command.defaultChord
+        const owner = seen.get(chord)
+        if (owner !== undefined) {
+          const drop = command.id !== id && next[command.id] !== undefined ? command.id : owner
+          delete next[drop]
+          changed = true
+          break
+        }
+        seen.set(chord, command.id)
+      }
+    }
     overrides.value = next
     persist()
   }

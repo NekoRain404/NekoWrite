@@ -39,6 +39,21 @@ describe('keybinding store', () => {
     })
   })
 
+  it('never restores a default on top of another command’s override', () => {
+    const store = useKeybindingsStore()
+    expect(store.assign('palette.files', 'Ctrl+Shift+F').ok).toBe(true)
+    expect(store.assign('palette.open', 'Ctrl+P').ok).toBe(true)
+
+    store.reset('palette.files')
+
+    // `palette.files` is back on its default; `palette.open` must not keep the
+    // chord that default now owns.
+    expect(store.chordOf('palette.files')).toBe('Ctrl+P')
+    expect(store.chordOf('palette.open')).toBe('Ctrl+K')
+    const chords = Object.values(store.chords)
+    expect(new Set(chords).size).toBe(chords.length)
+  })
+
   it('resets one binding or all of them', () => {
     const store = useKeybindingsStore()
     store.assign('palette.open', 'Ctrl+Shift+K')

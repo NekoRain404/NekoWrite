@@ -94,7 +94,11 @@ const ACTION_INSTRUCTIONS: Record<EditAction, string> = {
 
 const TARGET_OF_LOCALE: Record<string, string> = {
   zh: 'Simplified Chinese',
+  'zh-Hant': 'Traditional Chinese',
   en: 'English',
+  ja: 'Japanese',
+  ko: 'Korean',
+  es: 'Spanish',
 }
 
 function targetOfLocale(locale: ReturnType<typeof getLocale>): string {
