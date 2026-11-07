@@ -50,6 +50,9 @@ export interface NoteActionTab {
   /** The tab's path, or null for an unsaved untitled document. */
   path: string | null
   content: string
+  /** True while the tab still holds the placeholder it was opened with. Its
+   *  `content` is then not the note's text, and must not be exported. */
+  loading?: boolean
 }
 
 /** The injected surface for note-menu actions. */
@@ -111,9 +114,11 @@ export function noteActionTarget(path: string, tabId?: string | null): NoteActio
  *
  * Resolution order, and there is no third step:
  *
- *   1. the OPEN TAB whose path is the target path — flushed first, because both
- *      editor panes coalesce keystrokes through their own debounce and the tab
- *      otherwise lags what the user can see. `flushEdits` publishes the mounted
+ *   1. the OPEN TAB whose path is the target path, when it has finished
+ *      loading — flushed first, because both editor panes coalesce keystrokes
+ *      through their own debounce and the tab otherwise lags what the user can
+ *      see. A tab still holding its loading placeholder is skipped: its text
+ *      is not the note's. `flushEdits` publishes the mounted
  *      panes, and only the active tab's panes are mounted, so flushing is a
  *      no-op for the target's content when the target is a background tab and
  *      the exact fix when it is the active one;
@@ -134,7 +139,7 @@ export async function readTargetContent(
   // discarded rather than trusted: its content belongs to a different note, and
   // returning it is the wrong-note bug this boundary exists to prevent. The
   // file then decides, which is the correct content for this path either way.
-  if (tab && tab.path !== null && samePath(tab.path, path)) {
+  if (tab && tab.loading !== true && tab.path !== null && samePath(tab.path, path)) {
     await deps.flushEdits()
     return tab.content
   }
@@ -155,7 +160,8 @@ export async function readTargetContent(
 /** The keys a rejected rename name can carry. They are the SAME keys the file
  *  tree's inline rename shows, so one wrong name reads the same in both lists
  *  and no second set of messages has to be kept in step. */
-export type NoteRenameNameErrorKey = 'filetree.nameRequired' | 'filetree.nameSlash' | 'filetree.nameDot'
+export type NoteRenameNameErrorKey =
+  'filetree.nameRequired' | 'filetree.nameSlash' | 'filetree.nameDot'
 
 /**
  * Why `name` cannot be the renamed note's file name, or null when it can.

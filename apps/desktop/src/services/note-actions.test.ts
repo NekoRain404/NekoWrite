@@ -85,6 +85,23 @@ describe('readTargetContent', () => {
     expect(flushEdits).toHaveBeenCalledTimes(1)
   })
 
+  it('reads the file when the target tab still holds its loading placeholder', async () => {
+    // A tab is opened with a path and empty text before the read lands. The
+    // placeholder names the right note but does not carry its text, so using it
+    // would export an empty document (or save one over the real notes).
+    const placeholder = { ...tabFor('/vault/notes/a.md', ''), loading: true }
+    const { deps, read, flushEdits } = fakeDeps({
+      findTab: () => placeholder,
+      read: async () => 'text read from disk',
+    })
+
+    await expect(readTargetContent(deps, '/vault', noteActionTarget('/vault/notes/a.md'))).resolves.toBe(
+      'text read from disk',
+    )
+    expect(read).toHaveBeenCalledWith('/vault', '/vault/notes/a.md')
+    expect(flushEdits).not.toHaveBeenCalled()
+  })
+
   it('reads a note that is not open from the vault', async () => {
     // The target note usually has no tab at all; it still has to export.
     const { deps, read, flushEdits, openTab } = fakeDeps({

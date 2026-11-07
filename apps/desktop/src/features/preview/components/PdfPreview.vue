@@ -334,7 +334,11 @@ watch(
 </script>
 
 <template>
-  <div class="pdf-preview">
+  <div
+    class="pdf-preview"
+    data-test="pdf-preview"
+    :data-status="status"
+  >
     <div
       class="pdf-toolbar"
       role="toolbar"

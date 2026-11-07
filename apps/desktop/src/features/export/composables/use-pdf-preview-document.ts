@@ -27,7 +27,11 @@ import {
   type ExportPageSize,
 } from '../../../services/export-page'
 import { exportBaseName, exportFileName, forceExportExtension } from '../../../services/export-name'
-import { prepareSource, renderDocumentAsync, toRenderOptions } from '../../../services/export-render'
+import {
+  prepareSource,
+  renderDocumentAsync,
+  toRenderOptions,
+} from '../../../services/export-render'
 import { toExportRefs } from '../../../services/export-refs'
 import {
   PdfExportError,
@@ -286,16 +290,19 @@ export function usePdfPreviewDocument(isOpen: () => boolean): PdfPreviewDocument
     if (!data) return
     const path = targetPath.value ?? tabs.activeTab?.path ?? null
     const vault = tabs.vault
-    const chosen = await fsService.saveFileDialog(exportFileName(path, 'pdf'), vault ?? undefined)
-    if (!chosen) return
-    if (!vault || !isPathWithinVault(chosen, vault)) {
-      notifyError(t('error.exportOutsideVault'))
-      return
-    }
     try {
-      const written = await savePdfToVault(vault, forceExportExtension(chosen, 'pdf'), data)
+      const chosen = await fsService.saveFileDialog(exportFileName(path, 'pdf'), vault ?? undefined)
+      if (!chosen) return
+      const savePath = forceExportExtension(chosen, 'pdf')
+      if (!vault || !isPathWithinVault(savePath, vault)) {
+        notifyError(t('error.exportOutsideVault'))
+        return
+      }
+      const written = await savePdfToVault(vault, savePath, data)
       announce(t('settings.export.pdfSaved', { path: written }))
     } catch (cause) {
+      // A rejected native dialog used to escape as an unhandled rejection and
+      // look exactly like Save doing nothing.
       notifyError(describeExportError(cause))
     }
   }
@@ -321,6 +328,16 @@ export function usePdfPreviewDocument(isOpen: () => boolean): PdfPreviewDocument
     () => {
       // A note card's own target does not change when the user switches tabs.
       if (!isOpen() || targetPath.value !== null) return
+      markFlush()
+      schedule()
+    },
+  )
+  watch(
+    () => tabs.activeTab?.loading,
+    (loading) => {
+      // The dialog opened while the note was still reading; the event that
+      // makes it exportable is the read finishing, not a control change.
+      if (!isOpen() || targetPath.value !== null || loading !== false) return
       markFlush()
       schedule()
     },

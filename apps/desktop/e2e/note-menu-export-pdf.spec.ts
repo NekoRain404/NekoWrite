@@ -40,7 +40,12 @@ test('the card menu exports the right-clicked note through the shared PDF previe
   await page.getByRole('menuitem', { name: '导出 PDF' }).click()
 
   await expect(page.locator('[data-test="export-pdf-dialog"]')).toBeVisible()
-  await expect(page.locator('[data-test="pdf-page-of"]')).toContainText('/', { timeout: 60_000 })
+  // Wait for the viewer's own ready state: a page count is set before the
+  // first paint, so it alone cannot tell a drawn page from a failed render.
+  await expect(page.locator('[data-test="pdf-preview"]')).toHaveAttribute('data-status', 'ready', {
+    timeout: 60_000,
+  })
+  await expect(page.locator('[data-test="pdf-error"]')).toHaveCount(0)
 
   // The dialog was aimed at the card's note, not at the active tab.
   await expect(page.locator('[data-test="export-pdf-dialog"]')).toHaveAttribute(
@@ -67,7 +72,11 @@ test('the card menu exports the right-clicked note through the shared PDF previe
           const data = context.getImageData(0, 0, width, height).data
           let dark = 0
           for (let i = 0; i < data.length; i += 4) {
-            if (data[i]! < 200 || data[i + 1]! < 200 || data[i + 2]! < 200) dark += 1
+            // A transparent canvas reads as RGB 0,0,0, so count ink only where the
+            // pixel actually exists.
+            if (data[i + 3]! > 0 && (data[i]! < 200 || data[i + 1]! < 200 || data[i + 2]! < 200)) {
+              dark += 1
+            }
           }
           return dark
         }),

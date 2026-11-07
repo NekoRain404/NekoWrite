@@ -138,6 +138,27 @@ describe('exporting the note the menu was opened on', () => {
     expect(refs.get('smith2020')).toBeTruthy()
   })
 
+  it('writes HTML under a .html name even when the dialog returned another extension', async () => {
+    // The dialog is a text field; the bytes are decided by the format, so the
+    // name is too. A `.txt` path holding HTML is the mismatch this prevents.
+    saveDialog.mockResolvedValue('/vault/out/a.txt')
+    await model().exportHtml(PATH)
+
+    expect(html).toHaveBeenCalledTimes(1)
+    expect(html.mock.calls[0][2]).toBe('/vault/out/a.html')
+  })
+
+  it('speaks when the native save dialog itself rejects', async () => {
+    // The dialog call used to sit outside the try, so a broken IPC call was an
+    // unhandled rejection and the menu item looked dead.
+    saveDialog.mockRejectedValue(new Error('dialog unavailable'))
+    await model().exportHtml(PATH)
+
+    expect(html).not.toHaveBeenCalled()
+    expect(reported).toHaveLength(1)
+    expect(reported[0]).toContain('dialog unavailable')
+  })
+
   it('speaks when the read fails, instead of looking like a menu item that did nothing', async () => {
     const failure = new Error('the note is gone')
     readTarget.mockRejectedValue(failure)

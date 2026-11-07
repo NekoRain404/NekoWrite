@@ -8,6 +8,7 @@ import {
   type ExportUiOptions,
 } from '../../../services/export'
 import { exportBaseName, exportFileName, forceExportExtension } from '../../../services/export-name'
+import { clampMarginMm } from '../../../services/export-page'
 import type { ExportFileFormat } from '../../../services/export-name'
 import { toExportRefs } from '../../../services/export-refs'
 import { fsService } from '../../../platform/gateways/fs'
@@ -288,8 +289,11 @@ export function useExportSettings(): ExportSettingsModel {
     }),
     marginMm: computed({
       get: () => settings.exportMarginMm,
+      // The field is a number input, so a typed 999 is a value the user can
+      // see; storing it raw left the control showing 999 while the PDF used
+      // the clamped 50, and a restart silently changed the visible number.
       set: (v) => {
-        settings.exportMarginMm = v
+        settings.exportMarginMm = clampMarginMm(v)
       },
     }),
     imageFormat: computed({
