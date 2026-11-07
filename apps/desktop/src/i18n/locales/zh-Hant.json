@@ -1,8 +1,8 @@
 {
   "app": {
     "welcome": "歡迎使用 NekoWite",
-    "welcomeHint": "選擇一個文件夾作為你的知識庫，支持 Markdown、數學公式與文獻引用。",
-    "openFolder": "打開文件夾",
+    "welcomeHint": "選擇一個資料夾作為你的知識庫，支援 Markdown、數學公式與文獻引用。",
+    "openFolder": "開啟資料夾",
     "defaultTitle": "開始寫作"
   },
   "titlebar": {
@@ -23,31 +23,31 @@
   "layout": {
     "resizeSidebar": "調整側欄寬度",
     "resizeNotelist": "調整筆記列表寬度",
-    "resizeRail": "調整文檔信息欄寬度"
+    "resizeRail": "調整文件資訊欄寬度"
   },
   "toast": {
     "restore": "恢復",
     "dismiss": "忽略"
   },
   "contextMenu": {
-    "aria": "上下文菜單",
-    "cut": "剪切",
+    "aria": "上下文選單",
+    "cut": "剪下",
     "copy": "複製",
-    "paste": "粘貼",
+    "paste": "貼上",
     "selectAll": "全選"
   },
   "common": {
-    "settings": "設置",
+    "settings": "設定",
     "close": "關閉",
     "browse": "瀏覽…",
     "cancel": "取消",
     "confirm": "確認",
     "delete": "刪除",
-    "loading": "NekoWite 正在加載…"
+    "loading": "NekoWite 正在載入…"
   },
   "error": {
-    "exportOutsideVault": "請選擇 vault 內的路徑導出",
-    "exportFailed": "導出失敗：{msg}",
+    "exportOutsideVault": "請選擇 vault 內的路徑匯出",
+    "exportFailed": "匯出失敗：{msg}",
     "aiGenFailed": "AI 生成失敗：{msg}"
   },
   "time": {
@@ -58,11 +58,11 @@
     "unknown": "未知時間"
   },
   "settings": {
-    "dialogTitle": "設置",
+    "dialogTitle": "設定",
     "resize": {
-      "label": "調整設置窗口大小",
+      "label": "調整設定視窗大小",
       "value": "寬 {width}，高 {height}",
-      "hint": "拖動可調整大小。方向鍵移動單邊，Home 為最小，End 為窗口大小。"
+      "hint": "拖動可調整大小。方向鍵移動單邊，Home 為最小，End 為視窗大小。"
     },
     "section": {
       "usage": "用量",
@@ -70,31 +70,31 @@
       "appearance": "外觀",
       "editor": "編輯器",
       "shortcuts": "快捷鍵",
-      "export": "導出",
+      "export": "匯出",
       "ai": "AI",
-      "plugins": "插件",
+      "plugins": "外掛",
       "about": "關於",
-      "agents": "智能體",
+      "agents": "智慧體",
       "desktopPet": "桌面寵物"
     },
     "plugins": {
-      "hint": "插件從當前知識庫的 plugins/ 目錄加載。關掉一個插件會立即卸載它並保持關閉：在你重新打開之前，它的代碼不會被讀取或執行，也不會彈出權限詢問。",
-      "empty": "當前知識庫裡沒有插件。",
-      "unreadable": "無法讀取插件目錄，下面的列表並不代表知識庫中的內容——其中可能仍有插件。",
-      "readFailed": "無法讀取插件目錄：{msg}",
-      "loading": "正在讀取插件目錄…",
-      "vaultMissing": "請先打開一個知識庫——插件就在其中。",
-      "blocked": "當前版本不加載插件：插件代碼會以與主程序相同的權限運行，因此發佈版的安全策略會跳過加載（下方列表只是目錄內容）。隔離方案見 docs/PLUGIN_ISOLATION.md。",
+      "hint": "外掛從當前知識庫的 plugins/ 目錄載入。關掉一個外掛會立即解除安裝它並保持關閉：在你重新開啟之前，它的程式碼不會被讀取或執行，也不會彈出許可權詢問。",
+      "empty": "當前知識庫裡沒有外掛。",
+      "unreadable": "無法讀取外掛目錄，下面的列表並不代表知識庫中的內容——其中可能仍有外掛。",
+      "readFailed": "無法讀取外掛目錄：{msg}",
+      "loading": "正在讀取外掛目錄…",
+      "vaultMissing": "請先開啟一個知識庫——外掛就在其中。",
+      "blocked": "當前版本不載入外掛：外掛程式碼會以與主程式相同的許可權執行，因此釋出版的安全策略會跳過載入（下方列表只是目錄內容）。隔離方案見 docs/PLUGIN_ISOLATION.md。",
       "disabledNote": "已關閉",
-      "activeNote": "運行中",
-      "inactiveNote": "未運行",
-      "unstableNote": "因崩潰被隔離；重新打開該知識庫即可重新授權",
-      "switchesTampered": "無法確認哪些插件處於關閉狀態：本知識庫的插件狀態文件被應用之外改動過。下面的開關只代表本次運行，這裡的改動不會被記住。",
-      "switchesUnreadable": "無法確認哪些插件處於關閉狀態：本知識庫的插件狀態文件無法被讀作插件策略。該文件保持原樣，下面的開關只代表本次運行。",
-      "toggleRefused": "該插件未被打開：{msg}",
-      "toggleTampered": "本知識庫的插件狀態文件被應用之外改動過，因此沒有寫入任何內容。請先修復或刪除該文件，然後重試——在此之前這裡的開關不會被記住。",
-      "toggleForeignFile": "本知識庫的插件狀態文件不是本應用寫下的，因此沒有寫入任何內容，該文件保持原樣。它多半是別的工具留下的——下面的開關只在本次運行中有效。",
-      "toggleNotSaved": "無法寫入本知識庫的插件狀態文件，因此這次開關不會被記住，重啟後即失效。"
+      "activeNote": "執行中",
+      "inactiveNote": "未執行",
+      "unstableNote": "因崩潰被隔離；重新開啟該知識庫即可重新授權",
+      "switchesTampered": "無法確認哪些外掛處於關閉狀態：本知識庫的外掛狀態檔案被應用之外改動過。下面的開關只代表本次執行，這裡的改動不會被記住。",
+      "switchesUnreadable": "無法確認哪些外掛處於關閉狀態：本知識庫的外掛狀態檔案無法被讀作外掛策略。該檔案保持原樣，下面的開關只代表本次執行。",
+      "toggleRefused": "該外掛未被開啟：{msg}",
+      "toggleTampered": "本知識庫的外掛狀態檔案被應用之外改動過，因此沒有寫入任何內容。請先修復或刪除該檔案，然後重試——在此之前這裡的開關不會被記住。",
+      "toggleForeignFile": "本知識庫的外掛狀態檔案不是本應用寫下的，因此沒有寫入任何內容，該檔案保持原樣。它多半是別的工具留下的——下面的開關只在本次執行中有效。",
+      "toggleNotSaved": "無法寫入本知識庫的外掛狀態檔案，因此這次開關不會被記住，重啟後即失效。"
     },
     "about": {
       "title": "關於 NekoWrite",
@@ -107,14 +107,14 @@
       "upToDate": "當前已是最新版本（{version}）。",
       "updateFailed": "檢查更新失敗",
       "releasePage": "打開發布頁面",
-      "project": "項目",
-      "sourceCode": "在 GitHub 查看源代碼",
+      "project": "專案",
+      "sourceCode": "在 GitHub 檢視原始碼",
       "description": "為寫作、研究和 AI 協作打造的寧靜工作空間。",
       "license": "採用 MIT 許可證。"
     },
     "general": {
       "vault": "知識庫",
-      "vaultNote": "切換知識庫會關閉當前所有打開的文檔。",
+      "vaultNote": "切換知識庫會關閉當前所有開啟的文件。",
       "language": "語言",
       "languageZh": "簡體中文",
       "languageZhHant": "繁體中文",
@@ -122,8 +122,8 @@
       "languageJa": "日本語",
       "languageKo": "한국어",
       "languageEs": "Español",
-      "saveKeyFailed": "保存 AI Key 失敗：{msg}",
-      "vaultBrowseFailed": "選擇文件夾失敗：{msg}",
+      "saveKeyFailed": "儲存 AI Key 失敗：{msg}",
+      "vaultBrowseFailed": "選擇資料夾失敗：{msg}",
       "version": "版本"
     },
     "appearance": {
@@ -132,7 +132,7 @@
       "themeDark": "深色",
       "themeSystem": "跟隨系統",
       "colorScheme": "配色方案",
-      "colorScheme_default": "默認",
+      "colorScheme_default": "預設",
       "colorScheme_sunset": "暖陽",
       "colorScheme_forest": "森林",
       "colorScheme_ocean": "海洋",
@@ -148,15 +148,15 @@
       "colorScheme_dusk": "暮色",
       "colorScheme_crimson": "緋紅",
       "accent": "強調色",
-      "font": "字體",
-      "uiFont": "界面字體",
-      "editorFont": "編輯器字體",
-      "monoFont": "等寬字體",
+      "font": "字型",
+      "uiFont": "介面字型",
+      "editorFont": "編輯器字型",
+      "monoFont": "等寬字型",
       "fontSize": "字號 {size}px",
       "lineHeight": "行高 {lh}",
       "followSystemAccent": "跟隨系統強調色",
       "followAccentHint": "正在讀取系統強調色…",
-      "followAccentHintRead": "使用 Windows 系統強調色，並映射到本調色板中最接近的顏色。",
+      "followAccentHintRead": "使用 Windows 系統強調色，並對映到本調色盤中最接近的顏色。",
       "followAccentHintUnavailable": "未能讀取系統強調色，因此改為隨深淺主題選擇（淺色 → 珊瑚，深色 → 紫羅蘭）。",
       "highContrast": "高對比度",
       "contentDirection": "內容方向",
@@ -165,13 +165,13 @@
       "directionRtl": "右到左 (RTL)"
     },
     "editor": {
-      "view": "視圖",
-      "viewSource": "源碼",
+      "view": "檢視",
+      "viewSource": "原始碼",
       "viewRendered": "渲染",
       "viewSplit": "對照",
-      "defaultView": "打開文檔時默認視圖",
-      "save": "保存",
-      "autosaveInterval": "自動保存間隔",
+      "defaultView": "開啟文件時預設檢視",
+      "save": "儲存",
+      "autosaveInterval": "自動儲存間隔",
       "autosaveOff": "關閉",
       "autosave5s": "5秒",
       "autosave15s": "15秒",
@@ -181,25 +181,25 @@
       "behavior": "編輯行為",
       "focusMode": "專注模式",
       "spellCheck": "拼寫檢查",
-      "softWrap": "源碼自動換行",
-      "lineNumbers": "源碼行號",
+      "softWrap": "原始碼自動換行",
+      "lineNumbers": "原始碼行號",
       "renderTaskChecklist": "渲染任務列表勾選",
       "autoSyncScroll": "分屏滾動同步",
       "wordGoal": "字數目標（0 為關閉）{goal}",
-      "autosaveOnBlur": "失焦自動保存",
-      "statusBarWords": "狀態欄詞數",
+      "autosaveOnBlur": "失焦自動儲存",
+      "statusBarWords": "狀態列詞數",
       "confirmBeforeDelete": "刪除前二次確認",
       "wordGoalProgress": "當前 {current} / 目標 {goal} 詞"
     },
     "export": {
-      "current": "導出（當前文檔）",
-      "html": "導出 HTML",
-      "txt": "導出純文本",
-      "csv": "導出表格（CSV）",
-      "image": "導出長圖",
-      "none": "打開一篇文檔後可導出。",
-      "defaults": "導出默認設置",
-      "frontmatter": "包含 Front Matter 元數據",
+      "current": "匯出（當前文件）",
+      "html": "匯出 HTML",
+      "txt": "匯出純文本",
+      "csv": "匯出表格（CSV）",
+      "image": "匯出長圖",
+      "none": "開啟一篇文件後可匯出。",
+      "defaults": "匯出預設設定",
+      "frontmatter": "包含 Front Matter 後設資料",
       "pageSize": "紙張大小",
       "pageSizeA3": "A3",
       "pageSizeA4": "A4",
@@ -215,27 +215,27 @@
       "imageFormatPng": "PNG（無損）",
       "imageFormatJpeg": "JPG（更小）",
       "imageQuality": "JPG 質量 {pct}%",
-      "imageQualityNote": "越低文件越小、越糊。導出後會告訴你實際生成的大小。",
-      "preview": "導出預覽",
-      "openPdfPreview": "打開導出/打印預覽",
-      "openPdfPreviewNote": "逐頁查看 PDF 版式，然後保存或發送到打印機。",
-      "pdfDialogTitle": "導出 PDF",
+      "imageQualityNote": "越低檔案越小、越糊。匯出後會告訴你實際生成的大小。",
+      "preview": "匯出預覽",
+      "openPdfPreview": "開啟匯出/列印預覽",
+      "openPdfPreviewNote": "逐頁檢視 PDF 版式，然後儲存或傳送到印表機。",
+      "pdfDialogTitle": "匯出 PDF",
       "pdfGenerating": "正在生成 PDF…",
-      "pdfSave": "保存 PDF",
-      "pdfPrint": "打印",
-      "pdfPrinting": "正在打印…",
-      "pdfSaved": "已保存 {path}",
-      "pdfPrintJob": "已發送到打印機：{job}",
-      "pdfPrintNote": "打印使用系統的默認 CUPS 打印機。",
-      "pdfKoreanUnsupported": "此版本未內置韓文字體，韓文會打印成空白方框。請改為導出 HTML，或移除韓文後再導出 PDF。",
-      "pdfFontFailed": "無法加載 PDF 字體：{message}",
+      "pdfSave": "儲存 PDF",
+      "pdfPrint": "列印",
+      "pdfPrinting": "正在列印…",
+      "pdfSaved": "已儲存 {path}",
+      "pdfPrintJob": "已傳送到印表機：{job}",
+      "pdfPrintNote": "列印使用系統的預設 CUPS 印表機。",
+      "pdfKoreanUnsupported": "此版本未內建韓文字型，韓文會列印成空白方框。請改為匯出 HTML，或移除韓文後再匯出 PDF。",
+      "pdfFontFailed": "無法載入 PDF 字型：{message}",
       "imageTooLarge": "圖片大小為 {size}，超過書庫允許的 {max}。可以試試 JPG 或更低的質量。",
-      "imageSaved": "已保存 {path}——{width} × {height}，{size}",
-      "noTables": "這篇文檔裡沒有表格，沒有可導出的表格內容。"
+      "imageSaved": "已儲存 {path}——{width} × {height}，{size}",
+      "noTables": "這篇文件裡沒有表格，沒有可匯出的表格內容。"
     },
     "usage": {
       "title": "Token 用量",
-      "hint": "統計只保存在本機；不會保存提示詞、回答或密鑰。",
+      "hint": "統計只儲存在本機；不會儲存提示詞、回答或金鑰。",
       "requests": "請求數",
       "tokens": "Tokens",
       "promptTokens": "輸入 Tokens",
@@ -258,43 +258,43 @@
     },
     "shortcuts": {
       "title": "快捷鍵",
-      "hint": "應用級命令可以重新綁定；編輯器內部的按鍵（列表縮進、表格導航）仍由編輯引擎負責。",
+      "hint": "應用級命令可以重新繫結；編輯器內部的按鍵（列表縮排、表格導航）仍由編輯引擎負責。",
       "command": {
-        "paletteOpen": "打開命令面板",
-        "paletteFiles": "打開文件查找",
-        "paletteCommands": "打開命令列表",
-        "editorSave": "保存當前文檔",
-        "editorFind": "在文檔內查找"
+        "paletteOpen": "開啟命令面板",
+        "paletteFiles": "開啟檔案查詢",
+        "paletteCommands": "開啟命令列表",
+        "editorSave": "儲存當前文件",
+        "editorFind": "在文件內查詢"
       },
       "commandColumn": "命令",
       "current": "當前",
-      "default": "默認",
+      "default": "預設",
       "record": "錄製",
       "recording": "按下快捷鍵…",
       "reset": "重置",
       "resetAll": "全部重置",
       "invalid": "請使用 Ctrl 或 Alt 加一個鍵，或使用功能鍵。",
       "conflict": "已被「{command}」使用。",
-      "saved": "快捷鍵已保存。",
-      "aria": "快捷鍵設置"
+      "saved": "快捷鍵已儲存。",
+      "aria": "快捷鍵設定"
     },
     "pet": {
-      "pages": "桌寵設置子頁",
+      "pages": "桌寵設定子頁",
       "page": {
-        "general": "常規與交互",
+        "general": "常規與互動",
         "character": "角色與動畫",
-        "bubble": "氣泡與消息",
+        "bubble": "氣泡與訊息",
         "notification": "通知與聲音",
         "care": "養成與統計",
-        "project": "項目與多角色",
-        "advanced": "高級與集成"
+        "project": "專案與多角色",
+        "advanced": "高階與整合"
       },
-      "notLanded": "這些子頁尚未接入組件：{pages}。",
-      "noGateway": "本構建沒有連接宿主，桌寵設置在這裡既讀不到也寫不了。",
-      "loadFailed": "讀取桌寵設置失敗：{msg}",
-      "readOnly": "這些設置由更新版本的應用寫入。本構建既無法讀取也無法修改，因此不顯示任何控件。",
-      "reset": "恢復本頁默認值",
-      "resetNote": "只把本頁恢復為默認值。角色庫、養成進度和歷史都會保留。",
+      "notLanded": "這些子頁尚未接入元件：{pages}。",
+      "noGateway": "本構建沒有連線宿主，桌寵設定在這裡既讀不到也寫不了。",
+      "loadFailed": "讀取桌寵設定失敗：{msg}",
+      "readOnly": "這些設定由更新版本的應用寫入。本構建既無法讀取也無法修改，因此不顯示任何控制元件。",
+      "reset": "恢復本頁預設值",
+      "resetNote": "只把本頁恢復為預設值。角色庫、養成進度和歷史都會保留。",
       "unavailable": "本機不可用：{detail}",
       "capabilityUnknown": "本機尚未驗證這項能力。",
       "general": {
@@ -303,63 +303,63 @@
         "motionReduced": "減少動效",
         "motionNote": "桌寵可以比系統要求更保守，不能反過來解除限制。",
         "ball": "顯示懸浮球",
-        "ballNote": "懸浮球停在屏幕一角，放在哪裡就停在哪裡。它是一個獨立的窗口，決定它在不在的只有這個開關：角色窗口的開關收不走它，它的狀態也不取決於那一個。",
+        "ballNote": "懸浮球停在螢幕一角，放在哪裡就停在哪裡。它是一個獨立的視窗，決定它在不在的只有這個開關：角色視窗的開關收不走它，它的狀態也不取決於那一個。",
         "ballSize": "懸浮球大小 — {px} px",
-        "ballSizeNote": "懸浮球按這個尺寸繪製，它自己的窗口大小也由此決定。右側預覽畫的是角色，不是懸浮球。",
-        "characterWindow": "顯示角色窗口",
+        "ballSizeNote": "懸浮球按這個尺寸繪製，它自己的視窗大小也由此決定。右側預覽畫的是角色，不是懸浮球。",
+        "characterWindow": "顯示角色視窗",
         "characterWindowNote": "桌寵就畫在這個窗口裡，決定它在不在的只有這個開關。關掉它，只要懸浮球自己的開關開著，懸浮球仍會留在桌面上——只開懸浮球是可以的。",
-        "window": "窗口",
-        "alwaysOnTop": "保持在其他窗口之上",
+        "window": "視窗",
+        "alwaysOnTop": "保持在其他視窗之上",
         "roam": "漫遊",
         "roamOff": "關閉",
         "roamStay": "原地停留",
-        "roamFollowPointer": "跟隨指針",
-        "roamClimb": "攀爬窗口",
-        "roamNote": "漫遊還沒有接到角色窗口上：這裡選哪個模式都不會改變桌寵的行為，它會停在原地，只有你拖動它才會移動。選擇照常保存，留給真正讀取它的版本。"
+        "roamFollowPointer": "跟隨指標",
+        "roamClimb": "攀爬視窗",
+        "roamNote": "漫遊還沒有接到角色視窗上：這裡選哪個模式都不會改變桌寵的行為，它會停在原地，只有你拖動它才會移動。選擇照常儲存，留給真正讀取它的版本。"
       },
       "character": {
         "character": "角色",
-        "none": "尚未選擇角色，桌寵窗口因此不繪製任何內容。",
+        "none": "尚未選擇角色，桌寵視窗因此不繪製任何內容。",
         "selected": "已選：{id}",
         "clear": "改為不使用角色",
         "library": "角色庫",
-        "libraryNote": "桌寵窗口繪製你在這裡選中的角色。導入的角色會複製到應用自己的目錄，你選中的那些文件仍留在原處。",
+        "libraryNote": "桌寵視窗繪製你在這裡選中的角色。匯入的角色會複製到應用自己的目錄，你選中的那些檔案仍留在原處。",
         "libraryUnreadable": "角色庫讀不出來：{msg}",
-        "damaged": "它的文件與角色庫記錄的不一致。",
-        "import": "導入角色文件夾…",
-        "importing": "正在導入…",
-        "importFailed": "角色導入失敗：{msg}",
+        "damaged": "它的檔案與角色庫記錄的不一致。",
+        "import": "匯入角色資料夾…",
+        "importing": "正在匯入…",
+        "importFailed": "角色匯入失敗：{msg}",
         "notice": {
-          "no-characters": "還沒有安裝任何角色。請導入一個裝著角色的文件夾（一張精靈表，如果素材包帶 pet.json 也一併放入）。",
+          "no-characters": "還沒有安裝任何角色。請匯入一個裝著角色的資料夾（一張精靈表，如果素材包帶 pet.json 也一併放入）。",
           "selection-missing": "你選中的角色已經不在角色庫裡了。請另選一個，或清除當前選擇。",
-          "characters-damaged": "有一個或多個角色與角色庫記錄的不一致。它們仍會列出，但在重新導入之前無法繪製。"
+          "characters-damaged": "有一個或多個角色與角色庫記錄的不一致。它們仍會列出，但在重新匯入之前無法繪製。"
         },
         "size": "畫面大小 — {px} px",
         "sizeNote": "桌寵按這個尺寸繪製。拖動時右側預覽會即時跟隨，此時尚未寫入。",
-        "preset": "默認尺寸的 {pct}%，即 {px} px",
+        "preset": "預設尺寸的 {pct}%，即 {px} px",
         "preset80": "S",
         "preset100": "M",
         "preset125": "L",
-        "animationsUnavailable": "桌寵會按這些值繪製（每種情緒用哪一行、待機播放列表），只是本頁還沒有對應的控件：有了控件這裡才會是第一個能設置它們的地方。",
+        "animationsUnavailable": "桌寵會按這些值繪製（每種情緒用哪一行、待機播放列表），只是本頁還沒有對應的控制元件：有了控制元件這裡才會是第一個能設定它們的地方。",
         "catalogue": {
-          "title": "在線角色庫",
-          "note": "社區角色庫裡公開的角色，只從角色庫自己的主機下載。本版本會校驗地址、大小、響應類型，併為每個裝進來的文件留下摘要記錄；但不校驗簽名——角色庫並不提供簽名，所以這裡不會聲稱字節就是創作者上傳的那一份。",
-          "search": "按名稱或 id 搜索…",
+          "title": "線上角色庫",
+          "note": "社群角色庫裡公開的角色，只從角色庫自己的主機下載。本版本會校驗地址、大小、響應型別，併為每個裝進來的檔案留下摘要記錄；但不校驗簽名——角色庫並不提供簽名，所以這裡不會聲稱位元組就是創作者上傳的那一份。",
+          "search": "按名稱或 id 搜尋…",
           "kindAll": "全部",
           "count": "共 {total} 條匹配，顯示前 {shown} 條。",
           "skipped": "角色庫裡有 {count} 條本版本無法安裝，未列出。",
-          "noMatches": "角色庫裡沒有匹配這個搜索條件的角色。",
+          "noMatches": "角色庫裡沒有匹配這個搜尋條件的角色。",
           "install": "獲取",
           "downloading": "正在下載…",
           "installFailed": "角色下載失敗：{msg}",
           "reload": "重新讀取角色庫",
-          "termsStated": "角色庫聲明：{terms}",
-          "termsUnstated": "角色庫未對這個素材包聲明許可。",
+          "termsStated": "角色庫宣告：{terms}",
+          "termsUnstated": "角色庫未對這個素材包宣告許可。",
           "by": "作者：{author}",
           "detail": "主機返回：{detail}",
           "state": {
             "unasked": "尚未讀取角色庫。",
-            "unconfigured": "本版本沒有配置在線角色庫。",
+            "unconfigured": "本版本沒有配置線上角色庫。",
             "unreachable": "讀不到角色庫。已經安裝的角色不受影響。",
             "unreadable": "角色庫有響應，但返回的內容不是一個角色庫。",
             "empty": "角色庫有響應，但其中沒有本版本可以安裝的角色。"
@@ -374,11 +374,11 @@
         "themeNote": "桌面上的氣泡跟隨應用主題；應用本身跟隨系統時，它也跟隨系統。淺色與深色可以覆蓋兩者。",
         "fontSize": "文字大小",
         "fontSizeOption": "{size}px",
-        "fontSizeNote": "氣泡自己的文字大小。它不會改變應用的正文大小，也不會改變桌寵右鍵菜單的大小。",
+        "fontSizeNote": "氣泡自己的文字大小。它不會改變應用的正文大小，也不會改變桌寵右鍵選單的大小。",
         "opacity": "背景不透明度 {pct}%",
-        "opacityNote": "氣泡自身背景的不透明度。隻影響氣泡這一層，桌寵窗口本身不受影響，文字也保持完全不透明。",
+        "opacityNote": "氣泡自身背景的不透明度。隻影響氣泡這一層，桌寵視窗本身不受影響，文字也保持完全不透明。",
         "duration": "氣泡停留 {seconds} 秒",
-        "durationNote": "氣泡出現後在屏幕上停留多久。",
+        "durationNote": "氣泡出現後在螢幕上停留多久。",
         "layout": "行的排布",
         "layoutMode": "行數",
         "modeList": "全部列出",
@@ -393,20 +393,20 @@
         "filterAttention": "只看需要我的",
         "filterActive": "進行中與等待中",
         "filterWorking": "只看進行中",
-        "separator": "字段之間",
+        "separator": "欄位之間",
         "separatorDot": "圓點",
         "separatorArrow": "箭頭",
         "separatorBar": "豎線",
         "separatorSpace": "空格",
-        "fields": "行內字段",
-        "fieldsNote": "順序由渲染器決定，這裡設定的是哪些字段會出現。",
+        "fields": "行內欄位",
+        "fieldsNote": "順序由渲染器決定，這裡設定的是哪些欄位會出現。",
         "preset": "從預設開始",
         "presetOriginal": "原始",
         "presetStandard": "標準",
         "presetDetailed": "詳細",
         "phrases": "桌寵說的話",
         "phrasesHint": "每行一句。",
-        "phrasesNote": "這些是你自己寫的句子，只有在沒有任務可報告時氣泡才會說其中一句。列表默認為空：此時桌寵什麼都不說，而不是說你沒寫過的話。",
+        "phrasesNote": "這些是你自己寫的句子，只有在沒有任務可報告時氣泡才會說其中一句。列表預設為空：此時桌寵什麼都不說，而不是說你沒寫過的話。",
         "idle": "沒事可報告時說一句",
         "tokenDot": "狀態圓點",
         "tokenAgent": "引擎",
@@ -419,7 +419,7 @@
         "dotPlain": "實心圓點",
         "dotClaude": "Claude 樣式",
         "dotNote": "兩種樣式用同一套狀態顏色，只換形狀。這裡「進行中」靠顏色表示而不是動畫，所以兩種樣式都不會動。",
-        "agentsUnavailable": "各引擎的圖標與各引擎的顯示開關都不在本版本內：兩者都必須按當前安裝的 Agent 註冊表生成，而本頁面沒有註冊表可讀。"
+        "agentsUnavailable": "各引擎的圖示與各引擎的顯示開關都不在本版本內：兩者都必須按當前安裝的 Agent 登錄檔生成，而本頁面沒有登錄檔可讀。"
       },
       "notification": {
         "events": "提醒時機",
@@ -428,24 +428,24 @@
         "onFailed": "執行失敗",
         "onWaitingInput": "等待你確認",
         "sound": "播放提示音",
-        "soundsNote": "本構建不包含自定義音頻：設置 schema 只有一個開關、沒有文件字段，承載上傳的資源存儲也尚未交付。",
+        "soundsNote": "本構建不包含自定義音訊：設定 schema 只有一個開關、沒有檔案欄位，承載上傳的資源儲存也尚未交付。",
         "doNotDisturb": "勿擾",
         "doNotDisturbNote": "開啟期間不彈窗、不播聲音。未讀列表會保留每個任務，不會丟。",
         "showTaskTitle": "在通知裡寫出任務名",
-        "showTaskTitleNote": "默認關閉：通知標題裡不含筆記名，也不含路徑。",
+        "showTaskTitleNote": "預設關閉：通知標題裡不含筆記名，也不含路徑。",
         "noSystemNotification": "本機無法發出系統通知：{detail}",
         "sample": "提醒預覽",
         "sampleTitle": "一輪執行結束",
-        "sampleTitleNamed": "“發佈說明”完成了一輪執行",
-        "sampleBody": "打開該會話查看結果。",
-        "sampleShown": "按當前設置，會彈出提醒並播放聲音。",
+        "sampleTitleNamed": "“釋出說明”完成了一輪執行",
+        "sampleBody": "開啟該會話檢視結果。",
+        "sampleShown": "按當前設定，會彈出提醒並播放聲音。",
         "sampleSilent": "已開啟勿擾：不會彈窗、不會響，未讀列表會留下它。",
         "sampleQuiet": "這個事件已關閉提醒，因此不會有任何提示。",
-        "sampleNote": "此預覽留在設置窗口裡。這個頁面不會發出系統通知，也不會播放聲音。"
+        "sampleNote": "此預覽留在設定窗口裡。這個頁面不會發出系統通知，也不會播放聲音。"
       },
       "preview": {
         "title": "預覽",
-        "loading": "正在讀取桌寵設置…",
+        "loading": "正在讀取桌寵設定…",
         "off": "桌寵已關閉。",
         "noCharacter": "尚未選擇角色。",
         "bubble": "顯示氣泡",
@@ -455,13 +455,13 @@
         "reduced": "已減少動效，桌寵保持靜止。"
       },
       "save": {
-        "loading": "正在讀取已保存的設置…",
-        "pending": "已修改，尚未保存",
-        "saving": "正在保存…",
-        "saved": "已保存",
+        "loading": "正在讀取已儲存的設定…",
+        "pending": "已修改，尚未儲存",
+        "saving": "正在儲存…",
+        "saved": "已儲存",
         "invalid": "有數值超出允許範圍，未寫入",
-        "conflict": "另一個窗口改了這些設置——已重新載入存儲值，本次修改未保留",
-        "failed": "設置未能寫入"
+        "conflict": "另一個視窗改了這些設定——已重新載入儲存值，本次修改未保留",
+        "failed": "設定未能寫入"
       },
       "retry": "重試寫入",
       "care": {
@@ -469,10 +469,10 @@
         "enabledNote": "是否讓桌寵保留成長進度。",
         "restReminders": "休息提醒",
         "restRemindersNote": "是否允許桌寵提醒你休息。",
-        "scopeNote": "隨應用自己的設置保存，不寫進某個知識庫——換庫不會把它帶走。",
+        "scopeNote": "隨應用自己的設定儲存，不寫進某個知識庫——換庫不會把它帶走。",
         "progressEmpty": "還沒有記下任何進度。負責結算獎勵的賬本就在本版本里，這一頁也讀得到它；賬本里還沒有任何一次完成結算進來，所以這裡不畫等級、連續天數與用量。寫個「零」出來，等於編了一個沒人給過的數字。",
         "progressUnreadable": "讀不到已記錄的進度，所以這裡什麼都不顯示：{msg}",
-        "onlineNote": "登錄、恢復、同步與排行榜在「高級」頁，而它們在本版本一律不提供。",
+        "onlineNote": "登入、恢復、同步與排行榜在「高階」頁，而它們在本版本一律不提供。",
         "panel": {
           "label": "養成與統計",
           "level": "等級 {level}",
@@ -489,7 +489,7 @@
           "day": "{day}：完成 {count} 次，用量 {tokens}",
           "dayToday": "{day}（今天）：完成 {count} 次，用量 {tokens}",
           "dayUnknown": "用量未知",
-          "readOnly": "這份進度由更新版本的應用記錄。文件還在磁盤上，這裡既不讀取也不寫入——升級應用後即可看到。",
+          "readOnly": "這份進度由更新版本的應用記錄。檔案還在磁碟上，這裡既不讀取也不寫入——升級應用後即可看到。",
           "stages": {
             "hatchling": "幼體",
             "companion": "夥伴",
@@ -508,28 +508,28 @@
       },
       "project": {
         "maxCharacters": "同時顯示角色數",
-        "maxCharactersNote": "這個上限由桌寵宿主執行，所以設置頁和宿主讀的是同一個數字，而不是兩個。",
-        "bindingUnavailable": "把知識庫綁定到角色、以及裝飾角色，都屬於多角色功能，本版本還沒有——所以這裡不提供它們的控件；上面的上限目前也只是保存下來，尚未限制任何東西。"
+        "maxCharactersNote": "這個上限由桌寵宿主執行，所以設定頁和宿主讀的是同一個數字，而不是兩個。",
+        "bindingUnavailable": "把知識庫繫結到角色、以及裝飾角色，都屬於多角色功能，本版本還沒有——所以這裡不提供它們的控制元件；上面的上限目前也只是儲存下來，尚未限制任何東西。"
       },
       "integration": {
         "note": "本機已驗證的能力，以及本版本不提供的功能。",
         "capabilities": {
           "title": "本機能力",
-          "note": "每一行是宿主對一項能力的上報。能力不可用時，旁邊寫明改用什麼方式——一個能保存、卻沒有代碼讀取的設置，會讓你以為桌寵做了它並沒有做的事。",
+          "note": "每一行是宿主對一項能力的上報。能力不可用時，旁邊寫明改用什麼方式——一個能儲存、卻沒有程式碼讀取的設定，會讓你以為桌寵做了它並沒有做的事。",
           "noReport": "宿主還沒有上報任何關於本機能力的結論，所以這裡對任何一項都沒有說法。顯示成空列表會被讀成「這些全都不可用」，那是另一回事。",
           "fallback": "改用：{fallback}——{detail}"
         },
-        "onlineTitle": "在線服務與外部集成",
-        "systemTitle": "宿主與本地數據",
+        "onlineTitle": "線上服務與外部整合",
+        "systemTitle": "宿主與本地資料",
         "notOfferedNote": "這些都不會顯示成關閉狀態的開關：一個「關」的開關意味著功能已經存在、只是沒開，而它們在本版本里並不存在。每一行寫明瞭它需要什麼。",
         "rows": {
           "care-sync": {
-            "name": "登錄、恢復、同步、排行榜",
-            "reason": "不提供：默認關閉，並且在服務來源與隱私條款確定之前一直關閉。不借用原項目的登錄身份。"
+            "name": "登入、恢復、同步、排行榜",
+            "reason": "不提供：預設關閉，並且在服務來源與隱私條款確定之前一直關閉。不借用原專案的登入身份。"
           },
           "external-monitor": {
             "name": "外部 Agent 監控（hooks、本機橋）",
-            "reason": "不提供：開啟這件事要由用戶決定，先看清具體配置差異並留好備份；這裡不會寫另一個工具的配置文件。"
+            "reason": "不提供：開啟這件事要由使用者決定，先看清具體配置差異並留好備份；這裡不會寫另一個工具的配置檔案。"
           },
           "update": {
             "name": "桌寵自行更新",
@@ -541,24 +541,24 @@
           },
           "process": {
             "name": "從桌寵退出或重啟應用",
-            "reason": "不提供：退出始終由主窗口決定，桌寵沒有能改變它的路徑。"
+            "reason": "不提供：退出始終由主視窗決定，桌寵沒有能改變它的路徑。"
           },
           "import-export": {
-            "name": "導入已有的 DesktopPet 配置",
-            "reason": "尚未提供：導入只讀你選中的文件，先展示差異、留好備份再寫入。在這條路徑存在之前，這裡不會去讀另一個安裝的數據。"
+            "name": "匯入已有的 DesktopPet 配置",
+            "reason": "尚未提供：匯入只讀你選中的檔案，先展示差異、留好備份再寫入。在這條路徑存在之前，這裡不會去讀另一個安裝的資料。"
           }
         }
       },
       "capability": {
-        "window-transparency": "透明窗口",
-        "window-borderless": "無邊框窗口",
+        "window-transparency": "透明視窗",
+        "window-borderless": "無邊框視窗",
         "always-on-top": "始終置頂",
         "no-focus-steal": "不搶焦點",
         "drag": "拖動桌寵",
-        "position-restore": "記住窗口位置",
-        "pointer-passthrough": "鼠標穿透",
-        "pointer-follow": "跟隨指針",
-        "window-climb": "沿窗口邊緣攀爬",
+        "position-restore": "記住視窗位置",
+        "pointer-passthrough": "滑鼠穿透",
+        "pointer-follow": "跟隨指標",
+        "window-climb": "沿視窗邊緣攀爬",
         "system-notification": "系統通知",
         "notification-actions": "通知上的操作"
       },
@@ -570,10 +570,10 @@
       },
       "capabilityFallback": {
         "none": "無需替代",
-        "docked-window": "桌寵停在應用窗口內",
-        "closable-window": "改用可關閉的普通窗口，並寫明限制",
-        "clamped-position": "由合成器移動窗口，並停在可見區域內",
-        "compact-window": "改用一個小窗口自己接收點擊",
+        "docked-window": "桌寵停在應用視窗內",
+        "closable-window": "改用可關閉的普通視窗，並寫明限制",
+        "clamped-position": "由合成器移動視窗，並停在可見區域內",
+        "compact-window": "改用一個小視窗自己接收點選",
         "stay-only": "桌寵停在原地",
         "unread-list": "保留未讀列表",
         "not-offered": "不提供該功能，也不做假的替代"
@@ -581,54 +581,54 @@
     }
   },
   "font": {
-    "system": "系統默認",
+    "system": "系統預設",
     "inter": "Inter",
     "plex": "IBM Plex Sans",
     "serif": "襯線",
     "rounded": "圓角",
     "sans": "無襯線",
     "reading": "閱讀",
-    "mono": "等寬默認",
+    "mono": "等寬預設",
     "cascadia": "Cascadia Code",
     "jetbrains": "JetBrains Mono",
     "lilex": "Lilex",
-    "code": "代碼"
+    "code": "程式碼"
   },
   "remote": {
-    "add": "添加遠程工作區",
-    "title": "遠程工作區",
-    "hint": "實時編輯需要 SSHFS。導入需要 rsync；密碼導入還需要 sshpass。",
+    "add": "新增遠端工作區",
+    "title": "遠端工作區",
+    "hint": "即時編輯需要 SSHFS。匯入需要 rsync；密碼匯入還需要 sshpass。",
     "auth": "認證方式",
     "authAgent": "SSH Agent / 系統配置",
     "authKey": "私鑰",
     "authPassword": "密碼",
     "identityFile": "私鑰路徑",
     "password": "密碼",
-    "user": "SSH 用戶",
+    "user": "SSH 使用者",
     "host": "主機",
-    "port": "端口",
-    "path": "遠程目錄",
-    "folder": "本地文件夾",
-    "import": "導入文件夾",
-    "importing": "導入中…",
-    "live": "實時編輯",
-    "copy": "一次性導入",
-    "connect": "連接",
-    "connecting": "連接中…",
-    "connected": "已連接目錄",
-    "disconnect": "斷開連接",
-    "online": "在線",
+    "port": "埠",
+    "path": "遠端目錄",
+    "folder": "本地資料夾",
+    "import": "匯入資料夾",
+    "importing": "匯入中…",
+    "live": "即時編輯",
+    "copy": "一次性匯入",
+    "connect": "連線",
+    "connecting": "連線中…",
+    "connected": "已連線目錄",
+    "disconnect": "斷開連線",
+    "online": "線上",
     "offline": "已斷開"
   },
   "sync": {
     "title": "Git 雲同步",
-    "refresh": "刷新",
+    "refresh": "重新整理",
     "loading": "讀取倉庫中",
     "notInitialized": "當前文庫還沒有 Git 倉庫。",
     "init": "初始化 Git",
-    "origin": "遠程倉庫",
+    "origin": "遠端倉庫",
     "originHint": "ssh://git.example/team/notes.git",
-    "saveOrigin": "保存遠程地址",
+    "saveOrigin": "儲存遠端地址",
     "changes": "本地變更",
     "clean": "沒有本地變更",
     "message": "提交說明",
@@ -636,10 +636,10 @@
     "commit": "提交修改",
     "pull": "拉取",
     "push": "推送",
-    "localOnly": "同步使用本機 Git 和 SSH 認證。提交前請先保存正在編輯的筆記。"
+    "localOnly": "同步使用本機 Git 和 SSH 認證。提交前請先儲存正在編輯的筆記。"
   },
   "nav": {
-    "folders": "文件夾",
+    "folders": "資料夾",
     "all": "全部筆記",
     "recent": "最近",
     "favorites": "收藏",
@@ -651,18 +651,18 @@
     "tags": "標籤",
     "references": "引用文獻",
     "trash": "回收站",
-    "searchRefs": "搜索 key / 標題 / 作者 / 年份",
+    "searchRefs": "搜尋 key / 標題 / 作者 / 年份",
     "insertRef": "插入引用 [@{key}]",
-    "refEmpty": "將 .bib / .ris / .json(CSL) 文件放入 vault 根目錄",
+    "refEmpty": "將 .bib / .ris / .json(CSL) 檔案放入 vault 根目錄",
     "restore": "恢復",
     "trashEmpty": "回收站是空的",
     "trashUnreadable": "無法讀取回收站（其中可能仍有內容）",
-    "openOther": "打開其他文件夾",
-    "collapseDrawer": "收起為圖標欄",
+    "openOther": "開啟其他資料夾",
+    "collapseDrawer": "收起為圖示欄",
     "expandDrawer": "展開導航欄",
     "switchLight": "切換到淺色",
     "switchDark": "切換到深色",
-    "settings": "設置",
+    "settings": "設定",
     "restoreFailed": "恢復失敗，請重試",
     "noteCount": "{n} 篇筆記"
   },
@@ -675,14 +675,14 @@
   },
   "daily": {
     "new": "新建每日筆記",
-    "createFailed": "創建每日筆記失敗，請重試"
+    "createFailed": "建立每日筆記失敗，請重試"
   },
   "template": {
     "pickTitle": "從模板新建",
-    "builtin": "內置模板",
-    "empty": "暫無可選模板，內置模板始終可用。",
-    "createFailed": "從模板創建筆記失敗，請重試",
-    "nameTaken": "無法創建筆記：{count} 個候選文件名（含 {base}）都已被佔用，請先重命名或刪除同名筆記",
+    "builtin": "內建模板",
+    "empty": "暫無可選模板，內建模板始終可用。",
+    "createFailed": "從模板建立筆記失敗，請重試",
+    "nameTaken": "無法建立筆記：{count} 個候選檔名（含 {base}）都已被佔用，請先重新命名或刪除同名筆記",
     "readFailed": "讀取模板失敗，請重試",
     "builtinName": {
       "daily": "每日日記",
@@ -700,39 +700,39 @@
   "notelist": {
     "notes": "筆記",
     "outline": "大綱",
-    "links": "鏈接",
-    "search": "搜索筆記…",
-    "searchContent": "內容搜索",
-    "contentResults": "內容搜索結果",
+    "links": "連結",
+    "search": "搜尋筆記…",
+    "searchContent": "內容搜尋",
+    "contentResults": "內容搜尋結果",
     "contentCount": "{n} 個匹配",
-    "contentSearchHint": "輸入關鍵詞搜索筆記內容",
+    "contentSearchHint": "輸入關鍵詞搜尋筆記內容",
     "noContentMatch": "無匹配內容",
-    "searching": "搜索中…",
+    "searching": "搜尋中…",
     "indexing": "正在建立索引…",
     "count": "{n} 篇筆記",
     "sortTitle": "排序：{label}",
     "sortMtime": "按修改時間",
     "sortTitleField": "按標題",
-    "sortName": "按文件名",
+    "sortName": "按檔名",
     "sortMtimeLabel": "修改時間",
     "sortTitleLabel": "標題",
-    "sortNameLabel": "文件名",
+    "sortNameLabel": "檔名",
     "empty": "沒有匹配的筆記",
     "outlineHeading": "（空標題）",
-    "outlineEmpty": "當前文檔沒有標題",
-    "openNoteOutline": "打開一篇筆記後查看大綱",
+    "outlineEmpty": "當前文件沒有標題",
+    "openNoteOutline": "開啟一篇筆記後檢視大綱",
     "jumpLine": "跳轉到第 {n} 行",
-    "breadcrumbLabel": "文檔位置",
-    "openFolderView": "在文件夾中顯示",
+    "breadcrumbLabel": "文件位置",
+    "openFolderView": "在資料夾中顯示",
     "outLinks": "出鏈",
-    "outLinksEmpty": "當前文檔沒有出鏈",
+    "outLinksEmpty": "當前文件沒有出鏈",
     "inLinks": "入鏈",
-    "inLinksEmpty": "暫時沒有筆記引用當前文檔",
-    "openNoteLinks": "打開一篇筆記後查看鏈接",
+    "inLinksEmpty": "暫時沒有筆記引用當前文件",
+    "openNoteLinks": "開啟一篇筆記後檢視連結",
     "rootDir": "根目錄",
     "aria": "筆記列表",
-    "openFolderAfter": "打開文件夾後查看",
-    "comingSoon": "即將支持",
+    "openFolderAfter": "開啟資料夾後檢視",
+    "comingSoon": "即將支援",
     "graph": "知識圖譜",
     "attachments": "附件",
     "index": "索引",
@@ -744,138 +744,138 @@
     "indexStale": "索引已過期",
     "indexNeedsRebuild": "索引需要重建",
     "rebuildIndex": "重建",
-    "rebuildIndexTitle": "重建搜索索引",
+    "rebuildIndexTitle": "重建搜尋索引",
     "vaultTruncated": "筆記庫過大：列表已截斷，可能有筆記未顯示"
   },
   "frontmatter": {
-    "title": "文檔屬性",
+    "title": "文件屬性",
     "name": "標題",
-    "addTag": "添加標籤",
+    "addTag": "新增標籤",
     "tags": "標籤",
     "date": "日期",
     "created": "創建於",
     "updated": "更新於",
     "otherKeys": "其他 YAML 鍵",
-    "addProps": "添加屬性",
+    "addProps": "新增屬性",
     "apply": "應用",
-    "noDoc": "打開文檔以查看屬性",
+    "noDoc": "開啟文件以檢視屬性",
     "tagPlaceholder": "輸入標籤後按 Enter",
     "tagRemove": "移除標籤"
   },
   "tag": {
-    "removeFromDoc": "從當前文檔移除該標籤"
+    "removeFromDoc": "從當前文件移除該標籤"
   },
   "notecard": {
-    "open": "打開",
+    "open": "開啟",
     "favorite": "收藏",
     "unfavorite": "取消收藏",
-    "exportHtml": "導出 HTML",
-    "exportPdf": "導出 PDF",
+    "exportHtml": "匯出 HTML",
+    "exportPdf": "匯出 PDF",
     "noSummary": "暫無摘要"
   },
   "note": {
     "untitled": "未命名"
   },
   "filetree": {
-    "newFile": "新建文件",
-    "newFolder": "新建文件夾",
-    "rename": "重命名",
+    "newFile": "新建檔案",
+    "newFolder": "新建資料夾",
+    "rename": "重新命名",
     "delete": "刪除",
-    "collapseFolder": "摺疊文件夾 {name}",
-    "expandFolder": "展開文件夾 {name}",
+    "collapseFolder": "摺疊資料夾 {name}",
+    "expandFolder": "展開資料夾 {name}",
     "deleteFailed": "刪除失敗，請重試",
-    "deleteAssetsFailed": "筆記已刪除，但其圖片文件夾未能移入回收站。",
+    "deleteAssetsFailed": "筆記已刪除，但其圖片資料夾未能移入回收站。",
     "listFailed": "無法讀取目錄：{path}",
     "confirm": "確認",
     "cancel": "取消",
     "trash": "移入回收站",
     "nameRequired": "名稱不能為空",
-    "renameFailed": "重命名失敗，請重試",
-    "createFailed": "創建失敗，請重試",
+    "renameFailed": "重新命名失敗，請重試",
+    "createFailed": "建立失敗，請重試",
     "nameSlash": "名稱不能包含 /",
     "nameDot": "名稱不能以 . 開頭",
-    "nameDup": "已存在同名文件或文件夾",
-    "filePlaceholder": "文件名.md",
-    "folderPlaceholder": "文件夾名稱"
+    "nameDup": "已存在同名檔案或資料夾",
+    "filePlaceholder": "檔名.md",
+    "folderPlaceholder": "資料夾名稱"
   },
   "tree": {
     "dropInvalid": "無法移動到此位置",
     "moveFailed": "移動失敗，請重試",
-    "conflict": "目標位置已存在同名文件或文件夾"
+    "conflict": "目標位置已存在同名檔案或資料夾"
   },
   "renameDialog": {
-    "title": "重命名資源",
-    "hint": "粘貼的圖片將存入此筆記的專屬資源文件夾，請為其命名。",
-    "placeholder": "文件名",
-    "nameRequired": "請輸入文件名",
-    "slashForbidden": "文件名不能包含路徑分隔符",
-    "dotDotForbidden": "文件名不能包含連續的 .",
-    "dotForbidden": "文件名不能以 . 開頭",
-    "extensionRequired": "請保留擴展名，如 .png",
-    "extensionUnsupported": "只支持圖片文件：{list}"
+    "title": "重新命名資源",
+    "hint": "貼上的圖片將存入此筆記的專屬資原始檔夾，請為其命名。",
+    "placeholder": "檔名",
+    "nameRequired": "請輸入檔名",
+    "slashForbidden": "檔名不能包含路徑分隔符",
+    "dotDotForbidden": "檔名不能包含連續的 .",
+    "dotForbidden": "檔名不能以 . 開頭",
+    "extensionRequired": "請保留副檔名，如 .png",
+    "extensionUnsupported": "只支援圖片檔案：{list}"
   },
   "attachments": {
     "title": "附件",
-    "refresh": "刷新",
-    "loading": "正在加載附件…",
+    "refresh": "重新整理",
+    "loading": "正在載入附件…",
     "emptyTitle": "附件庫為空",
-    "emptyHint": "在筆記中粘貼或拖入的圖片會保存在該筆記旁邊、以該筆記文件名命名的「筆記名_assets」目錄；筆記還沒有路徑時先暫存於 .tmp，保存後移入該目錄。此列表顯示 vault 的 attachments 目錄，即應用為你插入的圖片所在位置（attachments/年月/）。",
+    "emptyHint": "在筆記中貼上或拖入的圖片會儲存在該筆記旁邊、以該筆記檔名命名的「筆記名_assets」目錄；筆記還沒有路徑時先暫存於 .tmp，儲存後移入該目錄。此列表顯示 vault 的 attachments 目錄，即應用為你插入的圖片所在位置（attachments/年月/）。",
     "preview": "預覽",
     "insertImage": "插入圖片 {name}",
-    "insert": "插入到文檔",
+    "insert": "插入到文件",
     "copyPath": "複製相對路徑",
     "deleteConfirm": "確認刪除",
-    "openDocFirst": "請先打開一個文檔，再插入圖片",
+    "openDocFirst": "請先開啟一個文件，再插入圖片",
     "editorNotReady": "編輯器尚未就緒，請稍後再試",
-    "pasteNotInserted": "圖片 {name} 已保存，但未插入：保存期間切換了文檔。可在附件面板中插入。",
+    "pasteNotInserted": "圖片 {name} 已儲存，但未插入：儲存期間切換了文件。可在附件面板中插入。",
     "insertFailed": "插入圖片失敗，請重試",
-    "pickFailed": "打開文件選擇器失敗，請重試",
-    "importFailed": "導入圖片失敗，請重試",
+    "pickFailed": "開啟檔案選擇器失敗，請重試",
+    "importFailed": "匯入圖片失敗，請重試",
     "copyFailed": "複製失敗，請手動複製",
     "deleteFailed": "刪除失敗，請重試"
   },
   "preview": {
-    "title": "文件預覽",
+    "title": "檔案預覽",
     "close": "關閉預覽",
     "preview": "預覽",
     "edit": "編輯",
-    "save": "保存",
-    "saving": "保存中…",
-    "saved": "已保存",
+    "save": "儲存",
+    "saving": "儲存中…",
+    "saved": "已儲存",
     "discard": "放棄",
-    "unsavedTitle": "放棄未保存的修改？",
-    "unsavedBody": "這個文件還有未寫入磁盤的修改。",
+    "unsavedTitle": "放棄未儲存的修改？",
+    "unsavedBody": "這個檔案還有未寫入磁碟的修改。",
     "unsavedKeep": "繼續編輯",
-    "loading": "正在加載…",
-    "loadFailed": "無法打開這個文件：{reason}",
-    "saveFailed": "保存失敗：{reason}",
-    "unsupportedTitle": "無法預覽此文件類型",
-    "unsupportedHint": "NekoWite 可以預覽圖片、PDF、視頻、音頻、HTML 和純文本。請在其它應用中打開這個文件。",
-    "htmlSandbox": "HTML 預覽在沙箱中運行：腳本已禁用，外部資源可能無法加載。",
+    "loading": "正在載入…",
+    "loadFailed": "無法開啟這個檔案：{reason}",
+    "saveFailed": "儲存失敗：{reason}",
+    "unsupportedTitle": "無法預覽此檔案型別",
+    "unsupportedHint": "NekoWite 可以預覽圖片、PDF、影片、音訊、HTML 和純文本。請在其它應用中開啟這個檔案。",
+    "htmlSandbox": "HTML 預覽在沙箱中執行：指令碼已停用，外部資源可能無法載入。",
     "imageFailed": "圖片無法解碼。",
-    "pdfFailed": "無法打開這個 PDF。",
-    "pdfPassword": "這個 PDF 有密碼保護，無法在此打開。",
-    "videoFailed": "當前系統無法播放這種視頻格式。",
-    "audioFailed": "當前系統無法播放這種音頻格式。",
-    "textTooLarge": "這個文本文件太大，無法預覽（上限 {limit}）。",
+    "pdfFailed": "無法開啟這個 PDF。",
+    "pdfPassword": "這個 PDF 有密碼保護，無法在此開啟。",
+    "videoFailed": "當前系統無法播放這種影片格式。",
+    "audioFailed": "當前系統無法播放這種音訊格式。",
+    "textTooLarge": "這個文本檔案太大，無法預覽（上限 {limit}）。",
     "previousPage": "上一頁",
     "nextPage": "下一頁",
     "pageOf": "第 {page} / {count} 頁",
     "zoomIn": "放大",
     "zoomOut": "縮小",
-    "zoomReset": "適應窗口",
+    "zoomReset": "適應視窗",
     "percent": "{percent}%"
   },
   "graph": {
     "reading": "正在讀取筆記…",
     "readFailed": "讀取筆記失敗",
-    "count": "{n} 篇 · {m} 條鏈接",
-    "kbHint": "方向鍵在節點間移動，回車打開，Esc 取消選擇",
+    "count": "{n} 篇 · {m} 條連結",
+    "kbHint": "方向鍵在節點間移動，回車開啟，Esc 取消選擇",
     "relayout": "重新佈局",
     "relayoutTitle": "重新隨機佈局節點位置",
-    "resetView": "重置視圖",
-    "resetViewTitle": "恢復默認縮放與位置",
-    "empty": "打開一個筆記庫後查看筆記關係圖譜",
+    "resetView": "重置檢視",
+    "resetViewTitle": "恢復預設縮放與位置",
+    "empty": "開啟一個筆記庫後檢視筆記關係圖譜",
     "readFailedHint": "讀取筆記失敗，請重試",
     "emptyNotes": "筆記庫裡還沒有筆記",
     "truncatedFull": "筆記數量較多，僅展示前 {n} / {total} 篇",
@@ -888,12 +888,12 @@
     "showOrphans": "孤立節點",
     "filterDir": "目錄",
     "filterTag": "標籤",
-    "filterLink": "鏈接類型",
+    "filterLink": "連結型別",
     "allDirs": "全部目錄",
     "allTags": "全部標籤",
-    "allLinks": "全部鏈接",
-    "wikiLinks": "維基鏈接",
-    "markdownLinks": "Markdown 鏈接"
+    "allLinks": "全部連結",
+    "wikiLinks": "維基連結",
+    "markdownLinks": "Markdown 連結"
   },
   "toolbar": {
     "heading": "標題",
@@ -901,47 +901,47 @@
     "bold": "加粗",
     "italic": "斜體",
     "strike": "刪除線",
-    "inlineCode": "行內代碼",
-    "link": "鏈接",
+    "inlineCode": "行內程式碼",
+    "link": "連結",
     "image": "圖片",
     "listUnordered": "無序列表",
     "listOrdered": "有序列表",
     "listTask": "任務列表",
     "quote": "引用",
-    "codeBlock": "代碼塊",
+    "codeBlock": "程式碼塊",
     "hr": "分隔線",
-    "insertComponent": "插入 MDX 組件"
+    "insertComponent": "插入 MDX 元件"
   },
   "docstats": {
     "title": "統計",
     "words": "詞",
-    "chars": "字符",
+    "chars": "字元",
     "paragraphs": "段落",
     "images": "圖片",
     "citations": "引用",
     "readMinutes": "閱讀時間",
     "tasks": "任務",
-    "noTasks": "本文檔中沒有任務。"
+    "noTasks": "本文件中沒有任務。"
   },
   "status": {
     "aiThinking": "AI 思考中…",
     "words": "{n} 詞",
-    "chars": "{n} 字符",
+    "chars": "{n} 字元",
     "readMinutes": "約 {n} 分鐘",
     "tasks": "已完成 {done}/{total} 任務",
-    "saving": "保存中",
-    "dirty": "未保存",
-    "failed": "保存失敗",
-    "saved": "已保存",
-    "source": "源碼",
+    "saving": "儲存中",
+    "dirty": "未儲存",
+    "failed": "儲存失敗",
+    "saved": "已儲存",
+    "source": "原始碼",
     "rendered": "渲染",
     "split": "對照"
   },
   "viewswitch": {
-    "source": "源碼",
+    "source": "原始碼",
     "rendered": "渲染",
     "split": "對照",
-    "aria": "視圖切換"
+    "aria": "檢視切換"
   },
   "floatToolbar": {
     "bringForward": "置前",
@@ -949,26 +949,26 @@
   },
   "editorPane": {
     "resizeSplit": "調整分屏比例",
-    "emptyTitle": "從左側打開一個文件開始寫作",
-    "emptyHint": "Ctrl+S 保存 · Ctrl+Z 撤銷 · 支持數學公式、引用與 MDX 組件"
+    "emptyTitle": "從左側開啟一個檔案開始寫作",
+    "emptyHint": "Ctrl+S 儲存 · Ctrl+Z 撤銷 · 支援數學公式、引用與 MDX 元件"
   },
   "rendered": {
-    "parseFailed": "文檔解析失敗，已切換到源碼視圖，請檢查文檔格式",
-    "saveImageNoVault": "尚未打開 vault，無法保存圖片"
+    "parseFailed": "文件解析失敗，已切換到原始碼檢視，請檢查文件格式",
+    "saveImageNoVault": "尚未開啟 vault，無法儲存圖片"
   },
   "imageNode": {
     "retry": "重試",
     "missingSource": "缺少圖片地址",
-    "loadFailed": "圖片加載失敗",
-    "remoteBlocked": "遠程圖片未加載（受安全策略限制）",
-    "openInBrowser": "在瀏覽器中打開"
+    "loadFailed": "圖片載入失敗",
+    "remoteBlocked": "遠端圖片未載入（受安全策略限制）",
+    "openInBrowser": "在瀏覽器中開啟"
   },
   "imagePanel": {
     "aria": "圖片屬性",
     "title": "圖片",
     "alt": "替代文本",
     "titleField": "標題",
-    "link": "鏈接",
+    "link": "連結",
     "width": "寬度",
     "height": "高度",
     "auto": "自動",
@@ -980,18 +980,18 @@
     "lockUnavailable": "暫不可用——尚不知道該圖片本身的尺寸",
     "currentSize": "當前尺寸",
     "originalSize": "原始尺寸",
-    "originalUnknown": "未知——圖片尚未加載",
+    "originalUnknown": "未知——圖片尚未載入",
     "restoreSize": "恢復尺寸",
-    "refresh": "刷新圖片",
+    "refresh": "重新整理圖片",
     "replace": "替換圖片",
     "delete": "刪除圖片"
   },
   "tableMenu": {
-    "addRowAfter": "下方添加行",
-    "addRowBefore": "上方添加行",
+    "addRowAfter": "下方新增行",
+    "addRowBefore": "上方新增行",
     "deleteRow": "刪除行",
-    "addColAfter": "右側添加列",
-    "addColBefore": "左側添加列",
+    "addColAfter": "右側新增列",
+    "addColBefore": "左側新增列",
     "deleteCol": "刪除列",
     "toggleHeader": "首行為表頭",
     "alignLeft": "左對齊",
@@ -1007,7 +1007,7 @@
     "columns": "列數",
     "cancel": "取消",
     "confirm": "確定",
-    "refusalInCell": "不能在表格單元格內插入表格——它會把當前表格拆成兩半。請關閉本對話框，把光標移到表格外，再插入。"
+    "refusalInCell": "不能在表格單元格內插入表格——它會把當前表格拆成兩半。請關閉本對話方塊，把游標移到表格外，再插入。"
   },
   "mathDialog": {
     "title": "插入 / 編輯公式",
@@ -1021,17 +1021,17 @@
     "refusalInCell": "表格單元格內不能插入塊級公式 $$…$$——它會把表格拆成兩半。請改用行內公式 $…$，或在表格外的位置插入。"
   },
   "palette": {
-    "noDocument": "打開一個文檔後即可使用這些命令",
+    "noDocument": "開啟一個文件後即可使用這些命令",
     "aria": "命令面板",
-    "placeholder": "搜索命令、文件或標題…",
-    "placeholderFiles": "搜索文件…",
-    "placeholderCommands": "搜索命令…",
+    "placeholder": "搜尋命令、檔案或標題…",
+    "placeholderFiles": "搜尋檔案…",
+    "placeholderCommands": "搜尋命令…",
     "empty": "無匹配結果",
     "groupCommand": "命令",
-    "groupFile": "文件",
+    "groupFile": "檔案",
     "groupHeading": "標題",
     "groupRecentCommands": "最近使用",
-    "groupRecentFiles": "最近文件",
+    "groupRecentFiles": "最近檔案",
     "footerSelect": "選擇",
     "footerExecute": "執行",
     "footerClose": "關閉"
@@ -1046,16 +1046,16 @@
     "bold": "加粗",
     "italic": "斜體",
     "strike": "刪除線",
-    "inline-code": "行內代碼",
+    "inline-code": "行內程式碼",
     "list-unordered": "無序列表",
     "list-ordered": "有序列表",
     "list-task": "任務列表",
     "quote": "引用",
-    "link": "鏈接",
+    "link": "連結",
     "image": "圖片",
-    "code-block": "代碼塊",
+    "code-block": "程式碼塊",
     "hr": "分隔線",
-    "insert-component": "插入 MDX 組件",
+    "insert-component": "插入 MDX 元件",
     "math": {
       "insert": "插入數學公式"
     },
@@ -1070,24 +1070,24 @@
     }
   },
   "aiperm": {
-    "title": "AI 想要修改當前文檔",
+    "title": "AI 想要修改當前文件",
     "kind": {
-      "insert": "插入到光標處",
+      "insert": "插入到游標處",
       "replaceSelection": "替換選中的內容",
-      "replaceDocument": "替換整篇文檔"
+      "replaceDocument": "替換整篇文件"
     },
     "allowOnce": "允許這一次",
-    "allowSession": "本次運行內始終允許",
+    "allowSession": "本次執行內始終允許",
     "deny": "不允許",
-    "note": "在“設置 → AI”裡可以改為始終允許或禁止寫入。",
-    "policy": "AI 修改文檔的權限",
-    "policyHint": "控制 AI 能否改動你的文檔。插入與替換選中內容是兩類獨立的操作，選擇“每次詢問”時可以在彈窗裡逐類授權。",
+    "note": "在“設定 → AI”裡可以改為始終允許或禁止寫入。",
+    "policy": "AI 修改文件的許可權",
+    "policyHint": "控制 AI 能否改動你的文件。插入與替換選中內容是兩類獨立的操作，選擇“每次詢問”時可以在彈窗裡逐類授權。",
     "policyAsk": "每次詢問（推薦）",
     "policyAuto": "直接寫入，不再詢問",
-    "policyReadonly": "禁止 AI 寫入文檔",
+    "policyReadonly": "禁止 AI 寫入文件",
     "enabled": "啟用 AI 功能",
-    "enabledHint": "關閉後不會把文檔內容發給服務商，且無論上面的權限怎麼設置，一切 AI 寫入都會被拒絕。權限設置會保留，重新打開即恢復原樣。",
-    "blockedDisabled": "AI 功能已在“設置 → AI”裡關閉，因此沒有發出任何請求。",
+    "enabledHint": "關閉後不會把文件內容發給服務商，且無論上面的許可權怎麼設定，一切 AI 寫入都會被拒絕。許可權設定會保留，重新開啟即恢復原樣。",
+    "blockedDisabled": "AI 功能已在“設定 → AI”裡關閉，因此沒有發出任何請求。",
     "audit": {
       "title": "最近的 AI 活動",
       "hint": "每一次 AI 寫入與每一次拒絕，最新的在前。不記錄正文內容，只記錄誰請求了什麼、結果如何。",
@@ -1104,8 +1104,8 @@
         "ghost": "續寫（Tab）",
         "chat": "聊天",
         "edit": "選區改寫",
-        "dialog": "權限彈窗",
-        "plugin": "插件"
+        "dialog": "許可權彈窗",
+        "plugin": "外掛"
       },
       "kind": {
         "insert": "插入",
@@ -1114,13 +1114,13 @@
       },
       "counts": "{allowed} 次允許 · {denied} 次拒絕 · {blocked} 次阻止"
     },
-    "blockedReadonly": "AI 寫入權限為“禁止 AI 寫入文檔”，因此沒有請求補全。",
-    "acceptBlocked": "AI 寫入已關閉，這條建議被丟棄而沒有寫入文檔。",
-    "grants": "本次運行已授權的操作：",
+    "blockedReadonly": "AI 寫入許可權為“禁止 AI 寫入文件”，因此沒有請求補全。",
+    "acceptBlocked": "AI 寫入已關閉，這條建議被丟棄而沒有寫入文件。",
+    "grants": "本次執行已授權的操作：",
     "noGrants": "暫無（每次都會詢問）",
     "action": {
       "replace-selection": "替換選中的文本",
-      "insert": "把 AI 的回答插入文檔",
+      "insert": "把 AI 的回答插入文件",
       "rewrite": "用 AI 重寫選中的文本",
       "polish": "用 AI 潤色選中的文本",
       "translate": "用 AI 翻譯選中的文本"
@@ -1134,71 +1134,71 @@
     "polish": "潤色",
     "translate": "翻譯",
     "noSelection": "請先選中要處理的文字",
-    "emptyAnswer": "模型沒有返回內容。文檔未被改動，請重試。",
-    "selectionMoved": "模型工作期間文檔已發生變化，因此沒有寫入結果。請重新選擇後重試。"
+    "emptyAnswer": "模型沒有返回內容。文件未被改動，請重試。",
+    "selectionMoved": "模型工作期間文件已發生變化，因此沒有寫入結果。請重新選擇後重試。"
   },
   "aiSettings": {
     "provider": "服務商",
     "model": "模型",
-    "baseUrl": "接口地址（Base URL）",
-    "baseUrlPlaceholder": "留空即使用該服務商自帶的默認地址",
-    "baseUrlHint": "可選，且只對上面選中的服務商生效。這裡只填地址，應用會自動接上該服務商自己的路徑（Anthropic 是 /v1/models，Gemini 是 /v1beta/models，OpenAI 兼容的服務商是 /models）；自己再帶上這段路徑，請求到的就不是模型列表了。留空時使用該服務商自帶的默認地址，而本地模型服務沒有默認地址，因此 local 必須在這裡填寫。",
+    "baseUrl": "介面地址（Base URL）",
+    "baseUrlPlaceholder": "留空即使用該服務商自帶的預設地址",
+    "baseUrlHint": "可選，且只對上面選中的服務商生效。這裡只填地址，應用會自動接上該服務商自己的路徑（Anthropic 是 /v1/models，Gemini 是 /v1beta/models，OpenAI 相容的服務商是 /models）；自己再帶上這段路徑，請求到的就不是模型列表了。留空時使用該服務商自帶的預設地址，而本地模型服務沒有預設地址，因此 local 必須在這裡填寫。",
     "modelsUrl": "模型列表 URL（可選）",
-    "modelsUrlHint": "模型列表從哪裡獲取。留空時，應用會把服務商自己的路徑接到上面的接口地址後面。如果服務商的列表在別處（例如 https://tokenflux.dev/v1/models），填在這裡，應用會原樣使用，且只對當前服務商生效。",
+    "modelsUrlHint": "模型列表從哪裡獲取。留空時，應用會把服務商自己的路徑接到上面的介面地址後面。如果服務商的列表在別處（例如 https://tokenflux.dev/v1/models），填在這裡，應用會原樣使用，且只對當前服務商生效。",
     "modelListAria": "服務商提供的模型",
-    "apiKey": "密鑰（API Key）",
-    "refreshModels": "刷新模型列表",
+    "apiKey": "金鑰（API Key）",
+    "refreshModels": "重新整理模型列表",
     "getModelsFailed": "獲取模型失敗：{msg}",
-    "refresh": "刷新",
-    "saveKey": "保存 Key",
-    "keyNote": "Key 經加密存儲，由主密碼保護（本機文件級）。",
-    "keySet": "已為此服務商保存密鑰。為安全起見此處不顯示，輸入即可替換。",
-    "temperature": "溫度（採樣隨機性）",
+    "refresh": "重新整理",
+    "saveKey": "儲存 Key",
+    "keyNote": "Key 經加密儲存，由主密碼保護（本機檔案級）。",
+    "keySet": "已為此服務商儲存金鑰。為安全起見此處不顯示，輸入即可替換。",
+    "temperature": "溫度（取樣隨機性）",
     "effort": "思考深度",
-    "effortHint": "控制模型在回答前投入的推理量。none 最快，越高越慢但推理更充分；跟隨服務商默認則不發該參數。",
-    "effortDefault": "跟隨服務商默認",
+    "effortHint": "控制模型在回答前投入的推理量。none 最快，越高越慢但推理更充分；跟隨服務商預設則不發該引數。",
+    "effortDefault": "跟隨服務商預設",
     "effortNone": "不思考（最快）",
     "effortMinimal": "極簡",
     "effortLow": "低",
     "effortMedium": "中",
     "effortHigh": "高",
     "effortXhigh": "極高（最慢）",
-    "contextChars": "筆記上下文長度（字符）",
-    "contextCharsHint": "聊天要附加當前筆記時，最多發送多少字符（{min}–{max}）。長筆記會保留開頭與結尾兩段，中間省略的部分會在上下文裡註明。",
+    "contextChars": "筆記上下文長度（字元）",
+    "contextCharsHint": "聊天要附加當前筆記時，最多傳送多少字元（{min}–{max}）。長筆記會保留開頭與結尾兩段，中間省略的部分會在上下文裡註明。",
     "maxTokens": "最大輸出 Tokens",
     "systemPrompt": "系統提示詞",
-    "systemPromptHint": "作為 system 消息隨每次請求發送",
+    "systemPromptHint": "作為 system 訊息隨每次請求傳送",
     "systemPromptPlaceholder": "例如：你是一名學術寫作助手……",
     "allowPrivate": "允許本地/內網地址",
     "allowPrivateHint": "允許使用 localhost 或私有網段的自定義地址（本地模型）。關閉後可對請求地址做更嚴格的 SSRF 防護。",
     "promptTitle": "寫作提示詞",
     "promptHint": "聊天輸入框下方會顯示這些快捷提示詞，用不到的可以關掉。",
-    "contextTruncatedNotice": "筆記超出上下文預算，有 {omitted} 個字符沒有發送給 AI。如果希望它讀到全部內容，可在“設置 → AI”裡調大上下文長度。",
+    "contextTruncatedNotice": "筆記超出上下文預算，有 {omitted} 個字元沒有傳送給 AI。如果希望它讀到全部內容，可在“設定 → AI”裡調大上下文長度。",
     "vault": {
       "title": "主密碼",
-      "reading": "正在讀取密鑰庫……",
-      "unreadable": "讀取密鑰庫失敗：{msg}",
-      "noPassword": "尚未設置主密碼。密鑰文件裡是應用自己生成的密鑰，以你的賬戶身份運行的程序都能打開這個密鑰庫。",
-      "locked": "已設置主密碼，密鑰庫處於鎖定狀態。輸入主密碼後才能使用其中保存的密鑰。",
-      "unlocked": "已設置主密碼，本次運行期間密鑰庫處於解鎖狀態。",
+      "reading": "正在讀取金鑰庫……",
+      "unreadable": "讀取金鑰庫失敗：{msg}",
+      "noPassword": "尚未設定主密碼。金鑰檔案裡是應用自己生成的金鑰，以你的賬戶身份執行的程式都能開啟這個金鑰庫。",
+      "locked": "已設定主密碼，金鑰庫處於鎖定狀態。輸入主密碼後才能使用其中儲存的金鑰。",
+      "unlocked": "已設定主密碼，本次執行期間金鑰庫處於解鎖狀態。",
       "password": "主密碼",
       "newPassword": "新主密碼",
       "newConfirm": "再輸入一次新主密碼",
-      "mismatch": "兩次輸入不一致。主密碼不會保存在任何地方，輸錯之後無法找回，兩次必須完全一致。",
-      "set": "設置主密碼",
+      "mismatch": "兩次輸入不一致。主密碼不會儲存在任何地方，輸錯之後無法找回，兩次必須完全一致。",
+      "set": "設定主密碼",
       "change": "修改主密碼",
       "unlock": "解鎖",
-      "changeHint": "修改主密碼需要先輸入當前密碼：先用上面的表單解鎖，再設置新的。",
-      "storagePassword": "密鑰庫由該密碼經 Argon2id 派生的密鑰加密，文件中只保留鹽和一次性校驗值。忘記密碼就會丟失其中保存的密鑰，這裡沒有任何找回辦法。它不是完整的應用鎖——保護的是這個密鑰庫，不是你的系統會話。",
-      "storagePlain": "僅防誤讀：未設置主密碼時，密鑰庫用旁邊的密鑰文件即可打開，以你的賬戶身份運行的程序都能讀到它。",
+      "changeHint": "修改主密碼需要先輸入當前密碼：先用上面的表單解鎖，再設定新的。",
+      "storagePassword": "金鑰庫由該密碼經 Argon2id 派生的金鑰加密，檔案中只保留鹽和一次性校驗值。忘記密碼就會丟失其中儲存的金鑰，這裡沒有任何找回辦法。它不是完整的應用鎖——保護的是這個金鑰庫，不是你的系統會話。",
+      "storagePlain": "僅防誤讀：未設定主密碼時，金鑰庫用旁邊的金鑰檔案即可開啟，以你的賬戶身份執行的程式都能讀到它。",
       "fail": {
-        "noMasterPassword": "當前沒有設置主密碼，沒有可解鎖的內容。請在下面設置一個。",
-        "wrongPassword": "這個密碼打不開密鑰庫。它仍處於鎖定狀態——請核對後重試。",
-        "vaultLocked": "密鑰庫處於鎖定狀態。請先用當前密碼解鎖，再設置新密碼。",
+        "noMasterPassword": "當前沒有設定主密碼，沒有可解鎖的內容。請在下面設定一個。",
+        "wrongPassword": "這個密碼打不開金鑰庫。它仍處於鎖定狀態——請核對後重試。",
+        "vaultLocked": "金鑰庫處於鎖定狀態。請先用當前密碼解鎖，再設定新密碼。",
         "emptyPassword": "請先輸入主密碼。",
-        "keyFilesUnreadable": "密鑰庫的密鑰文件無法讀取，任何密碼都打不開它：",
-        "changeFailed": "主密碼沒有改動，密鑰庫保持原樣：",
-        "unreachable": "無法連接密鑰庫：{msg}"
+        "keyFilesUnreadable": "金鑰庫的金鑰檔案無法讀取，任何密碼都打不開它：",
+        "changeFailed": "主密碼沒有改動，金鑰庫保持原樣：",
+        "unreachable": "無法連線金鑰庫：{msg}"
       }
     },
     "prompt": {
@@ -1224,7 +1224,7 @@
       },
       "tighten": {
         "label": "精簡文字",
-        "text": "精簡選中的段落；如果沒有選中內容，就精簡上面的筆記。刪掉冗詞和重複，保留全部事實與標記格式，不要改變語氣。把每句話都壓到最短就成了提綱，句子該有的連接詞要留下。只輸出精簡後的正文。"
+        "text": "精簡選中的段落；如果沒有選中內容，就精簡上面的筆記。刪掉冗詞和重複，保留全部事實與標記格式，不要改變語氣。把每句話都壓到最短就成了提綱，句子該有的連線詞要留下。只輸出精簡後的正文。"
       },
       "proofread": {
         "label": "校對",
@@ -1232,11 +1232,11 @@
       },
       "soundHuman": {
         "label": "去 AI 味",
-        "text": "改寫選中的段落；如果沒有選中內容，就改寫上面的筆記，讓它讀起來像人寫的。下面這些都要去掉，能刪就刪，不要改成另一種說法：結尾把前文複述一遍；用一句話解釋前一句已經說清的東西；本該成段的地方拆成列表；三個近義詞堆在一起而其實一個就夠；“一定程度上”給判斷留退路；“值得注意的是”這種打招呼式的開場；三個分句湊成一句話，只為聽起來完整；“不是 A，而是 B”這種先否定再抬高的句式；用破折號代替斷句。改得越少越好，筆記裡的術語、人名、數字、鏈接和標記格式都保留。如果改完每句都很短、句與句之間什麼也沒有，那就是提綱，屬於另一種機器腔。不要為了像人寫的就故意寫錯字、打亂標點。只輸出改寫後的正文。"
+        "text": "改寫選中的段落；如果沒有選中內容，就改寫上面的筆記，讓它讀起來像人寫的。下面這些都要去掉，能刪就刪，不要改成另一種說法：結尾把前文複述一遍；用一句話解釋前一句已經說清的東西；本該成段的地方拆成列表；三個近義詞堆在一起而其實一個就夠；“一定程度上”給判斷留退路；“值得注意的是”這種打招呼式的開場；三個分句湊成一句話，只為聽起來完整；“不是 A，而是 B”這種先否定再抬高的句式；用破折號代替斷句。改得越少越好，筆記裡的術語、人名、數字、連結和標記格式都保留。如果改完每句都很短、句與句之間什麼也沒有，那就是提綱，屬於另一種機器腔。不要為了像人寫的就故意寫錯字、打亂標點。只輸出改寫後的正文。"
       },
       "academic": {
         "label": "學術化",
-        "text": "改寫選中的段落；如果沒有選中內容，就改寫上面的筆記，讓它的寫法配得上一篇論文或一份專業報告。判斷和依據要對得上：有證據就直說，不要給事實加一層“可能”；證據只支持一部分，就說明它在什麼範圍內成立。有出處的判斷寫明出處；沒有出處的，說明這是作者自己的看法，不要當成事實陳述。該用哪個術語就用哪個，不要為了顯得更專業換一個更拗口的說法；術語第一次出現時先交代它指什麼。連接詞用論證本身在用的那套（因為、因此、而），口語的說法都還原成書面語，能主動句就不要被動句，除非確實不知道是誰做的。刪掉那些只是聽起來學術的話，例如“不難看出”“顯而易見”“值得注意的是”。影響結論的侷限要留下，說一次就夠。要正式，但別寫成法律條文那種僵硬。事實和標記格式全部保留。只輸出改寫後的正文。"
+        "text": "改寫選中的段落；如果沒有選中內容，就改寫上面的筆記，讓它的寫法配得上一篇論文或一份專業報告。判斷和依據要對得上：有證據就直說，不要給事實加一層“可能”；證據只支援一部分，就說明它在什麼範圍內成立。有出處的判斷寫明出處；沒有出處的，說明這是作者自己的看法，不要當成事實陳述。該用哪個術語就用哪個，不要為了顯得更專業換一個更拗口的說法；術語第一次出現時先交代它指什麼。連線詞用論證本身在用的那套（因為、因此、而），口語的說法都還原成書面語，能主動句就不要被動句，除非確實不知道是誰做的。刪掉那些只是聽起來學術的話，例如“不難看出”“顯而易見”“值得注意的是”。影響結論的侷限要留下，說一次就夠。要正式，但別寫成法律條文那種僵硬。事實和標記格式全部保留。只輸出改寫後的正文。"
       },
       "title": {
         "label": "起標題",
@@ -1253,96 +1253,96 @@
     }
   },
   "conflict": {
-    "title": "文件已在外部被修改",
-    "bodyPrefix": "文件",
-    "bodySuffix": "的磁盤內容已變化，而當前有未保存的本地修改。",
-    "reloadDisk": "以磁盤為準（放棄本地）",
+    "title": "檔案已在外部被修改",
+    "bodyPrefix": "檔案",
+    "bodySuffix": "的磁碟內容已變化，而當前有未儲存的本地修改。",
+    "reloadDisk": "以磁碟為準（放棄本地）",
     "keepLocal": "保留本地",
     "later": "稍後再說",
-    "note": "以磁盤為準將加載磁盤內容並放棄本地修改；保留本地則維持當前內容並保持未保存狀態。"
+    "note": "以磁碟為準將載入磁碟內容並放棄本地修改；保留本地則維持當前內容並保持未儲存狀態。"
   },
   "tabs": {
-    "missingOnDisk": "{ path } 已被移動或刪除（在應用之外）。它已從標籤頁分離，內容仍在這裡——下次保存會詢問新位置。",
+    "missingOnDisk": "{ path } 已被移動或刪除（在應用之外）。它已從標籤頁分離，內容仍在這裡——下次儲存會詢問新位置。",
     "close": "關閉",
     "closeOthers": "關閉其他",
     "closeAll": "關閉全部",
     "closeTab": "關閉標籤",
-    "newDoc": "新建文檔",
+    "newDoc": "新建文件",
     "untitled": "未命名",
-    "saving": "保存中…",
-    "dirty": "未保存",
-    "failed": "保存失敗",
-    "saved": "已保存",
-    "openVaultFirst": "尚未打開 vault，無法讀取文件",
-    "readFileFailed": "無法讀取文件：{path}",
-    "loadRacedTyping": "這篇筆記尚未加載完成。你輸入的正文已保存在新的未命名標籤中；筆記現在顯示的是磁盤上的內容。",
-    "closeWhileLoading": "這篇筆記尚未加載完成，沒有屬於自己的內容可保存。你輸入的正文已放進新的未命名標籤；文件保持磁盤上的原樣。",
-    "crashRecoveryMsg": "檢測到上次程序中斷，檢測到未保存的更改（{time}），恢復最近版本？",
-    "saveAttachmentFailed": "保存附件失敗，圖片仍保留在臨時目錄",
-    "saveFailed": "保存失敗，內容已保留在編輯器中，請重試",
-    "saveBlockedUnreadable": "未保存：無法讀取 {path} 來核對外部改動。你的文字仍保留在編輯器中；請檢查文件位置和讀取權限後重試。",
-    "saveBlockedUnrenderable": "未保存：這篇筆記無法被渲染，編輯器無法為將要寫入的內容擔保。你的文字未改動。",
-    "saveBlockedReadOnly": "未保存：{path} 在磁盤上是隻讀的，筆記未被改動。你的文字仍保留在編輯器中。",
-    "saveBlockedReadOnlyCopy": "未保存：{path} 在磁盤上是隻讀的，筆記未被改動。請選擇位置保存一份副本。",
-    "saveBlockedExternalChange": "未保存：{path} 自本標籤讀取後已在磁盤上被修改，現在寫入會覆蓋那處改動。你的文字已保留且仍未保存——再次保存（Ctrl+S）即可用你的版本替換該文件。",
+    "saving": "儲存中…",
+    "dirty": "未儲存",
+    "failed": "儲存失敗",
+    "saved": "已儲存",
+    "openVaultFirst": "尚未開啟 vault，無法讀取檔案",
+    "readFileFailed": "無法讀取檔案：{path}",
+    "loadRacedTyping": "這篇筆記尚未載入完成。你輸入的正文已儲存在新的未命名標籤中；筆記現在顯示的是磁碟上的內容。",
+    "closeWhileLoading": "這篇筆記尚未載入完成，沒有屬於自己的內容可儲存。你輸入的正文已放進新的未命名標籤；檔案保持磁碟上的原樣。",
+    "crashRecoveryMsg": "檢測到上次程式中斷，檢測到未儲存的更改（{time}），恢復最近版本？",
+    "saveAttachmentFailed": "儲存附件失敗，圖片仍保留在臨時目錄",
+    "saveFailed": "儲存失敗，內容已保留在編輯器中，請重試",
+    "saveBlockedUnreadable": "未儲存：無法讀取 {path} 來核對外部改動。你的文字仍保留在編輯器中；請檢查檔案位置和讀取許可權後重試。",
+    "saveBlockedUnrenderable": "未儲存：這篇筆記無法被渲染，編輯器無法為將要寫入的內容擔保。你的文字未改動。",
+    "saveBlockedReadOnly": "未儲存：{path} 在磁碟上是隻讀的，筆記未被改動。你的文字仍保留在編輯器中。",
+    "saveBlockedReadOnlyCopy": "未儲存：{path} 在磁碟上是隻讀的，筆記未被改動。請選擇位置儲存一份副本。",
+    "saveBlockedExternalChange": "未儲存：{path} 自本標籤讀取後已在磁碟上被修改，現在寫入會覆蓋那處改動。你的文字已保留且仍未儲存——再次儲存（Ctrl+S）即可用你的版本替換該檔案。",
     "savedAsCopy": "已另存為 {path}",
     "deleteFailed": "刪除失敗",
-    "deleteAssetsFailed": "筆記已刪除，但其圖片文件夾未能移入回收站。",
-    "watchFailed": "當前無法跟蹤外部文件變化，列表可能不會隨應用外的改動更新。重建索引會重試。",
-    "watchRestored": "已恢復跟蹤外部文件變化。",
+    "deleteAssetsFailed": "筆記已刪除，但其圖片資料夾未能移入回收站。",
+    "watchFailed": "當前無法跟蹤外部檔案變化，列表可能不會隨應用外的改動更新。重建索引會重試。",
+    "watchRestored": "已恢復跟蹤外部檔案變化。",
     "restoreHistoryFailed": "恢復歷史版本失敗",
-    "restoreBlockedReadOnly": "未恢復：{path} 在磁盤上是隻讀的，未被改動。當前文字未受影響。",
-    "reloadFailed": "無法重新加載文件：{path}，已保留當前內容",
-    "unsavedWorkPrompt": "你有未保存的更改，仍要離開嗎？",
-    "unsavedWorkBlocker": "部分文件無法保存，未切換 vault",
-    "vaultOpenFailed": "無法打開 vault（不存在或沒有權限）：{path}",
-    "unsavedWorkBlockerClose": "部分文件無法保存；窗口保持打開，文字仍在編輯器中。",
-    "unsavedWorkBlockerCloseAll": "部分文件無法保存；標籤頁保持打開，文字仍在編輯器中。",
-    "unsavedWorkRescue": "有文件無法保存。選擇“恢復”把文字另存為副本；選擇“忽略”則保持窗口打開。",
-    "untitledVaultSwitchMsg": "你有 {count} 個未命名的未保存文檔。選擇“恢復”在切換前保存；選擇“忽略”則丟棄。",
-    "untitledCloseAllMsg": "你有 {count} 個未命名的未保存文檔。選擇“恢復”在關閉前保存；選擇“忽略”則丟棄。",
-    "untitledCloseTitle": "保存這個文檔嗎？",
-    "untitledClosePrompt": "這個文檔還沒有名字。關閉前要保存嗎？",
-    "untitledCloseSave": "保存",
-    "untitledCloseDiscard": "不保存",
-    "aria": "打開的文檔"
+    "restoreBlockedReadOnly": "未恢復：{path} 在磁碟上是隻讀的，未被改動。當前文字未受影響。",
+    "reloadFailed": "無法重新載入檔案：{path}，已保留當前內容",
+    "unsavedWorkPrompt": "你有未儲存的更改，仍要離開嗎？",
+    "unsavedWorkBlocker": "部分檔案無法儲存，未切換 vault",
+    "vaultOpenFailed": "無法開啟 vault（不存在或沒有許可權）：{path}",
+    "unsavedWorkBlockerClose": "部分檔案無法儲存；視窗保持開啟，文字仍在編輯器中。",
+    "unsavedWorkBlockerCloseAll": "部分檔案無法儲存；標籤頁保持開啟，文字仍在編輯器中。",
+    "unsavedWorkRescue": "有檔案無法儲存。選擇“恢復”把文字另存為副本；選擇“忽略”則保持視窗開啟。",
+    "untitledVaultSwitchMsg": "你有 {count} 個未命名的未儲存文件。選擇“恢復”在切換前儲存；選擇“忽略”則丟棄。",
+    "untitledCloseAllMsg": "你有 {count} 個未命名的未儲存文件。選擇“恢復”在關閉前儲存；選擇“忽略”則丟棄。",
+    "untitledCloseTitle": "儲存這個文件嗎？",
+    "untitledClosePrompt": "這個文件還沒有名字。關閉前要儲存嗎？",
+    "untitledCloseSave": "儲存",
+    "untitledCloseDiscard": "不儲存",
+    "aria": "開啟的文件"
   },
   "session": {
-    "restoreFailed": "無法恢復上次打開的標籤頁"
+    "restoreFailed": "無法恢復上次開啟的標籤頁"
   },
   "recovery": {
-    "saved": "文檔已保存",
+    "saved": "文件已儲存",
     "restored": "已恢復歷史版本",
     "searchCount": "找到 {count} 處匹配",
     "wordGoalReached": "已達成字數目標：{goal} 字",
     "wordGoalProgress": "已完成 {current} / {goal} 字",
-    "tmpNotice": "發現 {count} 個因會話中斷遺留的可恢復臨時文件。",
-    "restoreFailed": "有 {count} 個臨時文件無法恢復：{names}"
+    "tmpNotice": "發現 {count} 個因會話中斷遺留的可恢復臨時檔案。",
+    "restoreFailed": "有 {count} 個臨時檔案無法恢復：{names}"
   },
   "references": {
     "title": "引用文獻",
     "missing": "未在引用庫中找到",
     "noTitle": "（該條目沒有標題）",
-    "skippedEntries": "{file} 中有 {count} 條記錄無法解析，已跳過（請檢查該文件的格式）。",
-    "empty": "本文檔還沒有引用。"
+    "skippedEntries": "{file} 中有 {count} 條記錄無法解析，已跳過（請檢查該檔案的格式）。",
+    "empty": "本文件還沒有引用。"
   },
   "searchPanel": {
-    "find": "查找",
+    "find": "查詢",
     "replaceWith": "替換為",
     "caseSensitive": "區分大小寫",
     "wholeWord": "全字匹配",
-    "regexp": "正則表達式",
+    "regexp": "正規表示式",
     "previous": "上一個",
     "next": "下一個",
     "closeEsc": "關閉（Esc）",
-    "findReplace": "查找與替換",
+    "findReplace": "查詢與替換",
     "replace": "替換",
     "replaceAll": "全部替換",
     "invalidRegexp": "正則無效",
     "noResults": "無結果"
   },
   "find": {
-    "placeholder": "查找…",
+    "placeholder": "查詢…",
     "replaceWith": "替換為",
     "caseSensitive": "區分大小寫",
     "previous": "上一個",
@@ -1365,55 +1365,55 @@
     "deleteSession": "刪除當前會話",
     "title": "AI 助手",
     "transcript": "對話記錄",
-    "newMessages": "{count} 條新消息",
+    "newMessages": "{count} 條新訊息",
     "newContent": "下方有新內容",
     "clear": "清空對話",
     "emptyTitle": "從一個問題開始",
-    "emptyMsg": "在編輯器光標處繼續寫作，或選中文字讓 AI 討論。",
-    "emptyImages": "粘貼或拖入圖片，讓模型看圖作答。",
+    "emptyMsg": "在編輯器游標處繼續寫作，或選中文字讓 AI 討論。",
+    "emptyImages": "貼上或拖入圖片，讓模型看圖作答。",
     "stop": "中止",
     "interrupted": "已中斷",
     "interruptedHint": "面板關閉時回答被中斷，僅保留已生成的部分",
     "answerComplete": "回答已完成",
-    "insertToDoc": "插入到文檔光標處",
-    "insertDoc": "插入文檔",
+    "insertToDoc": "插入到文件游標處",
+    "insertDoc": "插入文件",
     "copyContent": "複製內容",
     "copy": "複製",
     "remove": "移除 {name}",
-    "addImage": "添加圖片",
-    "imageTooLarge": "圖片過大，無法添加（上限 {max}）",
-    "tooManyImages": "每條消息最多 {max} 張圖片",
-    "attachmentsTotalTooLarge": "本條消息的圖片總大小超出上限（{max}），請先移除或壓縮一張圖片",
-    "storageImagesDropped": "聊天記錄超出存儲上限：較早消息中的圖片未能保存。",
-    "storageFull": "聊天記錄無法保存（存儲已滿）。本次對話只存在於當前窗口，請及時複製需要保留的內容。",
+    "addImage": "新增圖片",
+    "imageTooLarge": "圖片過大，無法新增（上限 {max}）",
+    "tooManyImages": "每條訊息最多 {max} 張圖片",
+    "attachmentsTotalTooLarge": "本條訊息的圖片總大小超出上限（{max}），請先移除或壓縮一張圖片",
+    "storageImagesDropped": "聊天記錄超出儲存上限：較早訊息中的圖片未能儲存。",
+    "storageFull": "聊天記錄無法儲存（儲存已滿）。本次對話只存在於當前視窗，請及時複製需要保留的內容。",
     "placeholder": "追問、提問或繼續寫作…",
-    "send": "發送",
+    "send": "傳送",
     "usage": "本次消耗 {count} tokens",
-    "hint": "Enter 發送 / Shift+Enter 換行",
+    "hint": "Enter 傳送 / Shift+Enter 換行",
     "genFailed": "AI 生成失敗：{msg}",
-    "sendFailed": "發送失敗，請重試",
-    "sessionMoved": "消息準備期間切換了會話，因此未發送。你寫的內容沒有被帶到其他會話，仍留在原來寫的那個會話裡。",
+    "sendFailed": "傳送失敗，請重試",
+    "sessionMoved": "訊息準備期間切換了會話，因此未傳送。你寫的內容沒有被帶到其他會話，仍留在原來寫的那個會話裡。",
     "editorNotReady": "編輯器尚未就緒，請稍後再試",
     "insertFailed": "插入失敗，請重試",
     "copyFailed": "複製失敗，請手動複製",
-    "attachContext": "引用當前文檔",
-    "attachContextLabel": "發送時把當前文檔 / 選區作為上下文",
-    "emptyDocHint": "請先打開一個文檔",
-    "emptyDocSent": "當前筆記為空，本條消息未附帶文檔內容。",
-    "contextTruncated": "【筆記超出上下文預算，已省略 {omitted} 個字符】",
-    "user": "用戶",
+    "attachContext": "引用當前文件",
+    "attachContextLabel": "傳送時把當前文件 / 選區作為上下文",
+    "emptyDocHint": "請先開啟一個文件",
+    "emptyDocSent": "當前筆記為空，本條訊息未附帶文件內容。",
+    "contextTruncated": "【筆記超出上下文預算，已省略 {omitted} 個字元】",
+    "user": "使用者",
     "assistant": "助手",
-    "currentDocHeader": "【當前文檔：{title}】",
+    "currentDocHeader": "【當前文件：{title}】",
     "selectionHeader": "【選中文本】",
-    "contextIntro": "以下是當前文檔的上下文，供你參考：\n{context}\n\n---\n\n{body}"
+    "contextIntro": "以下是當前文件的上下文，供你參考：\n{context}\n\n---\n\n{body}"
   },
   "history": {
     "title": "歷史版本",
     "refreshTitle": "刷新歷史版本",
-    "refresh": "刷新",
+    "refresh": "重新整理",
     "restore": "恢復",
     "empty": "暫無歷史版本",
-    "openDoc": "打開文檔以查看歷史版本",
+    "openDoc": "開啟文件以檢視歷史版本",
     "readFailed": "無法讀取歷史版本：{msg}",
     "unreadable": "無法讀取歷史版本，部分版本可能未被列出",
     "compare": "對比當前",
@@ -1431,31 +1431,31 @@
     "partial": "僅對比前 {n} 行，其後的改動未列出"
   },
   "plugin": {
-    "loadFailed": "插件加載失敗：{id}（{error}）",
-    "loadingDisabled": "當前安全策略下不會加載庫內插件（CSP 阻止在窗口內加載模塊）。在實現進程/WebView 隔離前，這是預期行為。",
-    "genericName": "插件",
-    "writeSummary": "插件「{name}」要往光標處插入內容",
-    "writeDenied": "插件「{name}」的寫入被拒絕（可能是當前的 AI 寫入權限設置為「禁止寫入」）。",
-    "openSummary": "插件「{name}」要替換整篇文檔",
-    "syncWriteDenied": "插件「{name}」用了無法詢問的寫入接口，而當前權限尚未授權：請讓插件改用插入接口，或把 AI 寫入權限改為「直接寫入」。",
-    "aiEmptyPrompt": "插件調用 AI 時提示詞為空。",
-    "aiTimedOut": "插件調用 AI 超時（60 秒）。",
-    "aiEmpty": "插件「{name}」的 AI 調用沒有返回內容。",
-    "aiDisabled": "AI 功能已在“設置 → AI”裡關閉，插件無法調用 AI。",
-    "permissionSkipped": "插件「{name}」請求敏感權限但未獲授權，已跳過加載。",
-    "permissionTitle": "插件權限請求",
-    "permissionBody": "插件「{name}」請求訪問以下能力：{perms}。當前插件與主應用同進程運行（無沙箱隔離），僅在信任該插件時允許。",
+    "loadFailed": "外掛載入失敗：{id}（{error}）",
+    "loadingDisabled": "當前安全策略下不會載入庫內外掛（CSP 阻止在視窗內載入模組）。在實現程序/WebView 隔離前，這是預期行為。",
+    "genericName": "外掛",
+    "writeSummary": "外掛「{name}」要往游標處插入內容",
+    "writeDenied": "外掛「{name}」的寫入被拒絕（可能是當前的 AI 寫入許可權設定為「禁止寫入」）。",
+    "openSummary": "外掛「{name}」要替換整篇文件",
+    "syncWriteDenied": "外掛「{name}」用了無法詢問的寫入介面，而當前許可權尚未授權：請讓外掛改用插入介面，或把 AI 寫入許可權改為「直接寫入」。",
+    "aiEmptyPrompt": "外掛呼叫 AI 時提示詞為空。",
+    "aiTimedOut": "外掛呼叫 AI 超時（60 秒）。",
+    "aiEmpty": "外掛「{name}」的 AI 呼叫沒有返回內容。",
+    "aiDisabled": "AI 功能已在“設定 → AI”裡關閉，外掛無法呼叫 AI。",
+    "permissionSkipped": "外掛「{name}」請求敏感許可權但未獲授權，已跳過載入。",
+    "permissionTitle": "外掛許可權請求",
+    "permissionBody": "外掛「{name}」請求訪問以下能力：{perms}。當前外掛與主應用同進程執行（無沙箱隔離），僅在信任該外掛時允許。",
     "permissionAllow": "允許",
     "permissionDeny": "拒絕",
-    "integrityTitle": "插件代碼已變更",
-    "integrityBody": "插件「{name}」自你上次批准後已發生變化（清單或代碼指紋不一致）。僅當你信任新版本時才重新批准；否則請拒絕並重新安裝。",
+    "integrityTitle": "外掛程式碼已變更",
+    "integrityBody": "外掛「{name}」自你上次批准後已發生變化（清單或程式碼指紋不一致）。僅當你信任新版本時才重新批准；否則請拒絕並重新安裝。",
     "integrityDigest": "已記錄：{expected}\n當前：{actual}",
     "integrityAllow": "重新批准",
     "integrityDeny": "拒絕",
     "permissionAi": "AI 能力",
-    "permissionFs": "文件讀寫",
-    "permissionNetwork": "網絡訪問",
-    "permissionClipboard": "剪貼板",
+    "permissionFs": "檔案讀寫",
+    "permissionNetwork": "網路訪問",
+    "permissionClipboard": "剪貼簿",
     "floatboxChildren": "浮動內容"
   },
   "agent": {
@@ -1470,7 +1470,7 @@
       "notice": {
         "gap": "本會話的記錄缺了一段，下面的內容可能缺少事件。",
         "resync": "重新載入會話",
-        "dropped": "本窗口拒收的幀數：{n}（最近一次：{reason}）。"
+        "dropped": "本視窗拒收的幀數：{n}（最近一次：{reason}）。"
       },
       "bar": {
         "untitled": "新建 {engine} 會話",
@@ -1492,7 +1492,7 @@
           "cancelled": "未完成即被停止",
           "unrecognised": "以本版本未知的原因結束"
         },
-        "history": "該引擎保存的會話",
+        "history": "該引擎儲存的會話",
         "usage": {
           "total": "{n} tokens",
           "input": "輸入 {n}",
@@ -1502,8 +1502,8 @@
             "output": "輸出 {n}",
             "total": "合計 {n}",
             "thought": "推理 {n}",
-            "cachedRead": "緩存讀取 {n}",
-            "cachedWrite": "緩存寫入 {n}"
+            "cachedRead": "快取讀取 {n}",
+            "cachedWrite": "快取寫入 {n}"
           }
         },
         "elapsed": {
@@ -1513,13 +1513,13 @@
         }
       },
       "menu": {
-        "label": "智能體選項",
-        "settings": "智能體設置"
+        "label": "智慧體選項",
+        "settings": "智慧體設定"
       },
       "history": {
         "list": "會話",
-        "loading": "正在讀取該引擎保存的會話……",
-        "empty": "該引擎沒有保存任何會話。",
+        "loading": "正在讀取該引擎儲存的會話……",
+        "empty": "該引擎沒有儲存任何會話。",
         "unreadable": "未能讀取該引擎的會話列表：{reason}",
         "more": "這只是第一頁，引擎在後面還列出了更多會話。",
         "moreLoad": {
@@ -1528,18 +1528,18 @@
           "failed": "未能讀取下一頁：{reason}"
         },
         "search": {
-          "label": "搜索這些會話",
-          "placeholder": "搜索這些會話……",
-          "clear": "清除搜索",
+          "label": "搜尋這些會話",
+          "placeholder": "搜尋這些會話……",
+          "clear": "清除搜尋",
           "noMatch": "沒有匹配的會話"
         },
         "newSession": {
           "label": "新會話",
-          "note": "在該引擎上開始一個新會話。當前打開的會話會繼續運行，並保留在這個列表中。"
+          "note": "在該引擎上開始一個新會話。當前開啟的會話會繼續執行，並保留在這個列表中。"
         },
         "untitled": "引擎沒有為該會話提供標題",
-        "current": "當前打開",
-        "elsewhere": "記錄在另一個文件夾中：{cwd}",
+        "current": "當前開啟",
+        "elsewhere": "記錄在另一個資料夾中：{cwd}",
         "age": {
           "now": "剛剛",
           "minutes": "{n} 分鐘前",
@@ -1549,7 +1549,7 @@
         "free": {
           "label": "讓引擎釋放該會話",
           "confirm": "要讓引擎釋放這個會話嗎？",
-          "note": "引擎將不再為它服務，並會取消它當時正在運行的內容。引擎仍會把它留在自己的列表中：從列表中移除會話是另一個方法，而該引擎並未實現，因此這一行之後依然在。",
+          "note": "引擎將不再為它服務，並會取消它當時正在執行的內容。引擎仍會把它留在自己的列表中：從列表中移除會話是另一個方法，而該引擎並未實現，因此這一行之後依然在。",
           "confirmAction": "釋放",
           "cancel": "保留",
           "done": "引擎已經釋放了它。這一行仍然在這個列表裡——這是引擎自己的回答，不是失敗。",
@@ -1557,12 +1557,12 @@
         }
       },
       "empty": {
-        "line": "給 {engine} 發消息——輸入 / 查看命令"
+        "line": "給 {engine} 發訊息——輸入 / 檢視命令"
       },
       "timeline": {
-        "aria": "智能體記錄",
+        "aria": "智慧體記錄",
         "you": "你",
-        "attached": "這條消息附帶的文件",
+        "attached": "這條訊息附帶的檔案",
         "thoughtOpen": "收起思考過程",
         "thoughtClosed": "展開思考過程",
         "jump": "回到末尾",
@@ -1570,17 +1570,17 @@
         "followStop": "停止跟隨最新輸出",
         "copy": "複製最新的回答",
         "copied": "已複製",
-        "copyFailed": "未能複製該回答——剪貼板拒絕了這次操作",
-        "toUser": "跳到你上一條消息",
+        "copyFailed": "未能複製該回答——剪貼簿拒絕了這次操作",
+        "toUser": "跳到你上一條訊息",
         "toTop": "跳到開頭",
         "search": {
-          "open": "在這段對話中查找",
-          "close": "關閉查找",
-          "label": "搜索這段對話",
-          "placeholder": "搜索這段對話……",
+          "open": "在這段對話中查詢",
+          "close": "關閉查詢",
+          "label": "搜尋這段對話",
+          "placeholder": "搜尋這段對話……",
           "previous": "上一個匹配",
           "next": "下一個匹配",
-          "clear": "清除搜索",
+          "clear": "清除搜尋",
           "count": "第 {index} 個匹配，共 {total} 個",
           "noMatch": "這段對話中沒有匹配的內容"
         },
@@ -1592,21 +1592,21 @@
             "failed": "失敗",
             "cancelled": "已取消"
           },
-          "expand": "展開這次調用的內容",
+          "expand": "展開這次呼叫的內容",
           "collapse": "收起",
-          "args": "參數",
+          "args": "引數",
           "output": "輸出",
-          "argsAbsent": "這次調用沒有參數",
-          "argsUnreadable": "引擎發送了本應用無法讀取的參數",
-          "outputAbsent": "這次調用沒有輸出",
-          "outputUnreadable": "這次調用產生了本應用無法讀取的輸出",
+          "argsAbsent": "這次呼叫沒有引數",
+          "argsUnreadable": "引擎傳送了本應用無法讀取的引數",
+          "outputAbsent": "這次呼叫沒有輸出",
+          "outputUnreadable": "這次呼叫產生了本應用無法讀取的輸出",
           "diff": {
             "label": "提議的改動",
             "added": "+{n}",
             "removed": "−{n}",
-            "identical": "引擎兩側發送的文本相同，所以這次提議不會改動這個文件裡的任何內容。",
-            "noOriginal": "引擎沒有發送這個文件的原文，所以下面每一行都按新增顯示。",
-            "partial": "本應用只比較了每一側的前 {n} 行；文件在這之後還有內容，改動也可能還在後面。",
+            "identical": "引擎兩側傳送的文本相同，所以這次提議不會改動這個檔案裡的任何內容。",
+            "noOriginal": "引擎沒有傳送這個檔案的原文，所以下面每一行都按新增顯示。",
+            "partial": "本應用只比較了每一側的前 {n} 行；檔案在這之後還有內容，改動也可能還在後面。",
             "beyond": "本應用只比較了每一側的前 {n} 行，這些行裡沒有任何改動——兩側的差異在這些行之後。",
             "folded": "{n} 行未改動",
             "reveal": "展開這 {n} 行未改動的內容",
@@ -1615,40 +1615,40 @@
         }
       },
       "composer": {
-        "placeholder": "讓智能體在這個文件夾裡做點什麼",
-        "send": "發送",
+        "placeholder": "讓智慧體在這個資料夾裡做點什麼",
+        "send": "傳送",
         "stop": "停止",
-        "hint": "回車發送。引擎在你打開的文件夾內工作。",
-        "hintBusy": "本輪運行期間回車不會發送——文字會留在這裡。",
+        "hint": "回車傳送。引擎在你開啟的資料夾內工作。",
+        "hintBusy": "本輪執行期間回車不會發送——文字會留在這裡。",
         "context": {
-          "add": "把這個文件夾裡的文件、或你選中的文字加進消息",
-          "noFolder": "還沒有打開可供智能體讀取的文件夾",
-          "list": "這個文件夾裡的文件",
-          "reading": "正在讀取文件夾……",
-          "empty": "這個文件夾裡沒有內容",
-          "up": "上一級文件夾",
+          "add": "把這個資料夾裡的檔案、或你選中的文字加進訊息",
+          "noFolder": "還沒有開啟可供智慧體讀取的資料夾",
+          "list": "這個資料夾裡的檔案",
+          "reading": "正在讀取資料夾……",
+          "empty": "這個資料夾裡沒有內容",
+          "up": "上一級資料夾",
           "selection": "加入你選中的文字",
-          "unreadable": "無法讀取該文件夾：{detail}"
+          "unreadable": "無法讀取該資料夾：{detail}"
         },
         "attach": {
-          "strip": "這條消息已附加",
+          "strip": "這條訊息已附加",
           "remove": "移除 {name}",
-          "label": "{name}，已附加到這條消息",
+          "label": "{name}，已附加到這條訊息",
           "refused": "{name} 沒有附加：{detail}",
           "unreported": "{name} 沒有附加：{detail}",
-          "tooMany": "這條消息已經持有能發送的附件上限（{max}）。",
+          "tooMany": "這條訊息已經持有能傳送的附件上限（{max}）。",
           "tooLarge": "{name} 超過了單個附件允許的 {max}。",
-          "noRoom": "這條消息已持有 {max} 的附件，{name} 放不下。",
-          "unreadable": "無法讀取 {name}，裡面沒有可發送的內容。",
-          "unsupportedImage": "{name} 沒有附加：本應用只能附加自己讀得了的圖片格式（{formats}），這個文件不在其中。把它轉成其中的一種再附加——粘貼和拖入讀的是同一份名單。",
-          "intake": "{name} 沒有附加：輸入框這一輪粘貼的額度已經用完了。",
+          "noRoom": "這條訊息已持有 {max} 的附件，{name} 放不下。",
+          "unreadable": "無法讀取 {name}，裡面沒有可傳送的內容。",
+          "unsupportedImage": "{name} 沒有附加：本應用只能附加自己讀得了的圖片格式（{formats}），這個檔案不在其中。把它轉成其中的一種再附加——貼上和拖入讀的是同一份名單。",
+          "intake": "{name} 沒有附加：輸入框這一輪貼上的額度已經用完了。",
           "mention": {
-            "list": "這個文件夾裡的筆記",
+            "list": "這個資料夾裡的筆記",
             "noMatch": "這裡沒有匹配的筆記",
-            "empty": "這個文件夾裡沒有可以點名的筆記",
-            "reading": "正在讀取文件夾……",
-            "unreadable": "無法列出這個文件夾，因此沒有筆記可以點名。",
-            "hint": "輸入 {'@'} 點名這個文件夾裡的筆記"
+            "empty": "這個資料夾裡沒有可以點名的筆記",
+            "reading": "正在讀取資料夾……",
+            "unreadable": "無法列出這個資料夾，因此沒有筆記可以點名。",
+            "hint": "輸入 {'@'} 點名這個資料夾裡的筆記"
           }
         },
         "config": {
@@ -1666,58 +1666,58 @@
       }
     },
     "rail": {
-      "starting": "正在啟動智能體引擎……",
-      "noVault": "智能體在一個文件夾內工作。打開一個文件夾才能使用。",
-      "refused": "智能體引擎未能啟動。",
+      "starting": "正在啟動智慧體引擎……",
+      "noVault": "智慧體在一個資料夾內工作。開啟一個資料夾才能使用。",
+      "refused": "智慧體引擎未能啟動。",
       "retry": "重試",
       "useChat": "回到聊天面板",
       "unknownFailure": "請求被拒絕，且沒有給出本應用能讀到的原因。",
-      "stopFailed": "智能體引擎未能停止：{reason}",
-      "switchBusy": "請先停止運行中的任務並處理待授權請求，再切換 Agent。",
-      "resumeFailed": "未能重新打開該會話：{reason}",
-      "newSessionFailed": "未能打開新會話：{reason}",
+      "stopFailed": "智慧體引擎未能停止：{reason}",
+      "switchBusy": "請先停止執行中的任務並處理待授權請求，再切換 Agent。",
+      "resumeFailed": "未能重新開啟該會話：{reason}",
+      "newSessionFailed": "未能開啟新會話：{reason}",
       "taskUnavailable": {
-        "noRuntime": "這條任務所屬的會話沒有在這個窗口中打開：本窗口沒有為該文件夾（{vault}）運行智能體引擎。",
-        "starting": "這條任務所屬的會話還沒有在這個窗口中打開：智能體引擎仍在啟動。請稍後再點一次這條任務。",
-        "elsewhere": "這條任務所屬的會話沒有在這個窗口中打開：本窗口正在為 {showing} 運行智能體。",
-        "otherEngine": "這條任務所屬的會話沒有在這個窗口中打開：本窗口為該文件夾運行的是 {engine}。"
+        "noRuntime": "這條任務所屬的會話沒有在這個視窗中開啟：本視窗沒有為該資料夾（{vault}）執行智慧體引擎。",
+        "starting": "這條任務所屬的會話還沒有在這個視窗中開啟：智慧體引擎仍在啟動。請稍後再點一次這條任務。",
+        "elsewhere": "這條任務所屬的會話沒有在這個視窗中開啟：本視窗正在為 {showing} 執行智慧體。",
+        "otherEngine": "這條任務所屬的會話沒有在這個視窗中開啟：本視窗為該資料夾執行的是 {engine}。"
       }
     },
     "permission": {
-      "argumentsPending": "引擎還沒有發送參數",
-      "argumentsUnreadable": "引擎發送了本應用無法讀取的參數",
+      "argumentsPending": "引擎還沒有傳送引數",
+      "argumentsUnreadable": "引擎傳送了本應用無法讀取的引數",
       "expired": "已不再等待——該請求已被處理",
-      "lastingGrant": "「始終允許」可能讓後續操作不再詢問，包括其他會話中的操作；有效期由引擎決定。「設置 → {section} → {page} → {surface}」只列出持久化規則，OpenCode ACP 的內存臨時授權無法在那裡撤銷。僅批准本次操作請選擇「允許一次」。"
+      "lastingGrant": "「始終允許」可能讓後續操作不再詢問，包括其他會話中的操作；有效期由引擎決定。「設定 → {section} → {page} → {surface}」只列出持久化規則，OpenCode ACP 的記憶體臨時授權無法在那裡撤銷。僅批准本次操作請選擇「允許一次」。"
     },
     "registry": {
       "section": {
-        "title": "智能體",
-        "hint": "這裡列出你註冊的 ACP 程序；NekoWite 不會替換你自己安裝的程序。OpenCode 只是可選的適配器之一。"
+        "title": "智慧體",
+        "hint": "這裡列出你註冊的 ACP 程式；NekoWite 不會替換你自己安裝的程式。OpenCode 只是可選的介面卡之一。"
       },
       "list": {
-        "loading": "正在讀取註冊表...",
-        "unreadable": "未能從後端讀取註冊表。",
+        "loading": "正在讀取登錄檔...",
+        "unreadable": "未能從後端讀取登錄檔。",
         "retry": "重試",
-        "empty": "還沒有註冊 ACP 引擎，去設置 → 智能體添加。",
-        "adapter": "適配器",
+        "empty": "還沒有註冊 ACP 引擎，去設定 → 智慧體新增。",
+        "adapter": "介面卡",
         "version": "報告版本：{version}——僅作報告，本頁不會據此執行任何操作。",
-        "versionUnknown": "尚未收到該程序的版本信息。"
+        "versionUnknown": "尚未收到該程式的版本資訊。"
       },
       "provenance": {
-        "external": "你自己安裝的程序"
+        "external": "你自己安裝的程式"
       },
       "standing": {
-        "external": "未經 NekoWite 驗證。註冊只能證明該程序可以被啟動：它不是沙箱，它保留自己的憑據，並且以你的權限運行。"
+        "external": "未經 NekoWite 驗證。註冊只能證明該程式可以被啟動：它不是沙箱，它保留自己的憑據，並且以你的許可權執行。"
       },
       "update": {
-        "reportedOnly": "更新：NekoWite 不會替換你自己安裝的程序。這裡最多隻會報告存在更新的版本，僅此而已。"
+        "reportedOnly": "更新：NekoWite 不會替換你自己安裝的程式。這裡最多隻會報告存在更新的版本，僅此而已。"
       },
       "programState": {
-        "launchable": "檢查時 {path} 處有一個可執行文件。",
-        "notAbsolute": "{path} 不是絕對路徑，因此被拒絕：只寫程序名會在本應用自己的工作目錄裡查找。",
-        "missing": "{path} 處現在沒有文件。註冊項會保留——請恢復或移動該程序，或自行刪除這一項。",
-        "notAFile": "{path} 處有東西，但它不是文件。",
-        "notExecutable": "{path} 處的文件沒有可執行權限，無法啟動。"
+        "launchable": "檢查時 {path} 處有一個執行檔。",
+        "notAbsolute": "{path} 不是絕對路徑，因此被拒絕：只寫程式名會在本應用自己的工作目錄裡查詢。",
+        "missing": "{path} 處現在沒有檔案。註冊項會保留——請恢復或移動該程式，或自行刪除這一項。",
+        "notAFile": "{path} 處有東西，但它不是檔案。",
+        "notExecutable": "{path} 處的檔案沒有可執行許可權，無法啟動。"
       },
       "control": {
         "enable": "啟用",
@@ -1726,161 +1726,161 @@
       "picker": {
         "title": "選擇 Agent",
         "current": "當前",
-        "add": "添加 ACP",
+        "add": "新增 ACP",
         "manage": "管理 Agent",
-        "busy": "請先停止運行中的任務並處理待授權請求，再切換 Agent。",
-        "noneEnabled": "已註冊的 ACP 引擎都已停用，去設置 → 智能體停用項裡開啟一個。"
+        "busy": "請先停止執行中的任務並處理待授權請求，再切換 Agent。",
+        "noneEnabled": "已註冊的 ACP 引擎都已停用，去設定 → 智慧體停用項裡開啟一個。"
       },
       "discovery": {
         "title": "ACP 預置",
-        "hint": "這裡列出 ACP 預置項。掃描 Linux PATH 後會為已安裝的程序匹配啟動路徑；不會自動添加。",
+        "hint": "這裡列出 ACP 預置項。掃描 Linux PATH 後會為已安裝的程式匹配啟動路徑；不會自動新增。",
         "scan": "掃描",
         "scanning": "掃描中…",
         "retry": "重新掃描",
         "empty": "沒有可用的 ACP 預置項。",
         "failed": "無法完成 Agent 掃描。",
         "acp": "ACP",
-        "unavailable": "未檢測到所需的本地程序",
+        "unavailable": "未檢測到所需的本地程式",
         "use": "填入表單"
       },
       "deletion": {
         "title": "刪除註冊",
         "confirm": "刪除",
         "cancel": "取消",
-        "hint": "刪除此 ACP 註冊？程序、配置、憑據和會話歷史將保留。"
+        "hint": "刪除此 ACP 註冊？程式、配置、憑據和會話歷史將保留。"
       },
       "fields": {
         "agentId": "標識",
         "displayName": "名稱",
-        "program": "程序路徑（絕對路徑）",
-        "args": "啟動參數",
-        "argsHint": "一行一個參數。行內的空格屬於那個參數本身——這裡永遠不會被拼成一條命令行。",
-        "adapter": "適配器"
+        "program": "程式路徑（絕對路徑）",
+        "args": "啟動引數",
+        "argsHint": "一行一個引數。行內的空格屬於那個引數本身——這裡永遠不會被拼成一條命令列。",
+        "adapter": "介面卡"
       },
       "add": {
-        "title": "添加程序",
-        "submit": "添加",
-        "added": "已添加 {agentId}。"
+        "title": "新增程式",
+        "submit": "新增",
+        "added": "已新增 {agentId}。"
       },
       "edit": {
         "title": "修改註冊項",
-        "submit": "保存修改",
+        "submit": "儲存修改",
         "cancel": "取消"
       },
       "action": {
-        "failed": "未能把這次改動發送到後端。"
+        "failed": "未能把這次改動傳送到後端。"
       },
       "ownerUnknown": "尚未有引擎",
       "refusal": {
-        "id": "{value} 不能作為標識：本應用會保存它並把它放進路徑，因此只允許字母、數字、點、短橫線和下劃線。",
-        "argument": "第 {index} 個參數含有 NUL 字節，任何程序都無法接收。",
-        "environment": "變量 {name} 無法傳給程序。",
-        "unknownAdapter": "沒有適配器響應 {adapterId}，這個引擎的差異就沒有歸屬。",
+        "id": "{value} 不能作為標識：本應用會儲存它並把它放進路徑，因此只允許字母、數字、點、短橫線和下劃線。",
+        "argument": "第 {index} 個引數含有 NUL 位元組，任何程式都無法接收。",
+        "environment": "變數 {name} 無法傳給程式。",
+        "unknownAdapter": "沒有介面卡響應 {adapterId}，這個引擎的差異就沒有歸屬。",
         "duplicateAgent": "{agentId} 已經註冊過了。",
         "unknownAgent": "沒有名為 {agentId} 的註冊項。",
         "profileUnbound": "配置檔 {profileId} 屬於 {owner}，憑據、模型和配置不會在引擎之間搬移。",
         "disabled": "{agentId} 已停用。",
-        "alreadyRunning": "{agentId} 已經在該配置檔和該庫上運行著一個引擎。",
-        "instanceRunning": "{agentId} 上還有任務在運行。請先停止任務，再停用該註冊項。",
+        "alreadyRunning": "{agentId} 已經在該配置檔和該庫上執行著一個引擎。",
+        "instanceRunning": "{agentId} 上還有任務在執行。請先停止任務，再停用該註冊項。",
         "isDefault": "{agentId} 是新建會話所用的引擎，因此不能停用或刪除。",
         "launchFailed": "引擎無法啟動（{code}）：{message}"
       },
       "engine": {
         "title": "新建會話使用的引擎",
-        "current": "當前打開的會話使用 {engine}。",
-        "none": "當前沒有打開的會話。",
+        "current": "當前開啟的會話使用 {engine}。",
+        "none": "當前沒有開啟的會話。",
         "choose": "引擎",
         "creates": "將在 {engine} 上新建一個會話。當前會話仍保留它自己的引擎、授權與歷史。",
         "keeps": "{engine} 已經是當前會話使用的引擎。",
         "start": "在 {engine} 上新建會話",
-        "elsewhere": "新會話由智能體面板打開，引擎也在那裡選擇。本頁可以註冊引擎、停用引擎；它沒有會話，也沒有可以用來打開會話的網關。",
+        "elsewhere": "新會話由智慧體面板開啟，引擎也在那裡選擇。本頁可以註冊引擎、停用引擎；它沒有會話，也沒有可以用來開啟會話的閘道器。",
         "unregistered": "還沒有註冊 ACP 引擎，因此沒有可用於新建會話的引擎。",
         "noEnabled": "已註冊的 ACP 引擎都已停用，因此沒有可用於新建會話的引擎。"
       }
     },
     "catalogue": {
       "section": {
-        "title": "可用的智能體",
-        "hint": "發佈在 Agent Client Protocol 註冊表中的引擎。本應用只讀取這份列表，不從中安裝任何東西。"
+        "title": "可用的智慧體",
+        "hint": "釋出在 Agent Client Protocol 登錄檔中的引擎。本應用只讀取這份列表，不從中安裝任何東西。"
       },
       "list": {
-        "loading": "正在讀取註冊表…",
+        "loading": "正在讀取登錄檔…",
         "unreadable": "無法讀取目錄。",
         "retry": "重試",
-        "empty": "註冊表中沒有列出任何智能體。",
+        "empty": "登錄檔中沒有列出任何智慧體。",
         "version": "列表 v{version}"
       },
       "freshness": {
-        "current": "剛從此註冊表讀取。",
+        "current": "剛從此登錄檔讀取。",
         "stale": "這份列表已過期：{detail}",
-        "unavailable": "無法訪問註冊表：{detail}"
+        "unavailable": "無法訪問登錄檔：{detail}"
       },
       "standing": {
-        "viaManager": "通過 {manager} 運行。由包管理器獲取並校驗——本應用不做這件事，並把結果記錄為「你自己的安裝」。",
+        "viaManager": "通過 {manager} 執行。由包管理器獲取並校驗——本應用不做這件事，並把結果記錄為「你自己的安裝」。",
         "archiveOnly": "只發布了面向 {platform} 的下載包。使用它會讓 NekoWite 成為下載方，而本應用不做這件事：{reason}",
         "unsupported": "只發布了 {published} 的版本，沒有本機的。",
-        "unrecognised": "以 {kinds} 形式發佈，本應用無法識別。"
+        "unrecognised": "以 {kinds} 形式釋出，本應用無法識別。"
       },
-      "unverified": "註冊表無法說明這個引擎能做什麼。功能、斜槓命令與配置，都要在它註冊並啟動之後、通過和它對話才能確定。",
+      "unverified": "登錄檔無法說明這個引擎能做什麼。功能、斜槓命令與配置，都要在它註冊並啟動之後、通過和它對話才能確定。",
       "gates": {
         "title": "為什麼沒有安裝按鈕",
-        "hint": "安裝第三方二進制是一個供應鏈決策。§3.3 要求一次下載先通過這些校驗，而以下是註冊表條目無法支持的校驗：{checks}"
+        "hint": "安裝第三方二進位制是一個供應鏈決策。§3.3 要求一次下載先通過這些校驗，而以下是登錄檔條目無法支援的校驗：{checks}"
       },
       "action": {
-        "use": "使用這個程序",
-        "used": "已添加 {agentId}。請在上面的註冊表列表中啟動它。"
+        "use": "使用這個程式",
+        "used": "已新增 {agentId}。請在上面的登錄檔列表中啟動它。"
       },
       "defects": {
         "title": "此條目無法使用"
       },
       "license": "許可證：{license}",
       "licenseLink": "閱讀條款",
-      "repository": "源碼",
+      "repository": "原始碼",
       "website": "網站"
     },
     "settings": {
       "retry": "重試",
       "origin": {
-        "host": "由本應用設置",
+        "host": "由本應用設定",
         "engine": "引擎自己的發現規則",
-        "session": "由引擎為該會話發佈"
+        "session": "由引擎為該會話釋出"
       },
       "runtime": {
         "section": {
-          "title": "運行時",
-          "hint": "本應用對它啟動的引擎知道些什麼：哪個程序、來自哪裡，以及它自稱的能力裡哪些真的被實測過。"
+          "title": "執行時",
+          "hint": "本應用對它啟動的引擎知道些什麼：哪個程式、來自哪裡，以及它自稱的能力裡哪些真的被實測過。"
         },
-        "loading": "正在讀取運行時……",
-        "unreadable": "未能從後端讀取運行時。",
+        "loading": "正在讀取執行時……",
+        "unreadable": "未能從後端讀取執行時。",
         "facts": {
           "agent": "引擎",
           "source": "來源",
-          "program": "程序",
+          "program": "程式",
           "version": "報告版本",
           "versionUnknown": "尚未收到",
-          "adapter": "適配器"
+          "adapter": "介面卡"
         },
         "provenance": {
-          "external": "你自己安裝的程序"
+          "external": "你自己安裝的程式"
         },
         "process": {
-          "label": "進程",
-          "stopped": "未運行",
-          "ready": "運行中"
+          "label": "程序",
+          "stopped": "未執行",
+          "ready": "執行中"
         },
-        "notAModel": "進程在跑就是進程在跑。它不等於模型可用：這裡沒有任何一條意味著提問會被回答。",
+        "notAModel": "程序在跑就是程序在跑。它不等於模型可用：這裡沒有任何一條意味著提問會被回答。",
         "protocol": {
           "label": "協議",
           "version": "版本",
-          "negotiated": "本次運行時已與引擎完成協商"
+          "negotiated": "本次執行時已與引擎完成協商"
         },
         "notNegotiated": {
-          "noEngine": "當前沒有引擎在運行，因此還沒有和任何引擎協商過。協議版本與下面這份列表都是從握手裡讀出來的，而為某個文件夾啟動引擎正是做這次握手的地方。",
-          "notYet": "該引擎正在運行，但還沒有被問過。本應用會在打開會話時做這次握手，而本次運行時還沒有打開過會話。"
+          "noEngine": "當前沒有引擎在執行，因此還沒有和任何引擎協商過。協議版本與下面這份列表都是從握手裡讀出來的，而為某個資料夾啟動引擎正是做這次握手的地方。",
+          "notYet": "該引擎正在執行，但還沒有被問過。本應用會在開啟會話時做這次握手，而本次執行時還沒有開啟過會話。"
         },
         "authorization": {
-          "label": "該引擎聲明的認證方式",
-          "none": "該引擎在握手裡沒有聲明任何認證方式。",
+          "label": "該引擎宣告的認證方式",
+          "none": "該引擎在握手裡沒有宣告任何認證方式。",
           "reportedNotUsed": "這是引擎自己報告的，本應用不會據此做任何事：本應用從不與引擎做認證。能怎麼認證是引擎自己的事，它的憑據在它的配置檔裡，而不在這裡。"
         },
         "engineReport": {
@@ -1888,31 +1888,31 @@
         },
         "capabilities": {
           "title": "該引擎報告了什麼",
-          "hint": "安裝聲明只是啟動前的提示。下面每一行都是本次運行時握手報告的結果，或者是「尚未實測」——後者和「不支持」不是同一個答案。十一項裡有三項要等會話響應才能回答，所以沒有會話的頁面會把它們讀作尚未實測，而不是讀作沒有。",
-          "advertised": "該引擎版本聲明支持",
-          "notAdvertised": "該引擎版本未聲明支持",
+          "hint": "安裝宣告只是啟動前的提示。下面每一行都是本次執行時握手報告的結果，或者是「尚未實測」——後者和「不支援」不是同一個答案。十一項裡有三項要等會話響應才能回答，所以沒有會話的頁面會把它們讀作尚未實測，而不是讀作沒有。",
+          "advertised": "該引擎版本宣告支援",
+          "notAdvertised": "該引擎版本未宣告支援",
           "unverified": "尚未對該引擎實測",
           "finding": {
-            "advertised": "聲明支持",
-            "notAdvertised": "未聲明支持",
+            "advertised": "宣告支援",
+            "notAdvertised": "未宣告支援",
             "unverified": "尚未實測"
           },
           "declared": {
-            "advertised": "聲明支持此功能",
-            "notAdvertised": "聲明不支持此功能",
+            "advertised": "宣告支援此功能",
+            "notAdvertised": "宣告不支援此功能",
             "unverified": "從未實測過它",
-            "disagrees": "這裡有兩個主張，而它們並不一致：本構建實測過的那一個引擎版本，檔案裡記的是「{declared}」，而本次運行時報告的是「{finding}」。"
+            "disagrees": "這裡有兩個主張，而它們並不一致：本構建實測過的那一個引擎版本，檔案裡記的是「{declared}」，而本次執行時報告的是「{finding}」。"
           },
           "empty": "後端返回的報告裡一行都沒有。這和「這個引擎什麼都做不了」不是同一個答覆：它只是任何一項都還沒有被報告過。",
-          "hostNothing": "該引擎報告它能做這件事，而本構建沒有任何辦法請它做。這裡沒有按鈕、沒有命令、也沒有調用：上面那一行說的是引擎，不是你在本窗口裡能做的事。"
+          "hostNothing": "該引擎報告它能做這件事，而本構建沒有任何辦法請它做。這裡沒有按鈕、沒有命令、也沒有呼叫：上面那一行說的是引擎，不是你在本窗口裡能做的事。"
         },
         "noEngine": {
-          "message": "還沒有註冊 ACP 引擎。NekoWite 運行的是你自己安裝的 ACP 程序——請到「設置 → 智能體」註冊一個，本頁就會描述它。",
-          "action": "打開引擎註冊表"
+          "message": "還沒有註冊 ACP 引擎。NekoWite 執行的是你自己安裝的 ACP 程式——請到「設定 → 智慧體」註冊一個，本頁就會描述它。",
+          "action": "開啟引擎登錄檔"
         },
         "update": {
           "label": "更新",
-          "reportedOnly": "NekoWite 不會替換你自己安裝的程序。這裡最多隻會報告存在更新的版本，僅此而已。"
+          "reportedOnly": "NekoWite 不會替換你自己安裝的程式。這裡最多隻會報告存在更新的版本，僅此而已。"
         }
       },
       "provider": {
@@ -1930,8 +1930,8 @@
         "mode": {
           "label": "配置",
           "appManaged": "該配置檔由本應用擁有：引擎讀取的根目錄由本應用注入，寫入的一方也是本應用。",
-          "userConfig": "該配置檔複用你自己的配置。本應用只讀取其中的內容，不寫入任何東西——不寫文檔，也不寫憑據。",
-          "readOnly": "對該配置檔，設置頁是隻讀的。"
+          "userConfig": "該配置檔複用你自己的配置。本應用只讀取其中的內容，不寫入任何東西——不寫文件，也不寫憑據。",
+          "readOnly": "對該配置檔，設定頁是隻讀的。"
         },
         "fields": {
           "provider": "供應商",
@@ -1939,123 +1939,123 @@
           "empty": "尚未選擇"
         },
         "action": {
-          "save": "保存",
-          "applied": "已保存。",
-          "failed": "未能把這次改動發送到後端。",
-          "unsaved": "這次改動尚未保存。"
+          "save": "儲存",
+          "applied": "已儲存。",
+          "failed": "未能把這次改動傳送到後端。",
+          "unsaved": "這次改動尚未儲存。"
         },
         "switchPlan": {
           "title": "切換配置模式",
-          "movesNothing": "切換不會移動或覆蓋任何文件。兩種模式都讓每個文件留在原處；改變的是從現在起由誰寫入。"
+          "movesNothing": "切換不會移動或覆蓋任何檔案。兩種模式都讓每個檔案留在原處；改變的是從現在起由誰寫入。"
         },
         "changes": {
           "roots-are-injected": "引擎將以指向本應用自己配置檔的 HOME 與 XDG 根目錄啟動。",
           "roots-are-the-users": "引擎將以你自己的環境啟動，本應用不再注入根目錄。",
           "host-starts-writing": "本應用開始寫入該配置檔的配置。",
           "host-stops-writing": "本應用停止寫入該配置檔的配置。",
-          "credentials-move-to-the-engine": "該配置檔的憑據改由引擎自己持有：本應用不再保存，也不再報告它們。"
+          "credentials-move-to-the-engine": "該配置檔的憑據改由引擎自己持有：本應用不再儲存，也不再報告它們。"
         },
         "sources": {
-          "title": "設置的來源",
-          "hint": "每一處真正生效的來源，也包括本應用沒有設置的那些——它不能聲稱關掉了自己不擁有的搜索路徑。",
-          "injected": "由本應用設置",
+          "title": "設定的來源",
+          "hint": "每一處真正生效的來源，也包括本應用沒有設定的那些——它不能聲稱關掉了自己不擁有的搜尋路徑。",
+          "injected": "由本應用設定",
           "engineDiscovery": "引擎自己的發現",
           "discovery": {
             "reused": "該配置檔就是你自己的安裝，引擎會照常讀取它平時讀取的一切。這裡沒有任何收窄。",
-            "project": "你打開的文件夾也會提供配置：該文件夾及其每一級上級目錄裡的 opencode.json 或 .opencode 目錄都會合並進此配置檔——包括供應商、權限規則等。本應用不關閉這一合併。",
-            "managed": "這臺機器的受管配置目錄 /etc/opencode 同樣會合併進此配置檔，系統管理員可能在其中放置了供應商、模型或權限規則。沒有任何受支持的開關能關閉它。"
+            "project": "你開啟的資料夾也會提供配置：該資料夾及其每一級上級目錄裡的 opencode.json 或 .opencode 目錄都會合並進此配置檔——包括供應商、許可權規則等。本應用不關閉這一合併。",
+            "managed": "這臺機器的受管配置目錄 /etc/opencode 同樣會合併進此配置檔，系統管理員可能在其中放置了供應商、模型或許可權規則。沒有任何受支援的開關能關閉它。"
           }
         },
         "credentials": {
           "title": "憑據",
-          "hint": "這裡只有名字。值從不發送到本頁面，下面顯示的佔位符就是用來代替它的。",
-          "none": "該配置檔沒有保存任何憑據。",
-          "hostFile": "保存在本應用擁有的文件中：",
-          "notEncrypted": "那是一個僅有屬主權限的普通文件。它沒有加密，也不是系統鑰匙串。",
-          "placeholder": "已保存值",
+          "hint": "這裡只有名字。值從不傳送到本頁面，下面顯示的佔位符就是用來代替它的。",
+          "none": "該配置檔沒有儲存任何憑據。",
+          "hostFile": "儲存在本應用擁有的檔案中：",
+          "notEncrypted": "那是一個僅有屬主許可權的普通檔案。它沒有加密，也不是系統鑰匙串。",
+          "placeholder": "已儲存值",
           "form": {
-            "editHint": "填入新值即可替換，清空某一項即可刪除該憑據。沒有改動的項會原樣保留。只有你在這裡輸入的內容會被髮送，已保存的值不會被讀回。",
-            "save": "保存憑據",
-            "saved": "已保存。",
-            "failed": "憑據沒有保存成功。"
+            "editHint": "填入新值即可替換，清空某一項即可刪除該憑據。沒有改動的項會原樣保留。只有你在這裡輸入的內容會被髮送，已儲存的值不會被讀回。",
+            "save": "儲存憑據",
+            "saved": "已儲存。",
+            "failed": "憑據沒有儲存成功。"
           }
         }
       },
       "config": {
         "section": {
           "title": "引擎配置",
-          "hint": "引擎自己讀取的那個文件。NekoWite 按引擎寫下的原樣顯示，並按讀到的修訂逐個成員修改。"
+          "hint": "引擎自己讀取的那個檔案。NekoWite 按引擎寫下的原樣顯示，並按讀到的修訂逐個成員修改。"
         },
         "loading": "正在讀取引擎配置……",
-        "unreadable": "無法從後端讀取引擎配置。這是關於本窗口的事實，而不是關於那個文件的事實。",
-        "none": "該配置檔複用你自己那套安裝，因此引擎讀取的是那套安裝的配置文件。它不是 NekoWite 寫的，這裡也不打開它；請在它所在的位置編輯，或者把上面的配置檔改為「本應用管理」。",
-        "creates": "磁盤上還沒有這個文件，因此這裡也沒有任何需要保留的東西——沒有註釋，也沒有引擎寫下的成員。保存下面的成員會創建它，該成員就是文件的全部內容；此後引擎就會讀取它。",
-        "readOnly": "文件存在，但該配置檔是本應用不寫入的那種，因此這裡只顯示、不修改。",
+        "unreadable": "無法從後端讀取引擎配置。這是關於本視窗的事實，而不是關於那個檔案的事實。",
+        "none": "該配置檔複用你自己那套安裝，因此引擎讀取的是那套安裝的配置檔案。它不是 NekoWite 寫的，這裡也不開啟它；請在它所在的位置編輯，或者把上面的配置檔改為「本應用管理」。",
+        "creates": "磁碟上還沒有這個檔案，因此這裡也沒有任何需要保留的東西——沒有註釋，也沒有引擎寫下的成員。儲存下面的成員會建立它，該成員就是檔案的全部內容；此後引擎就會讀取它。",
+        "readOnly": "檔案存在，但該配置檔是本應用不寫入的那種，因此這裡只顯示、不修改。",
         "document": {
-          "title": "文件內容",
-          "path": "文件",
-          "exists": "已在磁盤上。",
+          "title": "檔案內容",
+          "path": "檔案",
+          "exists": "已在磁碟上。",
           "absent": "尚未寫出。",
-          "text": "該文件沒有返回文本內容。",
-          "textHint": "按原樣顯示，註釋也在。這裡沒有任何解析——一次修改只指定一個成員和它的值，文件其餘部分一個字節都不動。"
+          "text": "該檔案沒有返回文本內容。",
+          "textHint": "按原樣顯示，註釋也在。這裡沒有任何解析——一次修改只指定一個成員和它的值，檔案其餘部分一個位元組都不動。"
         },
         "edit": {
-          "title": "設置一個成員",
-          "hint": "針對剛讀到的修訂，改這個文檔裡的一個成員。如果文件在那之後變過，修改會被拒絕，而不是被合併。",
+          "title": "設定一個成員",
+          "hint": "針對剛讀到的修訂，改這個文件裡的一個成員。如果檔案在那之後變過，修改會被拒絕，而不是被合併。",
           "member": "成員名",
-          "memberHint": "文檔根下的成員名，按引擎自己的拼寫寫。是一個名字，不是點分路徑——名字裡帶點也是普通的名字。",
+          "memberHint": "文件根下的成員名，按引擎自己的拼寫寫。是一個名字，不是點分路徑——名字裡帶點也是普通的名字。",
           "value": "值",
-          "valueHint": "一個 JSON 值：字符串要帶引號，對象要帶花括號。這裡是整個頁面唯一會按 JSON 解析的東西。",
+          "valueHint": "一個 JSON 值：字串要帶引號，物件要帶花括號。這裡是整個頁面唯一會按 JSON 解析的東西。",
           "save": "應用",
           "noMember": "必須指定一個成員名。",
           "invalidValue": "這不是一個 JSON 值。",
           "applied": "已應用。",
-          "conflict": "文件在本頁讀取之後變過，因此什麼都沒寫入——上面的內容已經重新讀取，屏幕上顯示的就是文件裡現在的內容。",
-          "conflictCreated": "在本頁讀過這個目錄之後、這次保存之前，別的東西創建了這個文件。什麼都沒寫入——上面顯示的就是現在磁盤上的文件，它不是本應用寫的。",
-          "failed": "這次修改沒能發送到後端。"
+          "conflict": "檔案在本頁讀取之後變過，因此什麼都沒寫入——上面的內容已經重新讀取，螢幕上顯示的就是檔案裡現在的內容。",
+          "conflictCreated": "在本頁讀過這個目錄之後、這次儲存之前，別的東西建立了這個檔案。什麼都沒寫入——上面顯示的就是現在磁碟上的檔案，它不是本應用寫的。",
+          "failed": "這次修改沒能傳送到後端。"
         },
         "provider": {
-          "title": "添加供應商",
-          "hint": "往這個文檔裡寫入一個塊，鍵就是你填的供應商標識：引擎要調用的地址、可用的模型，以及對密鑰的引用（而不是密鑰本身）。文件裡其他內容——別的供應商、註釋、本應用從沒聽說過的成員——一個字節都不動。",
+          "title": "新增供應商",
+          "hint": "往這個文件裡寫入一個塊，鍵就是你填的供應商標識：引擎要呼叫的地址、可用的模型，以及對金鑰的引用（而不是金鑰本身）。檔案裡其他內容——別的供應商、註釋、本應用從沒聽說過的成員——一個位元組都不動。",
           "id": "供應商標識",
-          "idHint": "字母、數字、點、短橫線和下劃線。它既是文件裡這個塊的名字，也是密鑰存放名的一部分：{name}。",
+          "idHint": "字母、數字、點、短橫線和下劃線。它既是檔案裡這個塊的名字，也是金鑰存放名的一部分：{name}。",
           "name": "名稱",
           "nameHint": "引擎顯示這個供應商時用的名字。留空則用標識。",
-          "baseUrl": "接口地址",
+          "baseUrl": "介面地址",
           "baseUrlHint": "引擎會在它後面拼接 /models 以及請求路徑。末尾不需要斜槓。",
           "key": "API Key",
-          "keyHint": "存放在本配置檔的憑據文件裡（權限 0600），不會寫進文檔：塊裡寫的是 {'{'}env:…{'}'}，值由本應用啟動引擎時通過環境變量給它。",
-          "keyTyped": "保存會把這個值存下來，替換當前已存的那個，並讓塊引用它。",
-          "keyStored": "{name} 下已經存有密鑰。它的值不會顯示在本頁，也不會發到本頁，塊會繼續引用它：保存不改動這個密鑰。",
-          "keyNone": "這個供應商沒有存密鑰，也沒有填寫，因此塊不會引用任何密鑰，發往它的請求會不帶認證。本機上的服務端點正是這樣用；要存一個就填上值。",
-          "keyUnread": "本配置檔存了哪些密鑰沒能讀出來，而塊是否引用密鑰正取決於這一點，所以在讀到之前不會寫入任何內容。這個讀取正是用來區分「已存的密鑰」和「從未設置過密鑰」的。",
+          "keyHint": "存放在本配置檔的憑據檔案裡（許可權 0600），不會寫進文件：塊裡寫的是 {'{'}env:…{'}'}，值由本應用啟動引擎時通過環境變數給它。",
+          "keyTyped": "儲存會把這個值存下來，替換當前已存的那個，並讓塊引用它。",
+          "keyStored": "{name} 下已經存有金鑰。它的值不會顯示在本頁，也不會發到本頁，塊會繼續引用它：儲存不改動這個金鑰。",
+          "keyNone": "這個供應商沒有存金鑰，也沒有填寫，因此塊不會引用任何金鑰，發往它的請求會不帶認證。本機上的服務端點正是這樣用；要存一個就填上值。",
+          "keyUnread": "本配置檔存了哪些金鑰沒能讀出來，而塊是否引用金鑰正取決於這一點，所以在讀到之前不會寫入任何內容。這個讀取正是用來區分「已存的金鑰」和「從未設定過金鑰」的。",
           "keyRetry": "重新讀取",
-          "keyRemove": "刪除已存的密鑰",
-          "keyKeep": "保留已存的密鑰",
-          "keyRemoving": "保存會刪除 {name} 下存的密鑰，並寫入一個不引用任何密鑰的塊。",
+          "keyRemove": "刪除已存的金鑰",
+          "keyKeep": "保留已存的金鑰",
+          "keyRemoving": "儲存會刪除 {name} 下存的金鑰，並寫入一個不引用任何金鑰的塊。",
           "allowPrivate": "允許「獲取模型」訪問本機/內網地址",
-          "allowPrivateHint": "獲取模型是本應用發的請求，默認拒絕本機與內網地址。引擎不受這條限制——塊裡寫什麼地址，它就連什麼地址。",
+          "allowPrivateHint": "獲取模型是本應用發的請求，預設拒絕本機與內網地址。引擎不受這條限制——塊裡寫什麼地址，它就連什麼地址。",
           "fetch": "獲取模型",
           "fetching": "正在請求服務商……",
           "fetched": "服務商列出了 {n} 個模型。",
-          "fetchNeedsKey": "這個列表是用上面那欄裡的密鑰去獲取的，所以要先填密鑰。留空的話，請求會帶上本應用自己 AI 設置裡存的密鑰——或者乾脆不帶認證——取回的結果就屬於一次用「引擎根本不會用的憑據」發出的請求。",
+          "fetchNeedsKey": "這個列表是用上面那欄裡的金鑰去獲取的，所以要先填金鑰。留空的話，請求會帶上本應用自己 AI 設定裡存的金鑰——或者乾脆不帶認證——取回的結果就屬於一次用「引擎根本不會用的憑據」發出的請求。",
           "fetchFailed": "沒能連上服務商。",
           "models": "模型",
           "modelsEmpty": "還沒有模型。從服務商獲取，或者在下面手動填一個標識。",
-          "modelHint": "勾選的標識會成為引擎在這個供應商下可用的模型。服務商列了、但這個塊沒聲明的模型，引擎是用不了的。",
+          "modelHint": "勾選的標識會成為引擎在這個供應商下可用的模型。服務商列了、但這個塊沒宣告的模型，引擎是用不了的。",
           "manual": "服務商沒有列出的模型標識",
-          "manualAdd": "添加",
-          "preview": "將要保存的內容",
-          "previewHint": "provider.{id} 的值，與寫入時完全一致。這裡顯示什麼就發送什麼，之後不會再添加別的東西。",
-          "save": "保存供應商",
-          "replaces": "如果文件裡已經有這個標識，保存會用新內容替換那個供應商的塊——其他供應商和它們周圍的註釋依舊一個字節都不動。",
+          "manualAdd": "新增",
+          "preview": "將要儲存的內容",
+          "previewHint": "provider.{id} 的值，與寫入時完全一致。這裡顯示什麼就傳送什麼，之後不會再新增別的東西。",
+          "save": "儲存供應商",
+          "replaces": "如果檔案裡已經有這個標識，儲存會用新內容替換那個供應商的塊——其他供應商和它們周圍的註釋依舊一個位元組都不動。",
           "problem": "什麼都沒寫入：{reason}",
-          "credentialFailed": "密鑰沒能存下去，因此文檔也沒有寫入。{reason}",
-          "removalFailed": "塊已經寫入、不再引用該密鑰，但已存的密鑰沒能刪除。{reason}",
-          "editFailed": "供應商沒能寫進文檔。{reason}",
+          "credentialFailed": "金鑰沒能存下去，因此文件也沒有寫入。{reason}",
+          "removalFailed": "塊已經寫入、不再引用該金鑰，但已存的金鑰沒能刪除。{reason}",
+          "editFailed": "供應商沒能寫進文件。{reason}",
           "applied": "供應商已寫入。",
-          "conflict": "文件在本頁讀取之後變過，因此什麼都沒寫入。請刷新後重新保存。",
-          "conflictCreated": "別的東西先創建了這個文件，因此什麼都沒寫入。上面顯示的是現在磁盤上的文件。"
+          "conflict": "檔案在本頁讀取之後變過，因此什麼都沒寫入。請重新整理後重新儲存。",
+          "conflictCreated": "別的東西先建立了這個檔案，因此什麼都沒寫入。上面顯示的是現在磁碟上的檔案。"
         }
       },
       "skills": {
@@ -2074,8 +2074,8 @@
         },
         "unmanaged": {
           "title": "這裡不管理",
-          "project": "項目自己的技能不在這裡列出，原因不是找不到：引擎會從「會話所在目錄」下的 `.opencode/skills` 讀取技能。本對話框講的是引擎配置檔而不是某個目錄——打開它時可能開著倉庫也可能沒有，而像這樣的一頁到底該管理哪個項目，是它回答不了的問題——因此這裡不畫任何項目，也不會從這裡關閉任何一個。打開那個項目，引擎照舊讀取它的技能。",
-          "declared": "引擎自己在配置裡聲明的目錄（`skills.paths`）同樣不在這裡列出：那個成員位於本頁不讀取的文檔裡，為它再寫一個解析器只會對同一個文件給出第二種答案。只能通過聲明路徑才夠到的技能是裝好的、在工作的——只是不在這個列表裡。"
+          "project": "專案自己的技能不在這裡列出，原因不是找不到：引擎會從「會話所在目錄」下的 `.opencode/skills` 讀取技能。本對話方塊講的是引擎配置檔而不是某個目錄——開啟它時可能開著倉庫也可能沒有，而像這樣的一頁到底該管理哪個專案，是它回答不了的問題——因此這裡不畫任何專案，也不會從這裡關閉任何一個。開啟那個專案，引擎照舊讀取它的技能。",
+          "declared": "引擎自己在配置裡宣告的目錄（`skills.paths`）同樣不在這裡列出：那個成員位於本頁不讀取的文件裡，為它再寫一個解析器只會對同一個檔案給出第二種答案。只能通過宣告路徑才夠到的技能是裝好的、在工作的——只是不在這個列表裡。"
         },
         "owner": {
           "managed": "該目錄歸本應用所有",
@@ -2085,134 +2085,134 @@
         "surface": {
           "offered": "引擎會讀取它，並把它提供給模型。",
           "undescribed": "它沒有描述，因此引擎會把它過濾掉，永遠不會呈現出來。在補上描述之前，它裝了也等於沒有。",
-          "suppressed": "引擎根本沒有讀取該目錄：它的環境裡設置了開關 {variable}。",
+          "suppressed": "引擎根本沒有讀取該目錄：它的環境裡設定了開關 {variable}。",
           "unusable": "引擎無法使用它：{reason}",
-          "disabled": "已由本應用關閉。它保存在引擎讀取的任何目錄之外。"
+          "disabled": "已由本應用關閉。它儲存在引擎讀取的任何目錄之外。"
         },
-        "conflict": "同名技能還定義在 {directories}。兩者都會被加載，而哪一個生效並不是這裡顯示的任何一個東西能決定的——刪掉其中一個。",
+        "conflict": "同名技能還定義在 {directories}。兩者都會被載入，而哪一個生效並不是這裡顯示的任何一個東西能決定的——刪掉其中一個。",
         "disable": {
           "label": "啟用",
           "enable": "啟用",
           "disable": "停用",
-          "noSwitch": "對那個目錄，本應用沒有任何開關可扳。這裡的任何控件都只會把這一行藏起來，所以乾脆沒有。",
-          "engineSwitch": "只有引擎自己能停止讀取該目錄：在它自己的環境裡設置 {variable} 時它會跳過。本次啟動沒有設置那個變量。",
-          "engineSwitchSet": "這裡沒有控件：{variable} 屬於啟動引擎時使用的環境，而本次啟動設置了它。上一行寫的就是它對這條技能的影響；它不是此頁面能更改的設置。"
+          "noSwitch": "對那個目錄，本應用沒有任何開關可扳。這裡的任何控制元件都只會把這一行藏起來，所以乾脆沒有。",
+          "engineSwitch": "只有引擎自己能停止讀取該目錄：在它自己的環境裡設定 {variable} 時它會跳過。本次啟動沒有設定那個變數。",
+          "engineSwitchSet": "這裡沒有控制元件：{variable} 屬於啟動引擎時使用的環境，而本次啟動設定了它。上一行寫的就是它對這條技能的影響；它不是此頁面能更改的設定。"
         },
         "disabledList": {
           "title": "已停用",
-          "hint": "保存在本應用自己的倉庫裡，位於引擎掃描的任何目錄之外。重新啟用會把它放回引擎讀取的位置。"
+          "hint": "儲存在本應用自己的倉庫裡，位於引擎掃描的任何目錄之外。重新啟用會把它放回引擎讀取的位置。"
         },
         "import": {
-          "title": "導入技能目錄",
-          "hint": "一個包含 SKILL.md 的目錄。先讀取、後安裝；本應用永遠不會運行其中的任何東西。",
+          "title": "匯入技能目錄",
+          "hint": "一個包含 SKILL.md 的目錄。先讀取、後安裝；本應用永遠不會執行其中的任何東西。",
           "target": "將安裝到",
-          "noTarget": "這裡沒有可以導入進去的位置。導入會寫進本應用自己的目錄，而這個配置檔沒有這樣的目錄：引擎為它讀取的每個目錄都不是本應用可以寫入的。由本應用管理的配置檔有這樣一個目錄，導入會落到那裡。",
+          "noTarget": "這裡沒有可以匯入進去的位置。匯入會寫進本應用自己的目錄，而這個配置檔沒有這樣的目錄：引擎為它讀取的每個目錄都不是本應用可以寫入的。由本應用管理的配置檔有這樣一個目錄，匯入會落到那裡。",
           "source": "目錄路徑",
           "preview": "先讀一遍",
-          "confirm": "導入",
-          "replace": "導入並替換已有的那一份",
+          "confirm": "匯入",
+          "replace": "匯入並替換已有的那一份",
           "replaceWarning": "已經安裝了同名技能。覆蓋會先把現有目錄移進本應用的倉庫，因此當前這一份仍然可以找回。",
-          "done": "已導入 {name}。",
-          "failed": "未能把這次導入發送到後端。"
+          "done": "已匯入 {name}。",
+          "failed": "未能把這次匯入傳送到後端。"
         },
         "preview": {
           "title": "將會安裝的內容",
           "description": "描述",
-          "files": "文件",
-          "scripts": "腳本與數據",
-          "noScripts": "除了 SKILL.md 什麼都沒有。沒有可運行的腳本。",
+          "files": "檔案",
+          "scripts": "指令碼與資料",
+          "noScripts": "除了 SKILL.md 什麼都沒有。沒有可執行的指令碼。",
           "total": "合計",
-          "nothingRun": "這些內容一樣都沒有被運行過。這份列表就是該目錄裡有什麼；導入只是複製這些字節，不會執行任何東西。"
+          "nothingRun": "這些內容一樣都沒有被執行過。這份列表就是該目錄裡有什麼；匯入只是複製這些位元組，不會執行任何東西。"
         },
         "refusal": {
           "relative-path": "那不是絕對路徑，因此會被解析到本應用自己的工作目錄下，而不是你指的那個位置。",
-          "store-inside-scope": "本應用用來存放已停用技能的倉庫，位於引擎會掃描的目錄之內——那樣一來「已停用」的技能仍會被找到。本應用拒絕以這種方式運行。",
+          "store-inside-scope": "本應用用來存放已停用技能的倉庫，位於引擎會掃描的目錄之內——那樣一來「已停用」的技能仍會被找到。本應用拒絕以這種方式執行。",
           "unknown-scope": "該引擎讀取的目錄裡沒有叫 `{scope}` 的。",
-          "not-managed": "那個目錄不歸本應用所有，因此它不會往裡寫。只有本應用自己的配置檔目錄可以被導入。",
+          "not-managed": "那個目錄不歸本應用所有，因此它不會往裡寫。只有本應用自己的配置檔目錄可以被匯入。",
           "no-switch": "那個目錄沒有任何能改變引擎讀取結果的開關，因此這次改動被拒絕，而不是假裝完成。",
           "outside-scope": "該技能並不在它自稱所在的目錄裡，因此什麼都沒有被移動。",
-          "escapes-scope": "這一項是一個鏈接，其目標落在它被發現的那個目錄之外：{directory}。引擎會去讀目標，因此這一項顯示為不可用，而不是被藏起來。",
-          "missing": "{path} 處沒有文件。",
+          "escapes-scope": "這一項是一個連結，其目標落在它被發現的那個目錄之外：{directory}。引擎會去讀目標，因此這一項顯示為不可用，而不是被藏起來。",
+          "missing": "{path} 處沒有檔案。",
           "no-manifest": "{path} 處沒有 SKILL.md，因此沒有引擎會讀取的東西。",
-          "symlink": "該目錄中包含一個符號鏈接（{path}）。鏈接指向的地方並不屬於正在被導入的那棵樹，因此導入被拒絕。",
-          "not-a-file": "{path} 既不是文件也不是目錄。",
-          "too-many-files": "該技能的文件數量超過了本應用一次導入的上限。",
-          "file-too-large": "有一個文件超過了本應用導入的大小上限：{path}",
-          "skill-too-large": "該技能的總大小超過了本應用導入的上限。",
+          "symlink": "該目錄中包含一個符號連結（{path}）。連結指向的地方並不屬於正在被匯入的那棵樹，因此匯入被拒絕。",
+          "not-a-file": "{path} 既不是檔案也不是目錄。",
+          "too-many-files": "該技能的檔案數量超過了本應用一次匯入的上限。",
+          "file-too-large": "有一個檔案超過了本應用匯入的大小上限：{path}",
+          "skill-too-large": "該技能的總大小超過了本應用匯入的上限。",
           "no-frontmatter": "SKILL.md 沒有以 frontmatter 塊開頭，因此引擎不會從中讀到名稱。",
           "unterminated-frontmatter": "SKILL.md 裡的 frontmatter 塊沒有閉合。",
           "frontmatter-line": "frontmatter 中有一行無法讀取：{message}",
-          "name-missing": "SKILL.md 沒有聲明名稱，而引擎要求必須有。",
-          "name-shape": "`{name}` 不是合法的技能名。引擎要求小寫單詞用短橫線連接、不超過 64 字節，並且與目錄名一致。",
+          "name-missing": "SKILL.md 沒有宣告名稱，而引擎要求必須有。",
+          "name-shape": "`{name}` 不是合法的技能名。引擎要求小寫單詞用短橫線連線、不超過 64 位元組，並且與目錄名一致。",
           "name-mismatch": "frontmatter 裡寫的是 `{name}`，而目錄名是 `{folder}`。兩者不一致時，引擎會拒絕該技能。",
-          "description-missing": "SKILL.md 沒有聲明描述。引擎會丟棄沒有描述的技能並且永不呈現，因此安裝它等於添加了一個永遠不可能生效的東西。",
-          "description-too-long": "描述長度超過了引擎 1024 個字符的上限。",
-          "field-control": "`{key}` 中帶有控制字符，任何頁面和日誌行都無法承載。",
+          "description-missing": "SKILL.md 沒有宣告描述。引擎會丟棄沒有描述的技能並且永不呈現，因此安裝它等於添加了一個永遠不可能生效的東西。",
+          "description-too-long": "描述長度超過了引擎 1024 個字元的上限。",
+          "field-control": "`{key}` 中帶有控制字元，任何頁面和日誌行都無法承載。",
           "name-taken": "名為 `{name}` 的技能已經安裝在 {directory}。",
-          "no-such-skill": "`{scope}` 裡已經沒有名為 `{name}` 的技能了。片刻之前還讀到過，現在不在了——可能是改名、刪除，或者另一個窗口——因此什麼都沒有被移動。重新讀取列表再試一次。",
+          "no-such-skill": "`{scope}` 裡已經沒有名為 `{name}` 的技能了。片刻之前還讀到過，現在不在了——可能是改名、刪除，或者另一個視窗——因此什麼都沒有被移動。重新讀取列表再試一次。",
           "store-occupied": "本應用的倉庫中已有同名副本，繼續寫入會把它覆蓋。",
           "same-directory": "那個目錄已經在它將被安裝到的位置上了。",
           "scan-too-large": "對該目錄的掃描沒有完成，因此它的結果會是殘缺的。",
-          "io": "文件系統拒絕了這次操作：{message}"
+          "io": "檔案系統拒絕了這次操作：{message}"
         }
       },
       "commands": {
         "section": {
           "title": "命令",
-          "hint": "每一條命令來自哪裡。本應用不發佈引擎的命令，也不重新實現其中任何一條。"
+          "hint": "每一條命令來自哪裡。本應用不釋出引擎的命令，也不重新實現其中任何一條。"
         },
         "loading": "正在讀取命令列表……",
         "unreadable": "未能從後端讀取命令列表。",
         "session": {
           "title": "來自本會話",
-          "none": "本會話還沒有發佈命令列表。它是在會話開始之後以通知形式到達的，而不是隨會話本身一起返回。",
+          "none": "本會話還沒有釋出命令列表。它是在會話開始之後以通知形式到達的，而不是隨會話本身一起返回。",
           "session": "會話",
-          "published": "由引擎發佈",
+          "published": "由引擎釋出",
           "description": "描述"
         },
         "sources": {
-          "title": "由引擎從文件讀取",
+          "title": "由引擎從檔案讀取",
           "hint": "這些由引擎自己發現。本應用只顯示找到了什麼，不解釋模板，也不代為執行命令。",
-          "empty": "沒有找到任何命令文件。",
+          "empty": "沒有找到任何命令檔案。",
           "commands": "命令數"
         },
         "app": {
           "title": "本應用自己的命令",
-          "hint": "「插入選區」「打開變更」等等位於它們自己的面板中，永遠不佔用引擎的斜槓命名空間，因此命令名不會和引擎的撞車。"
+          "hint": "「插入選區」「開啟變更」等等位於它們自己的面板中，永遠不佔用引擎的斜槓名稱空間，因此命令名不會和引擎的撞車。"
         },
         "limits": {
           "title": "不可用的部分",
           "undoRedo": "撤銷與重做不屬於 ACP，該引擎也不通過它提供。本應用不會靠刪除自己的聊天記錄來假裝實現。",
-          "unpublished": "引擎沒有發佈的命令這裡不提供。通過原生終端入口執行它會顯示引擎自己的報錯，而不是本應用編出來的成功。",
-          "parameters": "調用命令的方式是把命令名和參數作為提示發送。這裡沒有參數表單，因為協議並沒有描述這樣一種東西。",
+          "unpublished": "引擎沒有釋出的命令這裡不提供。通過原生終端入口執行它會顯示引擎自己的報錯，而不是本應用編出來的成功。",
+          "parameters": "呼叫命令的方式是把命令名和引數作為提示傳送。這裡沒有參數列單，因為協議並沒有描述這樣一種東西。",
           "unnamed": "沒有描述的命令只顯示名字。本應用不會替它寫一條。"
         }
       },
       "mcp": {
         "section": {
-          "title": "MCP 服務器",
-          "hint": "引擎會連接的服務器、每一個配置在哪裡，以及啟動一個意味著什麼。"
+          "title": "MCP 伺服器",
+          "hint": "引擎會連線的伺服器、每一個配置在哪裡，以及啟動一個意味著什麼。"
         },
         "loading": "正在讀取 MCP 配置……",
         "unreadable": "未能從後端讀取 MCP 配置。",
         "list": {
-          "empty": "該配置檔沒有配置任何 MCP 服務器。",
-          "name": "服務器",
+          "empty": "該配置檔沒有配置任何 MCP 伺服器。",
+          "name": "伺服器",
           "transport": "傳輸方式",
           "state": "狀態",
           "on": "已啟用",
           "off": "在配置中已關閉",
-          "command": "程序"
+          "command": "程式"
         },
         "transport": {
-          "local": "本地程序",
+          "local": "本地程式",
           "http": "HTTP",
-          "sse": "服務器發送事件"
+          "sse": "伺服器傳送事件"
         },
         "credentials": {
           "label": "憑據",
           "none": "沒有配置",
-          "namesOnly": "只有名字。值從不發送到本頁面。"
+          "namesOnly": "只有名字。值從不傳送到本頁面。"
         },
         "diagnostic": {
           "label": "最近一次診斷",
@@ -2220,24 +2220,24 @@
         },
         "capabilities": {
           "title": "該引擎聲明瞭什麼",
-          "hint": "來自握手，針對該引擎版本。未聲明的傳輸方式會被如實說明，而不是藏起來。",
-          "advertised": "已聲明",
-          "notAdvertised": "該引擎版本未聲明"
+          "hint": "來自握手，針對該引擎版本。未宣告的傳輸方式會被如實說明，而不是藏起來。",
+          "advertised": "已宣告",
+          "notAdvertised": "該引擎版本未宣告"
         },
-        "trust": "啟動這個服務器就是在運行一個程序。啟動它的是引擎；本應用既不啟動它，也不把它關進沙箱，而「配置過」不等於「可信」。只有當你自己願意運行那條命令時，再啟用它。",
-        "doesNotStart": "本頁面只做報告，不寫入任何東西。服務器由引擎在打開會話時啟動，因此這裡沒有能啟動它們的控件。"
+        "trust": "啟動這個伺服器就是在執行一個程式。啟動它的是引擎；本應用既不啟動它，也不把它關進沙箱，而「配置過」不等於「可信」。只有當你自己願意執行那條命令時，再啟用它。",
+        "doesNotStart": "本頁面只做報告，不寫入任何東西。伺服器由引擎在開啟會話時啟動，因此這裡沒有能啟動它們的控制元件。"
       },
       "permission": {
         "section": {
-          "title": "權限",
-          "hint": "引擎會為什麼詢問、這些設置的來源，以及本應用對它們不作哪些承諾。"
+          "title": "許可權",
+          "hint": "引擎會為什麼詢問、這些設定的來源，以及本應用對它們不作哪些承諾。"
         },
-        "loading": "正在讀取權限配置……",
-        "unreadable": "未能從後端讀取權限配置。",
+        "loading": "正在讀取許可權配置……",
+        "unreadable": "未能從後端讀取許可權配置。",
         "states": {
-          "written": "以下規則保存在該配置檔案中。配置修改在 Agent 啟動時加載，不代表運行中進程當前的有效權限。",
-          "engineOwn": "引擎自己的配置裡已經有權限規則，因此本應用沒有寫入，也不會覆蓋它們。那些規則問了什麼，這裡讀不到；它們就在下面這個文件裡。",
-          "notThisHost": "該配置檔案複用你自己的引擎安裝，因此本應用沒有為它寫入任何權限規則，也無法說明引擎會問什麼。"
+          "written": "以下規則儲存在該配置檔案中。配置修改在 Agent 啟動時載入，不代表執行中程序當前的有效許可權。",
+          "engineOwn": "引擎自己的配置裡已經有許可權規則，因此本應用沒有寫入，也不會覆蓋它們。那些規則問了什麼，這裡讀不到；它們就在下面這個檔案裡。",
+          "notThisHost": "該配置檔案複用你自己的引擎安裝，因此本應用沒有為它寫入任何許可權規則，也無法說明引擎會問什麼。"
         },
         "rules": {
           "title": "引擎會詢問什麼",
@@ -2249,24 +2249,24 @@
           "title": "一次請求可以回答什麼",
           "hint": "這些是引擎自己的選項種類，隨請求一起到達。每一次請求都帶著它自己的選項，提示框渲染的是那些，而不是這裡保留的一份列表。",
           "none": "本頁不列這些：選項隨每次請求一起到達，提示框渲染的是那一次請求實際帶來的選項。",
-          "noInvention": "本應用不添加自己的任何選項。如果引擎沒有提供「永久允許」，那就沒有永久允許可以給。"
+          "noInvention": "本應用不新增自己的任何選項。如果引擎沒有提供「永久允許」，那就沒有永久允許可以給。"
         },
         "limits": {
           "title": "這不意味著什麼",
-          "notASandbox": "ACP 不是沙箱。工作目錄、本應用的文件白名單，以及一句寫著「只操作此庫」的提示詞，都約束不了引擎自己的 shell、插件、MCP 服務器或網絡訪問。對這套集成誠實的描述是：一個運行在你所信任的工作區裡的智能體。",
-          "noIsolation": "這套集成沒有構建也沒有驗證過任何 Linux 沙箱，因此這裡沒有任何東西是被隔離的。任何相反的說法，都是在描述一個並不存在的功能。",
-          "staleRequests": "一次請求屬於某一個運行時、庫、會話與任務。回答一個已經處理過的請求，或屬於已經結束會話的請求，會被拒絕，而不是套用到用戶眼前的東西上。",
-          "noSilentApproval": "危險請求如果始終無人回答，就永遠不會被批准。等待不是同意，這裡也不會因為提示被放著不管就授予權限。"
+          "notASandbox": "ACP 不是沙箱。工作目錄、本應用的檔案白名單，以及一句寫著「只操作此庫」的提示詞，都約束不了引擎自己的 shell、外掛、MCP 伺服器或網路訪問。對這套整合誠實的描述是：一個執行在你所信任的工作區裡的智慧體。",
+          "noIsolation": "這套整合沒有構建也沒有驗證過任何 Linux 沙箱，因此這裡沒有任何東西是被隔離的。任何相反的說法，都是在描述一個並不存在的功能。",
+          "staleRequests": "一次請求屬於某一個執行時、庫、會話與任務。回答一個已經處理過的請求，或屬於已經結束會話的請求，會被拒絕，而不是套用到使用者眼前的東西上。",
+          "noSilentApproval": "危險請求如果始終無人回答，就永遠不會被批准。等待不是同意，這裡也不會因為提示被放著不管就授予許可權。"
         },
         "grants": {
-          "title": "已保存的權限規則",
-          "hint": "這裡只顯示引擎持久化授權接口返回的規則。OpenCode ACP 還會在內存中保留「始終允許」臨時授權，本列表無法撤銷它們。臨時授權仍有效時，刪除持久化規則不保證下一次操作重新詢問。",
-          "loading": "正在讀取引擎保存的授權…",
-          "unreadable": "已向引擎詢問它保存的授權，但沒有得到回答。這裡對它們不做任何斷言——請重試，或確認智能體仍在運行。",
-          "unsupported": "這個智能體不上報它記錄下來的授權，因此本頁無法列出或撤銷它們。這與「你什麼都沒給過」不是一回事：這裡什麼都沒問到。",
-          "notRunning": "沒有智能體在運行，無處可問。開始一次會話後，這份列表會從引擎本身讀來——配置檔案的授權保存在引擎自己的數據庫裡，不在本應用裡。",
-          "empty": "引擎沒有返回已保存的權限規則，但仍可能存在有效的內存臨時授權。",
-          "project": "項目",
+          "title": "已儲存的許可權規則",
+          "hint": "這裡只顯示引擎持久化授權介面返回的規則。OpenCode ACP 還會在記憶體中保留「始終允許」臨時授權，本列表無法撤銷它們。臨時授權仍有效時，刪除持久化規則不保證下一次操作重新詢問。",
+          "loading": "正在讀取引擎儲存的授權…",
+          "unreadable": "已向引擎詢問它儲存的授權，但沒有得到回答。這裡對它們不做任何斷言——請重試，或確認智慧體仍在執行。",
+          "unsupported": "這個智慧體不上報它記錄下來的授權，因此本頁無法列出或撤銷它們。這與「你什麼都沒給過」不是一回事：這裡什麼都沒問到。",
+          "notRunning": "沒有智慧體在執行，無處可問。開始一次會話後，這份列表會從引擎本身讀來——配置檔案的授權儲存在引擎自己的資料庫裡，不在本應用裡。",
+          "empty": "引擎沒有返回已儲存的許可權規則，但仍可能存在有效的記憶體臨時授權。",
+          "project": "專案",
           "revoke": "撤銷",
           "revoking": "正在撤銷…",
           "failed": "引擎沒有刪掉它："
@@ -2274,177 +2274,177 @@
       },
       "agents": {
         "section": {
-          "title": "智能體",
+          "title": "智慧體",
           "hint": "右側欄顯示哪個面板、本應用可以啟動哪些引擎以及所啟動引擎的配置檔案，還有當前構建在引擎上還做不到什麼。"
         },
         "panel": {
-          "label": "在右側欄顯示智能體面板",
-          "hint": "關閉時，右欄保留原來的聊天面板。打開後，右欄改為顯示智能體面板，在本應用已打開的文件夾內工作——聊天面板會被卸載，正在流式返回的回覆會被取消；關掉這個開關就能把它找回來。"
+          "label": "在右側欄顯示智慧體面板",
+          "hint": "關閉時，右欄保留原來的聊天面板。開啟後，右欄改為顯示智慧體面板，在本應用已開啟的資料夾內工作——聊天面板會被解除安裝，正在流式返回的回覆會被取消；關掉這個開關就能把它找回來。"
         },
-        "pages": "智能體設置頁",
+        "pages": "智慧體設定頁",
         "groups": {
           "operation": "狀態",
-          "integration": "連接與配置",
-          "governance": "權限控制",
+          "integration": "連線與配置",
+          "governance": "許可權控制",
           "registration": "註冊與發現"
         },
         "profile": {
           "showing": "下面各頁講的是 {agent} 及其配置檔案 {profile}。",
-          "unknown": "未能讀取引擎註冊表，因此本應用所啟動引擎的配置檔案不在這裡顯示。上面的註冊表頁說明了原因。"
+          "unknown": "未能讀取引擎登錄檔，因此本應用所啟動引擎的配置檔案不在這裡顯示。上面的登錄檔頁說明了原因。"
         },
         "gaps": {
           "title": "當前構建尚未接通的部分",
-          "intro": "下面每一條本來都會是獨立的一頁設置。它們需要的那一半還不存在，而一個只能失敗的控件不會被畫出來：",
-          "commands": "命令——引擎為某個會話發佈的列表。它隨發佈到達智能體面板，且只屬於那一個會話，設置頁沒有可以調用的讀取。",
-          "mcp": "MCP 服務器——列表、配置與傳輸方式。當前構建裡完全沒有為 MCP 實現任何東西。",
+          "intro": "下面每一條本來都會是獨立的一頁設定。它們需要的那一半還不存在，而一個只能失敗的控制元件不會被畫出來：",
+          "commands": "命令——引擎為某個會話釋出的列表。它隨釋出到達智慧體面板，且只屬於那一個會話，設定頁沒有可以呼叫的讀取。",
+          "mcp": "MCP 伺服器——列表、配置與傳輸方式。當前構建裡完全沒有為 MCP 實現任何東西。",
           "other": "這一節需要的後端一半，當前構建還沒有。"
         }
       }
     },
     "note": {
-      "title": "智能體為這篇筆記提出的內容",
-      "unwritten": "還沒有寫入任何東西。應用會把智能體的版本放進這篇筆記；保留你的版本則完全不動它。",
+      "title": "智慧體為這篇筆記提出的內容",
+      "unwritten": "還沒有寫入任何東西。應用會把智慧體的版本放進這篇筆記；保留你的版本則完全不動它。",
       "edit": {
-        "row": "智能體為 {path} 生成了一個版本",
-        "apply": "採用智能體的版本",
+        "row": "智慧體為 {path} 生成了一個版本",
+        "apply": "採用智慧體的版本",
         "discard": "保留我的版本"
       },
       "outcome": {
-        "saved": "智能體的版本已經在筆記裡，文件裡也有了。",
-        "saveFailed": "智能體的版本已經在筆記裡，但文件裡還沒有。再保存一次這篇筆記就會寫進去。",
+        "saved": "智慧體的版本已經在筆記裡，檔案裡也有了。",
+        "saveFailed": "智慧體的版本已經在筆記裡，但檔案裡還沒有。再儲存一次這篇筆記就會寫進去。",
         "discarded": "沒有寫入任何東西，筆記和你離開時一樣。"
       },
       "refused": {
-        "noteNotOpen": "已經沒有標籤頁打開這篇筆記了，沒有可以寫入的地方。",
+        "noteNotOpen": "已經沒有標籤頁開啟這篇筆記了，沒有可以寫入的地方。",
         "targetChanged": "編輯器回答的是另一篇筆記，因此什麼都沒有寫入。",
         "vaultMismatch": "這篇筆記屬於另一個庫，與該答案產生時的會話不是同一個。",
-        "identityChanged": "產生這個答案的會話已經不是這個窗口當前所在的會話。",
+        "identityChanged": "產生這個答案的會話已經不是這個視窗當前所在的會話。",
         "writeUnavailable": "沒有東西可以接收這段文字：持有這篇筆記的窗格現在不可用。"
       },
       "conflict": {
         "title": "你思考期間這篇筆記被改動了",
         "moved": "在請求發出之後被編輯過",
-        "agentText": "智能體產出的內容",
+        "agentText": "智慧體產出的內容",
         "noteText": "筆記現在的內容",
-        "apply": "採用智能體的版本",
+        "apply": "採用智慧體的版本",
         "discard": "保留我的版本",
-        "kept": "無論選哪個，你的文字都會交回給窗口：應用會把它從筆記裡替換掉，除此之外沒有別處保存它。"
+        "kept": "無論選哪個，你的文字都會交回給視窗：應用會把它從筆記裡替換掉，除此之外沒有別處儲存它。"
       },
       "svg": {
-        "row": "智能體為這篇筆記產出了 {name}",
-        "verified": "已通過校驗的預覽。文件會原樣複製進這個庫；下面顯示的是各項檢查放行的內容。",
+        "row": "智慧體為這篇筆記產出了 {name}",
+        "verified": "已通過校驗的預覽。檔案會原樣複製進這個庫；下面顯示的是各項檢查放行的內容。",
         "where": "它會被放在這篇筆記的末尾。",
-        "name": "文件名",
+        "name": "檔名",
         "insert": "放進這篇筆記",
-        "reconfirm": "放進我現在打開的這篇筆記",
+        "reconfirm": "放進我現在開啟的這篇筆記",
         "discard": "不放進",
         "previewAlt": "{name} 的預覽",
-        "unreadable": "讀不到智能體寫出的那個文件，因此不為它提供任何操作。",
+        "unreadable": "讀不到智慧體寫出的那個檔案，因此不為它提供任何操作。",
         "refused": {
-          "notSvg": "那個文件不是 SVG。",
-          "tooLarge": "那個文件比本應用願意解析的上限還大（{size}／{limit} 字節）。",
-          "incompleteRead": "那個文件還在寫入：它聲明有 {size} 字節，實際讀到 {read} 字節。",
-          "declaration": "那個文件帶有 {kind} 聲明，本應用不會把它交給解析器。",
-          "malformed": "那個文件不是良構的 XML。",
-          "tooComplex": "那個文件的元素數（{elements}）超過本應用願意遍歷的上限（{limit}）。",
-          "tooDeep": "那個文件的嵌套深度（{depth}）超過本應用願意下探的上限（{limit}）。",
+          "notSvg": "那個檔案不是 SVG。",
+          "tooLarge": "那個檔案比本應用願意解析的上限還大（{size}／{limit} 位元組）。",
+          "incompleteRead": "那個檔案還在寫入：它宣告有 {size} 位元組，實際讀到 {read} 位元組。",
+          "declaration": "那個檔案帶有 {kind} 宣告，本應用不會把它交給解析器。",
+          "malformed": "那個檔案不是良構的 XML。",
+          "tooComplex": "那個檔案的元素數（{elements}）超過本應用願意遍歷的上限（{limit}）。",
+          "tooDeep": "那個檔案的巢狀深度（{depth}）超過本應用願意下探的上限（{limit}）。",
           "foreignNamespace": "{element} 屬於另一個 XML 詞彙表（{namespace}）。",
           "unsafeElement": "{element} 不在本應用繪製元素的名單上。",
           "unsafeAttribute": "{element} 帶有 {attribute}，本應用不繪製它。",
           "externalReference": "{element} 指向 {attribute}，那會讓預覽去取外部內容。"
         },
         "outcome": {
-          "inserted": "圖片已經在筆記裡，文件也已經在庫裡。",
+          "inserted": "圖片已經在筆記裡，檔案也已經在庫裡。",
           "moveFailed": "圖片沒有複製進庫裡，因此筆記保持原樣。",
-          "moveElsewhere": "庫把文件命名為 {saved}，而不是 {planned}，因此筆記保持原樣。",
-          "noteWriteFailed": "圖片已經在庫裡，但這篇筆記沒能帶著鏈接保存成功。",
-          "noteNotOpen": "已經沒有標籤頁打開這篇筆記了，無處可放。",
+          "moveElsewhere": "庫把檔案命名為 {saved}，而不是 {planned}，因此筆記保持原樣。",
+          "noteWriteFailed": "圖片已經在庫裡，但這篇筆記沒能帶著連結儲存成功。",
+          "noteNotOpen": "已經沒有標籤頁開啟這篇筆記了，無處可放。",
           "targetChanged": "編輯器回答的是另一篇筆記，不是被問的那一篇。",
-          "noteSwitched": "這次插入是為 {planned} 準備的，而你現在在另一篇筆記裡。什麼都沒有寫入：確認之後它會放進你現在打開的這篇。",
+          "noteSwitched": "這次插入是為 {planned} 準備的，而你現在在另一篇筆記裡。什麼都沒有寫入：確認之後它會放進你現在開啟的這篇。",
           "vaultMismatch": "這篇筆記屬於另一個庫，與該計劃產生時的會話不是同一個。",
           "anchorOutOfRange": "要放置的位置不在這篇筆記裡。",
-          "identityChanged": "產出這個文件的會話已經不是這個窗口當前所在的會話。",
+          "identityChanged": "產出這個檔案的會話已經不是這個視窗當前所在的會話。",
           "revisionChanged": "放置圖片期間這篇筆記被編輯過，因此什麼都沒有插入。",
           "anchorMoved": "要放置的位置上的文字變了，因此什麼都沒有插入。",
-          "invalidFileName": "那不是可用的文件名。",
-          "nameUnavailable": "那個名字在這個文件夾裡已被佔用，也沒有找到可用的變體。",
-          "attachmentNotSaved": "文件不在庫裡，因此筆記保持原樣。"
+          "invalidFileName": "那不是可用的檔名。",
+          "nameUnavailable": "那個名字在這個資料夾裡已被佔用，也沒有找到可用的變體。",
+          "attachmentNotSaved": "檔案不在庫裡，因此筆記保持原樣。"
         }
       }
     },
     "changes": {
-      "title": "這次運行改動的文件",
+      "title": "這次執行改動的檔案",
       "empty": "還沒有任何改動。",
       "summary": "改動 {files} · 保留 {kept} · 已撤回 {putBack} · 待處理 {toReview}",
       "collapse": "收起列表",
       "expand": "展開列表",
       "attribution": {
-        "agent": "本會話的一次工具調用寫了這個文件",
-        "external": "這個文件在磁盤上變了，本會話沒有任何記錄指認它",
-        "reported": "引擎點名了這個文件，但沒有工具調用、也沒有磁盤變化佐證"
+        "agent": "本會話的一次工具呼叫寫了這個檔案",
+        "external": "這個檔案在磁碟上變了，本會話沒有任何記錄指認它",
+        "reported": "引擎點名了這個檔案，但沒有工具呼叫、也沒有磁碟變化佐證"
       },
       "verdict": {
-        "followsDisk": "這篇筆記沒有未保存的編輯",
-        "unsavedEdits": "這篇筆記有未保存的編輯"
+        "followsDisk": "這篇筆記沒有未儲存的編輯",
+        "unsavedEdits": "這篇筆記有未儲存的編輯"
       },
       "offer": {
-        "view": "查看",
+        "view": "檢視",
         "keep": "保留",
         "recover": "撤回"
       },
       "refused": {
         "notAgentChange": "這裡沒有記錄過可以撤回的改動。",
-        "writeInFlight": "智能體還在寫這個文件。",
-        "noBaseline": "沒有任何請求點名過這個文件，因此沒有留下可撤回的版本。",
+        "writeInFlight": "智慧體還在寫這個檔案。",
+        "noBaseline": "沒有任何請求點名過這個檔案，因此沒有留下可撤回的版本。",
         "vaultMismatch": "這篇筆記屬於另一個庫，與改動它的會話不是同一個。",
-        "unsavedEdits": "這篇筆記有未保存的編輯。兩個版本都在下面；在哪裡取捨由筆記自己的「保留本地／重新載入」提示決定。",
-        "resultUnstated": "這次調用沒有說明它在文件裡留下了什麼，因此沒有東西可以拿來比對該筆記。",
-        "changedSince": "這篇筆記已經不是智能體留下的那一版：改動之後又被編輯過。"
+        "unsavedEdits": "這篇筆記有未儲存的編輯。兩個版本都在下面；在哪裡取捨由筆記自己的「保留本地／重新載入」提示決定。",
+        "resultUnstated": "這次呼叫沒有說明它在檔案裡留下了什麼，因此沒有東西可以拿來比對該筆記。",
+        "changedSince": "這篇筆記已經不是智慧體留下的那一版：改動之後又被編輯過。"
       },
       "decision": {
         "kept": "已保留",
         "rejected": "已撤回"
       },
       "written": {
-        "saved": "筆記已經還原，文件裡也有了。",
-        "saveFailed": "筆記已經還原，但文件裡還沒有。再保存一次這篇筆記就會寫進去。",
+        "saved": "筆記已經還原，檔案裡也有了。",
+        "saveFailed": "筆記已經還原，但檔案裡還沒有。再儲存一次這篇筆記就會寫進去。",
         "unavailable": "沒有東西可以接收這段文字：持有這篇筆記的窗格現在不可用。"
       },
       "recovered": {
-        "recovered": "文件已經回到提出請求時的版本，被替換掉的那一版也留在了筆記的歷史裡。",
+        "recovered": "檔案已經回到提出請求時的版本，被替換掉的那一版也留在了筆記的歷史裡。",
         "warning": "被替換掉的那一版沒能留在歷史裡。",
         "refused": {
           "noBaseline": "那次寫入不是本宿主執行的，因此它沒有可還原的版本。",
-          "baselineStale": "從本宿主記錄的那一版到智能體寫入之間，文件變動過，所以它手裡的文本不是該還原的那一份。",
-          "unavailable": "在改動應該留下的位置讀不到這個文件：它被刪除、改名了，或者不是本應用能讀的文本。",
-          "changedSinceRecorded": "這個文件已經不是智能體留下的那一版：改動之後又被編輯過。還原會帶走那次編輯。",
-          "alreadyAtBaseline": "文件已經是待還原的那一版了，沒有什麼可做。",
-          "writeRefused": "應用自己的保存拒絕了：文件只讀、路徑離開了庫，或者不是文本文件。"
+          "baselineStale": "從本宿主記錄的那一版到智慧體寫入之間，檔案變動過，所以它手裡的文本不是該還原的那一份。",
+          "unavailable": "在改動應該留下的位置讀不到這個檔案：它被刪除、改名了，或者不是本應用能讀的文本。",
+          "changedSinceRecorded": "這個檔案已經不是智慧體留下的那一版：改動之後又被編輯過。還原會帶走那次編輯。",
+          "alreadyAtBaseline": "檔案已經是待還原的那一版了，沒有什麼可做。",
+          "writeRefused": "應用自己的儲存拒絕了：檔案只讀、路徑離開了庫，或者不是文本檔案。"
         },
         "unreachable": "沒能問到宿主："
       },
-      "unsavedBuffer": "你未保存的文字",
-      "agentVersion": "這次調用在文件裡留下的內容",
-      "diskUnread": "這裡沒有記下這個文件的內容，因此只顯示你未保存的文字。"
+      "unsavedBuffer": "你未儲存的文字",
+      "agentVersion": "這次呼叫在檔案裡留下的內容",
+      "diskUnread": "這裡沒有記下這個檔案的內容，因此只顯示你未儲存的文字。"
     },
     "permissionEditor": {
       "title": "引擎配置規則",
       "loading": "正在讀取配置…",
-      "unsupported": "此 Agent 尚無經過驗證的權限編輯器，請使用它自身的配置入口。",
-      "readonly": "此配置使用外部配置文件，請在引擎配置中修改權限。",
-      "unreadable": "無法安全讀取權限規則，請在配置頁面查看文檔。",
-      "complex": "權限值包含複雜規則或全局規則，請在配置頁面編輯。",
+      "unsupported": "此 Agent 尚無經過驗證的許可權編輯器，請使用它自身的配置入口。",
+      "readonly": "此配置使用外部配置檔案，請在引擎配置中修改許可權。",
+      "unreadable": "無法安全讀取許可權規則，請在配置頁面檢視文件。",
+      "complex": "許可權值包含複雜規則或全域性規則，請在配置頁面編輯。",
       "preserved": "保留複雜規則",
       "ask": "詢問",
       "allow": "允許",
       "deny": "拒絕",
-      "save": "保存規則",
+      "save": "儲存規則",
       "reload": "重新讀取配置",
-      "saved": "已保存到配置，重啟 Agent 時加載這些修改。",
-      "scope": "磁盤規則在 Agent 啟動時加載。本頁不表示運行中進程當前已加載的規則。",
-      "conflict": "配置已被其他程序修改，請重新讀取後再編輯。",
-      "failed": "無法保存或讀取權限。",
-      "temporary": "ACP 臨時授權屬於當前進程。保存規則不會撤銷這些授權；結束並重啟所屬進程才能清除 OpenCode 臨時授權。",
+      "saved": "已儲存到配置，重啟 Agent 時載入這些修改。",
+      "scope": "磁碟規則在 Agent 啟動時載入。本頁不表示執行中程序當前已載入的規則。",
+      "conflict": "配置已被其他程式修改，請重新讀取後再編輯。",
+      "failed": "無法儲存或讀取許可權。",
+      "temporary": "ACP 臨時授權屬於當前程序。儲存規則不會撤銷這些授權；結束並重啟所屬程序才能清除 OpenCode 臨時授權。",
       "persistent": "下方持久授權是獨立的引擎記錄，撤銷僅移除對應記錄。"
     }
   }
