@@ -331,7 +331,7 @@ fn discover_in_dirs(search_dirs: &[PathBuf]) -> Vec<DiscoveryCandidate> {
         .collect()
 }
 
-fn find_program(search_dirs: &[PathBuf], command: &str) -> Option<PathBuf> {
+pub(crate) fn find_program(search_dirs: &[PathBuf], command: &str) -> Option<PathBuf> {
     search_dirs
         .iter()
         .find_map(|directory| locate_program(directory, command))

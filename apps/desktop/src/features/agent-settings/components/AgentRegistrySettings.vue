@@ -213,7 +213,15 @@ watch(
     appliedPrefill = prefill
     const existing = entries.value.find((entry) => entry.agentId === prefill.agentId)
     if (existing !== undefined) editRegistration(existing)
-    else editing.value = null
+    else {
+      editing.value = null
+      // A catalogue entry says nothing about which adapter it speaks; the
+      // discovery flow is what fills `adapterId`. Leaving a previous engine's id
+      // here registered the new, unrelated engine under that adapter — wrong
+      // capabilities, wrong permission routing, and the adapter's own launch
+      // flags on top.
+      form.adapterId = ''
+    }
     form.agentId = prefill.agentId
     form.displayName = prefill.displayName
     form.program = prefill.program

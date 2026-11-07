@@ -134,7 +134,10 @@ pub enum StandingView {
     ViaPackageManager {
         manager: &'static str,
         package: String,
-        program: &'static str,
+        /// Absolute when the package manager is installed on this machine; the
+        /// form the registry accepts. The bare command name only when it is
+        /// not, which the add form will refuse with its own message.
+        program: String,
         args: Vec<String>,
         /// The version the package string pins, or `None` when it pins none — `@latest` and a bare
         /// name both pin nothing, and a page must not repeat the entry's version as though the
@@ -186,22 +189,45 @@ fn gates() -> Vec<InstallGateView> {
         .collect()
 }
 
+/** The package manager as an absolute program for a registration. */
+fn resolve_package_manager(program: &str) -> Option<std::path::PathBuf> {
+    let dirs = crate::agent_runtime::discovery::linux_search_dirs(
+        std::env::var("PATH").ok().as_deref(),
+        std::env::var_os("HOME").map(std::path::PathBuf::from),
+    );
+    crate::agent_runtime::discovery::find_program(&dirs, program)
+}
+
 fn standing_view(entry: &catalogue::Entry, standing: &Standing) -> StandingView {
     match standing {
         Standing::ViaPackageManager {
             manager,
             package,
             args,
-        } => StandingView::ViaPackageManager {
-            manager: manager.id(),
-            package: package.clone(),
-            program: manager.program(),
-            args: args.clone(),
-            pinned_version: entry
-                .package_distribution()
-                .and_then(|(_, package)| package.pinned_version())
-                .map(str::to_string),
-        },
+        } => {
+            // The add form needs an absolute program and the package name in
+            // its arguments. A bare `npx` was rejected as `not-absolute`, and
+            // the distribution's own `args` do not carry the package — so an
+            // absolute path plus those args ran `npx --acp`, without a package
+            // to install.
+            let invocation = entry
+                .package_invocation()
+                .map(|(_, args)| args)
+                .unwrap_or_else(|| args.clone());
+            let program = resolve_package_manager(manager.program())
+                .map(|path| path.to_string_lossy().into_owned())
+                .unwrap_or_else(|| manager.program().to_string());
+            StandingView::ViaPackageManager {
+                manager: manager.id(),
+                package: package.clone(),
+                program,
+                args: invocation,
+                pinned_version: entry
+                    .package_distribution()
+                    .and_then(|(_, package)| package.pinned_version())
+                    .map(str::to_string),
+            }
+        }
         Standing::ArchiveOnly { platform, cmd } => StandingView::ArchiveOnly {
             platform: platform.key(),
             cmd: cmd.clone(),
@@ -466,9 +492,16 @@ mod tests {
                 pinned_version,
             } => {
                 assert_eq!(*manager, "npx");
-                assert_eq!(program, &PackageManager::Npx.program());
+                // Absolute when npx is installed, the bare name otherwise —
+                // never a joined command line either way.
+                assert!(program.ends_with("npx"), "{program}");
                 assert_eq!(package, "@acme/ai-agent");
-                assert_eq!(args, &vec!["--acp".to_string()]);
+                // The package is the first argument; the distribution's own
+                // args follow it. Without this the form would run `npx --acp`.
+                assert_eq!(
+                    args,
+                    &vec!["@acme/ai-agent".to_string(), "--acp".to_string()]
+                );
                 // Nothing is pinned, so no version is claimed — the entry's `1.0.0` is not the
                 // artifact's promise and must not be repeated as one.
                 assert_eq!(*pinned_version, None);

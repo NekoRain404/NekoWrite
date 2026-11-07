@@ -199,6 +199,15 @@ impl EngineConnection {
                 // signal: the sequence below is for an engine that is still
                 // running, and it is deliberately not reached here.
                 _ = child.status() => {
+                    // The engine is gone, but the process GROUP may still hold the tool and
+                    // MCP children it spawned. The leader's pid is dead, so a group signal
+                    // reaches only survivors; without it a self-exiting engine left those
+                    // children running past the app's lifetime.
+                    let _ = signal_group(pgid, "-TERM");
+                    tokio::spawn(async move {
+                        tokio::time::sleep(SHUTDOWN_GRACE).await;
+                        let _ = signal_group(pgid, "-KILL");
+                    });
                     // Said before this task ends, because it is what a failure the SDK reported
                     // without it is judged by.
                     let _ = exit_tx.send(true);
