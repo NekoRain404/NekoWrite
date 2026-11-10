@@ -14,6 +14,13 @@ const fs = vi.hoisted(() => ({
 }))
 
 vi.mock('../../../platform/gateways/fs', () => ({ fsService: fs }))
+// A PDF is the reader's surface, not this file's subject; the loader is
+// stubbed so the pane can be driven without a worker or real PDF bytes.
+vi.mock('../services/pdf-loader', () => ({
+  openPdf: vi.fn(async () => {
+    throw new Error('viewer not exercised here')
+  }),
+}))
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -87,6 +94,20 @@ describe('FilePreviewPane', () => {
     expect(frame?.getAttribute('srcdoc')).toBe('<h1>hi</h1>')
     expect(frame?.getAttribute('sandbox')).toBe('')
     expect(host.textContent).toContain(t('preview.htmlSandbox'))
+  })
+
+  it('routes a PDF into the reader instead of the unsupported card', async () => {
+    useFilePreviewStore().open('/vault/manual.pdf')
+    const host = mountPane()
+    await flush()
+    await nextTick()
+
+    // The reader is mounted, whatever it then reports about the document: the
+    // regression this pins is a PDF being classified as "cannot be previewed".
+    const reader = host.querySelector('[data-test="pdf-preview"]')
+    expect(reader).toBeTruthy()
+    expect(host.textContent).not.toContain(t('preview.unsupportedTitle'))
+    expect(fs.read).not.toHaveBeenCalled()
   })
 
   it('names an unsupported file instead of doing nothing', async () => {
