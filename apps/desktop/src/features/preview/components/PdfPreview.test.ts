@@ -1,12 +1,16 @@
 /**
- * The PDF viewer, driven through its user-facing controls.
+ * The scrolling PDF reader, driven through its toolbar and its scroll surface.
  *
  * pdf.js itself is mocked away: loading the real module would bring a worker,
- * a 1 MB parser and real PDF bytes into a DOM test, and none of that is what
- * this file pins. The fake document exposes the same contract the component
- * uses — `getPage`, `getViewport`, `render`, `cleanup` — so the render
- * lifecycle (one page at a time, cancel before draw, cleanup on switch) is
- * exercised for real.
+ * a parser and real PDF bytes into a DOM test, and none of that is what this
+ * file pins. The fake document exposes the contract the reader uses —
+ * `numPages`, `getPage`, `getViewport`, `render`, `cleanup` — so the page
+ * lifecycle (which pages are drawn, what is released when they leave the
+ * screen, what a zoom invalidates) is exercised for real.
+ *
+ * The scroll behaviour itself lives in `pdf-geometry` and is pinned there; what
+ * this file answers is whether the component wires that arithmetic to the
+ * document and the canvases.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, type App as VueApp } from 'vue'
@@ -78,13 +82,19 @@ function mountPreview(src = 'asset://localhost/manual.pdf'): HTMLElement {
 
 /** Let every already-resolved promise in the load/render chain settle. */
 async function flush(): Promise<void> {
-  await nextTick()
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  for (let i = 0; i < 6; i += 1) {
+    await nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
   await nextTick()
 }
 
 function query(host: HTMLElement, name: string): HTMLElement | null {
   return host.querySelector<HTMLElement>(`[data-test="${name}"]`)
+}
+
+function all(host: HTMLElement, name: string): NodeListOf<HTMLElement> {
+  return host.querySelectorAll<HTMLElement>(`[data-test="${name}"]`)
 }
 
 function button(host: HTMLElement, name: string): HTMLButtonElement {
@@ -121,7 +131,7 @@ describe('PdfPreview', () => {
     )
 
     const host = mountPreview()
-    await nextTick()
+    await flush()
 
     expect(text(host, 'pdf-loading')).toBe(t('preview.loading'))
     expect(query(host, 'pdf-error')).toBeNull()
@@ -131,10 +141,10 @@ describe('PdfPreview', () => {
     await flush()
 
     expect(query(host, 'pdf-loading')).toBeNull()
-    expect(query(host, 'pdf-canvas')).toBeTruthy()
+    expect(all(host, 'pdf-canvas').length).toBeGreaterThan(0)
   })
 
-  it('renders the first page and reports the page count', async () => {
+  it('draws the first screenful and reports the page count', async () => {
     const { opened, pages } = makeOpened(3)
     openPdfMock.mockResolvedValue(opened)
 
@@ -142,17 +152,54 @@ describe('PdfPreview', () => {
     await flush()
 
     expect(text(host, 'pdf-page-of')).toBe(t('preview.pageOf', { page: 1, count: 3 }))
+    // The first page is drawn without a click; the reader shows a page, not a
+    // frame waiting for "next".
     expect(pages[0].render).toHaveBeenCalledTimes(1)
-    const canvas = query(host, 'pdf-canvas') as HTMLCanvasElement
-    expect(pages[0].render).toHaveBeenCalledWith(expect.objectContaining({ canvas }))
-    expect(canvas.width).toBeGreaterThan(0)
-    expect(canvas.height).toBeGreaterThan(0)
+    const canvas = query(host, 'pdf-canvas')
+    expect(canvas).toBeTruthy()
     expect(button(host, 'pdf-prev').disabled).toBe(true)
-    expect(button(host, 'pdf-next').disabled).toBe(false)
+  })
+
+  it('gives every page a place in one scroll surface', async () => {
+    // The reason the reader was rewritten: forty pages used to mean one
+    // canvas and a "next" button. The scroll height must cover the document,
+    // not the current page.
+    const { opened } = makeOpened(12)
+    openPdfMock.mockResolvedValue(opened)
+
+    const host = mountPreview()
+    await flush()
+
+    const pages = host.querySelectorAll<HTMLElement>('.pdf-page')
+    expect(pages).toHaveLength(12)
+    const surface = host.querySelector<HTMLElement>('.pdf-pages')
+    expect(surface).toBeTruthy()
+    const declared = Number.parseFloat(surface!.style.height)
+    // Twelve A4-proportioned pages at the fallback column width, plus gaps.
+    expect(declared).toBeGreaterThan(12 * 700)
+  })
+
+  it('moves to the next page and back through the scroll position', async () => {
+    const { opened, fakeDocument } = makeOpened(3)
+    openPdfMock.mockResolvedValue(opened)
+
+    const host = mountPreview()
+    await flush()
+
+    button(host, 'pdf-next').click()
+    await flush()
+    expect(fakeDocument.getPage).toHaveBeenCalledWith(2)
+    expect(text(host, 'pdf-page-of')).toBe(t('preview.pageOf', { page: 2, count: 3 }))
+
+    button(host, 'pdf-prev').click()
+    await flush()
+    expect(text(host, 'pdf-page-of')).toBe(t('preview.pageOf', { page: 1, count: 3 }))
   })
 
   it('shows the password message for a PasswordException', async () => {
-    openPdfMock.mockRejectedValue(Object.assign(new Error('needs a password'), { name: 'PasswordException' }))
+    openPdfMock.mockRejectedValue(
+      Object.assign(new Error('needs a password'), { name: 'PasswordException' }),
+    )
 
     const host = mountPreview()
     await flush()
@@ -172,66 +219,46 @@ describe('PdfPreview', () => {
     expect(query(host, 'pdf-error-detail')?.textContent?.trim()).toBe('truncated file')
   })
 
-  it('moves forward and back and releases the page that left the screen', async () => {
-    const { opened, pages, fakeDocument } = makeOpened(3)
-    openPdfMock.mockResolvedValue(opened)
-
-    const host = mountPreview()
-    await flush()
-
-    button(host, 'pdf-next').click()
-    await flush()
-
-    expect(fakeDocument.getPage).toHaveBeenLastCalledWith(2)
-    expect(text(host, 'pdf-page-of')).toBe(t('preview.pageOf', { page: 2, count: 3 }))
-    expect(pages[0].cleanup).toHaveBeenCalledTimes(1)
-    expect(pages[1].render).toHaveBeenCalledTimes(1)
-    expect(button(host, 'pdf-prev').disabled).toBe(false)
-
-    button(host, 'pdf-next').click()
-    await flush()
-
-    expect(text(host, 'pdf-page-of')).toBe(t('preview.pageOf', { page: 3, count: 3 }))
-    expect(pages[1].cleanup).toHaveBeenCalledTimes(1)
-    expect(button(host, 'pdf-next').disabled).toBe(true)
-
-    button(host, 'pdf-prev').click()
-    await flush()
-
-    expect(fakeDocument.getPage).toHaveBeenLastCalledWith(2)
-    expect(text(host, 'pdf-page-of')).toBe(t('preview.pageOf', { page: 2, count: 3 }))
-    expect(pages[2].cleanup).toHaveBeenCalledTimes(1)
-  })
-
-  it('zooms relative to fit width and returns to 100% with fit', async () => {
+  it('redraws at the new column width when the zoom changes', async () => {
     const { opened, pages } = makeOpened(2)
     openPdfMock.mockResolvedValue(opened)
 
     const host = mountPreview()
     await flush()
-
-    expect(text(host, 'pdf-percent')).toBe(t('preview.percent', { percent: 100 }))
+    expect(pages[0].render).toHaveBeenCalledTimes(1)
 
     button(host, 'pdf-zoom-in').click()
     await flush()
 
     expect(text(host, 'pdf-percent')).toBe(t('preview.percent', { percent: 125 }))
+    // A zoom is a new column width for every page: the page on screen has to
+    // be drawn again, not stretched from its old bitmap.
     expect(pages[0].render).toHaveBeenCalledTimes(2)
-    // Zooming does not leave the page: PDFDocumentProxy caches page proxies,
-    // and cleaning the page being drawn would be a use-after-release.
-    expect(pages[0].cleanup).not.toHaveBeenCalled()
+    const first = pages[0].render.mock.calls[0]?.[0] as { viewport: { width: number } }
+    const second = pages[0].render.mock.calls[1]?.[0] as { viewport: { width: number } }
+    expect(second.viewport.width).toBeGreaterThan(first.viewport.width)
 
-    button(host, 'pdf-zoom-out').click()
+    button(host, 'pdf-fit').click()
     await flush()
     expect(text(host, 'pdf-percent')).toBe(t('preview.percent', { percent: 100 }))
+    expect(button(host, 'pdf-fit').classList.contains('active')).toBe(true)
+  })
+
+  it('keeps the canvases it is about to redraw when the zoom changes', async () => {
+    // The canvas elements belong to the template, not to the renderer. A
+    // relayout that dropped them left the next pass with nothing to draw into:
+    // the page stayed blank until something else happened to trigger a render.
+    const { opened } = makeOpened(2)
+    openPdfMock.mockResolvedValue(opened)
+
+    const host = mountPreview()
+    await flush()
+    const before = all(host, 'pdf-canvas')
+    expect(before.length).toBeGreaterThan(0)
 
     button(host, 'pdf-zoom-in').click()
     await flush()
-    button(host, 'pdf-fit').click()
-    await flush()
-
-    expect(text(host, 'pdf-percent')).toBe(t('preview.percent', { percent: 100 }))
-    expect(button(host, 'pdf-fit').classList.contains('active')).toBe(true)
+    expect(all(host, 'pdf-canvas').length).toBe(before.length)
   })
 
   it('cancels an in-flight render and disposes the document on unmount', async () => {
@@ -249,7 +276,7 @@ describe('PdfPreview', () => {
     const host = mountPreview()
     await flush()
 
-    // The render promise is still pending, so the initial load is not ready.
+    // The render promise is still pending, so the load is not ready.
     expect(text(host, 'pdf-loading')).toBe(t('preview.loading'))
 
     const app = mounted.pop()

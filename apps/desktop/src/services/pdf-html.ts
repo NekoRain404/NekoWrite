@@ -24,6 +24,11 @@ export interface PdfHtmlOptions {
   /** The printable width — the sheet minus its two margins. Rules span it and
    *  images are fitted to it. */
   contentWidthPt: number
+  /** The printable height. An image taller than the page cannot be split by
+   *  the layout engine: it is placed past the bottom margin and clipped, which
+   *  reads as a picture that never appeared. Capping at the printable height
+   *  keeps every picture on a page. */
+  contentHeightPt: number
 }
 
 /** The converted document and its text, which the caller scans for glyphs the
@@ -154,8 +159,14 @@ function textItem(text: string, style: InlineStyle): Content {
 }
 
 /** Inline content of `node`: text with the styles its ancestors carry.
- *  Elements are unwrapped, never emitted as elements of their own. */
-function inlineNodes(node: Node, style: InlineStyle): Content[] {
+ *  Elements are unwrapped, never emitted as elements of their own.
+ *
+ *  `images` decides what an `<img>` contributes. An image that will also be
+ *  emitted as a block (a paragraph carrying both words and a picture) must not
+ *  leave its alt text behind as well — that printed the description of a
+ *  picture that was right there. An image whose src cannot be embedded keeps
+ *  its alt text, which is the only copy of it the page will have. */
+function inlineNodes(node: Node, style: InlineStyle, images: 'alt' | 'skip' = 'alt'): Content[] {
   const out: Content[] = []
   for (const child of Array.from(node.childNodes)) {
     if (child.nodeType === 3) {
@@ -174,7 +185,8 @@ function inlineNodes(node: Node, style: InlineStyle): Content[] {
         break
       case 'IMG': {
         // An inline image cannot be an inline text node in pdfmake. Keep its
-        // description; the block walker emits the picture when it stands alone.
+        // description unless the caller is emitting the picture itself.
+        if (images === 'skip') break
         const alt = normalized(el.getAttribute('alt')).trim()
         if (alt) out.push(textItem(alt, { ...style, italics: true }))
         break
@@ -241,8 +253,15 @@ function blockParagraph(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
   // An image standing alone in a paragraph is the common export shape. It is
   // a picture, not alt text, so hand it to the image path instead.
   const images = Array.from(el.querySelectorAll('img'))
-  if (images.length > 0 && !hasText(normalized(el.textContent))) {
-    return images.flatMap((img) => imageBlocks(img, ctx))
+  if (images.length > 0) {
+    if (!hasText(normalized(el.textContent))) return images.flatMap((img) => imageBlocks(img, ctx))
+    // A picture inline with a sentence cannot stay inline: pdfmake's text runs
+    // hold glyphs, not images. Emitting the words and then the picture is the
+    // honest arrangement — the alternative was the picture disappearing into
+    // its alt text.
+    const inline = trimRun(inlineNodes(el, {}, 'skip'))
+    const text: Content[] = inline.length > 0 ? [{ text: inline, margin: [0, 0, 0, 6] }] : []
+    return [...text, ...images.flatMap((img) => imageBlocks(img, ctx))]
   }
   const inline = trimRun(inlineNodes(el, {}))
   return inline.length > 0 ? [{ text: inline, margin: [0, 0, 0, 6] }] : []
@@ -371,21 +390,23 @@ function tableBlock(el: HTMLElement, ctx: PdfHtmlOptions): Content | null {
 
 function imageBlocks(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
   const src = el.getAttribute('src') ?? ''
-  // PDFKit can decode PNG and JPEG. A webp/gif/svg data URL would make the
-  // whole export fail, so it becomes its description instead — losing the
-  // picture is recoverable, losing the document is not.
+  // PDFKit decodes PNG and JPEG. The resolver hands this path a PNG for every
+  // vault attachment, so anything else here is a payload the note itself
+  // carried (an inline SVG, a WebP copy-paste) or a remote URL the export
+  // refuses to fetch. Those become their description rather than failing the
+  // whole document.
   if (/^data:image\/(?:png|jpe?g);base64,/i.test(src)) {
     const width = Math.max(1, ctx.contentWidthPt)
     // `max*` rather than `fit`: pdfmake's `fit` scales UP as well as down,
     // which turned a 32px icon into a full-page picture. These two cap the
-    // picture at the printable width and a page-shaped height and leave a
-    // small one at its own size. Both are read by pdfmake's DocMeasure; the
-    // bundled @types predate them, hence the cast.
+    // picture at the printable area and leave a small one at its own size.
+    // Both are read by pdfmake's DocMeasure; the bundled @types predate them,
+    // hence the cast.
     return [
       {
         image: src,
         maxWidth: width,
-        maxHeight: width * 1.5,
+        maxHeight: Math.max(1, Math.min(width * 1.5, ctx.contentHeightPt)),
         alignment: 'center',
         margin: [0, 4, 0, 8],
       } as unknown as Content,

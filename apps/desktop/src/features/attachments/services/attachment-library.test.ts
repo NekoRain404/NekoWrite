@@ -269,6 +269,39 @@ describe('createImageSrcResolver', () => {
     expect(resolveMediaPath).toHaveBeenCalledWith('vault', 'attachments/2026-09/a.png')
   })
 
+  it('answers the pdf target with a format the PDF engine can embed', async () => {
+    // The engine decodes PNG and JPEG only; a WebP reached it as a `data:` path
+    // it tried to open as a file, which failed the whole export.
+    const resolveMediaPath = vi.fn(async () => 'data:image/webp;base64,AAAA')
+    const resolve = createImageSrcResolver({ resolveMediaPath }, {
+      getVault: () => 'vault',
+      getNotePath: () => 'notes/a.md',
+    })
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ drawImage: vi.fn() }),
+      toDataURL: () => 'data:image/png;base64,PNG',
+    }
+    vi.stubGlobal('document', { createElement: () => canvas })
+    vi.stubGlobal(
+      'Image',
+      class {
+        naturalWidth = 64
+        naturalHeight = 32
+        addEventListener(_type: string, handler: () => void): void {
+          queueMicrotask(handler)
+        }
+        set src(_value: string) {}
+      },
+    )
+    try {
+      await expect(resolve('attachments/a.webp', 'pdf')).resolves.toBe('data:image/png;base64,PNG')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('rejects instead of passing the src through when it cannot resolve', async () => {
     // Rejecting (rather than "resolving" to the raw src) is what keeps a
     // transient failure out of the resolution cache: a pass-through looks like

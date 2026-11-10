@@ -1,6 +1,7 @@
 import type { ExportImageTarget } from '@nekowite/editor-core'
 import { baseName } from '../../../services/paths'
 import { mapPool } from '../../../services/bounded-pool'
+import { htmlReadableImage, pdfReadableImage } from './image-raster'
 import { fsService } from '../../../platform/gateways/fs'
 import type { FileEntry, FsGateway } from '../../../platform/gateways/contracts'
 import { t } from '../../../i18n'
@@ -255,13 +256,32 @@ export async function readVaultImageBase64(
   return await fileToBase64(await response.blob())
 }
 
+/** The media channel's bytes as a `data:` URL. The host serves one file at a
+ *  time through `asset://`, and a saved export has to carry those bytes with
+ *  it. */
+async function inlineMedia(url: string): Promise<string> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`attachment could not be read for export (${response.status})`)
+  const blob = await response.blob()
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error ?? new Error('attachment could not be inlined'))
+    reader.readAsDataURL(blob)
+  })
+}
+
 /** Build the display-URL resolver handed to the editor / export pipeline.
  *
  * Throws when the src cannot be turned into a display URL. That is deliberate:
  * returning the src unchanged would look like a successful resolution to the
  * caller, so a "no vault open yet" pass-through used to be memoized as if it
  * were the answer and the image stayed broken even after the vault arrived.
- * Failing lets the caller keep its own fallback and retry later. */
+ * Failing lets the caller keep its own fallback and retry later.
+ *
+ * `target` widens the answer from "a URL the app can draw" to "a payload this
+ * destination can hold" — see `image-raster` for why a browser-displayable
+ * format is not automatically either. */
 export function createImageSrcResolver(
   fs: Pick<FsGateway, 'resolveMediaPath'>,
   ctx: ImageSrcResolverContext,
@@ -273,16 +293,17 @@ export function createImageSrcResolver(
     const url = await fs.resolveMediaPath(vault, rel)
     // `display` is the asset:// URL the app can render. A saved .html has to
     // work when opened anywhere, so the bytes are inlined instead — the same
-    // reason the exported stylesheet inlines its fonts.
-    if (target !== 'data' || url.startsWith('data:')) return url
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`attachment could not be read for export (${response.status})`)
-    const blob = await response.blob()
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result))
-      reader.onerror = () => reject(reader.error ?? new Error('attachment could not be inlined'))
-      reader.readAsDataURL(blob)
-    })
+    // reason the exported stylesheet inlines its fonts. An already-inlined
+    // source is those bytes; it still takes the conversion below when the
+    // destination is narrower than a browser.
+    if (target === 'display') return url
+    const dataUrl = url.startsWith('data:') ? url : await inlineMedia(url)
+    // A data URL alone is not enough for every destination. The HTML export's
+    // sanitiser refuses an inlined SVG (a document that can carry script), and
+    // the PDF engine decodes only PNG and JPEG — anything else reaches it as a
+    // `data:` path it tries to open as a file. Both are answered by drawing
+    // the picture once and shipping a PNG.
+    if (target === 'pdf') return await pdfReadableImage(dataUrl)
+    return target === 'data' ? await htmlReadableImage(dataUrl) : dataUrl
   }
 }

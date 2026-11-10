@@ -186,6 +186,7 @@ export async function createPdfBytes(html: string, options: PdfExportOptions): P
   const margin = clampMarginMm(options.marginMm) * MM_TO_PT
   const converted = htmlToPdfContent(html, {
     contentWidthPt: Math.max(1, paper.width - margin * 2),
+    contentHeightPt: Math.max(1, paper.height - margin * 2),
   })
 
   if (containsHangul(converted.plainText)) {

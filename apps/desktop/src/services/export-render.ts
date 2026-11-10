@@ -83,7 +83,9 @@ export function prepareSource(source: string, includeFrontmatter: boolean): stri
 /**
  * `imageSrcTarget` is per destination: the saved .html, the long image and the
  * PDF all have to be self-contained (data URLs), while plain text, CSV and the
- * in-app preview keep the cheap display URL.
+ * in-app preview keep the cheap display URL. The PDF asks for `'pdf'` rather
+ * than `'data'` because its engine embeds PNG and JPEG only — a WebP that a
+ * browser draws is a `data:` path PDFKit tries to open as a file.
  *
  * The image export joins the `'data'` side even though it renders in-app: its
  * document is serialised into an `<svg><foreignObject>` and drawn through an

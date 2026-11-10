@@ -87,3 +87,15 @@ export {
   readVaultImageBase64,
 } from './services/attachment-library'
 export type { AttachmentItem, ImageSrcResolverContext } from './services/attachment-library'
+
+/* Image surface area (`image-raster.ts`): a picture redrawn into the one form
+ * a PDF engine or the HTML sanitiser will accept. */
+export {
+  dataUrlMime,
+  htmlReadableImage,
+  isPdfReadable,
+  pdfReadableImage,
+  rasterizeToPng,
+  RASTER_MAX_EDGE,
+  svgIntrinsicSize,
+} from './services/image-raster'

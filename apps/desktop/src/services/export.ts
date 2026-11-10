@@ -59,7 +59,7 @@ export async function exportHtml(
 async function renderExportDocument(
   source: string,
   opts: ExportUiOptions,
-  imageSrcTarget: 'display' | 'data',
+  imageSrcTarget: 'display' | 'data' | 'pdf',
 ): Promise<string> {
   const { includeFrontmatter } = exportSettings()
   return renderDocumentAsync(

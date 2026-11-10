@@ -226,7 +226,10 @@ export function usePdfPreviewDocument(isOpen: () => boolean): PdfPreviewDocument
             refs: toExportRefs(refs.refs.values()),
             notePath: path,
           },
-          'data',
+          // `'pdf'`, not `'data'`: the engine embeds PNG and JPEG only, so the
+          // resolver has to hand it a format it can decode rather than the one
+          // a browser could display.
+          'pdf',
         ),
       )
       if (current !== generation) return

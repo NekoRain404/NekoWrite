@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import { htmlToPdfContent } from './pdf-html'
 
-const PAGE = { contentWidthPt: 400 }
+const PAGE = { contentWidthPt: 400, contentHeightPt: 560 }
 
 function convert(html: string) {
   return htmlToPdfContent(
@@ -86,6 +86,28 @@ describe('htmlToPdfContent', () => {
     expect(text).toContain(`"image":"${png}"`)
     expect(text).toContain('"maxWidth":400')
     expect(text).toContain('remote')
+  })
+
+  it('caps an image at the printable height, not at a page-and-a-half', () => {
+    // pdfmake cannot split an image across pages: one taller than the printable
+    // area is placed past the bottom margin and clipped, which is a picture
+    // that silently never appears.
+    const { content } = convert('<p><img src="data:image/png;base64,AAAA" alt="tall"></p>')
+    const image = content[0] as unknown as { maxHeight: number; maxWidth: number }
+    expect(image.maxWidth).toBe(400)
+    expect(image.maxHeight).toBe(560)
+  })
+
+  it('keeps a picture that shares a paragraph with words', () => {
+    // The inline path used to fold the image into its alt text, so a note with
+    // a sentence and a picture on one line lost the picture entirely.
+    const png = 'data:image/png;base64,AAAA'
+    const { content } = convert(`<p>see this <img src="${png}" alt="inline pic"> please</p>`)
+    const text = json(content)
+    expect(text).toContain('see this')
+    expect(text).toContain(`"image":"${png}"`)
+    expect(text).toContain('please')
+    expect(text).not.toContain('inline pic')
   })
 
   it('converts blockquotes, preformatted code, rules and footnote text', () => {

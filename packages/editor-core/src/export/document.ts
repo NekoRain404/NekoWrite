@@ -18,15 +18,20 @@ import type { RenderNode } from './pipeline'
  *  resolver has to return, because the two export paths do not accept the same
  *  URLs:
  *
- *  - `'display'` (default): the HTML is rendered inside the app by the
- *    print/PDF path, where the app's own `asset:` URL resolves.
+ *  - `'display'` (default): the HTML is rendered inside the app, where the
+ *    app's own `asset:` URL resolves.
  *  - `'data'`: the HTML is written to disk and opened OUTSIDE the app — in a
  *    browser, or on another machine. An app-internal URL is a dead link there,
  *    so the resolver has to return a self-contained `data:` URL. That is the
  *    same rule the KaTeX CSS and its fonts already follow (imported `?inline`),
  *    which is what keeps the saved file portable.
+ *  - `'pdf'`: the HTML is read by the PDF engine (pdfmake/PDFKit), which
+ *    decodes PNG and JPEG only. A WebP or GIF that a browser would happily
+ *    draw reaches it as a `data:` path it then tries to open as a file. The
+ *    resolver answers this target with a PNG, so the engine never sees a
+ *    format it cannot embed.
  */
-export type ExportImageTarget = 'display' | 'data'
+export type ExportImageTarget = 'display' | 'data' | 'pdf'
 
 export interface RenderDocumentOptions {
   title?: string
