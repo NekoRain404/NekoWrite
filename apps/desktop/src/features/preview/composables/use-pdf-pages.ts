@@ -211,9 +211,16 @@ export function usePdfPages(viewport: Ref<HTMLElement | null>, src: Ref<string>)
 
   /** Ask for the pages in the current range to be drawn. The promise settles
    *  after the pass that covers it, including one already in flight — which is
-   *  what "the first screenful is painted" has to mean. */
-  function draw(): Promise<void> {
-    return renderer.request(allPages.value.slice(range.first, range.last + 1), columnWidth.value)
+   *  what "the first screenful is painted" has to mean.
+   *
+   *  The `nextTick` is load-bearing: a page that just entered the range has a
+   *  canvas only after the template has rendered it, and a pass that runs
+   *  before that finds nothing to draw and leaves the page blank with no
+   *  later event to retry it. */
+  async function draw(): Promise<void> {
+    await nextTick()
+    if (disposed) return
+    await renderer.request(allPages.value.slice(range.first, range.last + 1), columnWidth.value)
   }
 
   /** Recompute which pages the viewport shows and what the toolbar reports. */
