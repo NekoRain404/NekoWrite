@@ -157,6 +157,10 @@ export function usePdfPages(viewport: Ref<HTMLElement | null>, src: Ref<string>)
     onError: (error) => fail(error),
   })
 
+  function currentStatus(): Status {
+    return status.value
+  }
+
   function fail(error: unknown): void {
     errorKind.value = isPasswordError(error) ? 'password' : 'other'
     errorDetail.value = error instanceof Error ? error.message : String(error)
@@ -302,6 +306,11 @@ export function usePdfPages(viewport: Ref<HTMLElement | null>, src: Ref<string>)
       syncScroll()
       await draw()
       if (seq !== loadSeq || disposed) return
+      // A page that failed to draw already put the reader in its error state;
+      // "ready" over a blank column would hide the engine's own reason. Read
+      // through a call because the assignment above narrows `status.value` to
+      // the literal it was set to, and the render below can have changed it.
+      if (currentStatus() === 'error') return
       status.value = 'ready'
     } catch (error) {
       if (seq !== loadSeq || disposed) return

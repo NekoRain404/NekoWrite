@@ -38,10 +38,15 @@ export function dataUrlMime(url: string): string {
 
 /** The payload bytes of a `data:` URL, or null when it holds no base64. */
 export function dataUrlBytes(url: string): Uint8Array | null {
-  if (!/;base64,/i.test(url)) return null
-  const payload = url.slice(url.indexOf(',') + 1)
+  const comma = url.indexOf(',')
+  if (comma < 0) return null
+  const payload = url.slice(comma + 1)
   try {
-    const binary = atob(payload)
+    // Percent-encoded payloads are legal in a data URL and some tools write
+    // SVG that way; the base64 branch is the common one.
+    const binary = /;base64,/i.test(url.slice(0, comma + 1))
+      ? atob(payload)
+      : decodeURIComponent(payload)
     const bytes = new Uint8Array(binary.length)
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
     return bytes
@@ -153,6 +158,26 @@ export function svgIntrinsicSize(svg: string): { width: number; height: number }
   return { width: boxWidth, height: boxHeight }
 }
 
+/**
+ * The same bytes, labelled with the format they actually are.
+ *
+ * A decoder trusts a `data:` URL's declared type. A vault file can be served
+ * under the wrong one — an SVG saved as `.png`, a host that answers every
+ * attachment as `image/png` — and then a picture that is perfectly good fails
+ * to decode for the only reason that its label lied. The sniffed type wins.
+ */
+export function relabelDataUrl(url: string): string {
+  const bytes = dataUrlBytes(url)
+  if (!bytes) return url
+  const actual = sniffImageMime(bytes)
+  if (actual === null || actual === dataUrlMime(url)) return url
+  let binary = ''
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000))
+  }
+  return `data:${actual};base64,${btoa(binary)}`
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
@@ -173,7 +198,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
  */
 export async function rasterizeToPng(dataUrl: string): Promise<string> {
   const mime = effectiveImageMime(dataUrl)
-  const image = await loadImage(dataUrl)
+  const image = await loadImage(relabelDataUrl(dataUrl))
   let width = image.naturalWidth
   let height = image.naturalHeight
   if (mime === 'image/svg+xml' && (width <= 0 || height <= 0)) {

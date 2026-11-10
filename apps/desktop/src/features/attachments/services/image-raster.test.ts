@@ -14,6 +14,8 @@ import {
   isPdfReadable,
   pdfReadableImage,
   rasterizeToPng,
+  relabelDataUrl,
+  sniffImageMime,
   svgIntrinsicSize,
 } from './image-raster'
 
@@ -105,6 +107,52 @@ describe('svgIntrinsicSize', () => {
   })
 })
 
+describe('sniffImageMime', () => {
+  const bytes = (values: number[]): Uint8Array => new Uint8Array(values)
+
+  it('recognises the formats by their magic bytes', () => {
+    expect(sniffImageMime(bytes([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(
+      'image/png',
+    )
+    expect(sniffImageMime(bytes([0xff, 0xd8, 0xff, 0xe0]))).toBe('image/jpeg')
+    expect(sniffImageMime(bytes([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]))).toBe('image/gif')
+    expect(
+      sniffImageMime(
+        bytes([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]),
+      ),
+    ).toBe('image/webp')
+  })
+
+  it('recognises SVG from its text', () => {
+    expect(sniffImageMime(new TextEncoder().encode('<svg width="1" height="1"></svg>'))).toBe(
+      'image/svg+xml',
+    )
+    expect(sniffImageMime(new TextEncoder().encode('\n  <?xml version="1.0"?><svg></svg>'))).toBe(
+      'image/svg+xml',
+    )
+  })
+
+  it('is null for bytes it does not recognise', () => {
+    expect(sniffImageMime(new TextEncoder().encode('plain text'))).toBeNull()
+    expect(sniffImageMime(new Uint8Array())).toBeNull()
+  })
+})
+
+describe('relabelDataUrl', () => {
+  it('corrects a declared type that disagrees with the bytes', () => {
+    // A vault is the user's own directory: an SVG renamed to `.png` reaches
+    // the decoder labelled as a PNG, and every decoder trusts the label.
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"></svg>')
+    const wrong = `data:image/png;base64,${svg.toString('base64')}`
+    expect(dataUrlMime(wrong)).toBe('image/png')
+    expect(relabelDataUrl(wrong)).toBe(`data:image/svg+xml;base64,${svg.toString('base64')}`)
+  })
+
+  it('leaves a correctly-labelled payload alone', () => {
+    expect(relabelDataUrl(PNG)).toBe(PNG)
+  })
+})
+
 describe('rasterizeToPng', () => {
   it('draws a raster picture at its own size and encodes PNG', async () => {
     const { draw } = stubWebview(240, 120)
@@ -145,6 +193,37 @@ describe('the two target wrappers', () => {
     )
     stubWebview(240, 120)
     await expect(htmlReadableImage(SVG)).resolves.toBe('data:image/png;base64,OUT')
+  })
+
+  it('decodes a picture whose declared type lied about it', async () => {
+    // The reason `relabelDataUrl` exists: the decoder is handed the bytes with
+    // the type they really are, not the one the URL claimed.
+    const svg = 'data:image/png;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120"></svg>')
+    const seen: string[] = []
+    const draw = vi.fn()
+    class FakeImage {
+      naturalWidth = 240
+      naturalHeight = 120
+      private handlers = new Map<string, () => void>()
+      addEventListener(type: string, handler: () => void): void {
+        this.handlers.set(type, handler)
+      }
+      set src(value: string) {
+        seen.push(value.slice(0, 24))
+        queueMicrotask(() => this.handlers.get('load')?.())
+      }
+    }
+    vi.stubGlobal('Image', FakeImage)
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => ({ drawImage: draw }),
+        toDataURL: () => 'data:image/png;base64,OUT',
+      }),
+    })
+    await rasterizeToPng(svg)
+    expect(seen[0]).toBe('data:image/svg+xml;base6')
   })
 
   it('throws when the picture cannot be decoded, so the caller can show alt text', async () => {
