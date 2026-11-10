@@ -18,6 +18,7 @@
  */
 import type { Content, TableCell } from 'pdfmake/interfaces'
 import { pdfTextRuns } from './pdf-fonts'
+import { mathMlToContent, mathMlToItems } from './pdf-math'
 
 /** What the conversion needs to know about the page, all in PDF points. */
 export interface PdfHtmlOptions {
@@ -36,6 +37,9 @@ export interface PdfHtmlOptions {
 export interface PdfHtmlConversion {
   content: Content[]
   plainText: string
+  /** True when the document contained a formula. The math faces are fetched
+   *  only then — a note without math must not pay for them. */
+  hasMath: boolean
 }
 
 /** Tags whose contents are not document text. `HEAD` matters even though the
@@ -102,6 +106,18 @@ interface InlineStyle {
   small?: boolean
 }
 
+/** KaTeX's wrappers. A display formula is `span.katex-display > span.katex`;
+ *  an inline one is just `span.katex`. Both hold the MathML copy, the visual
+ *  copy and the TeX annotation, and all three used to reach the page. */
+function isKatexWrapper(el: Element): boolean {
+  return el.classList.contains('katex') || el.classList.contains('katex-display')
+}
+
+/** The `<math>` tree inside a KaTeX wrapper, if there is one. */
+function mathTree(wrapper: Element): Element | null {
+  return wrapper.querySelector('math')
+}
+
 function normalized(raw: string | null | undefined): string {
   return (raw ?? '').replace(/\s+/g, ' ')
 }
@@ -123,18 +139,32 @@ function safeLink(href: string | null): string | undefined {
  *  mixed string. Kept as a local shape rather than `Content` so callers can
  *  spread it into their own properties without an assertion. */
 interface FontedText {
-  text: string | { text: string; font: string }[]
+  text: string | { text: string; font: string; sup?: boolean; sub?: boolean }[]
   font?: string
 }
 
-/** One text node, set in the face(s) its characters belong to. */
+/** One text node, set in the face(s) its characters belong to. A `10⁻¹⁰` is
+ *  three runs (the digits, the raised sign, more digits) because no bundled
+ *  face has the Unicode superscripts; the engine draws them as scripts. */
 function fontedContent(text: string): FontedText {
   const runs = pdfTextRuns(text)
   if (runs.length === 1) {
-    return { text: runs[0]!.text, font: runs[0]!.font }
+    const run = runs[0]!
+    const single: { text: string; font: string; sup?: boolean; sub?: boolean } = {
+      text: run.text,
+      font: run.font,
+    }
+    if (run.script === 'sup') single.sup = true
+    else if (run.script === 'sub') single.sub = true
+    return single
   }
   return {
-    text: runs.map((run) => ({ text: run.text, font: run.font })),
+    text: runs.map((run) => ({
+      text: run.text,
+      font: run.font,
+      ...(run.script === 'sup' ? { sup: true } : {}),
+      ...(run.script === 'sub' ? { sub: true } : {}),
+    })),
   }
 }
 
@@ -144,6 +174,8 @@ function textItem(text: string, style: InlineStyle): Content {
   if (style.italics) item.italics = true
   if (style.decoration) item.decoration = style.decoration
   if (style.background) item.background = style.background
+  // An inline object keeps the sink that produced it; a style-level `<sup>`
+  // in the HTML marks the whole node, which is the same property.
   if (style.sup) item.sup = true
   if (style.code) {
     item.background = '#f0f1f3'
@@ -178,6 +210,16 @@ function inlineNodes(node: Node, style: InlineStyle, images: 'alt' | 'skip' = 'a
     const el = child as HTMLElement
     const tag = el.tagName
     if (SKIP_TAGS.has(tag)) continue
+    // An inline formula is an inline run of its MathML tree. Falling through
+    // walked the visual copy and the TeX annotation as well, which is how
+    // `$K_3$` reached the page as `K3K_3K3`.
+    if (isKatexWrapper(el)) {
+      const math = mathTree(el)
+      if (math) {
+        out.push(...(mathMlToItems(math) as unknown as Content[]))
+        continue
+      }
+    }
 
     switch (tag) {
       case 'BR':
@@ -427,6 +469,15 @@ function footnoteBlock(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
 }
 
 function elementBlocks(el: HTMLElement, ctx: PdfHtmlOptions): Content[] {
+  // A display formula is a block of its own, not a paragraph: it is centred,
+  // gets air above and below, and — when its structure had to be approximated —
+  // keeps the TeX source beneath it. Both wrappers count: the renderer's own
+  // `div.math-display` and KaTeX's inner `span.katex-display`.
+  if (el.classList.contains('math-display') || el.classList.contains('katex-display')) {
+    const math = mathTree(el)
+    if (math) return mathMlToContent(math, { display: true })
+    return []
+  }
   switch (el.tagName) {
     case 'H1':
     case 'H2':
@@ -544,7 +595,11 @@ function blocksFrom(parent: Node, ctx: PdfHtmlOptions): Content[] {
 export function htmlToPdfContent(html: string, options: PdfHtmlOptions): PdfHtmlConversion {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
   const body = parsed.body
-  if (!body) return { content: [], plainText: '' }
+  if (!body) return { content: [], plainText: '', hasMath: false }
+  // Asked of the DOM rather than tracked through the walk: a formula inside a
+  // table cell, a list item or a callout still needs the math faces, and a
+  // counter threaded through every branch is a way to miss one.
+  const hasMath = body.querySelector('math, .katex') !== null
   // `textContent` would include the exporter's own `<style>` (KaTeX CSS is
   // inlined into the head/body by some paths) and any script. The caller scans
   // this string for unsupported glyphs, so only what a reader sees belongs in
@@ -556,8 +611,20 @@ export function htmlToPdfContent(html: string, options: PdfHtmlOptions): PdfHtml
   readable.querySelectorAll('img').forEach((img) => {
     img.replaceWith(img.ownerDocument.createTextNode(img.getAttribute('alt') ?? ''))
   })
+  // A formula is the same three copies here as it was in the walker: KaTeX's
+  // visual glyph boxes, the MathML text, and the TeX source. Left in, a
+  // Hangul scan or a coverage scan read all three — and the walker only ever
+  // lays out the MathML. Each wrapper collapses to the text of its `<math>`
+  // tree, annotation dropped.
+  readable.querySelectorAll('.katex, .katex-display').forEach((wrapper) => {
+    const math = wrapper.querySelector('math')
+    if (!math) return
+    math.querySelectorAll('annotation, annotation-xml').forEach((el) => el.remove())
+    wrapper.replaceWith(math.ownerDocument.createTextNode(math.textContent ?? ' '))
+  })
   return {
     content: blocksFrom(body, options),
     plainText: normalized(readable.textContent).trim(),
+    hasMath,
   }
 }

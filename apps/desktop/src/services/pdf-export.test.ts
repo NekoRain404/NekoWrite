@@ -136,6 +136,50 @@ describe('createPdfBytes', () => {
     expect(JSON.stringify(definition.content)).toContain('Hello')
   })
 
+  it('fetches the math faces only for a document that has formulas', async () => {
+    const { createPdfBytes } = await load()
+    await createPdfBytes('<p>no formulas here</p>', {
+      pageSize: 'A4',
+      orientation: 'portrait',
+      marginMm: 20,
+    })
+    const prose = fetchMock.mock.calls.map((call) => String(call[0]))
+    expect(prose.some((url) => url.includes('katex-main-regular.ttf'))).toBe(false)
+
+    // A formula pulls them in, registered on the shared instance rather than
+    // fetched per document.
+    await createPdfBytes(
+      '<p><span class="katex"><math><mi>x</mi></math></span></p>',
+      { pageSize: 'A4', orientation: 'portrait', marginMm: 20 },
+    )
+    const withMath = fetchMock.mock.calls.map((call) => String(call[0]))
+    expect(withMath.some((url) => url.includes('katex-main-regular.ttf'))).toBe(true)
+    expect(withMath.some((url) => url.includes('katex-math-italic.ttf'))).toBe(true)
+    // The AMS face is what makes `\gtrsim`/`\lesssim` draw: they are in no
+    // other bundled file.
+    expect(withMath.some((url) => url.includes('katex-ams-regular.ttf'))).toBe(true)
+    expect(pdfMakeMock.addFonts).toHaveBeenLastCalledWith({
+      KaTeXMain: {
+        normal: 'katex-main-regular.ttf',
+        bold: 'katex-main-regular.ttf',
+        italics: 'katex-main-regular.ttf',
+        bolditalics: 'katex-main-regular.ttf',
+      },
+      KaTeXMathItalic: {
+        normal: 'katex-math-italic.ttf',
+        bold: 'katex-math-italic.ttf',
+        italics: 'katex-math-italic.ttf',
+        bolditalics: 'katex-math-italic.ttf',
+      },
+      KaTeXAMSFont: {
+        normal: 'katex-ams-regular.ttf',
+        bold: 'katex-ams-regular.ttf',
+        italics: 'katex-ams-regular.ttf',
+        bolditalics: 'katex-ams-regular.ttf',
+      },
+    })
+  })
+
   it('reports a readable error when the font cannot be fetched', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'))
     const { createPdfBytes } = await load()

@@ -23,7 +23,16 @@
 import { invoke } from '@tauri-apps/api/core'
 import type { TDocumentDefinitions, TFontDictionary, TVirtualFileSystem } from 'pdfmake/interfaces'
 import { htmlToPdfContent } from './pdf-html'
-import { PDF_CJK_FONT, PDF_FONT_FILE_LIST, PDF_FONT_FILES, PDF_LATIN_FONT } from './pdf-fonts'
+import {
+  PDF_CJK_FONT,
+  PDF_FONT_FILE_LIST,
+  PDF_FONT_FILES,
+  PDF_LATIN_FONT,
+  PDF_MATH_AMS_FONT,
+  PDF_MATH_FONT,
+  PDF_MATH_FONT_FILE_LIST,
+  PDF_MATH_ITALIC_FONT,
+} from './pdf-fonts'
 import {
   clampMarginMm,
   pageSizeMm,
@@ -129,6 +138,56 @@ async function loadFontBase64(file: string): Promise<string> {
  *  cache so the next attempt is a real attempt rather than a cached rejection. */
 let pdfMakePromise: Promise<PdfMakeApi> | null = null
 
+/** Whether the two math faces have been registered on the shared instance.
+ *  They are fetched only for a document that contains a formula: a note
+ *  without math must not pay 85 KB of TrueType for it. */
+let mathFontsRegistered = false
+
+/**
+ * Register the math faces on demand.
+ *
+ * `addFonts` and `addVirtualFileSystem` merge into the instance, so this can
+ * run after the base faces on the first document that needs it. The flag is
+ * set only on success: a failed fetch has to be retried, not remembered.
+ */
+async function ensureMathFonts(pdfMake: PdfMakeApi): Promise<void> {
+  if (mathFontsRegistered) return
+  const files = PDF_MATH_FONT_FILE_LIST
+  const fonts = await Promise.all(
+    files.map(async (file) => [file, await loadFontBase64(file)] as const),
+  )
+  pdfMake.addVirtualFileSystem(Object.fromEntries(fonts))
+  pdfMake.addFonts({
+    // KaTeX Main: the upright face for operators, digits and punctuation. It
+    // has no Greek lower case and no bold/italic variants, so each style maps
+    // to the one instance rather than to a file that is not bundled.
+    [PDF_MATH_FONT]: {
+      normal: PDF_FONT_FILES.math,
+      bold: PDF_FONT_FILES.math,
+      italics: PDF_FONT_FILES.math,
+      bolditalics: PDF_FONT_FILES.math,
+    },
+    // KaTeX Math Italic: the variable face. It carries the Greek letters
+    // (σ, μ, λ …) that neither Inter nor Main has.
+    [PDF_MATH_ITALIC_FONT]: {
+      normal: PDF_FONT_FILES.mathItalic,
+      bold: PDF_FONT_FILES.mathItalic,
+      italics: PDF_FONT_FILES.mathItalic,
+      bolditalics: PDF_FONT_FILES.mathItalic,
+    },
+    // KaTeX AMS: the relations the other two do not carry. `≳` and `≲` are in
+    // this file and nowhere else in the bundle, and a formula that writes
+    // `\gtrsim` rendered as a blank cell without it.
+    [PDF_MATH_AMS_FONT]: {
+      normal: PDF_FONT_FILES.mathAms,
+      bold: PDF_FONT_FILES.mathAms,
+      italics: PDF_FONT_FILES.mathAms,
+      bolditalics: PDF_FONT_FILES.mathAms,
+    },
+  })
+  mathFontsRegistered = true
+}
+
 async function loadPdfMake(): Promise<PdfMakeApi> {
   if (!pdfMakePromise) {
     pdfMakePromise = (async () => {
@@ -208,6 +267,18 @@ export async function createPdfBytes(html: string, options: PdfExportOptions): P
       { cause: error },
     )
   }
+  if (converted.hasMath) {
+    try {
+      await ensureMathFonts(pdfMake)
+    } catch (error) {
+      throw new PdfExportError(
+        'font-load-failed',
+        `Could not load the PDF math font: ${errorMessage(error)}`,
+        { cause: error },
+      )
+    }
+  }
+
   const definition: TDocumentDefinitions = {
     pageSize: { width: paper.width, height: paper.height },
     pageMargins: [margin, margin, margin, margin],
