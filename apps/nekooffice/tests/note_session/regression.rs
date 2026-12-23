@@ -84,3 +84,38 @@ fn long_source_scrolls_to_memory_output_at_960x640() -> Result<(), String> {
     assert!(!save.hidden && !save.clipped);
     Ok(())
 }
+
+#[test]
+fn new_note_editor_and_memory_source_have_visible_nonzero_layout_at_960x640() -> Result<(), String>
+{
+    let mut app = start_headless()?;
+    new_note(&mut app, false)?;
+    paste(&mut app, "hello")?;
+    for selector in [
+        "id:note-editor",
+        "id:note-memory-source-title",
+        "id:note-memory-source",
+    ] {
+        let layout = app
+            .screen()
+            .layout(selector)?
+            .ok_or_else(|| format!("{selector} has layout"))?;
+        assert!(
+            !layout.hidden && !layout.clipped,
+            "{selector} must be visible without clipping: {layout:?}"
+        );
+        assert!(
+            layout.bounds.size.width.0 > 0.0 && layout.bounds.size.height.0 > 0.0,
+            "{selector} must have nonzero bounds: {layout:?}"
+        );
+        let bounds = layout.bounds;
+        assert!(
+            bounds.origin.x.0 >= 0.0
+                && bounds.origin.y.0 >= 0.0
+                && bounds.origin.x.0 + bounds.size.width.0 <= 960.0
+                && bounds.origin.y.0 + bounds.size.height.0 <= 640.0,
+            "{selector} must stay inside the 960x640 viewport: {bounds:?}"
+        );
+    }
+    Ok(())
+}
