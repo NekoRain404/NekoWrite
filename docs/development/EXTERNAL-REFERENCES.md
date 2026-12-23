@@ -1,10 +1,10 @@
 # 外部参考代码与归档
 
-> 2026-11-05。参考源码不再放在仓库内；它们不参与 workspace、测试收集、构建输入或发布包。
+> 历史归档基线：2026-11-05。2026-12-21 用户为 NekoOffice 明确要求参考源码 clone 到本地，新增仓库内 `references/nekooffice/` 作为例外；旧归档不搬动。所有参考副本仍不参与 workspace、测试收集、构建输入或发布包。
 
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
-| Zed ACP / 编辑器参考 | `../NekoWite-references/zed-main/` | GPL-3.0-or-later 参考源码；只读参考，不复制进产品源码 |
+| 旧 Zed 源码归档 | `../NekoWite-references/zed-main/` | 无 `.git` 的历史快照；不改动、不冒称可追踪 Git clone；新 ACP 参考见下文 |
 | Desktop Pet 参考 | `../NekoWite-references/references/desktop-pet/` | MIT 参考实现；移植台账见 `docs/architecture/desktop-pet-port-ledger.md` |
 | 旧 `.superpowers` 调研 | `../NekoWite-archive/2026-11-05/superpowers/` | 历史调研与报告，不是当前规范 |
 | 旧 release 产物 | `../NekoWite-archive/2026-11-05/release/` | 0.99/1.0 时代的包与 sidecar，仅作历史归档 |
@@ -12,6 +12,26 @@
 
 规则：
 
-- 这些目录在仓库之外，`git status` 不应看到它们；不要为了“方便”把参考源码复制回仓库。
-- 参考源码的许可证仍按各自文件执行；NekoWite 根许可证是 MIT。
-- 新的参考材料请放在 `../NekoWite-references/`，旧的发布/日志产物请放在 `../NekoWite-archive/<date>/`。
+- 历史归档继续留在原位置，不为本轮工作迁移、清理或覆盖。
+- NekoOffice 指定上游放在仓库内 `references/nekooffice/`，由已有 `/references/` 忽略规则排除；每个 clone 保留 `.git`、固定 commit，禁止把嵌套仓库意外加入外层提交。
+- 参考源码不等于生产依赖或已并入代码。选入模块、薄适配/整体迁移、必要补丁、测试和升级规则另记台账；不直接引用研究目录为构建输入。
+
+## NekoOffice 本地参考（2026-12-21）
+
+| 内容 | 位置 | 完整源码快照 |
+|---|---|---|
+| Wordcraft | `references/nekooffice/wordcraft/` | DOC 模型/格式/命令/分页/测试 |
+| Gridcraft | `references/nekooffice/gridcraft/` | 表格模型/公式/选区/渲染/格式/测试 |
+| Deckcraft | `references/nekooffice/deckcraft/` | 演示模型/布局/渲染/动画/格式/测试 |
+| craft-libs | `references/nekooffice/craft-libs/` | 共享格式/模型库；另外保留三个消费方固定 rev 的本地参考 refs |
+| ElyOffice | `references/nekooffice/elyoffice/` | 原生办公、LOK worker/IPC/恢复 |
+| LibreOffice | `references/nekooffice/libreoffice-core/` | 全部 core 源码及 dictionaries/helpcontent2/translations 三个固定子模块；无 sparse/partial |
+| Zed ACP | `references/nekooffice/zed/` | ACP thread/tools/servers、能力与原生 Agent UI；非旧无 Git 归档 |
+
+各项目的来源 URL、完整 SHA、依赖 pin 与并入边界集中登记在 [交互与并入规范 §2](NEKOFFICE-INTERACTION-AND-INTEGRATION.md)。七份均为完整源码工作树、浅 Git 历史，保留 `.git`；不是只下载 README。LibreOffice 构建时另行下载的第三方包不在“已克隆源码”声明之内；本轮未安装、编译或运行上游。
+
+WPS/Microsoft Office 以公开官方帮助和交互/格式对照为参考，无公开产品源码可 clone，不寻找非官方源码镜像。
+
+另有 6 个 Agent 文件桥接对照 clone：`pandoc/`、`markitdown/`、`docling/`、`python-docx/`、`open-xml-sdk/`、`excel-mcp-server/`，同在 `references/nekooffice/`。它们未选为产品依赖；取证 SHA 和用途见 [交互与并入规范 §2.2](NEKOFFICE-INTERACTION-AND-INTEGRATION.md)。合计 13 个顶层 Git 仓库，LibreOffice 另有 3 个固定子模块；约 5.9G。openpyxl 目前只查官方文档，未 clone、未安装 Hg，不用非官方镜像冒充。
+
+更新不等于集成。每个活跃开发周和并入/发布冻结前按[差异台账与维护步骤](NEKOFFICE-INTERACTION-AND-INTEGRATION.md) §2.3 检查全部上游（含 Zed）；2026-12-21 已快进 ElyOffice、Gridcraft、LibreOffice core，Zed 无变化。保留取证 refs 与消费方 pin，产品依赖另审。
