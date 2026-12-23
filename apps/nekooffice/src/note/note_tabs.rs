@@ -93,6 +93,7 @@ fn note_close(note: NoteUi, open: nekooffice_docs::OpenId) {
         return;
     }
     note.invalidate_open();
+    note.invalidate_save_copy();
     let result = note.session.with(|session| session.begin_close_tab(open));
     match result {
         Ok(progress) => note_close_prompt::handle_progress(note, progress, false, None),
@@ -112,10 +113,14 @@ impl NoteUi {
     }
 
     pub(crate) fn new_note(&self, kind: NoteKind) {
-        if self.prompt_live_untracked() || self.open_pending.get_untracked() {
+        if self.prompt_live_untracked()
+            || self.open_pending.get_untracked()
+            || self.save_copy_pending_untracked()
+        {
             return;
         }
         self.invalidate_open();
+        self.invalidate_save_copy();
         match self.session.with(|session| session.new_note(kind)) {
             Ok(_) => {
                 self.new_failed.set(false);
@@ -137,6 +142,7 @@ impl NoteUi {
         match self.session.with(|session| session.show_page(page)) {
             Ok(()) => {
                 self.invalidate_open();
+                self.invalidate_save_copy();
                 self.clear_feedback();
                 self.status.set(None);
                 self.sync();
@@ -150,9 +156,14 @@ impl NoteUi {
     }
 
     pub(crate) fn activate_tab(&self, open: nekooffice_docs::OpenId) {
+        let before = self.session.with(|session| session.active());
         match self.session.with(|session| session.activate(open)) {
             Ok(()) => {
-                self.invalidate_open();
+                let after = self.session.with(|session| session.active());
+                if after != before {
+                    self.invalidate_open();
+                    self.invalidate_save_copy();
+                }
                 self.clear_feedback();
                 self.status.set(None);
                 self.sync();

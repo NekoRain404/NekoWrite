@@ -8,17 +8,24 @@ mod note_close_prompt;
 mod note_editor;
 mod note_open;
 mod note_session;
+mod note_session_copy;
 mod note_tabs;
 mod note_window;
 mod open_flow;
+mod save_copy;
+
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Page, Refusal, Revision};
+use nekooffice_platform::{CancelFlag, SelectedFilePort};
 use nsh_base::button;
 use nsh_core::prelude::*;
 
 use crate::route::{HOME_ROUTE_ID, TEMPLATES_ROUTE_ID};
 
 pub use note_session::NoteSession;
+pub use note_session_copy::CapturedCopy;
 
 pub(crate) use crate::startup_migration::{BORDER, MUTED, PANEL, TEXT};
 
@@ -105,6 +112,7 @@ pub enum NoteError {
     Refused(Refusal),
     SequenceExhausted,
     OpenRejected(OpenResult),
+    NoActiveDocument,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -169,6 +177,12 @@ pub(crate) struct NoteUi {
     pub(crate) open_error: Signal<Option<String>>,
     pub(crate) panel_open: Signal<bool>,
     pub(crate) task_owner: Owner,
+    pub(crate) selected_file: Stored<Arc<dyn SelectedFilePort>>,
+    pub(crate) save_copy_phase: Signal<save_copy::SaveCopyPhase>,
+    pub(crate) save_copy_status: Signal<Option<String>>,
+    pub(crate) save_copy_error: Signal<Option<String>>,
+    pub(crate) save_copy_lease: Stored<Arc<AtomicBool>>,
+    pub(crate) save_copy_cancel: Stored<Option<CancelFlag>>,
 }
 
 fn route_for_active(active: ActiveView) -> &'static str {
@@ -184,6 +198,7 @@ impl NoteUi {
         reject_next_edit: bool,
         open_ticket_seed: u64,
         panel_open: Signal<bool>,
+        selected_file: Arc<dyn SelectedFilePort>,
         status: Signal<Option<String>>,
         current_route: Signal<&'static str>,
     ) -> Self {
@@ -216,6 +231,12 @@ impl NoteUi {
             open_error: signal(None::<String>),
             panel_open,
             task_owner: Owner::current(),
+            selected_file: stored(selected_file),
+            save_copy_phase: signal(save_copy::SaveCopyPhase::Idle),
+            save_copy_status: signal(None::<String>),
+            save_copy_error: signal(None::<String>),
+            save_copy_lease: stored(Arc::new(AtomicBool::new(false))),
+            save_copy_cancel: stored(None::<CancelFlag>),
         };
         note.sync();
         note
@@ -314,3 +335,14 @@ pub(crate) use note_editor::document_panel;
 pub(crate) use note_tabs::{content_area, tab_strip};
 pub(crate) use note_window::bind_window;
 pub(crate) use open_flow::{home_section, templates_notice};
+
+#[cfg(test)]
+mod tests {
+    use super::NoteUi;
+
+    #[test]
+    fn note_ui_handle_stays_copy() {
+        fn assert_copy<T: Copy>() {}
+        assert_copy::<NoteUi>();
+    }
+}

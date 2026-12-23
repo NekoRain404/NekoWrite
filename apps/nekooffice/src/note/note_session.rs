@@ -21,7 +21,7 @@ use crate::note::{
 
 pub(super) struct NoteTabState {
     display: u64,
-    source: NoteSource,
+    pub(super) source: NoteSource,
     pending: Option<InputToken>,
     generation: u64,
     opened_copy: bool,

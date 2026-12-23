@@ -29,6 +29,7 @@ fn request_window_close(note: NoteUi, win: &WindowRef) {
         return;
     }
     note.invalidate_open();
+    note.invalidate_save_copy();
     let result = note.session.with(|session| session.begin_close_window());
     match result {
         Ok(progress) => note_close_prompt::handle_progress(note, progress, true, Some(win)),

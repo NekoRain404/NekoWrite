@@ -111,6 +111,7 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                         .test_id("note-save-reason"),
                 ),
         )
+        .child(super::save_copy::save_copy_controls(note))
         .child(when(
             move || doc.get().0.opened_copy,
             move || {

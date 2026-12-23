@@ -111,7 +111,7 @@ pub(crate) fn templates_notice() -> impl IntoElement {
 
 impl NoteUi {
     pub(crate) fn home_actions_disabled(&self) -> bool {
-        self.prompt_live() || self.open_pending.get()
+        self.prompt_live() || self.open_pending.get() || self.save_copy_pending()
     }
 
     pub(crate) fn invalidate_open(&self) {
@@ -126,7 +126,10 @@ impl NoteUi {
     }
 
     pub(crate) fn begin_open_pick(&self) {
-        if self.prompt_live_untracked() || self.open_pending.get_untracked() {
+        if self.prompt_live_untracked()
+            || self.open_pending.get_untracked()
+            || self.save_copy_pending_untracked()
+        {
             return;
         }
         self.clear_open_feedback();

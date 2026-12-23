@@ -17,6 +17,9 @@ use crate::app::{App, AppProps, describe_dispatch_error};
 use crate::command::CommandRegistry;
 use crate::route::{HOME_ROUTE_ID, RouteRegistry, TEMPLATES_ROUTE_ID};
 use nekooffice_docs::Page;
+use nekooffice_platform::{
+    CancelFlag, SelectedFilePort, SelectedFileWriteOutcome, SelectedFileWriteRequest,
+};
 use nsh_core::desktop::WindowAttributes;
 
 mod discovery;
@@ -47,6 +50,7 @@ type SharedProbe = Arc<dyn RootProbe + Send + Sync>;
 type SharedFreshRootPort = Arc<dyn nekooffice_migration::fresh_root::FreshRootPort>;
 type SharedRootInventoryPort = Arc<dyn RootInventoryPort>;
 type SharedMarkerSlotPort = Arc<dyn MarkerSlotPort>;
+type SharedSelectedFilePort = Arc<dyn SelectedFilePort>;
 #[derive(Clone, Copy, Debug)]
 struct UnavailableProbe;
 
@@ -132,6 +136,23 @@ pub(crate) fn unavailable_marker_slot_port() -> SharedMarkerSlotPort {
     Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableMarkerSlotPort)))
 }
 
+struct UnavailableSelectedFilePort;
+
+impl SelectedFilePort for UnavailableSelectedFilePort {
+    fn write_new_file(
+        &self,
+        _request: &SelectedFileWriteRequest,
+        _cancel: &CancelFlag,
+    ) -> SelectedFileWriteOutcome {
+        SelectedFileWriteOutcome::Unavailable
+    }
+}
+
+pub(crate) fn unavailable_selected_file_port() -> SharedSelectedFilePort {
+    static DEFAULT: std::sync::OnceLock<SharedSelectedFilePort> = std::sync::OnceLock::new();
+    Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableSelectedFilePort)))
+}
+
 /// The single production/test NSH root constructor for `App`.
 pub fn app_root(props: AppProps) -> Root {
     Root::new::<App>(move || props.clone())
@@ -189,6 +210,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         props.note_edit_refusal,
         props.note_open_ticket_seed,
         panel_open,
+        props.selected_file,
         status,
         current_route,
     );
@@ -346,6 +368,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                         return;
                                     }
                                     note.invalidate_open();
+                                    note.invalidate_save_copy();
                                     panel_open.set(true);
                                     current_route.set(HOME_ROUTE_ID);
                                     open.open();

@@ -17,6 +17,7 @@ pub(crate) fn handle_progress(
     window: bool,
     win: Option<&WindowRef>,
 ) {
+    note.invalidate_save_copy();
     match progress {
         CloseProgress::Prompt(_) => {
             note.close_stale.set(false);
