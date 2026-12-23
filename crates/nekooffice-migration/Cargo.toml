@@ -1,0 +1,13 @@
+[package]
+name = "nekooffice-migration"
+description = "NKO-129 read-only startup data-location discovery slice (no root selection, creation or migration)."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+nekooffice-storage = { path = "../nekooffice-storage" }

@@ -1,0 +1,14 @@
+[workspace]
+members = [
+  "apps/nekooffice",
+  "crates/nekooffice-docs",
+  "crates/nekooffice-storage",
+  "crates/nekooffice-platform",
+  "crates/nekooffice-migration",
+]
+exclude = [
+  "apps/desktop/src-tauri",
+  "spikes",
+  "references",
+]
+resolver = "3"

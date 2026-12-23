@@ -1,0 +1,31 @@
+//! Canonical product identity consumed by the real Linux host entry.
+
+pub const CANONICAL_APP_ID: &str = "dev.nekooffice.app";
+
+#[cfg(target_os = "linux")]
+pub fn bootstrap_host_config() -> nekooffice_platform::host::HostConfig {
+    nekooffice_platform::host::HostConfig {
+        app_id: CANONICAL_APP_ID.to_owned(),
+        title: "NekoOffice — NKO-100 bootstrap".to_owned(),
+        size: (960, 640),
+    }
+}
+
+/// Read the process environment once at the composition boundary, inject the
+/// read-only Linux probe and the already-parsed invocation, and build the
+/// single NSH app root.
+#[cfg(target_os = "linux")]
+pub fn bootstrap_app_root(
+    args: Vec<std::ffi::OsString>,
+    cwd: Option<std::path::PathBuf>,
+) -> nsh_core::element::Root {
+    let environment = nekooffice_migration::StartupEnvironment {
+        xdg_data_home: std::env::var_os(nekooffice_migration::XDG_DATA_HOME_ENV),
+        home: std::env::var_os(nekooffice_migration::HOME_ENV),
+    };
+    let plan = nekooffice_migration::plan_from_environment(environment);
+    let probe: std::sync::Arc<dyn nekooffice_migration::RootProbe + Send + Sync> =
+        std::sync::Arc::new(nekooffice_platform::startup_probe::LinuxRootProbe);
+    let pending = crate::startup_migration::pending_open::parse_invocation(&args, cwd.as_deref());
+    crate::startup_migration::app_root(crate::AppProps::with_pending_open(plan, probe, pending))
+}

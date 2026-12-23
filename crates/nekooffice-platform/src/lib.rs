@@ -1,0 +1,28 @@
+//! NKO-119 OS adapter slices for Linux: the create-only file commit port,
+//! relative-target binding into an authorized directory, and the native host
+//! seam. Other targets fail to compile rather than expose a placeholder
+//! adapter that cannot provide Linux's guarantees.
+#![forbid(unsafe_code)]
+
+#[cfg(not(target_os = "linux"))]
+compile_error!(
+    "nekooffice-platform currently provides only Linux adapters; other targets must add their own verified adapter"
+);
+
+#[cfg(target_os = "linux")]
+mod linux_create_target;
+#[cfg(target_os = "linux")]
+mod linux_file_commit;
+#[cfg(target_os = "linux")]
+pub mod startup_probe;
+#[cfg(target_os = "linux")]
+mod startup_storage;
+#[cfg(target_os = "linux")]
+pub use linux_create_target::{LinuxCreateTargetError, bind_new_file};
+#[cfg(target_os = "linux")]
+pub use linux_file_commit::{LinuxFileCommitError, LinuxFileCommitPort};
+
+pub mod host;
+
+#[cfg(target_os = "linux")]
+pub mod linux_host;

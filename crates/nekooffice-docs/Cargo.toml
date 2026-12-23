@@ -1,0 +1,10 @@
+[package]
+name = "nekooffice-docs"
+description = "NKO-102 document session and write-queue state for NekoOffice (pure domain, no IO)."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"

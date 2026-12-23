@@ -1,0 +1,19 @@
+[package]
+name = "nekooffice-platform"
+description = "NKO-119 Linux OS adapter slices: create-only file commit port, relative-target binding and native host seam for NekoOffice."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+nekooffice-storage = { path = "../nekooffice-storage" }
+rustix = { version = "=1.1.6", features = ["fs", "process"] }
+sha2 = { version = "=0.11.3", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+nsh-core = "=0.10.1"
+nsh-platform-linux = { version = "=0.10.1", default-features = false }

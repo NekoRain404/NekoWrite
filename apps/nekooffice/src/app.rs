@@ -1,0 +1,271 @@
+//! NKO-100 product bootstrap root with the NSH 0.10.1 manual component/props
+//! seam required to carry the injected read-only startup probe without global
+//! state. Startup UI, ticket and discovery details live in `startup_migration`;
+//! route page descriptors live here.
+
+use std::sync::Arc;
+
+use nekooffice_migration::{RootProbe, StartupPlan};
+use nsh_core::{
+    element::{
+        AnyValue, Children, Component, NoEvent, PropError, PropSpec, Props, Scope, Slot, TsTypes,
+    },
+    prelude::IntoElement,
+};
+
+use crate::command::{CommandError, DispatchError};
+use crate::route::{RouteError, RouteRegistry};
+use crate::startup_migration;
+use crate::startup_migration::pending_open::PendingOpenSnapshot;
+
+#[derive(Clone, PartialEq)]
+pub(crate) struct BootstrapPage {
+    pub(crate) key: String,
+    pub(crate) title: String,
+    pub(crate) body: String,
+    pub(crate) error: Option<String>,
+    pub(crate) test_id: String,
+}
+
+fn describe_route_error(error: &RouteError) -> String {
+    match error {
+        RouteError::DuplicateRoute(id) => format!("Duplicate route: {id}"),
+        RouteError::UnknownRoute(id) => format!("Unknown route: {id}"),
+    }
+}
+pub(crate) fn describe_dispatch_error(error: &DispatchError) -> String {
+    match error {
+        DispatchError::Command(CommandError::DuplicateCommand(id)) => {
+            format!("Duplicate command: {id}")
+        }
+        DispatchError::Command(CommandError::UnknownCommand(id)) => {
+            format!("Unknown command: {id}")
+        }
+        DispatchError::Route(error) => describe_route_error(error),
+    }
+}
+pub(crate) fn resolved_page(routes: &RouteRegistry, route_id: &str) -> BootstrapPage {
+    match routes.resolve(route_id) {
+        Ok(spec) => BootstrapPage {
+            key: format!("route:{}", spec.id),
+            title: spec.title.to_owned(),
+            body: spec.placeholder.to_owned(),
+            error: None,
+            test_id: format!("page-{}", spec.id.rsplit('.').next().unwrap_or(spec.id)),
+        },
+        Err(error) => BootstrapPage {
+            key: format!("error:{route_id}"),
+            title: "Route error".to_owned(),
+            body: String::new(),
+            error: Some(describe_route_error(&error)),
+            test_id: "page-error".to_owned(),
+        },
+    }
+}
+
+pub struct App;
+
+#[derive(Clone)]
+pub struct AppProps {
+    pub(crate) plan: StartupPlan,
+    pub(crate) probe: Arc<dyn RootProbe + Send + Sync>,
+    pub(crate) initial_generation: u64,
+    pub(crate) pending_open: PendingOpenSnapshot,
+}
+
+impl AppProps {
+    pub fn new(plan: StartupPlan, probe: Arc<dyn RootProbe + Send + Sync>) -> Self {
+        Self::with_initial_generation(plan, probe, 0)
+    }
+
+    pub fn with_initial_generation(
+        plan: StartupPlan,
+        probe: Arc<dyn RootProbe + Send + Sync>,
+        initial_generation: u64,
+    ) -> Self {
+        Self {
+            plan,
+            probe,
+            initial_generation,
+            pending_open: PendingOpenSnapshot::empty(),
+        }
+    }
+
+    pub fn with_pending_open(
+        plan: StartupPlan,
+        probe: Arc<dyn RootProbe + Send + Sync>,
+        pending_open: PendingOpenSnapshot,
+    ) -> Self {
+        Self {
+            plan,
+            probe,
+            initial_generation: 0,
+            pending_open,
+        }
+    }
+}
+
+// `#[derive(Props)]` cannot hold `Arc<dyn RootProbe>`: the probe is a shared
+// dependency identity, compared by pointer, while the plan, generation and
+// initial pending snapshot compare by value as NSH expects for props updates.
+impl PartialEq for AppProps {
+    fn eq(&self, other: &Self) -> bool {
+        self.plan == other.plan
+            && self.initial_generation == other.initial_generation
+            && self.pending_open == other.pending_open
+            && Arc::ptr_eq(&self.probe, &other.probe)
+    }
+}
+
+impl Props for AppProps {
+    const ITEMS: Option<&'static str> = None;
+    const LAZY_CHILDREN: bool = false;
+    const GENERIC: bool = false;
+
+    fn spec(_types: &mut TsTypes) -> Vec<PropSpec> {
+        Vec::new()
+    }
+
+    fn initial() -> Self {
+        Self::new(StartupPlan::empty(), startup_migration::unavailable_probe())
+    }
+
+    fn set(&mut self, _name: &str, _value: Option<AnyValue>) -> Result<bool, PropError> {
+        Ok(false)
+    }
+
+    fn set_slot(&mut self, _name: &str, _slot: Option<Slot>) -> bool {
+        false
+    }
+
+    fn set_children(&mut self, _children: Children) -> bool {
+        false
+    }
+}
+
+impl Component for App {
+    type Props = AppProps;
+    type Event = NoEvent;
+
+    fn view(props: Self::Props, _cx: Scope<Self::Event>) -> impl IntoElement {
+        startup_migration::app_view(props)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use nekooffice_migration::{CandidateRoot, RootPresence, RootProbe, RootProbeError};
+
+    use super::*;
+    use crate::route::{HOME_ROUTE_ID, RouteRegistry};
+    use crate::startup_migration::page_panel;
+    use nsh_core::prelude::*;
+    use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
+    use nsh_testing::Headless;
+
+    #[derive(Debug)]
+    struct MatchProbe;
+
+    impl RootProbe for MatchProbe {
+        fn probe(&self, _root: &CandidateRoot) -> Result<RootPresence, RootProbeError> {
+            Ok(RootPresence::Absent)
+        }
+    }
+
+    #[derive(Debug)]
+    struct OtherProbe;
+
+    impl RootProbe for OtherProbe {
+        fn probe(&self, _root: &CandidateRoot) -> Result<RootPresence, RootProbeError> {
+            Ok(RootPresence::Absent)
+        }
+    }
+
+    #[test]
+    fn props_compare_probe_by_pointer_and_other_fields_by_value() {
+        let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(MatchProbe);
+        let other: Arc<dyn RootProbe + Send + Sync> = Arc::new(OtherProbe);
+        let first = AppProps::new(StartupPlan::empty(), Arc::clone(&probe));
+        let same = AppProps::new(StartupPlan::empty(), Arc::clone(&probe));
+        let other_probe = AppProps::new(StartupPlan::empty(), other);
+        let other_generation = AppProps::with_initial_generation(StartupPlan::empty(), probe, 1);
+        assert!(first == same);
+        assert!(first != other_probe);
+        assert!(first != other_generation);
+    }
+
+    #[test]
+    fn error_page_has_full_identity_and_readable_message() {
+        let page = resolved_page(&RouteRegistry::bootstrap(), "app.page.missing");
+        assert_eq!(page.key, "error:app.page.missing");
+        assert_eq!(page.test_id, "page-error");
+        assert_eq!(
+            page.error.as_deref(),
+            Some("Unknown route: app.page.missing")
+        );
+    }
+
+    #[component]
+    fn ErrorPageFixture() -> impl IntoElement {
+        let page = signal(resolved_page(
+            &RouteRegistry::bootstrap(),
+            "app.page.missing",
+        ));
+        nsh_core::element::desktop::window()
+            .id("error-fixture")
+            .title("Error page fixture")
+            .content(move || page_panel(page.read_only()))
+    }
+
+    #[test]
+    fn error_page_outer_and_message_selectors_are_unique() -> Result<(), String> {
+        let config = EngineConfig {
+            viewport: Size::new(Points(960.0), Points(640.0)),
+            environment: Environment {
+                os: Os::Linux,
+                idiom: Idiom::Desktop,
+                color_scheme: ColorScheme::Light,
+                ..Environment::default()
+            },
+            ..EngineConfig::new(nsh_core::element::Root::of::<ErrorPageFixture>())
+        };
+        let mut app = Headless::start(config).map_err(|error| error.to_string())?;
+        app.wait_for("id:page-error")?;
+        app.wait_for("id:page-error-message")?;
+        assert_eq!(app.screen().count("id:page-error")?, 1);
+        assert_eq!(app.screen().count("id:page-error-message")?, 1);
+        let outer = app
+            .screen()
+            .accessibility(Some("id:page-error"))?
+            .expect("unique outer error page");
+        assert!(outer.name.contains("Route error"), "{}", outer.name);
+        let message = app
+            .screen()
+            .accessibility(Some("id:page-error-message"))?
+            .expect("unique error message");
+        assert!(
+            message.name.contains("Unknown route: app.page.missing"),
+            "{}",
+            message.name
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn known_pages_keep_route_identity_and_placeholder_content() {
+        let registry = RouteRegistry::bootstrap();
+        let home = resolved_page(&registry, HOME_ROUTE_ID);
+        assert_eq!(home.key, "route:app.page.home");
+        assert_eq!(home.title, "Home");
+        assert_eq!(
+            home.body,
+            "NKO-100 bootstrap placeholder for Home — the NKO-101 Home shell is not wired yet."
+        );
+        assert_eq!(home.test_id, "page-home");
+        let templates = resolved_page(&registry, "app.page.templates");
+        assert_eq!(templates.key, "route:app.page.templates");
+        assert_eq!(templates.test_id, "page-templates");
+    }
+}
