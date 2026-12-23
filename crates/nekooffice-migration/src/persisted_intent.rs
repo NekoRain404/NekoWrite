@@ -170,6 +170,25 @@ pub enum IntentPersistenceResult {
     ReconciliationRequired(IntentReconciliation),
 }
 
+/// Drive one create-only commit attempt against the injected port and return
+/// the owned attempt so callers can map its terminal classification. Shared
+/// with the migration intent marker service; the state machine, ordering and
+/// refusal policy are the storage commit attempt's, never a second policy.
+pub(crate) fn execute_create_only_attempt<P: CommitPort + ?Sized>(
+    attempt_id: AttemptId,
+    candidate_bytes: Vec<u8>,
+    port: &mut P,
+    cancelled: impl FnMut() -> bool,
+) -> CommitAttempt {
+    let request = CommitRequest {
+        attempt: attempt_id,
+        baseline: Baseline::Absent,
+        lease: None,
+        candidate: Candidate(candidate_bytes),
+    };
+    CommitAttempt::execute(request, port, cancelled)
+}
+
 /// Persist one intent through the existing trusted port. The caller supplies
 /// a unique attempt ID and cancellation; run blocking ports off the UI thread.
 ///
@@ -183,13 +202,8 @@ pub fn persist_intent<P: CommitPort + ?Sized>(
     port: &mut P,
     cancelled: impl FnMut() -> bool,
 ) -> IntentPersistenceResult {
-    let request = CommitRequest {
-        attempt: attempt_id.clone(),
-        baseline: Baseline::Absent,
-        lease: None,
-        candidate: Candidate(binding.encode()),
-    };
-    let attempt = CommitAttempt::execute(request, port, cancelled);
+    let attempt =
+        execute_create_only_attempt(attempt_id.clone(), binding.encode(), port, cancelled);
     // The synchronous driver completes every emitted command before returning.
     // Keep its terminal classification: content reconciliation cannot establish
     // a missing publish/sync barrier and must never manufacture a receipt.

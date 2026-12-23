@@ -12,12 +12,17 @@
 //! root, global owner or service authorization. The legacy-inventory slice
 //! binds a complete unique legacy-only check to a bounded read-only request and
 //! re-validates listings into escaped presentation data without reading file
-//! contents, verifying the root or authorizing migration.
+//! contents, verifying the root or authorizing migration. The migration-intent
+//! slice encodes one confirmed pending intent record from a checked legacy-only
+//! binding and drives the shared create-only commit state machine through an
+//! injected marker slot port; it creates no root, copies nothing and grants no
+//! migration authority.
 
 #![forbid(unsafe_code)]
 
 pub mod fresh_root;
 pub mod legacy_inventory;
+pub mod migration_intent;
 pub mod persisted_intent;
 pub mod preflight;
 
@@ -29,6 +34,14 @@ pub use legacy_inventory::{
     RootInventoryEntryKind, RootInventoryFailure, RootInventoryListing, RootInventoryListingError,
     RootInventoryName, RootInventoryNameError, RootInventoryPort, RootInventoryRequest,
     RootInventorySizeTotal, RootInventoryTruncation, escape_inventory_display,
+};
+pub use migration_intent::{
+    CancelFlag, MIGRATION_INTENT_CONFIRMATION_VERSION, MIGRATION_INTENT_VERSION,
+    MIGRATION_MARKER_LEAF, MIGRATION_MARKER_MAX_FILE_BYTES, MarkerFileBytes, MarkerFileBytesError,
+    MarkerInspectOutcome, MarkerSlotFailure, MarkerSlotPort, MarkerSlotRequest,
+    MarkerSlotRequestError, MigrationIntentBinding, MigrationIntentBindingError,
+    MigrationIntentOutcome, MigrationIntentRecord, MigrationIntentRecordError,
+    record_migration_intent,
 };
 
 use std::ffi::{OsStr, OsString};
