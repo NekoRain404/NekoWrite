@@ -4,100 +4,27 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use nekooffice_migration::fresh_root::CancelFlag;
-use nekooffice_migration::preflight::{
-    MIGRATION_MARKER_ID, MIGRATION_MARKER_LABEL, Preflight, PreflightError, PreflightSummary,
-};
+use nekooffice_migration::preflight::{Preflight, PreflightSummary};
 use nekooffice_migration::{CandidateStatus, StartupPlan, discover_read_only};
 use nsh_core::{
     element::{blocking, spawn},
     prelude::*,
 };
 
+use super::legacy_preview::LegacyPreviewState;
+use super::location_panel::{configuration_row, failed_rows, preflight_rows, summary_text};
 use super::location_rows::{PanelRow, RowStatus};
 use super::root_creation::{
     CheckedAbsentSnapshot, ObservationSnapshot, build_checked_snapshot, build_observation_snapshot,
 };
 use super::root_creation_result::{CreationView, ObservationView};
 use super::worker_slot::{WorkerLease, empty_worker_slot};
-use super::{SharedFreshRootPort, SharedProbe};
+use super::{SharedFreshRootPort, SharedProbe, SharedRootInventoryPort};
 
 const CHECKING_SUMMARY: &str = "Checking data locations…";
 const BUSY_DETAIL: &str = "previous read-only check still finishing";
 const GENERATION_OVERFLOW_DETAIL: &str = "ticket generation overflow";
 const EPOCH_OVERFLOW_DETAIL: &str = "invalidation epoch overflow";
-
-fn summary_text(summary: PreflightSummary) -> &'static str {
-    match summary {
-        PreflightSummary::Indeterminate => {
-            "Cannot determine migration status. Nothing was changed."
-        }
-        PreflightSummary::ReconciliationRequired => {
-            "A migration may be unfinished. Reconcile before proceeding."
-        }
-        PreflightSummary::ConflictCheckRequired => {
-            "Both locations exist. Verify them before any migration."
-        }
-        PreflightSummary::NewLocationNeedsVerification => {
-            "The proposed location exists and still needs verification."
-        }
-        PreflightSummary::LegacyLocationNeedsMigrationReview => {
-            "Review migration from the legacy location to the proposed location. Nothing will be copied now."
-        }
-        PreflightSummary::CheckedTargetsAbsent => {
-            "None of the checked entries were found. Other data may still exist."
-        }
-    }
-}
-
-fn configuration_row(plan: &StartupPlan, error: &PreflightError) -> PanelRow {
-    // Keep the original configuration failure's path and message when there
-    // is one; validation-only failures still name the rejected plan.
-    let (path, detail) = match &plan.configuration_failure {
-        Some(failure) => (failure.display_path(), failure.message()),
-        None => (String::new(), error.to_string()),
-    };
-    PanelRow {
-        id: "config".to_owned(),
-        label: "Data location configuration".to_owned(),
-        path,
-        status: RowStatus::Failed(detail),
-    }
-}
-
-fn preflight_rows(plan: &StartupPlan, preflight: &Preflight) -> Vec<PanelRow> {
-    preflight
-        .targets()
-        .into_iter()
-        .map(|target| {
-            let label = if target.id == MIGRATION_MARKER_ID {
-                MIGRATION_MARKER_LABEL.to_owned()
-            } else {
-                plan.candidates
-                    .iter()
-                    .find(|candidate| candidate.id == target.id)
-                    .map_or_else(
-                        || target.id.to_owned(),
-                        |candidate| candidate.label.to_owned(),
-                    )
-            };
-            PanelRow {
-                id: target.id.to_owned(),
-                label,
-                path: target.root.escaped_display(),
-                status: RowStatus::Checking,
-            }
-        })
-        .collect()
-}
-
-fn failed_rows(rows: &[PanelRow], detail: &str) -> Vec<PanelRow> {
-    rows.iter()
-        .map(|row| PanelRow {
-            status: RowStatus::Failed(detail.to_owned()),
-            ..row.clone()
-        })
-        .collect()
-}
 
 #[derive(Clone)]
 pub(super) struct DiscoveryUi {
@@ -109,6 +36,7 @@ pub(super) struct DiscoveryUi {
     pub(super) config_row: Option<PanelRow>,
     pub(super) probe: SharedProbe,
     pub(super) fresh_root: SharedFreshRootPort,
+    pub(super) legacy_preview: LegacyPreviewState,
     pub(super) rows: Signal<Vec<PanelRow>>,
     pub(super) summary: Signal<String>,
     pub(super) generation: Signal<u64>,
@@ -137,7 +65,9 @@ impl DiscoveryUi {
         plan: StartupPlan,
         probe: SharedProbe,
         fresh_root: SharedFreshRootPort,
+        root_inventory: SharedRootInventoryPort,
         initial_generation: u64,
+        preview_ticket_seed: u64,
     ) -> Self {
         let (preflight, config_row, initial_rows) = match Preflight::from_plan(&plan) {
             Ok(preflight) => {
@@ -163,6 +93,7 @@ impl DiscoveryUi {
             config_row,
             probe,
             fresh_root,
+            legacy_preview: LegacyPreviewState::new(root_inventory, preview_ticket_seed),
             rows,
             summary: signal(summary.to_owned()),
             generation: signal(initial_generation),
@@ -235,6 +166,7 @@ impl DiscoveryUi {
 
     pub(super) fn invalidate(&self) {
         self.reset_creation();
+        self.legacy_preview.reset();
         self.active_ticket.set(None);
         self.retry_active.set(false);
         match self.epoch.get().checked_add(1) {
@@ -328,6 +260,7 @@ impl DiscoveryUi {
         let summary = self.summary;
         let snapshot_signal = self.snapshot;
         let observation_snapshot_signal = self.observation_snapshot;
+        let legacy_preview = self.legacy_preview.clone();
         // The spawned future returns to the engine thread; before touching
         // UI signals it checks that the monotonic generation, active ticket
         // and invalidation epoch still match this worker.
@@ -383,6 +316,12 @@ impl DiscoveryUi {
                             outcome_ticket,
                             check_epoch,
                         ));
+                        legacy_preview.record_check_result(
+                            &preflight,
+                            &outcomes,
+                            outcome_ticket,
+                            check_epoch,
+                        );
                     }
                     Err(message) => {
                         let updated = rows
@@ -399,6 +338,7 @@ impl DiscoveryUi {
                         summary.set(summary_text(PreflightSummary::Indeterminate).to_owned());
                         snapshot_signal.set(None);
                         observation_snapshot_signal.set(None);
+                        legacy_preview.snapshot.set(None);
                     }
                 }
                 active_ticket.set(None);

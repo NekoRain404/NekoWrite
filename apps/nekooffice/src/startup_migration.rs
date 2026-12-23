@@ -2,7 +2,8 @@
 //! NSH root builder. All filesystem work is delegated to the injected probe.
 
 use nekooffice_migration::{
-    CandidateRoot, RootPresence, RootProbe, RootProbeError, StartupWarning,
+    CandidateRoot, RootInventoryFailure, RootInventoryListing, RootInventoryPort,
+    RootInventoryRequest, RootPresence, RootProbe, RootProbeError, StartupWarning,
 };
 use nsh_base::button;
 use nsh_core::{
@@ -18,6 +19,9 @@ use nekooffice_docs::Page;
 use nsh_core::desktop::WindowAttributes;
 
 mod discovery;
+mod legacy_preview;
+mod legacy_preview_panel;
+mod legacy_preview_result;
 mod location_panel;
 mod location_rows;
 pub mod pending_open;
@@ -34,6 +38,7 @@ use pending_view::pending_panel;
 
 type SharedProbe = Arc<dyn RootProbe + Send + Sync>;
 type SharedFreshRootPort = Arc<dyn nekooffice_migration::fresh_root::FreshRootPort>;
+type SharedRootInventoryPort = Arc<dyn RootInventoryPort>;
 #[derive(Clone, Copy, Debug)]
 struct UnavailableProbe;
 
@@ -73,6 +78,23 @@ pub(crate) fn unavailable_fresh_root_port() -> SharedFreshRootPort {
     // compare equal by dependency identity.
     static DEFAULT: std::sync::OnceLock<SharedFreshRootPort> = std::sync::OnceLock::new();
     Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableFreshRootPort)))
+}
+
+struct UnavailableRootInventoryPort;
+
+impl RootInventoryPort for UnavailableRootInventoryPort {
+    // Fail closed: the default port never fabricates an empty listing.
+    fn list_top_level(
+        &self,
+        _request: &RootInventoryRequest,
+    ) -> Result<RootInventoryListing, RootInventoryFailure> {
+        Err(RootInventoryFailure::Unavailable)
+    }
+}
+
+pub(crate) fn unavailable_root_inventory_port() -> SharedRootInventoryPort {
+    static DEFAULT: std::sync::OnceLock<SharedRootInventoryPort> = std::sync::OnceLock::new();
+    Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableRootInventoryPort)))
 }
 
 /// The single production/test NSH root constructor for `App`.
@@ -116,7 +138,9 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         props.plan,
         props.probe,
         props.fresh_root,
+        props.root_inventory,
         props.initial_generation,
+        props.legacy_preview_ticket_seed,
     );
     let routes = stored(RouteRegistry::bootstrap());
     let commands = stored(CommandRegistry::bootstrap());
@@ -129,6 +153,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         status,
         current_route,
     );
+    let window_close_ui = ui.clone();
     app_window()
         .id("main")
         .title("NekoOffice — NKO-100 bootstrap")
@@ -138,6 +163,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
             attributes
         })
         .on_close_press(move |_| {
+            window_close_ui.invalidate();
             note.close_requests.update(|count| *count += 1);
         })
         .content(move || {

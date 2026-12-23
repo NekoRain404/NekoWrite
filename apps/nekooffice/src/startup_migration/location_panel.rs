@@ -1,16 +1,95 @@
 //! Read-only startup data-location diagnostic panel rendering and bounded
 //! creation/observation surface switching.
 
+use nekooffice_migration::StartupPlan;
+use nekooffice_migration::preflight::{
+    MIGRATION_MARKER_ID, MIGRATION_MARKER_LABEL, Preflight, PreflightError, PreflightSummary,
+};
 use nsh_core::prelude::*;
 
 use super::discovery::DiscoveryUi;
-use super::location_rows::location_rows_section;
+use super::legacy_preview_panel::legacy_preview_surface;
+use super::legacy_preview_result::LegacyPreviewView;
+use super::location_rows::{PanelRow, RowStatus, location_rows_section};
 use super::root_creation_panel::{
     confirm_surface, observation_surface, outcome_surface, running_surface,
 };
 use super::root_creation_result::{CreationView, ObservationView};
 use super::{BORDER, MUTED, PANEL, TEXT, panel_button};
 use crate::route::HOME_ROUTE_ID;
+
+pub(super) fn summary_text(summary: PreflightSummary) -> &'static str {
+    match summary {
+        PreflightSummary::Indeterminate => {
+            "Cannot determine migration status. Nothing was changed."
+        }
+        PreflightSummary::ReconciliationRequired => {
+            "A migration may be unfinished. Reconcile before proceeding."
+        }
+        PreflightSummary::ConflictCheckRequired => {
+            "Both locations exist. Verify them before any migration."
+        }
+        PreflightSummary::NewLocationNeedsVerification => {
+            "The proposed location exists and still needs verification."
+        }
+        PreflightSummary::LegacyLocationNeedsMigrationReview => {
+            "Review migration from the legacy location to the proposed location. Nothing will be copied now."
+        }
+        PreflightSummary::CheckedTargetsAbsent => {
+            "None of the checked entries were found. Other data may still exist."
+        }
+    }
+}
+
+pub(super) fn configuration_row(plan: &StartupPlan, error: &PreflightError) -> PanelRow {
+    // Keep the original configuration failure's path and message when there
+    // is one; validation-only failures still name the rejected plan.
+    let (path, detail) = match &plan.configuration_failure {
+        Some(failure) => (failure.display_path(), failure.message()),
+        None => (String::new(), error.to_string()),
+    };
+    PanelRow {
+        id: "config".to_owned(),
+        label: "Data location configuration".to_owned(),
+        path,
+        status: RowStatus::Failed(detail),
+    }
+}
+
+pub(super) fn preflight_rows(plan: &StartupPlan, preflight: &Preflight) -> Vec<PanelRow> {
+    preflight
+        .targets()
+        .into_iter()
+        .map(|target| {
+            let label = if target.id == MIGRATION_MARKER_ID {
+                MIGRATION_MARKER_LABEL.to_owned()
+            } else {
+                plan.candidates
+                    .iter()
+                    .find(|candidate| candidate.id == target.id)
+                    .map_or_else(
+                        || target.id.to_owned(),
+                        |candidate| candidate.label.to_owned(),
+                    )
+            };
+            PanelRow {
+                id: target.id.to_owned(),
+                label,
+                path: target.root.escaped_display(),
+                status: RowStatus::Checking,
+            }
+        })
+        .collect()
+}
+
+pub(super) fn failed_rows(rows: &[PanelRow], detail: &str) -> Vec<PanelRow> {
+    rows.iter()
+        .map(|row| PanelRow {
+            status: RowStatus::Failed(detail.to_owned()),
+            ..row.clone()
+        })
+        .collect()
+}
 
 fn check_surface(
     ui: DiscoveryUi,
@@ -26,6 +105,8 @@ fn check_surface(
     let create_condition_ui = ui.clone();
     let observe_condition_ui = ui.clone();
     let observe_action_ui = ui.clone();
+    let legacy_preview_condition_ui = ui.clone();
+    let legacy_preview_action_ui = ui.clone();
     let create_action_ui = ui;
     view()
         .test_id("data-location-panel")
@@ -111,6 +192,19 @@ fn check_surface(
                         )
                     },
                 ))
+                .child(when(
+                    move || legacy_preview_condition_ui.can_offer_legacy_preview(),
+                    move || {
+                        let preview = legacy_preview_action_ui.clone();
+                        panel_button(
+                            "legacy-preview-action",
+                            "Preview legacy data (read-only)",
+                            move || {
+                                preview.begin_legacy_preview();
+                            },
+                        )
+                    },
+                ))
                 .child(panel_button("data-location-retry", "Retry", move || {
                     retry_ui.retry();
                 }))
@@ -135,18 +229,25 @@ pub(super) fn location_panel(
 ) -> impl IntoElement {
     let view_mode = ui.creation_view();
     let observation_mode = ui.observation_view();
+    let preview_mode = ui.legacy_preview_view();
     let check_ui = ui.clone();
     let confirm_ui = ui.clone();
     let running_ui = ui.clone();
     let outcome_ui = ui.clone();
     let observation_ui = ui.clone();
+    let preview_ui = ui;
+    // Surfaces are mutually exclusive in this fixed priority order: the
+    // read-only check, creation confirm/running/outcome, observation, then
+    // the legacy preview. The preview surface owns the panel whenever its
+    // view is non-idle; invalidation resets all modes together.
     view()
         .flex_col()
         .flex_1()
         .min_h(px(0.0))
         .child(when(
             move || {
-                matches!(observation_mode.get(), ObservationView::Idle)
+                matches!(preview_mode.get(), LegacyPreviewView::Idle)
+                    && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Idle)
             },
             move || {
@@ -160,27 +261,37 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(observation_mode.get(), ObservationView::Idle)
+                matches!(preview_mode.get(), LegacyPreviewView::Idle)
+                    && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Confirm(_))
             },
             move || confirm_surface(confirm_ui.clone(), panel_open, current_route),
         ))
         .child(when(
             move || {
-                matches!(observation_mode.get(), ObservationView::Idle)
+                matches!(preview_mode.get(), LegacyPreviewView::Idle)
+                    && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Running)
             },
             move || running_surface(running_ui.clone(), panel_open, current_route),
         ))
         .child(when(
             move || {
-                matches!(observation_mode.get(), ObservationView::Idle)
+                matches!(preview_mode.get(), LegacyPreviewView::Idle)
+                    && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Outcome(_))
             },
             move || outcome_surface(outcome_ui.clone(), panel_open, current_route),
         ))
         .child(when(
-            move || !matches!(observation_mode.get(), ObservationView::Idle),
+            move || {
+                matches!(preview_mode.get(), LegacyPreviewView::Idle)
+                    && !matches!(observation_mode.get(), ObservationView::Idle)
+            },
             move || observation_surface(observation_ui.clone(), panel_open, current_route),
+        ))
+        .child(when(
+            move || !matches!(preview_mode.get(), LegacyPreviewView::Idle),
+            move || legacy_preview_surface(preview_ui.clone(), panel_open, current_route),
         ))
 }

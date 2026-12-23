@@ -20,6 +20,8 @@ use nsh_core::MountItem;
 use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
 use nsh_testing::Headless;
 
+#[path = "startup_migration/legacy_preview.rs"]
+mod legacy_preview;
 #[path = "startup_migration/lifecycle.rs"]
 mod lifecycle;
 #[path = "startup_migration/panel_states.rs"]

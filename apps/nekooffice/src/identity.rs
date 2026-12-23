@@ -29,7 +29,11 @@ pub fn bootstrap_app_root(
     let pending = crate::startup_migration::pending_open::parse_invocation(&args, cwd.as_deref());
     let fresh_root: std::sync::Arc<dyn nekooffice_migration::fresh_root::FreshRootPort> =
         std::sync::Arc::new(nekooffice_platform::LinuxFreshRootPort::new());
+    let root_inventory: std::sync::Arc<dyn nekooffice_migration::RootInventoryPort> =
+        std::sync::Arc::new(nekooffice_platform::LinuxRootInventoryPort::new());
     crate::startup_migration::app_root(
-        crate::AppProps::with_pending_open(plan, probe, pending).with_fresh_root_port(fresh_root),
+        crate::AppProps::with_pending_open(plan, probe, pending)
+            .with_fresh_root_port(fresh_root)
+            .with_root_inventory_port(root_inventory),
     )
 }
