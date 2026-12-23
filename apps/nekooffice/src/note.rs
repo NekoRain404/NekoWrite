@@ -6,9 +6,11 @@
 
 mod note_close_prompt;
 mod note_editor;
+mod note_open;
 mod note_session;
 mod note_tabs;
 mod note_window;
+mod open_flow;
 
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Page, Refusal, Revision};
 use nsh_base::button;
@@ -72,6 +74,7 @@ pub struct ActiveNoteView {
     pub dirty: bool,
     pub input_pending: bool,
     pub revision: Revision,
+    pub opened_copy: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -121,10 +124,8 @@ pub enum CompositionOutcome {
     Unchanged,
 }
 
-pub(crate) const HOME_MARKDOWN_NOTICE: &str = "Markdown source (memory only): creates a tab in this window. Nothing is opened, saved, rendered, or added to a vault.";
 pub(crate) const NEW_MD_LABEL: &str = "New Markdown (.md)";
 pub(crate) const NEW_MDX_LABEL: &str = "New Markdown (.mdx)";
-pub(crate) const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create one from Home.";
 pub(crate) const EDITOR_LABEL: &str = "Markdown source";
 pub(crate) const EDITOR_PLACEHOLDER: &str = "Type Markdown source…";
 pub(crate) const CLEAN_STATUS: &str = "No unsaved changes (memory only; not saved)";
@@ -162,6 +163,12 @@ pub(crate) struct NoteUi {
     pub(crate) status: Signal<Option<String>>,
     pub(crate) current_route: Signal<&'static str>,
     pub(crate) close_requests: Signal<u64>,
+    pub(crate) open_pending: Signal<bool>,
+    pub(crate) open_ticket: Signal<u64>,
+    pub(crate) open_status: Signal<Option<String>>,
+    pub(crate) open_error: Signal<Option<String>>,
+    pub(crate) panel_open: Signal<bool>,
+    pub(crate) task_owner: Owner,
 }
 
 fn route_for_active(active: ActiveView) -> &'static str {
@@ -175,6 +182,8 @@ impl NoteUi {
     pub(crate) fn new(
         seed: NoteSeed,
         reject_next_edit: bool,
+        open_ticket_seed: u64,
+        panel_open: Signal<bool>,
         status: Signal<Option<String>>,
         current_route: Signal<&'static str>,
     ) -> Self {
@@ -201,6 +210,12 @@ impl NoteUi {
             status,
             current_route,
             close_requests: signal(0u64),
+            open_pending: signal(false),
+            open_ticket: signal(open_ticket_seed),
+            open_status: signal(None::<String>),
+            open_error: signal(None::<String>),
+            panel_open,
+            task_owner: Owner::current(),
         };
         note.sync();
         note
@@ -266,55 +281,6 @@ pub(crate) fn action_button(
         .child(text(label).text_size(px(13.0)).text_color(TEXT))
 }
 
-pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
-    let md = note;
-    let mdx = note;
-    view()
-        .flex_col()
-        .gap(px(8.0))
-        .disabled(move || note.prompt_live())
-        .child(
-            text(HOME_MARKDOWN_NOTICE)
-                .text_size(px(13.0))
-                .text_color(TEXT),
-        )
-        .child(
-            view()
-                .flex_row()
-                .gap(px(8.0))
-                .child(action_button("note-home-new-md", NEW_MD_LABEL, move || {
-                    md.new_note(NoteKind::Md);
-                }))
-                .child(action_button(
-                    "note-home-new-mdx",
-                    NEW_MDX_LABEL,
-                    move || {
-                        mdx.new_note(NoteKind::Mdx);
-                    },
-                )),
-        )
-        .child(when(
-            move || note.new_failed.get(),
-            move || {
-                view().child(
-                    text(NEW_FAILED)
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-new-failed"),
-                )
-            },
-        ))
-}
-
-pub(crate) fn templates_notice() -> impl IntoElement {
-    view().child(
-        text(TEMPLATES_NOTICE)
-            .text_size(px(13.0))
-            .text_color(MUTED)
-            .test_id("note-templates-notice"),
-    )
-}
-
 pub(crate) fn close_feedback(note: NoteUi) -> impl IntoElement {
     view()
         .flex_col()
@@ -347,3 +313,4 @@ pub(crate) use note_close_prompt::close_prompt_panel;
 pub(crate) use note_editor::document_panel;
 pub(crate) use note_tabs::{content_area, tab_strip};
 pub(crate) use note_window::bind_window;
+pub(crate) use open_flow::{home_section, templates_notice};

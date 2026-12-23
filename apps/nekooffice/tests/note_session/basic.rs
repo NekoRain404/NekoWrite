@@ -1,8 +1,8 @@
 use super::*;
 use nsh_core::PasteEvent;
 
-const HOME_NOTICE: &str = "Markdown source (memory only): creates a tab in this window. Nothing is opened, saved, rendered, or added to a vault.";
-const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create one from Home.";
+const HOME_NOTICE: &str = "Markdown source (memory only): open or create a tab in this window. Files opened here are memory copies only; nothing is saved, rendered, or added to a vault.";
+const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home.";
 const CLEAN: &str = "No unsaved changes (memory only; not saved)";
 const DIRTY: &str = "Unsaved changes — memory only, not saved";
 const COMPOSING: &str = "Composition pending (preedit is not document text)";
@@ -24,6 +24,7 @@ fn home_and_templates_keep_old_placeholders_and_append_exact_note_copy() -> Resu
         "NKO-100 bootstrap placeholder for Home — the NKO-101 Home shell is not wired yet."
     );
     assert!(app.screen().texts().contains(&HOME_NOTICE));
+    assert_eq!(view_text(&app, "id:note-home-notice"), HOME_NOTICE);
     assert!(present(&app, "id:note-tabs")?);
     assert!(present(&app, "id:note-home-new-md")?);
     assert!(present(&app, "id:note-home-new-mdx")?);

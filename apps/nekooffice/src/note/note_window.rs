@@ -28,6 +28,7 @@ fn request_window_close(note: NoteUi, win: &WindowRef) {
         // A repeated system close request never replaces the live prompt.
         return;
     }
+    note.invalidate_open();
     let result = note.session.with(|session| session.begin_close_window());
     match result {
         Ok(progress) => note_close_prompt::handle_progress(note, progress, true, Some(win)),

@@ -5,6 +5,7 @@ use nekooffice_docs::OpenId;
 use nsh_base::button;
 use nsh_core::{element::input, prelude::*};
 
+use super::open_flow::OPEN_COPY_NOTICE;
 use super::{
     ActiveNoteView, BORDER, CLEAN_STATUS, COMPOSING_STATUS, CompositionOutcome, DIRTY_STATUS,
     EDIT_ERROR, EDITOR_LABEL, EDITOR_PLACEHOLDER, EditOutcome, MEMORY_SOURCE_TITLE, NoteError,
@@ -110,6 +111,17 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                         .test_id("note-save-reason"),
                 ),
         )
+        .child(when(
+            move || doc.get().0.opened_copy,
+            move || {
+                view().child(
+                    text(OPEN_COPY_NOTICE)
+                        .text_size(px(12.0))
+                        .text_color(TEXT)
+                        .test_id("note-open-copy-notice"),
+                )
+            },
+        ))
         .child(
             scroll().flex_1().min_h(px(0.0)).w_full().child(
                 view()

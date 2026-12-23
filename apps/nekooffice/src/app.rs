@@ -80,6 +80,7 @@ pub struct AppProps {
     pub(crate) note_edit_refusal: bool,
     pub(crate) legacy_preview_ticket_seed: u64,
     pub(crate) migration_intent_ticket_seed: u64,
+    pub(crate) note_open_ticket_seed: u64,
 }
 
 impl AppProps {
@@ -104,6 +105,7 @@ impl AppProps {
             note_edit_refusal: false,
             legacy_preview_ticket_seed: 0,
             migration_intent_ticket_seed: 0,
+            note_open_ticket_seed: 0,
         }
     }
 
@@ -124,6 +126,7 @@ impl AppProps {
             note_edit_refusal: false,
             legacy_preview_ticket_seed: 0,
             migration_intent_ticket_seed: 0,
+            note_open_ticket_seed: 0,
         }
     }
 
@@ -175,6 +178,14 @@ impl AppProps {
         self.note_edit_refusal = true;
         self
     }
+
+    /// Test seam for exhausting the note open picker ticket counter without
+    /// waiting for `u64::MAX` sequential picks.
+    #[doc(hidden)]
+    pub fn with_note_open_ticket_seed(mut self, seed: u64) -> Self {
+        self.note_open_ticket_seed = seed;
+        self
+    }
 }
 
 // `#[derive(Props)]` cannot hold `Arc<dyn RootProbe>`: the probe is a shared
@@ -189,6 +200,7 @@ impl PartialEq for AppProps {
             && self.note_edit_refusal == other.note_edit_refusal
             && self.legacy_preview_ticket_seed == other.legacy_preview_ticket_seed
             && self.migration_intent_ticket_seed == other.migration_intent_ticket_seed
+            && self.note_open_ticket_seed == other.note_open_ticket_seed
             && Arc::ptr_eq(&self.probe, &other.probe)
             && Arc::ptr_eq(&self.fresh_root, &other.fresh_root)
             && Arc::ptr_eq(&self.root_inventory, &other.root_inventory)

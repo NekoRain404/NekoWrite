@@ -24,6 +24,7 @@ pub(super) struct NoteTabState {
     source: NoteSource,
     pending: Option<InputToken>,
     generation: u64,
+    opened_copy: bool,
 }
 
 pub(super) struct PromptState {
@@ -119,6 +120,7 @@ impl NoteSession {
             dirty: snap.dirty,
             input_pending: snap.input_pending,
             revision: snap.revision,
+            opened_copy: tab.opened_copy,
         })
     }
 
@@ -167,13 +169,40 @@ impl NoteSession {
         Ok(())
     }
 
-    pub fn new_note(&mut self, kind: NoteKind) -> Result<OpenId, NoteError> {
+    pub fn can_begin_open(&self) -> Result<(), NoteError> {
         if self.prompt.is_some() {
             return Err(NoteError::PromptActive);
         }
         if let Some(open) = self.active_pending() {
             return Err(NoteError::InputPending(open));
         }
+        Ok(())
+    }
+
+    pub fn new_note(&mut self, kind: NoteKind) -> Result<OpenId, NoteError> {
+        let title = kind.title().to_owned();
+        self.create_note(kind, title, None, false)
+    }
+
+    /// Open an explicitly picked file as an in-memory copy. `title` is the
+    /// already-escaped display title from the parser; it is never re-escaped.
+    pub fn open_source(
+        &mut self,
+        kind: NoteKind,
+        title: impl Into<String>,
+        source: &str,
+    ) -> Result<OpenId, NoteError> {
+        self.create_note(kind, title.into(), Some(source), true)
+    }
+
+    fn create_note(
+        &mut self,
+        kind: NoteKind,
+        title: String,
+        source: Option<&str>,
+        opened_copy: bool,
+    ) -> Result<OpenId, NoteError> {
+        self.can_begin_open()?;
         let next_document = self
             .next_document_seq
             .checked_add(1)
@@ -185,18 +214,23 @@ impl NoteSession {
         let document_id = DocumentId::new(format!("note-{next_document}"));
         match self
             .workspace
-            .new_document(document_id, kind.title(), kind.document_format())
+            .new_document(document_id, title, kind.document_format())
         {
             OpenResult::Opened(open) => {
                 self.next_document_seq = next_document;
                 self.next_display_number = next_display;
+                let source = match source {
+                    Some(source) => NoteSource::from_source(source),
+                    None => NoteSource::blank(),
+                };
                 self.tabs.insert(
                     open,
                     NoteTabState {
                         display: next_display,
-                        source: NoteSource::blank(),
+                        source,
                         pending: None,
                         generation: 0,
+                        opened_copy,
                     },
                 );
                 Ok(open)

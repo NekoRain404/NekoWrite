@@ -16,6 +16,8 @@ use nsh_testing::Headless;
 mod basic;
 #[path = "note_session/close.rs"]
 mod close;
+#[path = "note_session/open.rs"]
+mod open;
 #[path = "note_session/pure.rs"]
 mod pure;
 #[path = "note_session/regression.rs"]

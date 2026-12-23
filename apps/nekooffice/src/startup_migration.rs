@@ -13,7 +13,7 @@ use nsh_core::{
 };
 use std::sync::Arc;
 
-use crate::app::{App, AppProps, BootstrapPage, describe_dispatch_error};
+use crate::app::{App, AppProps, describe_dispatch_error};
 use crate::command::CommandRegistry;
 use crate::route::{HOME_ROUTE_ID, RouteRegistry, TEMPLATES_ROUTE_ID};
 use nekooffice_docs::Page;
@@ -28,6 +28,7 @@ mod location_rows;
 mod migration_intent;
 mod migration_intent_panel;
 mod migration_intent_result;
+mod note_open_bridge;
 pub mod pending_open;
 mod pending_view;
 mod reconciliation;
@@ -38,6 +39,7 @@ mod worker_slot;
 
 use discovery::{DiscoveryUi, DiscoveryUiInputs};
 use location_panel::location_panel;
+pub(crate) use note_open_bridge::page_panel;
 use pending_open::PendingOpenState;
 use pending_view::pending_panel;
 
@@ -185,6 +187,8 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
     let note = crate::note::NoteUi::new(
         props.note_seed,
         props.note_edit_refusal,
+        props.note_open_ticket_seed,
+        panel_open,
         status,
         current_route,
     );
@@ -341,6 +345,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                     if panel_open.get() || note.prompt_live_untracked() {
                                         return;
                                     }
+                                    note.invalidate_open();
                                     panel_open.set(true);
                                     current_route.set(HOME_ROUTE_ID);
                                     open.open();
@@ -355,44 +360,4 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                         .test_id("bootstrap-status"),
                 )
         })
-}
-
-pub(crate) fn page_panel(page: ReadSignal<BootstrapPage>) -> impl IntoElement {
-    let test_id = page.get_untracked().test_id;
-    let body = when(
-        move || page.get().error.is_some(),
-        move || {
-            view().child(
-                text(move || page.get().error.clone().unwrap_or_default())
-                    .text_size(px(13.0))
-                    .text_color(TEXT)
-                    .test_id("page-error-message"),
-            )
-        },
-    )
-    .otherwise(move || {
-        view().child(
-            text(move || page.get().body.clone())
-                .text_size(px(13.0))
-                .text_color(MUTED)
-                .test_id("page-body"),
-        )
-    });
-    view()
-        .test_id(&test_id)
-        .flex_col()
-        .gap(px(8.0))
-        .p(px(16.0))
-        .rounded(px(10.0))
-        .border_1()
-        .border_color(BORDER)
-        .bg(PANEL)
-        .child(
-            text(move || page.get().title.clone())
-                .text_size(px(18.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(TEXT)
-                .test_id("page-title"),
-        )
-        .child(body)
 }
