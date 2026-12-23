@@ -1,0 +1,218 @@
+//! Read-only check surface rendering: rows, warnings, bounded creation,
+//! observation, preview, migration-intent, reconciliation and diagnostic copy
+//! actions with guarded clipboard feedback. All actions delegate to
+//! `DiscoveryUi`; no IO lives here.
+
+use nsh_core::prelude::*;
+
+use super::diagnostic_copy::{copy_action_button, copy_feedback_section};
+use super::diagnostic_report::CopySurface;
+use super::discovery::DiscoveryUi;
+use super::location_rows::location_rows_section;
+use super::migration_intent_result::{ACTION_TEXT, MigrationIntentView};
+use super::reconciliation::{ACTION_TEXT as RECONCILIATION_ACTION_TEXT, ReconciliationView};
+use super::{BORDER, MUTED, PANEL, TEXT, panel_button};
+use crate::route::HOME_ROUTE_ID;
+
+pub(super) fn check_surface(
+    ui: DiscoveryUi,
+    warnings: Vec<String>,
+    panel_open: Signal<bool>,
+    current_route: Signal<&'static str>,
+) -> impl IntoElement {
+    let rows = ui.rows();
+    let summary = ui.summary();
+    let retry_ui = ui.clone();
+    let close_ui = ui.clone();
+    let cancel_ui = ui.clone();
+    let create_condition_ui = ui.clone();
+    let observe_condition_ui = ui.clone();
+    let observe_action_ui = ui.clone();
+    let legacy_preview_condition_ui = ui.clone();
+    let legacy_preview_action_ui = ui.clone();
+    let intent_condition_ui = ui.clone();
+    let intent_action_ui = ui.clone();
+    let intent_mode = ui.migration_intent_view();
+    let reconciliation_condition_ui = ui.clone();
+    let reconciliation_action_ui = ui.clone();
+    let reconciliation_mode = ui.reconciliation_view();
+    let copy_condition_ui = ui.clone();
+    let copy_action_ui = ui.clone();
+    let copy_feedback_ui = ui.clone();
+    let create_action_ui = ui;
+    view()
+        .test_id("data-location-panel")
+        .flex_col()
+        // The panel takes the remaining window height so a long path or
+        // failure detail scrolls inside the rows viewport instead of pushing
+        // the controls out of the 960x640 window.
+        .flex_1()
+        .min_h(px(0.0))
+        .gap(px(10.0))
+        .p(px(16.0))
+        .rounded(px(10.0))
+        .border_1()
+        .border_color(BORDER)
+        .bg(PANEL)
+        .child(
+            text("Check data locations")
+                .text_size(px(18.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(TEXT)
+                .test_id("data-location-panel-title"),
+        )
+        .child(
+            text("Read-only check of the two proposed data locations and the pending migration intent marker. Nothing is selected, verified, created, or migrated.")
+                .text_size(px(12.0))
+                .text_color(MUTED)
+                .test_id("data-location-panel-note"),
+        )
+        .child(
+            text(move || summary.get())
+                .text_size(px(12.0))
+                .text_color(TEXT)
+                .test_id("data-location-summary"),
+        )
+        .child(each(
+            move || warnings.clone(),
+            |warning: &String| warning.clone(),
+            |warning, _| {
+                text(move || warning.get())
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("data-location-warning")
+            },
+        ))
+        .child(
+            scroll()
+                .flex_1()
+                .min_h(px(0.0))
+                .child(
+                    view()
+                        .flex_col()
+                        .gap(px(10.0))
+                        .child(location_rows_section(rows)),
+                ),
+        )
+        .child(
+            view()
+                .flex_row()
+                .gap(px(8.0))
+                .child(when(
+                    move || {
+                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                            && matches!(intent_mode.get(), MigrationIntentView::Idle)
+                            && create_condition_ui.can_offer_create()
+                    },
+                    move || {
+                        let create = create_action_ui.clone();
+                        panel_button(
+                            "create-empty-root",
+                            "Create empty data folder…",
+                            move || {
+                                create.reset_diagnostic_copy();
+                                create.begin_confirmation();
+                            },
+                        )
+                    },
+                ))
+                .child(when(
+                    move || {
+                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                            && matches!(intent_mode.get(), MigrationIntentView::Idle)
+                            && observe_condition_ui.can_offer_observe()
+                    },
+                    move || {
+                        let observe = observe_action_ui.clone();
+                        panel_button(
+                            "observe-existing-root",
+                            "Observe existing data folder…",
+                            move || {
+                                observe.reset_diagnostic_copy();
+                                observe.begin_observation();
+                            },
+                        )
+                    },
+                ))
+                .child(when(
+                    move || {
+                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                            && matches!(intent_mode.get(), MigrationIntentView::Idle)
+                            && legacy_preview_condition_ui.can_offer_legacy_preview()
+                    },
+                    move || {
+                        let preview = legacy_preview_action_ui.clone();
+                        panel_button(
+                            "legacy-preview-action",
+                            "Preview legacy data (read-only)",
+                            move || {
+                                preview.reset_diagnostic_copy();
+                                preview.begin_legacy_preview();
+                            },
+                        )
+                    },
+                ))
+                .child(when(
+                    move || {
+                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                            && intent_condition_ui.can_offer_migration_intent()
+                    },
+                    move || {
+                        let intent = intent_action_ui.clone();
+                        panel_button(
+                            "migration-intent-action",
+                            ACTION_TEXT,
+                            move || {
+                                intent.reset_diagnostic_copy();
+                                intent.begin_migration_intent_confirmation();
+                            },
+                        )
+                    },
+                ))
+                .child(when(
+                    move || {
+                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                            && reconciliation_condition_ui.can_offer_reconciliation_review()
+                    },
+                    move || {
+                        let review = reconciliation_action_ui.clone();
+                        panel_button(
+                            "reconciliation-action",
+                            RECONCILIATION_ACTION_TEXT,
+                            move || {
+                                review.reset_diagnostic_copy();
+                                review.begin_reconciliation_review();
+                            },
+                        )
+                    },
+                ))
+                .child(when(
+                    move || copy_condition_ui.check_completed(),
+                    move || {
+                        let copy_ui = copy_action_ui.clone();
+                        copy_action_button(
+                            copy_ui,
+                            "data-location-copy-report",
+                            CopySurface::Check,
+                        )
+                    },
+                ))
+                .child(panel_button("data-location-retry", "Retry", move || {
+                    retry_ui.reset_diagnostic_copy();
+                    retry_ui.retry();
+                }))
+                .child(panel_button("data-location-close", "Close", move || {
+                    close_ui.reset_diagnostic_copy();
+                    close_ui.invalidate();
+                    panel_open.set(false);
+                    current_route.set(HOME_ROUTE_ID);
+                }))
+                .child(panel_button("data-location-cancel", "Cancel", move || {
+                    cancel_ui.reset_diagnostic_copy();
+                    cancel_ui.invalidate();
+                    panel_open.set(false);
+                    current_route.set(HOME_ROUTE_ID);
+                })),
+        )
+        .child(copy_feedback_section(copy_feedback_ui, CopySurface::Check))
+}

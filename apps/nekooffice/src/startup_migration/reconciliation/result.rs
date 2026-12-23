@@ -58,9 +58,9 @@ pub(in crate::startup_migration) const MALFORMED_TEXT: &str =
 /// the re-validated binding and never reach a view.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::startup_migration) struct ReconciliationPaths {
-    pub(super) source_display: String,
-    pub(super) target_display: String,
-    pub(super) marker_display: String,
+    pub(in crate::startup_migration) source_display: String,
+    pub(in crate::startup_migration) target_display: String,
+    pub(in crate::startup_migration) marker_display: String,
 }
 
 /// Finite app-side review outcome wrapper; `Busy`, `Stale`, ticket/epoch
@@ -107,7 +107,7 @@ impl ReconciliationOutcome {
         }
     }
 
-    pub(super) fn message(&self) -> &'static str {
+    pub(in crate::startup_migration) fn message(&self) -> &'static str {
         match self {
             Self::MatchesCurrent(_) => MATCHES_CURRENT_TEXT,
             Self::Different(_) => DIFFERENT_TEXT,
@@ -132,7 +132,7 @@ impl ReconciliationOutcome {
 
     /// Only a well-formed decoded record exposes recorded fields; every other
     /// status keeps those selectors out of the tree.
-    pub(super) fn summary(&self) -> Option<&RecordedIntentSummary> {
+    pub(in crate::startup_migration) fn summary(&self) -> Option<&RecordedIntentSummary> {
         match self {
             Self::MatchesCurrent(summary) | Self::Different(summary) => Some(summary),
             _ => None,

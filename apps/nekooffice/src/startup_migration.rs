@@ -22,11 +22,16 @@ use nekooffice_platform::{
 };
 use nsh_core::desktop::WindowAttributes;
 
+mod diagnostic_copy;
+mod diagnostic_local_report;
+mod diagnostic_local_state;
+mod diagnostic_report;
 mod discovery;
 mod legacy_preview;
 mod legacy_preview_panel;
 mod legacy_preview_result;
 mod location_panel;
+mod location_panel_check;
 mod location_rows;
 mod migration_intent;
 mod migration_intent_panel;
@@ -224,6 +229,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
             attributes
         })
         .on_close_press(move |_| {
+            window_close_ui.reset_diagnostic_copy();
             window_close_ui.invalidate();
             note.close_requests.update(|count| *count += 1);
         })
@@ -279,6 +285,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                             button()
                                 .test_id(&test_id)
                                 .on_press(move || {
+                                    command_ui.reset_diagnostic_copy();
                                     command_ui.invalidate();
                                     nav_panel_open.set(false);
                                     let result = commands.with(|commands| {

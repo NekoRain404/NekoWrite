@@ -11,6 +11,8 @@ use nsh_core::{
     prelude::*,
 };
 
+use super::diagnostic_copy::DiagnosticCopyState;
+use super::diagnostic_report::check_report_context;
 use super::legacy_preview::LegacyPreviewState;
 use super::location_panel::{configuration_row, failed_rows, preflight_rows, summary_text};
 use super::location_rows::{PanelRow, RowStatus};
@@ -52,6 +54,7 @@ pub(super) struct DiscoveryUi {
     pub(super) legacy_preview: LegacyPreviewState,
     pub(super) migration_intent: MigrationIntentState,
     pub(super) reconciliation: ReconciliationState,
+    pub(super) diagnostic_copy: DiagnosticCopyState,
     pub(super) rows: Signal<Vec<PanelRow>>,
     pub(super) summary: Signal<String>,
     pub(super) generation: Signal<u64>,
@@ -106,6 +109,8 @@ impl DiscoveryUi {
         let snapshot: Signal<Option<CheckedAbsentSnapshot>> = signal(None);
         let observation_snapshot: Signal<Option<ObservationSnapshot>> = signal(None);
         let reconciliation = ReconciliationState::new(marker_slot.clone());
+        let diagnostic_copy =
+            DiagnosticCopyState::new(check_report_context(&plan, preflight.as_ref()));
         Self {
             preflight,
             initial_rows,
@@ -115,6 +120,7 @@ impl DiscoveryUi {
             legacy_preview: LegacyPreviewState::new(root_inventory, preview_ticket_seed),
             migration_intent: MigrationIntentState::new(marker_slot, migration_intent_ticket_seed),
             reconciliation,
+            diagnostic_copy,
             rows,
             summary: signal(summary.to_owned()),
             generation: signal(initial_generation),
@@ -190,6 +196,7 @@ impl DiscoveryUi {
         self.legacy_preview.reset();
         self.migration_intent.reset();
         self.reconciliation.reset();
+        self.diagnostic_copy.reset();
         self.active_ticket.set(None);
         self.retry_active.set(false);
         match self.epoch.get().checked_add(1) {

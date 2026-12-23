@@ -5,6 +5,8 @@
 use nekooffice_migration::reconciliation::RecordedIntentSummary;
 use nsh_core::prelude::*;
 
+use super::super::diagnostic_copy::{copy_action_button, copy_feedback_section};
+use super::super::diagnostic_report::CopySurface;
 use super::super::discovery::DiscoveryUi;
 use super::super::{BORDER, MUTED, PANEL, TEXT, panel_button};
 use super::result::{
@@ -172,6 +174,8 @@ pub(in crate::startup_migration) fn reconciliation_surface(
     let outcome_state = state;
     let running_close_ui = ui.clone();
     let recheck_ui = ui.clone();
+    let copy_ui = ui.clone();
+    let copy_feedback_ui = ui.clone();
     let close_ui = ui;
     view()
         .test_id("reconciliation-panel")
@@ -241,6 +245,7 @@ pub(in crate::startup_migration) fn reconciliation_surface(
                     "reconciliation-running-close",
                     CLOSE_TEXT,
                     move || {
+                        close.reset_diagnostic_copy();
                         close.invalidate();
                         panel_open.set(false);
                         current_route.set(HOME_ROUTE_ID);
@@ -252,25 +257,43 @@ pub(in crate::startup_migration) fn reconciliation_surface(
             move || matches!(outcome_condition.get(), ReconciliationView::Outcome(..)),
             move || {
                 let recheck = recheck_ui.clone();
+                let copy = copy_ui.clone();
+                let feedback_ui = copy_feedback_ui.clone();
                 let close = close_ui.clone();
                 view()
-                    .flex_row()
+                    .flex_col()
                     .gap(px(8.0))
-                    .child(panel_button(
-                        "reconciliation-recheck",
-                        RECHECK_TEXT,
-                        move || {
-                            recheck.recheck_after_reconciliation();
-                        },
-                    ))
-                    .child(panel_button(
-                        "reconciliation-close",
-                        CLOSE_TEXT,
-                        move || {
-                            close.invalidate();
-                            panel_open.set(false);
-                            current_route.set(HOME_ROUTE_ID);
-                        },
+                    .child(
+                        view()
+                            .flex_row()
+                            .gap(px(8.0))
+                            .child(copy_action_button(
+                                copy,
+                                "reconciliation-copy-report",
+                                CopySurface::ReconciliationReview,
+                            ))
+                            .child(panel_button(
+                                "reconciliation-recheck",
+                                RECHECK_TEXT,
+                                move || {
+                                    recheck.reset_diagnostic_copy();
+                                    recheck.recheck_after_reconciliation();
+                                },
+                            ))
+                            .child(panel_button(
+                                "reconciliation-close",
+                                CLOSE_TEXT,
+                                move || {
+                                    close.reset_diagnostic_copy();
+                                    close.invalidate();
+                                    panel_open.set(false);
+                                    current_route.set(HOME_ROUTE_ID);
+                                },
+                            )),
+                    )
+                    .child(copy_feedback_section(
+                        feedback_ui,
+                        CopySurface::ReconciliationReview,
                     ))
             },
         ))
