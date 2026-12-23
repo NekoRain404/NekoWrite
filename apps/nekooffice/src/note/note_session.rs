@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use nekooffice_docs::{
     ActiveView, ClosePrompt, InputToken, OpenId, Page, Refusal, TabSnapshot, Workspace,
 };
-use nekooffice_note::NoteSource;
+use nekooffice_note::{NoteSource, TextHistory};
 
 use crate::note::{
     ActiveNoteView, CompositionOutcome, EditOutcome, NoteError, NoteSeed, NoteView, PromptView,
@@ -25,6 +25,7 @@ pub(super) struct NoteTabState {
     pub(super) generation: u64,
     pub(super) opened_copy: bool,
     pub(super) raw_title: String,
+    pub(super) history: TextHistory,
 }
 
 pub(super) struct PromptState {
@@ -121,6 +122,8 @@ impl NoteSession {
             input_pending: snap.input_pending,
             revision: snap.revision,
             opened_copy: tab.opened_copy,
+            can_undo: tab.history.can_undo(),
+            can_redo: tab.history.can_redo(),
         })
     }
 
@@ -239,6 +242,7 @@ impl NoteSession {
                     Ok(revision) => {
                         let tab = self.tabs.get_mut(&open).ok_or(NoteError::StaleEditor)?;
                         tab.pending = None;
+                        let _ = tab.history.record_change(&current_body, text);
                         tab.source.set_body(text);
                         Ok(EditOutcome::Applied {
                             revision,
@@ -270,6 +274,7 @@ impl NoteSession {
                 match self.workspace.edit(open) {
                     Ok(revision) => {
                         let tab = self.tabs.get_mut(&open).ok_or(NoteError::StaleEditor)?;
+                        let _ = tab.history.record_change(&current_body, text);
                         tab.source.set_body(text);
                         Ok(EditOutcome::Applied {
                             revision,

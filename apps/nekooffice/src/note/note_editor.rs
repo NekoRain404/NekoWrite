@@ -107,6 +107,10 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
         )
         .child(super::save_copy::save_copy_controls(note))
         .child(when(
+            move || note.rename_open.get().is_none(),
+            move || super::note_history::history_controls(note, open, generation),
+        ))
+        .child(when(
             move || doc.get().0.opened_copy,
             move || {
                 view().child(

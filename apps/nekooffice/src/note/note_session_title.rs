@@ -8,7 +8,7 @@ use std::ffi::OsStr;
 
 use nekooffice_docs::{DocumentId, OpenId, OpenResult, Workspace};
 use nekooffice_migration::escape_inventory_display;
-use nekooffice_note::NoteSource;
+use nekooffice_note::{NoteSource, TextHistory};
 
 use super::note_session::{NoteSession, NoteTabState};
 use super::{NoteError, NoteKind};
@@ -106,6 +106,7 @@ impl NoteSession {
                         generation: 0,
                         opened_copy,
                         raw_title,
+                        history: TextHistory::default(),
                     },
                 );
                 Ok(open)

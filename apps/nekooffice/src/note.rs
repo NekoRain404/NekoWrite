@@ -6,10 +6,12 @@
 
 mod note_close_prompt;
 mod note_editor;
+mod note_history;
 mod note_open;
 mod note_rename;
 mod note_session;
 mod note_session_copy;
+mod note_session_history;
 mod note_session_title;
 mod note_tabs;
 mod note_window;
@@ -22,14 +24,15 @@ use std::sync::atomic::AtomicBool;
 
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Page, Refusal, Revision};
 use nekooffice_platform::{CancelFlag, SelectedFilePort};
-use nsh_base::button;
 use nsh_core::prelude::*;
 
 use crate::route::{HOME_ROUTE_ID, TEMPLATES_ROUTE_ID};
 
+pub(crate) use note_history::{action_button, action_button_disabled};
 pub use note_session::NoteSession;
 pub use note_session_copy::CapturedCopy;
 pub(crate) use note_session_copy::CopyContext;
+pub use note_session_history::HistoryOutcome;
 pub use note_session_title::{MAX_NOTE_TITLE_BYTES, NoteTitleError};
 
 pub(crate) use crate::startup_migration::{BORDER, MUTED, PANEL, TEXT};
@@ -87,6 +90,8 @@ pub struct ActiveNoteView {
     pub input_pending: bool,
     pub revision: Revision,
     pub opened_copy: bool,
+    pub can_undo: bool,
+    pub can_redo: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -170,6 +175,7 @@ pub(crate) struct NoteUi {
     pub(crate) editor_text: Signal<String>,
     pub(crate) editor_reset: Signal<u64>,
     pub(crate) edit_error: Signal<bool>,
+    pub(crate) history_error: Signal<Option<String>>,
     pub(crate) new_failed: Signal<bool>,
     pub(crate) close_blocked: Signal<Option<String>>,
     pub(crate) close_stale: Signal<bool>,
@@ -233,6 +239,7 @@ impl NoteUi {
             editor_text: signal_with(initial_body, SignalEquals::Never),
             editor_reset: signal(0u64),
             edit_error: signal(false),
+            history_error: signal(None::<String>),
             new_failed: signal(false),
             close_blocked: signal(None::<String>),
             close_stale: signal(false),
@@ -277,6 +284,7 @@ impl NoteUi {
         self.view.set(view);
         self.current_route.set(route);
         self.editor_text.set(body);
+        self.history_error.set(None);
     }
 
     pub(crate) fn restore_editor_text(&self) {
@@ -306,42 +314,6 @@ impl NoteUi {
     pub(crate) fn has_active_document(&self) -> bool {
         self.view.get().active_doc.is_some()
     }
-}
-
-pub(crate) fn action_button(
-    test_id: &'static str,
-    label: &'static str,
-    on_press: impl Fn() + 'static,
-) -> impl IntoElement {
-    button()
-        .test_id(test_id)
-        .on_press(on_press)
-        .px(px(10.0))
-        .py(px(6.0))
-        .rounded(px(8.0))
-        .border_1()
-        .border_color(BORDER)
-        .bg(PANEL)
-        .child(text(label).text_size(px(13.0)).text_color(TEXT))
-}
-
-pub(crate) fn action_button_disabled(
-    test_id: &'static str,
-    label: &'static str,
-    disabled: impl Fn() -> bool + 'static,
-    on_press: impl Fn() + 'static,
-) -> impl IntoElement {
-    button()
-        .test_id(test_id)
-        .disabled(disabled)
-        .on_press(on_press)
-        .px(px(10.0))
-        .py(px(6.0))
-        .rounded(px(8.0))
-        .border_1()
-        .border_color(BORDER)
-        .bg(PANEL)
-        .child(text(label).text_size(px(13.0)).text_color(TEXT))
 }
 
 pub(crate) fn close_feedback(note: NoteUi) -> impl IntoElement {
