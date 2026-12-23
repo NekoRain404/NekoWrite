@@ -15,6 +15,7 @@ use nsh_core::{
 };
 
 use crate::command::{CommandError, DispatchError};
+use crate::note::NoteSeed;
 use crate::route::{RouteError, RouteRegistry};
 use crate::startup_migration;
 use crate::startup_migration::pending_open::PendingOpenSnapshot;
@@ -73,6 +74,8 @@ pub struct AppProps {
     pub(crate) fresh_root: Arc<dyn FreshRootPort>,
     pub(crate) initial_generation: u64,
     pub(crate) pending_open: PendingOpenSnapshot,
+    pub(crate) note_seed: NoteSeed,
+    pub(crate) note_edit_refusal: bool,
 }
 
 impl AppProps {
@@ -91,6 +94,8 @@ impl AppProps {
             fresh_root: startup_migration::unavailable_fresh_root_port(),
             initial_generation,
             pending_open: PendingOpenSnapshot::empty(),
+            note_seed: NoteSeed::default(),
+            note_edit_refusal: false,
         }
     }
 
@@ -105,11 +110,31 @@ impl AppProps {
             fresh_root: startup_migration::unavailable_fresh_root_port(),
             initial_generation: 0,
             pending_open,
+            note_seed: NoteSeed::default(),
+            note_edit_refusal: false,
         }
     }
 
     pub fn with_fresh_root_port(mut self, fresh_root: Arc<dyn FreshRootPort>) -> Self {
         self.fresh_root = fresh_root;
+        self
+    }
+
+    /// Seed the app-owned monotonic note document/display sequences so tests
+    /// can prove exhaustion fails closed without allocating real tabs.
+    pub fn with_note_sequence_seed(mut self, documents: u64, displays: u64) -> Self {
+        self.note_seed = NoteSeed {
+            documents,
+            displays,
+        };
+        self
+    }
+
+    /// Test seam: make the next editor change hit a real docs `StaleInput`
+    /// refusal so headless tests can verify control restoration and feedback.
+    #[doc(hidden)]
+    pub fn with_note_edit_refusal_probe(mut self) -> Self {
+        self.note_edit_refusal = true;
         self
     }
 }
@@ -122,6 +147,8 @@ impl PartialEq for AppProps {
         self.plan == other.plan
             && self.initial_generation == other.initial_generation
             && self.pending_open == other.pending_open
+            && self.note_seed == other.note_seed
+            && self.note_edit_refusal == other.note_edit_refusal
             && Arc::ptr_eq(&self.probe, &other.probe)
             && Arc::ptr_eq(&self.fresh_root, &other.fresh_root)
     }

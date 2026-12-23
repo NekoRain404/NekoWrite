@@ -5,6 +5,7 @@
 pub mod app;
 pub mod command;
 pub mod identity;
+pub mod note;
 pub mod route;
 pub mod startup_migration;
 

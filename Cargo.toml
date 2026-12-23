@@ -2,6 +2,7 @@
 members = [
   "apps/nekooffice",
   "crates/nekooffice-docs",
+  "crates/nekooffice-note",
   "crates/nekooffice-storage",
   "crates/nekooffice-platform",
   "crates/nekooffice-migration",

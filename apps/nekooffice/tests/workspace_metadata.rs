@@ -6,9 +6,10 @@ mod validation;
 use std::fs;
 
 use fixture::{
-    LAYOUT_ADAPTER_REL, LAYOUT_APP_REL, LAYOUT_DOCS_REL, LAYOUT_MIGRATION_REL, LAYOUT_PLATFORM_REL,
-    LAYOUT_PORT_REL, LAYOUT_RATEX_REL, LAYOUT_REFERENCE_REL, LAYOUT_SHELL_REL, LAYOUT_STORAGE_REL,
-    LAYOUT_TAURI_REL, metadata_case, replace_exclude_entry, repo_root, with_fixture,
+    LAYOUT_ADAPTER_REL, LAYOUT_APP_REL, LAYOUT_DOCS_REL, LAYOUT_MIGRATION_REL, LAYOUT_NOTE_REL,
+    LAYOUT_PLATFORM_REL, LAYOUT_PORT_REL, LAYOUT_RATEX_REL, LAYOUT_REFERENCE_REL, LAYOUT_SHELL_REL,
+    LAYOUT_STORAGE_REL, LAYOUT_TAURI_REL, metadata_case, replace_exclude_entry, repo_root,
+    with_fixture,
 };
 
 #[test]
@@ -58,13 +59,14 @@ fn exclude_modifier_preserves_inline_and_multiline_rules() -> Result<(), String>
 }
 
 #[test]
-fn product_root_metadata_contains_the_app_docs_storage_platform_and_migration_members()
+fn product_root_metadata_contains_the_app_docs_note_storage_platform_and_migration_members()
 -> Result<(), String> {
     let repo = repo_root();
     with_fixture("product-root", |fixture| {
         let manifest = repo.join("Cargo.toml");
         let app_manifest = repo.join(LAYOUT_APP_REL).join("Cargo.toml");
         let docs_manifest = repo.join(LAYOUT_DOCS_REL).join("Cargo.toml");
+        let note_manifest = repo.join(LAYOUT_NOTE_REL).join("Cargo.toml");
         let storage_manifest = repo.join(LAYOUT_STORAGE_REL).join("Cargo.toml");
         let platform_manifest = repo.join(LAYOUT_PLATFORM_REL).join("Cargo.toml");
         let migration_manifest = repo.join(LAYOUT_MIGRATION_REL).join("Cargo.toml");
@@ -76,6 +78,7 @@ fn product_root_metadata_contains_the_app_docs_storage_platform_and_migration_me
             &[
                 app_manifest,
                 docs_manifest,
+                note_manifest,
                 storage_manifest,
                 platform_manifest,
                 migration_manifest,
@@ -135,6 +138,7 @@ fn self_contained_layout_keeps_workspace_ownership() -> Result<(), String> {
                 &[
                     LAYOUT_APP_REL,
                     LAYOUT_DOCS_REL,
+                    LAYOUT_NOTE_REL,
                     LAYOUT_STORAGE_REL,
                     LAYOUT_PLATFORM_REL,
                     LAYOUT_MIGRATION_REL,
@@ -217,6 +221,7 @@ fn root_exclude_entries_are_required_for_standalone_packages() -> Result<(), Str
             let root_manifest = layout_root.join("Cargo.toml");
             let app_manifest = layout_root.join(LAYOUT_APP_REL).join("Cargo.toml");
             let docs_manifest = layout_root.join(LAYOUT_DOCS_REL).join("Cargo.toml");
+            let note_manifest = layout_root.join(LAYOUT_NOTE_REL).join("Cargo.toml");
             let storage_manifest = layout_root.join(LAYOUT_STORAGE_REL).join("Cargo.toml");
             let platform_manifest = layout_root.join(LAYOUT_PLATFORM_REL).join("Cargo.toml");
             let migration_manifest = layout_root.join(LAYOUT_MIGRATION_REL).join("Cargo.toml");
@@ -230,6 +235,7 @@ fn root_exclude_entries_are_required_for_standalone_packages() -> Result<(), Str
                 &[
                     app_manifest,
                     docs_manifest,
+                    note_manifest,
                     storage_manifest,
                     platform_manifest,
                     migration_manifest,

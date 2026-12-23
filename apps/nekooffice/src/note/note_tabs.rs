@@ -1,0 +1,210 @@
+//! Tab strip for in-memory note tabs: stable display numbers and fixed
+//! dirty ` •` then preedit `…` suffix order.
+
+use nsh_base::button;
+use nsh_core::prelude::*;
+
+use super::note_close_prompt;
+use crate::app::{BootstrapPage, resolved_page};
+use crate::note::{BORDER, IME_PENDING, MUTED, NoteError, NoteKind, NoteUi, PANEL, TEXT, TabView};
+use crate::route::{HOME_ROUTE_ID, RouteRegistry, TEMPLATES_ROUTE_ID};
+use crate::startup_migration::page_panel;
+use nekooffice_docs::{ActiveView, Page};
+
+fn tab_label(view: &TabView) -> String {
+    let mut label = format!("#{} {}", view.display, view.title);
+    if view.dirty {
+        label.push_str(" •");
+    }
+    if view.input_pending {
+        label.push('…');
+    }
+    label
+}
+
+pub(crate) fn tab_strip(note: NoteUi) -> impl IntoElement {
+    view()
+        .test_id("note-tabs")
+        .flex_row()
+        .items_center()
+        .gap(px(4.0))
+        .min_h(px(20.0))
+        .disabled(move || note.prompt_live())
+        .child(each(
+            move || note.view.get().tabs,
+            |tab: &TabView| tab.open,
+            move |tab, _| tab_chip(tab, note),
+        ))
+        .child(when(
+            move || note.view.get().tabs.is_empty(),
+            move || text("").test_id("note-tabs-empty"),
+        ))
+}
+
+fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
+    let open = tab.get_untracked().open;
+    let display = tab.get_untracked().display;
+    let title = tab.get_untracked().title.clone();
+    let tab_id = format!("note-tab-{display}");
+    let close_id = format!("note-tab-close-{display}");
+    let close_label = format!("Close #{display} {title}");
+    view()
+        .flex_row()
+        .items_center()
+        .gap(px(2.0))
+        .child(
+            button()
+                .test_id(&tab_id)
+                .on_press(move || note.activate_tab(open))
+                .px(px(7.0))
+                .py(px(4.0))
+                .rounded(px(7.0))
+                .border_1()
+                .border_color(BORDER)
+                .bg(move || {
+                    if note.view.get().active == ActiveView::Document(open) {
+                        crate::startup_migration::SELECTED
+                    } else {
+                        PANEL
+                    }
+                })
+                .child(
+                    text(move || tab_label(&tab.get()))
+                        .text_size(px(12.0))
+                        .text_color(TEXT),
+                ),
+        )
+        .child(
+            button()
+                .test_id(&close_id)
+                .accessibility_label(close_label)
+                .on_press(move || {
+                    note_close(note, open);
+                })
+                .px(px(5.0))
+                .py(px(4.0))
+                .rounded(px(7.0))
+                .child(text("×").text_size(px(12.0)).text_color(MUTED)),
+        )
+}
+
+fn note_close(note: NoteUi, open: nekooffice_docs::OpenId) {
+    if note.prompt_live_untracked() {
+        return;
+    }
+    let result = note.session.with(|session| session.begin_close_tab(open));
+    match result {
+        Ok(progress) => note_close_prompt::handle_progress(note, progress, false, None),
+        Err(NoteError::PromptActive) => {}
+        Err(NoteError::InputPending(_)) => {
+            note.status.set(Some(IME_PENDING.to_owned()));
+        }
+        Err(_) => {}
+    }
+}
+
+impl NoteUi {
+    pub(crate) fn clear_feedback(&self) {
+        self.edit_error.set(false);
+        self.close_blocked.set(None);
+        self.close_stale.set(false);
+    }
+
+    pub(crate) fn new_note(&self, kind: NoteKind) {
+        match self.session.with(|session| session.new_note(kind)) {
+            Ok(_) => {
+                self.new_failed.set(false);
+                self.clear_feedback();
+                self.status.set(None);
+                self.sync();
+            }
+            Err(NoteError::PromptActive) => {}
+            Err(NoteError::InputPending(_)) => {
+                self.status.set(Some(IME_PENDING.to_owned()));
+            }
+            Err(_) => {
+                self.new_failed.set(true);
+            }
+        }
+    }
+
+    pub(crate) fn navigate_page(&self, page: Page) {
+        match self.session.with(|session| session.show_page(page)) {
+            Ok(()) => {
+                self.clear_feedback();
+                self.status.set(None);
+                self.sync();
+            }
+            Err(NoteError::PromptActive) => {}
+            Err(NoteError::InputPending(_)) => {
+                self.status.set(Some(IME_PENDING.to_owned()));
+            }
+            Err(_) => {}
+        }
+    }
+
+    pub(crate) fn activate_tab(&self, open: nekooffice_docs::OpenId) {
+        match self.session.with(|session| session.activate(open)) {
+            Ok(()) => {
+                self.clear_feedback();
+                self.status.set(None);
+                self.sync();
+            }
+            Err(NoteError::PromptActive) => {}
+            Err(NoteError::InputPending(_)) => {
+                self.status.set(Some(IME_PENDING.to_owned()));
+            }
+            Err(_) => {}
+        }
+    }
+}
+
+pub(crate) fn content_area(
+    note: NoteUi,
+    panel_open: Signal<bool>,
+    routes: Stored<RouteRegistry>,
+    location: impl Fn() -> AnyElement + 'static,
+) -> impl IntoElement {
+    view().flex_1().min_h(px(0.0)).flex_col().child(
+        when(
+            move || note.is_page(Page::Home) && panel_open.get() && !note.prompt_live(),
+            location,
+        )
+        .otherwise(move || {
+            when(
+                move || note.has_active_document(),
+                move || crate::note::document_panel(note),
+            )
+            .otherwise(move || {
+                view().flex_1().min_h(px(0.0)).child(
+                    scroll().flex_1().min_h(px(0.0)).child(
+                        view()
+                            .flex_col()
+                            .gap(px(8.0))
+                            .child(each(
+                                move || {
+                                    let route_id = match note.view.get().active {
+                                        ActiveView::Page(Page::Templates) => TEMPLATES_ROUTE_ID,
+                                        ActiveView::Page(Page::Home) | ActiveView::Document(_) => {
+                                            HOME_ROUTE_ID
+                                        }
+                                    };
+                                    vec![routes.with(|routes| resolved_page(routes, route_id))]
+                                },
+                                |page: &BootstrapPage| page.key.clone(),
+                                |page, _| page_panel(page),
+                            ))
+                            .child(when(
+                                move || note.is_page(Page::Home),
+                                move || crate::note::home_section(note),
+                            ))
+                            .child(when(
+                                move || note.is_page(Page::Templates),
+                                crate::note::templates_notice,
+                            )),
+                    ),
+                )
+            })
+        }),
+    )
+}

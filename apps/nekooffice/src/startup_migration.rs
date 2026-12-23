@@ -11,9 +11,11 @@ use nsh_core::{
 };
 use std::sync::Arc;
 
-use crate::app::{App, AppProps, BootstrapPage, describe_dispatch_error, resolved_page};
+use crate::app::{App, AppProps, BootstrapPage, describe_dispatch_error};
 use crate::command::CommandRegistry;
-use crate::route::{HOME_ROUTE_ID, RouteRegistry};
+use crate::route::{HOME_ROUTE_ID, RouteRegistry, TEMPLATES_ROUTE_ID};
+use nekooffice_docs::Page;
+use nsh_core::desktop::WindowAttributes;
 
 mod discovery;
 mod location_panel;
@@ -78,12 +80,12 @@ pub fn app_root(props: AppProps) -> Root {
     Root::new::<App>(move || props.clone())
 }
 
-const CANVAS: AdaptiveColor = AdaptiveColor::rgb(0xfbfaf6, 0x171714);
-const PANEL: AdaptiveColor = AdaptiveColor::rgb(0xfffefb, 0x24241f);
-const SELECTED: AdaptiveColor = AdaptiveColor::rgb(0xe7e5df, 0x393832);
-const BORDER: AdaptiveColor = AdaptiveColor::rgb(0xe7e3db, 0x37362f);
-const TEXT: AdaptiveColor = AdaptiveColor::rgb(0x292a27, 0xf0eee8);
-const MUTED: AdaptiveColor = AdaptiveColor::rgb(0x706d68, 0xa5a198);
+pub(crate) const CANVAS: AdaptiveColor = AdaptiveColor::rgb(0xfbfaf6, 0x171714);
+pub(crate) const PANEL: AdaptiveColor = AdaptiveColor::rgb(0xfffefb, 0x24241f);
+pub(crate) const SELECTED: AdaptiveColor = AdaptiveColor::rgb(0xe7e5df, 0x393832);
+pub(crate) const BORDER: AdaptiveColor = AdaptiveColor::rgb(0xe7e3db, 0x37362f);
+pub(crate) const TEXT: AdaptiveColor = AdaptiveColor::rgb(0x292a27, 0xf0eee8);
+pub(crate) const MUTED: AdaptiveColor = AdaptiveColor::rgb(0x706d68, 0xa5a198);
 
 fn panel_button(
     test_id: &str,
@@ -121,19 +123,36 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
     let current_route: Signal<&'static str> = signal(HOME_ROUTE_ID);
     let status: Signal<Option<String>> = signal(None);
     let panel_open: Signal<bool> = signal(false);
+    let note = crate::note::NoteUi::new(
+        props.note_seed,
+        props.note_edit_refusal,
+        status,
+        current_route,
+    );
     app_window()
         .id("main")
         .title("NekoOffice — NKO-100 bootstrap")
+        .attributes({
+            let mut attributes = WindowAttributes::default();
+            attributes.close_on_press = Some(false);
+            attributes
+        })
+        .on_close_press(move |_| {
+            note.close_requests.update(|count| *count += 1);
+        })
         .content(move || {
+            let win = nsh_core::element::desktop::current_window();
+            crate::note::bind_window(note, &win);
             let nav_commands = commands.with(|commands| commands.commands().to_vec());
             let nav_ui = ui.clone();
-            let panel_ui = ui.clone();
+            let location_ui = ui.clone();
+            let location_warnings = warning_texts.clone();
             let open_ui = ui.clone();
-            let panel_warnings = warning_texts.clone();
             let nav_panel_open = panel_open;
             view()
                 .test_id("bootstrap-root")
                 .flex_1()
+                .min_h(px(0.0))
                 .flex_col()
                 .gap(px(16.0))
                 .p(px(24.0))
@@ -155,6 +174,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                     view()
                         .flex_row()
                         .gap(px(8.0))
+                        .disabled(move || note.prompt_live())
                         .children(nav_commands.into_iter().map(move |command| {
                             let label = routes.with(|routes| {
                                 routes
@@ -182,10 +202,13 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                         })
                                     });
                                     match result {
-                                        Ok(next_route) => {
-                                            current_route.set(next_route);
-                                            status.set(None);
+                                        Ok(HOME_ROUTE_ID) => note.navigate_page(Page::Home),
+                                        Ok(TEMPLATES_ROUTE_ID) => {
+                                            note.navigate_page(Page::Templates)
                                         }
+                                        Ok(other) => status.set(Some(format!(
+                                            "Rejected command: Unknown route: {other}"
+                                        ))),
                                         Err(error) => {
                                             status.set(Some(format!(
                                                 "Rejected command: {}",
@@ -209,49 +232,59 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                 .child(text(label).text_size(px(13.0)).text_color(TEXT))
                         })),
                 )
-                .child(
-                    when(
-                        move || panel_open.get(),
-                        move || {
-                            location_panel(
-                                panel_ui.clone(),
-                                panel_warnings.clone(),
+                .child(crate::note::tab_strip(note))
+                .child(crate::note::close_prompt_panel(note, win.clone()))
+                .child(crate::note::close_feedback(note))
+                .child(crate::note::content_area(
+                    note,
+                    panel_open,
+                    routes,
+                    move || {
+                        view()
+                            .flex_1()
+                            .min_h(px(0.0))
+                            .flex_col()
+                            .disabled(move || note.prompt_live())
+                            .child(location_panel(
+                                location_ui.clone(),
+                                location_warnings.clone(),
                                 panel_open,
                                 current_route,
-                            )
-                        },
-                    )
-                    .otherwise(move || {
-                        each(
-                            move || {
-                                let route_id = current_route.get();
-                                vec![routes.with(|routes| resolved_page(routes, route_id))]
-                            },
-                            |page: &BootstrapPage| page.key.clone(),
-                            |page, _| page_panel(page),
-                        )
-                    }),
-                )
-                .child(when(
-                    move || {
-                        current_route.get() == HOME_ROUTE_ID
-                            && !panel_open.get()
-                            && pending.with(PendingOpenState::has_content)
+                            ))
+                            .into_element()
                     },
-                    move || pending_panel(pending),
                 ))
                 .child(when(
-                    move || current_route.get() == HOME_ROUTE_ID && !panel_open.get(),
+                    move || {
+                        note.is_page(Page::Home)
+                            && !panel_open.get()
+                            && !note.prompt_live()
+                            && pending.with(PendingOpenState::has_content)
+                    },
+                    move || {
+                        view()
+                            .disabled(move || note.prompt_live())
+                            .child(pending_panel(pending))
+                    },
+                ))
+                .child(when(
+                    move || note.is_page(Page::Home) && !panel_open.get(),
                     move || {
                         let open = open_ui.clone();
-                        panel_button("check-data-locations", "Check data locations", move || {
-                            if panel_open.get() {
-                                return;
-                            }
-                            panel_open.set(true);
-                            current_route.set(HOME_ROUTE_ID);
-                            open.open();
-                        })
+                        view()
+                            .disabled(move || note.prompt_live())
+                            .child(panel_button(
+                                "check-data-locations",
+                                "Check data locations",
+                                move || {
+                                    if panel_open.get() || note.prompt_live_untracked() {
+                                        return;
+                                    }
+                                    panel_open.set(true);
+                                    current_route.set(HOME_ROUTE_ID);
+                                    open.open();
+                                },
+                            ))
                     },
                 ))
                 .child(

@@ -1,0 +1,237 @@
+//! Modal close prompt rendering and close-progress feedback for memory notes.
+
+use nekooffice_docs::{CloseAnswer, CloseBlock, CloseDecision, CloseProgress, PromptToken};
+use nsh_base::button;
+use nsh_core::{element::desktop::WindowRef, prelude::*};
+
+use super::note_session::{NoteSession, PromptState};
+use super::{NoteError, NoteUi, PromptView};
+use crate::note::{
+    BLOCKED_CHANGED, BLOCKED_WINDOW_RECHECK, BORDER, CLOSE_CANCELLED, IME_PENDING, PANEL,
+    SAVE_LABEL, SAVE_REASON, TAB_CLOSED, TEXT, action_button,
+};
+
+pub(crate) fn handle_progress(
+    note: NoteUi,
+    progress: CloseProgress,
+    window: bool,
+    win: Option<&WindowRef>,
+) {
+    match progress {
+        CloseProgress::Prompt(_) => {
+            note.close_stale.set(false);
+            note.close_blocked.set(None);
+            note.edit_error.set(false);
+            note.sync();
+        }
+        CloseProgress::Done(_) => {
+            note.close_stale.set(false);
+            note.close_blocked.set(None);
+            note.edit_error.set(false);
+            note.sync();
+            if window {
+                if let Some(win) = win {
+                    win.close();
+                }
+            } else {
+                note.status.set(Some(TAB_CLOSED.to_owned()));
+            }
+        }
+        CloseProgress::Cancelled(_) => {
+            note.close_stale.set(false);
+            note.close_blocked.set(None);
+            note.sync();
+            note.status.set(Some(CLOSE_CANCELLED.to_owned()));
+        }
+        CloseProgress::Blocked(block, _) => {
+            note.close_stale.set(false);
+            let message = NoteUi::close_blocked_text(&block);
+            note.close_blocked.set(Some(message));
+            note.sync();
+            if matches!(block, CloseBlock::InputPending(_)) {
+                note.status.set(Some(IME_PENDING.to_owned()));
+            }
+        }
+        CloseProgress::Saving(_, _) => {
+            note.sync();
+            note.status.set(Some(SAVE_REASON.to_owned()));
+        }
+    }
+}
+
+pub(crate) fn close_prompt_panel(note: NoteUi, win: WindowRef) -> impl IntoElement {
+    each(
+        move || note.view.get().prompt.into_iter().collect::<Vec<_>>(),
+        |prompt: &PromptView| prompt.token,
+        move |prompt, _| prompt_box(prompt, note, win.clone()),
+    )
+}
+
+fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> impl IntoElement {
+    let captured = prompt.get_untracked();
+    let token = captured.token;
+    let window = captured.window;
+    let title = if window {
+        format!(
+            "Close window with unsaved changes in #{} {}?",
+            captured.display, captured.title
+        )
+    } else {
+        format!(
+            "Close #{} {}? Unsaved changes will be lost when this tab closes.",
+            captured.display, captured.title
+        )
+    };
+    let discard_win = win.clone();
+    let cancel_win = win;
+    view()
+        .test_id("note-close-prompt")
+        .label(title.clone())
+        .flex_col()
+        .gap(px(6.0))
+        .p(px(12.0))
+        .rounded(px(10.0))
+        .border_1()
+        .border_color(BORDER)
+        .bg(PANEL)
+        .child(
+            text(title)
+                .text_size(px(14.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(TEXT)
+                .test_id("note-close-prompt-title"),
+        )
+        .child(
+            view()
+                .flex_row()
+                .items_center()
+                .gap(px(8.0))
+                .child(
+                    button()
+                        .test_id("note-close-save")
+                        .disabled(true)
+                        .accessibility_label(SAVE_LABEL)
+                        .px(px(10.0))
+                        .py(px(6.0))
+                        .rounded(px(8.0))
+                        .border_1()
+                        .border_color(BORDER)
+                        .bg(PANEL)
+                        .child(text(SAVE_LABEL).text_size(px(12.0)).text_color(TEXT)),
+                )
+                .child(action_button("note-close-discard", "Discard", move || {
+                    note.answer_prompt(token, CloseDecision::Discard, window, &discard_win);
+                }))
+                .child(action_button("note-close-cancel", "Cancel", move || {
+                    note.answer_prompt(token, CloseDecision::Cancel, window, &cancel_win);
+                })),
+        )
+        .child(
+            text(SAVE_REASON)
+                .text_size(px(11.0))
+                .text_color(TEXT)
+                .test_id("note-close-save-reason"),
+        )
+}
+
+impl NoteSession {
+    pub fn begin_close_tab(
+        &mut self,
+        open: nekooffice_docs::OpenId,
+    ) -> Result<CloseProgress, NoteError> {
+        if self.prompt.is_some() {
+            return Err(NoteError::PromptActive);
+        }
+        let progress = self.workspace.begin_close(open);
+        Ok(self.apply_progress(progress, false, None))
+    }
+
+    pub fn begin_close_window(&mut self) -> Result<CloseProgress, NoteError> {
+        if self.prompt.is_some() {
+            return Err(NoteError::PromptActive);
+        }
+        let progress = self.workspace.begin_close_window();
+        Ok(self.apply_progress(progress, true, None))
+    }
+
+    pub fn answer_prompt(
+        &mut self,
+        token: PromptToken,
+        decision: CloseDecision,
+    ) -> Result<CloseProgress, NoteError> {
+        let window = self.prompt.as_ref().is_some_and(|state| state.window);
+        match self.workspace.answer_close(token, decision) {
+            CloseAnswer::StaleAnswer => Err(NoteError::StaleAnswer),
+            CloseAnswer::Progress(progress) => {
+                Ok(self.apply_progress(progress, window, Some(decision)))
+            }
+        }
+    }
+
+    fn apply_progress(
+        &mut self,
+        progress: CloseProgress,
+        window: bool,
+        decision: Option<CloseDecision>,
+    ) -> CloseProgress {
+        match &progress {
+            CloseProgress::Prompt(prompt) => {
+                self.prompt = Some(PromptState {
+                    prompt: prompt.clone(),
+                    window,
+                });
+            }
+            CloseProgress::Done(closed) => {
+                self.prompt = None;
+                for open in closed {
+                    self.tabs.remove(open);
+                }
+            }
+            CloseProgress::Cancelled(_) => {
+                self.prompt = None;
+            }
+            CloseProgress::Blocked(_, _) => {
+                // A Save answer keeps the docs prompt alive; every other
+                // blocked answer/round ends the prompt while keeping tabs.
+                if decision != Some(CloseDecision::Save) {
+                    self.prompt = None;
+                }
+            }
+            CloseProgress::Saving(_, _) => {
+                self.prompt = None;
+            }
+        }
+        progress
+    }
+}
+
+impl NoteUi {
+    pub(crate) fn close_blocked_text(block: &CloseBlock) -> String {
+        match block {
+            CloseBlock::Changed(_) => BLOCKED_CHANGED.to_owned(),
+            CloseBlock::WindowRecheckFailed => BLOCKED_WINDOW_RECHECK.to_owned(),
+            CloseBlock::InputPending(_) => IME_PENDING.to_owned(),
+            CloseBlock::NoSaveTarget(_) => SAVE_REASON.to_owned(),
+            _ => "Close cannot complete: nothing was discarded.".to_owned(),
+        }
+    }
+
+    pub(crate) fn answer_prompt(
+        &self,
+        token: PromptToken,
+        decision: CloseDecision,
+        window: bool,
+        win: &WindowRef,
+    ) {
+        match self
+            .session
+            .with(|session| session.answer_prompt(token, decision))
+        {
+            Ok(progress) => handle_progress(*self, progress, window, Some(win)),
+            Err(NoteError::StaleAnswer) => {
+                self.close_stale.set(true);
+            }
+            Err(_) => {}
+        }
+    }
+}

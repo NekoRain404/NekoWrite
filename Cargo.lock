@@ -1740,6 +1740,7 @@ dependencies = [
  "env_logger",
  "nekooffice-docs",
  "nekooffice-migration",
+ "nekooffice-note",
  "nekooffice-platform",
  "nsh-base",
  "nsh-core",
@@ -1758,6 +1759,10 @@ version = "0.1.0"
 dependencies = [
  "nekooffice-storage",
 ]
+
+[[package]]
+name = "nekooffice-note"
+version = "0.1.0"
 
 [[package]]
 name = "nekooffice-platform"
