@@ -1,0 +1,10 @@
+[package]
+name = "nekooffice-note"
+description = "NKO-101/103 in-memory Markdown note source envelope for NekoOffice (pure domain, no IO)."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
