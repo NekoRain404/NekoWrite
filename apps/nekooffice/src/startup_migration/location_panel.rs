@@ -13,6 +13,9 @@ use super::legacy_preview_result::LegacyPreviewView;
 use super::location_rows::{PanelRow, RowStatus, location_rows_section};
 use super::migration_intent_panel::migration_intent_surface;
 use super::migration_intent_result::{ACTION_TEXT, MigrationIntentView};
+use super::reconciliation::{
+    ACTION_TEXT as RECONCILIATION_ACTION_TEXT, ReconciliationView, reconciliation_surface,
+};
 use super::root_creation_panel::{
     confirm_surface, observation_surface, outcome_surface, running_surface,
 };
@@ -112,6 +115,9 @@ fn check_surface(
     let intent_condition_ui = ui.clone();
     let intent_action_ui = ui.clone();
     let intent_mode = ui.migration_intent_view();
+    let reconciliation_condition_ui = ui.clone();
+    let reconciliation_action_ui = ui.clone();
+    let reconciliation_mode = ui.reconciliation_view();
     let create_action_ui = ui;
     view()
         .test_id("data-location-panel")
@@ -173,7 +179,8 @@ fn check_surface(
                 .gap(px(8.0))
                 .child(when(
                     move || {
-                        matches!(intent_mode.get(), MigrationIntentView::Idle)
+                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                            && matches!(intent_mode.get(), MigrationIntentView::Idle)
                             && create_condition_ui.can_offer_create()
                     },
                     move || {
@@ -189,7 +196,8 @@ fn check_surface(
                 ))
                 .child(when(
                     move || {
-                        matches!(intent_mode.get(), MigrationIntentView::Idle)
+                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                            && matches!(intent_mode.get(), MigrationIntentView::Idle)
                             && observe_condition_ui.can_offer_observe()
                     },
                     move || {
@@ -205,7 +213,8 @@ fn check_surface(
                 ))
                 .child(when(
                     move || {
-                        matches!(intent_mode.get(), MigrationIntentView::Idle)
+                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                            && matches!(intent_mode.get(), MigrationIntentView::Idle)
                             && legacy_preview_condition_ui.can_offer_legacy_preview()
                     },
                     move || {
@@ -220,7 +229,10 @@ fn check_surface(
                     },
                 ))
                 .child(when(
-                    move || intent_condition_ui.can_offer_migration_intent(),
+                    move || {
+                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                            && intent_condition_ui.can_offer_migration_intent()
+                    },
                     move || {
                         let intent = intent_action_ui.clone();
                         panel_button(
@@ -228,6 +240,22 @@ fn check_surface(
                             ACTION_TEXT,
                             move || {
                                 intent.begin_migration_intent_confirmation();
+                            },
+                        )
+                    },
+                ))
+                .child(when(
+                    move || {
+                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                            && reconciliation_condition_ui.can_offer_reconciliation_review()
+                    },
+                    move || {
+                        let review = reconciliation_action_ui.clone();
+                        panel_button(
+                            "reconciliation-action",
+                            RECONCILIATION_ACTION_TEXT,
+                            move || {
+                                review.begin_reconciliation_review();
                             },
                         )
                     },
@@ -258,6 +286,8 @@ pub(super) fn location_panel(
     let observation_mode = ui.observation_view();
     let preview_mode = ui.legacy_preview_view();
     let intent_mode = ui.migration_intent_view();
+    let reconciliation_mode = ui.reconciliation_view();
+    let reconciliation_ui = ui.clone();
     let check_ui = ui.clone();
     let confirm_ui = ui.clone();
     let running_ui = ui.clone();
@@ -276,7 +306,8 @@ pub(super) fn location_panel(
         .min_h(px(0.0))
         .child(when(
             move || {
-                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                    && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Idle)
@@ -292,7 +323,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                    && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Confirm(_))
@@ -301,7 +333,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                    && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Running)
@@ -310,7 +343,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                    && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Outcome(_))
@@ -319,7 +353,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                    && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && !matches!(observation_mode.get(), ObservationView::Idle)
             },
@@ -327,13 +362,21 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                    && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && !matches!(preview_mode.get(), LegacyPreviewView::Idle)
             },
             move || legacy_preview_surface(preview_ui.clone(), panel_open, current_route),
         ))
         .child(when(
-            move || !matches!(intent_mode.get(), MigrationIntentView::Idle),
+            move || !matches!(reconciliation_mode.get(), ReconciliationView::Idle),
+            move || reconciliation_surface(reconciliation_ui.clone(), panel_open, current_route),
+        ))
+        .child(when(
+            move || {
+                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                    && !matches!(intent_mode.get(), MigrationIntentView::Idle)
+            },
             move || migration_intent_surface(intent_ui.clone(), panel_open, current_route),
         ))
 }

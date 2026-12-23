@@ -15,6 +15,7 @@ use super::legacy_preview::LegacyPreviewState;
 use super::location_panel::{configuration_row, failed_rows, preflight_rows, summary_text};
 use super::location_rows::{PanelRow, RowStatus};
 use super::migration_intent::MigrationIntentState;
+use super::reconciliation::ReconciliationState;
 use super::root_creation::{
     CheckedAbsentSnapshot, ObservationSnapshot, build_checked_snapshot, build_observation_snapshot,
 };
@@ -50,6 +51,7 @@ pub(super) struct DiscoveryUi {
     pub(super) fresh_root: SharedFreshRootPort,
     pub(super) legacy_preview: LegacyPreviewState,
     pub(super) migration_intent: MigrationIntentState,
+    pub(super) reconciliation: ReconciliationState,
     pub(super) rows: Signal<Vec<PanelRow>>,
     pub(super) summary: Signal<String>,
     pub(super) generation: Signal<u64>,
@@ -103,6 +105,7 @@ impl DiscoveryUi {
         };
         let snapshot: Signal<Option<CheckedAbsentSnapshot>> = signal(None);
         let observation_snapshot: Signal<Option<ObservationSnapshot>> = signal(None);
+        let reconciliation = ReconciliationState::new(marker_slot.clone());
         Self {
             preflight,
             initial_rows,
@@ -111,6 +114,7 @@ impl DiscoveryUi {
             fresh_root,
             legacy_preview: LegacyPreviewState::new(root_inventory, preview_ticket_seed),
             migration_intent: MigrationIntentState::new(marker_slot, migration_intent_ticket_seed),
+            reconciliation,
             rows,
             summary: signal(summary.to_owned()),
             generation: signal(initial_generation),
@@ -185,6 +189,7 @@ impl DiscoveryUi {
         self.reset_creation();
         self.legacy_preview.reset();
         self.migration_intent.reset();
+        self.reconciliation.reset();
         self.active_ticket.set(None);
         self.retry_active.set(false);
         match self.epoch.get().checked_add(1) {
@@ -226,6 +231,7 @@ impl DiscoveryUi {
         };
         if self.epoch_overflow.get() {
             self.reset_creation();
+            self.reconciliation.reset();
             self.active_ticket.set(None);
             self.retry_active.set(false);
             self.rows
@@ -279,6 +285,7 @@ impl DiscoveryUi {
         let snapshot_signal = self.snapshot;
         let observation_snapshot_signal = self.observation_snapshot;
         let legacy_preview = self.legacy_preview.clone();
+        let reconciliation = self.reconciliation.clone();
         // The spawned future returns to the engine thread; before touching
         // UI signals it checks that the monotonic generation, active ticket
         // and invalidation epoch still match this worker.
@@ -340,6 +347,12 @@ impl DiscoveryUi {
                             outcome_ticket,
                             check_epoch,
                         );
+                        reconciliation.record_check_result(
+                            &preflight,
+                            &outcomes,
+                            outcome_ticket,
+                            check_epoch,
+                        );
                     }
                     Err(message) => {
                         let updated = rows
@@ -357,6 +370,7 @@ impl DiscoveryUi {
                         snapshot_signal.set(None);
                         observation_snapshot_signal.set(None);
                         legacy_preview.snapshot.set(None);
+                        reconciliation.reset();
                     }
                 }
                 active_ticket.set(None);

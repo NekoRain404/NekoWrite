@@ -28,6 +28,8 @@ mod lifecycle;
 mod migration_intent;
 #[path = "startup_migration/panel_states.rs"]
 mod panel_states;
+#[path = "startup_migration/reconciliation.rs"]
+mod reconciliation;
 #[path = "startup_migration/root_creation.rs"]
 mod root_creation;
 

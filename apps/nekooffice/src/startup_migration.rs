@@ -30,6 +30,7 @@ mod migration_intent_panel;
 mod migration_intent_result;
 pub mod pending_open;
 mod pending_view;
+mod reconciliation;
 mod root_creation;
 mod root_creation_panel;
 mod root_creation_result;
