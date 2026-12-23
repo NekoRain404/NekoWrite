@@ -20,6 +20,8 @@ mod linux_marker_slot;
 #[cfg(target_os = "linux")]
 mod linux_root_inventory;
 #[cfg(target_os = "linux")]
+mod linux_selected_file;
+#[cfg(target_os = "linux")]
 pub mod startup_probe;
 #[cfg(target_os = "linux")]
 mod startup_storage;
@@ -33,6 +35,16 @@ pub use linux_fresh_root::LinuxFreshRootPort;
 pub use linux_marker_slot::LinuxMarkerSlotPort;
 #[cfg(target_os = "linux")]
 pub use linux_root_inventory::LinuxRootInventoryPort;
+#[cfg(target_os = "linux")]
+pub use linux_selected_file::LinuxSelectedFilePort;
+#[cfg(target_os = "linux")]
+pub use nekooffice_storage::fresh_root::CancelFlag;
+#[cfg(target_os = "linux")]
+pub use nekooffice_storage::selected_file::{
+    MAX_SELECTED_FILE_BYTES, MAX_SELECTED_FILE_NAME_BYTES, SelectedFilePort, SelectedFileTarget,
+    SelectedFileTargetError, SelectedFileWriteOutcome, SelectedFileWriteRequest,
+    SelectedFileWriteRequestError,
+};
 
 pub mod host;
 

@@ -26,6 +26,7 @@ pub mod paths;
 mod reconcile_tests;
 pub mod root_inventory;
 pub mod root_probe;
+pub mod selected_file;
 
 pub use commit::{CommitAttempt, CommitEvent, CommitEventKind, EventDisposition};
 
