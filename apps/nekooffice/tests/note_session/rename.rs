@@ -309,12 +309,50 @@ fn opened_copy_prefills_raw_basename_and_success_keeps_opened_copy_state() -> Re
     let expected = escape_inventory_display(OsStr::new("renamed\\\u{202E}.md"));
     assert_rename_form_closed(&app, &expected)?;
     assert_eq!(view_text(&app, "id:note-tab-1"), format!("#1 {expected}"));
+    let close = app
+        .screen()
+        .accessibility(Some("id:note-tab-close-1"))?
+        .expect("close button accessibility");
+    assert_eq!(close.name, format!("Close #1 {expected}"));
+    assert_ne!(close.name, format!("Close #1 {initial_display}"));
     assert!(present(&app, "id:note-open-copy-notice")?);
     assert_eq!(view_text(&app, "id:note-dirty-status"), CLEAN);
     assert_eq!(view_text(&app, "id:note-revision"), "Revision 0");
     assert_eq!(editor_text(&app), "body");
     assert_eq!(memory_source(&app), "body");
     assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
+    Ok(())
+}
+
+#[test]
+fn renamed_tab_close_button_accessible_name_tracks_new_display_with_control_bidi()
+-> Result<(), String> {
+    let mut app = start_headless()?;
+    new_note(&mut app, false)?;
+    begin_rename(&mut app)?;
+    let raw = "bad\\\u{202E}\u{0001}";
+    let expected = escape_inventory_display(OsStr::new(raw));
+    set_rename_text(&mut app, raw)?;
+    app.press("id:note-rename-confirm")?;
+    app.wait_for_gone("id:note-rename-input", Duration::from_secs(2))?;
+    assert_rename_form_closed(&app, &expected)?;
+    let close = app
+        .screen()
+        .accessibility(Some("id:note-tab-close-1"))?
+        .expect("close button accessible node");
+    assert_eq!(close.name, format!("Close #1 {expected}"));
+    assert_ne!(close.name, "Close #1 Untitled MD");
+    assert_eq!(view_text(&app, "id:note-tab-1"), format!("#1 {expected}"));
+    assert!(present(&app, "id:note-tab-close-1")?);
+    assert_visible_layout(&app, "id:note-tab-close-1")?;
+    assert!(app.screen().count("text:×")? >= 1);
+    paste_editor(&mut app, "draft")?;
+    app.press("id:note-tab-close-1")?;
+    app.wait_for("id:note-close-prompt")?;
+    assert_eq!(
+        view_text(&app, "id:note-close-prompt-title"),
+        format!("Close #1 {expected}? Unsaved changes will be lost when this tab closes.")
+    );
     Ok(())
 }
 

@@ -44,10 +44,9 @@ pub(crate) fn tab_strip(note: NoteUi) -> impl IntoElement {
 fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
     let open = tab.get_untracked().open;
     let display = tab.get_untracked().display;
-    let title = tab.get_untracked().title.clone();
     let tab_id = format!("note-tab-{display}");
     let close_id = format!("note-tab-close-{display}");
-    let close_label = format!("Close #{display} {title}");
+    let close_tab = tab;
     view()
         .flex_row()
         .items_center()
@@ -77,7 +76,12 @@ fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
         .child(
             button()
                 .test_id(&close_id)
-                .accessibility_label(close_label)
+                .accessibility_label(move || {
+                    Some(SharedString::from(format!(
+                        "Close #{display} {}",
+                        close_tab.get().title
+                    )))
+                })
                 .on_press(move || {
                     note_close(note, open);
                 })
