@@ -16,6 +16,7 @@ pub(crate) const MAX_OPEN_BYTES: u64 = 8_388_608;
 pub(crate) struct OpenedNote {
     pub(crate) kind: NoteKind,
     pub(crate) title: String,
+    pub(crate) raw_title: String,
     pub(crate) source: String,
 }
 
@@ -109,10 +110,12 @@ pub(crate) fn parse_picked_file(file: &PickedFile) -> Result<OpenedNote, OpenErr
     if source.contains('\0') {
         return Err(OpenError::InvalidText);
     }
-    let title = escape_inventory_display(OsStr::new(last_component(&file.name)));
+    let raw_title = last_component(&file.name).to_owned();
+    let title = escape_inventory_display(OsStr::new(&raw_title));
     Ok(OpenedNote {
         kind,
         title,
+        raw_title,
         source: source.to_owned(),
     })
 }
@@ -224,6 +227,7 @@ mod tests {
         let parsed = parse_picked_file(&picked(raw_name, b"body")).expect("valid");
         let expected = escape_inventory_display(OsStr::new("bad\u{202E}\u{0001}name.md"));
         assert_eq!(parsed.title, expected);
+        assert_eq!(parsed.raw_title, "bad\u{202E}\u{0001}name.md");
         assert_eq!(parsed.title, "bad\\u{202E}\\x01name.md");
         assert!(
             !parsed.title.contains("\\\\u"),
@@ -233,6 +237,10 @@ mod tests {
         let long = format!("{}.md", "a".repeat(200));
         let parsed = parse_picked_file(&picked(&long, b"body")).expect("long name");
         assert_eq!(parsed.title, long);
+        assert_eq!(parsed.raw_title, long);
+        let backslash = parse_picked_file(&picked("dir\\sub\\side.md", b"body")).expect("path");
+        assert_eq!(backslash.raw_title, "side.md");
+        assert_eq!(backslash.title, "side.md");
     }
 
     #[test]

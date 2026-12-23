@@ -118,6 +118,7 @@ impl NoteUi {
         self.open_pending.set(false);
         self.open_status.set(None);
         self.open_error.set(None);
+        self.invalidate_rename();
     }
 
     fn clear_open_feedback(&self) {
@@ -132,6 +133,7 @@ impl NoteUi {
         {
             return;
         }
+        self.invalidate_rename();
         self.clear_open_feedback();
         match self.session.with(|session| session.can_begin_open()) {
             Ok(()) => {}
@@ -192,9 +194,14 @@ impl NoteUi {
                 return;
             }
         };
-        let result = self
-            .session
-            .with(|session| session.open_source(opened.kind, opened.title, &opened.source));
+        let result = self.session.with(|session| {
+            session.open_source_with_raw(
+                opened.kind,
+                opened.title,
+                opened.raw_title,
+                &opened.source,
+            )
+        });
         match result {
             Ok(_) => {
                 self.open_status.set(None);

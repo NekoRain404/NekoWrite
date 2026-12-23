@@ -235,6 +235,7 @@ impl NoteUi {
         {
             return;
         }
+        self.invalidate_rename();
         self.save_copy_phase.set(SaveCopyPhase::Idle);
         self.clear_save_copy_feedback();
         self.save_copy_ticket.set(None);

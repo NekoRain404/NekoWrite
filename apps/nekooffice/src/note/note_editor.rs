@@ -57,13 +57,7 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                 .flex_row()
                 .items_center()
                 .gap(px(8.0))
-                .child(
-                    text(move || doc.get().0.title)
-                        .text_size(px(18.0))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(TEXT)
-                        .test_id("note-doc-title"),
-                )
+                .child(super::note_rename::rename_title_slot(note, open))
                 .child(
                     text(move || {
                         let doc = doc.get().0;

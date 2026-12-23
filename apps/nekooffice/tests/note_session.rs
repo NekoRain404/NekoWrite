@@ -24,6 +24,8 @@ mod open;
 mod pure;
 #[path = "note_session/regression.rs"]
 mod regression;
+#[path = "note_session/rename.rs"]
+mod rename;
 #[path = "note_session/save_copy.rs"]
 mod save_copy;
 #[path = "note_session/window.rs"]

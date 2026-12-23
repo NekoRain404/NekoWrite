@@ -7,8 +7,10 @@
 mod note_close_prompt;
 mod note_editor;
 mod note_open;
+mod note_rename;
 mod note_session;
 mod note_session_copy;
+mod note_session_title;
 mod note_tabs;
 mod note_window;
 mod open_flow;
@@ -28,6 +30,7 @@ use crate::route::{HOME_ROUTE_ID, TEMPLATES_ROUTE_ID};
 pub use note_session::NoteSession;
 pub use note_session_copy::CapturedCopy;
 pub(crate) use note_session_copy::CopyContext;
+pub use note_session_title::{MAX_NOTE_TITLE_BYTES, NoteTitleError};
 
 pub(crate) use crate::startup_migration::{BORDER, MUTED, PANEL, TEXT};
 
@@ -189,6 +192,11 @@ pub(crate) struct NoteUi {
     pub(crate) save_copy_ticket: Signal<Option<u64>>,
     pub(crate) save_copy_lease: Stored<Arc<AtomicBool>>,
     pub(crate) save_copy_cancel: Stored<Option<CancelFlag>>,
+    pub(crate) rename_open: Signal<Option<OpenId>>,
+    pub(crate) rename_generation: Signal<u64>,
+    pub(crate) rename_text: Signal<String>,
+    pub(crate) rename_composing: Signal<bool>,
+    pub(crate) rename_error: Signal<Option<String>>,
 }
 
 fn route_for_active(active: ActiveView) -> &'static str {
@@ -247,6 +255,11 @@ impl NoteUi {
             save_copy_ticket: signal(None::<u64>),
             save_copy_lease: stored(Arc::new(AtomicBool::new(false))),
             save_copy_cancel: stored(None::<CancelFlag>),
+            rename_open: signal(None::<OpenId>),
+            rename_generation: signal(0u64),
+            rename_text: signal_with(String::new(), SignalEquals::Never),
+            rename_composing: signal(false),
+            rename_error: signal(None::<String>),
         };
         note.sync();
         note

@@ -9,22 +9,22 @@
 use std::collections::HashMap;
 
 use nekooffice_docs::{
-    ActiveView, ClosePrompt, DocumentId, InputToken, OpenId, OpenResult, Page, Refusal,
-    TabSnapshot, Workspace,
+    ActiveView, ClosePrompt, InputToken, OpenId, Page, Refusal, TabSnapshot, Workspace,
 };
 use nekooffice_note::NoteSource;
 
 use crate::note::{
-    ActiveNoteView, CompositionOutcome, EditOutcome, NoteError, NoteKind, NoteSeed, NoteView,
-    PromptView, TabView,
+    ActiveNoteView, CompositionOutcome, EditOutcome, NoteError, NoteSeed, NoteView, PromptView,
+    TabView,
 };
 
 pub(super) struct NoteTabState {
-    display: u64,
+    pub(super) display: u64,
     pub(super) source: NoteSource,
-    pending: Option<InputToken>,
-    generation: u64,
-    opened_copy: bool,
+    pub(super) pending: Option<InputToken>,
+    pub(super) generation: u64,
+    pub(super) opened_copy: bool,
+    pub(super) raw_title: String,
 }
 
 pub(super) struct PromptState {
@@ -35,8 +35,8 @@ pub(super) struct PromptState {
 pub struct NoteSession {
     pub(super) workspace: Workspace,
     pub(super) tabs: HashMap<OpenId, NoteTabState>,
-    next_document_seq: u64,
-    next_display_number: u64,
+    pub(super) next_document_seq: u64,
+    pub(super) next_display_number: u64,
     next_editor_generation: u64,
     pub(super) prompt: Option<PromptState>,
     reject_next_edit: bool,
@@ -177,68 +177,6 @@ impl NoteSession {
             return Err(NoteError::InputPending(open));
         }
         Ok(())
-    }
-
-    pub fn new_note(&mut self, kind: NoteKind) -> Result<OpenId, NoteError> {
-        let title = kind.title().to_owned();
-        self.create_note(kind, title, None, false)
-    }
-
-    /// Open an explicitly picked file as an in-memory copy. `title` is the
-    /// already-escaped display title from the parser; it is never re-escaped.
-    pub fn open_source(
-        &mut self,
-        kind: NoteKind,
-        title: impl Into<String>,
-        source: &str,
-    ) -> Result<OpenId, NoteError> {
-        self.create_note(kind, title.into(), Some(source), true)
-    }
-
-    fn create_note(
-        &mut self,
-        kind: NoteKind,
-        title: String,
-        source: Option<&str>,
-        opened_copy: bool,
-    ) -> Result<OpenId, NoteError> {
-        self.can_begin_open()?;
-        let next_document = self
-            .next_document_seq
-            .checked_add(1)
-            .ok_or(NoteError::SequenceExhausted)?;
-        let next_display = self
-            .next_display_number
-            .checked_add(1)
-            .ok_or(NoteError::SequenceExhausted)?;
-        let document_id = DocumentId::new(format!("note-{next_document}"));
-        match self
-            .workspace
-            .new_document(document_id, title, kind.document_format())
-        {
-            OpenResult::Opened(open) => {
-                self.next_document_seq = next_document;
-                self.next_display_number = next_display;
-                let source = match source {
-                    Some(source) => NoteSource::from_source(source),
-                    None => NoteSource::blank(),
-                };
-                self.tabs.insert(
-                    open,
-                    NoteTabState {
-                        display: next_display,
-                        source,
-                        pending: None,
-                        generation: 0,
-                        opened_copy,
-                    },
-                );
-                Ok(open)
-            }
-            OpenResult::InputPending(open) => Err(NoteError::InputPending(open)),
-            OpenResult::IdentityExhausted => Err(NoteError::SequenceExhausted),
-            other => Err(NoteError::OpenRejected(other)),
-        }
     }
 
     pub fn show_page(&mut self, page: Page) -> Result<(), NoteError> {
