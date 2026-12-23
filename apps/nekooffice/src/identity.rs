@@ -27,5 +27,9 @@ pub fn bootstrap_app_root(
     let probe: std::sync::Arc<dyn nekooffice_migration::RootProbe + Send + Sync> =
         std::sync::Arc::new(nekooffice_platform::startup_probe::LinuxRootProbe);
     let pending = crate::startup_migration::pending_open::parse_invocation(&args, cwd.as_deref());
-    crate::startup_migration::app_root(crate::AppProps::with_pending_open(plan, probe, pending))
+    let fresh_root: std::sync::Arc<dyn nekooffice_migration::fresh_root::FreshRootPort> =
+        std::sync::Arc::new(nekooffice_platform::LinuxFreshRootPort::new());
+    crate::startup_migration::app_root(
+        crate::AppProps::with_pending_open(plan, probe, pending).with_fresh_root_port(fresh_root),
+    )
 }

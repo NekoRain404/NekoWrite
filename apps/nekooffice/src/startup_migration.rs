@@ -17,8 +17,13 @@ use crate::route::{HOME_ROUTE_ID, RouteRegistry};
 
 mod discovery;
 mod location_panel;
+mod location_rows;
 pub mod pending_open;
 mod pending_view;
+mod root_creation;
+mod root_creation_panel;
+mod root_creation_result;
+mod worker_slot;
 
 use discovery::DiscoveryUi;
 use location_panel::location_panel;
@@ -26,6 +31,7 @@ use pending_open::PendingOpenState;
 use pending_view::pending_panel;
 
 type SharedProbe = Arc<dyn RootProbe + Send + Sync>;
+type SharedFreshRootPort = Arc<dyn nekooffice_migration::fresh_root::FreshRootPort>;
 #[derive(Clone, Copy, Debug)]
 struct UnavailableProbe;
 
@@ -37,6 +43,34 @@ impl RootProbe for UnavailableProbe {
 
 pub(crate) fn unavailable_probe() -> SharedProbe {
     Arc::new(UnavailableProbe)
+}
+
+struct UnavailableFreshRootPort;
+
+impl nekooffice_migration::fresh_root::FreshRootPort for UnavailableFreshRootPort {
+    fn create(
+        &self,
+        _request: &nekooffice_migration::fresh_root::FreshRootRequest,
+        _cancel: &nekooffice_migration::fresh_root::CancelFlag,
+    ) -> nekooffice_migration::fresh_root::FreshRootCreateOutcome {
+        nekooffice_migration::fresh_root::FreshRootCreateOutcome::RefusedNoChange(
+            nekooffice_migration::fresh_root::FreshRootRefusal::Unsupported,
+        )
+    }
+
+    fn observe(
+        &self,
+        _request: &nekooffice_migration::fresh_root::FreshRootRequest,
+    ) -> nekooffice_migration::fresh_root::FreshRootObserveOutcome {
+        nekooffice_migration::fresh_root::FreshRootObserveOutcome::Indeterminate
+    }
+}
+
+pub(crate) fn unavailable_fresh_root_port() -> SharedFreshRootPort {
+    // The default port shares one pointer so two default AppProps still
+    // compare equal by dependency identity.
+    static DEFAULT: std::sync::OnceLock<SharedFreshRootPort> = std::sync::OnceLock::new();
+    Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableFreshRootPort)))
 }
 
 /// The single production/test NSH root constructor for `App`.
@@ -76,7 +110,12 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         .map(StartupWarning::message)
         .collect();
     let pending = signal(PendingOpenState::from_snapshot(props.pending_open));
-    let ui = DiscoveryUi::new(props.plan, props.probe, props.initial_generation);
+    let ui = DiscoveryUi::new(
+        props.plan,
+        props.probe,
+        props.fresh_root,
+        props.initial_generation,
+    );
     let routes = stored(RouteRegistry::bootstrap());
     let commands = stored(CommandRegistry::bootstrap());
     let current_route: Signal<&'static str> = signal(HOME_ROUTE_ID);

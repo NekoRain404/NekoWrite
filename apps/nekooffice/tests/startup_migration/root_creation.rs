@@ -1,5 +1,14 @@
 use super::*;
 
+#[path = "root_creation/confirm.rs"]
+mod confirm;
+#[path = "root_creation/lifecycle.rs"]
+mod lifecycle;
+#[path = "root_creation/regression.rs"]
+mod regression;
+#[path = "root_creation/support.rs"]
+mod support;
+
 const CREATE_EMPTY_ROOT: &str = "id:create-empty-root";
 const CREATE_CONFIRM_PANEL: &str = "id:create-root-confirm-panel";
 const CONFIRM_TITLE: &str = "id:create-root-confirm-title";

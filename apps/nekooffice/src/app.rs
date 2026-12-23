@@ -5,6 +5,7 @@
 
 use std::sync::Arc;
 
+use nekooffice_migration::fresh_root::FreshRootPort;
 use nekooffice_migration::{RootProbe, StartupPlan};
 use nsh_core::{
     element::{
@@ -69,6 +70,7 @@ pub struct App;
 pub struct AppProps {
     pub(crate) plan: StartupPlan,
     pub(crate) probe: Arc<dyn RootProbe + Send + Sync>,
+    pub(crate) fresh_root: Arc<dyn FreshRootPort>,
     pub(crate) initial_generation: u64,
     pub(crate) pending_open: PendingOpenSnapshot,
 }
@@ -86,6 +88,7 @@ impl AppProps {
         Self {
             plan,
             probe,
+            fresh_root: startup_migration::unavailable_fresh_root_port(),
             initial_generation,
             pending_open: PendingOpenSnapshot::empty(),
         }
@@ -99,9 +102,15 @@ impl AppProps {
         Self {
             plan,
             probe,
+            fresh_root: startup_migration::unavailable_fresh_root_port(),
             initial_generation: 0,
             pending_open,
         }
+    }
+
+    pub fn with_fresh_root_port(mut self, fresh_root: Arc<dyn FreshRootPort>) -> Self {
+        self.fresh_root = fresh_root;
+        self
     }
 }
 
@@ -114,6 +123,7 @@ impl PartialEq for AppProps {
             && self.initial_generation == other.initial_generation
             && self.pending_open == other.pending_open
             && Arc::ptr_eq(&self.probe, &other.probe)
+            && Arc::ptr_eq(&self.fresh_root, &other.fresh_root)
     }
 }
 

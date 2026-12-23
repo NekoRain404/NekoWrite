@@ -1,61 +1,18 @@
-//! Read-only startup data-location diagnostic panel rendering.
+//! Read-only startup data-location diagnostic panel rendering and bounded
+//! creation/observation surface switching.
 
 use nsh_core::prelude::*;
 
-use super::discovery::{DiscoveryUi, PanelRow, RowStatus};
-use super::panel_button;
-use super::{BORDER, CANVAS, MUTED, PANEL, TEXT};
+use super::discovery::DiscoveryUi;
+use super::location_rows::location_rows_section;
+use super::root_creation_panel::{
+    confirm_surface, observation_surface, outcome_surface, running_surface,
+};
+use super::root_creation_result::{CreationView, ObservationView};
+use super::{BORDER, MUTED, PANEL, TEXT, panel_button};
 use crate::route::HOME_ROUTE_ID;
 
-fn location_row(row: ReadSignal<PanelRow>) -> impl IntoElement {
-    let static_row = row.get_untracked();
-    let test_id = if static_row.id == "config" {
-        "data-location-config-failed".to_owned()
-    } else {
-        format!("data-location-row-{}", static_row.id)
-    };
-    let status_id = format!("data-location-status-{}", static_row.id);
-    let path_id = format!("data-location-path-{}", static_row.id);
-    let detail_id = format!("data-location-detail-{}", static_row.id);
-    view()
-        .test_id(&test_id)
-        .flex_col()
-        .gap(px(4.0))
-        .p(px(12.0))
-        .rounded(px(8.0))
-        .border_1()
-        .border_color(BORDER)
-        .bg(CANVAS)
-        .child(
-            text(move || row.get().label.clone())
-                .text_size(px(13.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(TEXT),
-        )
-        .child(
-            text(move || row.get().path.clone())
-                .text_size(px(12.0))
-                .text_color(MUTED)
-                .test_id(&path_id),
-        )
-        .child(
-            text(move || row.get().status.label())
-                .text_size(px(12.0))
-                .text_color(TEXT)
-                .test_id(&status_id),
-        )
-        .child(
-            text(move || match row.get().status {
-                RowStatus::Failed(ref detail) => detail.clone(),
-                _ => String::new(),
-            })
-            .text_size(px(11.0))
-            .text_color(MUTED)
-            .test_id(&detail_id),
-        )
-}
-
-pub(super) fn location_panel(
+fn check_surface(
     ui: DiscoveryUi,
     warnings: Vec<String>,
     panel_open: Signal<bool>,
@@ -66,6 +23,10 @@ pub(super) fn location_panel(
     let retry_ui = ui.clone();
     let close_ui = ui.clone();
     let cancel_ui = ui.clone();
+    let create_condition_ui = ui.clone();
+    let observe_condition_ui = ui.clone();
+    let observe_action_ui = ui.clone();
+    let create_action_ui = ui;
     view()
         .test_id("data-location-panel")
         .flex_col()
@@ -117,17 +78,39 @@ pub(super) fn location_panel(
                     view()
                         .flex_col()
                         .gap(px(10.0))
-                        .child(each(
-                            move || rows.get(),
-                            |row: &PanelRow| row.id.clone(),
-                            |row, _| location_row(row),
-                        )),
+                        .child(location_rows_section(rows)),
                 ),
         )
         .child(
             view()
                 .flex_row()
                 .gap(px(8.0))
+                .child(when(
+                    move || create_condition_ui.can_offer_create(),
+                    move || {
+                        let create = create_action_ui.clone();
+                        panel_button(
+                            "create-empty-root",
+                            "Create empty data folder…",
+                            move || {
+                                create.begin_confirmation();
+                            },
+                        )
+                    },
+                ))
+                .child(when(
+                    move || observe_condition_ui.can_offer_observe(),
+                    move || {
+                        let observe = observe_action_ui.clone();
+                        panel_button(
+                            "observe-existing-root",
+                            "Observe existing data folder…",
+                            move || {
+                                observe.begin_observation();
+                            },
+                        )
+                    },
+                ))
                 .child(panel_button("data-location-retry", "Retry", move || {
                     retry_ui.retry();
                 }))
@@ -142,4 +125,62 @@ pub(super) fn location_panel(
                     current_route.set(HOME_ROUTE_ID);
                 })),
         )
+}
+
+pub(super) fn location_panel(
+    ui: DiscoveryUi,
+    warnings: Vec<String>,
+    panel_open: Signal<bool>,
+    current_route: Signal<&'static str>,
+) -> impl IntoElement {
+    let view_mode = ui.creation_view();
+    let observation_mode = ui.observation_view();
+    let check_ui = ui.clone();
+    let confirm_ui = ui.clone();
+    let running_ui = ui.clone();
+    let outcome_ui = ui.clone();
+    let observation_ui = ui.clone();
+    view()
+        .flex_col()
+        .flex_1()
+        .min_h(px(0.0))
+        .child(when(
+            move || {
+                matches!(observation_mode.get(), ObservationView::Idle)
+                    && matches!(view_mode.get(), CreationView::Idle)
+            },
+            move || {
+                check_surface(
+                    check_ui.clone(),
+                    warnings.clone(),
+                    panel_open,
+                    current_route,
+                )
+            },
+        ))
+        .child(when(
+            move || {
+                matches!(observation_mode.get(), ObservationView::Idle)
+                    && matches!(view_mode.get(), CreationView::Confirm(_))
+            },
+            move || confirm_surface(confirm_ui.clone(), panel_open, current_route),
+        ))
+        .child(when(
+            move || {
+                matches!(observation_mode.get(), ObservationView::Idle)
+                    && matches!(view_mode.get(), CreationView::Running)
+            },
+            move || running_surface(running_ui.clone(), panel_open, current_route),
+        ))
+        .child(when(
+            move || {
+                matches!(observation_mode.get(), ObservationView::Idle)
+                    && matches!(view_mode.get(), CreationView::Outcome(_))
+            },
+            move || outcome_surface(outcome_ui.clone(), panel_open, current_route),
+        ))
+        .child(when(
+            move || !matches!(observation_mode.get(), ObservationView::Idle),
+            move || observation_surface(observation_ui.clone(), panel_open, current_route),
+        ))
 }

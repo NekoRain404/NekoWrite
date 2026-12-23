@@ -14,6 +14,8 @@ mod linux_create_target;
 #[cfg(target_os = "linux")]
 mod linux_file_commit;
 #[cfg(target_os = "linux")]
+mod linux_fresh_root;
+#[cfg(target_os = "linux")]
 pub mod startup_probe;
 #[cfg(target_os = "linux")]
 mod startup_storage;
@@ -21,6 +23,8 @@ mod startup_storage;
 pub use linux_create_target::{LinuxCreateTargetError, bind_new_file};
 #[cfg(target_os = "linux")]
 pub use linux_file_commit::{LinuxFileCommitError, LinuxFileCommitPort};
+#[cfg(target_os = "linux")]
+pub use linux_fresh_root::LinuxFreshRootPort;
 
 pub mod host;
 

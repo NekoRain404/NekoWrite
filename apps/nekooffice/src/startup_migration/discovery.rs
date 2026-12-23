@@ -1,8 +1,9 @@
 //! Read-only startup data-location discovery UI and ticket lifecycle.
 
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 
+use nekooffice_migration::fresh_root::CancelFlag;
 use nekooffice_migration::preflight::{
     MIGRATION_MARKER_ID, MIGRATION_MARKER_LABEL, Preflight, PreflightError, PreflightSummary,
 };
@@ -12,9 +13,18 @@ use nsh_core::{
     prelude::*,
 };
 
-use super::SharedProbe;
+use super::location_rows::{PanelRow, RowStatus};
+use super::root_creation::{
+    CheckedAbsentSnapshot, ObservationSnapshot, build_checked_snapshot, build_observation_snapshot,
+};
+use super::root_creation_result::{CreationView, ObservationView};
+use super::worker_slot::{WorkerLease, empty_worker_slot};
+use super::{SharedFreshRootPort, SharedProbe};
 
 const CHECKING_SUMMARY: &str = "Checking data locations…";
+const BUSY_DETAIL: &str = "previous read-only check still finishing";
+const GENERATION_OVERFLOW_DETAIL: &str = "ticket generation overflow";
+const EPOCH_OVERFLOW_DETAIL: &str = "invalidation epoch overflow";
 
 fn summary_text(summary: PreflightSummary) -> &'static str {
     match summary {
@@ -37,33 +47,6 @@ fn summary_text(summary: PreflightSummary) -> &'static str {
             "None of the checked entries were found. Other data may still exist."
         }
     }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum RowStatus {
-    Checking,
-    Absent,
-    PresentUnverified,
-    Failed(String),
-}
-
-impl RowStatus {
-    pub(super) fn label(&self) -> &'static str {
-        match self {
-            Self::Checking => "checking",
-            Self::Absent => "absent",
-            Self::PresentUnverified => "present-unverified",
-            Self::Failed(_) => "failed",
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct PanelRow {
-    pub(super) id: String,
-    pub(super) label: String,
-    pub(super) path: String,
-    pub(super) status: RowStatus,
 }
 
 fn configuration_row(plan: &StartupPlan, error: &PreflightError) -> PanelRow {
@@ -116,49 +99,46 @@ fn failed_rows(rows: &[PanelRow], detail: &str) -> Vec<PanelRow> {
         .collect()
 }
 
-// Tokio blocking work cannot be aborted once it has started (`JoinHandle::abort`
-// does not stop it). One try-acquired lease bounds in-flight workers; RAII
-// releases the slot on normal return, error or panic.
-struct WorkerLease(Arc<AtomicBool>);
-
-impl WorkerLease {
-    fn try_acquire(occupied: &Arc<AtomicBool>) -> Option<Self> {
-        occupied
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .is_ok()
-            .then(|| Self(Arc::clone(occupied)))
-    }
-}
-
-impl Drop for WorkerLease {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::Release);
-    }
-}
-
 #[derive(Clone)]
 pub(super) struct DiscoveryUi {
     // `Preflight::from_plan` is the single plan validator: Ok owns the three
     // probe targets and summary classification, Err shows a configuration row
     // and never probes.
-    preflight: Option<Preflight>,
-    initial_rows: Vec<PanelRow>,
-    config_row: Option<PanelRow>,
-    probe: SharedProbe,
-    rows: Signal<Vec<PanelRow>>,
-    summary: Signal<String>,
-    generation: Signal<u64>,
-    active_ticket: Signal<Option<u64>>,
-    retry_active: Signal<bool>,
-    worker_occupied: Arc<AtomicBool>,
+    pub(super) preflight: Option<Preflight>,
+    pub(super) initial_rows: Vec<PanelRow>,
+    pub(super) config_row: Option<PanelRow>,
+    pub(super) probe: SharedProbe,
+    pub(super) fresh_root: SharedFreshRootPort,
+    pub(super) rows: Signal<Vec<PanelRow>>,
+    pub(super) summary: Signal<String>,
+    pub(super) generation: Signal<u64>,
+    pub(super) epoch: Signal<u64>,
+    pub(super) epoch_overflow: Signal<bool>,
+    pub(super) active_ticket: Signal<Option<u64>>,
+    pub(super) retry_active: Signal<bool>,
+    pub(super) snapshot: Signal<Option<CheckedAbsentSnapshot>>,
+    pub(super) observation_snapshot: Signal<Option<ObservationSnapshot>>,
+    pub(super) creation_view: Signal<CreationView>,
+    pub(super) observation_view: Signal<ObservationView>,
+    pub(super) creation_ticket: Signal<Option<u64>>,
+    pub(super) observation_ticket: Signal<Option<u64>>,
+    pub(super) creation_counter: Signal<u64>,
+    pub(super) creation_cancel_requested: Signal<bool>,
+    pub(super) creation_cancel: Arc<Mutex<Option<CancelFlag>>>,
+    pub(super) worker_occupied: Arc<AtomicBool>,
     // Events inside a `when` branch run under that branch's owner, which is
     // disposed as soon as the panel replaces the Home branch. The result
     // task must belong to the long-lived App component instead.
-    task_owner: Owner,
+    pub(super) task_owner: Owner,
 }
 
 impl DiscoveryUi {
-    pub(super) fn new(plan: StartupPlan, probe: SharedProbe, initial_generation: u64) -> Self {
+    pub(super) fn new(
+        plan: StartupPlan,
+        probe: SharedProbe,
+        fresh_root: SharedFreshRootPort,
+        initial_generation: u64,
+    ) -> Self {
         let (preflight, config_row, initial_rows) = match Preflight::from_plan(&plan) {
             Ok(preflight) => {
                 let rows = preflight_rows(&plan, &preflight);
@@ -175,17 +155,31 @@ impl DiscoveryUi {
         } else {
             CHECKING_SUMMARY
         };
+        let snapshot: Signal<Option<CheckedAbsentSnapshot>> = signal(None);
+        let observation_snapshot: Signal<Option<ObservationSnapshot>> = signal(None);
         Self {
             preflight,
             initial_rows,
             config_row,
             probe,
+            fresh_root,
             rows,
             summary: signal(summary.to_owned()),
             generation: signal(initial_generation),
+            epoch: signal(initial_generation),
+            epoch_overflow: signal(false),
             active_ticket: signal(None),
             retry_active: signal(false),
-            worker_occupied: Arc::new(AtomicBool::new(false)),
+            snapshot,
+            observation_snapshot,
+            creation_view: signal(CreationView::Idle),
+            observation_view: signal(ObservationView::Idle),
+            creation_ticket: signal(None),
+            observation_ticket: signal(None),
+            creation_counter: signal(0),
+            creation_cancel_requested: signal(false),
+            creation_cancel: Arc::new(Mutex::new(None)),
+            worker_occupied: empty_worker_slot(),
             task_owner: Owner::current(),
         }
     }
@@ -196,6 +190,14 @@ impl DiscoveryUi {
 
     pub(super) fn summary(&self) -> Signal<String> {
         self.summary
+    }
+
+    pub(super) fn creation_view(&self) -> Signal<CreationView> {
+        self.creation_view
+    }
+
+    pub(super) fn creation_cancel_requested(&self) -> Signal<bool> {
+        self.creation_cancel_requested
     }
 
     pub(super) fn open(&self) {
@@ -227,12 +229,24 @@ impl DiscoveryUi {
         if self.active_ticket.get().is_some() && self.retry_active.get() {
             return;
         }
+        self.invalidate();
         self.launch(true);
     }
 
     pub(super) fn invalidate(&self) {
+        self.reset_creation();
         self.active_ticket.set(None);
         self.retry_active.set(false);
+        match self.epoch.get().checked_add(1) {
+            Some(next) => self.epoch.set(next),
+            None => {
+                self.epoch_overflow.set(true);
+                self.rows
+                    .set(failed_rows(&self.initial_rows, EPOCH_OVERFLOW_DETAIL));
+                self.summary
+                    .set(summary_text(PreflightSummary::Indeterminate).to_owned());
+            }
+        }
     }
 
     fn show_configuration_failure(&self) {
@@ -254,25 +268,40 @@ impl DiscoveryUi {
         };
         let Some(next) = self.generation.get().checked_add(1) else {
             self.invalidate();
-            self.rows.set(failed_rows(
-                &self.initial_rows,
-                "ticket generation overflow",
-            ));
+            self.rows
+                .set(failed_rows(&self.initial_rows, GENERATION_OVERFLOW_DETAIL));
             self.summary
                 .set(summary_text(PreflightSummary::Indeterminate).to_owned());
             return;
         };
+        if self.epoch_overflow.get() {
+            self.reset_creation();
+            self.active_ticket.set(None);
+            self.retry_active.set(false);
+            self.rows
+                .set(failed_rows(&self.initial_rows, EPOCH_OVERFLOW_DETAIL));
+            self.summary
+                .set(summary_text(PreflightSummary::Indeterminate).to_owned());
+            return;
+        }
         let Some(lease) = WorkerLease::try_acquire(&self.worker_occupied) else {
             self.generation.set(next);
             self.invalidate();
-            self.rows.set(failed_rows(
-                &self.initial_rows,
-                "previous read-only check still finishing",
-            ));
+            self.rows.set(failed_rows(&self.initial_rows, BUSY_DETAIL));
             self.summary
                 .set(summary_text(PreflightSummary::Indeterminate).to_owned());
             return;
         };
+        let check_epoch = self.epoch.get();
+        if check_epoch == 0 {
+            drop(lease);
+            self.invalidate();
+            self.rows
+                .set(failed_rows(&self.initial_rows, EPOCH_OVERFLOW_DETAIL));
+            self.summary
+                .set(summary_text(PreflightSummary::Indeterminate).to_owned());
+            return;
+        }
         self.generation.set(next);
         self.active_ticket.set(Some(next));
         self.retry_active.set(is_retry);
@@ -293,25 +322,30 @@ impl DiscoveryUi {
         });
         let active_ticket = self.active_ticket;
         let generation = self.generation;
+        let epoch = self.epoch;
         let retry_active = self.retry_active;
         let rows = self.rows;
         let summary = self.summary;
+        let snapshot_signal = self.snapshot;
+        let observation_snapshot_signal = self.observation_snapshot;
         // The spawned future returns to the engine thread; before touching
-        // UI signals it checks that both the monotonic generation and the
-        // live ticket still match this worker.
+        // UI signals it checks that the monotonic generation, active ticket
+        // and invalidation epoch still match this worker.
         self.task_owner.run(|| {
             spawn(async move {
                 let (outcome_ticket, result) = match worker.await {
                     Ok((worker_ticket, outcomes)) => (worker_ticket, Ok(outcomes)),
                     Err(error) => (ticket, Err(format!("worker failed: {error}"))),
                 };
-                if active_ticket.get() != Some(outcome_ticket) || generation.get() != outcome_ticket
+                if active_ticket.get() != Some(outcome_ticket)
+                    || generation.get() != outcome_ticket
+                    || epoch.get() != check_epoch
                 {
                     return;
                 }
                 match result {
                     Ok(outcomes) => {
-                        let updated = rows
+                        let updated: Vec<PanelRow> = rows
                             .get_untracked()
                             .into_iter()
                             .map(|mut row| {
@@ -332,8 +366,23 @@ impl DiscoveryUi {
                                 row
                             })
                             .collect();
-                        rows.set(updated);
-                        summary.set(summary_text(preflight.summary(&outcomes)).to_owned());
+                        let summary_value = preflight.summary(&outcomes);
+                        rows.set(updated.clone());
+                        summary.set(summary_text(summary_value).to_owned());
+                        let snapshot = build_checked_snapshot(
+                            &preflight,
+                            &outcomes,
+                            outcome_ticket,
+                            check_epoch,
+                            updated,
+                        );
+                        snapshot_signal.set(snapshot);
+                        observation_snapshot_signal.set(build_observation_snapshot(
+                            &preflight,
+                            &outcomes,
+                            outcome_ticket,
+                            check_epoch,
+                        ));
                     }
                     Err(message) => {
                         let updated = rows
@@ -348,6 +397,8 @@ impl DiscoveryUi {
                             .collect();
                         rows.set(updated);
                         summary.set(summary_text(PreflightSummary::Indeterminate).to_owned());
+                        snapshot_signal.set(None);
+                        observation_snapshot_signal.set(None);
                     }
                 }
                 active_ticket.set(None);
