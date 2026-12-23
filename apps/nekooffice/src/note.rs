@@ -13,6 +13,7 @@ mod note_tabs;
 mod note_window;
 mod open_flow;
 mod save_copy;
+mod save_copy_prompt;
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
@@ -26,6 +27,7 @@ use crate::route::{HOME_ROUTE_ID, TEMPLATES_ROUTE_ID};
 
 pub use note_session::NoteSession;
 pub use note_session_copy::CapturedCopy;
+pub(crate) use note_session_copy::CopyContext;
 
 pub(crate) use crate::startup_migration::{BORDER, MUTED, PANEL, TEXT};
 
@@ -181,6 +183,10 @@ pub(crate) struct NoteUi {
     pub(crate) save_copy_phase: Signal<save_copy::SaveCopyPhase>,
     pub(crate) save_copy_status: Signal<Option<String>>,
     pub(crate) save_copy_error: Signal<Option<String>>,
+    pub(crate) save_copy_prompt_status: Signal<Option<String>>,
+    pub(crate) save_copy_prompt_error: Signal<Option<String>>,
+    pub(crate) save_copy_context: Stored<Option<CopyContext>>,
+    pub(crate) save_copy_ticket: Signal<Option<u64>>,
     pub(crate) save_copy_lease: Stored<Arc<AtomicBool>>,
     pub(crate) save_copy_cancel: Stored<Option<CancelFlag>>,
 }
@@ -235,6 +241,10 @@ impl NoteUi {
             save_copy_phase: signal(save_copy::SaveCopyPhase::Idle),
             save_copy_status: signal(None::<String>),
             save_copy_error: signal(None::<String>),
+            save_copy_prompt_status: signal(None::<String>),
+            save_copy_prompt_error: signal(None::<String>),
+            save_copy_context: stored(None::<CopyContext>),
+            save_copy_ticket: signal(None::<u64>),
             save_copy_lease: stored(Arc::new(AtomicBool::new(false))),
             save_copy_cancel: stored(None::<CancelFlag>),
         };
@@ -292,6 +302,25 @@ pub(crate) fn action_button(
 ) -> impl IntoElement {
     button()
         .test_id(test_id)
+        .on_press(on_press)
+        .px(px(10.0))
+        .py(px(6.0))
+        .rounded(px(8.0))
+        .border_1()
+        .border_color(BORDER)
+        .bg(PANEL)
+        .child(text(label).text_size(px(13.0)).text_color(TEXT))
+}
+
+pub(crate) fn action_button_disabled(
+    test_id: &'static str,
+    label: &'static str,
+    disabled: impl Fn() -> bool + 'static,
+    on_press: impl Fn() + 'static,
+) -> impl IntoElement {
+    button()
+        .test_id(test_id)
+        .disabled(disabled)
         .on_press(on_press)
         .px(px(10.0))
         .py(px(6.0))

@@ -9,18 +9,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use nekooffice_docs::ActiveView;
 use nekooffice_platform::{
-    CancelFlag, SelectedFilePort, SelectedFileTarget, SelectedFileWriteOutcome,
-    SelectedFileWriteRequest,
+    CancelFlag, SelectedFilePort, SelectedFileTarget, SelectedFileWriteRequest,
 };
 use nsh_base::button;
 use nsh_core::element::{blocking, pick_save_path};
 use nsh_core::prelude::*;
 
 use super::note_session_copy::{
-    BUSY_TEXT, CopyFeedback, DIALOG_CANCELLED_TEXT, DIALOG_FAILED_TEXT, STATE_CHANGED_TEXT,
-    TICKET_EXHAUSTED_TEXT, WORKER_PANIC_TEXT, copy_state_changed, outcome_feedback,
-    request_error_message, save_dialog, target_error_message,
+    BUSY_TEXT, CopyContext, CopyFeedback, DIALOG_CANCELLED_TEXT, DIALOG_FAILED_TEXT,
+    STATE_CHANGED_TEXT, TICKET_EXHAUSTED_TEXT, copy_state_changed, request_error_message,
+    save_dialog, target_error_message,
 };
+use super::save_copy_prompt::{CopyResultGate, PromptCopyTarget, copy_result_gate};
 use super::{CapturedCopy, IME_PENDING, NoteError, NoteUi, TEXT};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,6 +52,13 @@ impl Drop for CopyWorkerLease {
 }
 
 pub(crate) fn save_copy_controls(note: NoteUi) -> impl IntoElement {
+    when(
+        move || !note.prompt_live(),
+        move || active_save_copy_controls(note),
+    )
+}
+
+fn active_save_copy_controls(note: NoteUi) -> impl IntoElement {
     let action = note;
     view()
         .flex_col()
@@ -143,32 +150,65 @@ impl NoteUi {
         self.prompt_live() || self.open_pending.get() || self.save_copy_pending()
     }
 
-    fn save_copy_lease_busy(&self) -> bool {
+    pub(crate) fn save_copy_lease_busy(&self) -> bool {
         self.save_copy_lease
             .with(|lease| lease.load(Ordering::SeqCst))
     }
 
-    fn clear_save_copy_feedback(&self) {
+    pub(crate) fn clear_save_copy_feedback(&self) {
         self.save_copy_status.set(None);
         self.save_copy_error.set(None);
+        self.save_copy_prompt_status.set(None);
+        self.save_copy_prompt_error.set(None);
     }
 
-    fn set_save_copy_status(&self, message: &'static str) {
+    pub(crate) fn apply_copy_feedback(&self, context: CopyContext, feedback: CopyFeedback) {
         self.save_copy_phase.set(SaveCopyPhase::Result);
-        self.save_copy_status.set(Some(message.to_owned()));
-        self.save_copy_error.set(None);
+        self.clear_save_copy_feedback();
+        match (context, feedback) {
+            (CopyContext::Active(_), CopyFeedback::Status(message)) => {
+                self.save_copy_status.set(Some(message.to_owned()));
+            }
+            (CopyContext::Active(_), CopyFeedback::Error(message)) => {
+                self.save_copy_error.set(Some(message.to_owned()));
+            }
+            (CopyContext::ClosePrompt { .. }, CopyFeedback::Status(message)) => {
+                self.save_copy_prompt_status.set(Some(message.to_owned()));
+            }
+            (CopyContext::ClosePrompt { .. }, CopyFeedback::Error(message)) => {
+                self.save_copy_prompt_error.set(Some(message.to_owned()));
+            }
+        }
     }
 
-    fn set_save_copy_error(&self, message: &'static str) {
+    pub(crate) fn set_copy_status(&self, context: CopyContext, message: &'static str) {
+        self.apply_copy_feedback(context, CopyFeedback::Status(message));
+    }
+
+    pub(crate) fn set_copy_error(&self, context: CopyContext, message: &'static str) {
+        self.apply_copy_feedback(context, CopyFeedback::Error(message));
+    }
+
+    fn set_active_copy_error(&self, message: &'static str) {
         self.save_copy_phase.set(SaveCopyPhase::Result);
-        self.save_copy_status.set(None);
+        self.clear_save_copy_feedback();
         self.save_copy_error.set(Some(message.to_owned()));
+    }
+
+    pub(crate) fn copy_context(&self) -> Option<CopyContext> {
+        self.save_copy_context.with(|slot| *slot)
+    }
+
+    pub(crate) fn set_copy_context(&self, context: CopyContext) {
+        self.save_copy_context.with(|slot| *slot = Some(context));
     }
 
     pub(crate) fn invalidate_save_copy(&self) {
         if let Some(cancel) = self.save_copy_cancel.with(|slot| slot.take()) {
             cancel.cancel();
         }
+        self.save_copy_context.with(|slot| *slot = None);
+        self.save_copy_ticket.set(None);
         self.save_copy_phase.set(SaveCopyPhase::Idle);
         self.clear_save_copy_feedback();
     }
@@ -197,28 +237,32 @@ impl NoteUi {
         }
         self.save_copy_phase.set(SaveCopyPhase::Idle);
         self.clear_save_copy_feedback();
+        self.save_copy_ticket.set(None);
+        self.save_copy_context.with(|slot| *slot = None);
         match self.session.with(|session| session.can_begin_open()) {
             Ok(()) => {}
             Err(NoteError::PromptActive) => return,
             Err(NoteError::InputPending(_)) => {
-                self.set_save_copy_error(IME_PENDING);
+                self.set_active_copy_error(IME_PENDING);
                 return;
             }
             Err(_) => return,
         }
         if self.save_copy_lease_busy() {
-            self.set_save_copy_error(BUSY_TEXT);
+            self.set_active_copy_error(BUSY_TEXT);
             return;
         }
         let captured = match self.session.with(|session| session.capture_active_copy()) {
             Ok(captured) => captured,
             Err(_) => return,
         };
+        self.set_copy_context(CopyContext::Active(captured.open));
         let Some(ticket) = self.open_ticket.get_untracked().checked_add(1) else {
-            self.set_save_copy_error(TICKET_EXHAUSTED_TEXT);
+            self.set_active_copy_error(TICKET_EXHAUSTED_TEXT);
             return;
         };
         self.open_ticket.set(ticket);
+        self.save_copy_ticket.set(Some(ticket));
         self.save_copy_cancel.with(|slot| *slot = None);
         self.save_copy_phase.set(SaveCopyPhase::DialogPending);
         self.clear_save_copy_feedback();
@@ -233,49 +277,98 @@ impl NoteUi {
         });
     }
 
-    fn finish_save_dialog(
+    pub(crate) fn finish_save_dialog(
         &self,
         ticket: u64,
         captured: CapturedCopy,
         result: Result<Option<std::path::PathBuf>, String>,
     ) {
         if self.open_ticket.get_untracked() != ticket
+            || self.save_copy_ticket.get_untracked() != Some(ticket)
             || self.save_copy_phase.get_untracked() != SaveCopyPhase::DialogPending
         {
+            return;
+        }
+        let Some(context) = self.copy_context() else {
+            return;
+        };
+        let gate = copy_result_gate(
+            true,
+            true,
+            context,
+            self.session.with(|session| session.current_prompt()),
+        );
+        match gate {
+            CopyResultGate::Ignore => return,
+            CopyResultGate::DropStale => {
+                self.invalidate_save_copy();
+                return;
+            }
+            CopyResultGate::Apply { .. } => {}
+        }
+        let context_open = match context {
+            CopyContext::Active(open) | CopyContext::ClosePrompt { open, .. } => open,
+        };
+        if captured.open != context_open {
+            self.invalidate_save_copy();
             return;
         }
         let path = match result {
             Ok(Some(path)) => path,
             Ok(None) => {
-                self.set_save_copy_status(DIALOG_CANCELLED_TEXT);
+                self.set_copy_status(context, DIALOG_CANCELLED_TEXT);
                 return;
             }
             Err(_) => {
-                self.set_save_copy_error(DIALOG_FAILED_TEXT);
+                self.set_copy_error(context, DIALOG_FAILED_TEXT);
                 return;
             }
         };
         let target = match SelectedFileTarget::new(path.into_os_string()) {
             Ok(target) => target,
             Err(error) => {
-                self.set_save_copy_error(target_error_message(error));
+                self.set_copy_error(context, target_error_message(error));
                 return;
             }
         };
-        let CapturedCopy { open, bytes, .. } = captured;
+        let CapturedCopy { bytes, .. } = captured;
         let request = match SelectedFileWriteRequest::new(target, bytes, ticket) {
             Ok(request) => request,
             Err(error) => {
-                self.set_save_copy_error(request_error_message(error));
+                self.set_copy_error(context, request_error_message(error));
                 return;
             }
         };
-        if !self.copy_target_current(open) {
-            self.set_save_copy_error(STATE_CHANGED_TEXT);
-            return;
+        match context {
+            CopyContext::Active(open) => {
+                if !self.copy_target_current(open) {
+                    self.set_copy_error(context, STATE_CHANGED_TEXT);
+                    return;
+                }
+            }
+            CopyContext::ClosePrompt { token, open } => {
+                match self
+                    .session
+                    .with(|session| session.prompt_copy_target_state(token, open))
+                {
+                    PromptCopyTarget::Stale => {
+                        self.invalidate_save_copy();
+                        return;
+                    }
+                    PromptCopyTarget::TabMissing { .. } => {
+                        self.set_copy_error(context, STATE_CHANGED_TEXT);
+                        return;
+                    }
+                    PromptCopyTarget::InputPending { .. } => {
+                        self.set_copy_error(context, IME_PENDING);
+                        return;
+                    }
+                    PromptCopyTarget::Current { .. } => {}
+                }
+            }
         }
         let Some(lease) = CopyWorkerLease::acquire(self.save_copy_lease.get()) else {
-            self.set_save_copy_error(BUSY_TEXT);
+            self.set_copy_error(context, BUSY_TEXT);
             return;
         };
         let cancel = CancelFlag::new();
@@ -299,33 +392,5 @@ impl NoteUi {
                 note.finish_save_copy_worker(ticket, result);
             });
         });
-    }
-
-    fn finish_save_copy_worker(
-        &self,
-        ticket: u64,
-        result: Result<(u64, SelectedFileWriteOutcome), ()>,
-    ) {
-        // The worker has already attempted the create-only write, so report the
-        // real outcome. Pre-publish state checks live in finish_save_dialog;
-        // prompt/panel/tab/navigation/window invalidation clears the phase and
-        // ticket first, so those late results are dropped above.
-        if self.open_ticket.get_untracked() != ticket
-            || self.save_copy_phase.get_untracked() != SaveCopyPhase::WorkerRunning
-        {
-            return;
-        }
-        self.save_copy_cancel.with(|slot| {
-            let _ = slot.take();
-        });
-        match result {
-            Ok((worker_ticket, outcome)) if worker_ticket == ticket => {
-                match outcome_feedback(outcome) {
-                    CopyFeedback::Status(message) => self.set_save_copy_status(message),
-                    CopyFeedback::Error(message) => self.set_save_copy_error(message),
-                }
-            }
-            _ => self.set_save_copy_error(WORKER_PANIC_TEXT),
-        }
     }
 }

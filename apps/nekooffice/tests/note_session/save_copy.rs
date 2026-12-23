@@ -17,12 +17,12 @@ mod errors;
 #[path = "save_copy/lifecycle.rs"]
 mod lifecycle;
 
-const VALID_PATH: &str = "/tmp/nko-save-copy-test/copy.md";
-const VALID_MDX_PATH: &str = "/tmp/nko-save-copy-test/copy.mdx";
+pub(super) const VALID_PATH: &str = "/tmp/nko-save-copy-test/copy.md";
+pub(super) const VALID_MDX_PATH: &str = "/tmp/nko-save-copy-test/copy.mdx";
 const SAVE_COPY_LABEL: &str = "Save a copy to a new file…";
 const PENDING_TEXT: &str = "Waiting for a new file path…";
 const RUNNING_TEXT: &str = "Saving a copy…";
-const SUCCESS_TEXT: &str = "A copy was saved to the selected new file. The memory tab is unchanged and Save remains disabled.";
+pub(super) const SUCCESS_TEXT: &str = "A copy was saved to the selected new file. The memory tab is unchanged and Save remains disabled.";
 const CANCEL_STATUS: &str = "Save copy cancelled; no file was written.";
 const DIALOG_ERROR: &str = "The save dialog is unavailable; no file was written.";
 const SAVE_REASON: &str =
@@ -30,13 +30,13 @@ const SAVE_REASON: &str =
 const DIRTY: &str = "Unsaved changes — memory only, not saved";
 const CLEAN: &str = "No unsaved changes (memory only; not saved)";
 
-struct Gate {
+pub(super) struct Gate {
     state: Mutex<(bool, bool)>,
     ready: Condvar,
 }
 
 impl Gate {
-    fn new() -> Arc<Self> {
+    pub(super) fn new() -> Arc<Self> {
         Arc::new(Self {
             state: Mutex::new((false, false)),
             ready: Condvar::new(),
@@ -52,14 +52,14 @@ impl Gate {
         }
     }
 
-    fn release(&self) {
+    pub(super) fn release(&self) {
         let mut state = self.state.lock().expect("gate lock");
         state.1 = true;
         self.ready.notify_all();
     }
 }
 
-struct ReleaseOnDrop(Arc<Gate>);
+pub(super) struct ReleaseOnDrop(pub(super) Arc<Gate>);
 
 impl Drop for ReleaseOnDrop {
     fn drop(&mut self) {
@@ -68,7 +68,7 @@ impl Drop for ReleaseOnDrop {
 }
 
 #[derive(Clone)]
-enum PortStep {
+pub(super) enum PortStep {
     Immediate(SelectedFileWriteOutcome),
     Blocked {
         gate: Arc<Gate>,
@@ -78,11 +78,11 @@ enum PortStep {
 }
 
 #[derive(Clone)]
-struct PortCall {
-    target: OsString,
-    bytes: Vec<u8>,
-    attempt: u64,
-    cancel: CancelFlag,
+pub(super) struct PortCall {
+    pub(super) target: OsString,
+    pub(super) bytes: Vec<u8>,
+    pub(super) attempt: u64,
+    pub(super) cancel: CancelFlag,
 }
 
 struct PortState {
@@ -92,12 +92,12 @@ struct PortState {
 }
 
 #[derive(Clone)]
-struct FakePort {
+pub(super) struct FakePort {
     state: Arc<PortState>,
 }
 
 impl FakePort {
-    fn new(steps: Vec<PortStep>) -> Self {
+    pub(super) fn new(steps: Vec<PortStep>) -> Self {
         Self {
             state: Arc::new(PortState {
                 script: Mutex::new(steps.into()),
@@ -107,15 +107,15 @@ impl FakePort {
         }
     }
 
-    fn calls(&self) -> Vec<PortCall> {
+    pub(super) fn calls(&self) -> Vec<PortCall> {
         self.state.calls.lock().expect("calls lock").clone()
     }
 
-    fn call_count(&self) -> usize {
+    pub(super) fn call_count(&self) -> usize {
         self.state.calls.lock().expect("calls lock").len()
     }
 
-    fn wait_calls(&self, expected: usize, timeout: Duration) -> bool {
+    pub(super) fn wait_calls(&self, expected: usize, timeout: Duration) -> bool {
         let deadline = Instant::now() + timeout;
         let mut calls = self.state.calls.lock().expect("calls lock");
         while calls.len() < expected {
@@ -167,7 +167,7 @@ impl SelectedFilePort for FakePort {
     }
 }
 
-fn start_save_app(
+pub(super) fn start_save_app(
     port: Arc<dyn SelectedFilePort>,
     ticket_seed: Option<u64>,
     note_seed: Option<(u64, u64)>,
@@ -183,23 +183,23 @@ fn start_save_app(
     start_with_props(props)
 }
 
-fn fake_app(steps: Vec<PortStep>) -> Result<(Headless, FakePort), String> {
+pub(super) fn fake_app(steps: Vec<PortStep>) -> Result<(Headless, FakePort), String> {
     let fake = FakePort::new(steps);
     let port: Arc<dyn SelectedFilePort> = Arc::new(fake.clone());
     let app = start_save_app(port, None, None)?;
     Ok((app, fake))
 }
 
-fn save_to(app: &mut Headless, path: &str) -> Result<(), String> {
+pub(super) fn save_to(app: &mut Headless, path: &str) -> Result<(), String> {
     app.on_pick_save_path(Some(PathBuf::from(path)))?;
     Ok(())
 }
 
-fn paste(app: &mut Headless, text: &str) -> Result<(), String> {
+pub(super) fn paste(app: &mut Headless, text: &str) -> Result<(), String> {
     app.paste("id:note-editor", &PasteEvent::new(text))
 }
 
-fn open_copy(app: &mut Headless, name: &str, raw: &str) -> Result<(), String> {
+pub(super) fn open_copy(app: &mut Headless, name: &str, raw: &str) -> Result<(), String> {
     app.wait_for("id:page-home")?;
     app.answer_picks_myself();
     app.press("id:note-home-open-file")?;
@@ -213,7 +213,7 @@ fn open_copy(app: &mut Headless, name: &str, raw: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn wait_status(app: &mut Headless, expected: &str) -> Result<(), String> {
+pub(super) fn wait_status(app: &mut Headless, expected: &str) -> Result<(), String> {
     app.wait_for("id:note-save-copy-status")?;
     wait_text(app, "id:note-save-copy-status", expected)?;
     assert!(!present(app, "id:note-save-copy-error")?);
@@ -430,18 +430,34 @@ fn ime_pending_and_prompt_block_save_copy_with_zero_dialog_and_writes() -> Resul
     paste(&mut prompt, "draft")?;
     prompt.press("id:note-tab-close-1")?;
     prompt.wait_for("id:note-close-prompt")?;
-    assert!(
-        !prompt.screen().enabled("id:note-save-copy")?,
-        "prompt disables save-copy"
+    for selector in [
+        "id:note-save-copy",
+        "id:note-save-copy-pending",
+        "id:note-save-copy-running",
+        "id:note-save-copy-status",
+        "id:note-save-copy-error",
+    ] {
+        assert!(
+            !present(&prompt, selector)?,
+            "{selector} hidden with prompt"
+        );
+    }
+    assert!(present(&prompt, "id:note-close-save-copy")?);
+    assert_eq!(
+        view_text(&prompt, "id:note-close-save-copy"),
+        "Save a copy…"
     );
-    let _ = prompt.press("id:note-save-copy");
     assert!(prompt.screen().file_requests().is_empty());
     assert_eq!(prompt_fake.call_count(), 0);
     assert!(present(&prompt, "id:note-close-prompt")?);
     assert!(!present(&prompt, "id:note-save-copy-status")?);
     assert!(!present(&prompt, "id:note-save-copy-error")?);
+    assert!(!present(&prompt, "id:note-close-save-copy-status")?);
+    assert!(!present(&prompt, "id:note-close-save-copy-error")?);
     prompt.press("id:note-close-cancel")?;
     prompt.wait_for_gone("id:note-close-prompt", Duration::from_secs(2))?;
+    assert!(present(&prompt, "id:note-save-copy")?);
+    assert!(!present(&prompt, "id:note-close-save-copy")?);
     Ok(())
 }
 

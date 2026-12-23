@@ -4,7 +4,7 @@
 //! duplicated field on the note state; the bytes are the complete assembled
 //! source snapshot taken at click time.
 
-use nekooffice_docs::{OpenId, WriterFormat};
+use nekooffice_docs::{OpenId, PromptToken, WriterFormat};
 use nekooffice_platform::{
     SelectedFileTargetError, SelectedFileWriteOutcome, SelectedFileWriteRequestError,
 };
@@ -21,6 +21,13 @@ pub struct CapturedCopy {
     pub bytes: Vec<u8>,
 }
 
+/// Which UI owns the in-flight copy and its feedback channel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CopyContext {
+    Active(OpenId),
+    ClosePrompt { token: PromptToken, open: OpenId },
+}
+
 impl NoteSession {
     /// Capture the active Markdown tab's kind and assembled source bytes.
     pub fn capture_active_copy(&self) -> Result<CapturedCopy, NoteError> {
@@ -28,6 +35,11 @@ impl NoteSession {
             .workspace
             .active_document()
             .ok_or(NoteError::NoActiveDocument)?;
+        self.capture_copy(open)
+    }
+
+    /// Capture one Markdown tab by identity; the tab need not be active.
+    pub fn capture_copy(&self, open: OpenId) -> Result<CapturedCopy, NoteError> {
         let snapshot = self
             .workspace
             .snapshot(open)
@@ -47,6 +59,8 @@ impl NoteSession {
 }
 
 pub(crate) const SUCCESS_TEXT: &str = "A copy was saved to the selected new file. The memory tab is unchanged and Save remains disabled.";
+pub(crate) const PROMPT_SINGLE_SUCCESS_TEXT: &str = "A copy was saved to the selected new file. This tab is still unsaved; choose Discard to close or Cancel to keep it.";
+pub(crate) const PROMPT_WINDOW_SUCCESS_TEXT: &str = "A copy was saved to the selected new file. This tab is still unsaved; choose Discard to continue closing or Cancel to keep it.";
 pub(crate) const DIALOG_CANCELLED_TEXT: &str = "Save copy cancelled; no file was written.";
 pub(crate) const DIALOG_FAILED_TEXT: &str = "The save dialog is unavailable; no file was written.";
 pub(crate) const PATH_INVALID_TEXT: &str =
@@ -87,6 +101,27 @@ pub(crate) const WORKER_PANIC_TEXT: &str =
 pub(crate) enum CopyFeedback {
     Status(&'static str),
     Error(&'static str),
+}
+
+pub(crate) fn prompt_success_text(window: bool) -> &'static str {
+    if window {
+        PROMPT_WINDOW_SUCCESS_TEXT
+    } else {
+        PROMPT_SINGLE_SUCCESS_TEXT
+    }
+}
+
+pub(crate) fn copy_feedback_for(
+    context: CopyContext,
+    prompt_window: bool,
+    outcome: SelectedFileWriteOutcome,
+) -> CopyFeedback {
+    match (context, outcome) {
+        (CopyContext::ClosePrompt { .. }, SelectedFileWriteOutcome::Created) => {
+            CopyFeedback::Status(prompt_success_text(prompt_window))
+        }
+        _ => outcome_feedback(outcome),
+    }
 }
 
 pub(crate) fn outcome_feedback(outcome: SelectedFileWriteOutcome) -> CopyFeedback {
@@ -147,7 +182,6 @@ pub(crate) fn save_dialog(kind: NoteKind) -> SaveDialog {
 mod tests {
     use super::*;
     use nekooffice_platform::MAX_SELECTED_FILE_BYTES;
-
     #[test]
     fn every_outcome_maps_to_the_frozen_message() {
         for (outcome, expected, is_status) in [
@@ -205,7 +239,6 @@ mod tests {
         assert!(!UNCONFIRMED_TEXT.contains("no file"));
         assert!(!WORKER_PANIC_TEXT.contains("no file"));
     }
-
     #[test]
     fn target_request_and_state_helpers_map_fail_closed() {
         assert_eq!(
@@ -254,6 +287,97 @@ mod tests {
             CopyFeedback::Status(SUCCESS_TEXT)
         );
         assert_ne!(SUCCESS_TEXT, STATE_CHANGED_TEXT);
+    }
+
+    #[test]
+    fn capture_copy_reads_background_tabs_and_rejects_missing_or_non_writer() {
+        use crate::note::{NoteError, NoteKind, NoteSeed};
+        use nekooffice_docs::{CloseProgress, DocumentFormat, DocumentId, OpenResult, Page};
+        let mut session = NoteSession::new(NoteSeed::default());
+        let first = session.new_note(NoteKind::Md).expect("md");
+        let generation = session.mount_editor(first).expect("mount");
+        session
+            .edit_from_editor(first, generation, None, "background")
+            .expect("edit");
+        let second = session.new_note(NoteKind::Mdx).expect("mdx");
+        assert_eq!(
+            session.active(),
+            nekooffice_docs::ActiveView::Document(second)
+        );
+        let captured = session.capture_copy(first).expect("background tab copy");
+        assert_eq!(captured.open, first);
+        assert_eq!(captured.kind, NoteKind::Md);
+        assert_eq!(captured.bytes, b"background");
+        let third = session.new_note(NoteKind::Md).expect("third");
+        match session.begin_close_tab(third).expect("close clean third") {
+            CloseProgress::Done(_) => {}
+            other => panic!("unexpected close progress: {other:?}"),
+        }
+        assert_eq!(
+            session.capture_copy(third),
+            Err(NoteError::NoActiveDocument)
+        );
+        let open = match session.workspace.new_document(
+            DocumentId::new("sheet-1"),
+            "Sheet",
+            DocumentFormat::Sheet,
+        ) {
+            OpenResult::Opened(open) => open,
+            other => panic!("unexpected open result: {other:?}"),
+        };
+        assert_eq!(session.capture_copy(open), Err(NoteError::NoActiveDocument));
+        session.show_page(Page::Home).expect("home");
+        assert_eq!(
+            session.capture_active_copy(),
+            Err(NoteError::NoActiveDocument)
+        );
+    }
+
+    #[test]
+    fn prompt_success_copy_is_context_and_window_specific() {
+        use crate::note::{NoteKind, NoteSeed};
+        use nekooffice_docs::CloseProgress;
+        assert_eq!(prompt_success_text(false), PROMPT_SINGLE_SUCCESS_TEXT);
+        assert_eq!(prompt_success_text(true), PROMPT_WINDOW_SUCCESS_TEXT);
+        assert!(PROMPT_SINGLE_SUCCESS_TEXT.contains("Discard to close or Cancel"));
+        assert!(PROMPT_WINDOW_SUCCESS_TEXT.contains("Discard to continue closing"));
+        assert_ne!(prompt_success_text(false), prompt_success_text(true));
+        assert_ne!(prompt_success_text(false), SUCCESS_TEXT);
+        assert_ne!(prompt_success_text(true), SUCCESS_TEXT);
+        let mut session = NoteSession::new(NoteSeed::default());
+        let open = session.new_note(NoteKind::Md).expect("md");
+        let generation = session.mount_editor(open).expect("mount");
+        session
+            .edit_from_editor(open, generation, None, "dirty")
+            .expect("edit");
+        let token = match session.begin_close_tab(open).expect("close") {
+            CloseProgress::Prompt(prompt) => prompt.token,
+            other => panic!("unexpected close progress: {other:?}"),
+        };
+        let prompt = CopyContext::ClosePrompt { token, open };
+        let active = CopyContext::Active(open);
+        assert_eq!(
+            copy_feedback_for(active, false, SelectedFileWriteOutcome::Created),
+            CopyFeedback::Status(SUCCESS_TEXT)
+        );
+        assert_eq!(
+            copy_feedback_for(prompt, false, SelectedFileWriteOutcome::Created),
+            CopyFeedback::Status(PROMPT_SINGLE_SUCCESS_TEXT)
+        );
+        assert_eq!(
+            copy_feedback_for(prompt, true, SelectedFileWriteOutcome::Created),
+            CopyFeedback::Status(PROMPT_WINDOW_SUCCESS_TEXT)
+        );
+        for outcome in [
+            SelectedFileWriteOutcome::TargetExists,
+            SelectedFileWriteOutcome::Unconfirmed,
+            SelectedFileWriteOutcome::Failed,
+        ] {
+            assert_eq!(
+                copy_feedback_for(prompt, false, outcome),
+                outcome_feedback(outcome)
+            );
+        }
     }
 
     #[test]

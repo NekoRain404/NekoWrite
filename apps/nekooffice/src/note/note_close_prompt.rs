@@ -1,14 +1,15 @@
 //! Modal close prompt rendering and close-progress feedback for memory notes.
 
-use nekooffice_docs::{CloseAnswer, CloseBlock, CloseDecision, CloseProgress, PromptToken};
+use nekooffice_docs::{CloseAnswer, CloseBlock, CloseDecision, CloseProgress, OpenId, PromptToken};
 use nsh_base::button;
 use nsh_core::{element::desktop::WindowRef, prelude::*};
 
 use super::note_session::{NoteSession, PromptState};
+use super::save_copy::{SAVE_COPY_PENDING_TEXT, SAVE_COPY_RUNNING_TEXT, SaveCopyPhase};
 use super::{NoteError, NoteUi, PromptView};
 use crate::note::{
     BLOCKED_CHANGED, BLOCKED_WINDOW_RECHECK, BORDER, CLOSE_CANCELLED, IME_PENDING, PANEL,
-    SAVE_LABEL, SAVE_REASON, TAB_CLOSED, TEXT, action_button,
+    SAVE_LABEL, SAVE_REASON, TAB_CLOSED, TEXT, action_button_disabled,
 };
 
 pub(crate) fn handle_progress(
@@ -71,6 +72,7 @@ pub(crate) fn close_prompt_panel(note: NoteUi, win: WindowRef) -> impl IntoEleme
 fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> impl IntoElement {
     let captured = prompt.get_untracked();
     let token = captured.token;
+    let open = captured.target;
     let window = captured.window;
     let title = if window {
         format!(
@@ -120,12 +122,28 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> i
                         .bg(PANEL)
                         .child(text(SAVE_LABEL).text_size(px(12.0)).text_color(TEXT)),
                 )
-                .child(action_button("note-close-discard", "Discard", move || {
-                    note.answer_prompt(token, CloseDecision::Discard, window, &discard_win);
-                }))
-                .child(action_button("note-close-cancel", "Cancel", move || {
-                    note.answer_prompt(token, CloseDecision::Cancel, window, &cancel_win);
-                })),
+                .child(action_button_disabled(
+                    "note-close-save-copy",
+                    "Save a copy…",
+                    move || note.prompt_copy_buttons_disabled(),
+                    move || note.begin_close_prompt_save_copy(token, open),
+                ))
+                .child(action_button_disabled(
+                    "note-close-discard",
+                    "Discard",
+                    move || note.prompt_copy_buttons_disabled(),
+                    move || {
+                        note.answer_prompt(token, CloseDecision::Discard, window, &discard_win);
+                    },
+                ))
+                .child(action_button_disabled(
+                    "note-close-cancel",
+                    "Cancel",
+                    move || note.prompt_copy_buttons_disabled(),
+                    move || {
+                        note.answer_prompt(token, CloseDecision::Cancel, window, &cancel_win);
+                    },
+                )),
         )
         .child(
             text(SAVE_REASON)
@@ -133,6 +151,63 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> i
                 .text_color(TEXT)
                 .test_id("note-close-save-reason"),
         )
+        .child(prompt_copy_feedback(note, token, open))
+}
+
+fn prompt_copy_line(
+    test_id: &'static str,
+    value: impl Fn() -> String + 'static,
+) -> impl IntoElement {
+    view().child(
+        text(value)
+            .text_size(px(12.0))
+            .text_color(TEXT)
+            .test_id(test_id),
+    )
+}
+
+fn prompt_copy_feedback(note: NoteUi, token: PromptToken, open: OpenId) -> impl IntoElement {
+    view()
+        .flex_col()
+        .gap(px(4.0))
+        .child(when(
+            move || note.prompt_copy_phase(token, open) == Some(SaveCopyPhase::DialogPending),
+            move || {
+                prompt_copy_line("note-close-save-copy-pending", || {
+                    SAVE_COPY_PENDING_TEXT.to_owned()
+                })
+            },
+        ))
+        .child(when(
+            move || note.prompt_copy_phase(token, open) == Some(SaveCopyPhase::WorkerRunning),
+            move || {
+                prompt_copy_line("note-close-save-copy-running", || {
+                    SAVE_COPY_RUNNING_TEXT.to_owned()
+                })
+            },
+        ))
+        .child(when(
+            move || {
+                note.prompt_copy_phase(token, open) == Some(SaveCopyPhase::Result)
+                    && note.save_copy_prompt_status.get().is_some()
+            },
+            move || {
+                prompt_copy_line("note-close-save-copy-status", move || {
+                    note.save_copy_prompt_status.get().unwrap_or_default()
+                })
+            },
+        ))
+        .child(when(
+            move || {
+                note.prompt_copy_phase(token, open) == Some(SaveCopyPhase::Result)
+                    && note.save_copy_prompt_error.get().is_some()
+            },
+            move || {
+                prompt_copy_line("note-close-save-copy-error", move || {
+                    note.save_copy_prompt_error.get().unwrap_or_default()
+                })
+            },
+        ))
 }
 
 impl NoteSession {
@@ -206,6 +281,10 @@ impl NoteSession {
     }
 }
 
+pub(crate) fn answer_prompt_allowed(copy_pending: bool) -> bool {
+    !copy_pending
+}
+
 impl NoteUi {
     pub(crate) fn close_blocked_text(block: &CloseBlock) -> String {
         match block {
@@ -217,6 +296,20 @@ impl NoteUi {
         }
     }
 
+    fn answer_prompt_if_allowed(
+        &self,
+        token: PromptToken,
+        decision: CloseDecision,
+    ) -> Option<Result<CloseProgress, NoteError>> {
+        if !answer_prompt_allowed(self.save_copy_pending_untracked()) {
+            return None;
+        }
+        Some(
+            self.session
+                .with(|session| session.answer_prompt(token, decision)),
+        )
+    }
+
     pub(crate) fn answer_prompt(
         &self,
         token: PromptToken,
@@ -224,15 +317,26 @@ impl NoteUi {
         window: bool,
         win: &WindowRef,
     ) {
-        match self
-            .session
-            .with(|session| session.answer_prompt(token, decision))
-        {
+        let Some(result) = self.answer_prompt_if_allowed(token, decision) else {
+            return;
+        };
+        match result {
             Ok(progress) => handle_progress(*self, progress, window, Some(win)),
             Err(NoteError::StaleAnswer) => {
                 self.close_stale.set(true);
             }
             Err(_) => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::answer_prompt_allowed;
+
+    #[test]
+    fn direct_answer_is_ignored_while_prompt_copy_is_pending() {
+        assert!(!answer_prompt_allowed(true));
+        assert!(answer_prompt_allowed(false));
     }
 }

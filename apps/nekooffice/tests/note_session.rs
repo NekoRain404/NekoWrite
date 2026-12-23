@@ -16,6 +16,8 @@ use nsh_testing::Headless;
 mod basic;
 #[path = "note_session/close.rs"]
 mod close;
+#[path = "note_session/close_prompt_copy.rs"]
+mod close_prompt_copy;
 #[path = "note_session/open.rs"]
 mod open;
 #[path = "note_session/pure.rs"]
