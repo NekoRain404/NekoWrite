@@ -2,8 +2,9 @@
 //! NSH root builder. All filesystem work is delegated to the injected probe.
 
 use nekooffice_migration::{
-    CandidateRoot, RootInventoryFailure, RootInventoryListing, RootInventoryPort,
-    RootInventoryRequest, RootPresence, RootProbe, RootProbeError, StartupWarning,
+    CandidateRoot, MarkerSlotFailure, MarkerSlotPort, MarkerSlotRequest, RootInventoryFailure,
+    RootInventoryListing, RootInventoryPort, RootInventoryRequest, RootPresence, RootProbe,
+    RootProbeError, StartupWarning,
 };
 use nsh_base::button;
 use nsh_core::{
@@ -24,6 +25,9 @@ mod legacy_preview_panel;
 mod legacy_preview_result;
 mod location_panel;
 mod location_rows;
+mod migration_intent;
+mod migration_intent_panel;
+mod migration_intent_result;
 pub mod pending_open;
 mod pending_view;
 mod root_creation;
@@ -31,7 +35,7 @@ mod root_creation_panel;
 mod root_creation_result;
 mod worker_slot;
 
-use discovery::DiscoveryUi;
+use discovery::{DiscoveryUi, DiscoveryUiInputs};
 use location_panel::location_panel;
 use pending_open::PendingOpenState;
 use pending_view::pending_panel;
@@ -39,6 +43,7 @@ use pending_view::pending_panel;
 type SharedProbe = Arc<dyn RootProbe + Send + Sync>;
 type SharedFreshRootPort = Arc<dyn nekooffice_migration::fresh_root::FreshRootPort>;
 type SharedRootInventoryPort = Arc<dyn RootInventoryPort>;
+type SharedMarkerSlotPort = Arc<dyn MarkerSlotPort>;
 #[derive(Clone, Copy, Debug)]
 struct UnavailableProbe;
 
@@ -97,6 +102,33 @@ pub(crate) fn unavailable_root_inventory_port() -> SharedRootInventoryPort {
     Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableRootInventoryPort)))
 }
 
+struct UnavailableMarkerSlotPort;
+
+impl MarkerSlotPort for UnavailableMarkerSlotPort {
+    fn bind_commit_port(
+        &self,
+        _request: &MarkerSlotRequest,
+    ) -> Result<Box<dyn nekooffice_migration::persisted_intent::CommitPort + Send>, MarkerSlotFailure>
+    {
+        Err(MarkerSlotFailure::Unavailable)
+    }
+
+    fn inspect(
+        &self,
+        _request: &MarkerSlotRequest,
+    ) -> Result<nekooffice_migration::migration_intent::MarkerInspectOutcome, MarkerSlotFailure>
+    {
+        Err(MarkerSlotFailure::Unavailable)
+    }
+}
+
+pub(crate) fn unavailable_marker_slot_port() -> SharedMarkerSlotPort {
+    // The default port shares one pointer so two default AppProps still
+    // compare equal by dependency identity, and every call fails closed.
+    static DEFAULT: std::sync::OnceLock<SharedMarkerSlotPort> = std::sync::OnceLock::new();
+    Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableMarkerSlotPort)))
+}
+
 /// The single production/test NSH root constructor for `App`.
 pub fn app_root(props: AppProps) -> Root {
     Root::new::<App>(move || props.clone())
@@ -134,14 +166,16 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         .map(StartupWarning::message)
         .collect();
     let pending = signal(PendingOpenState::from_snapshot(props.pending_open));
-    let ui = DiscoveryUi::new(
-        props.plan,
-        props.probe,
-        props.fresh_root,
-        props.root_inventory,
-        props.initial_generation,
-        props.legacy_preview_ticket_seed,
-    );
+    let ui = DiscoveryUi::new(DiscoveryUiInputs {
+        plan: props.plan,
+        probe: props.probe,
+        fresh_root: props.fresh_root,
+        root_inventory: props.root_inventory,
+        marker_slot: props.marker_slot,
+        initial_generation: props.initial_generation,
+        preview_ticket_seed: props.legacy_preview_ticket_seed,
+        migration_intent_ticket_seed: props.migration_intent_ticket_seed,
+    });
     let routes = stored(RouteRegistry::bootstrap());
     let commands = stored(CommandRegistry::bootstrap());
     let current_route: Signal<&'static str> = signal(HOME_ROUTE_ID);

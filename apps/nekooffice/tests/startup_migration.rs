@@ -24,6 +24,8 @@ use nsh_testing::Headless;
 mod legacy_preview;
 #[path = "startup_migration/lifecycle.rs"]
 mod lifecycle;
+#[path = "startup_migration/migration_intent.rs"]
+mod migration_intent;
 #[path = "startup_migration/panel_states.rs"]
 mod panel_states;
 #[path = "startup_migration/root_creation.rs"]

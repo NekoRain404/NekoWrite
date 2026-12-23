@@ -31,9 +31,12 @@ pub fn bootstrap_app_root(
         std::sync::Arc::new(nekooffice_platform::LinuxFreshRootPort::new());
     let root_inventory: std::sync::Arc<dyn nekooffice_migration::RootInventoryPort> =
         std::sync::Arc::new(nekooffice_platform::LinuxRootInventoryPort::new());
+    let marker_slot: std::sync::Arc<dyn nekooffice_migration::MarkerSlotPort> =
+        std::sync::Arc::new(nekooffice_platform::LinuxMarkerSlotPort::new());
     crate::startup_migration::app_root(
         crate::AppProps::with_pending_open(plan, probe, pending)
             .with_fresh_root_port(fresh_root)
-            .with_root_inventory_port(root_inventory),
+            .with_root_inventory_port(root_inventory)
+            .with_marker_slot(marker_slot),
     )
 }

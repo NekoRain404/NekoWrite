@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use nekooffice_migration::fresh_root::FreshRootPort;
-use nekooffice_migration::{RootInventoryPort, RootProbe, StartupPlan};
+use nekooffice_migration::{MarkerSlotPort, RootInventoryPort, RootProbe, StartupPlan};
 use nsh_core::{
     element::{
         AnyValue, Children, Component, NoEvent, PropError, PropSpec, Props, Scope, Slot, TsTypes,
@@ -73,11 +73,13 @@ pub struct AppProps {
     pub(crate) probe: Arc<dyn RootProbe + Send + Sync>,
     pub(crate) fresh_root: Arc<dyn FreshRootPort>,
     pub(crate) root_inventory: Arc<dyn RootInventoryPort>,
+    pub(crate) marker_slot: Arc<dyn MarkerSlotPort>,
     pub(crate) initial_generation: u64,
     pub(crate) pending_open: PendingOpenSnapshot,
     pub(crate) note_seed: NoteSeed,
     pub(crate) note_edit_refusal: bool,
     pub(crate) legacy_preview_ticket_seed: u64,
+    pub(crate) migration_intent_ticket_seed: u64,
 }
 
 impl AppProps {
@@ -95,11 +97,13 @@ impl AppProps {
             probe,
             fresh_root: startup_migration::unavailable_fresh_root_port(),
             root_inventory: startup_migration::unavailable_root_inventory_port(),
+            marker_slot: startup_migration::unavailable_marker_slot_port(),
             initial_generation,
             pending_open: PendingOpenSnapshot::empty(),
             note_seed: NoteSeed::default(),
             note_edit_refusal: false,
             legacy_preview_ticket_seed: 0,
+            migration_intent_ticket_seed: 0,
         }
     }
 
@@ -113,11 +117,13 @@ impl AppProps {
             probe,
             fresh_root: startup_migration::unavailable_fresh_root_port(),
             root_inventory: startup_migration::unavailable_root_inventory_port(),
+            marker_slot: startup_migration::unavailable_marker_slot_port(),
             initial_generation: 0,
             pending_open,
             note_seed: NoteSeed::default(),
             note_edit_refusal: false,
             legacy_preview_ticket_seed: 0,
+            migration_intent_ticket_seed: 0,
         }
     }
 
@@ -131,11 +137,24 @@ impl AppProps {
         self
     }
 
+    pub fn with_marker_slot(mut self, marker_slot: Arc<dyn MarkerSlotPort>) -> Self {
+        self.marker_slot = marker_slot;
+        self
+    }
+
     /// Test seam for exhausting the preview ticket counter without waiting
     /// for `u64::MAX` sequential previews.
     #[doc(hidden)]
     pub fn with_legacy_preview_ticket_seed(mut self, seed: u64) -> Self {
         self.legacy_preview_ticket_seed = seed;
+        self
+    }
+
+    /// Test seam for exhausting the intent ticket counter without waiting for
+    /// `u64::MAX` sequential recordings.
+    #[doc(hidden)]
+    pub fn with_migration_intent_ticket_seed(mut self, seed: u64) -> Self {
+        self.migration_intent_ticket_seed = seed;
         self
     }
 
@@ -169,9 +188,11 @@ impl PartialEq for AppProps {
             && self.note_seed == other.note_seed
             && self.note_edit_refusal == other.note_edit_refusal
             && self.legacy_preview_ticket_seed == other.legacy_preview_ticket_seed
+            && self.migration_intent_ticket_seed == other.migration_intent_ticket_seed
             && Arc::ptr_eq(&self.probe, &other.probe)
             && Arc::ptr_eq(&self.fresh_root, &other.fresh_root)
             && Arc::ptr_eq(&self.root_inventory, &other.root_inventory)
+            && Arc::ptr_eq(&self.marker_slot, &other.marker_slot)
     }
 }
 

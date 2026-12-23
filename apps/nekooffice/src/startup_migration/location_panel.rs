@@ -11,6 +11,8 @@ use super::discovery::DiscoveryUi;
 use super::legacy_preview_panel::legacy_preview_surface;
 use super::legacy_preview_result::LegacyPreviewView;
 use super::location_rows::{PanelRow, RowStatus, location_rows_section};
+use super::migration_intent_panel::migration_intent_surface;
+use super::migration_intent_result::{ACTION_TEXT, MigrationIntentView};
 use super::root_creation_panel::{
     confirm_surface, observation_surface, outcome_surface, running_surface,
 };
@@ -107,6 +109,9 @@ fn check_surface(
     let observe_action_ui = ui.clone();
     let legacy_preview_condition_ui = ui.clone();
     let legacy_preview_action_ui = ui.clone();
+    let intent_condition_ui = ui.clone();
+    let intent_action_ui = ui.clone();
+    let intent_mode = ui.migration_intent_view();
     let create_action_ui = ui;
     view()
         .test_id("data-location-panel")
@@ -167,7 +172,10 @@ fn check_surface(
                 .flex_row()
                 .gap(px(8.0))
                 .child(when(
-                    move || create_condition_ui.can_offer_create(),
+                    move || {
+                        matches!(intent_mode.get(), MigrationIntentView::Idle)
+                            && create_condition_ui.can_offer_create()
+                    },
                     move || {
                         let create = create_action_ui.clone();
                         panel_button(
@@ -180,7 +188,10 @@ fn check_surface(
                     },
                 ))
                 .child(when(
-                    move || observe_condition_ui.can_offer_observe(),
+                    move || {
+                        matches!(intent_mode.get(), MigrationIntentView::Idle)
+                            && observe_condition_ui.can_offer_observe()
+                    },
                     move || {
                         let observe = observe_action_ui.clone();
                         panel_button(
@@ -193,7 +204,10 @@ fn check_surface(
                     },
                 ))
                 .child(when(
-                    move || legacy_preview_condition_ui.can_offer_legacy_preview(),
+                    move || {
+                        matches!(intent_mode.get(), MigrationIntentView::Idle)
+                            && legacy_preview_condition_ui.can_offer_legacy_preview()
+                    },
                     move || {
                         let preview = legacy_preview_action_ui.clone();
                         panel_button(
@@ -201,6 +215,19 @@ fn check_surface(
                             "Preview legacy data (read-only)",
                             move || {
                                 preview.begin_legacy_preview();
+                            },
+                        )
+                    },
+                ))
+                .child(when(
+                    move || intent_condition_ui.can_offer_migration_intent(),
+                    move || {
+                        let intent = intent_action_ui.clone();
+                        panel_button(
+                            "migration-intent-action",
+                            ACTION_TEXT,
+                            move || {
+                                intent.begin_migration_intent_confirmation();
                             },
                         )
                     },
@@ -230,23 +257,27 @@ pub(super) fn location_panel(
     let view_mode = ui.creation_view();
     let observation_mode = ui.observation_view();
     let preview_mode = ui.legacy_preview_view();
+    let intent_mode = ui.migration_intent_view();
     let check_ui = ui.clone();
     let confirm_ui = ui.clone();
     let running_ui = ui.clone();
     let outcome_ui = ui.clone();
     let observation_ui = ui.clone();
-    let preview_ui = ui;
-    // Surfaces are mutually exclusive in this fixed priority order: the
-    // read-only check, creation confirm/running/outcome, observation, then
-    // the legacy preview. The preview surface owns the panel whenever its
-    // view is non-idle; invalidation resets all modes together.
+    let preview_ui = ui.clone();
+    let intent_ui = ui;
+    // Surfaces are mutually exclusive in this fixed priority order:
+    // migration-intent (Confirm/Running/Outcome), legacy preview, observation,
+    // creation (Confirm/Running/Outcome), then the read-only check. The
+    // higher-priority surface owns the panel whenever its view is non-idle;
+    // invalidation resets all modes together.
     view()
         .flex_col()
         .flex_1()
         .min_h(px(0.0))
         .child(when(
             move || {
-                matches!(preview_mode.get(), LegacyPreviewView::Idle)
+                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                    && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Idle)
             },
@@ -261,7 +292,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(preview_mode.get(), LegacyPreviewView::Idle)
+                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                    && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Confirm(_))
             },
@@ -269,7 +301,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(preview_mode.get(), LegacyPreviewView::Idle)
+                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                    && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Running)
             },
@@ -277,7 +310,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(preview_mode.get(), LegacyPreviewView::Idle)
+                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                    && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Outcome(_))
             },
@@ -285,13 +319,21 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(preview_mode.get(), LegacyPreviewView::Idle)
+                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                    && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && !matches!(observation_mode.get(), ObservationView::Idle)
             },
             move || observation_surface(observation_ui.clone(), panel_open, current_route),
         ))
         .child(when(
-            move || !matches!(preview_mode.get(), LegacyPreviewView::Idle),
+            move || {
+                matches!(intent_mode.get(), MigrationIntentView::Idle)
+                    && !matches!(preview_mode.get(), LegacyPreviewView::Idle)
+            },
             move || legacy_preview_surface(preview_ui.clone(), panel_open, current_route),
+        ))
+        .child(when(
+            move || !matches!(intent_mode.get(), MigrationIntentView::Idle),
+            move || migration_intent_surface(intent_ui.clone(), panel_open, current_route),
         ))
 }

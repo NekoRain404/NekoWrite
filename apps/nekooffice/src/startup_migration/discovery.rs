@@ -14,17 +14,29 @@ use nsh_core::{
 use super::legacy_preview::LegacyPreviewState;
 use super::location_panel::{configuration_row, failed_rows, preflight_rows, summary_text};
 use super::location_rows::{PanelRow, RowStatus};
+use super::migration_intent::MigrationIntentState;
 use super::root_creation::{
     CheckedAbsentSnapshot, ObservationSnapshot, build_checked_snapshot, build_observation_snapshot,
 };
 use super::root_creation_result::{CreationView, ObservationView};
 use super::worker_slot::{WorkerLease, empty_worker_slot};
-use super::{SharedFreshRootPort, SharedProbe, SharedRootInventoryPort};
+use super::{SharedFreshRootPort, SharedMarkerSlotPort, SharedProbe, SharedRootInventoryPort};
 
 const CHECKING_SUMMARY: &str = "Checking data locations…";
 const BUSY_DETAIL: &str = "previous read-only check still finishing";
 const GENERATION_OVERFLOW_DETAIL: &str = "ticket generation overflow";
 const EPOCH_OVERFLOW_DETAIL: &str = "invalidation epoch overflow";
+
+pub(super) struct DiscoveryUiInputs {
+    pub(super) plan: StartupPlan,
+    pub(super) probe: SharedProbe,
+    pub(super) fresh_root: SharedFreshRootPort,
+    pub(super) root_inventory: SharedRootInventoryPort,
+    pub(super) marker_slot: SharedMarkerSlotPort,
+    pub(super) initial_generation: u64,
+    pub(super) preview_ticket_seed: u64,
+    pub(super) migration_intent_ticket_seed: u64,
+}
 
 #[derive(Clone)]
 pub(super) struct DiscoveryUi {
@@ -37,6 +49,7 @@ pub(super) struct DiscoveryUi {
     pub(super) probe: SharedProbe,
     pub(super) fresh_root: SharedFreshRootPort,
     pub(super) legacy_preview: LegacyPreviewState,
+    pub(super) migration_intent: MigrationIntentState,
     pub(super) rows: Signal<Vec<PanelRow>>,
     pub(super) summary: Signal<String>,
     pub(super) generation: Signal<u64>,
@@ -61,14 +74,17 @@ pub(super) struct DiscoveryUi {
 }
 
 impl DiscoveryUi {
-    pub(super) fn new(
-        plan: StartupPlan,
-        probe: SharedProbe,
-        fresh_root: SharedFreshRootPort,
-        root_inventory: SharedRootInventoryPort,
-        initial_generation: u64,
-        preview_ticket_seed: u64,
-    ) -> Self {
+    pub(super) fn new(inputs: DiscoveryUiInputs) -> Self {
+        let DiscoveryUiInputs {
+            plan,
+            probe,
+            fresh_root,
+            root_inventory,
+            marker_slot,
+            initial_generation,
+            preview_ticket_seed,
+            migration_intent_ticket_seed,
+        } = inputs;
         let (preflight, config_row, initial_rows) = match Preflight::from_plan(&plan) {
             Ok(preflight) => {
                 let rows = preflight_rows(&plan, &preflight);
@@ -94,6 +110,7 @@ impl DiscoveryUi {
             probe,
             fresh_root,
             legacy_preview: LegacyPreviewState::new(root_inventory, preview_ticket_seed),
+            migration_intent: MigrationIntentState::new(marker_slot, migration_intent_ticket_seed),
             rows,
             summary: signal(summary.to_owned()),
             generation: signal(initial_generation),
@@ -167,6 +184,7 @@ impl DiscoveryUi {
     pub(super) fn invalidate(&self) {
         self.reset_creation();
         self.legacy_preview.reset();
+        self.migration_intent.reset();
         self.active_ticket.set(None);
         self.retry_active.set(false);
         match self.epoch.get().checked_add(1) {
