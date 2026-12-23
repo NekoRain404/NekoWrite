@@ -23,6 +23,7 @@ pub mod fresh_root;
 pub mod paths;
 #[cfg(test)]
 mod reconcile_tests;
+pub mod root_inventory;
 pub mod root_probe;
 
 pub use commit::{CommitAttempt, CommitEvent, CommitEventKind, EventDisposition};

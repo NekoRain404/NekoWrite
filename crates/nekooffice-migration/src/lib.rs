@@ -9,13 +9,27 @@
 //! Filesystem access remains entirely inside injected ports. The fresh-root
 //! protocol slice validates a bounded private record against a checked-absent
 //! binding and returns only a limited structural receipt, never a verified
-//! root, global owner or service authorization.
+//! root, global owner or service authorization. The legacy-inventory slice
+//! binds a complete unique legacy-only check to a bounded read-only request and
+//! re-validates listings into escaped presentation data without reading file
+//! contents, verifying the root or authorizing migration.
 
 #![forbid(unsafe_code)]
 
 pub mod fresh_root;
+pub mod legacy_inventory;
 pub mod persisted_intent;
 pub mod preflight;
+
+pub use legacy_inventory::{
+    LegacyInventoryBinding, LegacyInventoryBindingError, LegacyInventorySummary,
+    LegacyInventorySummaryEntry, LegacyInventorySummaryError, LegacyInventoryTypeCounts,
+    ROOT_INVENTORY_MAX_ENTRIES, ROOT_INVENTORY_MAX_ENTRY_NAME_BYTES,
+    ROOT_INVENTORY_MAX_TOTAL_NAME_BYTES, RootInventoryEntry, RootInventoryEntryError,
+    RootInventoryEntryKind, RootInventoryFailure, RootInventoryListing, RootInventoryListingError,
+    RootInventoryName, RootInventoryNameError, RootInventoryPort, RootInventoryRequest,
+    RootInventorySizeTotal, RootInventoryTruncation, escape_inventory_display,
+};
 
 use std::ffi::{OsStr, OsString};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
