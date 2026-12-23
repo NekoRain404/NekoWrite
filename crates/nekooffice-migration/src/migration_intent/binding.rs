@@ -51,11 +51,11 @@ impl fmt::Display for MigrationIntentBindingError {
 impl std::error::Error for MigrationIntentBindingError {}
 
 #[derive(Clone, PartialEq, Eq)]
-struct DerivedPaths {
-    source: OsString,
-    target: OsString,
-    marker: OsString,
-    slot_request: MarkerSlotRequest,
+pub(crate) struct DerivedPaths {
+    pub(crate) source: OsString,
+    pub(crate) target: OsString,
+    pub(crate) marker: OsString,
+    pub(crate) slot_request: MarkerSlotRequest,
 }
 
 fn split_parent_leaf(raw: &[u8]) -> Option<(Vec<u8>, &[u8])> {
@@ -81,7 +81,9 @@ fn join_raw(base: &OsStr, leaf: &[u8]) -> Vec<u8> {
     bytes
 }
 
-fn derive_paths(targets: &[ProbeTarget]) -> Result<DerivedPaths, MigrationIntentBindingError> {
+pub(crate) fn derive_paths(
+    targets: &[ProbeTarget],
+) -> Result<DerivedPaths, MigrationIntentBindingError> {
     if targets.len() != ROLES.len() {
         return Err(MigrationIntentBindingError::TargetDerivationFailed);
     }

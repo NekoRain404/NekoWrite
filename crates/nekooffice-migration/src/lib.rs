@@ -16,7 +16,10 @@
 //! slice encodes one confirmed pending intent record from a checked legacy-only
 //! binding and drives the shared create-only commit state machine through an
 //! injected marker slot port; it creates no root, copies nothing and grants no
-//! migration authority.
+//! migration authority. The reconciliation slice re-proves a checked pending
+//! marker snapshot and performs one read-only marker inspection to classify
+//! the recorded intent against the current candidate paths; it never writes,
+//! deletes, retries, verifies a root or authorizes migration.
 
 #![forbid(unsafe_code)]
 
@@ -25,6 +28,7 @@ pub mod legacy_inventory;
 pub mod migration_intent;
 pub mod persisted_intent;
 pub mod preflight;
+pub mod reconciliation;
 
 pub use legacy_inventory::{
     LegacyInventoryBinding, LegacyInventoryBindingError, LegacyInventorySummary,
@@ -36,12 +40,17 @@ pub use legacy_inventory::{
     RootInventorySizeTotal, RootInventoryTruncation, escape_inventory_display,
 };
 pub use migration_intent::{
-    CancelFlag, MIGRATION_INTENT_CONFIRMATION_VERSION, MIGRATION_INTENT_VERSION,
+    AttemptId, CancelFlag, MIGRATION_INTENT_CONFIRMATION_VERSION, MIGRATION_INTENT_VERSION,
     MIGRATION_MARKER_LEAF, MIGRATION_MARKER_MAX_FILE_BYTES, MarkerFileBytes, MarkerFileBytesError,
     MarkerInspectOutcome, MarkerSlotFailure, MarkerSlotPort, MarkerSlotRequest,
     MarkerSlotRequestError, MigrationIntentBinding, MigrationIntentBindingError,
     MigrationIntentOutcome, MigrationIntentRecord, MigrationIntentRecordError,
     record_migration_intent,
+};
+pub use preflight::{Preflight, PreflightSummary};
+pub use reconciliation::{
+    MigrationReviewOutcome, PendingMigrationBinding, PendingMigrationBindingError,
+    RecordedIntentSummary, inspect_pending_migration,
 };
 
 use std::ffi::{OsStr, OsString};

@@ -15,7 +15,7 @@ pub use nekooffice_storage::migration_marker::{
     MarkerSlotRequestError,
 };
 
-mod binding;
+pub(crate) mod binding;
 mod codec;
 mod outcome;
 mod service;
