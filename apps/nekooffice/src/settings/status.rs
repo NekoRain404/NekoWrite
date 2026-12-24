@@ -46,15 +46,15 @@ impl SettingsStatusKind {
             Self::Default => Some(MessageId::StatusDefault),
             Self::Loaded => Some(MessageId::StatusLoaded),
             Self::Saving => Some(match field {
-                SettingsField::ColorScheme => MessageId::StatusSavingColor,
+                SettingsField::ColorScheme | SettingsField::ThemeId => MessageId::StatusSavingColor,
                 SettingsField::Locale => MessageId::StatusSavingLocale,
             }),
             Self::Saved => Some(match field {
-                SettingsField::ColorScheme => MessageId::StatusSavedColor,
+                SettingsField::ColorScheme | SettingsField::ThemeId => MessageId::StatusSavedColor,
                 SettingsField::Locale => MessageId::StatusSavedLocale,
             }),
             Self::Failed => Some(match field {
-                SettingsField::ColorScheme => MessageId::StatusFailedColor,
+                SettingsField::ColorScheme | SettingsField::ThemeId => MessageId::StatusFailedColor,
                 SettingsField::Locale => MessageId::StatusFailedLocale,
             }),
             Self::Uncertain => Some(MessageId::StatusUncertain),

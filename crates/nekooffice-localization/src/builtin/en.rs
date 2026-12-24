@@ -13,6 +13,37 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(ColorSystem, "System"),
         RawMessage::plain(ColorLight, "Light"),
         RawMessage::plain(ColorDark, "Dark"),
+        RawMessage::plain(ThemeTitle, "Theme"),
+        RawMessage::plain(ThemeBuiltin, "Built-in"),
+        RawMessage::plain(ReducedMotionTitle, "Reduced motion"),
+        RawMessage::plain(ReducedMotionOnSystem, "On (system)"),
+        RawMessage::plain(ReducedMotionOffSystem, "Off (system)"),
+        RawMessage::plain(ReducedMotionUnavailable, "On — system setting unavailable"),
+        RawMessage::plain(ReducedMotionLoading, "Loading system motion setting…"),
+        RawMessage::plain(
+            ThemeUnavailableWarning,
+            "Saved theme \"{id}\" is unavailable. Using Built-in. It will be kept until you choose a theme.",
+        ),
+        RawMessage::plain(
+            SystemColorUnknownInitialWarning,
+            "System color scheme is unavailable. Using Light for this session.",
+        ),
+        RawMessage::plain(
+            SystemColorUnknownKeepingLastWarning,
+            "System color scheme could not be read. Keeping the last known color scheme until it can be read again.",
+        ),
+        RawMessage::plain(
+            MotionUnknownWarning,
+            "System reduced-motion setting could not be read; motion is disabled.",
+        ),
+        RawMessage::plain(
+            SubscriptionUnavailableWarning,
+            "System changes may not update until this window is focused again.",
+        ),
+        RawMessage::plain(
+            TokenFallbackWarning,
+            "Some theme colors were missing; safe fallback colors are in use.",
+        ),
         RawMessage::plain(LanguageTitle, "Language"),
         RawMessage::plain(LanguageSystem, "System"),
         RawMessage::plain(LanguageEnglish, "English"),
@@ -33,21 +64,27 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(Close, "Close"),
         RawMessage::plain(
             StatusRootUnavailable,
-            "Authorize a data folder to change and save the color scheme. Settings are disabled.",
+            "Authorize a data folder to change and save appearance settings. Settings are disabled.",
         ),
         RawMessage::plain(StatusLoading, "Loading saved settings…"),
         RawMessage::plain(
             StatusDefault,
-            "Using the default color scheme. Changes will create settings.json.",
+            "Using the default appearance settings. Changes will create settings.json.",
         ),
-        RawMessage::plain(StatusLoaded, "Color scheme loaded from the data folder."),
-        RawMessage::plain(StatusSavingColor, "Saving color scheme…"),
+        RawMessage::plain(
+            StatusLoaded,
+            "Appearance settings loaded from the data folder.",
+        ),
+        RawMessage::plain(StatusSavingColor, "Saving appearance settings…"),
         RawMessage::plain(StatusSavingLocale, "Saving language…"),
-        RawMessage::plain(StatusSavedColor, "Color scheme saved to the data folder."),
+        RawMessage::plain(
+            StatusSavedColor,
+            "Appearance settings saved to the data folder.",
+        ),
         RawMessage::plain(StatusSavedLocale, "Language saved to the data folder."),
         RawMessage::plain(
             StatusFailedColor,
-            "Color scheme applied for this session, but it was not saved; this write did not change settings.json.",
+            "Appearance applied for this session, but it was not saved; this write did not change settings.json.",
         ),
         RawMessage::plain(
             StatusFailedLocale,
@@ -55,31 +92,31 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(
             StatusUncertain,
-            "The save result is uncertain; the color scheme applies for this session only. The saved file was not changed again.",
+            "The save result is uncertain; appearance settings apply for this session only. The saved file was not changed again.",
         ),
         RawMessage::plain(
             StatusCorrupt,
-            "settings.json is invalid; it was left unchanged. Using the system color scheme in this session; settings are read-only.",
+            "settings.json is invalid; it was left unchanged. Using the built-in appearance and system motion rules in this session; settings are read-only.",
         ),
         RawMessage::plain(
             StatusUnsupported,
-            "settings.json uses an unsupported schema; it was left unchanged. Using the system color scheme in this session; settings are read-only.",
+            "settings.json uses an unsupported schema; it was left unchanged. Using the built-in appearance and system motion rules in this session; settings are read-only.",
         ),
         RawMessage::plain(
             StatusUnreadable,
-            "settings.json could not be read safely; it was left unchanged. Using the system color scheme in this session; settings are read-only.",
+            "settings.json could not be read safely; it was left unchanged. Using the built-in appearance and system motion rules in this session; settings are read-only.",
         ),
         RawMessage::plain(
             StatusRootUnsafe,
-            "The data folder permissions are not safe for settings; settings are disabled and the system color scheme is used.",
+            "The data folder permissions are not safe for settings; settings are disabled and the built-in appearance with system motion rules is used.",
         ),
         RawMessage::plain(
             StatusRootInvalid,
-            "The data folder authorization is no longer current; color scheme reverted to System and settings are read-only.",
+            "The data folder authorization is no longer current; the built-in appearance with system motion rules was restored for this session and settings are read-only.",
         ),
         RawMessage::plain(
             ReadOnlyScope,
-            "Settings are read-only; appearance and language use System for this session.",
+            "Settings are read-only; the built-in appearance with system motion rules is used for this session.",
         ),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]

@@ -4,3 +4,6 @@
 mod codec;
 #[path = "settings/queue.rs"]
 mod queue;
+
+#[path = "settings/appearance_queue.rs"]
+mod appearance_queue;

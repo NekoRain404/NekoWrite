@@ -16,6 +16,8 @@ use nsh_testing::Headless;
 mod fake;
 #[path = "settings_persist/fake_flow.rs"]
 mod fake_flow;
+#[path = "settings_persist/fake_flow_recheck.rs"]
+mod fake_flow_recheck;
 #[path = "settings_persist/fake_recovery.rs"]
 mod fake_recovery;
 #[path = "settings_persist/real.rs"]
@@ -188,13 +190,20 @@ fn authorized_root_defaults_then_saves_light_and_dark_with_real_file() -> Result
     wait_status(
         &mut app,
         "default",
-        "Using the default color scheme. Changes will create settings.json.",
+        "Using the default appearance settings. Changes will create settings.json.",
     )?;
     assert!(!settings_path(&base).exists());
     assert!(app.screen().enabled("id:settings-color-light")?);
     app.press("id:settings-color-light")?;
-    wait_status(&mut app, "saved", "Color scheme saved to the data folder.")?;
-    assert_settings_file(&base, br#"{"colorScheme":"light","schema":1}"#)?;
+    wait_status(
+        &mut app,
+        "saved",
+        "Appearance settings saved to the data folder.",
+    )?;
+    assert_settings_file(
+        &base,
+        br##"{"colorScheme":"light","schema":1,"themeId":"builtin"}"##,
+    )?;
     let light = app
         .screen()
         .accessibility(Some("id:settings-color-light"))?
@@ -202,8 +211,15 @@ fn authorized_root_defaults_then_saves_light_and_dark_with_real_file() -> Result
     assert_eq!(light.checked, Some(nsh_core::Checked::True));
     let light_bg = background_color(&app);
     app.press("id:settings-color-dark")?;
-    wait_status(&mut app, "saved", "Color scheme saved to the data folder.")?;
-    assert_settings_file(&base, br#"{"colorScheme":"dark","schema":1}"#)?;
+    wait_status(
+        &mut app,
+        "saved",
+        "Appearance settings saved to the data folder.",
+    )?;
+    assert_settings_file(
+        &base,
+        br##"{"colorScheme":"dark","schema":1,"themeId":"builtin"}"##,
+    )?;
     let dark_bg = background_color(&app);
     assert_ne!(
         light_bg, dark_bg,

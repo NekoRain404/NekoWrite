@@ -1,6 +1,7 @@
 [workspace]
 members = [
   "apps/nekooffice",
+  "crates/nekooffice-appearance",
   "crates/nekooffice-docs",
   "crates/nekooffice-note",
   "crates/nekooffice-storage",

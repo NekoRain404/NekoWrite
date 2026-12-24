@@ -2,29 +2,16 @@
 
 use super::super::status::read_only_kind;
 use super::*;
+
+mod follow;
+use nekooffice_platform::settings::ColorSchemeChoice;
 use nekooffice_platform::settings::{
     SettingsCompletion, SettingsFileBaseline, SettingsFileRefusal,
 };
 
-enum SavedFollow {
-    Start {
-        plan: SettingsWritePlan,
-        saved_ready: bool,
-    },
-    Settle {
-        field: SettingsField,
-        other_failed: Option<SettingsField>,
-    },
-    Inconsistent(SettingsField),
-    Stale,
-}
-
 enum ChangedRefresh {
     Start(SettingsWritePlan),
-    Queued {
-        choice: ColorSchemeChoice,
-        baseline: SettingsWriteBaseline,
-    },
+    Queued,
     Failed,
 }
 
@@ -87,100 +74,6 @@ impl SettingsUi {
         });
         if completed {
             self.follow_saved(plan.field);
-        }
-    }
-
-    /// Shared post-save follow-up for normal writes and reconciled candidates:
-    /// continue any newer pending write, then report per-domain status.
-    fn follow_saved(&self, saved_field: SettingsField) {
-        let follow: SavedFollow = self.runtime.with(|runtime| {
-            let Some(queue) = runtime
-                .active
-                .as_mut()
-                .and_then(|active| active.queue.as_mut())
-            else {
-                return SavedFollow::Stale;
-            };
-            let document = queue.confirmed().document.clone();
-            let saved_ready = !queue
-                .pending_value(saved_field)
-                .is_some_and(|value| !value.matches(&document));
-            if let Some(next) = queue.next_plan() {
-                return SavedFollow::Start {
-                    plan: next,
-                    saved_ready,
-                };
-            }
-            let pending = |field| {
-                queue
-                    .pending_value(field)
-                    .is_some_and(|value| !value.matches(&document))
-            };
-            if pending(saved_field) {
-                return SavedFollow::Inconsistent(saved_field);
-            }
-            let other = match saved_field {
-                SettingsField::ColorScheme => SettingsField::Locale,
-                SettingsField::Locale => SettingsField::ColorScheme,
-            };
-            let other_failed =
-                (pending(other) && queue.failed_generation_for(other).is_none()).then_some(other);
-            SavedFollow::Settle {
-                field: saved_field,
-                other_failed,
-            }
-        });
-        match follow {
-            SavedFollow::Start { plan, saved_ready } => {
-                if saved_ready {
-                    self.mark_saved_field(saved_field);
-                }
-                self.start_plan(plan);
-            }
-            SavedFollow::Settle {
-                field,
-                other_failed,
-            } => {
-                if let Some(failed) = other_failed {
-                    self.mark_failed(failed, false);
-                }
-                self.mark_saved_field(field);
-            }
-            SavedFollow::Inconsistent(field) => self.mark_failed(field, false),
-            SavedFollow::Stale => {}
-        }
-    }
-
-    fn mark_saved_field(&self, field: SettingsField) {
-        match field {
-            SettingsField::ColorScheme => {
-                let confirmed = self.runtime.with(|runtime| {
-                    runtime
-                        .active
-                        .as_ref()
-                        .and_then(|active| active.queue.as_ref())
-                        .map(|queue| queue.confirmed().document.color_scheme())
-                });
-                if confirmed == Some(self.choice.get_untracked()) {
-                    self.set_status(SettingsStatusKind::Saved, false);
-                } else {
-                    self.set_status(SettingsStatusKind::Failed, false);
-                }
-            }
-            SettingsField::Locale => {
-                let confirmed = self.runtime.with(|runtime| {
-                    runtime
-                        .active
-                        .as_ref()
-                        .and_then(|active| active.queue.as_ref())
-                        .map(|queue| queue.confirmed().document.locale())
-                });
-                if confirmed == Some(self.locale.preference()) {
-                    self.set_locale_status(SettingsStatusKind::Saved, false);
-                } else {
-                    self.set_locale_status(SettingsStatusKind::Failed, false);
-                }
-            }
         }
     }
 
@@ -300,8 +193,9 @@ impl SettingsUi {
         document: SettingsDocument,
         baseline: SettingsWriteBaseline,
     ) {
-        let choice = document.color_scheme();
         let confirmed_locale = document.locale();
+        let confirmed_theme = document.theme_id();
+        let confirmed_color = document.color_scheme();
         let status_baseline = baseline.clone();
         let kind = if matches!(status_baseline, SettingsWriteBaseline::Absent) {
             SettingsStatusKind::Default
@@ -313,28 +207,20 @@ impl SettingsUi {
             let queue = active.queue.as_mut()?;
             match queue.refresh_after_changed(generation, root_epoch, document, baseline) {
                 Ok(SettingsTransition::Start(plan)) => Some(ChangedRefresh::Start(plan)),
-                Ok(SettingsTransition::Queued) => Some(ChangedRefresh::Queued {
-                    choice,
-                    baseline: status_baseline,
-                }),
+                Ok(SettingsTransition::Queued) => Some(ChangedRefresh::Queued),
                 Err(_) => Some(ChangedRefresh::Failed),
             }
         });
         match next {
             Some(ChangedRefresh::Start(plan)) => {
                 self.adopt_refreshed_locale_if_uncontested(confirmed_locale);
-                self.apply_refreshed_colour_if_uncontested(choice);
+                self.apply_refreshed_appearance_if_uncontested(confirmed_theme, confirmed_color);
                 self.sync_refreshed_field_status(field, kind);
                 self.start_plan(plan);
             }
-            Some(ChangedRefresh::Queued { choice, baseline }) => {
-                let kind = if matches!(baseline, SettingsWriteBaseline::Absent) {
-                    SettingsStatusKind::Default
-                } else {
-                    SettingsStatusKind::Loaded
-                };
+            Some(ChangedRefresh::Queued) => {
                 self.adopt_refreshed_locale_if_uncontested(confirmed_locale);
-                self.apply_refreshed_colour_if_uncontested(choice);
+                self.apply_refreshed_appearance_if_uncontested(confirmed_theme, confirmed_color);
                 self.sync_refreshed_field_status(field, kind);
             }
             Some(ChangedRefresh::Failed) => self.mark_failed(field, false),
@@ -366,9 +252,20 @@ impl SettingsUi {
         }
     }
 
-    fn apply_refreshed_colour_if_uncontested(&self, choice: ColorSchemeChoice) {
-        if self.refreshed_field_uncontested(SettingsField::ColorScheme) {
-            self.apply_appearance(choice);
+    /// Re-reads adopt external changes only for appearance subfields without
+    /// a local pending intent; the other subfield keeps its requested value.
+    fn apply_refreshed_appearance_if_uncontested(
+        &self,
+        theme_id: nekooffice_appearance::ThemeId,
+        color_scheme: ColorSchemeChoice,
+    ) {
+        let adopt_theme = self.refreshed_field_uncontested(SettingsField::ThemeId);
+        let adopt_color = self.refreshed_field_uncontested(SettingsField::ColorScheme);
+        if adopt_theme || adopt_color {
+            let _ = self.appearance.adopt_persisted_fields(
+                adopt_theme.then_some(theme_id),
+                adopt_color.then_some(color_scheme),
+            );
         }
     }
 
@@ -388,7 +285,7 @@ impl SettingsUi {
             self.mark_pending(field);
         } else {
             match field {
-                SettingsField::ColorScheme => self.set_status(kind, false),
+                SettingsField::ColorScheme | SettingsField::ThemeId => self.set_status(kind, false),
                 SettingsField::Locale => self.set_locale_status(kind, false),
             }
         }

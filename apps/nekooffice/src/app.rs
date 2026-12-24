@@ -8,6 +8,7 @@ use std::sync::Arc;
 use nekooffice_migration::fresh_root::FreshRootPort;
 use nekooffice_migration::{MarkerSlotPort, RootInventoryPort, RootProbe, StartupPlan};
 use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
+use nekooffice_platform::system_appearance::SystemAppearancePort;
 use nekooffice_platform::system_locale::SystemLocalePort;
 use nekooffice_platform::{
     ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort, VerifiedRootPort,
@@ -47,6 +48,7 @@ pub struct AppProps {
     pub(crate) verified_root: Arc<dyn VerifiedRootPort>,
     pub(crate) history_access: Option<Arc<dyn HistoryAccess>>,
     pub(crate) system_locale: Option<Arc<dyn SystemLocalePort>>,
+    pub(crate) system_appearance: Option<Arc<dyn SystemAppearancePort>>,
     pub(crate) initial_generation: u64,
     pub(crate) pending_open: PendingOpenSnapshot,
     pub(crate) note_seed: NoteSeed,
@@ -81,6 +83,7 @@ impl AppProps {
             verified_root: startup_migration::unavailable_verified_root_port(),
             history_access: None,
             system_locale: None,
+            system_appearance: None,
             initial_generation,
             pending_open: PendingOpenSnapshot::empty(),
             note_seed: NoteSeed::default(),
@@ -111,6 +114,7 @@ impl AppProps {
             verified_root: startup_migration::unavailable_verified_root_port(),
             history_access: None,
             system_locale: None,
+            system_appearance: None,
             initial_generation: 0,
             pending_open,
             note_seed: NoteSeed::default(),
@@ -194,6 +198,11 @@ impl AppProps {
         self
     }
 
+    pub fn with_system_appearance_port(mut self, port: Arc<dyn SystemAppearancePort>) -> Self {
+        self.system_appearance = Some(port);
+        self
+    }
+
     pub fn with_verified_root_seeds(mut self, ticket: u64, generation: u64) -> Self {
         self.verified_root_ticket_seed = ticket;
         self.verified_root_generation_seed = generation;
@@ -273,6 +282,11 @@ impl PartialEq for AppProps {
                 _ => false,
             }
             && match (&self.system_locale, &other.system_locale) {
+                (None, None) => true,
+                (Some(left), Some(right)) => Arc::ptr_eq(left, right),
+                _ => false,
+            }
+            && match (&self.system_appearance, &other.system_appearance) {
                 (None, None) => true,
                 (Some(left), Some(right)) => Arc::ptr_eq(left, right),
                 _ => false,

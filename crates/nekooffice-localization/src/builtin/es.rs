@@ -34,27 +34,30 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(Close, "Cerrar"),
         RawMessage::plain(
             StatusRootUnavailable,
-            "Autoriza una carpeta de datos para cambiar y guardar el esquema de color. La configuración está desactivada.",
+            "Autorice una carpeta de datos para cambiar y guardar la configuración de apariencia. La configuración está desactivada.",
         ),
         RawMessage::plain(StatusLoading, "Cargando configuración guardada…"),
         RawMessage::plain(
             StatusDefault,
-            "Se usa el esquema de color predeterminado. Los cambios crearán settings.json.",
+            "Se está usando la configuración de apariencia predeterminada. Los cambios crearán settings.json.",
         ),
         RawMessage::plain(
             StatusLoaded,
-            "Esquema de color cargado desde la carpeta de datos.",
+            "Configuración de apariencia cargada desde la carpeta de datos.",
         ),
-        RawMessage::plain(StatusSavingColor, "Guardando esquema de color…"),
+        RawMessage::plain(
+            StatusSavingColor,
+            "Guardando la configuración de apariencia…",
+        ),
         RawMessage::plain(StatusSavingLocale, "Guardando idioma…"),
         RawMessage::plain(
             StatusSavedColor,
-            "Esquema de color guardado en la carpeta de datos.",
+            "Configuración de apariencia guardada en la carpeta de datos.",
         ),
         RawMessage::plain(StatusSavedLocale, "Idioma guardado en la carpeta de datos."),
         RawMessage::plain(
             StatusFailedColor,
-            "El esquema de color se aplicó en esta sesión, pero no se guardó; esta escritura no modificó settings.json.",
+            "La apariencia se aplicó en esta sesión, pero no se guardó; esta escritura no modificó settings.json.",
         ),
         RawMessage::plain(
             StatusFailedLocale,
@@ -62,31 +65,68 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(
             StatusUncertain,
-            "El resultado del guardado es incierto; el esquema de color solo se aplica en esta sesión. El archivo guardado no se volvió a modificar.",
+            "El resultado del guardado es incierto; la configuración de apariencia solo se aplica en esta sesión. El archivo guardado no se volvió a modificar.",
         ),
         RawMessage::plain(
             StatusCorrupt,
-            "settings.json no es válido; no se modificó. En esta sesión se usa el esquema del sistema; la configuración es de solo lectura.",
+            "settings.json no es válido; no se modificó. En esta sesión se usa la apariencia integrada y las reglas de movimiento del sistema; la configuración es de solo lectura.",
         ),
         RawMessage::plain(
             StatusUnsupported,
-            "settings.json usa un esquema no compatible; no se modificó. En esta sesión se usa el esquema del sistema; la configuración es de solo lectura.",
+            "settings.json usa un esquema no compatible; no se modificó. En esta sesión se usa la apariencia integrada y las reglas de movimiento del sistema; la configuración es de solo lectura.",
         ),
         RawMessage::plain(
             StatusUnreadable,
-            "No se pudo leer settings.json de forma segura; no se modificó. En esta sesión se usa el esquema del sistema; la configuración es de solo lectura.",
+            "No se pudo leer settings.json de forma segura; no se modificó. En esta sesión se usa la apariencia integrada y las reglas de movimiento del sistema; la configuración es de solo lectura.",
         ),
         RawMessage::plain(
             StatusRootUnsafe,
-            "Los permisos de la carpeta de datos no son seguros para la configuración; está desactivada y se usa el esquema del sistema.",
+            "Los permisos de la carpeta de datos no son seguros para la configuración; la configuración está desactivada y se usa la apariencia integrada con las reglas de movimiento del sistema.",
         ),
         RawMessage::plain(
             StatusRootInvalid,
-            "La autorización de la carpeta de datos ya no es válida; el esquema volvió a Sistema y la configuración es de solo lectura.",
+            "La autorización de la carpeta de datos ya no está vigente; se restauraron la apariencia integrada y las reglas de movimiento del sistema para esta sesión y la configuración es de solo lectura.",
         ),
         RawMessage::plain(
             ReadOnlyScope,
-            "La configuración es de solo lectura; la apariencia y el idioma usan Sistema en esta sesión.",
+            "La configuración es de solo lectura; en esta sesión se usa la apariencia integrada con las reglas de movimiento del sistema.",
+        ),
+        RawMessage::plain(ThemeTitle, "Tema"),
+        RawMessage::plain(ThemeBuiltin, "Integrado"),
+        RawMessage::plain(ReducedMotionTitle, "Reducir movimiento"),
+        RawMessage::plain(ReducedMotionOnSystem, "Activado (sistema)"),
+        RawMessage::plain(ReducedMotionOffSystem, "Desactivado (sistema)"),
+        RawMessage::plain(
+            ReducedMotionUnavailable,
+            "Activado — no se pudo leer la configuración del sistema",
+        ),
+        RawMessage::plain(
+            ReducedMotionLoading,
+            "Cargando la configuración de movimiento del sistema…",
+        ),
+        RawMessage::plain(
+            ThemeUnavailableWarning,
+            "El tema guardado \"{id}\" no está disponible. Se está usando el tema integrado. Se conservará hasta que elija un tema.",
+        ),
+        RawMessage::plain(
+            SystemColorUnknownInitialWarning,
+            "El esquema de color del sistema no está disponible. Se usará Claro en esta sesión.",
+        ),
+        RawMessage::plain(
+            SystemColorUnknownKeepingLastWarning,
+            "No se pudo leer el esquema de color del sistema. Se mantiene el último esquema conocido hasta que se pueda volver a leer.",
+        ),
+        RawMessage::plain(
+            MotionUnknownWarning,
+            "No se pudo leer la configuración de reducción de movimiento del sistema; el movimiento está desactivado.",
+        ),
+        RawMessage::plain(
+            SubscriptionUnavailableWarning,
+            "Los cambios del sistema pueden no actualizarse hasta que esta ventana vuelva a tener el foco.",
+        ),
+        RawMessage::plain(
+            TokenFallbackWarning,
+            "Faltan algunos colores del tema; se están usando colores alternativos seguros.",
         ),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]

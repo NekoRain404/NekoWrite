@@ -5,39 +5,13 @@
 
 use std::fmt;
 
+use nekooffice_appearance::{ColorSchemeChoice, ThemeId};
 use nekooffice_localization::{LanguageTag, LocalePreference};
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Number, Value};
 
 pub const MAX_SETTINGS_BYTES: usize = 65536;
 const DUPLICATE_KEY: &str = "nko_duplicate_key";
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ColorSchemeChoice {
-    #[default]
-    System,
-    Light,
-    Dark,
-}
-
-impl ColorSchemeChoice {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::System => "system",
-            Self::Light => "light",
-            Self::Dark => "dark",
-        }
-    }
-
-    pub fn from_wire(value: &str) -> Option<Self> {
-        match value {
-            "system" => Some(Self::System),
-            "light" => Some(Self::Light),
-            "dark" => Some(Self::Dark),
-            _ => None,
-        }
-    }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsBytesError {
@@ -88,6 +62,7 @@ pub enum SettingsDecodeError {
     InvalidSchema,
     UnsupportedSchema,
     InvalidColorScheme,
+    InvalidThemeId,
     InvalidLocale,
 }
 
@@ -126,6 +101,10 @@ impl Default for SettingsDocument {
             "colorScheme".to_owned(),
             Value::String(ColorSchemeChoice::System.as_str().to_owned()),
         );
+        root.insert(
+            "themeId".to_owned(),
+            Value::String(ThemeId::builtin().as_str().to_owned()),
+        );
         Self { root }
     }
 }
@@ -134,8 +113,9 @@ impl fmt::Debug for SettingsDocument {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             formatter,
-            "SettingsDocument(schema={}, colorScheme={}, locale={:?}, fields={})",
+            "SettingsDocument(schema={}, themeId={}, colorScheme={}, locale={:?}, fields={})",
             1,
+            self.theme_id().as_str(),
             self.color_scheme().as_str(),
             self.locale(),
             self.root.len()
@@ -185,6 +165,23 @@ impl SettingsDocument {
             }
             Some(_) => return Err(SettingsDecodeError::InvalidColorScheme),
         }
+        match root.get("themeId") {
+            None => {}
+            Some(Value::String(value)) => {
+                ThemeId::parse(value).map_err(|_| SettingsDecodeError::InvalidThemeId)?;
+            }
+            Some(_) => return Err(SettingsDecodeError::InvalidThemeId),
+        }
+        let mut root = root;
+        // Encoding always writes the default explicitly. Normalize the
+        // in-memory document as well so decoded and planned documents compare
+        // semantically for reconciliation.
+        if !root.contains_key("themeId") {
+            root.insert(
+                "themeId".to_owned(),
+                Value::String(ThemeId::builtin().as_str().to_owned()),
+            );
+        }
         match root.get("locale") {
             None => {}
             Some(Value::String(value)) if value == "system" => {}
@@ -202,6 +199,10 @@ impl SettingsDocument {
         root.insert(
             "colorScheme".to_owned(),
             Value::String(self.color_scheme().as_str().to_owned()),
+        );
+        root.insert(
+            "themeId".to_owned(),
+            Value::String(self.theme_id().as_str().to_owned()),
         );
         if let Some(locale) = root.get("locale") {
             let canonical = match locale.as_str() {
@@ -224,6 +225,38 @@ impl SettingsDocument {
             .and_then(Value::as_str)
             .and_then(ColorSchemeChoice::from_wire)
             .unwrap_or(ColorSchemeChoice::System)
+    }
+
+    pub fn theme_id(&self) -> ThemeId {
+        self.root
+            .get("themeId")
+            .and_then(Value::as_str)
+            .and_then(|value| ThemeId::parse(value).ok())
+            .unwrap_or_else(ThemeId::builtin)
+    }
+
+    pub fn with_theme_id(&self, theme_id: &ThemeId) -> Self {
+        let mut root = self.root.clone();
+        root.insert(
+            "themeId".to_owned(),
+            Value::String(theme_id.as_str().to_owned()),
+        );
+        Self { root }
+    }
+
+    pub fn appearance(&self) -> nekooffice_appearance::AppearancePreference {
+        nekooffice_appearance::AppearancePreference {
+            theme_id: self.theme_id(),
+            color_scheme: self.color_scheme(),
+        }
+    }
+
+    pub fn with_appearance(
+        &self,
+        preference: &nekooffice_appearance::AppearancePreference,
+    ) -> Self {
+        self.with_color_scheme(preference.color_scheme)
+            .with_theme_id(&preference.theme_id)
     }
 
     pub fn with_color_scheme(&self, choice: ColorSchemeChoice) -> Self {

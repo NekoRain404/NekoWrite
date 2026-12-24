@@ -41,7 +41,8 @@ fn confirmed(
 fn large_document(pad: usize) -> SettingsDocument {
     let prefix = br#"{"schema":1,"x":""#;
     let suffix = br#""}"#;
-    // Compact output sizes: dark=40+pad, light=41+pad, system=42+pad.
+    // Compact output sizes include the always-written themeId field:
+    // dark=60+pad, light=61+pad, system=62+pad.
     let mut input = prefix.to_vec();
     input.extend(std::iter::repeat_n(b'a', pad));
     input.extend_from_slice(suffix);
@@ -399,7 +400,7 @@ fn generation_exhaustion_and_encode_error_do_not_change_confirmed_or_emit_plan()
     assert_eq!(exhausted.next_plan(), None);
     assert_eq!(exhausted.desired(), Some(ColorSchemeChoice::Dark));
 
-    let large = large_document(65536 - 40);
+    let large = large_document(65536 - 60);
     let mut queue = SettingsQueue::new(epoch(), confirmed(large.clone(), None));
     assert_select_err(
         &mut queue,
@@ -522,7 +523,7 @@ fn baseline_debug_is_sanitized() {
 
 #[test]
 fn in_flight_encode_failure_keeps_latest_pending_and_never_writes_it() {
-    let large = large_document(65536 - 40);
+    let large = large_document(65536 - 60);
     assert_eq!(
         large
             .with_color_scheme(ColorSchemeChoice::Dark)
@@ -582,7 +583,7 @@ fn in_flight_encode_failure_keeps_latest_pending_and_never_writes_it() {
 
 #[test]
 fn no_in_flight_encode_failure_overrides_old_pending_and_preserves_failed_state() {
-    let large = large_document(65536 - 41).with_color_scheme(ColorSchemeChoice::Dark);
+    let large = large_document(65536 - 61).with_color_scheme(ColorSchemeChoice::Dark);
     let old_baseline = baseline(7);
     let mut queue = queue_with_existing(large.clone(), old_baseline.clone());
     let first = start(&mut queue, ColorSchemeChoice::Dark);
@@ -640,7 +641,7 @@ fn no_in_flight_generation_exhaustion_keeps_latest_choice_and_failure() {
 
 #[test]
 fn reconcile_encode_failure_overrides_pending_and_never_falls_back() {
-    let large = large_document(65536 - 41).with_color_scheme(ColorSchemeChoice::Dark);
+    let large = large_document(65536 - 61).with_color_scheme(ColorSchemeChoice::Dark);
     let old_baseline = baseline(6);
     let mut candidate = queue_with_existing(large.clone(), old_baseline.clone());
     let plan = start(&mut candidate, ColorSchemeChoice::Dark);
@@ -700,7 +701,7 @@ fn reconcile_encode_failure_overrides_pending_and_never_falls_back() {
 
 #[test]
 fn refresh_after_changed_encode_failure_keeps_trusted_state_and_latest_pending() {
-    let large = large_document(65536 - 41).with_color_scheme(ColorSchemeChoice::Dark);
+    let large = large_document(65536 - 61).with_color_scheme(ColorSchemeChoice::Dark);
     let old_baseline = baseline(7);
     let mut queue = queue_with_existing(large.clone(), old_baseline.clone());
     let first = start(&mut queue, ColorSchemeChoice::Dark);

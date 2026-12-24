@@ -53,6 +53,9 @@ pub fn bootstrap_app_root(
             .with_existing_file_port(existing_file)
             .with_existing_file_replace_port(existing_file_replace)
             .with_selected_file_read_port(selected_file_read)
-            .with_verified_root_port(verified_root),
+            .with_verified_root_port(verified_root)
+            .with_system_appearance_port(std::sync::Arc::new(
+                nekooffice_platform::LinuxSystemAppearancePort::new(),
+            )),
     )
 }

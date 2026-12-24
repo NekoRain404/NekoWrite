@@ -10,6 +10,19 @@ pub enum MessageId {
     ColorSystem,
     ColorLight,
     ColorDark,
+    ThemeTitle,
+    ThemeBuiltin,
+    ReducedMotionTitle,
+    ReducedMotionOnSystem,
+    ReducedMotionOffSystem,
+    ReducedMotionUnavailable,
+    ReducedMotionLoading,
+    ThemeUnavailableWarning,
+    SystemColorUnknownInitialWarning,
+    SystemColorUnknownKeepingLastWarning,
+    MotionUnknownWarning,
+    SubscriptionUnavailableWarning,
+    TokenFallbackWarning,
     LanguageTitle,
     LanguageSystem,
     LanguageEnglish,
@@ -52,6 +65,19 @@ impl MessageId {
         Self::ColorSystem,
         Self::ColorLight,
         Self::ColorDark,
+        Self::ThemeTitle,
+        Self::ThemeBuiltin,
+        Self::ReducedMotionTitle,
+        Self::ReducedMotionOnSystem,
+        Self::ReducedMotionOffSystem,
+        Self::ReducedMotionUnavailable,
+        Self::ReducedMotionLoading,
+        Self::ThemeUnavailableWarning,
+        Self::SystemColorUnknownInitialWarning,
+        Self::SystemColorUnknownKeepingLastWarning,
+        Self::MotionUnknownWarning,
+        Self::SubscriptionUnavailableWarning,
+        Self::TokenFallbackWarning,
         Self::LanguageTitle,
         Self::LanguageSystem,
         Self::LanguageEnglish,
@@ -94,6 +120,19 @@ impl MessageId {
             Self::ColorSystem => "settings.color.system",
             Self::ColorLight => "settings.color.light",
             Self::ColorDark => "settings.color.dark",
+            Self::ThemeTitle => "settings.theme",
+            Self::ThemeBuiltin => "settings.theme.builtin",
+            Self::ReducedMotionTitle => "settings.reduced_motion",
+            Self::ReducedMotionOnSystem => "settings.reduced_motion.on",
+            Self::ReducedMotionOffSystem => "settings.reduced_motion.off",
+            Self::ReducedMotionUnavailable => "settings.reduced_motion.unavailable",
+            Self::ReducedMotionLoading => "settings.reduced_motion.loading",
+            Self::ThemeUnavailableWarning => "settings.theme.unavailable",
+            Self::SystemColorUnknownInitialWarning => "settings.system_color.unknown_initial",
+            Self::SystemColorUnknownKeepingLastWarning => "settings.system_color.unknown_keep_last",
+            Self::MotionUnknownWarning => "settings.motion.unknown",
+            Self::SubscriptionUnavailableWarning => "settings.appearance.subscription_unavailable",
+            Self::TokenFallbackWarning => "settings.theme.token_fallback",
             Self::LanguageTitle => "settings.language",
             Self::LanguageSystem => "settings.language.system",
             Self::LanguageEnglish => "language.en",
@@ -133,6 +172,7 @@ impl MessageId {
     pub fn argument_name(self) -> Option<&'static str> {
         match self {
             Self::LanguageUnknownOption | Self::LanguageOtherOption => Some("tag"),
+            Self::ThemeUnavailableWarning => Some("id"),
             Self::SelectionCount => Some("count"),
             _ => None,
         }
@@ -164,6 +204,12 @@ impl MessageId {
                 | Self::StatusRootUnsafe
                 | Self::StatusRootInvalid
                 | Self::ReadOnlyScope
+                | Self::ThemeUnavailableWarning
+                | Self::SystemColorUnknownInitialWarning
+                | Self::SystemColorUnknownKeepingLastWarning
+                | Self::MotionUnknownWarning
+                | Self::SubscriptionUnavailableWarning
+                | Self::TokenFallbackWarning
                 | Self::SelectionCount
         )
     }

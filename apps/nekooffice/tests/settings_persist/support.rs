@@ -1,19 +1,19 @@
 use super::*;
 pub(super) const ROOT_UNAVAILABLE_TEXT: &str =
-    "Authorize a data folder to change and save the color scheme. Settings are disabled.";
+    "Authorize a data folder to change and save appearance settings. Settings are disabled.";
 pub(super) const LOADING_TEXT: &str = "Loading saved settings…";
 pub(super) const DEFAULT_TEXT: &str =
-    "Using the default color scheme. Changes will create settings.json.";
-pub(super) const LOADED_TEXT: &str = "Color scheme loaded from the data folder.";
-pub(super) const SAVING_TEXT: &str = "Saving color scheme…";
-pub(super) const SAVED_TEXT: &str = "Color scheme saved to the data folder.";
-pub(super) const FAILED_TEXT: &str = "Color scheme applied for this session, but it was not saved; this write did not change settings.json.";
-pub(super) const UNCERTAIN_TEXT: &str = "The save result is uncertain; the color scheme applies for this session only. The saved file was not changed again.";
-pub(super) const CORRUPT_TEXT: &str = "settings.json is invalid; it was left unchanged. Using the system color scheme in this session; settings are read-only.";
-pub(super) const UNSUPPORTED_TEXT: &str = "settings.json uses an unsupported schema; it was left unchanged. Using the system color scheme in this session; settings are read-only.";
-pub(super) const UNREADABLE_TEXT: &str = "settings.json could not be read safely; it was left unchanged. Using the system color scheme in this session; settings are read-only.";
-pub(super) const ROOT_UNSAFE_TEXT: &str = "The data folder permissions are not safe for settings; settings are disabled and the system color scheme is used.";
-pub(super) const ROOT_INVALID_TEXT: &str = "The data folder authorization is no longer current; color scheme reverted to System and settings are read-only.";
+    "Using the default appearance settings. Changes will create settings.json.";
+pub(super) const LOADED_TEXT: &str = "Appearance settings loaded from the data folder.";
+pub(super) const SAVING_TEXT: &str = "Saving appearance settings…";
+pub(super) const SAVED_TEXT: &str = "Appearance settings saved to the data folder.";
+pub(super) const FAILED_TEXT: &str = "Appearance applied for this session, but it was not saved; this write did not change settings.json.";
+pub(super) const UNCERTAIN_TEXT: &str = "The save result is uncertain; appearance settings apply for this session only. The saved file was not changed again.";
+pub(super) const CORRUPT_TEXT: &str = "settings.json is invalid; it was left unchanged. Using the built-in appearance and system motion rules in this session; settings are read-only.";
+pub(super) const UNSUPPORTED_TEXT: &str = "settings.json uses an unsupported schema; it was left unchanged. Using the built-in appearance and system motion rules in this session; settings are read-only.";
+pub(super) const UNREADABLE_TEXT: &str = "settings.json could not be read safely; it was left unchanged. Using the built-in appearance and system motion rules in this session; settings are read-only.";
+pub(super) const ROOT_UNSAFE_TEXT: &str = "The data folder permissions are not safe for settings; settings are disabled and the built-in appearance with system motion rules is used.";
+pub(super) const ROOT_INVALID_TEXT: &str = "The data folder authorization is no longer current; the built-in appearance with system motion rules was restored for this session and settings are read-only.";
 
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt;

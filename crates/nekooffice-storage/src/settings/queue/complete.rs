@@ -22,9 +22,13 @@ impl SettingsQueue {
         {
             return SettingsCompletion::IgnoredStale;
         }
-        let field = self.in_flight.as_ref().map(|plan| plan.field);
+        let fields = self
+            .in_flight
+            .as_ref()
+            .map(|plan| plan.fields.clone())
+            .unwrap_or_default();
         self.in_flight = None;
-        if let Some(field) = field {
+        for field in fields {
             self.failed.remove(&field);
         }
         self.reconcile = None;
@@ -52,7 +56,9 @@ impl SettingsQueue {
             return SettingsCompletion::IgnoredStale;
         }
         let plan = self.in_flight.take().expect("checked above");
-        self.failed.insert(plan.field, generation);
+        for field in plan.fields {
+            self.failed.insert(field, generation);
+        }
         self.baseline_untrusted = false;
         SettingsCompletion::Failed
     }
@@ -72,8 +78,10 @@ impl SettingsQueue {
             return SettingsCompletion::IgnoredStale;
         }
         let plan = self.in_flight.take().expect("checked above");
-        self.failed.insert(plan.field, generation);
-        self.baseline_change = Some((generation, plan.field));
+        for field in &plan.fields {
+            self.failed.insert(*field, generation);
+        }
+        self.baseline_change = Some((generation, plan.fields.to_vec()));
         self.baseline_untrusted = true;
         SettingsCompletion::Failed
     }
@@ -95,7 +103,7 @@ impl SettingsQueue {
         let plan = self.in_flight.take().expect("checked above");
         self.reconcile = Some(ReconcileState {
             generation,
-            field: plan.field,
+            fields: plan.fields.to_vec(),
         });
         true
     }
@@ -109,12 +117,14 @@ impl SettingsQueue {
     ) -> SettingsCompletion {
         if self.root_lost
             || root_epoch != self.root_epoch
-            || self.reconcile.map(|state| state.generation) != Some(generation)
+            || self.reconcile.as_ref().map(|state| state.generation) != Some(generation)
         {
             return SettingsCompletion::IgnoredStale;
         }
         let reconcile = self.reconcile.take().expect("checked above");
-        self.failed.remove(&reconcile.field);
+        for field in reconcile.fields {
+            self.failed.remove(&field);
+        }
         self.baseline_untrusted = false;
         self.uncertain = false;
         self.confirmed = super::super::SettingsConfirmed::new(
@@ -131,12 +141,14 @@ impl SettingsQueue {
     ) -> SettingsCompletion {
         if self.root_lost
             || root_epoch != self.root_epoch
-            || self.reconcile.map(|state| state.generation) != Some(generation)
+            || self.reconcile.as_ref().map(|state| state.generation) != Some(generation)
         {
             return SettingsCompletion::IgnoredStale;
         }
         let reconcile = self.reconcile.take().expect("checked above");
-        self.failed.insert(reconcile.field, generation);
+        for field in reconcile.fields {
+            self.failed.insert(field, generation);
+        }
         self.baseline_untrusted = false;
         SettingsCompletion::Failed
     }
@@ -148,7 +160,7 @@ impl SettingsQueue {
     ) -> SettingsCompletion {
         if self.root_lost
             || root_epoch != self.root_epoch
-            || self.reconcile.map(|state| state.generation) != Some(generation)
+            || self.reconcile.as_ref().map(|state| state.generation) != Some(generation)
         {
             return SettingsCompletion::IgnoredStale;
         }

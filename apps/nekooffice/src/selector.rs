@@ -7,9 +7,10 @@ use nekooffice_localization::{
 use nsh_base::{button, radio, radio_group};
 use nsh_core::prelude::*;
 
+use crate::appearance::snapshot_color;
 use crate::settings::SettingsUi;
 use crate::snapshot::LocaleSnapshot;
-use crate::startup_migration::{BORDER, MUTED, PANEL, SELECTED, TEXT};
+use nekooffice_appearance::TokenId;
 
 pub(crate) fn text_for(snapshot: &LocaleSnapshot, message: Message) -> String {
     snapshot
@@ -37,12 +38,15 @@ fn option(
 ) -> impl IntoElement {
     let selected = preference.clone();
     let chosen = preference;
+    let appearance = settings.appearance().snapshot_signal();
     radio()
         .test_id(test_id)
         .px(px(4.0))
         .py(px(2.0))
         .rounded(px(6.0))
-        .focus_visible(|style| style.bg(SELECTED))
+        .focus_visible(move |style| {
+            style.bg(move || snapshot_color(&appearance.get(), TokenId::Selected))
+        })
         .checked(move || settings.locale().snapshot_signal().get().preference() == &selected)
         .disabled(move || {
             !settings.status.get().editable()
@@ -53,9 +57,10 @@ fn option(
                 settings.select_locale(chosen.clone());
             }
         })
-        .child(text(move || {
-            static_text(&settings.locale().snapshot_signal().get(), label)
-        }))
+        .child(
+            text(move || static_text(&settings.locale().snapshot_signal().get(), label))
+                .text_color(move || snapshot_color(&appearance.get(), TokenId::Text)),
+        )
 }
 
 fn explicit_label(snapshot: &LocaleSnapshot, tag: &LanguageTag) -> Message {
@@ -75,12 +80,15 @@ fn explicit_option(settings: SettingsUi, tag: LanguageTag) -> impl IntoElement {
     let selected = LocalePreference::Explicit(tag.clone());
     let chosen = LocalePreference::Explicit(tag.clone());
     let tag_for_label = tag.clone();
+    let appearance = settings.appearance().snapshot_signal();
     radio()
         .test_id("settings-language-other")
         .px(px(4.0))
         .py(px(2.0))
         .rounded(px(6.0))
-        .focus_visible(|style| style.bg(SELECTED))
+        .focus_visible(move |style| {
+            style.bg(move || snapshot_color(&appearance.get(), TokenId::Selected))
+        })
         .checked(move || settings.locale().snapshot_signal().get().preference() == &selected)
         .disabled(move || {
             let snapshot = settings.locale().snapshot_signal().get();
@@ -92,13 +100,17 @@ fn explicit_option(settings: SettingsUi, tag: LanguageTag) -> impl IntoElement {
                 settings.select_locale(chosen.clone());
             }
         })
-        .child(text(move || {
-            let snapshot = settings.locale().snapshot_signal().get();
-            text_for(&snapshot, explicit_label(&snapshot, &tag_for_label))
-        }))
+        .child(
+            text(move || {
+                let snapshot = settings.locale().snapshot_signal().get();
+                text_for(&snapshot, explicit_label(&snapshot, &tag_for_label))
+            })
+            .text_color(move || snapshot_color(&appearance.get(), TokenId::Text)),
+        )
 }
 
 fn refresh_button(settings: SettingsUi) -> impl IntoElement {
+    let appearance = settings.appearance().snapshot_signal();
     button()
         .test_id("settings-language-refresh")
         .disabled(move || {
@@ -112,25 +124,29 @@ fn refresh_button(settings: SettingsUi) -> impl IntoElement {
         .py(px(6.0))
         .rounded(px(8.0))
         .border_1()
-        .border_color(BORDER)
-        .bg(PANEL)
-        .child(text(move || {
-            static_text(
-                &settings.locale().snapshot_signal().get(),
-                MessageId::LanguageRefresh,
-            )
-        }))
+        .border_color(move || snapshot_color(&appearance.get(), TokenId::Border))
+        .bg(move || snapshot_color(&appearance.get(), TokenId::Panel))
+        .child(
+            text(move || {
+                static_text(
+                    &settings.locale().snapshot_signal().get(),
+                    MessageId::LanguageRefresh,
+                )
+            })
+            .text_color(move || snapshot_color(&appearance.get(), TokenId::Text)),
+        )
 }
 
 pub(crate) fn language_selector(settings: SettingsUi) -> impl IntoElement {
     let snapshot = settings.locale().snapshot_signal();
+    let appearance = settings.appearance().snapshot_signal();
     view()
         .flex_col()
         .gap(px(8.0))
         .child(
             text(move || static_text(&snapshot.get(), MessageId::LanguageTitle))
                 .text_size(px(13.0))
-                .text_color(TEXT)
+                .text_color(move || snapshot_color(&appearance.get(), TokenId::Text))
                 .test_id("settings-language-title"),
         )
         .child(
@@ -213,7 +229,7 @@ pub(crate) fn language_selector(settings: SettingsUi) -> impl IntoElement {
                             .flex_1()
                             .min_w(px(0.0))
                             .text_size(px(12.0))
-                            .text_color(MUTED)
+                            .text_color(move || snapshot_color(&appearance.get(), TokenId::Muted))
                             .test_id("settings-language-refresh-hint"),
                     )
                     .child(refresh_button(settings))

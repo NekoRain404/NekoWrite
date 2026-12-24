@@ -1,3 +1,5 @@
+//! Single idle scheduler and group retry planning.
+
 use super::super::{
     SettingsDocument, SettingsGeneration, SettingsQueueError, SettingsRootEpoch,
     SettingsTransition, SettingsWriteBaseline, SettingsWritePlan,
@@ -5,22 +7,12 @@ use super::super::{
 use super::{PendingValue, SettingsField, SettingsQueue};
 
 impl SettingsQueue {
-    pub(super) fn earliest_writable(&self) -> Option<SettingsField> {
-        self.pending
-            .iter()
-            .filter(|(field, _)| !self.failed.contains_key(field))
-            .min_by_key(|(_, pending)| pending.sequence)
-            .map(|(field, _)| *field)
-    }
-
     pub fn next_plan(&mut self) -> Option<SettingsWritePlan> {
         self.schedule_next().ok().flatten()
     }
 
-    /// Single idle scheduler shared by direct selection, write completion,
-    /// failure follow-up and changed-baseline refresh. The earliest sequence
-    /// among writable domains always wins; failed domains stay retryable until
-    /// their own failure is cleared, without blocking other domains.
+    /// Earliest pending write group wins. Appearance subfields within the
+    /// winning group are overlaid together on the newest confirmed document.
     pub(super) fn schedule_next(
         &mut self,
     ) -> Result<Option<SettingsWritePlan>, SettingsQueueError> {
@@ -38,13 +30,20 @@ impl SettingsQueue {
             .map(|(field, value)| (*field, value.clone()))
             .collect();
         pending.sort_by_key(|(_, value)| value.sequence);
-        for (field, pending) in pending {
-            if self.failed.contains_key(&field) || pending.value.matches(&self.confirmed.document) {
+        let mut groups_seen: Vec<SettingsField> = Vec::new();
+        for (field, _) in pending {
+            let group_seed = field.group()[0];
+            if groups_seen.contains(&group_seed) {
+                continue;
+            }
+            groups_seen.push(group_seed);
+            let entries = self.pending_group(field, false);
+            if entries.is_empty() {
                 continue;
             }
             let document = self.confirmed.document.clone();
             let baseline = self.confirmed.baseline.clone();
-            let plan = self.build_plan(document, &baseline, pending.value, pending.sequence)?;
+            let plan = self.build_group_plan(document, &baseline, &entries)?;
             self.in_flight = Some(plan.clone());
             return Ok(Some(plan));
         }
@@ -55,27 +54,34 @@ impl SettingsQueue {
         self.retry_plan_for(SettingsField::ColorScheme)
     }
 
+    /// Retry the whole write group containing `field`, including other
+    /// pending subfields in that group. Locale retry never includes appearance.
     pub fn retry_plan_for(&mut self, field: SettingsField) -> Option<SettingsWritePlan> {
-        self.failed.get(&field)?;
         if self.root_lost
             || self.uncertain
             || self.baseline_untrusted
             || self.in_flight.is_some()
             || self.reconcile.is_some()
+            || !field
+                .group()
+                .iter()
+                .any(|item| self.failed.contains_key(item))
         {
             return None;
         }
-        let pending = self.pending.get(&field)?.clone();
-        if pending.value.matches(&self.confirmed.document) {
-            self.failed.remove(&field);
+        let entries = self.pending_group(field, true);
+        if entries.is_empty() {
+            for item in field.group() {
+                self.failed.remove(item);
+            }
             return None;
         }
         let document = self.confirmed.document.clone();
         let baseline = self.confirmed.baseline.clone();
-        let plan = self
-            .build_plan(document, &baseline, pending.value, pending.sequence)
-            .ok()?;
-        self.failed.remove(&field);
+        let plan = self.build_group_plan(document, &baseline, &entries).ok()?;
+        for item in field.group() {
+            self.failed.remove(item);
+        }
         self.in_flight = Some(plan.clone());
         Some(plan)
     }
@@ -90,21 +96,22 @@ impl SettingsQueue {
             || self.baseline_untrusted
             || self.in_flight.is_some()
             || self.reconcile.is_some()
-            || !self.failed.contains_key(&field)
+            || !field
+                .group()
+                .iter()
+                .any(|item| self.failed.contains_key(item))
         {
             return false;
         }
-        let Some(pending) = self.pending.get(&field) else {
-            return false;
-        };
-        if pending.value.matches(&self.confirmed.document) {
+        let entries = self.pending_group(field, true);
+        if entries.is_empty() {
             return false;
         }
-        pending
-            .value
-            .apply(&self.confirmed.document)
-            .encode()
-            .is_ok()
+        let mut candidate = self.confirmed.document.clone();
+        for (_, pending) in entries {
+            candidate = pending.value.apply(&candidate);
+        }
+        candidate.encode().is_ok()
             && self
                 .next_generation
                 .checked_add(1)
@@ -122,20 +129,30 @@ impl SettingsQueue {
         if self.root_lost || root_epoch != self.root_epoch {
             return Err(SettingsQueueError::StaleGeneration);
         }
-        let field = self
+        let changed = self
             .baseline_change
-            .and_then(|(changed_generation, field)| {
-                (changed_generation == generation).then_some(field)
-            })
-            .or_else(|| {
-                self.failed
-                    .iter()
-                    .find_map(|(field, failed)| (*failed == generation).then_some(*field))
-            })
-            .ok_or(SettingsQueueError::StaleGeneration)?;
-        self.confirmed = super::SettingsConfirmed::new(confirmed_document, baseline);
-        if self.failed.get(&field) == Some(&generation) {
-            self.failed.remove(&field);
+            .as_ref()
+            .and_then(|(changed_generation, fields)| {
+                (*changed_generation == generation).then(|| fields.clone())
+            });
+        let failed_matching: Vec<SettingsField> = self
+            .failed
+            .iter()
+            .filter_map(|(field, failed)| (*failed == generation).then_some(*field))
+            .collect();
+        if changed.is_none() && failed_matching.is_empty() {
+            return Err(SettingsQueueError::StaleGeneration);
+        }
+        let affected = changed.unwrap_or(failed_matching);
+        // A value already satisfied by the old confirmed document is not an
+        // unsaved local intent and must not shadow a later external change.
+        self.prune_satisfied_pending();
+        self.confirmed = super::super::SettingsConfirmed::new(confirmed_document, baseline);
+        self.prune_satisfied_pending();
+        for field in &affected {
+            if self.failed.get(field) == Some(&generation) {
+                self.failed.remove(field);
+            }
         }
         self.baseline_change = None;
         self.baseline_untrusted = false;

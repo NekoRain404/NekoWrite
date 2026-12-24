@@ -37,6 +37,11 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
     let routes = stored(RouteRegistry::bootstrap());
     let locale = crate::localization::LocaleService::new(locale_port);
     localization_wiring::bind_foreground(locale);
+    let appearance_port = props.system_appearance.clone().unwrap_or_else(|| {
+        Arc::new(nekooffice_platform::system_appearance::UnavailableSystemAppearancePort)
+    });
+    let appearance = crate::appearance::AppearanceService::new(appearance_port);
+    crate::appearance::bind_foreground(appearance);
     let commands = stored(CommandRegistry::bootstrap());
     let current_route: Signal<&'static str> = signal(HOME_ROUTE_ID);
     let status: Signal<Option<String>> = signal(None);
@@ -52,6 +57,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         current_route,
         on_stale,
         on_unsafe,
+        appearance,
         locale,
     );
     let presentation = ui.verified_root_presentation();

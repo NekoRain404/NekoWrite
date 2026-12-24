@@ -45,24 +45,4 @@ impl SettingsUi {
     pub(crate) fn retry_locale(&self) {
         self.retry_field(SettingsField::Locale);
     }
-
-    pub(super) fn retry_field(&self, field: SettingsField) {
-        let step = self.runtime.with(|runtime| {
-            let queue = runtime.active.as_mut()?.queue.as_mut()?;
-            queue.retry_plan_for(field)
-        });
-        if let Some(plan) = step {
-            if field == SettingsField::Locale {
-                self.set_locale_status(SettingsStatusKind::Saving, false);
-            } else {
-                self.set_status(SettingsStatusKind::Saving, false);
-            }
-            self.start_plan(plan);
-        } else {
-            match field {
-                SettingsField::ColorScheme => self.retry.set(false),
-                SettingsField::Locale => self.locale_retry.set(false),
-            }
-        }
-    }
 }

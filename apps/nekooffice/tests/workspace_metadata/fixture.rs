@@ -14,6 +14,7 @@ pub const LAYOUT_STORAGE_REL: &str = "crates/nekooffice-storage";
 pub const LAYOUT_PLATFORM_REL: &str = "crates/nekooffice-platform";
 pub const LAYOUT_MIGRATION_REL: &str = "crates/nekooffice-migration";
 pub const LAYOUT_LOCALIZATION_REL: &str = "crates/nekooffice-localization";
+pub const LAYOUT_APPEARANCE_REL: &str = "crates/nekooffice-appearance";
 pub const LAYOUT_TAURI_REL: &str = "apps/desktop/src-tauri";
 pub const LAYOUT_RATEX_REL: &str = "spikes/nekooffice-ratex";
 pub const LAYOUT_SHELL_REL: &str = "spikes/nekooffice-nsh-shell";
@@ -184,6 +185,7 @@ impl Fixture {
                 ("nko100_fixture_platform", &[]),
                 ("nko100_fixture_storage", &[]),
                 ("nko100_fixture_localization", &[]),
+                ("nko100_fixture_appearance", &[]),
             ]),
         )?;
 
@@ -232,6 +234,13 @@ impl Fixture {
         self.write_package(
             &layout_rel.join(LAYOUT_LOCALIZATION_REL),
             "nko100_fixture_localization",
+            "2024",
+            "",
+            None,
+        )?;
+        self.write_package(
+            &layout_rel.join(LAYOUT_APPEARANCE_REL),
+            "nko100_fixture_appearance",
             "2024",
             "",
             None,

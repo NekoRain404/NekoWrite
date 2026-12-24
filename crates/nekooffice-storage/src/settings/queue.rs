@@ -1,31 +1,33 @@
-//! Pure single-writer settings queue. Per-field pending values are serialized
-//! one field per plan; earliest sequence wins so no domain starves.
+//! Pure single-writer settings queue. Appearance subfields and locale are
+//! pending independently; an appearance plan overlays both appearance
+//! subfields, while locale never shares an appearance write.
 
 use std::collections::BTreeMap;
+
+use nekooffice_localization::LocalePreference;
 
 use super::queue_types::{
     SettingsConfirmed, SettingsField, SettingsQueueError, SettingsTransition, SettingsValue,
     SettingsWritePlan,
 };
 use super::{
-    ColorSchemeChoice, SettingsDocument, SettingsGeneration, SettingsRootEpoch,
-    SettingsWriteBaseline, SettingsWriteRequest,
+    AppearancePreference, ColorSchemeChoice, SettingsDocument, SettingsGeneration,
+    SettingsRootEpoch, SettingsWriteBaseline, SettingsWriteRequest, ThemeId,
 };
-use nekooffice_localization::LocalePreference;
 
 mod complete;
 mod plan;
 
 #[derive(Clone, Debug)]
 pub(super) struct PendingValue {
-    value: SettingsValue,
-    sequence: u64,
+    pub(super) value: SettingsValue,
+    pub(super) sequence: u64,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct ReconcileState {
-    generation: SettingsGeneration,
-    field: SettingsField,
+    pub(super) generation: SettingsGeneration,
+    pub(super) fields: Vec<SettingsField>,
 }
 
 #[derive(Debug)]
@@ -38,7 +40,7 @@ pub struct SettingsQueue {
     pub(super) in_flight: Option<SettingsWritePlan>,
     pub(super) reconcile: Option<ReconcileState>,
     pub(super) failed: BTreeMap<SettingsField, SettingsGeneration>,
-    pub(super) baseline_change: Option<(SettingsGeneration, SettingsField)>,
+    pub(super) baseline_change: Option<(SettingsGeneration, Vec<SettingsField>)>,
     pub(super) baseline_untrusted: bool,
     pub(super) uncertain: bool,
     pub(super) root_lost: bool,
@@ -78,14 +80,21 @@ impl SettingsQueue {
     pub fn desired(&self) -> Option<ColorSchemeChoice> {
         match self.pending.get(&SettingsField::ColorScheme)?.value {
             SettingsValue::ColorScheme(choice) => Some(choice),
-            SettingsValue::Locale(_) => None,
+            _ => None,
+        }
+    }
+
+    pub fn desired_theme_id(&self) -> Option<ThemeId> {
+        match self.pending.get(&SettingsField::ThemeId)?.value {
+            SettingsValue::ThemeId(ref theme) => Some(theme.clone()),
+            _ => None,
         }
     }
 
     pub fn desired_locale(&self) -> Option<LocalePreference> {
         match &self.pending.get(&SettingsField::Locale)?.value {
             SettingsValue::Locale(preference) => Some(preference.clone()),
-            SettingsValue::ColorScheme(_) => None,
+            _ => None,
         }
     }
 
@@ -109,6 +118,13 @@ impl SettingsQueue {
 
     pub fn failed_generation_for(&self, field: SettingsField) -> Option<SettingsGeneration> {
         self.failed.get(&field).copied()
+    }
+
+    pub fn failed_generation_any(&self, field: SettingsField) -> Option<SettingsGeneration> {
+        field
+            .group()
+            .iter()
+            .find_map(|item| self.failed.get(item).copied())
     }
 
     pub fn failed_fields(&self) -> impl Iterator<Item = SettingsField> + '_ {
@@ -150,15 +166,21 @@ impl SettingsQueue {
         Ok(self.next_sequence)
     }
 
-    pub(super) fn build_plan(
+    /// Build one official write plan from the newest confirmed document by
+    /// overlaying the selected pending subfields in their selection order.
+    pub(super) fn build_group_plan(
         &mut self,
         document: SettingsDocument,
         baseline: &SettingsWriteBaseline,
-        value: SettingsValue,
-        pending_sequence: u64,
+        entries: &[(SettingsField, PendingValue)],
     ) -> Result<SettingsWritePlan, SettingsQueueError> {
-        let field = value.field();
-        let candidate = value.apply(&document);
+        let first = entries.first().ok_or(SettingsQueueError::EncodeError)?;
+        let mut candidate = document;
+        let mut fields = Vec::with_capacity(entries.len());
+        for (_, pending) in entries {
+            candidate = pending.value.apply(&candidate);
+            fields.push(pending.value.field());
+        }
         let bytes = candidate
             .encode()
             .map_err(|_| SettingsQueueError::EncodeError)?;
@@ -173,8 +195,9 @@ impl SettingsQueue {
             root_epoch: self.root_epoch,
             document: candidate,
             request,
-            field,
-            pending_sequence,
+            field: first.0,
+            fields: fields.into_boxed_slice(),
+            pending_sequence: first.1.sequence,
         })
     }
 
@@ -182,73 +205,132 @@ impl SettingsQueue {
         &mut self,
         choice: ColorSchemeChoice,
     ) -> Result<SettingsTransition, SettingsQueueError> {
-        self.select_value(SettingsValue::ColorScheme(choice))
+        self.select_values(vec![SettingsValue::ColorScheme(choice)])
+    }
+
+    pub fn select_theme_id(
+        &mut self,
+        theme_id: ThemeId,
+    ) -> Result<SettingsTransition, SettingsQueueError> {
+        self.select_values(vec![SettingsValue::ThemeId(theme_id)])
+    }
+
+    /// Select both appearance subfields as one logical preference. Only
+    /// subfields that differ from the current desired value become pending.
+    pub fn select_appearance(
+        &mut self,
+        preference: AppearancePreference,
+    ) -> Result<SettingsTransition, SettingsQueueError> {
+        let document = &self.confirmed.document;
+        let theme = self
+            .pending
+            .get(&SettingsField::ThemeId)
+            .and_then(|pending| match &pending.value {
+                SettingsValue::ThemeId(theme) => Some(theme.clone()),
+                _ => None,
+            })
+            .unwrap_or_else(|| document.theme_id());
+        let color = self
+            .pending
+            .get(&SettingsField::ColorScheme)
+            .and_then(|pending| match pending.value {
+                SettingsValue::ColorScheme(choice) => Some(choice),
+                _ => None,
+            })
+            .unwrap_or_else(|| document.color_scheme());
+        let mut values = Vec::new();
+        if theme != preference.theme_id {
+            values.push(SettingsValue::ThemeId(preference.theme_id));
+        }
+        if color != preference.color_scheme {
+            values.push(SettingsValue::ColorScheme(preference.color_scheme));
+        }
+        if values.is_empty() {
+            if !self.group_failed(SettingsField::ThemeId) {
+                return Ok(SettingsTransition::Queued);
+            }
+            if self.root_lost || self.uncertain || self.baseline_untrusted {
+                return Err(SettingsQueueError::BaselineStale);
+            }
+            let previous = self.take_group_failures(SettingsField::ThemeId);
+            if self.in_flight.is_some() || self.reconcile.is_some() {
+                return Ok(SettingsTransition::Queued);
+            }
+            let outcome = match self.schedule_next() {
+                Ok(Some(plan)) => Ok(SettingsTransition::Start(plan)),
+                Ok(None) => Ok(SettingsTransition::Queued),
+                Err(error) => Err(error),
+            };
+            if outcome.is_err() {
+                self.restore_group_failures(previous);
+            }
+            return outcome;
+        }
+        self.select_values(values)
     }
 
     pub fn select_locale(
         &mut self,
         preference: LocalePreference,
     ) -> Result<SettingsTransition, SettingsQueueError> {
-        self.select_value(SettingsValue::Locale(preference))
+        self.select_values(vec![SettingsValue::Locale(preference)])
     }
 
     pub fn select_value(
         &mut self,
         value: SettingsValue,
     ) -> Result<SettingsTransition, SettingsQueueError> {
-        let field = value.field();
+        self.select_values(vec![value])
+    }
+
+    fn select_values(
+        &mut self,
+        values: Vec<SettingsValue>,
+    ) -> Result<SettingsTransition, SettingsQueueError> {
         if self.root_lost || self.uncertain {
-            self.pending.remove(&field);
+            for value in &values {
+                self.pending.remove(&value.field());
+            }
             return Err(SettingsQueueError::BaselineStale);
         }
-        let sequence = self.allocate_sequence()?;
-        if self.baseline_untrusted {
-            // The selection supersedes this domain's prior failure even though
-            // the shared baseline must be refreshed before any plan can start.
+        let mut sequences = Vec::with_capacity(values.len());
+        for _ in &values {
+            sequences.push(self.allocate_sequence()?);
+        }
+        let mut fields = Vec::with_capacity(values.len());
+        let mut previous_failures = Vec::new();
+        let mut failure_taken = false;
+        for (value, sequence) in values.into_iter().zip(sequences) {
+            let field = value.field();
+            fields.push(field);
+            if !failure_taken {
+                // Starting a new attempt for one appearance subfield also
+                // retries every unsaved subfield, so the write stays whole.
+                previous_failures = self.take_group_failures(field);
+                failure_taken = true;
+            }
             self.pending.insert(field, PendingValue { value, sequence });
-            self.failed.remove(&field);
+        }
+        if self.baseline_untrusted {
             return Err(SettingsQueueError::BaselineStale);
         }
-        let encoded = value.apply(&self.confirmed.document).encode();
-        self.pending.insert(
-            field,
-            PendingValue {
-                value: value.clone(),
-                sequence,
-            },
-        );
-        let _ = encoded.map_err(|_| SettingsQueueError::EncodeError)?;
+        if let Err(error) = self.validate_pending_group(fields[0]) {
+            self.restore_group_failures(previous_failures);
+            return Err(error);
+        }
         if self.in_flight.is_some() || self.reconcile.is_some() {
-            // A newer accepted selection supersedes this domain's old failure
-            // even while another domain owns the writer.
-            self.failed.remove(&field);
             return Ok(SettingsTransition::Queued);
         }
-        let previous_failure = self.failed.remove(&field);
-        let scheduled = self.schedule_next();
-        let outcome = match scheduled {
+        let outcome = match self.schedule_next() {
             Ok(Some(plan)) => Ok(SettingsTransition::Start(plan)),
-            Ok(None) if self.earliest_writable() == Some(field) => {
-                let pending = self
-                    .pending
-                    .get(&field)
-                    .expect("current selection is pending")
-                    .clone();
-                let document = self.confirmed.document.clone();
-                let baseline = self.confirmed.baseline.clone();
-                self.build_plan(document, &baseline, pending.value, pending.sequence)
-                    .map(|plan| {
-                        self.in_flight = Some(plan.clone());
-                        SettingsTransition::Start(plan)
-                    })
+            Ok(None) if fields.len() == 1 && !self.failed.contains_key(&fields[0]) => {
+                self.force_single_plan(fields[0])
             }
             Ok(None) => Ok(SettingsTransition::Queued),
             Err(error) => Err(error),
         };
-        if outcome.is_err()
-            && let Some(generation) = previous_failure
-        {
-            self.failed.insert(field, generation);
+        if outcome.is_err() {
+            self.restore_group_failures(previous_failures);
         }
         outcome
     }
@@ -262,6 +344,15 @@ impl SettingsQueue {
         self.baseline_change = None;
         self.baseline_untrusted = true;
         self.uncertain = false;
+    }
+
+    /// A pending value matched by a newly confirmed document no longer
+    /// represents an unsaved local intent; keeping it would let an old value
+    /// override a later external change.
+    pub(super) fn prune_satisfied_pending(&mut self) {
+        let document = &self.confirmed.document;
+        self.pending
+            .retain(|_, pending| !pending.value.matches(document));
     }
 
     pub fn suspend(&mut self) {

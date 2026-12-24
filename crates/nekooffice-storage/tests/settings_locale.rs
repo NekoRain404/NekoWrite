@@ -55,7 +55,7 @@ fn valid_unknown_locale_is_preserved_but_malformed_values_fail_closed() {
     assert_eq!(doc.locale(), fr());
     assert_eq!(
         doc.encode().unwrap().as_bytes(),
-        br#"{"colorScheme":"system","locale":"fr","schema":1}"#
+        br##"{"colorScheme":"system","locale":"fr","schema":1,"themeId":"builtin"}"##
     );
     for bad in [
         br#"{"schema":1,"colorScheme":"dark","locale":1}"#.as_slice(),

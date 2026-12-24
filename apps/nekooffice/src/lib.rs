@@ -3,6 +3,7 @@
 //! rest of the product shell are not wired in this slice.
 
 pub mod app;
+pub mod appearance;
 pub mod command;
 pub mod identity;
 pub mod localization;

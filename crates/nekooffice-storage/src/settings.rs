@@ -11,12 +11,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 mod codec;
 mod queue;
+mod queue_preference;
 mod queue_types;
 
 pub use codec::{
-    ColorSchemeChoice, MAX_SETTINGS_BYTES, SettingsBytes, SettingsBytesError, SettingsDecodeError,
-    SettingsDocument, SettingsEncodeError,
+    MAX_SETTINGS_BYTES, SettingsBytes, SettingsBytesError, SettingsDecodeError, SettingsDocument,
+    SettingsEncodeError,
 };
+pub use nekooffice_appearance::{AppearancePreference, ColorSchemeChoice, ThemeId};
 pub use nekooffice_localization::{LanguageTag, LocalePreference};
 pub use queue::SettingsQueue;
 pub use queue_types::{

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "themes": [
+    {
+      "id": "builtin",
+      "version": 1,
+      "variants": {
+        "light": {
+          "canvas": "#fbfaf6",
+          "panel": "#fffefb",
+          "selected": "#e7e5df",
+          "border": "#e7e3db",
+          "text": "#292a27",
+          "muted": "#706d68"
+        },
+        "dark": {
+          "canvas": "#171714",
+          "panel": "#24241f",
+          "selected": "#393832",
+          "border": "#37362f",
+          "text": "#f0eee8",
+          "muted": "#a5a198"
+        }
+      }
+    }
+  ]
+}

@@ -7,21 +7,22 @@ use std::sync::Arc;
 
 use nekooffice_localization::LocalePreference;
 use nekooffice_platform::settings::{
-    ColorSchemeChoice, SettingsCancelFlag, SettingsConfirmed, SettingsDecodeError,
-    SettingsDocument, SettingsField, SettingsFileRefusal, SettingsGeneration, SettingsQueue,
-    SettingsReadOutcome, SettingsRootEpoch, SettingsTransition, SettingsWriteBaseline,
-    SettingsWriteOutcome, SettingsWritePlan,
+    SettingsCancelFlag, SettingsConfirmed, SettingsDecodeError, SettingsDocument, SettingsField,
+    SettingsFileRefusal, SettingsGeneration, SettingsQueue, SettingsReadOutcome, SettingsRootEpoch,
+    SettingsTransition, SettingsWriteBaseline, SettingsWriteOutcome, SettingsWritePlan,
 };
 use nsh_core::element::{blocking, spawn};
 use nsh_core::prelude::*;
 
 use super::root_link;
 use super::status::SettingsStatusKind;
+use crate::appearance::AppearanceService;
 use crate::localization::LocaleService;
 use crate::route::HOME_ROUTE_ID;
 use crate::startup_migration::root_session::{RootSession, SettingsConsumerGuard};
 
 mod locale;
+mod select;
 mod write;
 
 struct ActiveRoot {
@@ -43,10 +44,10 @@ struct Runtime {
 #[derive(Clone, Copy)]
 pub(crate) struct SettingsUi {
     pub(crate) status: Signal<SettingsStatusKind>,
-    pub(crate) choice: Signal<ColorSchemeChoice>,
     pub(crate) retry: Signal<bool>,
     pub(crate) locale_status: Signal<SettingsStatusKind>,
     pub(crate) locale_retry: Signal<bool>,
+    appearance: AppearanceService,
     locale: LocaleService,
     pub(crate) panel_visible: Signal<bool>,
     pub(crate) panel_open: Signal<bool>,
@@ -62,14 +63,15 @@ impl SettingsUi {
         current_route: Signal<&'static str>,
         on_stale: Rc<dyn Fn()>,
         on_unsafe: Rc<dyn Fn()>,
+        appearance: AppearanceService,
         locale: LocaleService,
     ) -> Self {
         Self {
             status: signal(SettingsStatusKind::RootUnavailable),
-            choice: signal(ColorSchemeChoice::System),
             retry: signal(false),
             locale_status: signal(SettingsStatusKind::RootUnavailable),
             locale_retry: signal(false),
+            appearance,
             locale,
             panel_visible: signal(false),
             panel_open,
@@ -112,18 +114,12 @@ impl SettingsUi {
         self.locale_retry.set(retry);
     }
 
-    pub(super) fn apply_appearance(&self, choice: ColorSchemeChoice) {
-        self.choice.set(choice);
-        let appearance = match choice {
-            ColorSchemeChoice::System => Appearance::System,
-            ColorSchemeChoice::Light => Appearance::Light,
-            ColorSchemeChoice::Dark => Appearance::Dark,
-        };
-        set_color_scheme(appearance);
+    pub(crate) fn appearance(&self) -> AppearanceService {
+        self.appearance
     }
 
-    pub(super) fn set_system(&self) {
-        self.apply_appearance(ColorSchemeChoice::System);
+    pub(super) fn reset_appearance_default(&self) {
+        let _ = self.appearance.reset_to_default();
     }
 
     pub(super) fn stop_active(&self) {
@@ -152,7 +148,7 @@ impl SettingsUi {
 
     pub(super) fn enter_read_only(&self, kind: SettingsStatusKind, stale: bool, unsafe_root: bool) {
         self.stop_active();
-        self.set_system();
+        self.reset_appearance_default();
         self.locale.reset_to_system();
         self.set_status(kind, false);
         self.set_locale_status(kind, false);
@@ -192,7 +188,7 @@ impl SettingsUi {
                 | SettingsStatusKind::RootUnavailable => current,
                 _ => SettingsStatusKind::RootInvalid,
             };
-            self.set_system();
+            self.reset_appearance_default();
             self.locale.reset_to_system();
             self.set_locale_status(next, false);
             if next != current {
@@ -208,7 +204,7 @@ impl SettingsUi {
                 SettingsStatusKind::RootUnsafe | SettingsStatusKind::RootInvalid => current,
                 _ => SettingsStatusKind::RootInvalid,
             };
-            self.set_system();
+            self.reset_appearance_default();
             self.locale.reset_to_system();
             self.set_status(next, false);
             self.set_locale_status(next, false);
@@ -222,7 +218,7 @@ impl SettingsUi {
             } else {
                 SettingsStatusKind::RootUnavailable
             };
-            self.set_system();
+            self.reset_appearance_default();
             self.locale.reset_to_system();
             self.set_status(kind, false);
             self.set_locale_status(kind, false);
@@ -250,7 +246,7 @@ impl SettingsUi {
             runtime.cancel = Some(cancel.clone());
             runtime.ticket
         });
-        self.set_system();
+        self.reset_appearance_default();
         self.locale.reset_to_system();
         self.set_status(SettingsStatusKind::Loading, false);
         self.set_locale_status(SettingsStatusKind::Loading, false);
@@ -295,7 +291,7 @@ impl SettingsUi {
                         ));
                     }
                 });
-                self.set_system();
+                self.reset_appearance_default();
                 self.locale.adopt_persisted(LocalePreference::System);
                 self.set_status(SettingsStatusKind::Default, false);
                 self.set_locale_status(SettingsStatusKind::Default, false);
@@ -303,7 +299,7 @@ impl SettingsUi {
             SettingsReadOutcome::Present { bytes, baseline } => {
                 match SettingsDocument::decode(bytes.as_bytes()) {
                     Ok(document) => {
-                        let choice = document.color_scheme();
+                        let preference = document.appearance();
                         let locale = document.locale();
                         self.runtime.with(|runtime| {
                             if let Some(active) = runtime.active.as_mut() {
@@ -316,7 +312,7 @@ impl SettingsUi {
                                 ));
                             }
                         });
-                        self.apply_appearance(choice);
+                        self.adopt_appearance(preference);
                         self.locale.adopt_persisted(locale);
                         self.set_status(SettingsStatusKind::Loaded, false);
                         self.set_locale_status(SettingsStatusKind::Loaded, false);
@@ -339,26 +335,6 @@ impl SettingsUi {
             SettingsReadOutcome::Refused(_) | SettingsReadOutcome::Indeterminate => {
                 self.enter_read_only(SettingsStatusKind::Unreadable, false, false);
             }
-        }
-    }
-
-    pub(crate) fn select(&self, choice: ColorSchemeChoice) {
-        if !self.status.get_untracked().editable() {
-            return;
-        }
-        self.apply_appearance(choice);
-        let step = self.runtime.with(|runtime| {
-            let active = runtime.active.as_mut()?;
-            let queue = active.queue.as_mut()?;
-            queue.select(choice).ok()
-        });
-        match step {
-            Some(SettingsTransition::Start(plan)) => {
-                self.set_status(SettingsStatusKind::Saving, false);
-                self.start_plan(plan);
-            }
-            Some(SettingsTransition::Queued) => self.set_status(SettingsStatusKind::Saving, false),
-            None => self.set_status(SettingsStatusKind::Failed, false),
         }
     }
 
@@ -390,22 +366,20 @@ impl SettingsUi {
         });
     }
 
-    pub(crate) fn retry(&self) {
-        if self.status.get_untracked() == SettingsStatusKind::Failed && self.retry.get_untracked() {
-            self.retry_field(SettingsField::ColorScheme);
-        }
-    }
-
     pub(super) fn mark_pending(&self, field: SettingsField) {
         match field {
-            SettingsField::ColorScheme => self.set_status(SettingsStatusKind::Saving, false),
+            SettingsField::ColorScheme | SettingsField::ThemeId => {
+                self.set_status(SettingsStatusKind::Saving, false)
+            }
             SettingsField::Locale => self.set_locale_status(SettingsStatusKind::Saving, false),
         }
     }
 
     pub(super) fn mark_failed(&self, field: SettingsField, retry: bool) {
         match field {
-            SettingsField::ColorScheme => self.set_status(SettingsStatusKind::Failed, retry),
+            SettingsField::ColorScheme | SettingsField::ThemeId => {
+                self.set_status(SettingsStatusKind::Failed, retry)
+            }
             SettingsField::Locale => self.set_locale_status(SettingsStatusKind::Failed, retry),
         }
     }
