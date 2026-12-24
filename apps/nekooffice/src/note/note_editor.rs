@@ -8,8 +8,8 @@ use super::open_flow::OPEN_COPY_NOTICE;
 use super::{
     ActiveNoteView, BORDER, CLEAN_BOUND_STATUS, CLEAN_STATUS, COMPOSING_STATUS, CompositionOutcome,
     DIRTY_BOUND_STATUS, DIRTY_STATUS, DOCUMENT_SOURCE_TITLE, EDIT_ERROR, EDITOR_LABEL,
-    EDITOR_PLACEHOLDER, EditOutcome, MEMORY_SOURCE_TITLE, NoteError, NoteUi, PANEL,
-    RECONCILING_STATUS, TEXT,
+    EDITOR_PLACEHOLDER, EditOutcome, MEMORY_SOURCE_TITLE, NoteError, NoteUi, OPEN_DISK_NOTICE,
+    PANEL, RECONCILING_STATUS, TEXT,
 };
 
 pub(crate) fn document_panel(note: NoteUi) -> impl IntoElement {
@@ -80,7 +80,7 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
         .child(when(
             move || {
                 let doc = doc.get().0;
-                doc.opened_copy && !doc.target_bound
+                doc.opened_copy && !doc.target_bound && !doc.opened_disk
             },
             move || {
                 view().child(
@@ -88,6 +88,17 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                         .text_size(px(12.0))
                         .text_color(TEXT)
                         .test_id("note-open-copy-notice"),
+                )
+            },
+        ))
+        .child(when(
+            move || doc.get().0.opened_disk,
+            move || {
+                view().child(
+                    text(OPEN_DISK_NOTICE)
+                        .text_size(px(12.0))
+                        .text_color(TEXT)
+                        .test_id("note-open-disk-notice"),
                 )
             },
         ))

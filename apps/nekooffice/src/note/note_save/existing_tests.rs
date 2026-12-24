@@ -90,7 +90,11 @@ fn bound_tab_with_baseline(
         false,
         0,
         signal(false),
-        crate::note::NoteFilePorts::new(selected, existing),
+        crate::note::NoteFilePorts::new(
+            selected,
+            existing,
+            crate::startup_migration::unavailable_selected_file_read_port(),
+        ),
         signal(None),
         signal(HOME_ROUTE_ID),
     );

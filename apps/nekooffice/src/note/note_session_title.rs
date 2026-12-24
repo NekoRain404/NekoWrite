@@ -105,6 +105,7 @@ impl NoteSession {
                         pending: None,
                         generation: 0,
                         opened_copy,
+                        opened_disk: false,
                         raw_title,
                         history: TextHistory::default(),
                         bound_target: None,

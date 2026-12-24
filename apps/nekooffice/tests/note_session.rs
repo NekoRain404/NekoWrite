@@ -20,6 +20,8 @@ mod close;
 mod close_prompt_copy;
 #[path = "note_session/open.rs"]
 mod open;
+#[path = "note_session/open_disk.rs"]
+mod open_disk;
 #[path = "note_session/pure.rs"]
 mod pure;
 #[path = "note_session/regression.rs"]

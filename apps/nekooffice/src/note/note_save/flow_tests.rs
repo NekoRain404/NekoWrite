@@ -37,6 +37,7 @@ fn DialogStateProbe() -> impl IntoElement {
         crate::note::NoteFilePorts::new(
             port,
             crate::startup_migration::unavailable_existing_file_port(),
+            crate::startup_migration::unavailable_selected_file_read_port(),
         ),
         signal(None),
         signal(HOME_ROUTE_ID),
@@ -144,6 +145,7 @@ fn dialog_note(port: Arc<dyn SelectedFilePort>) -> (NoteUi, OpenId, u64, Capture
         crate::note::NoteFilePorts::new(
             port,
             crate::startup_migration::unavailable_existing_file_port(),
+            crate::startup_migration::unavailable_selected_file_read_port(),
         ),
         signal(None),
         signal(HOME_ROUTE_ID),
@@ -256,6 +258,7 @@ fn DialogGuardsProbe() -> impl IntoElement {
         crate::note::NoteFilePorts::new(
             port,
             crate::startup_migration::unavailable_existing_file_port(),
+            crate::startup_migration::unavailable_selected_file_read_port(),
         ),
         signal(None),
         signal(HOME_ROUTE_ID),
@@ -380,6 +383,7 @@ fn first_save_worker_setup() -> (
         crate::note::NoteFilePorts::new(
             crate::startup_migration::unavailable_selected_file_port(),
             crate::startup_migration::unavailable_existing_file_port(),
+            crate::startup_migration::unavailable_selected_file_read_port(),
         ),
         signal(None),
         signal(HOME_ROUTE_ID),

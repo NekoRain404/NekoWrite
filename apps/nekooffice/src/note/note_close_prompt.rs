@@ -286,6 +286,11 @@ impl NoteSession {
                 for open in closed {
                     self.tabs.remove(open);
                 }
+                if window {
+                    self.clear_disk_mappings();
+                } else {
+                    self.remove_closed_disk_tabs(closed);
+                }
             }
             CloseProgress::Cancelled(_) => {
                 self.prompt = None;

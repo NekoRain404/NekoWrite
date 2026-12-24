@@ -15,11 +15,13 @@ mod note_rename;
 mod note_save;
 mod note_session;
 mod note_session_copy;
+mod note_session_disk;
 mod note_session_history;
 mod note_session_save;
 mod note_session_title;
 mod note_tabs;
 mod note_window;
+mod open_disk;
 mod open_flow;
 mod save_copy;
 mod save_copy_prompt;
@@ -28,7 +30,9 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Page, Refusal, Revision, SaveTicket};
-use nekooffice_platform::{CancelFlag, ExistingFileCheckPort, SelectedFilePort};
+use nekooffice_platform::{
+    CancelFlag, ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort,
+};
 use nsh_core::prelude::*;
 
 use crate::route::{HOME_ROUTE_ID, TEMPLATES_ROUTE_ID};
@@ -104,6 +108,7 @@ pub struct ActiveNoteView {
     pub input_pending: bool,
     pub revision: Revision,
     pub opened_copy: bool,
+    pub opened_disk: bool,
     pub can_undo: bool,
     pub can_redo: bool,
     pub target_bound: bool,
@@ -176,12 +181,16 @@ pub(crate) struct NoteUi {
     pub(crate) close_requests: Signal<u64>,
     pub(crate) open_pending: Signal<bool>,
     pub(crate) open_ticket: Signal<u64>,
+    pub(crate) open_kind: Signal<Option<open_disk::OpenKind>>,
+    pub(crate) open_phase: Signal<open_disk::OpenPhase>,
+    pub(crate) disk_open_cancel: Stored<Option<CancelFlag>>,
     pub(crate) open_status: Signal<Option<String>>,
     pub(crate) open_error: Signal<Option<String>>,
     pub(crate) panel_open: Signal<bool>,
     pub(crate) task_owner: Owner,
     pub(crate) selected_file: Stored<Arc<dyn SelectedFilePort>>,
     pub(crate) existing_file: Stored<Arc<dyn ExistingFileCheckPort>>,
+    pub(crate) selected_file_read: Stored<Arc<dyn SelectedFileReadPort>>,
     pub(crate) save_copy_phase: Signal<save_copy::SaveCopyPhase>,
     pub(crate) save_copy_status: Signal<Option<String>>,
     pub(crate) save_copy_error: Signal<Option<String>>,
@@ -250,12 +259,16 @@ impl NoteUi {
             close_requests: signal(0u64),
             open_pending: signal(false),
             open_ticket: signal(open_ticket_seed),
+            open_kind: signal(None::<open_disk::OpenKind>),
+            open_phase: signal(open_disk::OpenPhase::Idle),
+            disk_open_cancel: stored(None::<CancelFlag>),
             open_status: signal(None::<String>),
             open_error: signal(None::<String>),
             panel_open,
             task_owner: Owner::current(),
             selected_file: stored(ports.selected),
             existing_file: stored(ports.existing),
+            selected_file_read: stored(ports.read),
             save_copy_phase: signal(save_copy::SaveCopyPhase::Idle),
             save_copy_status: signal(None::<String>),
             save_copy_error: signal(None::<String>),

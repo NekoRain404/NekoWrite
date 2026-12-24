@@ -29,3 +29,7 @@ pub(crate) const BLOCKED_WINDOW_RECHECK: &str =
     "Close cannot complete: the window changed while the prompt was open. Nothing was discarded.";
 pub(crate) const CLOSE_STALE: &str =
     "That close prompt is no longer current; the current prompt stays open.";
+pub(crate) const OPEN_DISK_FILE_LABEL: &str = "Open Markdown file…";
+pub(crate) const OPEN_READING_TEXT: &str = "Reading the selected file…";
+pub(crate) const OPEN_DISK_NOTICE: &str = "Opened from the original file. Saving in this slice only checks the file and never overwrites it; use Save a copy to create a new file.";
+pub(crate) const HOME_MARKDOWN_NOTICE: &str = "Markdown source: create a tab, open a memory copy, or open a Markdown file from disk. Disk sessions only check the file when they save and never overwrite it; use Save a copy to create a new file.";

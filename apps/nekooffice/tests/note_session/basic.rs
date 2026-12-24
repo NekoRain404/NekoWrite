@@ -1,7 +1,7 @@
 use super::*;
 use nsh_core::PasteEvent;
 
-const HOME_NOTICE: &str = "Markdown source: create or open a tab in this window. Open copies stay in memory until you choose Save; saving creates a new file and never overwrites the original.";
+const HOME_NOTICE: &str = "Markdown source: create a tab, open a memory copy, or open a Markdown file from disk. Disk sessions only check the file when they save and never overwrite it; use Save a copy to create a new file.";
 const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home.";
 const CLEAN: &str = "No unsaved changes (memory only; not saved)";
 const DIRTY: &str = "Unsaved changes — memory only, not saved";
@@ -26,6 +26,7 @@ fn home_and_templates_keep_old_placeholders_and_append_exact_note_copy() -> Resu
     assert!(present(&app, "id:note-tabs")?);
     assert!(present(&app, "id:note-home-new-md")?);
     assert!(present(&app, "id:note-home-new-mdx")?);
+    assert!(present(&app, "id:note-home-open-disk-file")?);
     assert_eq!(view_text(&app, "id:note-home-new-md"), "New Markdown (.md)");
     assert_eq!(
         view_text(&app, "id:note-home-new-mdx"),

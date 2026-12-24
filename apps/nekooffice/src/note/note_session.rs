@@ -7,13 +7,14 @@
 //! body, revision and live prompt untouched.
 
 use std::collections::HashMap;
+use std::ffi::OsString;
 
 use nekooffice_docs::{
-    ActiveView, ClosePrompt, InputToken, OpenId, Page, Refusal, SaveTargetId, TabSnapshot,
-    Workspace,
+    ActiveView, ClosePrompt, DocumentId, InputToken, OpenId, Page, Refusal, SaveTargetId,
+    TabSnapshot, Workspace,
 };
 use nekooffice_note::{NoteSource, TextHistory};
-use nekooffice_platform::{CreatedFileBaseline, SelectedFileTarget};
+use nekooffice_platform::{CreatedFileBaseline, SelectedFileObjectId, SelectedFileTarget};
 
 use crate::note::{
     ActiveNoteView, CompositionOutcome, EditOutcome, NoteError, NoteSeed, NoteView, PromptView,
@@ -33,6 +34,7 @@ pub(super) struct NoteTabState {
     pub(super) pending: Option<InputToken>,
     pub(super) generation: u64,
     pub(super) opened_copy: bool,
+    pub(super) opened_disk: bool,
     pub(super) raw_title: String,
     pub(super) history: TextHistory,
     pub(super) bound_target: Option<BoundTarget>,
@@ -46,6 +48,9 @@ pub(super) struct PromptState {
 pub struct NoteSession {
     pub(super) workspace: Workspace,
     pub(super) tabs: HashMap<OpenId, NoteTabState>,
+    pub(super) disk_paths: HashMap<OsString, OpenId>,
+    pub(super) disk_objects: HashMap<SelectedFileObjectId, OpenId>,
+    pub(super) disk_documents: HashMap<OsString, DocumentId>,
     pub(super) next_document_seq: u64,
     pub(super) next_display_number: u64,
     next_editor_generation: u64,
@@ -58,6 +63,9 @@ impl NoteSession {
         Self {
             workspace: Workspace::new(),
             tabs: HashMap::new(),
+            disk_paths: HashMap::new(),
+            disk_objects: HashMap::new(),
+            disk_documents: HashMap::new(),
             next_document_seq: seed.documents,
             next_display_number: seed.displays,
             next_editor_generation: 0,
@@ -141,6 +149,7 @@ impl NoteSession {
             input_pending: snap.input_pending,
             revision: snap.revision,
             opened_copy: tab.opened_copy,
+            opened_disk: tab.opened_disk,
             can_undo: tab.history.can_undo(),
             can_redo: tab.history.can_redo(),
             target_bound: snap.target.is_some(),

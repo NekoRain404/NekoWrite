@@ -1,16 +1,16 @@
-//! Home open-file action, picker lifecycle state and exact open feedback.
+//! Home open-file actions, picker lifecycle state and exact open feedback.
 
 use nekooffice_docs::{ActiveView, Page};
 use nsh_core::picker::PickedFile;
 use nsh_core::prelude::*;
 
 use super::note_open::{OpenError, open_pick_request, parse_picked_file};
+use super::open_disk::{OpenKind, OpenPhase};
 use super::{
-    MUTED, NEW_FAILED, NEW_MD_LABEL, NEW_MDX_LABEL, NoteError, NoteKind, NoteUi, TEXT,
-    action_button,
+    HOME_MARKDOWN_NOTICE, MUTED, NEW_FAILED, NEW_MD_LABEL, NEW_MDX_LABEL, NoteError, NoteKind,
+    NoteUi, OPEN_DISK_FILE_LABEL, OPEN_READING_TEXT, TEXT, action_button,
 };
 
-pub(crate) const HOME_MARKDOWN_NOTICE: &str = "Markdown source: create or open a tab in this window. Open copies stay in memory until you choose Save; saving creates a new file and never overwrites the original.";
 pub(crate) const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home.";
 pub(crate) const OPEN_FILE_LABEL: &str = "Open Markdown file (memory only)…";
 pub(crate) const OPEN_PENDING_TEXT: &str = "Waiting for a file selection…";
@@ -21,6 +21,7 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
     let md = note;
     let mdx = note;
     let open = note;
+    let open_disk = note;
     view()
         .flex_col()
         .gap(px(8.0))
@@ -44,6 +45,18 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                     move || {
                         mdx.new_note(NoteKind::Mdx);
                     },
+                )),
+        )
+        .child(
+            view()
+                .flex_row()
+                .gap(px(8.0))
+                .child(action_button(
+                    "note-home-open-disk-file",
+                    OPEN_DISK_FILE_LABEL,
+                    move || {
+                        open_disk.begin_open_disk_pick();
+                    },
                 ))
                 .child(action_button(
                     "note-home-open-file",
@@ -54,7 +67,18 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                 )),
         )
         .child(when(
-            move || note.open_pending.get(),
+            move || note.open_pending.get() && note.open_phase.get() == OpenPhase::ReadingDisk,
+            move || {
+                view().child(
+                    text(OPEN_READING_TEXT)
+                        .text_size(px(12.0))
+                        .text_color(MUTED)
+                        .test_id("note-open-reading"),
+                )
+            },
+        ))
+        .child(when(
+            move || note.open_pending.get() && note.open_phase.get() != OpenPhase::ReadingDisk,
             move || {
                 view().child(
                     text(OPEN_PENDING_TEXT)
@@ -117,13 +141,18 @@ impl NoteUi {
     }
 
     pub(crate) fn invalidate_open(&self) {
+        if let Some(cancel) = self.disk_open_cancel.with(|slot| slot.take()) {
+            cancel.cancel();
+        }
         self.open_pending.set(false);
+        self.open_phase.set(OpenPhase::Idle);
+        self.open_kind.set(None);
         self.open_status.set(None);
         self.open_error.set(None);
         self.invalidate_rename();
     }
 
-    fn clear_open_feedback(&self) {
+    pub(crate) fn clear_open_feedback(&self) {
         self.open_status.set(None);
         self.open_error.set(None);
     }
@@ -139,6 +168,8 @@ impl NoteUi {
         self.invalidate_rename();
         self.clear_save_result();
         self.clear_open_feedback();
+        self.open_phase.set(OpenPhase::Idle);
+        self.open_kind.set(None);
         match self.session.with(|session| session.can_begin_open()) {
             Ok(()) => {}
             Err(NoteError::PromptActive) => return,
@@ -155,6 +186,8 @@ impl NoteUi {
             return;
         };
         self.open_ticket.set(ticket);
+        self.open_kind.set(Some(OpenKind::MemoryCopy));
+        self.open_phase.set(OpenPhase::DialogPending);
         self.open_pending.set(true);
         let answer = nsh_core::element::pick_files(open_pick_request());
         let note = *self;
@@ -166,11 +199,17 @@ impl NoteUi {
         });
     }
 
-    fn finish_open_pick(&self, ticket: u64, files: Vec<PickedFile>) {
-        if self.open_ticket.get_untracked() != ticket || !self.open_pending.get_untracked() {
+    pub(crate) fn finish_open_pick(&self, ticket: u64, files: Vec<PickedFile>) {
+        if self.open_ticket.get_untracked() != ticket
+            || !self.open_pending.get_untracked()
+            || self.open_kind.get_untracked() != Some(OpenKind::MemoryCopy)
+            || self.open_phase.get_untracked() != OpenPhase::DialogPending
+        {
             return;
         }
         self.open_pending.set(false);
+        self.open_phase.set(OpenPhase::Idle);
+        self.open_kind.set(None);
         let input_pending = self
             .session
             .with(|session| session.can_begin_open().is_err());

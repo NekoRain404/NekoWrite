@@ -28,6 +28,8 @@ mod linux_root_inventory;
 #[cfg(target_os = "linux")]
 mod linux_selected_file;
 #[cfg(target_os = "linux")]
+mod linux_selected_file_read;
+#[cfg(target_os = "linux")]
 pub mod startup_probe;
 #[cfg(target_os = "linux")]
 mod startup_storage;
@@ -46,6 +48,8 @@ pub use linux_root_inventory::LinuxRootInventoryPort;
 #[cfg(target_os = "linux")]
 pub use linux_selected_file::LinuxSelectedFilePort;
 #[cfg(target_os = "linux")]
+pub use linux_selected_file_read::LinuxSelectedFileReadPort;
+#[cfg(target_os = "linux")]
 pub use nekooffice_storage::existing_file::{
     ExistingFileCheckOutcome, ExistingFileCheckPort, ExistingFileCheckRequest,
     ExistingFileCheckRequestError, MAX_EXISTING_FILE_BYTES,
@@ -58,6 +62,12 @@ pub use nekooffice_storage::selected_file::{
     MAX_SELECTED_FILE_NAME_BYTES, SelectedFileCreation, SelectedFilePort, SelectedFileTarget,
     SelectedFileTargetError, SelectedFileWriteOutcome, SelectedFileWriteRequest,
     SelectedFileWriteRequestError,
+};
+#[cfg(target_os = "linux")]
+pub use nekooffice_storage::selected_file_read::{
+    SelectedFileObjectId, SelectedFileObjectIdError, SelectedFileReadOutcome, SelectedFileReadPort,
+    SelectedFileReadRequest, SelectedFileReadRequestError, SelectedFileReadSnapshot,
+    SelectedFileReadSnapshotError,
 };
 
 pub mod host;

@@ -45,7 +45,10 @@ mod worker_slot;
 
 use discovery::{DiscoveryUi, DiscoveryUiInputs};
 use location_panel::location_panel;
-pub(crate) use note_file_ports::{unavailable_existing_file_port, unavailable_selected_file_port};
+pub(crate) use note_file_ports::{
+    unavailable_existing_file_port, unavailable_selected_file_port,
+    unavailable_selected_file_read_port,
+};
 pub(crate) use note_open_bridge::page_panel;
 use pending_open::PendingOpenState;
 use pending_view::pending_panel;
@@ -196,7 +199,11 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         props.note_edit_refusal,
         props.note_open_ticket_seed,
         panel_open,
-        crate::note::NoteFilePorts::new(props.selected_file, props.existing_file),
+        crate::note::NoteFilePorts::new(
+            props.selected_file,
+            props.existing_file,
+            props.selected_file_read,
+        ),
         status,
         current_route,
     );

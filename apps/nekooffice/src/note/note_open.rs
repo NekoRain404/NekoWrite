@@ -5,6 +5,7 @@
 use std::ffi::OsStr;
 
 use nekooffice_migration::escape_inventory_display;
+use nekooffice_platform::SelectedFileTarget;
 use nsh_core::file_dialog::FileFilter;
 use nsh_core::picker::{FilePickRequest, PickedFile, PickedStatus};
 
@@ -95,6 +96,37 @@ fn classify_status(read: bool, too_large: bool) -> Result<(), OpenError> {
     }
 }
 
+fn decode_markdown_source(bytes: &[u8]) -> Result<String, OpenError> {
+    let source = std::str::from_utf8(bytes).map_err(|_| OpenError::InvalidText)?;
+    if source.contains('\0') {
+        return Err(OpenError::InvalidText);
+    }
+    Ok(source.to_owned())
+}
+
+fn within_open_limit(bytes: &[u8]) -> bool {
+    u64::try_from(bytes.len()).unwrap_or(u64::MAX) <= MAX_OPEN_BYTES
+}
+
+pub(crate) fn parse_disk_markdown(
+    target: &SelectedFileTarget,
+    bytes: &[u8],
+) -> Result<OpenedNote, OpenError> {
+    let kind = kind_from_name(target.leaf_str())?;
+    if !within_open_limit(bytes) {
+        return Err(OpenError::TooLarge);
+    }
+    let source = decode_markdown_source(bytes)?;
+    let raw_title = target.leaf_str().to_owned();
+    let title = escape_inventory_display(OsStr::new(&raw_title));
+    Ok(OpenedNote {
+        kind,
+        title,
+        raw_title,
+        source,
+    })
+}
+
 pub(crate) fn parse_picked_file(file: &PickedFile) -> Result<OpenedNote, OpenError> {
     classify_status(
         file.status == PickedStatus::Read,
@@ -106,17 +138,14 @@ pub(crate) fn parse_picked_file(file: &PickedFile) -> Result<OpenedNote, OpenErr
     if file.len > MAX_OPEN_BYTES || bytes_len > MAX_OPEN_BYTES {
         return Err(OpenError::TooLarge);
     }
-    let source = std::str::from_utf8(bytes).map_err(|_| OpenError::InvalidText)?;
-    if source.contains('\0') {
-        return Err(OpenError::InvalidText);
-    }
+    let source = decode_markdown_source(bytes)?;
     let raw_title = last_component(&file.name).to_owned();
     let title = escape_inventory_display(OsStr::new(&raw_title));
     Ok(OpenedNote {
         kind,
         title,
         raw_title,
-        source: source.to_owned(),
+        source,
     })
 }
 
@@ -191,6 +220,30 @@ mod tests {
             parse_picked_file(&bad_extension_over),
             Err(OpenError::UnsupportedExtension),
             "extension is checked before size"
+        );
+    }
+
+    #[test]
+    fn legacy_priority_extension_before_sizes_and_sizes_before_text_decode() {
+        let bytes_over = vec![b'a'; MAX_OPEN_BYTES as usize + 1];
+        assert_eq!(
+            parse_picked_file(&picked("big.txt", &bytes_over)),
+            Err(OpenError::UnsupportedExtension),
+            "real bytes over the limit with a bad extension still reports extension"
+        );
+        let mut len_over_bad_utf8 = picked("bad.md", b"\xFF\xFE");
+        len_over_bad_utf8.len = MAX_OPEN_BYTES + 1;
+        assert_eq!(
+            parse_picked_file(&len_over_bad_utf8),
+            Err(OpenError::TooLarge),
+            "declared len over the limit precedes UTF-8 validation"
+        );
+        let mut len_over_nul = picked("nul.md", b"a\0b");
+        len_over_nul.len = MAX_OPEN_BYTES + 1;
+        assert_eq!(
+            parse_picked_file(&len_over_nul),
+            Err(OpenError::TooLarge),
+            "declared len over the limit precedes NUL validation"
         );
     }
 

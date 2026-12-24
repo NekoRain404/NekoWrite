@@ -199,6 +199,7 @@ mod tests {
             crate::note::NoteFilePorts::new(
                 crate::startup_migration::unavailable_selected_file_port(),
                 crate::startup_migration::unavailable_existing_file_port(),
+                crate::startup_migration::unavailable_selected_file_read_port(),
             ),
             signal(None),
             signal(HOME_ROUTE_ID),

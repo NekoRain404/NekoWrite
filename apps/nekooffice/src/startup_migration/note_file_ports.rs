@@ -8,11 +8,13 @@ use std::sync::Arc;
 
 use nekooffice_platform::{
     CancelFlag, ExistingFileCheckOutcome, ExistingFileCheckPort, ExistingFileCheckRequest,
-    SelectedFilePort, SelectedFileWriteOutcome, SelectedFileWriteRequest,
+    SelectedFilePort, SelectedFileReadOutcome, SelectedFileReadPort, SelectedFileReadRequest,
+    SelectedFileWriteOutcome, SelectedFileWriteRequest,
 };
 
 pub(crate) type SharedSelectedFilePort = Arc<dyn SelectedFilePort>;
 pub(crate) type SharedExistingFilePort = Arc<dyn ExistingFileCheckPort>;
+pub(crate) type SharedSelectedFileReadPort = Arc<dyn SelectedFileReadPort>;
 
 struct UnavailableSelectedFilePort;
 
@@ -46,4 +48,21 @@ impl ExistingFileCheckPort for UnavailableExistingFilePort {
 pub(crate) fn unavailable_existing_file_port() -> SharedExistingFilePort {
     static DEFAULT: std::sync::OnceLock<SharedExistingFilePort> = std::sync::OnceLock::new();
     Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableExistingFilePort)))
+}
+
+struct UnavailableSelectedFileReadPort;
+
+impl SelectedFileReadPort for UnavailableSelectedFileReadPort {
+    fn read_existing_file(
+        &self,
+        _request: &SelectedFileReadRequest,
+        _cancel: &CancelFlag,
+    ) -> SelectedFileReadOutcome {
+        SelectedFileReadOutcome::Unavailable
+    }
+}
+
+pub(crate) fn unavailable_selected_file_read_port() -> SharedSelectedFileReadPort {
+    static DEFAULT: std::sync::OnceLock<SharedSelectedFileReadPort> = std::sync::OnceLock::new();
+    Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableSelectedFileReadPort)))
 }
