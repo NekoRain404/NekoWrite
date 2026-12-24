@@ -334,6 +334,18 @@ pub(super) fn entries() -> Vec<RawMessage> {
             "Save result unconfirmed — saving and closing are blocked.",
         ),
         RawMessage::plain(NoteTabCloseLabel, "Close #{display} {title}"),
+        RawMessage::plain(
+            NoteCloseTabTitle,
+            "Close #{display} {title}? Unsaved changes will be lost when this tab closes.",
+        ),
+        RawMessage::plain(
+            NoteCloseWindowTitle,
+            "Close window with unsaved changes in #{display} {title}?",
+        ),
+        RawMessage::plain(NoteCloseSaveDisabled, "Save (disabled)"),
+        RawMessage::plain(NoteCloseSaveCopy, "Save a copy…"),
+        RawMessage::plain(NoteCloseDiscard, "Discard"),
+        RawMessage::plain(NoteCloseCancel, "Cancel"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

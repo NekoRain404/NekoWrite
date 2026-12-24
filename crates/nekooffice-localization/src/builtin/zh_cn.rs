@@ -265,6 +265,18 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(NoteStatusComposing, "正在组合输入（预编辑不计入文档文本）"),
         RawMessage::plain(NoteStatusReconciling, "保存结果未确认——保存和关闭已阻止。"),
         RawMessage::plain(NoteTabCloseLabel, "关闭 #{display} {title}"),
+        RawMessage::plain(
+            NoteCloseTabTitle,
+            "关闭 #{display} {title}？此标签页关闭后未保存的更改将丢失。",
+        ),
+        RawMessage::plain(
+            NoteCloseWindowTitle,
+            "关闭窗口？#{display} {title} 有未保存的更改。",
+        ),
+        RawMessage::plain(NoteCloseSaveDisabled, "保存（不可用）"),
+        RawMessage::plain(NoteCloseSaveCopy, "另存为副本…"),
+        RawMessage::plain(NoteCloseDiscard, "放弃更改"),
+        RawMessage::plain(NoteCloseCancel, "取消"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

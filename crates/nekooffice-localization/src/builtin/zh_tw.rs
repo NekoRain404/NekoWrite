@@ -268,6 +268,18 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(NoteStatusComposing, "正在組合輸入（預編輯不計入文件文字）"),
         RawMessage::plain(NoteStatusReconciling, "儲存結果未確認——儲存與關閉已封鎖。"),
         RawMessage::plain(NoteTabCloseLabel, "關閉 #{display} {title}"),
+        RawMessage::plain(
+            NoteCloseTabTitle,
+            "關閉 #{display} {title}？此分頁關閉後未儲存的變更將會遺失。",
+        ),
+        RawMessage::plain(
+            NoteCloseWindowTitle,
+            "關閉視窗？#{display} {title} 有未儲存的變更。",
+        ),
+        RawMessage::plain(NoteCloseSaveDisabled, "儲存（無法使用）"),
+        RawMessage::plain(NoteCloseSaveCopy, "另存為副本…"),
+        RawMessage::plain(NoteCloseDiscard, "捨棄變更"),
+        RawMessage::plain(NoteCloseCancel, "取消"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

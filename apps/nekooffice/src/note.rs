@@ -50,7 +50,7 @@ pub(crate) use command_palette::command_palette;
 pub(crate) use note_commands::NoteCommandId;
 pub(crate) use note_constants::*;
 pub(crate) use note_file_lease::FileWorkerLeaseForTrash;
-pub(crate) use note_history::{action_button, action_button_disabled};
+pub(crate) use note_history::action_button;
 pub(crate) use note_ports::NoteFilePorts;
 #[cfg(test)]
 pub(crate) use note_save::BOUND_SAVE_NO_BASELINE;

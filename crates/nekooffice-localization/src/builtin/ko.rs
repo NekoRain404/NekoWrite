@@ -328,6 +328,18 @@ pub(super) fn entries() -> Vec<RawMessage> {
             "저장 결과 미확인 — 저장 및 닫기가 차단됨.",
         ),
         RawMessage::plain(NoteTabCloseLabel, "#{display} {title} 닫기"),
+        RawMessage::plain(
+            NoteCloseTabTitle,
+            "#{display} {title}을(를) 닫을까요? 이 탭을 닫으면 저장되지 않은 변경 사항이 사라집니다.",
+        ),
+        RawMessage::plain(
+            NoteCloseWindowTitle,
+            "#{display} {title}에 저장되지 않은 변경 사항이 있습니다. 창을 닫을까요?",
+        ),
+        RawMessage::plain(NoteCloseSaveDisabled, "저장(사용 안 함)"),
+        RawMessage::plain(NoteCloseSaveCopy, "사본 저장…"),
+        RawMessage::plain(NoteCloseDiscard, "변경 사항 버리기"),
+        RawMessage::plain(NoteCloseCancel, "취소"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

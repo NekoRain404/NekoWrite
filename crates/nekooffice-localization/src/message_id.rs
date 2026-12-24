@@ -152,6 +152,12 @@ pub enum MessageId {
     NoteStatusComposing,
     NoteStatusReconciling,
     NoteTabCloseLabel,
+    NoteCloseTabTitle,
+    NoteCloseWindowTitle,
+    NoteCloseSaveDisabled,
+    NoteCloseSaveCopy,
+    NoteCloseDiscard,
+    NoteCloseCancel,
 }
 
 impl MessageId {
@@ -306,5 +312,11 @@ impl MessageId {
         Self::NoteStatusComposing,
         Self::NoteStatusReconciling,
         Self::NoteTabCloseLabel,
+        Self::NoteCloseTabTitle,
+        Self::NoteCloseWindowTitle,
+        Self::NoteCloseSaveDisabled,
+        Self::NoteCloseSaveCopy,
+        Self::NoteCloseDiscard,
+        Self::NoteCloseCancel,
     ];
 }

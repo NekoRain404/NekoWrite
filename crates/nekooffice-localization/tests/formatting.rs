@@ -59,6 +59,9 @@ fn missing_noncritical_uses_placeholder() {
             let text = match id {
                 MessageId::LanguageUnknownOption | MessageId::LanguageOtherOption => "{tag}",
                 MessageId::FontFallbackBundled => "{family} {fallback}",
+                MessageId::NoteCloseTabTitle | MessageId::NoteCloseWindowTitle => {
+                    "{display} {title}"
+                }
                 MessageId::FontCheckingFamily
                 | MessageId::FontCjkAppliedFamily
                 | MessageId::FontUsingSelected

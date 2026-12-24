@@ -155,6 +155,12 @@ impl MessageId {
             Self::NoteStatusComposing => "note.status.composing",
             Self::NoteStatusReconciling => "note.status.reconciling",
             Self::NoteTabCloseLabel => "note.tab.close_label",
+            Self::NoteCloseTabTitle => "note.close.tab_title",
+            Self::NoteCloseWindowTitle => "note.close.window_title",
+            Self::NoteCloseSaveDisabled => "note.close.save_disabled",
+            Self::NoteCloseSaveCopy => "note.close.save_copy",
+            Self::NoteCloseDiscard => "note.close.discard",
+            Self::NoteCloseCancel => "note.close.cancel",
         }
     }
 }

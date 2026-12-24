@@ -349,6 +349,18 @@ pub(super) fn entries() -> Vec<RawMessage> {
             "保存結果が未確認のため、保存と閉じる操作はブロックされています。",
         ),
         RawMessage::plain(NoteTabCloseLabel, "#{display} {title} を閉じる"),
+        RawMessage::plain(
+            NoteCloseTabTitle,
+            "#{display} {title} を閉じますか？このタブを閉じると、未保存の変更は失われます。",
+        ),
+        RawMessage::plain(
+            NoteCloseWindowTitle,
+            "#{display} {title} に未保存の変更があります。ウィンドウを閉じますか？",
+        ),
+        RawMessage::plain(NoteCloseSaveDisabled, "保存（使用不可）"),
+        RawMessage::plain(NoteCloseSaveCopy, "コピーを保存…"),
+        RawMessage::plain(NoteCloseDiscard, "変更を破棄"),
+        RawMessage::plain(NoteCloseCancel, "キャンセル"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

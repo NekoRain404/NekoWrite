@@ -1,9 +1,11 @@
 //! Modal close prompt rendering and close-progress feedback for memory notes.
 
+mod copy;
+
 use nekooffice_docs::{
     ActiveView, CloseAnswer, CloseBlock, CloseDecision, CloseProgress, OpenId, PromptToken,
 };
-use nsh_base::button;
+use nekooffice_localization::MessageId;
 use nsh_core::{element::desktop::WindowRef, prelude::*};
 
 use super::note_session::{NoteSession, PromptState};
@@ -12,8 +14,10 @@ use super::{NoteError, NoteUi, PromptView};
 use crate::note::{
     BLOCKED_CHANGED, BLOCKED_WINDOW_RECHECK, BORDER, CLOSE_CANCELLED, CLOSE_SAVE_BOUND_REASON,
     CLOSE_SAVE_PENDING, CLOSE_SAVE_RECONCILING, CLOSE_SAVE_TARGETLESS_REASON, IME_PENDING, PANEL,
-    SAVE_LABEL, TAB_CLOSED, TEXT, action_button_disabled,
+    TAB_CLOSED, TEXT,
 };
+
+use copy::PromptChoice;
 
 pub(crate) fn handle_progress(
     note: NoteUi,
@@ -98,22 +102,27 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> i
     } else {
         CLOSE_SAVE_TARGETLESS_REASON
     };
-    let title = if window {
-        format!(
-            "Close window with unsaved changes in #{} {}?",
-            captured.display, captured.title
-        )
-    } else {
-        format!(
-            "Close #{} {}? Unsaved changes will be lost when this tab closes.",
-            captured.display, captured.title
-        )
+    let snapshot = note.locale_snapshot;
+    let title_copy = copy::PromptTitle {
+        window,
+        display: captured.display,
+        title: captured.title,
     };
+    let title_label = title_copy.clone();
+    let title_text = title_copy.clone();
+    let save_copy_title = title_copy.clone();
+    let discard_title = title_copy.clone();
+    let discard_decision = PromptChoice::Discard
+        .decision()
+        .expect("discard maps to a close decision");
+    let cancel_decision = PromptChoice::Cancel
+        .decision()
+        .expect("cancel maps to a close decision");
     let discard_win = win.clone();
     let cancel_win = win;
     view()
         .test_id("note-close-prompt")
-        .label(title.clone())
+        .label(move || SharedString::from(copy::title_text(&snapshot.get(), &title_label)))
         .flex_col()
         .gap(px(6.0))
         .p(px(12.0))
@@ -122,7 +131,7 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> i
         .border_color(BORDER)
         .bg(PANEL)
         .child(
-            text(title)
+            text(move || copy::title_text(&snapshot.get(), &title_text))
                 .text_size(px(14.0))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(TEXT)
@@ -131,41 +140,47 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> i
         .child(
             view()
                 .flex_row()
+                .flex_wrap()
                 .items_center()
                 .gap(px(8.0))
-                .child(
-                    button()
-                        .test_id("note-close-save")
-                        .disabled(true)
-                        .accessibility_label(SAVE_LABEL)
-                        .px(px(10.0))
-                        .py(px(6.0))
-                        .rounded(px(8.0))
-                        .border_1()
-                        .border_color(BORDER)
-                        .bg(PANEL)
-                        .child(text(SAVE_LABEL).text_size(px(12.0)).text_color(TEXT)),
-                )
-                .child(action_button_disabled(
+                .child(copy::prompt_button(
+                    note,
+                    "note-close-save",
+                    MessageId::NoteCloseSaveDisabled,
+                    || true,
+                    || {},
+                ))
+                .child(copy::prompt_button(
+                    note,
                     "note-close-save-copy",
-                    "Save a copy…",
-                    move || note.prompt_copy_buttons_disabled(),
+                    MessageId::NoteCloseSaveCopy,
+                    move || {
+                        let ready = copy::title_available(&snapshot.get(), &save_copy_title);
+                        !PromptChoice::SaveCopy.enabled(ready, note.prompt_copy_buttons_disabled())
+                    },
                     move || note.begin_close_prompt_save_copy(token, open),
                 ))
-                .child(action_button_disabled(
+                .child(copy::prompt_button(
+                    note,
                     "note-close-discard",
-                    "Discard",
-                    move || note.prompt_copy_buttons_disabled(),
+                    MessageId::NoteCloseDiscard,
                     move || {
-                        note.answer_prompt(token, CloseDecision::Discard, window, &discard_win);
+                        let ready = copy::title_available(&snapshot.get(), &discard_title);
+                        !PromptChoice::Discard.enabled(ready, note.prompt_copy_buttons_disabled())
+                    },
+                    move || {
+                        note.answer_prompt(token, discard_decision, window, &discard_win);
                     },
                 ))
-                .child(action_button_disabled(
+                .child(copy::prompt_button(
+                    note,
                     "note-close-cancel",
-                    "Cancel",
-                    move || note.prompt_copy_buttons_disabled(),
+                    MessageId::NoteCloseCancel,
                     move || {
-                        note.answer_prompt(token, CloseDecision::Cancel, window, &cancel_win);
+                        !PromptChoice::Cancel.enabled(true, note.prompt_copy_buttons_disabled())
+                    },
+                    move || {
+                        note.answer_prompt(token, cancel_decision, window, &cancel_win);
                     },
                 )),
         )

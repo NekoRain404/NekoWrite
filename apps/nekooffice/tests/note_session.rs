@@ -24,6 +24,8 @@ mod basic;
 mod close;
 #[path = "note_session/close_prompt_copy.rs"]
 mod close_prompt_copy;
+#[path = "note_session/close_prompt_locale.rs"]
+mod close_prompt_locale;
 #[path = "note_session/command_palette.rs"]
 mod command_palette;
 #[path = "note_session/history_fixture.rs"]

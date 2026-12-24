@@ -6,7 +6,9 @@ impl MessageId {
     pub fn argument_names(self) -> &'static [&'static str] {
         match self {
             Self::LanguageUnknownOption | Self::LanguageOtherOption => &["tag"],
-            Self::NoteTabCloseLabel => &["display", "title"],
+            Self::NoteTabCloseLabel | Self::NoteCloseTabTitle | Self::NoteCloseWindowTitle => {
+                &["display", "title"]
+            }
             Self::ThemeUnavailableWarning => &["id"],
             Self::SelectionCount => &["count"],
             Self::FontCheckingFamily
@@ -126,6 +128,10 @@ impl MessageId {
                 | Self::NoteStatusComposing
                 | Self::NoteStatusReconciling
                 | Self::NoteTabCloseLabel
+                | Self::NoteCloseSaveDisabled
+                | Self::NoteCloseSaveCopy
+                | Self::NoteCloseDiscard
+                | Self::NoteCloseCancel
         )
     }
 }

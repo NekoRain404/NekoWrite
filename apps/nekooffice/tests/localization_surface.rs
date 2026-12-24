@@ -524,3 +524,147 @@ fn composing_status_uses_current_locale_without_changing_composition_or_revision
     assert_eq!(view_text(&app, "id:note-revision"), revision);
     Ok(())
 }
+
+const CLOSE_PROMPT_EXACT: [(&str, [&str; 6]); 6] = [
+    (
+        "note.close.tab_title",
+        [
+            "Close #{display} {title}? Unsaved changes will be lost when this tab closes.",
+            "关闭 #{display} {title}？此标签页关闭后未保存的更改将丢失。",
+            "關閉 #{display} {title}？此分頁關閉後未儲存的變更將會遺失。",
+            "#{display} {title} を閉じますか？このタブを閉じると、未保存の変更は失われます。",
+            "#{display} {title}을(를) 닫을까요? 이 탭을 닫으면 저장되지 않은 변경 사항이 사라집니다.",
+            "¿Cerrar #{display} {title}? Los cambios sin guardar se perderán al cerrar esta pestaña.",
+        ],
+    ),
+    (
+        "note.close.window_title",
+        [
+            "Close window with unsaved changes in #{display} {title}?",
+            "关闭窗口？#{display} {title} 有未保存的更改。",
+            "關閉視窗？#{display} {title} 有未儲存的變更。",
+            "#{display} {title} に未保存の変更があります。ウィンドウを閉じますか？",
+            "#{display} {title}에 저장되지 않은 변경 사항이 있습니다. 창을 닫을까요?",
+            "¿Cerrar la ventana con cambios sin guardar en #{display} {title}?",
+        ],
+    ),
+    (
+        "note.close.save_disabled",
+        [
+            "Save (disabled)",
+            "保存（不可用）",
+            "儲存（無法使用）",
+            "保存（使用不可）",
+            "저장(사용 안 함)",
+            "Guardar (desactivado)",
+        ],
+    ),
+    (
+        "note.close.save_copy",
+        [
+            "Save a copy…",
+            "另存为副本…",
+            "另存為副本…",
+            "コピーを保存…",
+            "사본 저장…",
+            "Guardar una copia…",
+        ],
+    ),
+    (
+        "note.close.discard",
+        [
+            "Discard",
+            "放弃更改",
+            "捨棄變更",
+            "変更を破棄",
+            "변경 사항 버리기",
+            "Descartar",
+        ],
+    ),
+    (
+        "note.close.cancel",
+        ["Cancel", "取消", "取消", "キャンセル", "취소", "Cancelar"],
+    ),
+];
+
+#[test]
+fn close_prompt_ids_are_exact_typed_and_critical_titles() {
+    let set = builtin_catalogs().expect("builtins validate");
+    let ids = [
+        MessageId::NoteCloseTabTitle,
+        MessageId::NoteCloseWindowTitle,
+        MessageId::NoteCloseSaveDisabled,
+        MessageId::NoteCloseSaveCopy,
+        MessageId::NoteCloseDiscard,
+        MessageId::NoteCloseCancel,
+    ];
+    assert!(MessageId::NoteCloseTabTitle.critical());
+    assert!(MessageId::NoteCloseWindowTitle.critical());
+    for id in ids[2..].iter().copied() {
+        assert!(!id.critical(), "{id:?}");
+        assert!(id.argument_names().is_empty(), "{id:?}");
+    }
+    for id in ids[..2].iter().copied() {
+        assert_eq!(id.argument_names(), &["display", "title"]);
+    }
+    let locales = ["en", "zh-CN", "zh-TW", "ja", "ko", "es"];
+    for (index, (key, copies)) in CLOSE_PROMPT_EXACT.iter().enumerate() {
+        let id = ids[index];
+        assert_eq!(id.key(), *key);
+        for (locale_index, locale) in locales.iter().enumerate() {
+            let resolved = set.resolve(&LanguageTag::parse(locale).unwrap()).unwrap();
+            let message = if id.argument_names().is_empty() {
+                Message::new(id)
+            } else {
+                Message::with_texts(id, &[("display", "4"), ("title", "T")])
+            };
+            let expected = copies[locale_index]
+                .replace("{display}", "4")
+                .replace("{title}", "T");
+            assert_eq!(
+                resolved.render(&message).unwrap(),
+                expected,
+                "{locale} {key}"
+            );
+        }
+    }
+    let en = set.resolve(&LanguageTag::parse("en").unwrap()).unwrap();
+    let tricky = "{display} {title} \u{202e}";
+    let rendered = en
+        .render(&Message::with_texts(
+            MessageId::NoteCloseTabTitle,
+            &[("display", "9"), ("title", tricky)],
+        ))
+        .unwrap();
+    assert_eq!(
+        rendered,
+        format!("Close #9 {tricky}? Unsaved changes will be lost when this tab closes.")
+    );
+    assert!(
+        en.render(&Message {
+            id: MessageId::NoteCloseWindowTitle,
+            args: vec![
+                ("display", nekooffice_localization::MessageArg::Count(4)),
+                (
+                    "title",
+                    nekooffice_localization::MessageArg::Text("T".to_owned())
+                ),
+            ],
+        })
+        .is_err()
+    );
+    assert!(
+        en.render(&Message::with_texts(
+            MessageId::NoteCloseWindowTitle,
+            &[("display", "4"), ("title", "T"), ("extra", "x")],
+        ))
+        .is_err()
+    );
+    assert!(
+        en.render(&Message::with_texts(
+            MessageId::NoteCloseWindowTitle,
+            &[("display", "4"), ("wrong", "T")],
+        ))
+        .is_err()
+    );
+}

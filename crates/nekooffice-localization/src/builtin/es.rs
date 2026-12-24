@@ -374,6 +374,18 @@ pub(super) fn entries() -> Vec<RawMessage> {
             "Resultado de guardado sin confirmar: guardar y cerrar están bloqueados.",
         ),
         RawMessage::plain(NoteTabCloseLabel, "Cerrar #{display} {title}"),
+        RawMessage::plain(
+            NoteCloseTabTitle,
+            "¿Cerrar #{display} {title}? Los cambios sin guardar se perderán al cerrar esta pestaña.",
+        ),
+        RawMessage::plain(
+            NoteCloseWindowTitle,
+            "¿Cerrar la ventana con cambios sin guardar en #{display} {title}?",
+        ),
+        RawMessage::plain(NoteCloseSaveDisabled, "Guardar (desactivado)"),
+        RawMessage::plain(NoteCloseSaveCopy, "Guardar una copia…"),
+        RawMessage::plain(NoteCloseDiscard, "Descartar"),
+        RawMessage::plain(NoteCloseCancel, "Cancelar"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }
