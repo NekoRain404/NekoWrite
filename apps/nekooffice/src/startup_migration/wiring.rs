@@ -137,8 +137,13 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                             let test_id = format!("command-{suffix}");
                             let command_id = command.id;
                             let command_ui = nav_ui.clone();
+                            let is_templates = command.route_id == TEMPLATES_ROUTE_ID;
+                            let route_note = note;
                             button()
                                 .test_id(&test_id)
+                                .when(is_templates, move |button| {
+                                    button.element_ref(&route_note.templates_route_ref)
+                                })
                                 .on_press(move || {
                                     if note.save_pending_untracked() {
                                         return;
@@ -282,5 +287,9 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                         .text_color(MUTED)
                         .test_id("bootstrap-status"),
                 )
+                .child(when(
+                    move || note.search_open.get(),
+                    move || crate::note::search_overlay(note),
+                ))
         })
 }

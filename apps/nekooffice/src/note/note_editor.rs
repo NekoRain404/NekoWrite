@@ -121,6 +121,7 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                     .child(
                         input()
                             .test_id("note-editor")
+                            .element_ref(&note.editor_ref)
                             .label(EDITOR_LABEL)
                             .placeholder(EDITOR_PLACEHOLDER)
                             .multiline(true)

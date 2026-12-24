@@ -14,6 +14,7 @@ mod note_open;
 mod note_ports;
 mod note_rename;
 mod note_save;
+mod note_search;
 mod note_session;
 mod note_session_copy;
 mod note_session_cycle;
@@ -21,6 +22,7 @@ mod note_session_disk;
 mod note_session_history;
 mod note_session_replace;
 mod note_session_save;
+mod note_session_search;
 mod note_session_title;
 mod note_tab_cycle;
 mod note_tabs;
@@ -40,6 +42,11 @@ pub(crate) use note_ports::NoteFilePorts;
 pub(crate) use note_save::{
     BoundSaveContext, CLOSE_SAVE_BOUND_REASON, CLOSE_SAVE_PENDING, CLOSE_SAVE_RECONCILING,
     CLOSE_SAVE_TARGETLESS_REASON, SaveContext, SavePhase, save_controls,
+};
+pub(crate) use note_search::search_overlay;
+pub use note_search::{
+    MAX_SEARCH_QUERY_SCALARS, MAX_SEARCH_RESULTS, MAX_SNIPPET_SCALARS, SearchHit, SearchPosition,
+    SearchResults, SearchTab, search_tabs,
 };
 pub use note_session::NoteSession;
 pub use note_session_copy::CapturedCopy;

@@ -1,14 +1,15 @@
 //! Home open-file actions, picker lifecycle state and exact open feedback.
 
 use nekooffice_docs::{ActiveView, Page};
+use nsh_base::button;
 use nsh_core::picker::PickedFile;
 use nsh_core::prelude::*;
 
 use super::note_open::{OpenError, open_pick_request, parse_picked_file};
 use super::open_disk::{OpenKind, OpenPhase};
 use super::{
-    HOME_MARKDOWN_NOTICE, MUTED, NEW_FAILED, NEW_MD_LABEL, NEW_MDX_LABEL, NoteError, NoteKind,
-    NoteUi, OPEN_DISK_FILE_LABEL, OPEN_READING_TEXT, TEXT, action_button,
+    BORDER, HOME_MARKDOWN_NOTICE, MUTED, NEW_FAILED, NEW_MD_LABEL, NEW_MDX_LABEL, NoteError,
+    NoteKind, NoteUi, OPEN_DISK_FILE_LABEL, OPEN_READING_TEXT, PANEL, TEXT, action_button,
 };
 
 pub(crate) const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home.";
@@ -36,9 +37,19 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
             view()
                 .flex_row()
                 .gap(px(8.0))
-                .child(action_button("note-home-new-md", NEW_MD_LABEL, move || {
-                    md.new_note(NoteKind::Md);
-                }))
+                .child(
+                    button()
+                        .test_id("note-home-new-md")
+                        .element_ref(&note.home_new_md_ref)
+                        .on_press(move || md.new_note(NoteKind::Md))
+                        .px(px(10.0))
+                        .py(px(6.0))
+                        .rounded(px(8.0))
+                        .border_1()
+                        .border_color(BORDER)
+                        .bg(PANEL)
+                        .child(text(NEW_MD_LABEL).text_size(px(13.0)).text_color(TEXT)),
+                )
                 .child(action_button(
                     "note-home-new-mdx",
                     NEW_MDX_LABEL,

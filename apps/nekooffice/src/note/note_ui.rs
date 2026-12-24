@@ -63,6 +63,16 @@ pub(crate) struct NoteUi {
     pub(crate) rename_text: Signal<String>,
     pub(crate) rename_composing: Signal<bool>,
     pub(crate) rename_error: Signal<Option<String>>,
+    pub(crate) search_open: Signal<bool>,
+    pub(crate) search_query: Signal<String>,
+    pub(crate) search_composing: Signal<bool>,
+    pub(crate) search_results: Signal<SearchResults>,
+    pub(crate) search_selected: Signal<Option<usize>>,
+    pub(crate) editor_ref: ElementRef,
+    pub(crate) search_input_ref: ElementRef,
+    pub(crate) search_row_refs: [ElementRef; MAX_SEARCH_RESULTS],
+    pub(crate) home_new_md_ref: ElementRef,
+    pub(crate) templates_route_ref: ElementRef,
 }
 
 fn route_for_active(active: ActiveView) -> &'static str {
@@ -142,6 +152,16 @@ impl NoteUi {
             rename_text: signal_with(String::new(), SignalEquals::Never),
             rename_composing: signal(false),
             rename_error: signal(None::<String>),
+            search_open: signal(false),
+            search_query: signal(String::new()),
+            search_composing: signal(false),
+            search_results: signal(SearchResults::default()),
+            search_selected: signal(None::<usize>),
+            editor_ref: element_ref(),
+            search_input_ref: element_ref(),
+            search_row_refs: std::array::from_fn(|_| element_ref()),
+            home_new_md_ref: element_ref(),
+            templates_route_ref: element_ref(),
         };
         note.sync();
         note

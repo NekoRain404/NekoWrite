@@ -36,6 +36,8 @@ mod save_copy;
 mod save_existing;
 #[path = "note_session/save_new.rs"]
 mod save_new;
+#[path = "note_session/search.rs"]
+mod search;
 #[path = "note_session/tab_close_shortcut.rs"]
 mod tab_close_shortcut;
 #[path = "note_session/tab_cycle.rs"]
