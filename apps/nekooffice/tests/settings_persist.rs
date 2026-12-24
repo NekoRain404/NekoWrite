@@ -8,6 +8,10 @@ use std::sync::Arc;
 use nekooffice_app::AppProps;
 use nekooffice_app::startup_migration::app_root;
 use nekooffice_migration::{CandidateRoot, RootPresence, RootProbe, RootProbeError, StartupPlan};
+use nekooffice_platform::settings::SettingsCancelFlag;
+use nekooffice_platform::system_locale::{
+    LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
+};
 use nsh_core::PasteEvent;
 use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
 use nsh_testing::Headless;
@@ -52,7 +56,22 @@ impl RootProbe for AbsentProbe {
     }
 }
 
+struct FixedEnglishLocale;
+
+impl SystemLocalePort for FixedEnglishLocale {
+    fn read(&self, _cancel: &SettingsCancelFlag) -> SystemLocaleRead {
+        SystemLocaleRead::Candidates(vec![
+            nekooffice_localization::LanguageTag::parse("en").expect("tag"),
+        ])
+    }
+
+    fn refresh_capability(&self) -> LocaleRefreshCapability {
+        LocaleRefreshCapability::ManualOnly
+    }
+}
+
 fn start_headless(props: AppProps) -> Result<Headless, String> {
+    let props = props.with_system_locale_port(Arc::new(FixedEnglishLocale));
     let config = EngineConfig {
         viewport: Size::new(Points(960.0), Points(640.0)),
         environment: Environment {

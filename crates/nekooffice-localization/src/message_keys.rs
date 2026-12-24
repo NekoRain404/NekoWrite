@@ -145,6 +145,16 @@ impl MessageId {
             Self::FontSaved => "settings.fonts.saved",
             Self::FontSavedSession => "settings.fonts.saved_session",
             Self::FontSaveUncertain => "settings.fonts.save_uncertain",
+            Self::HomeNewMd => "home.new_md",
+            Self::HomeNewMdx => "home.new_mdx",
+            Self::HomeOpenDiskFile => "home.open_disk_file",
+            Self::NoteStatusClean => "note.status.clean",
+            Self::NoteStatusDirty => "note.status.dirty",
+            Self::NoteStatusCleanSaved => "note.status.clean_saved",
+            Self::NoteStatusDirtySaved => "note.status.dirty_saved",
+            Self::NoteStatusComposing => "note.status.composing",
+            Self::NoteStatusReconciling => "note.status.reconciling",
+            Self::NoteTabCloseLabel => "note.tab.close_label",
         }
     }
 }

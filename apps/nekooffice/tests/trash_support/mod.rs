@@ -31,6 +31,10 @@ use nekooffice_platform::save_history::{
     HistoryReconcileRequest, HistoryRootEpoch, HistoryVersionId, HistoryVersionSummary,
     SaveHistoryPort, StagedHistory,
 };
+use nekooffice_platform::settings::SettingsCancelFlag;
+use nekooffice_platform::system_locale::{
+    LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
+};
 use nekooffice_platform::trash::{
     TrashCaptureOutcome, TrashCaptureRequest, TrashCaptured, TrashDeleteOutcome, TrashEntryInfo,
     TrashListOutcome, TrashPort, TrashRecoverOutcome, TrashRefusal, TrashRestoreOutcome,
@@ -45,6 +49,20 @@ use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size
 use nsh_testing::Headless;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
+
+pub struct FixedEnglishLocale;
+
+impl SystemLocalePort for FixedEnglishLocale {
+    fn read(&self, _cancel: &SettingsCancelFlag) -> SystemLocaleRead {
+        SystemLocaleRead::Candidates(vec![
+            nekooffice_localization::LanguageTag::parse("en").expect("tag"),
+        ])
+    }
+
+    fn refresh_capability(&self) -> LocaleRefreshCapability {
+        LocaleRefreshCapability::ManualOnly
+    }
+}
 
 pub struct Gate {
     state: Mutex<(bool, bool)>,
@@ -222,7 +240,8 @@ pub fn start_app(
         .with_selected_file_read_port(Arc::new(LinuxSelectedFileReadPort::new()))
         .with_existing_file_port(Arc::new(LinuxExistingFilePort::new()))
         .with_existing_file_replace_port(Arc::new(LinuxExistingFileReplacePort::new()))
-        .with_history_access(history);
+        .with_history_access(history)
+        .with_system_locale_port(Arc::new(FixedEnglishLocale));
     if let Some(provider) = provider {
         props = props.with_trash_provider(provider);
     }

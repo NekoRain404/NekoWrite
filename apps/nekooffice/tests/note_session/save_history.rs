@@ -67,7 +67,8 @@ pub(super) fn start_history_app(
         .with_selected_file_read_port(Arc::new(LinuxSelectedFileReadPort::new()))
         .with_existing_file_port(Arc::new(LinuxExistingFilePort::new()))
         .with_existing_file_replace_port(Arc::new(LinuxExistingFileReplacePort::new()))
-        .with_history_access(history);
+        .with_history_access(history)
+        .with_system_locale_port(Arc::new(crate::FixedEnglishLocale));
     let config = EngineConfig {
         viewport: Size::new(Points(960.0), Points(640.0)),
         environment: Environment {

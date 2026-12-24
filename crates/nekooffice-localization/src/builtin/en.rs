@@ -315,6 +315,25 @@ pub(super) fn entries() -> Vec<RawMessage> {
             FontSaveUncertain,
             "The save result is uncertain; this font preference applies to this session’s preview only.",
         ),
+        RawMessage::plain(HomeNewMd, "New Markdown (.md)"),
+        RawMessage::plain(HomeNewMdx, "New Markdown (.mdx)"),
+        RawMessage::plain(HomeOpenDiskFile, "Open Markdown file…"),
+        RawMessage::plain(
+            NoteStatusClean,
+            "No unsaved changes (memory only; not saved)",
+        ),
+        RawMessage::plain(NoteStatusDirty, "Unsaved changes — memory only, not saved"),
+        RawMessage::plain(NoteStatusCleanSaved, "No unsaved changes (saved to file)."),
+        RawMessage::plain(NoteStatusDirtySaved, "Unsaved changes — not saved to file."),
+        RawMessage::plain(
+            NoteStatusComposing,
+            "Composition pending (preedit is not document text)",
+        ),
+        RawMessage::plain(
+            NoteStatusReconciling,
+            "Save result unconfirmed — saving and closing are blocked.",
+        ),
+        RawMessage::plain(NoteTabCloseLabel, "Close #{display} {title}"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

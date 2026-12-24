@@ -346,6 +346,34 @@ pub(super) fn entries() -> Vec<RawMessage> {
             FontSaveUncertain,
             "El resultado del guardado es incierto; esta preferencia solo se aplica a la vista previa de esta sesión.",
         ),
+        RawMessage::plain(HomeNewMd, "Nuevo Markdown (.md)"),
+        RawMessage::plain(HomeNewMdx, "Nuevo Markdown (.mdx)"),
+        RawMessage::plain(HomeOpenDiskFile, "Abrir archivo Markdown…"),
+        RawMessage::plain(
+            NoteStatusClean,
+            "Sin cambios sin guardar (solo en memoria; no guardado)",
+        ),
+        RawMessage::plain(
+            NoteStatusDirty,
+            "Cambios sin guardar — solo en memoria, no guardados",
+        ),
+        RawMessage::plain(
+            NoteStatusCleanSaved,
+            "Sin cambios sin guardar (guardado en archivo).",
+        ),
+        RawMessage::plain(
+            NoteStatusDirtySaved,
+            "Cambios sin guardar — no guardados en el archivo.",
+        ),
+        RawMessage::plain(
+            NoteStatusComposing,
+            "Composición pendiente (la preedición no es texto del documento)",
+        ),
+        RawMessage::plain(
+            NoteStatusReconciling,
+            "Resultado de guardado sin confirmar: guardar y cerrar están bloqueados.",
+        ),
+        RawMessage::plain(NoteTabCloseLabel, "Cerrar #{display} {title}"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

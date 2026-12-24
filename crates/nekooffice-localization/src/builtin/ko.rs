@@ -300,6 +300,34 @@ pub(super) fn entries() -> Vec<RawMessage> {
             FontSaveUncertain,
             "저장 결과가 불확실합니다. 이 글꼴 설정은 이 세션의 미리 보기에만 적용됩니다.",
         ),
+        RawMessage::plain(HomeNewMd, "새 Markdown(.md)"),
+        RawMessage::plain(HomeNewMdx, "새 Markdown(.mdx)"),
+        RawMessage::plain(HomeOpenDiskFile, "Markdown 파일 열기…"),
+        RawMessage::plain(
+            NoteStatusClean,
+            "저장되지 않은 변경 사항 없음(메모리 전용, 저장되지 않음)",
+        ),
+        RawMessage::plain(
+            NoteStatusDirty,
+            "저장되지 않은 변경 사항 — 메모리 전용, 저장되지 않음",
+        ),
+        RawMessage::plain(
+            NoteStatusCleanSaved,
+            "저장되지 않은 변경 사항 없음(파일에 저장됨).",
+        ),
+        RawMessage::plain(
+            NoteStatusDirtySaved,
+            "저장되지 않은 변경 사항 — 파일에 저장되지 않음.",
+        ),
+        RawMessage::plain(
+            NoteStatusComposing,
+            "조합 입력 대기 중(프리편집은 문서 텍스트가 아님)",
+        ),
+        RawMessage::plain(
+            NoteStatusReconciling,
+            "저장 결과 미확인 — 저장 및 닫기가 차단됨.",
+        ),
+        RawMessage::plain(NoteTabCloseLabel, "#{display} {title} 닫기"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

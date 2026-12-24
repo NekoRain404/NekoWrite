@@ -1,6 +1,7 @@
 //! Home open-file actions, picker lifecycle state and exact open feedback.
 
 use nekooffice_docs::{ActiveView, Page};
+use nekooffice_localization::{Message, MessageId};
 use nsh_base::button;
 use nsh_core::picker::PickedFile;
 use nsh_core::prelude::*;
@@ -8,9 +9,10 @@ use nsh_core::prelude::*;
 use super::note_open::{OpenError, open_pick_request, parse_picked_file};
 use super::open_disk::{OpenKind, OpenPhase};
 use super::{
-    BORDER, HOME_MARKDOWN_NOTICE, MUTED, NEW_FAILED, NEW_MD_LABEL, NEW_MDX_LABEL, NoteError,
-    NoteKind, NoteUi, OPEN_DISK_FILE_LABEL, OPEN_READING_TEXT, PANEL, TEXT, action_button,
+    BORDER, HOME_MARKDOWN_NOTICE, MUTED, NEW_FAILED, NoteError, NoteKind, NoteUi,
+    OPEN_READING_TEXT, PANEL, TEXT, action_button,
 };
+use crate::selector::text_for;
 
 pub(crate) const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home.";
 pub(crate) const OPEN_FILE_LABEL: &str = "Open Markdown file (memory only)…";
@@ -18,10 +20,31 @@ pub(crate) const OPEN_PENDING_TEXT: &str = "Waiting for a file selection…";
 pub(crate) const OPEN_CANCELLED_TEXT: &str = "No file was selected; no tab was added.";
 pub(crate) const OPEN_COPY_NOTICE: &str = "Opened as a memory copy only; the original file is not modified. Saving writes a new file and never overwrites the original.";
 
+fn localized_action_button(
+    note: NoteUi,
+    test_id: &'static str,
+    label: MessageId,
+    on_press: impl Fn() + 'static,
+) -> impl IntoElement {
+    button()
+        .test_id(test_id)
+        .on_press(on_press)
+        .px(px(10.0))
+        .py(px(6.0))
+        .rounded(px(8.0))
+        .border_1()
+        .border_color(BORDER)
+        .bg(PANEL)
+        .child(
+            text(move || text_for(&note.locale_snapshot.get(), Message::new(label)))
+                .text_size(px(13.0))
+                .text_color(TEXT),
+        )
+}
+
 pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
     let md = note;
     let mdx = note;
-    let open = note;
     let open_disk = note;
     view()
         .flex_col()
@@ -48,11 +71,21 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                         .border_1()
                         .border_color(BORDER)
                         .bg(PANEL)
-                        .child(text(NEW_MD_LABEL).text_size(px(13.0)).text_color(TEXT)),
+                        .child(
+                            text(move || {
+                                text_for(
+                                    &md.locale_snapshot.get(),
+                                    Message::new(MessageId::HomeNewMd),
+                                )
+                            })
+                            .text_size(px(13.0))
+                            .text_color(TEXT),
+                        ),
                 )
-                .child(action_button(
+                .child(localized_action_button(
+                    note,
                     "note-home-new-mdx",
-                    NEW_MDX_LABEL,
+                    MessageId::HomeNewMdx,
                     move || {
                         mdx.new_note(NoteKind::Mdx);
                     },
@@ -67,9 +100,10 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
             view()
                 .flex_row()
                 .gap(px(8.0))
-                .child(action_button(
+                .child(localized_action_button(
+                    note,
                     "note-home-open-disk-file",
-                    OPEN_DISK_FILE_LABEL,
+                    MessageId::HomeOpenDiskFile,
                     move || {
                         open_disk.begin_open_disk_pick();
                     },
@@ -78,7 +112,7 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                     "note-home-open-file",
                     OPEN_FILE_LABEL,
                     move || {
-                        open.begin_open_pick();
+                        note.begin_open_pick();
                     },
                 )),
         )

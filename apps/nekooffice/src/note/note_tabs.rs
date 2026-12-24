@@ -1,6 +1,7 @@
 //! Tab strip for in-memory note tabs: stable display numbers and fixed
 //! dirty ` •` then preedit `…` suffix order.
 
+use nekooffice_localization::{Message, MessageId};
 use nsh_base::button;
 use nsh_core::prelude::*;
 
@@ -8,6 +9,7 @@ use super::note_close_prompt;
 use crate::app::{BootstrapPage, resolved_page};
 use crate::note::{BORDER, IME_PENDING, MUTED, NoteError, NoteKind, NoteUi, PANEL, TEXT, TabView};
 use crate::route::{HOME_ROUTE_ID, RouteRegistry, TEMPLATES_ROUTE_ID};
+use crate::selector::text_for;
 use crate::startup_migration::page_panel;
 use nekooffice_docs::{ActiveView, Page};
 
@@ -50,6 +52,7 @@ fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
     let tab_id = format!("note-tab-{display}");
     let close_id = format!("note-tab-close-{display}");
     let close_tab = tab;
+    let close_snapshot = note.locale_snapshot;
     view()
         .flex_row()
         .items_center()
@@ -85,10 +88,13 @@ fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
                 .test_id(&close_id)
                 .disabled(move || note.prompt_live() || note.trash_reservation_active())
                 .accessibility_label(move || {
-                    Some(SharedString::from(format!(
-                        "Close #{display} {}",
-                        close_tab.get().title
-                    )))
+                    let tab = close_tab.get();
+                    let display = tab.display.to_string();
+                    let message = Message::with_texts(
+                        MessageId::NoteTabCloseLabel,
+                        &[("display", display.as_str()), ("title", tab.title.as_str())],
+                    );
+                    Some(SharedString::from(text_for(&close_snapshot.get(), message)))
                 })
                 .on_press(move || {
                     note_close(note, open);

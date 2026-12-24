@@ -2,7 +2,10 @@
 //! memory output for the active in-memory note.
 
 use nekooffice_docs::OpenId;
+use nekooffice_localization::{Message, MessageId};
 use nsh_core::{element::input, prelude::*};
+
+use crate::selector::text_for;
 
 use super::open_flow::OPEN_COPY_NOTICE;
 use super::{
@@ -59,10 +62,15 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                 .gap(px(8.0))
                 .child(super::note_rename::rename_title_slot(note, open))
                 .child(
-                    text(move || dirty_status(&doc.get().0))
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-dirty-status"),
+                    text(move || {
+                        text_for(
+                            &note.locale_snapshot.get(),
+                            Message::new(dirty_status(&doc.get().0)),
+                        )
+                    })
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-dirty-status"),
                 )
                 .child(
                     text(move || format!("Revision {}", doc.get().0.revision.get()))
@@ -174,22 +182,36 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
         .into_element()
 }
 
-fn dirty_status(doc: &ActiveNoteView) -> &'static str {
-    if doc.input_pending {
+fn status_message(
+    input_pending: bool,
+    reconciling: bool,
+    target_bound: bool,
+    dirty: bool,
+) -> MessageId {
+    if input_pending {
         COMPOSING_STATUS
-    } else if doc.reconciling {
+    } else if reconciling {
         RECONCILING_STATUS
-    } else if doc.target_bound {
-        if doc.dirty {
+    } else if target_bound {
+        if dirty {
             DIRTY_BOUND_STATUS
         } else {
             CLEAN_BOUND_STATUS
         }
-    } else if doc.dirty {
+    } else if dirty {
         DIRTY_STATUS
     } else {
         CLEAN_STATUS
     }
+}
+
+fn dirty_status(doc: &ActiveNoteView) -> MessageId {
+    status_message(
+        doc.input_pending,
+        doc.reconciling,
+        doc.target_bound,
+        doc.dirty,
+    )
 }
 
 fn editor_changed(note: NoteUi, open: OpenId, generation: u64, text: &str) {
@@ -256,5 +278,23 @@ fn editor_composition(note: NoteUi, open: OpenId, generation: u64, composing: bo
                 note.restore_editor_text();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn status_message_covers_all_six_editor_states() {
+        assert_eq!(status_message(false, false, false, false), CLEAN_STATUS);
+        assert_eq!(status_message(false, false, false, true), DIRTY_STATUS);
+        assert_eq!(
+            status_message(false, false, true, false),
+            CLEAN_BOUND_STATUS
+        );
+        assert_eq!(status_message(false, false, true, true), DIRTY_BOUND_STATUS);
+        assert_eq!(status_message(false, true, true, true), RECONCILING_STATUS);
+        assert_eq!(status_message(true, true, true, true), COMPOSING_STATUS);
     }
 }

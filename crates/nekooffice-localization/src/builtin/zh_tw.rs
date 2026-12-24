@@ -255,6 +255,19 @@ pub(super) fn entries() -> Vec<RawMessage> {
             FontSaveUncertain,
             "儲存結果不確定；此字體偏好僅用於本次工作階段預覽。",
         ),
+        RawMessage::plain(HomeNewMd, "新建 Markdown（.md）"),
+        RawMessage::plain(HomeNewMdx, "新建 Markdown（.mdx）"),
+        RawMessage::plain(HomeOpenDiskFile, "開啟 Markdown 檔案…"),
+        RawMessage::plain(
+            NoteStatusClean,
+            "沒有未儲存的變更（僅在記憶體中；尚未儲存）",
+        ),
+        RawMessage::plain(NoteStatusDirty, "未儲存的變更——僅在記憶體中，尚未儲存"),
+        RawMessage::plain(NoteStatusCleanSaved, "沒有未儲存的變更（已儲存至檔案）。"),
+        RawMessage::plain(NoteStatusDirtySaved, "未儲存的變更——尚未儲存至檔案。"),
+        RawMessage::plain(NoteStatusComposing, "正在組合輸入（預編輯不計入文件文字）"),
+        RawMessage::plain(NoteStatusReconciling, "儲存結果未確認——儲存與關閉已封鎖。"),
+        RawMessage::plain(NoteTabCloseLabel, "關閉 #{display} {title}"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

@@ -25,11 +25,28 @@ use std::time::{Duration, Instant};
 use crate::fake::ReadReply;
 use nekooffice_migration::fresh_root::{CancelFlag, FreshRootRequest, RootRecord};
 use nekooffice_migration::{StartupEnvironment, plan_from_environment};
-use nekooffice_platform::settings::{ColorSchemeChoice, SettingsDocument};
+use nekooffice_platform::settings::{ColorSchemeChoice, SettingsCancelFlag, SettingsDocument};
+use nekooffice_platform::system_locale::{
+    LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
+};
 use nekooffice_platform::{
     LinuxVerifiedRootPort, RootCurrentState, VerificationGeneration, VerifiedRoot,
     VerifiedRootOutcome, VerifiedRootPort,
 };
+
+pub(super) struct FixedEnglishLocale;
+
+impl SystemLocalePort for FixedEnglishLocale {
+    fn read(&self, _cancel: &SettingsCancelFlag) -> SystemLocaleRead {
+        SystemLocaleRead::Candidates(vec![
+            nekooffice_localization::LanguageTag::parse("en").expect("tag"),
+        ])
+    }
+
+    fn refresh_capability(&self) -> LocaleRefreshCapability {
+        LocaleRefreshCapability::ManualOnly
+    }
+}
 
 pub(super) struct FsProbe;
 
@@ -130,7 +147,8 @@ pub(super) fn start_root_app_with_port(
     let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(FsProbe);
     let props = AppProps::new(plan_for_base(&base_string(base)), probe)
         .with_verified_root_port(port)
-        .with_verified_root_seeds(0, generation_seed);
+        .with_verified_root_seeds(0, generation_seed)
+        .with_system_locale_port(Arc::new(FixedEnglishLocale));
     start_headless(props)
 }
 

@@ -321,6 +321,34 @@ pub(super) fn entries() -> Vec<RawMessage> {
             FontSaveUncertain,
             "保存結果は不明です。このフォント設定はこのセッションのプレビューにのみ適用されます。",
         ),
+        RawMessage::plain(HomeNewMd, "新しい Markdown（.md）"),
+        RawMessage::plain(HomeNewMdx, "新しい Markdown（.mdx）"),
+        RawMessage::plain(HomeOpenDiskFile, "Markdown ファイルを開く…"),
+        RawMessage::plain(
+            NoteStatusClean,
+            "未保存の変更はありません（メモリ内のみ。保存されていません）",
+        ),
+        RawMessage::plain(
+            NoteStatusDirty,
+            "未保存の変更があります — メモリ内のみで、保存されていません",
+        ),
+        RawMessage::plain(
+            NoteStatusCleanSaved,
+            "未保存の変更はありません（ファイルに保存済み）。",
+        ),
+        RawMessage::plain(
+            NoteStatusDirtySaved,
+            "未保存の変更があります — ファイルに保存されていません。",
+        ),
+        RawMessage::plain(
+            NoteStatusComposing,
+            "変換入力中（未確定文字は文書テキストではありません）",
+        ),
+        RawMessage::plain(
+            NoteStatusReconciling,
+            "保存結果が未確認のため、保存と閉じる操作はブロックされています。",
+        ),
+        RawMessage::plain(NoteTabCloseLabel, "#{display} {title} を閉じる"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

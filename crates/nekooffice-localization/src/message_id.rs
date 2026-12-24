@@ -142,6 +142,16 @@ pub enum MessageId {
     FontSaved,
     FontSavedSession,
     FontSaveUncertain,
+    HomeNewMd,
+    HomeNewMdx,
+    HomeOpenDiskFile,
+    NoteStatusClean,
+    NoteStatusDirty,
+    NoteStatusCleanSaved,
+    NoteStatusDirtySaved,
+    NoteStatusComposing,
+    NoteStatusReconciling,
+    NoteTabCloseLabel,
 }
 
 impl MessageId {
@@ -286,5 +296,15 @@ impl MessageId {
         Self::FontSaved,
         Self::FontSavedSession,
         Self::FontSaveUncertain,
+        Self::HomeNewMd,
+        Self::HomeNewMdx,
+        Self::HomeOpenDiskFile,
+        Self::NoteStatusClean,
+        Self::NoteStatusDirty,
+        Self::NoteStatusCleanSaved,
+        Self::NoteStatusDirtySaved,
+        Self::NoteStatusComposing,
+        Self::NoteStatusReconciling,
+        Self::NoteTabCloseLabel,
     ];
 }
