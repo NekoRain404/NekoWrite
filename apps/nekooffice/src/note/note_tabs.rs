@@ -46,6 +46,7 @@ pub(crate) fn tab_strip(note: NoteUi) -> impl IntoElement {
 fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
     let open = tab.get_untracked().open;
     let display = tab.get_untracked().display;
+    let tab_ref = note.tab_element_ref(open);
     let tab_id = format!("note-tab-{display}");
     let close_id = format!("note-tab-close-{display}");
     let close_tab = tab;
@@ -56,6 +57,7 @@ fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
         .child(
             button()
                 .test_id(&tab_id)
+                .element_ref(&tab_ref)
                 .disabled(move || note.prompt_live() || note.save_pending())
                 .on_press(move || note.activate_tab(open))
                 .px(px(7.0))
@@ -120,6 +122,53 @@ fn note_close(note: NoteUi, open: nekooffice_docs::OpenId) {
 }
 
 impl NoteUi {
+    pub(crate) fn retain_tab_refs(&self, open_tabs: &[nekooffice_docs::OpenId]) {
+        self.tab_refs
+            .with(|refs| refs.retain(|open, _| open_tabs.contains(open)));
+    }
+
+    pub(crate) fn tab_element_ref(&self, open: nekooffice_docs::OpenId) -> ElementRef {
+        if let Some(existing) = self.tab_refs.with(|refs| refs.get(&open).copied()) {
+            return existing;
+        }
+        let target = element_ref();
+        self.tab_refs.with(|refs| {
+            refs.insert(open, target);
+        });
+        target
+    }
+
+    /// Focus destination after a palette close command renders: the active
+    /// tab chip, or the current page's primary landing control.
+    pub(crate) fn focus_active_tab_or_page(&self) -> bool {
+        let view = self.view.get_untracked();
+        if let Some(doc) = view.active_doc.as_ref() {
+            if let Some(target) = self.tab_refs.with(|refs| refs.get(&doc.open).copied())
+                && target.node().is_some()
+            {
+                target.focus();
+                return true;
+            }
+            if self.editor_ref.node().is_some() {
+                self.editor_ref.focus();
+                return true;
+            }
+            return false;
+        }
+        let target = match view.active {
+            ActiveView::Page(Page::Home) => Some(self.home_new_md_ref),
+            ActiveView::Page(Page::Templates) => Some(self.templates_route_ref),
+            ActiveView::Document(_) => None,
+        };
+        if let Some(target) = target
+            && target.node().is_some()
+        {
+            target.focus();
+            return true;
+        }
+        false
+    }
+
     /// Window-level Ctrl+W entry: only the active document tab is closable.
     /// Prompt-live is checked before `note_close` so a live prompt is never
     /// touched by the pending save/dialog gates inside that shared path.

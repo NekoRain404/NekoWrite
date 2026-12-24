@@ -1,10 +1,12 @@
-//! Window close signal effect and Ctrl+S shortcut.
+//! Window close signal effect, shared command shortcuts and palette keys.
 
 use nsh_core::{
-    element::desktop::WindowRef, element::on_key_with_handle, keymap::When, prelude::*,
+    element::desktop::WindowRef, element::on_key_with, element::on_key_with_handle, keymap::When,
+    prelude::*,
 };
 
 use super::note_close_prompt;
+use super::note_commands::{NoteCommandId, dispatch_keyboard_command};
 use super::{IME_PENDING, NoteError, NoteUi};
 
 pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
@@ -22,7 +24,16 @@ pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
         when: When::Always,
         ..Default::default()
     };
-    let open_search = note;
+    on_key_with(
+        "mod+shift+p",
+        KeyOptions {
+            when: When::Always,
+            repeat: false,
+            pass_through: false,
+            ..Default::default()
+        },
+        move |_| note.open_palette_shortcut(),
+    );
     on_key_with(
         "mod+k",
         KeyOptions {
@@ -31,7 +42,7 @@ pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
             pass_through: false,
             ..Default::default()
         },
-        move |_| open_search.open_search(),
+        move |_| dispatch_keyboard_command(&note, NoteCommandId::SearchTabs),
     );
     let up_note = note;
     let up = on_key_with_handle(
@@ -45,6 +56,10 @@ pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
         move |_| {
             if up_note.search_open.get_untracked() {
                 up_note.move_search_selection(-1);
+            } else if up_note.palette_open.get_untracked()
+                && !up_note.palette_composing.get_untracked()
+            {
+                up_note.move_palette_selection(-1);
             }
         },
     );
@@ -60,57 +75,91 @@ pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
         move |_| {
             if down_note.search_open.get_untracked() {
                 down_note.move_search_selection(1);
+            } else if down_note.palette_open.get_untracked()
+                && !down_note.palette_composing.get_untracked()
+            {
+                down_note.move_palette_selection(1);
             }
         },
     );
     let search_open = note.search_open;
+    let palette_open = note.palette_open;
+    let palette_composing = note.palette_composing;
     effect(move || {
-        let open = search_open.get();
-        up.set_pass_through(!open);
-        down.set_pass_through(!open);
+        let pass_through = up_down_pass_through(
+            search_open.get(),
+            palette_open.get(),
+            palette_composing.get(),
+        );
+        up.set_pass_through(pass_through);
+        down.set_pass_through(pass_through);
     });
-    on_key_with(
-        "mod+n",
-        KeyOptions {
-            when: When::Always,
-            repeat: false,
-            pass_through: false,
-            ..Default::default()
-        },
-        move |_| {
-            if note.search_open.get_untracked() {
-                return;
-            }
-            note.new_note_shortcut();
-        },
-    );
-    on_key_with("mod+s", options(), move |_| {
-        if note.search_open.get_untracked() {
+    let save_focus_note = note;
+    effect(move || {
+        if save_focus_note.save_pending() {
             return;
         }
-        note.save_shortcut();
+        if let Some(generation) = save_focus_note.palette_after_save_generation() {
+            save_focus_note.finish_palette_save_focus(generation);
+        }
+    });
+    let tab_refs_note = note;
+    effect(move || {
+        let open_tabs = tab_refs_note
+            .view
+            .get()
+            .tabs
+            .into_iter()
+            .map(|tab| tab.open)
+            .collect::<Vec<_>>();
+        tab_refs_note.retain_tab_refs(&open_tabs);
+    });
+    let repair_note = note;
+    effect(move || {
+        if !repair_note.palette_open.get() {
+            return;
+        }
+        let _ = repair_note.view.get();
+        let _ = repair_note.save_phase.get();
+        let _ = repair_note.open_pending.get();
+        let _ = repair_note.save_copy_phase.get();
+        let _ = repair_note.panel_open.get();
+        let _ = repair_note.rename_open.get();
+        let _ = repair_note.rename_composing.get();
+        let _ = repair_note.file_lease_epoch.get();
+        repair_note.repair_palette_selection();
+    });
+    on_key_with("mod+n", options(), move |_| {
+        dispatch_keyboard_command(&note, NoteCommandId::NewMd);
+    });
+    on_key_with("mod+s", options(), move |_| {
+        dispatch_keyboard_command(&note, NoteCommandId::Save);
     });
     on_key_with("mod+w", options(), move |_| {
-        if note.search_open.get_untracked() {
-            return;
-        }
-        note.close_active_tab();
+        dispatch_keyboard_command(&note, NoteCommandId::CloseTab);
     });
     on_key_with("mod+tab", options(), move |_| {
-        if note.search_open.get_untracked() {
+        if note.search_open.get_untracked() || note.palette_open.get_untracked() {
             return;
         }
         note.cycle_tabs(1);
     });
     on_key_with("mod+shift+tab", options(), move |_| {
-        if note.search_open.get_untracked() {
+        if note.search_open.get_untracked() || note.palette_open.get_untracked() {
             return;
         }
         note.cycle_tabs(-1);
     });
 }
 
+fn up_down_pass_through(search_open: bool, palette_open: bool, palette_composing: bool) -> bool {
+    !search_open && !(palette_open && !palette_composing)
+}
+
 fn request_window_close(note: NoteUi, win: &WindowRef) {
+    if note.palette_open.get_untracked() {
+        note.close_palette_for_window();
+    }
     if note.search_open.get_untracked() {
         note.close_search_for_window();
     }
@@ -141,3 +190,17 @@ fn request_window_close(note: NoteUi, win: &WindowRef) {
 #[cfg(test)]
 #[path = "note_window_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod pass_through_tests {
+    use super::up_down_pass_through;
+
+    #[test]
+    fn up_down_pass_through_freezes_search_palette_and_composition_precedence() {
+        assert!(up_down_pass_through(false, false, false));
+        assert!(!up_down_pass_through(true, false, false));
+        assert!(!up_down_pass_through(false, true, false));
+        assert!(up_down_pass_through(false, true, true));
+        assert!(!up_down_pass_through(true, true, true));
+    }
+}

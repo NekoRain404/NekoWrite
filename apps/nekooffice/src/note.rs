@@ -4,7 +4,9 @@
 //! handle bundle, exact copy/selectors and the shared Home/Templates additions.
 //! No filesystem, renderer, vault or save path is connected here.
 
+mod command_palette;
 mod note_close_prompt;
+mod note_commands;
 mod note_constants;
 mod note_editor;
 mod note_file_lease;
@@ -36,6 +38,8 @@ mod save_copy_prompt;
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Refusal, Revision};
 use nsh_core::prelude::*;
 
+pub(crate) use command_palette::command_palette;
+pub(crate) use note_commands::NoteCommandId;
 pub(crate) use note_constants::*;
 pub(crate) use note_history::{action_button, action_button_disabled};
 pub(crate) use note_ports::NoteFilePorts;

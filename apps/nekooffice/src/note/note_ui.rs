@@ -1,15 +1,18 @@
 //! Reactive note UI handle bundle and shared construction.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use nekooffice_docs::{ActiveView, Page, SaveTicket};
+use nekooffice_docs::{ActiveView, OpenId, Page, SaveTicket};
 use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
 use nekooffice_platform::{
     CancelFlag, ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort,
 };
 use nsh_core::prelude::*;
 
+use super::command_palette::PaletteFocusSource;
+use super::note_commands::NoteCommandId;
 use super::*;
 use crate::route::{HOME_ROUTE_ID, TEMPLATES_ROUTE_ID};
 
@@ -68,7 +71,20 @@ pub(crate) struct NoteUi {
     pub(crate) search_composing: Signal<bool>,
     pub(crate) search_results: Signal<SearchResults>,
     pub(crate) search_selected: Signal<Option<usize>>,
+    pub(crate) palette_open: Signal<bool>,
+    pub(crate) palette_query: Signal<String>,
+    pub(crate) palette_composing: Signal<bool>,
+    pub(crate) palette_selected: Signal<Option<NoteCommandId>>,
+    pub(crate) palette_notice: Signal<Option<&'static str>>,
+    pub(crate) palette_generation: Signal<u64>,
+    pub(crate) palette_executing: Signal<bool>,
+    pub(crate) palette_execute_generation: Stored<u64>,
+    pub(crate) palette_after_save_generation: Stored<Option<u64>>,
+    pub(crate) palette_return_source: Stored<PaletteFocusSource>,
+    pub(crate) tab_refs: Stored<HashMap<OpenId, ElementRef>>,
     pub(crate) editor_ref: ElementRef,
+    pub(crate) palette_input_ref: ElementRef,
+    pub(crate) palette_row_refs: [ElementRef; NoteCommandId::COUNT],
     pub(crate) search_input_ref: ElementRef,
     pub(crate) search_row_refs: [ElementRef; MAX_SEARCH_RESULTS],
     pub(crate) home_new_md_ref: ElementRef,
@@ -157,7 +173,20 @@ impl NoteUi {
             search_composing: signal(false),
             search_results: signal(SearchResults::default()),
             search_selected: signal(None::<usize>),
+            palette_open: signal(false),
+            palette_query: signal(String::new()),
+            palette_composing: signal(false),
+            palette_selected: signal(None::<NoteCommandId>),
+            palette_notice: signal(None::<&'static str>),
+            palette_generation: signal(0u64),
+            palette_executing: signal(false),
+            palette_execute_generation: stored(0u64),
+            palette_after_save_generation: stored(None),
+            palette_return_source: stored(PaletteFocusSource::Document),
+            tab_refs: stored(HashMap::new()),
             editor_ref: element_ref(),
+            palette_input_ref: element_ref(),
+            palette_row_refs: std::array::from_fn(|_| element_ref()),
             search_input_ref: element_ref(),
             search_row_refs: std::array::from_fn(|_| element_ref()),
             home_new_md_ref: element_ref(),

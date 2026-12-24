@@ -299,5 +299,9 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                     move || note.search_open.get(),
                     move || crate::note::search_overlay(note),
                 ))
+                .child(when(
+                    move || note.palette_open.get(),
+                    move || crate::note::command_palette(note),
+                ))
         })
 }

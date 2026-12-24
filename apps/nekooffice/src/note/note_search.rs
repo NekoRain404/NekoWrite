@@ -16,6 +16,7 @@ use nekooffice_docs::{ActiveView, Page};
 use nsh_core::{RevealOptions, ScrollAlignment};
 
 use super::NoteUi;
+use super::note_commands::{NoteModalBlock, modal_open_block_untracked};
 
 impl NoteUi {
     pub(crate) fn open_search(&self) {
@@ -29,32 +30,13 @@ impl NoteUi {
             }
             return;
         }
-        if self.prompt_live_untracked() {
-            return;
-        }
-        if self.save_pending_untracked() {
-            return;
-        }
-        if self.open_pending.get_untracked() {
-            return;
-        }
-        if self.save_copy_pending_untracked() {
-            return;
-        }
-        let view = self.view.get_untracked();
-        if self.panel_open.get_untracked() && view.active == ActiveView::Page(Page::Home) {
-            return;
-        }
-        if view
-            .active_doc
-            .as_ref()
-            .is_some_and(|doc| doc.input_pending)
-        {
-            self.status.set(Some(super::IME_PENDING.to_owned()));
-            return;
-        }
-        if self.rename_open.get_untracked().is_some() || self.rename_composing.get_untracked() {
-            return;
+        match modal_open_block_untracked(self) {
+            Some(NoteModalBlock::InputPending) => {
+                self.status.set(Some(super::IME_PENDING.to_owned()));
+                return;
+            }
+            Some(_) => return,
+            None => {}
         }
         self.search_query.set(String::new());
         self.search_composing.set(false);
