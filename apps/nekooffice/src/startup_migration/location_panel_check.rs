@@ -3,6 +3,7 @@
 //! actions with guarded clipboard feedback. All actions delegate to
 //! `DiscoveryUi`; no IO lives here.
 
+use nekooffice_migration::RootUseMode;
 use nsh_core::prelude::*;
 
 use super::diagnostic_copy::{copy_action_button, copy_feedback_section};
@@ -11,6 +12,7 @@ use super::discovery::DiscoveryUi;
 use super::location_rows::location_rows_section;
 use super::migration_intent_result::{ACTION_TEXT, MigrationIntentView};
 use super::reconciliation::{ACTION_TEXT as RECONCILIATION_ACTION_TEXT, ReconciliationView};
+use super::verified_root_result::VerifiedRootView;
 use super::{BORDER, MUTED, PANEL, TEXT, panel_button};
 use crate::route::HOME_ROUTE_ID;
 
@@ -39,6 +41,11 @@ pub(super) fn check_surface(
     let copy_condition_ui = ui.clone();
     let copy_action_ui = ui.clone();
     let copy_feedback_ui = ui.clone();
+    let verified_mode = ui.verified_root_view();
+    let verified_create_condition_ui = ui.clone();
+    let verified_verify_condition_ui = ui.clone();
+    let verified_create_action_ui = ui.clone();
+    let verified_verify_action_ui = ui.clone();
     let create_action_ui = ui;
     view()
         .test_id("data-location-panel")
@@ -100,7 +107,42 @@ pub(super) fn check_surface(
                 .gap(px(8.0))
                 .child(when(
                     move || {
-                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                        matches!(verified_mode.get(), VerifiedRootView::Idle)
+                            && verified_create_condition_ui.can_offer_verified_create()
+                    },
+                    move || {
+                        let create = verified_create_action_ui.clone();
+                        panel_button(
+                            "create-verified-root",
+                            "Create and use data folder…",
+                            move || {
+                                create.reset_diagnostic_copy();
+                                create.begin_verified_root_confirmation(RootUseMode::CreateFresh);
+                            },
+                        )
+                    },
+                ))
+                .child(when(
+                    move || {
+                        matches!(verified_mode.get(), VerifiedRootView::Idle)
+                            && verified_verify_condition_ui.can_offer_verified_verify()
+                    },
+                    move || {
+                        let verify = verified_verify_action_ui.clone();
+                        panel_button(
+                            "verify-verified-root",
+                            "Verify and use data folder…",
+                            move || {
+                                verify.reset_diagnostic_copy();
+                                verify.begin_verified_root_confirmation(RootUseMode::VerifyExisting);
+                            },
+                        )
+                    },
+                ))
+                .child(when(
+                    move || {
+                        matches!(verified_mode.get(), VerifiedRootView::Idle)
+                            && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                             && matches!(intent_mode.get(), MigrationIntentView::Idle)
                             && create_condition_ui.can_offer_create()
                     },
@@ -118,7 +160,8 @@ pub(super) fn check_surface(
                 ))
                 .child(when(
                     move || {
-                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                        matches!(verified_mode.get(), VerifiedRootView::Idle)
+                            && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                             && matches!(intent_mode.get(), MigrationIntentView::Idle)
                             && observe_condition_ui.can_offer_observe()
                     },
@@ -136,7 +179,8 @@ pub(super) fn check_surface(
                 ))
                 .child(when(
                     move || {
-                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                        matches!(verified_mode.get(), VerifiedRootView::Idle)
+                            && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                             && matches!(intent_mode.get(), MigrationIntentView::Idle)
                             && legacy_preview_condition_ui.can_offer_legacy_preview()
                     },
@@ -154,7 +198,8 @@ pub(super) fn check_surface(
                 ))
                 .child(when(
                     move || {
-                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                        matches!(verified_mode.get(), VerifiedRootView::Idle)
+                            && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                             && intent_condition_ui.can_offer_migration_intent()
                     },
                     move || {
@@ -171,7 +216,8 @@ pub(super) fn check_surface(
                 ))
                 .child(when(
                     move || {
-                        matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                        matches!(verified_mode.get(), VerifiedRootView::Idle)
+                            && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                             && reconciliation_condition_ui.can_offer_reconciliation_review()
                     },
                     move || {

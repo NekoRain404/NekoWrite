@@ -19,6 +19,11 @@ use super::root_creation_panel::{
     confirm_surface, observation_surface, outcome_surface, running_surface,
 };
 use super::root_creation_result::{CreationView, ObservationView};
+use super::verified_root_panel::{
+    confirm_surface as verified_confirm_surface, outcome_surface as verified_outcome_surface,
+    persistent_panel as verified_persistent_panel, running_surface as verified_running_surface,
+};
+use super::verified_root_result::VerifiedRootView;
 
 pub(super) fn summary_text(summary: PreflightSummary) -> &'static str {
     match summary {
@@ -111,6 +116,11 @@ pub(super) fn location_panel(
     let outcome_ui = ui.clone();
     let observation_ui = ui.clone();
     let preview_ui = ui.clone();
+    let verified_mode = ui.verified_root_view();
+    let verified_confirm_ui = ui.clone();
+    let verified_running_ui = ui.clone();
+    let verified_outcome_ui = ui.clone();
+    let persistent_ui = ui.clone();
     let intent_ui = ui;
     // Surfaces are mutually exclusive in this fixed priority order:
     // migration-intent (Confirm/Running/Outcome), legacy preview, observation,
@@ -122,8 +132,25 @@ pub(super) fn location_panel(
         .flex_1()
         .min_h(px(0.0))
         .child(when(
+            move || matches!(verified_mode.get(), VerifiedRootView::Confirm(_)),
+            move || verified_confirm_surface(verified_confirm_ui.clone()),
+        ))
+        .child(when(
+            move || matches!(verified_mode.get(), VerifiedRootView::Running),
             move || {
-                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                verified_running_surface(verified_running_ui.clone(), panel_open, current_route)
+            },
+        ))
+        .child(when(
+            move || matches!(verified_mode.get(), VerifiedRootView::Outcome(_)),
+            move || {
+                verified_outcome_surface(verified_outcome_ui.clone(), panel_open, current_route)
+            },
+        ))
+        .child(when(
+            move || {
+                matches!(verified_mode.get(), VerifiedRootView::Idle)
+                    && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                     && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
@@ -140,7 +167,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                matches!(verified_mode.get(), VerifiedRootView::Idle)
+                    && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                     && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
@@ -150,7 +178,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                matches!(verified_mode.get(), VerifiedRootView::Idle)
+                    && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                     && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
@@ -160,7 +189,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                matches!(verified_mode.get(), VerifiedRootView::Idle)
+                    && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                     && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && matches!(observation_mode.get(), ObservationView::Idle)
@@ -170,7 +200,8 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                matches!(verified_mode.get(), VerifiedRootView::Idle)
+                    && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                     && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && !matches!(observation_mode.get(), ObservationView::Idle)
@@ -179,21 +210,27 @@ pub(super) fn location_panel(
         ))
         .child(when(
             move || {
-                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                matches!(verified_mode.get(), VerifiedRootView::Idle)
+                    && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                     && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && !matches!(preview_mode.get(), LegacyPreviewView::Idle)
             },
             move || legacy_preview_surface(preview_ui.clone(), panel_open, current_route),
         ))
         .child(when(
-            move || !matches!(reconciliation_mode.get(), ReconciliationView::Idle),
+            move || {
+                matches!(verified_mode.get(), VerifiedRootView::Idle)
+                    && !matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+            },
             move || reconciliation_surface(reconciliation_ui.clone(), panel_open, current_route),
         ))
         .child(when(
             move || {
-                matches!(reconciliation_mode.get(), ReconciliationView::Idle)
+                matches!(verified_mode.get(), VerifiedRootView::Idle)
+                    && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                     && !matches!(intent_mode.get(), MigrationIntentView::Idle)
             },
             move || migration_intent_surface(intent_ui.clone(), panel_open, current_route),
         ))
+        .child(verified_persistent_panel(persistent_ui))
 }

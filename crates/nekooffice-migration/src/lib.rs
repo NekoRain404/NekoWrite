@@ -29,6 +29,7 @@ pub mod migration_intent;
 pub mod persisted_intent;
 pub mod preflight;
 pub mod reconciliation;
+pub mod verified_root;
 
 pub use legacy_inventory::{
     LegacyInventoryBinding, LegacyInventoryBindingError, LegacyInventorySummary,
@@ -52,6 +53,7 @@ pub use reconciliation::{
     MigrationReviewOutcome, PendingMigrationBinding, PendingMigrationBindingError,
     RecordedIntentSummary, inspect_pending_migration,
 };
+pub use verified_root::{RootUseMode, VerifiedRootBinding, VerifiedRootBindingError};
 
 use std::ffi::{OsStr, OsString};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};

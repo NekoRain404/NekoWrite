@@ -30,6 +30,8 @@ mod linux_selected_file;
 #[cfg(target_os = "linux")]
 mod linux_selected_file_read;
 #[cfg(target_os = "linux")]
+mod linux_verified_root;
+#[cfg(target_os = "linux")]
 pub mod startup_probe;
 #[cfg(target_os = "linux")]
 mod startup_storage;
@@ -49,6 +51,12 @@ pub use linux_root_inventory::LinuxRootInventoryPort;
 pub use linux_selected_file::LinuxSelectedFilePort;
 #[cfg(target_os = "linux")]
 pub use linux_selected_file_read::LinuxSelectedFileReadPort;
+#[cfg(target_os = "linux")]
+pub use linux_verified_root::{
+    LinuxVerifiedRootPort, RootCurrentState, RootIdentity, UnavailableVerifiedRootPort,
+    VerificationGeneration, VerifiedRoot, VerifiedRootOutcome, VerifiedRootPort,
+    VerifiedRootRefusal,
+};
 #[cfg(target_os = "linux")]
 pub use nekooffice_storage::existing_file::{
     ExistingFileCheckOutcome, ExistingFileCheckPort, ExistingFileCheckRequest,

@@ -34,6 +34,8 @@ mod panel_states;
 mod reconciliation;
 #[path = "startup_migration/root_creation.rs"]
 mod root_creation;
+#[path = "startup_migration/verified_root.rs"]
+mod verified_root;
 
 const ROW_IDS: [&str; 3] = ["nekooffice", "dev.nekowite.app", "nekooffice.migration"];
 const MARKER_ID: &str = "nekooffice.migration";

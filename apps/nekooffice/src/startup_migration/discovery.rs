@@ -5,16 +5,16 @@ use std::sync::{Arc, Mutex};
 
 use nekooffice_migration::fresh_root::CancelFlag;
 use nekooffice_migration::preflight::{Preflight, PreflightSummary};
-use nekooffice_migration::{CandidateStatus, StartupPlan, discover_read_only};
+use nekooffice_migration::{CandidateStatus, discover_read_only};
 use nsh_core::{
     element::{blocking, spawn},
     prelude::*,
 };
 
 use super::diagnostic_copy::DiagnosticCopyState;
-use super::diagnostic_report::check_report_context;
+pub(super) use super::discovery_state::DiscoveryUiInputs;
 use super::legacy_preview::LegacyPreviewState;
-use super::location_panel::{configuration_row, failed_rows, preflight_rows, summary_text};
+use super::location_panel::{failed_rows, summary_text};
 use super::location_rows::{PanelRow, RowStatus};
 use super::migration_intent::MigrationIntentState;
 use super::reconciliation::ReconciliationState;
@@ -22,24 +22,14 @@ use super::root_creation::{
     CheckedAbsentSnapshot, ObservationSnapshot, build_checked_snapshot, build_observation_snapshot,
 };
 use super::root_creation_result::{CreationView, ObservationView};
-use super::worker_slot::{WorkerLease, empty_worker_slot};
-use super::{SharedFreshRootPort, SharedMarkerSlotPort, SharedProbe, SharedRootInventoryPort};
+use super::verified_root::VerifiedRootState;
+use super::worker_slot::WorkerLease;
+use super::{SharedFreshRootPort, SharedProbe};
 
-const CHECKING_SUMMARY: &str = "Checking data locations…";
+pub(super) const CHECKING_SUMMARY: &str = "Checking data locations…";
 const BUSY_DETAIL: &str = "previous read-only check still finishing";
 const GENERATION_OVERFLOW_DETAIL: &str = "ticket generation overflow";
 const EPOCH_OVERFLOW_DETAIL: &str = "invalidation epoch overflow";
-
-pub(super) struct DiscoveryUiInputs {
-    pub(super) plan: StartupPlan,
-    pub(super) probe: SharedProbe,
-    pub(super) fresh_root: SharedFreshRootPort,
-    pub(super) root_inventory: SharedRootInventoryPort,
-    pub(super) marker_slot: SharedMarkerSlotPort,
-    pub(super) initial_generation: u64,
-    pub(super) preview_ticket_seed: u64,
-    pub(super) migration_intent_ticket_seed: u64,
-}
 
 #[derive(Clone)]
 pub(super) struct DiscoveryUi {
@@ -54,6 +44,7 @@ pub(super) struct DiscoveryUi {
     pub(super) legacy_preview: LegacyPreviewState,
     pub(super) migration_intent: MigrationIntentState,
     pub(super) reconciliation: ReconciliationState,
+    pub(super) verified_root: VerifiedRootState,
     pub(super) diagnostic_copy: DiagnosticCopyState,
     pub(super) rows: Signal<Vec<PanelRow>>,
     pub(super) summary: Signal<String>,
@@ -79,69 +70,6 @@ pub(super) struct DiscoveryUi {
 }
 
 impl DiscoveryUi {
-    pub(super) fn new(inputs: DiscoveryUiInputs) -> Self {
-        let DiscoveryUiInputs {
-            plan,
-            probe,
-            fresh_root,
-            root_inventory,
-            marker_slot,
-            initial_generation,
-            preview_ticket_seed,
-            migration_intent_ticket_seed,
-        } = inputs;
-        let (preflight, config_row, initial_rows) = match Preflight::from_plan(&plan) {
-            Ok(preflight) => {
-                let rows = preflight_rows(&plan, &preflight);
-                (Some(preflight), None, rows)
-            }
-            Err(error) => (None, Some(configuration_row(&plan, &error)), Vec::new()),
-        };
-        let rows = match &config_row {
-            Some(row) => signal(vec![row.clone()]),
-            None => signal(initial_rows.clone()),
-        };
-        let summary = if config_row.is_some() {
-            summary_text(PreflightSummary::Indeterminate)
-        } else {
-            CHECKING_SUMMARY
-        };
-        let snapshot: Signal<Option<CheckedAbsentSnapshot>> = signal(None);
-        let observation_snapshot: Signal<Option<ObservationSnapshot>> = signal(None);
-        let reconciliation = ReconciliationState::new(marker_slot.clone());
-        let diagnostic_copy =
-            DiagnosticCopyState::new(check_report_context(&plan, preflight.as_ref()));
-        Self {
-            preflight,
-            initial_rows,
-            config_row,
-            probe,
-            fresh_root,
-            legacy_preview: LegacyPreviewState::new(root_inventory, preview_ticket_seed),
-            migration_intent: MigrationIntentState::new(marker_slot, migration_intent_ticket_seed),
-            reconciliation,
-            diagnostic_copy,
-            rows,
-            summary: signal(summary.to_owned()),
-            generation: signal(initial_generation),
-            epoch: signal(initial_generation),
-            epoch_overflow: signal(false),
-            active_ticket: signal(None),
-            retry_active: signal(false),
-            snapshot,
-            observation_snapshot,
-            creation_view: signal(CreationView::Idle),
-            observation_view: signal(ObservationView::Idle),
-            creation_ticket: signal(None),
-            observation_ticket: signal(None),
-            creation_counter: signal(0),
-            creation_cancel_requested: signal(false),
-            creation_cancel: Arc::new(Mutex::new(None)),
-            worker_occupied: empty_worker_slot(),
-            task_owner: Owner::current(),
-        }
-    }
-
     pub(super) fn rows(&self) -> Signal<Vec<PanelRow>> {
         self.rows
     }
@@ -161,7 +89,7 @@ impl DiscoveryUi {
     pub(super) fn open(&self) {
         // A repeated open/check press while a ticket is live is a duplicate
         // click, not a Retry: it launches no extra worker.
-        if self.active_ticket.get().is_some() {
+        if self.active_ticket.get().is_some() || !self.new_view_idle() {
             return;
         }
         self.invalidate();
@@ -174,7 +102,25 @@ impl DiscoveryUi {
         self.launch(false);
     }
 
+    /// Retry issued from the VerifiedRoot result panel; it intentionally
+    /// resets that non-idle outcome and launches a fresh read-only check.
+    pub(super) fn retry_after_verified_root(&self) {
+        if self.preflight.is_none() {
+            self.invalidate();
+            self.show_configuration_failure();
+            return;
+        }
+        if self.active_ticket.get().is_some() && self.retry_active.get() {
+            return;
+        }
+        self.invalidate();
+        self.launch(true);
+    }
+
     pub(super) fn retry(&self) {
+        if !self.new_view_idle() {
+            return;
+        }
         if self.preflight.is_none() {
             self.invalidate();
             self.show_configuration_failure();
@@ -192,6 +138,7 @@ impl DiscoveryUi {
     }
 
     pub(super) fn invalidate(&self) {
+        self.verified_root.reset_workflow();
         self.reset_creation();
         self.legacy_preview.reset();
         self.migration_intent.reset();
@@ -293,6 +240,7 @@ impl DiscoveryUi {
         let observation_snapshot_signal = self.observation_snapshot;
         let legacy_preview = self.legacy_preview.clone();
         let reconciliation = self.reconciliation.clone();
+        let verified_root = self.verified_root.clone();
         // The spawned future returns to the engine thread; before touching
         // UI signals it checks that the monotonic generation, active ticket
         // and invalidation epoch still match this worker.
@@ -339,7 +287,7 @@ impl DiscoveryUi {
                             &outcomes,
                             outcome_ticket,
                             check_epoch,
-                            updated,
+                            updated.clone(),
                         );
                         snapshot_signal.set(snapshot);
                         observation_snapshot_signal.set(build_observation_snapshot(
@@ -360,6 +308,13 @@ impl DiscoveryUi {
                             outcome_ticket,
                             check_epoch,
                         );
+                        verified_root.record_check_result(
+                            &preflight,
+                            &outcomes,
+                            outcome_ticket,
+                            check_epoch,
+                            updated,
+                        );
                     }
                     Err(message) => {
                         let updated = rows
@@ -378,6 +333,7 @@ impl DiscoveryUi {
                         observation_snapshot_signal.set(None);
                         legacy_preview.snapshot.set(None);
                         reconciliation.reset();
+                        verified_root.clear_snapshot();
                     }
                 }
                 active_ticket.set(None);

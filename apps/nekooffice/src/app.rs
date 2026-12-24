@@ -7,7 +7,9 @@ use std::sync::Arc;
 
 use nekooffice_migration::fresh_root::FreshRootPort;
 use nekooffice_migration::{MarkerSlotPort, RootInventoryPort, RootProbe, StartupPlan};
-use nekooffice_platform::{ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort};
+use nekooffice_platform::{
+    ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort, VerifiedRootPort,
+};
 use nsh_core::{
     element::{
         AnyValue, Children, Component, NoEvent, PropError, PropSpec, Props, Scope, Slot, TsTypes,
@@ -15,56 +17,16 @@ use nsh_core::{
     prelude::IntoElement,
 };
 
-use crate::command::{CommandError, DispatchError};
 use crate::note::NoteSeed;
-use crate::route::{RouteError, RouteRegistry};
 use crate::startup_migration;
 use crate::startup_migration::pending_open::PendingOpenSnapshot;
 
-#[derive(Clone, PartialEq)]
-pub(crate) struct BootstrapPage {
-    pub(crate) key: String,
-    pub(crate) title: String,
-    pub(crate) body: String,
-    pub(crate) error: Option<String>,
-    pub(crate) test_id: String,
-}
-
-fn describe_route_error(error: &RouteError) -> String {
-    match error {
-        RouteError::DuplicateRoute(id) => format!("Duplicate route: {id}"),
-        RouteError::UnknownRoute(id) => format!("Unknown route: {id}"),
-    }
-}
-pub(crate) fn describe_dispatch_error(error: &DispatchError) -> String {
-    match error {
-        DispatchError::Command(CommandError::DuplicateCommand(id)) => {
-            format!("Duplicate command: {id}")
-        }
-        DispatchError::Command(CommandError::UnknownCommand(id)) => {
-            format!("Unknown command: {id}")
-        }
-        DispatchError::Route(error) => describe_route_error(error),
-    }
-}
-pub(crate) fn resolved_page(routes: &RouteRegistry, route_id: &str) -> BootstrapPage {
-    match routes.resolve(route_id) {
-        Ok(spec) => BootstrapPage {
-            key: format!("route:{}", spec.id),
-            title: spec.title.to_owned(),
-            body: spec.placeholder.to_owned(),
-            error: None,
-            test_id: format!("page-{}", spec.id.rsplit('.').next().unwrap_or(spec.id)),
-        },
-        Err(error) => BootstrapPage {
-            key: format!("error:{route_id}"),
-            title: "Route error".to_owned(),
-            body: String::new(),
-            error: Some(describe_route_error(&error)),
-            test_id: "page-error".to_owned(),
-        },
-    }
-}
+#[path = "page_view.rs"]
+mod page_view;
+pub use crate::startup_migration::root_session::{
+    RootAuthorization, RootAuthorizationResult, RootSession, RootSessionError,
+};
+pub(crate) use page_view::{BootstrapPage, describe_dispatch_error, resolved_page};
 
 pub struct App;
 
@@ -78,6 +40,7 @@ pub struct AppProps {
     pub(crate) selected_file: Arc<dyn SelectedFilePort>,
     pub(crate) existing_file: Arc<dyn ExistingFileCheckPort>,
     pub(crate) selected_file_read: Arc<dyn SelectedFileReadPort>,
+    pub(crate) verified_root: Arc<dyn VerifiedRootPort>,
     pub(crate) initial_generation: u64,
     pub(crate) pending_open: PendingOpenSnapshot,
     pub(crate) note_seed: NoteSeed,
@@ -85,6 +48,8 @@ pub struct AppProps {
     pub(crate) legacy_preview_ticket_seed: u64,
     pub(crate) migration_intent_ticket_seed: u64,
     pub(crate) note_open_ticket_seed: u64,
+    pub(crate) verified_root_ticket_seed: u64,
+    pub(crate) verified_root_generation_seed: u64,
 }
 
 impl AppProps {
@@ -106,6 +71,7 @@ impl AppProps {
             selected_file: startup_migration::unavailable_selected_file_port(),
             existing_file: startup_migration::unavailable_existing_file_port(),
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
+            verified_root: startup_migration::unavailable_verified_root_port(),
             initial_generation,
             pending_open: PendingOpenSnapshot::empty(),
             note_seed: NoteSeed::default(),
@@ -113,6 +79,8 @@ impl AppProps {
             legacy_preview_ticket_seed: 0,
             migration_intent_ticket_seed: 0,
             note_open_ticket_seed: 0,
+            verified_root_ticket_seed: 0,
+            verified_root_generation_seed: 0,
         }
     }
 
@@ -130,6 +98,7 @@ impl AppProps {
             selected_file: startup_migration::unavailable_selected_file_port(),
             existing_file: startup_migration::unavailable_existing_file_port(),
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
+            verified_root: startup_migration::unavailable_verified_root_port(),
             initial_generation: 0,
             pending_open,
             note_seed: NoteSeed::default(),
@@ -137,6 +106,8 @@ impl AppProps {
             legacy_preview_ticket_seed: 0,
             migration_intent_ticket_seed: 0,
             note_open_ticket_seed: 0,
+            verified_root_ticket_seed: 0,
+            verified_root_generation_seed: 0,
         }
     }
 
@@ -173,6 +144,20 @@ impl AppProps {
         selected_file_read: Arc<dyn SelectedFileReadPort>,
     ) -> Self {
         self.selected_file_read = selected_file_read;
+        self
+    }
+
+    pub fn with_verified_root_port(mut self, verified_root: Arc<dyn VerifiedRootPort>) -> Self {
+        self.verified_root = verified_root;
+        self
+    }
+
+    /// Test seam: seed the authorization ticket and RootSession generation
+    /// counters to prove exhaustion fail-closed behavior.
+    #[doc(hidden)]
+    pub fn with_verified_root_seeds(mut self, ticket: u64, generation: u64) -> Self {
+        self.verified_root_ticket_seed = ticket;
+        self.verified_root_generation_seed = generation;
         self
     }
 
@@ -232,6 +217,8 @@ impl PartialEq for AppProps {
             && self.legacy_preview_ticket_seed == other.legacy_preview_ticket_seed
             && self.migration_intent_ticket_seed == other.migration_intent_ticket_seed
             && self.note_open_ticket_seed == other.note_open_ticket_seed
+            && self.verified_root_ticket_seed == other.verified_root_ticket_seed
+            && self.verified_root_generation_seed == other.verified_root_generation_seed
             && Arc::ptr_eq(&self.probe, &other.probe)
             && Arc::ptr_eq(&self.fresh_root, &other.fresh_root)
             && Arc::ptr_eq(&self.root_inventory, &other.root_inventory)
@@ -239,6 +226,7 @@ impl PartialEq for AppProps {
             && Arc::ptr_eq(&self.selected_file, &other.selected_file)
             && Arc::ptr_eq(&self.existing_file, &other.existing_file)
             && Arc::ptr_eq(&self.selected_file_read, &other.selected_file_read)
+            && Arc::ptr_eq(&self.verified_root, &other.verified_root)
     }
 }
 
@@ -319,6 +307,17 @@ mod tests {
         assert!(first == same);
         assert!(first != other_probe);
         assert!(first != other_generation);
+    }
+
+    #[test]
+    fn verified_root_port_injection_compares_by_pointer() {
+        let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(MatchProbe);
+        let port: Arc<dyn nekooffice_platform::VerifiedRootPort> =
+            Arc::new(nekooffice_platform::LinuxVerifiedRootPort::new());
+        let injected = AppProps::new(StartupPlan::empty(), Arc::clone(&probe))
+            .with_verified_root_port(Arc::clone(&port));
+        let same = AppProps::new(StartupPlan::empty(), probe).with_verified_root_port(port);
+        assert!(injected == same);
     }
 
     #[test]

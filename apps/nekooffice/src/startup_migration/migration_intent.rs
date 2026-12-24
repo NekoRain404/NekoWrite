@@ -134,7 +134,7 @@ impl DiscoveryUi {
     }
 
     pub(super) fn begin_migration_intent_confirmation(&self) {
-        if !self.can_offer_migration_intent() {
+        if !self.can_offer_migration_intent() || !self.new_view_idle() {
             return;
         }
         let Some(snapshot) = self.legacy_preview.snapshot.get() else {

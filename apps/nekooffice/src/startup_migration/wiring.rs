@@ -1,0 +1,225 @@
+//! App root construction wiring extracted from `startup_migration.rs` to keep
+//! the shared module within its line budget.
+
+use super::*;
+
+pub fn app_view(props: AppProps) -> impl IntoElement {
+    let warning_texts: Vec<String> = props
+        .plan
+        .warnings
+        .iter()
+        .map(StartupWarning::message)
+        .collect();
+    let pending = signal(PendingOpenState::from_snapshot(props.pending_open));
+    let root_session = stored(RootSession::with_generation_seed(
+        props.verified_root_generation_seed,
+    ));
+    let ui = DiscoveryUi::new(DiscoveryUiInputs {
+        plan: props.plan,
+        probe: props.probe,
+        fresh_root: props.fresh_root,
+        root_inventory: props.root_inventory,
+        marker_slot: props.marker_slot,
+        verified_root_port: props.verified_root,
+        root_session,
+        initial_generation: props.initial_generation,
+        preview_ticket_seed: props.legacy_preview_ticket_seed,
+        migration_intent_ticket_seed: props.migration_intent_ticket_seed,
+        verified_root_ticket_seed: props.verified_root_ticket_seed,
+    });
+    let routes = stored(RouteRegistry::bootstrap());
+    let commands = stored(CommandRegistry::bootstrap());
+    let current_route: Signal<&'static str> = signal(HOME_ROUTE_ID);
+    let status: Signal<Option<String>> = signal(None);
+    let panel_open: Signal<bool> = signal(false);
+    let note = crate::note::NoteUi::new(
+        props.note_seed,
+        props.note_edit_refusal,
+        props.note_open_ticket_seed,
+        panel_open,
+        crate::note::NoteFilePorts::new(
+            props.selected_file,
+            props.existing_file,
+            props.selected_file_read,
+        ),
+        status,
+        current_route,
+    );
+    let window_close_ui = ui.clone();
+    app_window()
+        .id("main")
+        .title("NekoOffice — NKO-100 bootstrap")
+        .attributes({
+            let mut attributes = WindowAttributes::default();
+            attributes.close_on_press = Some(false);
+            attributes
+        })
+        .on_close_press(move |_| {
+            window_close_ui.reset_diagnostic_copy();
+            window_close_ui.invalidate();
+            note.close_requests.update(|count| *count += 1);
+        })
+        .content(move || {
+            let win = nsh_core::element::desktop::current_window();
+            crate::note::bind_window(note, &win);
+            let nav_commands = commands.with(|commands| commands.commands().to_vec());
+            let nav_ui = ui.clone();
+            let location_ui = ui.clone();
+            let location_warnings = warning_texts.clone();
+            let open_ui = ui.clone();
+            let nav_panel_open = panel_open;
+            view()
+                .test_id("bootstrap-root")
+                .flex_1()
+                .min_h(px(0.0))
+                .flex_col()
+                .gap(px(16.0))
+                .p(px(24.0))
+                .bg(CANVAS)
+                .child(
+                    text("NekoOffice — NKO-100 bootstrap")
+                        .text_size(px(22.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(TEXT)
+                        .test_id("bootstrap-title"),
+                )
+                .child(
+                    text("NKO-100 bootstrap placeholder — the NKO-101 shell is not wired yet.")
+                        .text_size(px(13.0))
+                        .text_color(MUTED)
+                        .test_id("bootstrap-notice"),
+                )
+                .child(
+                    view()
+                        .flex_row()
+                        .gap(px(8.0))
+                        .disabled(move || note.prompt_live() || note.save_pending())
+                        .children(nav_commands.into_iter().map(move |command| {
+                            let label = routes.with(|routes| {
+                                routes
+                                    .resolve(command.route_id)
+                                    .map_or("Unknown", |route| route.title)
+                            });
+                            let suffix = command
+                                .route_id
+                                .rsplit('.')
+                                .next()
+                                .unwrap_or(command.route_id);
+                            let test_id = format!("command-{suffix}");
+                            let command_id = command.id;
+                            let command_ui = nav_ui.clone();
+                            button()
+                                .test_id(&test_id)
+                                .on_press(move || {
+                                    if note.save_pending_untracked() {
+                                        return;
+                                    }
+                                    command_ui.reset_diagnostic_copy();
+                                    command_ui.invalidate();
+                                    nav_panel_open.set(false);
+                                    let result = commands.with(|commands| {
+                                        routes.with(|routes| {
+                                            commands
+                                                .resolve_route(routes, command_id)
+                                                .map(|route| route.id)
+                                        })
+                                    });
+                                    match result {
+                                        Ok(HOME_ROUTE_ID) => note.navigate_page(Page::Home),
+                                        Ok(TEMPLATES_ROUTE_ID) => {
+                                            note.navigate_page(Page::Templates)
+                                        }
+                                        Ok(other) => status.set(Some(format!(
+                                            "Rejected command: Unknown route: {other}"
+                                        ))),
+                                        Err(error) => {
+                                            status.set(Some(format!(
+                                                "Rejected command: {}",
+                                                describe_dispatch_error(&error)
+                                            )));
+                                        }
+                                    }
+                                })
+                                .px(px(12.0))
+                                .py(px(6.0))
+                                .rounded(px(8.0))
+                                .border_1()
+                                .border_color(BORDER)
+                                .bg(move || {
+                                    if current_route.get() == command.route_id {
+                                        SELECTED
+                                    } else {
+                                        PANEL
+                                    }
+                                })
+                                .child(text(label).text_size(px(13.0)).text_color(TEXT))
+                        })),
+                )
+                .child(crate::note::tab_strip(note))
+                .child(crate::note::close_prompt_panel(note, win.clone()))
+                .child(crate::note::close_feedback(note))
+                .child(crate::note::content_area(
+                    note,
+                    panel_open,
+                    routes,
+                    move || {
+                        view()
+                            .flex_1()
+                            .min_h(px(0.0))
+                            .flex_col()
+                            .disabled(move || note.prompt_live())
+                            .child(location_panel(
+                                location_ui.clone(),
+                                location_warnings.clone(),
+                                panel_open,
+                                current_route,
+                            ))
+                            .into_element()
+                    },
+                ))
+                .child(when(
+                    move || {
+                        note.is_page(Page::Home)
+                            && !panel_open.get()
+                            && !note.prompt_live()
+                            && pending.with(PendingOpenState::has_content)
+                    },
+                    move || {
+                        view()
+                            .disabled(move || note.prompt_live())
+                            .child(pending_panel(pending))
+                    },
+                ))
+                .child(when(
+                    move || note.is_page(Page::Home) && !panel_open.get(),
+                    move || {
+                        let open = open_ui.clone();
+                        view()
+                            .disabled(move || note.prompt_live() || note.save_pending())
+                            .child(panel_button(
+                                "check-data-locations",
+                                "Check data locations",
+                                move || {
+                                    if panel_open.get()
+                                        || note.prompt_live_untracked()
+                                        || note.save_pending_untracked()
+                                    {
+                                        return;
+                                    }
+                                    note.invalidate_open();
+                                    note.invalidate_save_copy();
+                                    panel_open.set(true);
+                                    current_route.set(HOME_ROUTE_ID);
+                                    open.open();
+                                },
+                            ))
+                    },
+                ))
+                .child(
+                    text(move || status.get().unwrap_or_default())
+                        .text_size(px(12.0))
+                        .text_color(MUTED)
+                        .test_id("bootstrap-status"),
+                )
+        })
+}

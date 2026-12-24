@@ -192,7 +192,9 @@ impl DiscoveryUi {
     }
 
     pub(super) fn begin_reconciliation_review(&self) {
-        if !matches!(self.reconciliation.view.get(), ReconciliationView::Idle) {
+        if !matches!(self.reconciliation.view.get(), ReconciliationView::Idle)
+            || !self.new_view_idle()
+        {
             return;
         }
         let Some(snapshot) = self.reconciliation.snapshot.get() else {

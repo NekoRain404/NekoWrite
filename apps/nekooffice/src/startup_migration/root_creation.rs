@@ -116,7 +116,7 @@ impl DiscoveryUi {
     }
 
     pub(super) fn begin_confirmation(&self) {
-        if !matches!(self.creation_view.get(), CreationView::Idle) {
+        if !matches!(self.creation_view.get(), CreationView::Idle) || !self.new_view_idle() {
             return;
         }
         let Some(snapshot) = self.snapshot.get() else {
@@ -315,7 +315,7 @@ impl DiscoveryUi {
     }
 
     pub(super) fn begin_observation(&self) {
-        if !self.can_offer_observe() {
+        if !self.can_offer_observe() || !self.new_view_idle() {
             return;
         }
         let Some(snapshot) = self.observation_snapshot.get() else {

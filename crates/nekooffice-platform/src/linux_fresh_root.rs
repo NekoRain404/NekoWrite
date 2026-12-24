@@ -34,7 +34,7 @@ use rustix::fs::{
 use rustix::io::Errno;
 use rustix::process::geteuid;
 
-mod create;
+pub(crate) mod create;
 mod observe;
 #[cfg(test)]
 mod tests;

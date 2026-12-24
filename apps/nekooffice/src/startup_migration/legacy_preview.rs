@@ -149,7 +149,7 @@ impl DiscoveryUi {
     }
 
     pub(super) fn begin_legacy_preview(&self) {
-        if !self.can_offer_legacy_preview() {
+        if !self.can_offer_legacy_preview() || !self.new_view_idle() {
             return;
         }
         let Some(snapshot) = self.legacy_preview.snapshot.get() else {
