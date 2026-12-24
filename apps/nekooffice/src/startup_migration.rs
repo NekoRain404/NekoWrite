@@ -17,9 +17,6 @@ use crate::app::{App, AppProps, describe_dispatch_error};
 use crate::command::CommandRegistry;
 use crate::route::{HOME_ROUTE_ID, RouteRegistry, TEMPLATES_ROUTE_ID};
 use nekooffice_docs::Page;
-use nekooffice_platform::{
-    CancelFlag, SelectedFilePort, SelectedFileWriteOutcome, SelectedFileWriteRequest,
-};
 use nsh_core::desktop::WindowAttributes;
 
 mod diagnostic_copy;
@@ -36,6 +33,7 @@ mod location_rows;
 mod migration_intent;
 mod migration_intent_panel;
 mod migration_intent_result;
+mod note_file_ports;
 mod note_open_bridge;
 pub mod pending_open;
 mod pending_view;
@@ -47,6 +45,7 @@ mod worker_slot;
 
 use discovery::{DiscoveryUi, DiscoveryUiInputs};
 use location_panel::location_panel;
+pub(crate) use note_file_ports::{unavailable_existing_file_port, unavailable_selected_file_port};
 pub(crate) use note_open_bridge::page_panel;
 use pending_open::PendingOpenState;
 use pending_view::pending_panel;
@@ -55,7 +54,6 @@ type SharedProbe = Arc<dyn RootProbe + Send + Sync>;
 type SharedFreshRootPort = Arc<dyn nekooffice_migration::fresh_root::FreshRootPort>;
 type SharedRootInventoryPort = Arc<dyn RootInventoryPort>;
 type SharedMarkerSlotPort = Arc<dyn MarkerSlotPort>;
-type SharedSelectedFilePort = Arc<dyn SelectedFilePort>;
 #[derive(Clone, Copy, Debug)]
 struct UnavailableProbe;
 
@@ -141,23 +139,6 @@ pub(crate) fn unavailable_marker_slot_port() -> SharedMarkerSlotPort {
     Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableMarkerSlotPort)))
 }
 
-struct UnavailableSelectedFilePort;
-
-impl SelectedFilePort for UnavailableSelectedFilePort {
-    fn write_new_file(
-        &self,
-        _request: &SelectedFileWriteRequest,
-        _cancel: &CancelFlag,
-    ) -> SelectedFileWriteOutcome {
-        SelectedFileWriteOutcome::Unavailable
-    }
-}
-
-pub(crate) fn unavailable_selected_file_port() -> SharedSelectedFilePort {
-    static DEFAULT: std::sync::OnceLock<SharedSelectedFilePort> = std::sync::OnceLock::new();
-    Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableSelectedFilePort)))
-}
-
 /// The single production/test NSH root constructor for `App`.
 pub fn app_root(props: AppProps) -> Root {
     Root::new::<App>(move || props.clone())
@@ -215,7 +196,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         props.note_edit_refusal,
         props.note_open_ticket_seed,
         panel_open,
-        props.selected_file,
+        crate::note::NoteFilePorts::new(props.selected_file, props.existing_file),
         status,
         current_route,
     );

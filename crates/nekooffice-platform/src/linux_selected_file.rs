@@ -21,7 +21,8 @@ mod open;
 mod tests;
 
 use nekooffice_storage::selected_file::{
-    CancelFlag, SelectedFilePort, SelectedFileWriteOutcome, SelectedFileWriteRequest,
+    CancelFlag, SelectedFileCreation, SelectedFilePort, SelectedFileWriteOutcome,
+    SelectedFileWriteRequest,
 };
 
 /// Stateless Linux provider for the selected-file create-only port. Every call
@@ -47,5 +48,13 @@ impl SelectedFilePort for LinuxSelectedFilePort {
         cancel: &CancelFlag,
     ) -> SelectedFileWriteOutcome {
         commit::write_new_file(request, cancel)
+    }
+
+    fn write_new_file_with_baseline(
+        &self,
+        request: &SelectedFileWriteRequest,
+        cancel: &CancelFlag,
+    ) -> SelectedFileCreation {
+        commit::write_new_file_with_baseline(request, cancel)
     }
 }

@@ -4,9 +4,10 @@ use nsh_base::button;
 use nsh_core::prelude::*;
 
 use super::state::{
-    CLOSE_SAVE_PENDING, SAVE_PENDING_TEXT, SAVE_REASON_BOUND_CLEAN, SAVE_REASON_BOUND_DIRTY,
-    SAVE_REASON_COPY_PENDING, SAVE_REASON_LEASE_BUSY, SAVE_REASON_OPEN_PENDING, SAVE_REASON_PROMPT,
-    SAVE_REASON_RECONCILING, SAVE_REASON_SAVE_PENDING, SAVE_RUNNING_TEXT, SaveFeedback, SavePhase,
+    BOUND_SAVE_LABEL, BOUND_SAVE_NO_BASELINE, CHECKING_TEXT, CLOSE_SAVE_PENDING, SAVE_PENDING_TEXT,
+    SAVE_REASON_BOUND_CLEAN, SAVE_REASON_COPY_PENDING, SAVE_REASON_LEASE_BUSY,
+    SAVE_REASON_OPEN_PENDING, SAVE_REASON_PROMPT, SAVE_REASON_RECONCILING,
+    SAVE_REASON_SAVE_PENDING, SAVE_RUNNING_TEXT, SaveFeedback, SavePhase,
 };
 use crate::note::{BORDER, IME_PENDING, NoteUi, PANEL, SAVE_AVAILABLE_LABEL, SAVE_LABEL, TEXT};
 
@@ -19,6 +20,7 @@ struct SaveReasonState {
     reconciling: bool,
     input_pending: bool,
     target_bound: Option<bool>,
+    baseline_available: bool,
     dirty: bool,
 }
 
@@ -26,14 +28,14 @@ impl NoteUi {
     pub(crate) fn save_pending(&self) -> bool {
         matches!(
             self.save_phase.get(),
-            SavePhase::DialogPending | SavePhase::WorkerRunning
+            SavePhase::DialogPending | SavePhase::WorkerRunning | SavePhase::Checking
         )
     }
 
     pub(crate) fn save_pending_untracked(&self) -> bool {
         matches!(
             self.save_phase.get_untracked(),
-            SavePhase::DialogPending | SavePhase::WorkerRunning
+            SavePhase::DialogPending | SavePhase::WorkerRunning | SavePhase::Checking
         )
     }
 
@@ -71,26 +73,30 @@ impl NoteUi {
             return Some(IME_PENDING);
         }
         if bound {
-            return Some(if state.dirty {
-                SAVE_REASON_BOUND_DIRTY
-            } else {
-                SAVE_REASON_BOUND_CLEAN
-            });
+            if !state.dirty {
+                return Some(SAVE_REASON_BOUND_CLEAN);
+            }
+            if !state.baseline_available {
+                return Some(BOUND_SAVE_NO_BASELINE);
+            }
+            return None;
         }
         None
     }
 
     pub(crate) fn save_disabled_reason(&self) -> Option<&'static str> {
         let doc = self.view.get().active_doc;
-        let (target_bound, reconciling, input_pending, dirty) = match doc.as_ref() {
-            Some(doc) => (
-                Some(doc.target_bound),
-                doc.reconciling,
-                doc.input_pending,
-                doc.dirty,
-            ),
-            None => (None, false, false, false),
-        };
+        let (target_bound, reconciling, input_pending, baseline_available, dirty) =
+            match doc.as_ref() {
+                Some(doc) => (
+                    Some(doc.target_bound),
+                    doc.reconciling,
+                    doc.input_pending,
+                    doc.baseline_available,
+                    doc.dirty,
+                ),
+                None => (None, false, false, false, false),
+            };
         self.save_reason_with(SaveReasonState {
             prompt: self.prompt_live(),
             open_pending: self.open_pending.get(),
@@ -100,21 +106,24 @@ impl NoteUi {
             reconciling,
             input_pending,
             target_bound,
+            baseline_available,
             dirty,
         })
     }
 
     pub(crate) fn save_disabled_reason_untracked(&self) -> Option<&'static str> {
         let doc = self.view.get_untracked().active_doc;
-        let (target_bound, reconciling, input_pending, dirty) = match doc.as_ref() {
-            Some(doc) => (
-                Some(doc.target_bound),
-                doc.reconciling,
-                doc.input_pending,
-                doc.dirty,
-            ),
-            None => (None, false, false, false),
-        };
+        let (target_bound, reconciling, input_pending, baseline_available, dirty) =
+            match doc.as_ref() {
+                Some(doc) => (
+                    Some(doc.target_bound),
+                    doc.reconciling,
+                    doc.input_pending,
+                    doc.baseline_available,
+                    doc.dirty,
+                ),
+                None => (None, false, false, false, false),
+            };
         self.save_reason_with(SaveReasonState {
             prompt: self.prompt_live_untracked(),
             open_pending: self.open_pending.get_untracked(),
@@ -124,6 +133,7 @@ impl NoteUi {
             reconciling,
             input_pending,
             target_bound,
+            baseline_available,
             dirty,
         })
     }
@@ -140,6 +150,14 @@ impl NoteUi {
     pub(crate) fn save_button_label(&self) -> &'static str {
         if self.save_disabled() {
             SAVE_LABEL
+        } else if self
+            .view
+            .get()
+            .active_doc
+            .as_ref()
+            .is_some_and(|doc| doc.target_bound)
+        {
+            BOUND_SAVE_LABEL
         } else {
             SAVE_AVAILABLE_LABEL
         }
@@ -161,6 +179,7 @@ impl NoteUi {
         self.save_context.with(|slot| *slot = None);
         self.save_ticket.set(None);
         self.save_docs_ticket.with(|slot| *slot = None);
+        self.bound_save_context.with(|slot| *slot = None);
         self.save_cancel.with(|slot| {
             let _ = slot.take();
         });
@@ -175,6 +194,7 @@ impl NoteUi {
         self.save_context.with(|slot| *slot = None);
         self.save_ticket.set(None);
         self.save_docs_ticket.with(|slot| *slot = None);
+        self.bound_save_context.with(|slot| *slot = None);
         self.save_cancel.with(|slot| {
             let _ = slot.take();
         });
@@ -237,13 +257,24 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
             },
         ))
         .child(when(
-            move || note.save_phase.get() == SavePhase::WorkerRunning,
+            move || {
+                matches!(
+                    note.save_phase.get(),
+                    SavePhase::WorkerRunning | SavePhase::Checking
+                )
+            },
             move || {
                 view().child(
-                    text(SAVE_RUNNING_TEXT)
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-save-running"),
+                    text(move || {
+                        if note.save_phase.get() == SavePhase::Checking {
+                            CHECKING_TEXT
+                        } else {
+                            SAVE_RUNNING_TEXT
+                        }
+                    })
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-save-running"),
                 )
             },
         ))

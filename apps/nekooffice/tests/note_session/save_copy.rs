@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use std::sync::{Condvar, Mutex};
 
 use nekooffice_platform::{
-    CancelFlag, SelectedFilePort, SelectedFileWriteOutcome, SelectedFileWriteRequest,
+    CancelFlag, CreatedFileBaseline, LinuxSelectedFilePort, SelectedFileCreation, SelectedFilePort,
+    SelectedFileTarget, SelectedFileWriteOutcome, SelectedFileWriteRequest,
 };
 use nsh_core::ImageData;
 use nsh_core::PasteEvent;
@@ -42,7 +43,7 @@ impl Gate {
         })
     }
 
-    fn enter_and_wait(&self) {
+    pub(super) fn enter_and_wait(&self) {
         let mut state = self.state.lock().expect("gate lock");
         state.0 = true;
         self.ready.notify_all();
@@ -135,8 +136,8 @@ impl FakePort {
     }
 }
 
-impl SelectedFilePort for FakePort {
-    fn write_new_file(
+impl FakePort {
+    fn next_outcome(
         &self,
         request: &SelectedFileWriteRequest,
         cancel: &CancelFlag,
@@ -164,6 +165,52 @@ impl SelectedFilePort for FakePort {
             PortStep::Panic => panic!("scripted selected-file worker panic"),
         }
     }
+}
+
+impl SelectedFilePort for FakePort {
+    fn write_new_file(
+        &self,
+        request: &SelectedFileWriteRequest,
+        cancel: &CancelFlag,
+    ) -> SelectedFileWriteOutcome {
+        self.next_outcome(request, cancel)
+    }
+
+    fn write_new_file_with_baseline(
+        &self,
+        request: &SelectedFileWriteRequest,
+        cancel: &CancelFlag,
+    ) -> SelectedFileCreation {
+        match self.next_outcome(request, cancel) {
+            SelectedFileWriteOutcome::Created => SelectedFileCreation::created(test_baseline()),
+            other => SelectedFileCreation::not_created(other),
+        }
+    }
+}
+
+/// Mint one real opaque CreatedFileBaseline via the approved platform port
+/// for fake-port tests; the temporary file is removed immediately.
+pub(super) fn test_baseline() -> CreatedFileBaseline {
+    static BASE: std::sync::OnceLock<CreatedFileBaseline> = std::sync::OnceLock::new();
+    BASE.get_or_init(|| {
+        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("nko-app-baseline");
+        std::fs::create_dir_all(&dir).expect("baseline fixture dir");
+        let path = dir.join(format!("baseline-{}.md", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let target =
+            SelectedFileTarget::new(path.as_os_str().to_os_string()).expect("baseline target");
+        let request = SelectedFileWriteRequest::new(target, b"baseline".to_vec(), 1)
+            .expect("baseline request");
+        let creation =
+            LinuxSelectedFilePort::new().write_new_file_with_baseline(&request, &CancelFlag::new());
+        let baseline = creation
+            .created_baseline()
+            .expect("real port must return a created baseline")
+            .clone();
+        let _ = std::fs::remove_file(&path);
+        baseline
+    })
+    .clone()
 }
 
 pub(super) fn start_save_app(

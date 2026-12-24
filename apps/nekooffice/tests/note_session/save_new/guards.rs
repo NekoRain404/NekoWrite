@@ -57,7 +57,8 @@ fn worker_running_allows_edits_still_dirty_blocks_actions_and_keeps_lease() -> R
     assert_eq!(calls[0].bytes, b"old");
     assert_eq!(view_text(&app, "id:note-dirty-status"), BOUND_DIRTY);
     assert_eq!(view_text(&app, "id:note-tab-1"), "#1 Untitled MD •");
-    assert_eq!(view_text(&app, "id:note-save-reason"), REASON_BOUND_DIRTY);
+    assert_eq!(view_text(&app, "id:note-save"), "Save");
+    assert!(!present(&app, "id:note-save-reason")?);
     assert_eq!(
         view_text(&app, "id:note-memory-source-title"),
         "Document source"
@@ -70,7 +71,8 @@ fn worker_running_allows_edits_still_dirty_blocks_actions_and_keeps_lease() -> R
     assert!(!present(&app, "id:note-save-status")?);
     assert!(!present(&app, "id:note-save-error")?);
     assert_eq!(view_text(&app, "id:note-dirty-status"), BOUND_DIRTY);
-    assert_eq!(view_text(&app, "id:note-save-reason"), REASON_BOUND_DIRTY);
+    assert_eq!(view_text(&app, "id:note-save"), "Save");
+    assert!(!present(&app, "id:note-save-reason")?);
     Ok(())
 }
 

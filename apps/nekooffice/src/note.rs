@@ -5,10 +5,12 @@
 //! No filesystem, renderer, vault or save path is connected here.
 
 mod note_close_prompt;
+mod note_constants;
 mod note_editor;
 mod note_file_lease;
 mod note_history;
 mod note_open;
+mod note_ports;
 mod note_rename;
 mod note_save;
 mod note_session;
@@ -26,14 +28,16 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Page, Refusal, Revision, SaveTicket};
-use nekooffice_platform::{CancelFlag, SelectedFilePort};
+use nekooffice_platform::{CancelFlag, ExistingFileCheckPort, SelectedFilePort};
 use nsh_core::prelude::*;
 
 use crate::route::{HOME_ROUTE_ID, TEMPLATES_ROUTE_ID};
 
+pub(crate) use note_constants::*;
 pub(crate) use note_history::{action_button, action_button_disabled};
+pub(crate) use note_ports::NoteFilePorts;
 pub(crate) use note_save::{
-    CLOSE_SAVE_BOUND_REASON, CLOSE_SAVE_PENDING, CLOSE_SAVE_RECONCILING,
+    BoundSaveContext, CLOSE_SAVE_BOUND_REASON, CLOSE_SAVE_PENDING, CLOSE_SAVE_RECONCILING,
     CLOSE_SAVE_TARGETLESS_REASON, SaveContext, SavePhase, save_controls,
 };
 pub use note_session::NoteSession;
@@ -104,6 +108,7 @@ pub struct ActiveNoteView {
     pub can_redo: bool,
     pub target_bound: bool,
     pub reconciling: bool,
+    pub baseline_available: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -155,36 +160,6 @@ pub enum CompositionOutcome {
     Unchanged,
 }
 
-pub(crate) const NEW_MD_LABEL: &str = "New Markdown (.md)";
-pub(crate) const NEW_MDX_LABEL: &str = "New Markdown (.mdx)";
-pub(crate) const EDITOR_LABEL: &str = "Markdown source";
-pub(crate) const EDITOR_PLACEHOLDER: &str = "Type Markdown source…";
-pub(crate) const CLEAN_STATUS: &str = "No unsaved changes (memory only; not saved)";
-pub(crate) const DIRTY_STATUS: &str = "Unsaved changes — memory only, not saved";
-pub(crate) const CLEAN_BOUND_STATUS: &str = "No unsaved changes (saved to file).";
-pub(crate) const DIRTY_BOUND_STATUS: &str = "Unsaved changes — not saved to file.";
-pub(crate) const RECONCILING_STATUS: &str =
-    "Save result unconfirmed — saving and closing are blocked.";
-pub(crate) const COMPOSING_STATUS: &str = "Composition pending (preedit is not document text)";
-pub(crate) const SAVE_LABEL: &str = "Save (disabled)";
-pub(crate) const SAVE_AVAILABLE_LABEL: &str = "Save…";
-pub(crate) const MEMORY_SOURCE_TITLE: &str = "Memory source (not saved)";
-pub(crate) const DOCUMENT_SOURCE_TITLE: &str = "Document source";
-pub(crate) const EDIT_ERROR: &str =
-    "Edit rejected; the source was restored to the last accepted memory text.";
-pub(crate) const NEW_FAILED: &str =
-    "Could not open a new memory tab: the in-memory document sequence is exhausted.";
-pub(crate) const IME_PENDING: &str =
-    "Finish (Enter) or cancel (Esc) the input method composition first.";
-pub(crate) const CLOSE_CANCELLED: &str = "Close cancelled — changes kept in memory.";
-pub(crate) const TAB_CLOSED: &str = "Tab closed.";
-pub(crate) const BLOCKED_CHANGED: &str =
-    "Close cannot complete: the document changed while the prompt was open. Nothing was discarded.";
-pub(crate) const BLOCKED_WINDOW_RECHECK: &str =
-    "Close cannot complete: the window changed while the prompt was open. Nothing was discarded.";
-pub(crate) const CLOSE_STALE: &str =
-    "That close prompt is no longer current; the current prompt stays open.";
-
 #[derive(Clone, Copy)]
 pub(crate) struct NoteUi {
     pub(crate) session: Stored<NoteSession>,
@@ -206,6 +181,7 @@ pub(crate) struct NoteUi {
     pub(crate) panel_open: Signal<bool>,
     pub(crate) task_owner: Owner,
     pub(crate) selected_file: Stored<Arc<dyn SelectedFilePort>>,
+    pub(crate) existing_file: Stored<Arc<dyn ExistingFileCheckPort>>,
     pub(crate) save_copy_phase: Signal<save_copy::SaveCopyPhase>,
     pub(crate) save_copy_status: Signal<Option<String>>,
     pub(crate) save_copy_error: Signal<Option<String>>,
@@ -223,6 +199,7 @@ pub(crate) struct NoteUi {
     pub(crate) save_ticket: Signal<Option<u64>>,
     pub(crate) save_docs_ticket: Stored<Option<SaveTicket>>,
     pub(crate) save_cancel: Stored<Option<CancelFlag>>,
+    pub(crate) bound_save_context: Stored<Option<BoundSaveContext>>,
     pub(crate) rename_open: Signal<Option<OpenId>>,
     pub(crate) rename_generation: Signal<u64>,
     pub(crate) rename_text: Signal<String>,
@@ -243,7 +220,7 @@ impl NoteUi {
         reject_next_edit: bool,
         open_ticket_seed: u64,
         panel_open: Signal<bool>,
-        selected_file: Arc<dyn SelectedFilePort>,
+        ports: NoteFilePorts,
         status: Signal<Option<String>>,
         current_route: Signal<&'static str>,
     ) -> Self {
@@ -277,7 +254,8 @@ impl NoteUi {
             open_error: signal(None::<String>),
             panel_open,
             task_owner: Owner::current(),
-            selected_file: stored(selected_file),
+            selected_file: stored(ports.selected),
+            existing_file: stored(ports.existing),
             save_copy_phase: signal(save_copy::SaveCopyPhase::Idle),
             save_copy_status: signal(None::<String>),
             save_copy_error: signal(None::<String>),
@@ -295,6 +273,7 @@ impl NoteUi {
             save_ticket: signal(None::<u64>),
             save_docs_ticket: stored(None::<SaveTicket>),
             save_cancel: stored(None::<CancelFlag>),
+            bound_save_context: stored(None::<BoundSaveContext>),
             rename_open: signal(None::<OpenId>),
             rename_generation: signal(0u64),
             rename_text: signal_with(String::new(), SignalEquals::Never),

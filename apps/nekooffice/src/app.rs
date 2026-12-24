@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use nekooffice_migration::fresh_root::FreshRootPort;
 use nekooffice_migration::{MarkerSlotPort, RootInventoryPort, RootProbe, StartupPlan};
-use nekooffice_platform::SelectedFilePort;
+use nekooffice_platform::{ExistingFileCheckPort, SelectedFilePort};
 use nsh_core::{
     element::{
         AnyValue, Children, Component, NoEvent, PropError, PropSpec, Props, Scope, Slot, TsTypes,
@@ -76,6 +76,7 @@ pub struct AppProps {
     pub(crate) root_inventory: Arc<dyn RootInventoryPort>,
     pub(crate) marker_slot: Arc<dyn MarkerSlotPort>,
     pub(crate) selected_file: Arc<dyn SelectedFilePort>,
+    pub(crate) existing_file: Arc<dyn ExistingFileCheckPort>,
     pub(crate) initial_generation: u64,
     pub(crate) pending_open: PendingOpenSnapshot,
     pub(crate) note_seed: NoteSeed,
@@ -102,6 +103,7 @@ impl AppProps {
             root_inventory: startup_migration::unavailable_root_inventory_port(),
             marker_slot: startup_migration::unavailable_marker_slot_port(),
             selected_file: startup_migration::unavailable_selected_file_port(),
+            existing_file: startup_migration::unavailable_existing_file_port(),
             initial_generation,
             pending_open: PendingOpenSnapshot::empty(),
             note_seed: NoteSeed::default(),
@@ -124,6 +126,7 @@ impl AppProps {
             root_inventory: startup_migration::unavailable_root_inventory_port(),
             marker_slot: startup_migration::unavailable_marker_slot_port(),
             selected_file: startup_migration::unavailable_selected_file_port(),
+            existing_file: startup_migration::unavailable_existing_file_port(),
             initial_generation: 0,
             pending_open,
             note_seed: NoteSeed::default(),
@@ -151,6 +154,14 @@ impl AppProps {
 
     pub fn with_selected_file_port(mut self, selected_file: Arc<dyn SelectedFilePort>) -> Self {
         self.selected_file = selected_file;
+        self
+    }
+
+    pub fn with_existing_file_port(
+        mut self,
+        existing_file: Arc<dyn ExistingFileCheckPort>,
+    ) -> Self {
+        self.existing_file = existing_file;
         self
     }
 
@@ -215,6 +226,7 @@ impl PartialEq for AppProps {
             && Arc::ptr_eq(&self.root_inventory, &other.root_inventory)
             && Arc::ptr_eq(&self.marker_slot, &other.marker_slot)
             && Arc::ptr_eq(&self.selected_file, &other.selected_file)
+            && Arc::ptr_eq(&self.existing_file, &other.existing_file)
     }
 }
 

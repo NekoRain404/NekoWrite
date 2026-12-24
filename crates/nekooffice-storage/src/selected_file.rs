@@ -11,6 +11,8 @@ use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 
+use crate::{Fingerprint, TargetIdentity};
+
 pub use crate::fresh_root::CancelFlag;
 
 pub const MAX_SELECTED_FILE_BYTES: usize = 8_388_608;
@@ -226,13 +228,129 @@ impl fmt::Display for SelectedFileWriteOutcome {
 
 impl std::error::Error for SelectedFileWriteOutcome {}
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CreatedFileBaselineError {
+    EmptyIdentity,
+    EmptyContent,
+}
+
+impl fmt::Display for CreatedFileBaselineError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{self:?}")
+    }
+}
+
+impl std::error::Error for CreatedFileBaselineError {}
+
+/// Confirmed identity and content fingerprint of a newly created file.
+/// Values are opaque and compared only; Debug reports lengths without raw
+/// paths, hashes or content.
+#[derive(Clone, PartialEq, Eq)]
+pub struct CreatedFileBaseline {
+    identity: TargetIdentity,
+    content: Fingerprint,
+}
+
+impl fmt::Debug for CreatedFileBaseline {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "CreatedFileBaseline(identity_len={}, content_len={})",
+            self.identity.0.len(),
+            self.content.0.len()
+        )
+    }
+}
+
+impl CreatedFileBaseline {
+    pub fn new(
+        identity: TargetIdentity,
+        content: Fingerprint,
+    ) -> Result<Self, CreatedFileBaselineError> {
+        if identity.0.is_empty() {
+            return Err(CreatedFileBaselineError::EmptyIdentity);
+        }
+        if content.0.is_empty() {
+            return Err(CreatedFileBaselineError::EmptyContent);
+        }
+        Ok(Self { identity, content })
+    }
+
+    pub fn identity(&self) -> &TargetIdentity {
+        &self.identity
+    }
+
+    pub fn content(&self) -> &Fingerprint {
+        &self.content
+    }
+}
+
+/// Result of a create-with-baseline attempt. Exactly one of a baseline
+/// (Created) or a not-created outcome is present; external callers cannot
+/// construct a malformed value or a baseline-free Created.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SelectedFileCreation {
+    created: Option<CreatedFileBaseline>,
+    not_created: Option<SelectedFileWriteOutcome>,
+}
+
+impl fmt::Debug for SelectedFileCreation {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "SelectedFileCreation(created={}, outcome={:?})",
+            self.created.is_some(),
+            self.not_created
+        )
+    }
+}
+
+impl SelectedFileCreation {
+    pub fn created(baseline: CreatedFileBaseline) -> Self {
+        Self {
+            created: Some(baseline),
+            not_created: None,
+        }
+    }
+
+    pub fn not_created(outcome: SelectedFileWriteOutcome) -> Self {
+        let outcome = if outcome == SelectedFileWriteOutcome::Created {
+            SelectedFileWriteOutcome::Unconfirmed
+        } else {
+            outcome
+        };
+        Self {
+            created: None,
+            not_created: Some(outcome),
+        }
+    }
+
+    pub fn created_baseline(&self) -> Option<&CreatedFileBaseline> {
+        self.created.as_ref()
+    }
+
+    pub fn not_created_outcome(&self) -> Option<SelectedFileWriteOutcome> {
+        self.not_created
+    }
+}
+
 /// Injected create-only selected-file adapter; `&self` keeps no shared
 /// transaction in storage and cancellation is a pure atomic flag checked by
-/// the adapter at its command boundaries.
+/// the adapter at its command boundaries. The baseline method defaults to a
+/// fail-closed `Unavailable` result so older implementations cannot forge a
+/// creation baseline.
 pub trait SelectedFilePort: Send + Sync {
     fn write_new_file(
         &self,
         request: &SelectedFileWriteRequest,
         cancel: &CancelFlag,
     ) -> SelectedFileWriteOutcome;
+
+    fn write_new_file_with_baseline(
+        &self,
+        _request: &SelectedFileWriteRequest,
+        _cancel: &CancelFlag,
+    ) -> SelectedFileCreation {
+        SelectedFileCreation::not_created(SelectedFileWriteOutcome::Unavailable)
+    }
 }

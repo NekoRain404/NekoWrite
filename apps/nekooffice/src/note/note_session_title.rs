@@ -107,6 +107,7 @@ impl NoteSession {
                         opened_copy,
                         raw_title,
                         history: TextHistory::default(),
+                        bound_target: None,
                     },
                 );
                 Ok(open)

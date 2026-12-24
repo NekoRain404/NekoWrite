@@ -8,7 +8,8 @@ use nekooffice_storage::{
 };
 
 use super::*;
-use crate::linux_selected_file::commit::commit_with_port;
+use crate::linux_file_commit::CommittedObservationSource;
+use crate::linux_selected_file::commit::{commit_with_port, commit_with_port_with_baseline};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Script {
@@ -27,6 +28,7 @@ struct ScriptedPort {
     script: Script,
     cancel: CancelFlag,
     seen: Arc<Mutex<Vec<String>>>,
+    observation: Option<(TargetIdentity, Fingerprint)>,
 }
 
 impl ScriptedPort {
@@ -37,9 +39,15 @@ impl ScriptedPort {
                 script,
                 cancel,
                 seen: Arc::clone(&seen),
+                observation: None,
             },
             seen,
         )
+    }
+
+    fn with_observation(mut self, observation: Option<(TargetIdentity, Fingerprint)>) -> Self {
+        self.observation = observation;
+        self
     }
 
     fn record(&self, attempt: &nekooffice_storage::AttemptId) {
@@ -47,6 +55,16 @@ impl ScriptedPort {
             .lock()
             .expect("scripted seen lock")
             .push(attempt.0.clone());
+    }
+}
+
+impl CommittedObservationSource for ScriptedPort {
+    fn take_committed_observation(
+        &mut self,
+        attempt: &nekooffice_storage::AttemptId,
+    ) -> Option<(TargetIdentity, Fingerprint)> {
+        self.record(attempt);
+        self.observation.take()
     }
 }
 
@@ -160,4 +178,62 @@ fn pre_cancelled_request_maps_to_cancelled_without_publishing() {
         seen.lock().expect("seen lock").is_empty(),
         "pre-cancelled attempt must not reach the port"
     );
+}
+
+#[test]
+fn baseline_commit_requires_confirmed_observation_and_uses_create_attempt_prefix() {
+    let fixture = Fixture::new("baseline-mapping");
+    let path = fixture.dir("base").join("unused.md");
+    let request = request_for(&path, b"copy".to_vec(), 42);
+
+    let cancel = CancelFlag::new();
+    let (fake, seen) = ScriptedPort::new(Script::Commit, cancel.clone());
+    let mut fake = fake.with_observation(Some((
+        TargetIdentity("linux:identity".to_owned()),
+        Fingerprint("content".to_owned()),
+    )));
+    let creation = commit_with_port_with_baseline(&request, &mut fake, &cancel);
+    let baseline = creation
+        .created_baseline()
+        .expect("confirmed observation must produce a baseline");
+    assert_eq!(
+        baseline.identity(),
+        &TargetIdentity("linux:identity".to_owned())
+    );
+    assert_eq!(baseline.content(), &Fingerprint("content".to_owned()));
+    assert_eq!(creation.not_created_outcome(), None);
+    let seen = seen.lock().expect("seen lock");
+    assert!(!seen.is_empty());
+    assert!(
+        seen.iter()
+            .all(|attempt| attempt == "linux-selected-file-create:42"),
+        "{seen:?}"
+    );
+
+    let cancel = CancelFlag::new();
+    let (mut fake, seen) = ScriptedPort::new(Script::Commit, cancel.clone());
+    let creation = commit_with_port_with_baseline(&request, &mut fake, &cancel);
+    assert_eq!(creation.created_baseline(), None);
+    assert_eq!(
+        creation.not_created_outcome(),
+        Some(Outcome::Unconfirmed),
+        "committed without confirmed observation is never Created"
+    );
+    let seen = seen.lock().expect("seen lock");
+    assert!(!seen.is_empty());
+    assert!(
+        seen.iter()
+            .all(|attempt| attempt == "linux-selected-file-create:42"),
+        "observation take must receive the create attempt id: {seen:?}"
+    );
+
+    let cancel = CancelFlag::new();
+    let (fake, _) = ScriptedPort::new(Script::StageFailed, cancel.clone());
+    let mut fake = fake.with_observation(Some((
+        TargetIdentity("linux:identity".to_owned()),
+        Fingerprint("content".to_owned()),
+    )));
+    let creation = commit_with_port_with_baseline(&request, &mut fake, &cancel);
+    assert_eq!(creation.created_baseline(), None);
+    assert_eq!(creation.not_created_outcome(), Some(Outcome::Failed));
 }

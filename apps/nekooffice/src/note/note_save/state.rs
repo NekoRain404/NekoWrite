@@ -1,9 +1,9 @@
 //! Frozen copy, pure mapping helpers and state types for create-only Save.
 
-use nekooffice_docs::{SaveResult, SaveTargetId};
+use nekooffice_docs::{SaveOutcome, SaveResult, SaveTargetId};
 use nekooffice_platform::{
-    MAX_SELECTED_FILE_BYTES, SelectedFileTarget, SelectedFileTargetError, SelectedFileWriteOutcome,
-    SelectedFileWriteRequestError,
+    ExistingFileCheckOutcome, MAX_SELECTED_FILE_BYTES, SelectedFileTarget, SelectedFileTargetError,
+    SelectedFileWriteOutcome, SelectedFileWriteRequestError,
 };
 use nsh_core::file_dialog::{FileFilter, SaveDialog};
 
@@ -15,6 +15,7 @@ pub(crate) enum SavePhase {
     Idle,
     DialogPending,
     WorkerRunning,
+    Checking,
     Result,
 }
 
@@ -23,6 +24,8 @@ pub(crate) struct SaveContext {
     pub(crate) ticket: u64,
     pub(crate) display: u64,
     pub(crate) captured: CapturedSave,
+    /// The selected target clone retained until docs binds it on Saved/Unknown.
+    pub(crate) target: Option<SelectedFileTarget>,
     /// A blocked close request arrived while the native dialog was open: the
     /// late dialog answer must fail as STATE_CHANGED without minting a ticket
     /// or writing a file.
@@ -37,6 +40,7 @@ pub(crate) enum SaveFeedback {
 
 pub(crate) const SAVE_PENDING_TEXT: &str = "Waiting for a save location…";
 pub(crate) const SAVE_RUNNING_TEXT: &str = "Saving…";
+pub(crate) const CHECKING_TEXT: &str = "Checking…";
 
 pub(crate) const SAVE_REASON_PROMPT: &str = "Save is unavailable while a close prompt is open.";
 pub(crate) const SAVE_REASON_OPEN_PENDING: &str =
@@ -48,9 +52,28 @@ pub(crate) const SAVE_REASON_LEASE_BUSY: &str =
     "Another file operation is still finishing; try again after it returns.";
 pub(crate) const SAVE_REASON_RECONCILING: &str =
     "Saving is blocked because a previous save result could not be confirmed.";
-pub(crate) const SAVE_REASON_BOUND_DIRTY: &str =
-    "Saving changes to an existing file is not available yet. Use Save a copy to a new file.";
 pub(crate) const SAVE_REASON_BOUND_CLEAN: &str = "No unsaved changes.";
+pub(crate) const BOUND_SAVE_LABEL: &str = "Save";
+pub(crate) const BOUND_SAVE_NO_BASELINE: &str = "This file cannot be saved because its verified creation baseline is unavailable. Use Save a copy to a new file.";
+pub(crate) const BOUND_SAVE_UNSAFE_REPLACE: &str = "This version cannot safely overwrite an existing file; nothing was overwritten. Use Save a copy to a new file.";
+pub(crate) const BOUND_SAVE_CHANGED: &str = "The file changed on disk since it was first saved; nothing was overwritten. Use Save a copy to keep your version.";
+pub(crate) const BOUND_SAVE_MISSING: &str = "The saved file no longer exists; nothing was overwritten. Use Save a copy to create a new file.";
+pub(crate) const BOUND_SAVE_UNSAFE: &str = "The saved path is no longer a safe single-link regular file; it was not read or overwritten. Use Save a copy to a new file.";
+pub(crate) const BOUND_SAVE_PARENT_MISSING: &str = "The saved file's folder no longer exists; nothing was overwritten. Use Save a copy to a new file.";
+pub(crate) const BOUND_SAVE_PARENT_NOT_DIRECTORY: &str = "The saved file's parent is not a directory; nothing was overwritten. Use Save a copy to a new file.";
+pub(crate) const BOUND_SAVE_UNSAFE_PATH: &str = "The saved path contains a symlink; it was not followed and nothing was overwritten. Use Save a copy to a new file.";
+pub(crate) const BOUND_SAVE_PERMISSION: &str = "The saved file could not be checked: permission denied; nothing was overwritten. Use Save a copy to a new file.";
+pub(crate) const BOUND_SAVE_UNSUPPORTED: &str = "Checking this file safely is not supported here; nothing was overwritten. Use Save a copy to a new file.";
+pub(crate) const BOUND_SAVE_OS_ERROR: &str = "The saved file could not be checked because of an operating-system error; nothing was overwritten. Use Save a copy to a new file.";
+pub(crate) const BOUND_SAVE_CANCELLED: &str =
+    "Checking the saved file was cancelled; nothing was overwritten.";
+pub(crate) const BOUND_SAVE_WORKER_PANIC: &str = "The check worker stopped unexpectedly; nothing was overwritten. Use Save a copy to a new file.";
+pub(crate) const BOUND_SAVE_BUSY: &str =
+    "Another file operation is still finishing; nothing was overwritten.";
+pub(crate) const BOUND_SAVE_START_FAILED: &str =
+    "The file check could not be started; nothing was overwritten.";
+pub(crate) const BOUND_SAVE_STALE_RESULT: &str =
+    "The check result could not be applied because the tab state changed; nothing was overwritten.";
 
 pub(crate) const SAVED_STATUS: &str = "Saved to the selected file.";
 pub(crate) const STILL_DIRTY_STATUS: &str =
@@ -190,108 +213,60 @@ pub(crate) fn save_worker_feedback(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use nekooffice_platform::SelectedFileWriteOutcome as Outcome;
-
-    #[test]
-    fn dialog_and_target_id_shapes_are_frozen() {
-        for (kind, name) in [
-            (NoteKind::Md, "Untitled.md"),
-            (NoteKind::Mdx, "Untitled.mdx"),
-        ] {
-            let dialog = save_file_dialog(kind);
-            assert_eq!(dialog.title.as_deref(), Some("Save"));
-            assert_eq!(dialog.button_label.as_deref(), Some("Save"));
-            assert_eq!(dialog.file_name.as_deref(), Some(name));
-            assert_eq!(dialog.filters.len(), 1);
-            assert_eq!(dialog.filters[0].name, "Markdown");
-            assert_eq!(dialog.filters[0].extensions, vec!["md", "mdx"]);
-        }
-        assert_eq!(first_save_target_id(7), SaveTargetId::new("first-save:7"));
-        let target = SelectedFileTarget::new("/tmp/a.Md").expect("valid");
-        assert!(save_extension_matches(NoteKind::Md, &target));
-        assert!(!save_extension_matches(NoteKind::Mdx, &target));
-    }
-
-    #[test]
-    fn stale_failure_is_fail_closed_and_never_a_success_claim() {
-        for outcome in [Some(Outcome::Created), Some(Outcome::Unconfirmed), None] {
-            let feedback = save_worker_feedback(SaveResult::Stale, outcome, outcome.is_none());
-            assert_eq!(feedback, SaveFeedback::Error(SAVE_STALE_RESULT_TEXT));
-            assert!(!SAVE_STALE_RESULT_TEXT.contains("no file"));
-            assert!(!SAVE_STALE_RESULT_TEXT.contains("Saved"));
-        }
-    }
-
-    #[test]
-    fn every_save_result_maps_to_the_frozen_feedback() {
-        assert_eq!(
-            save_worker_feedback(SaveResult::Clean, Some(Outcome::Created), false),
-            SaveFeedback::Status(SAVED_STATUS)
-        );
-        assert_eq!(
-            save_worker_feedback(SaveResult::StillDirty, Some(Outcome::Created), false),
-            SaveFeedback::Status(STILL_DIRTY_STATUS)
-        );
-        assert_eq!(
-            save_worker_feedback(SaveResult::Cancelled, Some(Outcome::Cancelled), false),
-            SaveFeedback::Error(SAVE_CANCELLED_PREPUBLISH_TEXT)
-        );
-        assert_eq!(
-            save_worker_feedback(SaveResult::Failed, Some(Outcome::TargetExists), false),
-            SaveFeedback::Error(SAVE_TARGET_EXISTS_TEXT)
-        );
-        assert_eq!(
-            save_worker_feedback(SaveResult::Failed, None, false),
-            SaveFeedback::Error(SAVE_NOT_PUBLISHED_TEXT)
-        );
-        assert_eq!(
-            save_worker_feedback(SaveResult::Unknown, Some(Outcome::Unconfirmed), false),
-            SaveFeedback::Error(SAVE_UNKNOWN_TEXT)
-        );
-        assert_eq!(
-            save_worker_feedback(SaveResult::Unknown, None, true),
-            SaveFeedback::Error(SAVE_WORKER_PANIC_TEXT)
-        );
-        assert!(!SAVE_UNKNOWN_TEXT.contains("no file"));
-        assert!(!SAVE_WORKER_PANIC_TEXT.contains("no file"));
-    }
-
-    #[test]
-    fn outcome_and_target_error_messages_are_exact() {
-        for (outcome, expected) in [
-            (Outcome::TargetExists, SAVE_TARGET_EXISTS_TEXT),
-            (Outcome::TargetConflict, SAVE_TARGET_CONFLICT_TEXT),
-            (Outcome::Failed, SAVE_NOT_PUBLISHED_TEXT),
-            (Outcome::ParentMissing, SAVE_PARENT_MISSING_TEXT),
-            (Outcome::ParentNotDirectory, SAVE_PARENT_NOT_DIRECTORY_TEXT),
-            (Outcome::UnsafePath, SAVE_SYMLINK_TEXT),
-            (Outcome::PermissionDenied, SAVE_PERMISSION_TEXT),
-            (Outcome::Unsupported, SAVE_UNSUPPORTED_TEXT),
-            (Outcome::Unavailable, SAVE_OS_ERROR_TEXT),
-        ] {
-            assert_eq!(save_outcome_error(outcome), expected);
-        }
-        assert_eq!(
-            save_target_error(SelectedFileTargetError::UnsupportedExtension),
-            SAVE_EXTENSION_TEXT
-        );
-        for error in [
-            SelectedFileTargetError::Empty,
-            SelectedFileTargetError::NulByte,
-            SelectedFileTargetError::Relative,
-            SelectedFileTargetError::RootPath,
-            SelectedFileTargetError::TrailingSeparator,
-            SelectedFileTargetError::EmptySegment,
-            SelectedFileTargetError::CurrentDirectory,
-            SelectedFileTargetError::ParentDirectory,
-            SelectedFileTargetError::LeafTooLong,
-            SelectedFileTargetError::InvalidLeafEncoding,
-        ] {
-            assert_eq!(save_target_error(error), SAVE_PATH_INVALID_TEXT);
-        }
-        assert_eq!(MAX_SELECTED_FILE_BYTES, 8_388_608);
+pub(crate) fn bound_docs_outcome(outcome: ExistingFileCheckOutcome) -> SaveOutcome {
+    match outcome {
+        ExistingFileCheckOutcome::Cancelled => SaveOutcome::Cancelled,
+        ExistingFileCheckOutcome::MatchesBaseline
+        | ExistingFileCheckOutcome::Changed
+        | ExistingFileCheckOutcome::Missing
+        | ExistingFileCheckOutcome::Unsafe
+        | ExistingFileCheckOutcome::ParentMissing
+        | ExistingFileCheckOutcome::ParentNotDirectory
+        | ExistingFileCheckOutcome::UnsafePath
+        | ExistingFileCheckOutcome::PermissionDenied
+        | ExistingFileCheckOutcome::Unsupported
+        | ExistingFileCheckOutcome::Unavailable
+        | ExistingFileCheckOutcome::Failed => SaveOutcome::Failed,
     }
 }
+
+pub(crate) fn bound_outcome_error(outcome: ExistingFileCheckOutcome) -> &'static str {
+    match outcome {
+        ExistingFileCheckOutcome::MatchesBaseline => BOUND_SAVE_UNSAFE_REPLACE,
+        ExistingFileCheckOutcome::Changed => BOUND_SAVE_CHANGED,
+        ExistingFileCheckOutcome::Missing => BOUND_SAVE_MISSING,
+        ExistingFileCheckOutcome::Unsafe => BOUND_SAVE_UNSAFE,
+        ExistingFileCheckOutcome::ParentMissing => BOUND_SAVE_PARENT_MISSING,
+        ExistingFileCheckOutcome::ParentNotDirectory => BOUND_SAVE_PARENT_NOT_DIRECTORY,
+        ExistingFileCheckOutcome::UnsafePath => BOUND_SAVE_UNSAFE_PATH,
+        ExistingFileCheckOutcome::PermissionDenied => BOUND_SAVE_PERMISSION,
+        ExistingFileCheckOutcome::Unsupported => BOUND_SAVE_UNSUPPORTED,
+        ExistingFileCheckOutcome::Unavailable | ExistingFileCheckOutcome::Failed => {
+            BOUND_SAVE_OS_ERROR
+        }
+        ExistingFileCheckOutcome::Cancelled => BOUND_SAVE_CANCELLED,
+    }
+}
+
+/// Bound-save results never report success: any check outcome is an explicit
+/// refusal error, Stale fails closed, and a worker panic maps to a retryable
+/// Failed error rather than a docs Unknown/reconcile lock.
+pub(crate) fn bound_worker_feedback(
+    result: SaveResult,
+    outcome: Option<ExistingFileCheckOutcome>,
+    panicked: bool,
+) -> SaveFeedback {
+    if result == SaveResult::Stale {
+        return SaveFeedback::Error(BOUND_SAVE_STALE_RESULT);
+    }
+    let message = if panicked {
+        BOUND_SAVE_WORKER_PANIC
+    } else {
+        outcome.map_or(BOUND_SAVE_WORKER_PANIC, bound_outcome_error)
+    };
+    SaveFeedback::Error(message)
+}
+
+#[cfg(test)]
+#[path = "state_tests.rs"]
+mod tests;

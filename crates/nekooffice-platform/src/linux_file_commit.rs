@@ -29,11 +29,16 @@ use std::os::fd::OwnedFd;
 use nekooffice_storage::{
     AttemptId, Baseline, Candidate, CommitPort, Fingerprint, InspectOutcome, LeaseObservation,
     PublishGuard, PublishOutcome, ReadBackOutcome, RefusalReason, StageOutcome, Staged,
-    SyncOutcome, TargetIdentity, TargetObservation,
+    SyncOutcome, TargetObservation,
 };
 use rustix::fs::{AtFlags, FileType, Mode, OFlags, Stat, fstat, fsync, linkat, openat, statat};
 use rustix::io::Errno;
 use sha2::{Digest, Sha256};
+
+use crate::linux_file_observation::{hash_file, hex_encode, stat_signature, target_identity};
+
+mod observation;
+pub(crate) use observation::CommittedObservationSource;
 
 const MAX_NAME_BYTES: usize = 255;
 
@@ -92,6 +97,7 @@ pub struct LinuxFileCommitPort {
     dir_fd: OwnedFd,
     file_name: String,
     records: HashMap<AttemptId, StagedRecord>,
+    committed_observations: observation::ConfirmedObservations,
     #[cfg(test)]
     fail_stage_after_create: bool,
     #[cfg(test)]
@@ -116,6 +122,7 @@ impl LinuxFileCommitPort {
             dir_fd,
             file_name: file_name.to_owned(),
             records: HashMap::new(),
+            committed_observations: observation::ConfirmedObservations::default(),
             #[cfg(test)]
             fail_stage_after_create: false,
             #[cfg(test)]
@@ -222,11 +229,11 @@ impl LinuxFileCommitPort {
                     && stat.st_ino == expected_ino
                     && fingerprint == expected_fingerprint =>
             {
+                let identity = target_identity(&stat);
+                self.committed_observations
+                    .record(attempt, identity.clone(), fingerprint.clone());
                 let _ = self.records.remove(attempt);
-                ReadBackOutcome::Observed(TargetObservation::Present(
-                    target_identity(&stat),
-                    fingerprint,
-                ))
+                ReadBackOutcome::Observed(TargetObservation::Present(identity, fingerprint))
             }
             _ => {
                 self.mark_reconciling(attempt);
@@ -485,13 +492,11 @@ impl CommitPort for LinuxFileCommitPort {
 }
 
 fn validate_file_name(file_name: &str) -> Result<(), LinuxFileCommitError> {
-    let bytes = file_name.as_bytes();
-    if bytes.is_empty()
+    if file_name.is_empty()
         || file_name == "."
         || file_name == ".."
-        || bytes.len() > MAX_NAME_BYTES
-        || bytes.contains(&b'/')
-        || bytes.contains(&0)
+        || file_name.len() > MAX_NAME_BYTES
+        || file_name.contains(['/', '\0'])
     {
         return Err(LinuxFileCommitError::InvalidFileName);
     }
@@ -534,48 +539,6 @@ fn write_and_verify_candidate(
         Fingerprint(hex_encode(hasher.finalize().as_slice())),
         written_stat,
     ))
-}
-
-fn hash_file(file: &mut File) -> Result<Fingerprint, ()> {
-    file.seek(SeekFrom::Start(0)).map_err(|_| ())?;
-    let mut hasher = Sha256::new();
-    let mut buffer = [0u8; 8192];
-    loop {
-        let read = file.read(&mut buffer).map_err(|_| ())?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    Ok(Fingerprint(hex_encode(hasher.finalize().as_slice())))
-}
-
-fn stat_signature(stat: &Stat) -> String {
-    format!(
-        "{dev}:{ino}:{mode}:{size}:{mtime}.{mtime_nsec:09}:{ctime}.{ctime_nsec:09}",
-        dev = stat.st_dev,
-        ino = stat.st_ino,
-        mode = stat.st_mode,
-        size = stat.st_size,
-        mtime = stat.st_mtime,
-        mtime_nsec = stat.st_mtime_nsec,
-        ctime = stat.st_ctime,
-        ctime_nsec = stat.st_ctime_nsec,
-    )
-}
-
-fn target_identity(stat: &Stat) -> TargetIdentity {
-    TargetIdentity(format!("linux:{}", stat_signature(stat)))
-}
-
-fn hex_encode(bytes: &[u8]) -> String {
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        out.push(HEX[(byte >> 4) as usize] as char);
-        out.push(HEX[(byte & 0x0f) as usize] as char);
-    }
-    out
 }
 
 #[cfg(test)]

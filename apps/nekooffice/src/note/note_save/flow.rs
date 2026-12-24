@@ -3,10 +3,10 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use nekooffice_docs::{Refusal, SaveOutcome};
+use nekooffice_docs::{Refusal, SaveOutcome, SaveResult};
 use nekooffice_platform::{
-    CancelFlag, SelectedFilePort, SelectedFileTarget, SelectedFileWriteOutcome,
-    SelectedFileWriteRequest,
+    CancelFlag, SelectedFileCreation, SelectedFilePort, SelectedFileTarget,
+    SelectedFileWriteOutcome, SelectedFileWriteRequest,
 };
 use nsh_core::element::{blocking, pick_save_path};
 use nsh_core::prelude::*;
@@ -14,11 +14,11 @@ use nsh_core::prelude::*;
 use super::super::note_file_lease::FileWorkerLease;
 use super::super::note_session_save::FirstSaveStart;
 use super::state::{
-    CLOSE_SAVE_PENDING, SAVE_BUSY_TEXT, SAVE_DIALOG_CANCELLED_TEXT, SAVE_DIALOG_FAILED_TEXT,
-    SAVE_FORMAT_MISMATCH_TEXT, SAVE_START_FAILED_TEXT, SAVE_STATE_CHANGED_TEXT,
-    SAVE_TICKET_EXHAUSTED_TEXT, SAVE_TOO_LARGE_TEXT, SaveContext, SaveFeedback, SavePhase,
-    first_save_target_id, save_bytes_within_limit, save_extension_matches, save_file_dialog,
-    save_request_error, save_target_error, save_worker_feedback,
+    BOUND_SAVE_NO_BASELINE, CLOSE_SAVE_PENDING, SAVE_BUSY_TEXT, SAVE_DIALOG_CANCELLED_TEXT,
+    SAVE_DIALOG_FAILED_TEXT, SAVE_FORMAT_MISMATCH_TEXT, SAVE_START_FAILED_TEXT,
+    SAVE_STATE_CHANGED_TEXT, SAVE_TICKET_EXHAUSTED_TEXT, SAVE_TOO_LARGE_TEXT, SaveContext,
+    SaveFeedback, SavePhase, first_save_target_id, save_bytes_within_limit, save_extension_matches,
+    save_file_dialog, save_request_error, save_target_error, save_worker_feedback,
 };
 use crate::note::NoteUi;
 
@@ -55,6 +55,19 @@ impl NoteUi {
 
     pub(crate) fn begin_save(&self) {
         if self.save_disabled_untracked() {
+            if self.save_disabled_reason_untracked() == Some(BOUND_SAVE_NO_BASELINE) {
+                self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_NO_BASELINE));
+            }
+            return;
+        }
+        if self
+            .view
+            .get_untracked()
+            .active_doc
+            .as_ref()
+            .is_some_and(|doc| doc.target_bound)
+        {
+            self.begin_bound_save();
             return;
         }
         self.invalidate_rename();
@@ -82,6 +95,7 @@ impl NoteUi {
                 ticket,
                 display,
                 captured,
+                target: None,
                 invalidated: false,
             })
         });
@@ -154,6 +168,11 @@ impl NoteUi {
             self.finish_save_result(SaveFeedback::Error(SAVE_TOO_LARGE_TEXT));
             return;
         }
+        self.save_context.with(|slot| {
+            if let Some(current) = slot.as_mut() {
+                current.target = Some(target.clone());
+            }
+        });
         let Some(lease) = FileWorkerLease::acquire(self.file_lease.get()) else {
             self.finish_save_result(SaveFeedback::Error(SAVE_BUSY_TEXT));
             return;
@@ -186,8 +205,8 @@ impl NoteUi {
                 let port: Arc<dyn SelectedFilePort> = self.selected_file.get();
                 let worker = blocking(move || {
                     let _lease = lease;
-                    let outcome = port.write_new_file(&request, &cancel);
-                    (ticket, outcome)
+                    let creation = port.write_new_file_with_baseline(&request, &cancel);
+                    (ticket, creation)
                 });
                 let note = *self;
                 self.task_owner.run(move || {
@@ -215,7 +234,7 @@ impl NoteUi {
     pub(crate) fn finish_first_save_worker(
         &self,
         ticket: u64,
-        result: Result<(u64, SelectedFileWriteOutcome), ()>,
+        result: Result<(u64, SelectedFileCreation), ()>,
     ) {
         self.file_lease_epoch
             .update(|epoch| *epoch = epoch.wrapping_add(1));
@@ -228,30 +247,66 @@ impl NoteUi {
         let Some(docs_ticket) = self.save_docs_ticket.with(|slot| slot.clone()) else {
             return;
         };
-        let (outcome, port_outcome, panicked) = match &result {
-            Ok((worker_ticket, port_outcome)) if *worker_ticket == ticket => match port_outcome {
-                SelectedFileWriteOutcome::Created => (
-                    SaveOutcome::Saved,
-                    Some(SelectedFileWriteOutcome::Created),
-                    false,
-                ),
-                SelectedFileWriteOutcome::Cancelled => (
-                    SaveOutcome::Cancelled,
-                    Some(SelectedFileWriteOutcome::Cancelled),
-                    false,
-                ),
-                SelectedFileWriteOutcome::Unconfirmed => (
-                    SaveOutcome::Unknown,
-                    Some(SelectedFileWriteOutcome::Unconfirmed),
-                    false,
-                ),
-                other => (SaveOutcome::Failed, Some(*other), false),
-            },
-            Ok(_) | Err(()) => (SaveOutcome::Unknown, None, true),
+        let (outcome, port_outcome, baseline_for_bound, panicked) = match &result {
+            Ok((worker_ticket, creation)) if *worker_ticket == ticket => {
+                if let Some(baseline) = creation.created_baseline().cloned() {
+                    (
+                        SaveOutcome::Saved,
+                        Some(SelectedFileWriteOutcome::Created),
+                        Some(baseline),
+                        false,
+                    )
+                } else if let Some(port_outcome) = creation.not_created_outcome() {
+                    match port_outcome {
+                        SelectedFileWriteOutcome::Unconfirmed => (
+                            SaveOutcome::Unknown,
+                            Some(SelectedFileWriteOutcome::Unconfirmed),
+                            None,
+                            false,
+                        ),
+                        SelectedFileWriteOutcome::Cancelled => (
+                            SaveOutcome::Cancelled,
+                            Some(SelectedFileWriteOutcome::Cancelled),
+                            None,
+                            false,
+                        ),
+                        other => (SaveOutcome::Failed, Some(other), None, false),
+                    }
+                } else {
+                    (SaveOutcome::Unknown, None, None, true)
+                }
+            }
+            Ok(_) | Err(()) => (SaveOutcome::Unknown, None, None, true),
         };
+        let context = self.save_context.with(|slot| slot.clone());
         let completion = self
             .session
             .with(|session| session.complete_first_save(docs_ticket, outcome));
+        if let Some(context) = context
+            && let Some(target) = context.target
+        {
+            let target_id = first_save_target_id(ticket);
+            match completion.result {
+                SaveResult::Clean | SaveResult::StillDirty => {
+                    if let Some(baseline) = baseline_for_bound {
+                        let _ = self.session.with(|session| {
+                            session.record_bound_target(
+                                context.captured.open,
+                                target_id,
+                                target,
+                                Some(baseline),
+                            )
+                        });
+                    }
+                }
+                SaveResult::Unknown => {
+                    let _ = self.session.with(|session| {
+                        session.record_bound_target(context.captured.open, target_id, target, None)
+                    });
+                }
+                SaveResult::Failed | SaveResult::Cancelled | SaveResult::Stale => {}
+            }
+        }
         self.sync();
         let feedback = save_worker_feedback(completion.result, port_outcome, panicked);
         self.finish_save_result(feedback);

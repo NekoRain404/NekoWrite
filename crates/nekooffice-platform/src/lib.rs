@@ -12,7 +12,13 @@ compile_error!(
 #[cfg(target_os = "linux")]
 mod linux_create_target;
 #[cfg(target_os = "linux")]
+mod linux_existing_file;
+#[cfg(target_os = "linux")]
 mod linux_file_commit;
+#[cfg(target_os = "linux")]
+mod linux_file_observation;
+#[cfg(target_os = "linux")]
+mod linux_file_open;
 #[cfg(target_os = "linux")]
 mod linux_fresh_root;
 #[cfg(target_os = "linux")]
@@ -28,6 +34,8 @@ mod startup_storage;
 #[cfg(target_os = "linux")]
 pub use linux_create_target::{LinuxCreateTargetError, bind_new_file};
 #[cfg(target_os = "linux")]
+pub use linux_existing_file::LinuxExistingFilePort;
+#[cfg(target_os = "linux")]
 pub use linux_file_commit::{LinuxFileCommitError, LinuxFileCommitPort};
 #[cfg(target_os = "linux")]
 pub use linux_fresh_root::LinuxFreshRootPort;
@@ -38,10 +46,16 @@ pub use linux_root_inventory::LinuxRootInventoryPort;
 #[cfg(target_os = "linux")]
 pub use linux_selected_file::LinuxSelectedFilePort;
 #[cfg(target_os = "linux")]
+pub use nekooffice_storage::existing_file::{
+    ExistingFileCheckOutcome, ExistingFileCheckPort, ExistingFileCheckRequest,
+    ExistingFileCheckRequestError, MAX_EXISTING_FILE_BYTES,
+};
+#[cfg(target_os = "linux")]
 pub use nekooffice_storage::fresh_root::CancelFlag;
 #[cfg(target_os = "linux")]
 pub use nekooffice_storage::selected_file::{
-    MAX_SELECTED_FILE_BYTES, MAX_SELECTED_FILE_NAME_BYTES, SelectedFilePort, SelectedFileTarget,
+    CreatedFileBaseline, CreatedFileBaselineError, MAX_SELECTED_FILE_BYTES,
+    MAX_SELECTED_FILE_NAME_BYTES, SelectedFileCreation, SelectedFilePort, SelectedFileTarget,
     SelectedFileTargetError, SelectedFileWriteOutcome, SelectedFileWriteRequest,
     SelectedFileWriteRequestError,
 };

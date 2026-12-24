@@ -9,14 +9,23 @@
 use std::collections::HashMap;
 
 use nekooffice_docs::{
-    ActiveView, ClosePrompt, InputToken, OpenId, Page, Refusal, TabSnapshot, Workspace,
+    ActiveView, ClosePrompt, InputToken, OpenId, Page, Refusal, SaveTargetId, TabSnapshot,
+    Workspace,
 };
 use nekooffice_note::{NoteSource, TextHistory};
+use nekooffice_platform::{CreatedFileBaseline, SelectedFileTarget};
 
 use crate::note::{
     ActiveNoteView, CompositionOutcome, EditOutcome, NoteError, NoteSeed, NoteView, PromptView,
     TabView,
 };
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct BoundTarget {
+    pub(crate) target_id: SaveTargetId,
+    pub(crate) target: SelectedFileTarget,
+    pub(crate) baseline: Option<CreatedFileBaseline>,
+}
 
 pub(super) struct NoteTabState {
     pub(super) display: u64,
@@ -26,6 +35,7 @@ pub(super) struct NoteTabState {
     pub(super) opened_copy: bool,
     pub(super) raw_title: String,
     pub(super) history: TextHistory,
+    pub(super) bound_target: Option<BoundTarget>,
 }
 
 pub(super) struct PromptState {
@@ -116,6 +126,11 @@ impl NoteSession {
 
     fn active_doc_view(&self, snap: &TabSnapshot) -> Option<ActiveNoteView> {
         let tab = self.tabs.get(&snap.open)?;
+        let baseline_available = snap.target.as_ref().is_some_and(|target_id| {
+            tab.bound_target
+                .as_ref()
+                .is_some_and(|bound| &bound.target_id == target_id && bound.baseline.is_some())
+        });
         Some(ActiveNoteView {
             open: snap.open,
             display: tab.display,
@@ -130,6 +145,7 @@ impl NoteSession {
             can_redo: tab.history.can_redo(),
             target_bound: snap.target.is_some(),
             reconciling: snap.reconciling,
+            baseline_available,
         })
     }
 

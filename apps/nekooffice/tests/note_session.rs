@@ -28,6 +28,8 @@ mod regression;
 mod rename;
 #[path = "note_session/save_copy.rs"]
 mod save_copy;
+#[path = "note_session/save_existing.rs"]
+mod save_existing;
 #[path = "note_session/save_new.rs"]
 mod save_new;
 #[path = "note_session/undo_redo.rs"]

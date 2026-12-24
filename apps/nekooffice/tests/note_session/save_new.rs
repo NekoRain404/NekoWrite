@@ -67,9 +67,8 @@ pub(super) const REASON_LEASE_BUSY: &str =
     "Another file operation is still finishing; try again after it returns.";
 pub(super) const REASON_RECONCILING: &str =
     "Saving is blocked because a previous save result could not be confirmed.";
-pub(super) const REASON_BOUND_DIRTY: &str =
-    "Saving changes to an existing file is not available yet. Use Save a copy to a new file.";
 pub(super) const REASON_BOUND_CLEAN: &str = "No unsaved changes.";
+pub(super) const BOUND_SAVE_OS_ERROR: &str = "The saved file could not be checked because of an operating-system error; nothing was overwritten. Use Save a copy to a new file.";
 pub(super) const IME_REASON: &str =
     "Finish (Enter) or cancel (Esc) the input method composition first.";
 pub(super) const CLOSE_PENDING: &str =

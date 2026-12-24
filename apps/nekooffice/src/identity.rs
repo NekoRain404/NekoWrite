@@ -35,11 +35,14 @@ pub fn bootstrap_app_root(
         std::sync::Arc::new(nekooffice_platform::LinuxMarkerSlotPort::new());
     let selected_file: std::sync::Arc<dyn nekooffice_platform::SelectedFilePort> =
         std::sync::Arc::new(nekooffice_platform::LinuxSelectedFilePort::new());
+    let existing_file: std::sync::Arc<dyn nekooffice_platform::ExistingFileCheckPort> =
+        std::sync::Arc::new(nekooffice_platform::LinuxExistingFilePort::new());
     crate::startup_migration::app_root(
         crate::AppProps::with_pending_open(plan, probe, pending)
             .with_fresh_root_port(fresh_root)
             .with_root_inventory_port(root_inventory)
             .with_marker_slot(marker_slot)
-            .with_selected_file_port(selected_file),
+            .with_selected_file_port(selected_file)
+            .with_existing_file_port(existing_file),
     )
 }

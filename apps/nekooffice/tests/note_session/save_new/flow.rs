@@ -461,8 +461,10 @@ fn ctrl_s_enters_the_same_save_flow_when_enabled_and_writes_the_bound_reason_whe
 
     paste_editor(&mut app, "newer")?;
     assert_eq!(view_text(&app, "id:note-dirty-status"), BOUND_DIRTY);
+    assert_eq!(view_text(&app, "id:note-save"), "Save");
+    assert!(!present(&app, "id:note-save-reason")?);
     app.press_key("mod+s")?;
-    assert_eq!(view_text(&app, "id:bootstrap-status"), REASON_BOUND_DIRTY);
+    wait_save_error(&mut app, BOUND_SAVE_OS_ERROR)?;
     assert_eq!(fake.call_count(), 1);
     assert_eq!(dialog_requests(&app).len(), 1);
     Ok(())
@@ -534,10 +536,10 @@ fn long_unknown_panic_and_bound_dirty_controls_fit_960x640_without_clipping() ->
     wait_save_status(&mut dirty, SAVED_STATUS)?;
     dirty.type_text("id:note-editor", "!")?;
     assert_eq!(view_text(&dirty, "id:note-dirty-status"), BOUND_DIRTY);
-    assert_eq!(view_text(&dirty, "id:note-save-reason"), REASON_BOUND_DIRTY);
+    assert_eq!(view_text(&dirty, "id:note-save"), "Save");
+    assert!(!present(&dirty, "id:note-save-reason")?);
     for selector in [
         "id:note-save",
-        "id:note-save-reason",
         "id:note-dirty-status",
         "id:note-memory-source-title",
     ] {
