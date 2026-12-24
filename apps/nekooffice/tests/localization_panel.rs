@@ -359,6 +359,7 @@ fn system_unknown_candidate_does_not_become_explicit_selection() -> Result<(), S
 #[test]
 fn narrow_spanish_language_group_keeps_accessible_names_unclipped() -> Result<(), String> {
     let port = ScriptedLocalePort::new(vec![step("es")]);
+    let calls = Arc::clone(&port.calls);
     let base = fresh_base("locale-narrow-spanish");
     prepare_existing_root(&base);
     let seed = next_generation_seed();
@@ -393,6 +394,40 @@ fn narrow_spanish_language_group_keeps_accessible_names_unclipped() -> Result<()
         !layout.hidden && !layout.clipped,
         "language group clipped: {layout:?}"
     );
+    let hint = app
+        .screen()
+        .layout("id:settings-language-refresh-hint")?
+        .expect("hint layout");
+    assert!(
+        !hint.hidden && !hint.clipped,
+        "refresh hint clipped: {hint:?}"
+    );
+    let hint_bounds = hint.bounds;
+    assert!(
+        hint_bounds.origin.x.0 >= 0.0
+            && hint_bounds.origin.x.0 + hint_bounds.size.width.0 <= 420.0
+            && hint_bounds.size.height.0 > 20.0,
+        "refresh hint must wrap inside 420px: {hint_bounds:?}"
+    );
+    let refresh = app
+        .screen()
+        .layout("id:settings-language-refresh")?
+        .expect("refresh layout");
+    assert!(
+        !refresh.hidden && !refresh.clipped,
+        "refresh button clipped: {refresh:?}"
+    );
+    let refresh_bounds = refresh.bounds;
+    assert!(
+        refresh_bounds.origin.x.0 >= 0.0
+            && refresh_bounds.origin.y.0 >= 0.0
+            && refresh_bounds.origin.x.0 + refresh_bounds.size.width.0 <= 420.0
+            && refresh_bounds.origin.y.0 + refresh_bounds.size.height.0 <= 900.0,
+        "refresh button must stay inside 420px window: {refresh_bounds:?}"
+    );
+    let before = calls.load(Ordering::SeqCst);
+    app.press("id:settings-language-refresh")?;
+    assert_eq!(calls.load(Ordering::SeqCst), before + 1);
     drop(lease);
     Ok(())
 }

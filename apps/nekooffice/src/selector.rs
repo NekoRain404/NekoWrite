@@ -205,10 +205,13 @@ pub(crate) fn language_selector(settings: SettingsUi) -> impl IntoElement {
             move || {
                 view()
                     .flex_row()
+                    .flex_wrap()
                     .gap(px(8.0))
                     .items_center()
                     .child(
                         text(move || static_text(&snapshot.get(), MessageId::LanguageRefreshHint))
+                            .flex_1()
+                            .min_w(px(0.0))
                             .text_size(px(12.0))
                             .text_color(MUTED)
                             .test_id("settings-language-refresh-hint"),
