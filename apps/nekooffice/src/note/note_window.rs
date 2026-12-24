@@ -21,6 +21,8 @@ pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
         ..Default::default()
     };
     on_key_with("mod+s", options(), move |_| note.save_shortcut());
+    on_key_with("mod+tab", options(), move |_| note.cycle_tabs(1));
+    on_key_with("mod+shift+tab", options(), move |_| note.cycle_tabs(-1));
 }
 
 fn request_window_close(note: NoteUi, win: &WindowRef) {

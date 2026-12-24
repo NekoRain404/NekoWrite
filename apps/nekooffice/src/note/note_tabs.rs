@@ -120,6 +120,16 @@ fn note_close(note: NoteUi, open: nekooffice_docs::OpenId) {
 }
 
 impl NoteUi {
+    /// Shared success closure for an active tab change (never clears the
+    /// Save result; callers keep their own preconditions and ordering).
+    pub(crate) fn finish_active_tab_change(&self) {
+        self.invalidate_open();
+        self.invalidate_save_copy();
+        self.clear_feedback();
+        self.status.set(None);
+        self.sync();
+    }
+
     pub(crate) fn clear_feedback(&self) {
         self.edit_error.set(false);
         self.close_blocked.set(None);
@@ -185,12 +195,12 @@ impl NoteUi {
             Ok(()) => {
                 let after = self.session.with(|session| session.active());
                 if after != before {
-                    self.invalidate_open();
-                    self.invalidate_save_copy();
+                    self.finish_active_tab_change();
+                } else {
+                    self.clear_feedback();
+                    self.status.set(None);
+                    self.sync();
                 }
-                self.clear_feedback();
-                self.status.set(None);
-                self.sync();
             }
             Err(NoteError::PromptActive) => {}
             Err(NoteError::InputPending(_)) => {
