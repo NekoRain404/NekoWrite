@@ -17,9 +17,12 @@ use rustix::process::geteuid;
 
 mod create;
 mod current;
+mod settings_file;
 #[cfg(test)]
 mod tests;
 mod verify;
+
+use nekooffice_storage::settings::SettingsFilePort;
 
 /// Nonzero opaque generation supplied by the app's RootSession; zero is
 /// unrepresentable and no constructor bypasses the check.
@@ -136,6 +139,23 @@ impl VerifiedRoot {
         self.identity
     }
 
+    /// Create a single-purpose settings port bound to this root generation.
+    /// The port internally duplicates only the already-authorized root handle;
+    /// no fd or raw path escapes the adapter and the old root stays owned here.
+    ///
+    /// ```compile_fail,E0277
+    /// fn requires_raw_fd<T: std::os::fd::AsRawFd>() {}
+    /// requires_raw_fd::<Box<dyn nekooffice_storage::settings::SettingsFilePort>>();
+    /// ```
+    ///
+    /// ```compile_fail,E0277
+    /// fn requires_clone<T: Clone>() {}
+    /// requires_clone::<Box<dyn nekooffice_storage::settings::SettingsFilePort>>();
+    /// ```
+    pub fn settings_file_port(&self) -> Result<Box<dyn SettingsFilePort>, SettingsPortError> {
+        settings_file::port_from_root(self)
+    }
+
     pub(super) fn from_parts(
         root_fd: OwnedFd,
         identity: RootIdentity,
@@ -161,6 +181,11 @@ impl VerifiedRoot {
 pub enum RootCurrentState {
     Current,
     Stale,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SettingsPortError {
+    Unavailable,
 }
 
 /// Finite platform refusal reasons. No raw path, OS error or bytes payload.

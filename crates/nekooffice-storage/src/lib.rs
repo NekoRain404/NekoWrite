@@ -29,6 +29,7 @@ pub mod root_inventory;
 pub mod root_probe;
 pub mod selected_file;
 pub mod selected_file_read;
+pub mod settings;
 
 pub use commit::{CommitAttempt, CommitEvent, CommitEventKind, EventDisposition};
 

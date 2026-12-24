@@ -53,9 +53,9 @@ pub use linux_selected_file::LinuxSelectedFilePort;
 pub use linux_selected_file_read::LinuxSelectedFileReadPort;
 #[cfg(target_os = "linux")]
 pub use linux_verified_root::{
-    LinuxVerifiedRootPort, RootCurrentState, RootIdentity, UnavailableVerifiedRootPort,
-    VerificationGeneration, VerifiedRoot, VerifiedRootOutcome, VerifiedRootPort,
-    VerifiedRootRefusal,
+    LinuxVerifiedRootPort, RootCurrentState, RootIdentity, SettingsPortError,
+    UnavailableVerifiedRootPort, VerificationGeneration, VerifiedRoot, VerifiedRootOutcome,
+    VerifiedRootPort, VerifiedRootRefusal,
 };
 #[cfg(target_os = "linux")]
 pub use nekooffice_storage::existing_file::{
@@ -77,6 +77,8 @@ pub use nekooffice_storage::selected_file_read::{
     SelectedFileReadRequest, SelectedFileReadRequestError, SelectedFileReadSnapshot,
     SelectedFileReadSnapshotError,
 };
+#[cfg(target_os = "linux")]
+pub use nekooffice_storage::settings;
 
 pub mod host;
 

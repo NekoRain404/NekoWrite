@@ -1,6 +1,9 @@
 //! App root construction wiring extracted from `startup_migration.rs` to keep
 //! the shared module within its line budget.
 
+use std::rc::Rc;
+
+use super::verified_root_result::VerifiedRootPresentation;
 use super::*;
 
 pub fn app_view(props: AppProps) -> impl IntoElement {
@@ -32,6 +35,29 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
     let current_route: Signal<&'static str> = signal(HOME_ROUTE_ID);
     let status: Signal<Option<String>> = signal(None);
     let panel_open: Signal<bool> = signal(false);
+    let unsafe_ui = ui.clone();
+    let on_unsafe: Rc<dyn Fn()> =
+        Rc::new(move || unsafe_ui.invalidate_verified_root_for_settings());
+    let stale_ui = ui.clone();
+    let on_stale: Rc<dyn Fn()> = Rc::new(move || stale_ui.recheck_verified_root_from_settings());
+    let settings = crate::settings::SettingsUi::new(
+        root_session,
+        panel_open,
+        current_route,
+        on_stale,
+        on_unsafe,
+    );
+    let presentation = ui.verified_root_presentation();
+    let recheck_running = ui.verified_root_recheck_running();
+    let root_settings = settings;
+    effect(move || {
+        let running = recheck_running.get();
+        let ready = matches!(presentation.get(), VerifiedRootPresentation::Ready { .. });
+        if running {
+            return;
+        }
+        root_settings.sync_presentation(ready);
+    });
     let note = crate::note::NoteUi::new(
         props.note_seed,
         props.note_edit_refusal,
@@ -68,6 +94,8 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
             let location_warnings = warning_texts.clone();
             let open_ui = ui.clone();
             let nav_panel_open = panel_open;
+            let nav_settings = settings;
+            let panel_settings = settings;
             view()
                 .test_id("bootstrap-root")
                 .flex_1()
@@ -117,6 +145,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                     command_ui.reset_diagnostic_copy();
                                     command_ui.invalidate();
                                     nav_panel_open.set(false);
+                                    nav_settings.hide_panel();
                                     let result = commands.with(|commands| {
                                         routes.with(|routes| {
                                             commands
@@ -163,18 +192,22 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                     panel_open,
                     routes,
                     move || {
-                        view()
-                            .flex_1()
-                            .min_h(px(0.0))
-                            .flex_col()
-                            .disabled(move || note.prompt_live())
-                            .child(location_panel(
-                                location_ui.clone(),
-                                location_warnings.clone(),
-                                panel_open,
-                                current_route,
-                            ))
-                            .into_element()
+                        if panel_settings.panel_visible.get() {
+                            crate::settings::settings_panel(panel_settings).into_element()
+                        } else {
+                            view()
+                                .flex_1()
+                                .min_h(px(0.0))
+                                .flex_col()
+                                .disabled(move || note.prompt_live())
+                                .child(location_panel(
+                                    location_ui.clone(),
+                                    location_warnings.clone(),
+                                    panel_open,
+                                    current_route,
+                                ))
+                                .into_element()
+                        }
                     },
                 ))
                 .child(when(
@@ -194,8 +227,35 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                     move || note.is_page(Page::Home) && !panel_open.get(),
                     move || {
                         let open = open_ui.clone();
+                        let settings_open = panel_settings;
+                        // Reverse visual order keeps check-data-locations last in
+                        // the DOM/focus order (old Shift+Tab traversal) while
+                        // Settings… still renders immediately after it on the row.
                         view()
+                            .flex_row_reverse()
+                            .gap(px(8.0))
                             .disabled(move || note.prompt_live() || note.save_pending())
+                            .child(
+                                view()
+                                    .disabled(move || {
+                                        note.open_pending.get() || note.save_copy_pending()
+                                    })
+                                    .child(panel_button(
+                                        "settings-open",
+                                        "Settings…",
+                                        move || {
+                                            if panel_open.get()
+                                                || note.prompt_live_untracked()
+                                                || note.save_pending_untracked()
+                                                || note.open_pending.get_untracked()
+                                                || note.save_copy_pending()
+                                            {
+                                                return;
+                                            }
+                                            settings_open.open_panel();
+                                        },
+                                    )),
+                            )
                             .child(panel_button(
                                 "check-data-locations",
                                 "Check data locations",

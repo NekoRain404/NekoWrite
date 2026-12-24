@@ -27,6 +27,10 @@ impl DiscoveryUi {
         self.verified_root.presentation
     }
 
+    pub(crate) fn verified_root_recheck_running(&self) -> Signal<bool> {
+        self.verified_root.recheck_running
+    }
+
     pub(crate) fn verified_root_cancel_requested(&self) -> Signal<bool> {
         self.verified_root.cancel_requested
     }
@@ -299,6 +303,26 @@ impl DiscoveryUi {
                 verified_root.view.set(VerifiedRootView::Outcome(outcome));
             });
         });
+    }
+
+    pub(crate) fn recheck_verified_root_from_settings(&self) {
+        // Best-effort by design: if the shared worker slot is occupied, this
+        // stale-write recheck is skipped and only a later fresh check recovers.
+        self.recheck_verified_root();
+    }
+
+    /// Root-unsafe settings failure: clear the VerifiedRoot workflow snapshot
+    /// and pending ticket, invalidate the session handle and hide Ready in one
+    /// place so the root UI cannot remain Ready while `current()` is gone.
+    pub(crate) fn invalidate_verified_root_for_settings(&self) {
+        self.verified_root.reset_workflow();
+        self.verified_root
+            .root_session
+            .with(|session| session.invalidate());
+        self.verified_root.recheck_running.set(false);
+        self.verified_root
+            .presentation
+            .set(VerifiedRootPresentation::Invalid);
     }
 
     pub(crate) fn recheck_verified_root(&self) {
