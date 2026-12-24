@@ -6,10 +6,10 @@ mod validation;
 use std::fs;
 
 use fixture::{
-    LAYOUT_ADAPTER_REL, LAYOUT_APP_REL, LAYOUT_DOCS_REL, LAYOUT_MIGRATION_REL, LAYOUT_NOTE_REL,
-    LAYOUT_PLATFORM_REL, LAYOUT_PORT_REL, LAYOUT_RATEX_REL, LAYOUT_REFERENCE_REL, LAYOUT_SHELL_REL,
-    LAYOUT_STORAGE_REL, LAYOUT_TAURI_REL, metadata_case, replace_exclude_entry, repo_root,
-    with_fixture,
+    LAYOUT_ADAPTER_REL, LAYOUT_APP_REL, LAYOUT_DOCS_REL, LAYOUT_LOCALIZATION_REL,
+    LAYOUT_MIGRATION_REL, LAYOUT_NOTE_REL, LAYOUT_PLATFORM_REL, LAYOUT_PORT_REL, LAYOUT_RATEX_REL,
+    LAYOUT_REFERENCE_REL, LAYOUT_SHELL_REL, LAYOUT_STORAGE_REL, LAYOUT_TAURI_REL, metadata_case,
+    replace_exclude_entry, repo_root, with_fixture,
 };
 
 #[test]
@@ -70,6 +70,7 @@ fn product_root_metadata_contains_the_app_docs_note_storage_platform_and_migrati
         let storage_manifest = repo.join(LAYOUT_STORAGE_REL).join("Cargo.toml");
         let platform_manifest = repo.join(LAYOUT_PLATFORM_REL).join("Cargo.toml");
         let migration_manifest = repo.join(LAYOUT_MIGRATION_REL).join("Cargo.toml");
+        let localization_manifest = repo.join(LAYOUT_LOCALIZATION_REL).join("Cargo.toml");
         metadata_case(
             &repo,
             &manifest,
@@ -82,6 +83,7 @@ fn product_root_metadata_contains_the_app_docs_note_storage_platform_and_migrati
                 storage_manifest,
                 platform_manifest,
                 migration_manifest,
+                localization_manifest,
             ],
         )
     })
@@ -142,6 +144,7 @@ fn self_contained_layout_keeps_workspace_ownership() -> Result<(), String> {
                     LAYOUT_STORAGE_REL,
                     LAYOUT_PLATFORM_REL,
                     LAYOUT_MIGRATION_REL,
+                    LAYOUT_LOCALIZATION_REL,
                 ],
             ),
             (LAYOUT_TAURI_REL, &[LAYOUT_TAURI_REL]),
@@ -225,6 +228,8 @@ fn root_exclude_entries_are_required_for_standalone_packages() -> Result<(), Str
             let storage_manifest = layout_root.join(LAYOUT_STORAGE_REL).join("Cargo.toml");
             let platform_manifest = layout_root.join(LAYOUT_PLATFORM_REL).join("Cargo.toml");
             let migration_manifest = layout_root.join(LAYOUT_MIGRATION_REL).join("Cargo.toml");
+            let localization_manifest =
+                layout_root.join(LAYOUT_LOCALIZATION_REL).join("Cargo.toml");
             // Prove the mutated copy is still valid TOML with the same root
             // members before attributing a standalone failure to ownership.
             if let Err(error) = metadata_case(
@@ -239,6 +244,7 @@ fn root_exclude_entries_are_required_for_standalone_packages() -> Result<(), Str
                     storage_manifest,
                     platform_manifest,
                     migration_manifest,
+                    localization_manifest,
                 ],
             ) {
                 failures.push(format!(

@@ -5,6 +5,7 @@ members = [
   "crates/nekooffice-note",
   "crates/nekooffice-storage",
   "crates/nekooffice-platform",
+  "crates/nekooffice-localization",
   "crates/nekooffice-migration",
 ]
 exclude = [

@@ -1739,6 +1739,7 @@ version = "0.1.0"
 dependencies = [
  "env_logger",
  "nekooffice-docs",
+ "nekooffice-localization",
  "nekooffice-migration",
  "nekooffice-note",
  "nekooffice-platform",
@@ -1751,6 +1752,10 @@ dependencies = [
 
 [[package]]
 name = "nekooffice-docs"
+version = "0.1.0"
+
+[[package]]
+name = "nekooffice-localization"
 version = "0.1.0"
 
 [[package]]
@@ -1768,6 +1773,7 @@ version = "0.1.0"
 name = "nekooffice-platform"
 version = "0.1.0"
 dependencies = [
+ "nekooffice-localization",
  "nekooffice-storage",
  "nsh-core",
  "nsh-platform-linux",
@@ -1779,6 +1785,7 @@ dependencies = [
 name = "nekooffice-storage"
 version = "0.1.0"
 dependencies = [
+ "nekooffice-localization",
  "serde",
  "serde_json",
 ]

@@ -8,6 +8,7 @@ use std::sync::Arc;
 use nekooffice_migration::fresh_root::FreshRootPort;
 use nekooffice_migration::{MarkerSlotPort, RootInventoryPort, RootProbe, StartupPlan};
 use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
+use nekooffice_platform::system_locale::SystemLocalePort;
 use nekooffice_platform::{
     ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort, VerifiedRootPort,
 };
@@ -43,6 +44,7 @@ pub struct AppProps {
     pub(crate) existing_file_replace: Arc<dyn ExistingFileReplacePort>,
     pub(crate) selected_file_read: Arc<dyn SelectedFileReadPort>,
     pub(crate) verified_root: Arc<dyn VerifiedRootPort>,
+    pub(crate) system_locale: Option<Arc<dyn SystemLocalePort>>,
     pub(crate) initial_generation: u64,
     pub(crate) pending_open: PendingOpenSnapshot,
     pub(crate) note_seed: NoteSeed,
@@ -75,6 +77,7 @@ impl AppProps {
             existing_file_replace: startup_migration::unavailable_existing_file_replace_port(),
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
             verified_root: startup_migration::unavailable_verified_root_port(),
+            system_locale: None,
             initial_generation,
             pending_open: PendingOpenSnapshot::empty(),
             note_seed: NoteSeed::default(),
@@ -103,6 +106,7 @@ impl AppProps {
             existing_file_replace: startup_migration::unavailable_existing_file_replace_port(),
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
             verified_root: startup_migration::unavailable_verified_root_port(),
+            system_locale: None,
             initial_generation: 0,
             pending_open,
             note_seed: NoteSeed::default(),
@@ -167,6 +171,11 @@ impl AppProps {
     /// Test seam: seed the authorization ticket and RootSession generation
     /// counters to prove exhaustion fail-closed behavior.
     #[doc(hidden)]
+    pub fn with_system_locale_port(mut self, port: Arc<dyn SystemLocalePort>) -> Self {
+        self.system_locale = Some(port);
+        self
+    }
+
     pub fn with_verified_root_seeds(mut self, ticket: u64, generation: u64) -> Self {
         self.verified_root_ticket_seed = ticket;
         self.verified_root_generation_seed = generation;
@@ -240,6 +249,11 @@ impl PartialEq for AppProps {
             && Arc::ptr_eq(&self.existing_file_replace, &other.existing_file_replace)
             && Arc::ptr_eq(&self.selected_file_read, &other.selected_file_read)
             && Arc::ptr_eq(&self.verified_root, &other.verified_root)
+            && match (&self.system_locale, &other.system_locale) {
+                (None, None) => true,
+                (Some(left), Some(right)) => Arc::ptr_eq(left, right),
+                _ => false,
+            }
     }
 }
 

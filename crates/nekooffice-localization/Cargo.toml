@@ -1,0 +1,10 @@
+[package]
+name = "nekooffice-localization"
+description = "NKO-113 localization slice: stable message ids, typed interpolation, plural branches and script-safe fallback."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"

@@ -5,6 +5,7 @@
 
 use std::fmt;
 
+use nekooffice_localization::{LanguageTag, LocalePreference};
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Number, Value};
 
@@ -87,6 +88,7 @@ pub enum SettingsDecodeError {
     InvalidSchema,
     UnsupportedSchema,
     InvalidColorScheme,
+    InvalidLocale,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -132,9 +134,10 @@ impl fmt::Debug for SettingsDocument {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             formatter,
-            "SettingsDocument(schema={}, colorScheme={}, fields={})",
+            "SettingsDocument(schema={}, colorScheme={}, locale={:?}, fields={})",
             1,
             self.color_scheme().as_str(),
+            self.locale(),
             self.root.len()
         )
     }
@@ -182,6 +185,14 @@ impl SettingsDocument {
             }
             Some(_) => return Err(SettingsDecodeError::InvalidColorScheme),
         }
+        match root.get("locale") {
+            None => {}
+            Some(Value::String(value)) if value == "system" => {}
+            Some(Value::String(value)) => {
+                LanguageTag::parse(value).map_err(|_| SettingsDecodeError::InvalidLocale)?;
+            }
+            Some(_) => return Err(SettingsDecodeError::InvalidLocale),
+        }
         Ok(Self { root })
     }
 
@@ -192,6 +203,16 @@ impl SettingsDocument {
             "colorScheme".to_owned(),
             Value::String(self.color_scheme().as_str().to_owned()),
         );
+        if let Some(locale) = root.get("locale") {
+            let canonical = match locale.as_str() {
+                Some("system") => "system".to_owned(),
+                Some(tag) => LanguageTag::parse(tag)
+                    .map_err(|_| SettingsEncodeError::Serialization)?
+                    .to_string(),
+                None => return Err(SettingsEncodeError::Serialization),
+            };
+            root.insert("locale".to_owned(), Value::String(canonical));
+        }
         let bytes = serde_json::to_vec(&Value::Object(root))
             .map_err(|_| SettingsEncodeError::Serialization)?;
         SettingsBytes::new(bytes).map_err(|_| SettingsEncodeError::TooLarge)
@@ -212,6 +233,34 @@ impl SettingsDocument {
             Value::String(choice.as_str().to_owned()),
         );
         Self { root }
+    }
+
+    pub fn locale(&self) -> LocalePreference {
+        match self.root.get("locale").and_then(Value::as_str) {
+            None | Some("system") => LocalePreference::System,
+            Some(tag) => LanguageTag::parse(tag)
+                .map(LocalePreference::Explicit)
+                .unwrap_or(LocalePreference::System),
+        }
+    }
+
+    pub fn with_locale(&self, preference: LocalePreference) -> Self {
+        let mut root = self.root.clone();
+        match preference {
+            LocalePreference::System => {
+                root.remove("locale");
+            }
+            LocalePreference::Explicit(tag) => {
+                root.insert("locale".to_owned(), Value::String(tag.to_string()));
+            }
+        }
+        Self { root }
+    }
+
+    pub fn with_locale_tag(&self, tag: &str) -> Option<Self> {
+        LanguageTag::parse(tag)
+            .ok()
+            .map(|tag| self.with_locale(LocalePreference::Explicit(tag)))
     }
 }
 

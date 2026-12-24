@@ -4,6 +4,42 @@ use super::{
     SettingsDocument, SettingsGeneration, SettingsRootEpoch, SettingsWriteBaseline,
     SettingsWriteRequest,
 };
+use nekooffice_localization::LocalePreference;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SettingsField {
+    ColorScheme,
+    Locale,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SettingsValue {
+    ColorScheme(super::ColorSchemeChoice),
+    Locale(LocalePreference),
+}
+
+impl SettingsValue {
+    pub fn field(&self) -> SettingsField {
+        match self {
+            Self::ColorScheme(_) => SettingsField::ColorScheme,
+            Self::Locale(_) => SettingsField::Locale,
+        }
+    }
+
+    pub fn apply(&self, document: &SettingsDocument) -> SettingsDocument {
+        match self {
+            Self::ColorScheme(choice) => document.with_color_scheme(*choice),
+            Self::Locale(preference) => document.with_locale(preference.clone()),
+        }
+    }
+
+    pub fn matches(&self, document: &SettingsDocument) -> bool {
+        match self {
+            Self::ColorScheme(choice) => document.color_scheme() == *choice,
+            Self::Locale(preference) => document.locale() == *preference,
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SettingsConfirmed {
@@ -23,6 +59,8 @@ pub struct SettingsWritePlan {
     pub root_epoch: SettingsRootEpoch,
     pub document: SettingsDocument,
     pub request: SettingsWriteRequest,
+    pub field: SettingsField,
+    pub pending_sequence: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

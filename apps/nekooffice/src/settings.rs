@@ -5,7 +5,7 @@
 mod panel;
 mod root_link;
 mod service;
-mod status;
+pub(crate) mod status;
 
 pub(crate) use panel::settings_panel;
 pub(crate) use service::SettingsUi;

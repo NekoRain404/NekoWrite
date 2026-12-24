@@ -6,7 +6,11 @@ use std::rc::Rc;
 use super::verified_root_result::VerifiedRootPresentation;
 use super::*;
 
+#[path = "localization_wiring.rs"]
+mod localization_wiring;
+
 pub fn app_view(props: AppProps) -> impl IntoElement {
+    let locale_port = localization_wiring::system_locale_port(&props);
     let warning_texts: Vec<String> = props
         .plan
         .warnings
@@ -31,6 +35,8 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         verified_root_ticket_seed: props.verified_root_ticket_seed,
     });
     let routes = stored(RouteRegistry::bootstrap());
+    let locale = crate::localization::LocaleService::new(locale_port);
+    localization_wiring::bind_foreground(locale);
     let commands = stored(CommandRegistry::bootstrap());
     let current_route: Signal<&'static str> = signal(HOME_ROUTE_ID);
     let status: Signal<Option<String>> = signal(None);
@@ -46,6 +52,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         current_route,
         on_stale,
         on_unsafe,
+        locale,
     );
     let presentation = ui.verified_root_presentation();
     let recheck_running = ui.verified_root_recheck_running();
@@ -246,9 +253,10 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                     .disabled(move || {
                                         note.open_pending.get() || note.save_copy_pending()
                                     })
-                                    .child(panel_button(
+                                    .child(localization_wiring::localized_button(
+                                        locale,
                                         "settings-open",
-                                        "Settings…",
+                                        nekooffice_localization::MessageId::SettingsOpen,
                                         move || {
                                             if panel_open.get()
                                                 || note.prompt_live_untracked()

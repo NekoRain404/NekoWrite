@@ -1,6 +1,7 @@
 //! Frozen settings status kinds, exact copy and radio editability matrix.
 
-use nekooffice_platform::settings::{SettingsFileRefusal, SettingsReadOutcome};
+use nekooffice_localization::MessageId;
+use nekooffice_platform::settings::{SettingsField, SettingsFileRefusal, SettingsReadOutcome};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SettingsStatusKind {
@@ -38,37 +39,30 @@ impl SettingsStatusKind {
         }
     }
 
-    pub(crate) const fn copy(self) -> &'static str {
+    pub(crate) const fn message_id(self, field: SettingsField) -> Option<MessageId> {
         match self {
-            Self::RootUnavailable => {
-                "Authorize a data folder to change and save the color scheme. Settings are disabled."
-            }
-            Self::Loading => "Loading saved settings…",
-            Self::Default => "Using the default color scheme. Changes will create settings.json.",
-            Self::Loaded => "Color scheme loaded from the data folder.",
-            Self::Saving => "Saving color scheme…",
-            Self::Saved => "Color scheme saved to the data folder.",
-            Self::Failed => {
-                "Color scheme applied for this session, but it was not saved; this write did not change settings.json."
-            }
-            Self::Uncertain => {
-                "The save result is uncertain; the color scheme applies for this session only. The saved file was not changed again."
-            }
-            Self::Corrupt => {
-                "settings.json is invalid; it was left unchanged. Using the system color scheme in this session; settings are read-only."
-            }
-            Self::Unsupported => {
-                "settings.json uses an unsupported schema; it was left unchanged. Using the system color scheme in this session; settings are read-only."
-            }
-            Self::Unreadable => {
-                "settings.json could not be read safely; it was left unchanged. Using the system color scheme in this session; settings are read-only."
-            }
-            Self::RootUnsafe => {
-                "The data folder permissions are not safe for settings; settings are disabled and the system color scheme is used."
-            }
-            Self::RootInvalid => {
-                "The data folder authorization is no longer current; color scheme reverted to System and settings are read-only."
-            }
+            Self::RootUnavailable => Some(MessageId::StatusRootUnavailable),
+            Self::Loading => Some(MessageId::StatusLoading),
+            Self::Default => Some(MessageId::StatusDefault),
+            Self::Loaded => Some(MessageId::StatusLoaded),
+            Self::Saving => Some(match field {
+                SettingsField::ColorScheme => MessageId::StatusSavingColor,
+                SettingsField::Locale => MessageId::StatusSavingLocale,
+            }),
+            Self::Saved => Some(match field {
+                SettingsField::ColorScheme => MessageId::StatusSavedColor,
+                SettingsField::Locale => MessageId::StatusSavedLocale,
+            }),
+            Self::Failed => Some(match field {
+                SettingsField::ColorScheme => MessageId::StatusFailedColor,
+                SettingsField::Locale => MessageId::StatusFailedLocale,
+            }),
+            Self::Uncertain => Some(MessageId::StatusUncertain),
+            Self::Corrupt => Some(MessageId::StatusCorrupt),
+            Self::Unsupported => Some(MessageId::StatusUnsupported),
+            Self::Unreadable => Some(MessageId::StatusUnreadable),
+            Self::RootUnsafe => Some(MessageId::StatusRootUnsafe),
+            Self::RootInvalid => Some(MessageId::StatusRootInvalid),
         }
     }
 

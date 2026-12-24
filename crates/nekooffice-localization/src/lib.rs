@@ -1,0 +1,15 @@
+//! Pure UI-language resources for the Settings slice. No process-global locale
+//! is read or written; callers pass immutable snapshots explicitly.
+
+pub mod builtin;
+pub mod catalog;
+pub mod fallback;
+pub mod language_tag;
+pub mod message;
+pub mod plural;
+
+pub use catalog::{Catalog, CatalogError, RenderError, Template};
+pub use fallback::{CatalogSet, Diagnostic, ResolveError, ResolvedCatalog};
+pub use language_tag::{LanguageTag, LanguageTagError, LocalePreference};
+pub use message::{Message, MessageArg, MessageId, PluralBranch, RawMessage, RawTemplate};
+pub use plural::PluralCategory;

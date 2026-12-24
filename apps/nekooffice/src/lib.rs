@@ -5,9 +5,12 @@
 pub mod app;
 pub mod command;
 pub mod identity;
+pub mod localization;
 pub mod note;
 pub mod route;
+pub mod selector;
 mod settings;
+pub mod snapshot;
 pub mod startup_migration;
 
 /// NKO-102 document session/write-queue state; NKO-101 wires the UI to it.

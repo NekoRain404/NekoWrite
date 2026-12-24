@@ -7,9 +7,15 @@ use nekooffice_platform::settings::{
 };
 
 enum SavedFollow {
-    Start(SettingsWritePlan),
-    Settled,
-    Inconsistent,
+    Start {
+        plan: SettingsWritePlan,
+        saved_ready: bool,
+    },
+    Settle {
+        field: SettingsField,
+        other_failed: Option<SettingsField>,
+    },
+    Inconsistent(SettingsField),
     Stale,
 }
 
@@ -22,8 +28,8 @@ enum ChangedRefresh {
     Failed,
 }
 
-pub(super) fn can_retry(queue: &SettingsQueue) -> bool {
-    queue.can_retry_plan()
+pub(super) fn can_retry(queue: &SettingsQueue, field: SettingsField) -> bool {
+    queue.can_retry_plan_for(field)
 }
 
 impl SettingsUi {
@@ -58,7 +64,7 @@ impl SettingsUi {
                 self.finish_changed(plan)
             }
             SettingsWriteOutcome::Refused(_) => {
-                self.finish_refused(plan.generation, plan.root_epoch)
+                self.finish_refused(plan.generation, plan.root_epoch, plan.field)
             }
         }
     }
@@ -80,15 +86,14 @@ impl SettingsUi {
             ) == SettingsCompletion::Saved
         });
         if completed {
-            self.follow_saved(plan.document.color_scheme());
+            self.follow_saved(plan.field);
         }
     }
 
     /// Shared post-save follow-up for normal writes and reconciled candidates:
-    /// continue any newer pending write, and only report Saved when the queue
-    /// and the visible UI choice still agree with the confirmed document.
-    fn follow_saved(&self, saved_choice: ColorSchemeChoice) {
-        let follow = self.runtime.with(|runtime| {
+    /// continue any newer pending write, then report per-domain status.
+    fn follow_saved(&self, saved_field: SettingsField) {
+        let follow: SavedFollow = self.runtime.with(|runtime| {
             let Some(queue) = runtime
                 .active
                 .as_mut()
@@ -96,41 +101,108 @@ impl SettingsUi {
             else {
                 return SavedFollow::Stale;
             };
+            let document = queue.confirmed().document.clone();
+            let saved_ready = !queue
+                .pending_value(saved_field)
+                .is_some_and(|value| !value.matches(&document));
             if let Some(next) = queue.next_plan() {
-                return SavedFollow::Start(next);
+                return SavedFollow::Start {
+                    plan: next,
+                    saved_ready,
+                };
             }
-            let confirmed = queue.confirmed().document.color_scheme();
-            if queue.desired().is_some_and(|choice| choice != confirmed) {
-                SavedFollow::Inconsistent
-            } else {
-                SavedFollow::Settled
+            let pending = |field| {
+                queue
+                    .pending_value(field)
+                    .is_some_and(|value| !value.matches(&document))
+            };
+            if pending(saved_field) {
+                return SavedFollow::Inconsistent(saved_field);
+            }
+            let other = match saved_field {
+                SettingsField::ColorScheme => SettingsField::Locale,
+                SettingsField::Locale => SettingsField::ColorScheme,
+            };
+            let other_failed =
+                (pending(other) && queue.failed_generation_for(other).is_none()).then_some(other);
+            SavedFollow::Settle {
+                field: saved_field,
+                other_failed,
             }
         });
         match follow {
-            SavedFollow::Start(next) => self.start_plan(next),
-            SavedFollow::Settled => {
-                if self.choice.get_untracked() == saved_choice {
+            SavedFollow::Start { plan, saved_ready } => {
+                if saved_ready {
+                    self.mark_saved_field(saved_field);
+                }
+                self.start_plan(plan);
+            }
+            SavedFollow::Settle {
+                field,
+                other_failed,
+            } => {
+                if let Some(failed) = other_failed {
+                    self.mark_failed(failed, false);
+                }
+                self.mark_saved_field(field);
+            }
+            SavedFollow::Inconsistent(field) => self.mark_failed(field, false),
+            SavedFollow::Stale => {}
+        }
+    }
+
+    fn mark_saved_field(&self, field: SettingsField) {
+        match field {
+            SettingsField::ColorScheme => {
+                let confirmed = self.runtime.with(|runtime| {
+                    runtime
+                        .active
+                        .as_ref()
+                        .and_then(|active| active.queue.as_ref())
+                        .map(|queue| queue.confirmed().document.color_scheme())
+                });
+                if confirmed == Some(self.choice.get_untracked()) {
                     self.set_status(SettingsStatusKind::Saved, false);
                 } else {
                     self.set_status(SettingsStatusKind::Failed, false);
                 }
             }
-            SavedFollow::Inconsistent => self.set_status(SettingsStatusKind::Failed, false),
-            SavedFollow::Stale => {}
+            SettingsField::Locale => {
+                let confirmed = self.runtime.with(|runtime| {
+                    runtime
+                        .active
+                        .as_ref()
+                        .and_then(|active| active.queue.as_ref())
+                        .map(|queue| queue.confirmed().document.locale())
+                });
+                if confirmed == Some(self.locale.preference()) {
+                    self.set_locale_status(SettingsStatusKind::Saved, false);
+                } else {
+                    self.set_locale_status(SettingsStatusKind::Failed, false);
+                }
+            }
         }
     }
 
-    fn finish_refused(&self, generation: SettingsGeneration, root_epoch: SettingsRootEpoch) {
-        let retry = self.runtime.with(|runtime| {
+    fn finish_refused(
+        &self,
+        generation: SettingsGeneration,
+        root_epoch: SettingsRootEpoch,
+        field: SettingsField,
+    ) {
+        let follow = self.runtime.with(|runtime| {
             let active = runtime.active.as_mut()?;
             let queue = active.queue.as_mut()?;
             if queue.complete_refused(generation, root_epoch) != SettingsCompletion::Failed {
                 return None;
             }
-            Some(can_retry(queue))
+            Some((can_retry(queue, field), queue.next_plan()))
         });
-        if let Some(retry) = retry {
-            self.set_status(SettingsStatusKind::Failed, retry);
+        if let Some((retry, next)) = follow {
+            self.mark_failed(field, retry);
+            if let Some(plan) = next {
+                self.start_plan(plan);
+            }
         }
     }
 
@@ -147,11 +219,16 @@ impl SettingsUi {
         if !failed {
             return;
         }
-        self.set_status(SettingsStatusKind::Failed, false);
-        self.spawn_changed_refresh(plan.generation, plan.root_epoch);
+        self.mark_failed(plan.field, false);
+        self.spawn_changed_refresh(plan.generation, plan.root_epoch, plan.field);
     }
 
-    fn spawn_changed_refresh(&self, generation: SettingsGeneration, root_epoch: SettingsRootEpoch) {
+    fn spawn_changed_refresh(
+        &self,
+        generation: SettingsGeneration,
+        root_epoch: SettingsRootEpoch,
+        field: SettingsField,
+    ) {
         let setup = self.runtime.with(|runtime| {
             let active = runtime.active.as_ref()?;
             runtime.ticket = runtime.ticket.wrapping_add(1);
@@ -167,7 +244,7 @@ impl SettingsUi {
         self.task_owner.run(move || {
             spawn(async move {
                 let outcome = worker.await.unwrap_or(SettingsReadOutcome::Indeterminate);
-                ui.finish_changed_refresh(ticket, generation, root_epoch, outcome);
+                ui.finish_changed_refresh(ticket, generation, root_epoch, field, outcome);
             });
         });
     }
@@ -177,6 +254,7 @@ impl SettingsUi {
         ticket: u64,
         generation: SettingsGeneration,
         root_epoch: SettingsRootEpoch,
+        field: SettingsField,
         outcome: SettingsReadOutcome,
     ) {
         if !self.operation_current(ticket) {
@@ -189,6 +267,7 @@ impl SettingsUi {
                     Ok(document) => self.refresh_changed_document(
                         generation,
                         root_epoch,
+                        field,
                         document,
                         SettingsWriteBaseline::Existing(baseline),
                     ),
@@ -201,6 +280,7 @@ impl SettingsUi {
             SettingsReadOutcome::Absent => self.refresh_changed_document(
                 generation,
                 root_epoch,
+                field,
                 SettingsDocument::default(),
                 SettingsWriteBaseline::Absent,
             ),
@@ -216,11 +296,18 @@ impl SettingsUi {
         &self,
         generation: SettingsGeneration,
         root_epoch: SettingsRootEpoch,
+        field: SettingsField,
         document: SettingsDocument,
         baseline: SettingsWriteBaseline,
     ) {
         let choice = document.color_scheme();
+        let confirmed_locale = document.locale();
         let status_baseline = baseline.clone();
+        let kind = if matches!(status_baseline, SettingsWriteBaseline::Absent) {
+            SettingsStatusKind::Default
+        } else {
+            SettingsStatusKind::Loaded
+        };
         let next = self.runtime.with(move |runtime| {
             let active = runtime.active.as_mut()?;
             let queue = active.queue.as_mut()?;
@@ -234,18 +321,76 @@ impl SettingsUi {
             }
         });
         match next {
-            Some(ChangedRefresh::Start(plan)) => self.start_plan(plan),
+            Some(ChangedRefresh::Start(plan)) => {
+                self.adopt_refreshed_locale_if_uncontested(confirmed_locale);
+                self.apply_refreshed_colour_if_uncontested(choice);
+                self.sync_refreshed_field_status(field, kind);
+                self.start_plan(plan);
+            }
             Some(ChangedRefresh::Queued { choice, baseline }) => {
-                self.apply_appearance(choice);
                 let kind = if matches!(baseline, SettingsWriteBaseline::Absent) {
                     SettingsStatusKind::Default
                 } else {
                     SettingsStatusKind::Loaded
                 };
-                self.set_status(kind, false);
+                self.adopt_refreshed_locale_if_uncontested(confirmed_locale);
+                self.apply_refreshed_colour_if_uncontested(choice);
+                self.sync_refreshed_field_status(field, kind);
             }
-            Some(ChangedRefresh::Failed) => self.set_status(SettingsStatusKind::Failed, false),
+            Some(ChangedRefresh::Failed) => self.mark_failed(field, false),
             None => {}
+        }
+    }
+
+    fn refreshed_field_uncontested(&self, field: SettingsField) -> bool {
+        self.runtime.with(|runtime| {
+            let Some(queue) = runtime
+                .active
+                .as_ref()
+                .and_then(|active| active.queue.as_ref())
+            else {
+                return false;
+            };
+            queue
+                .pending_value(field)
+                .is_none_or(|value| value.matches(&queue.confirmed().document))
+        })
+    }
+
+    fn adopt_refreshed_locale_if_uncontested(
+        &self,
+        confirmed_locale: nekooffice_localization::LocalePreference,
+    ) {
+        if self.refreshed_field_uncontested(SettingsField::Locale) {
+            self.locale.adopt_persisted(confirmed_locale);
+        }
+    }
+
+    fn apply_refreshed_colour_if_uncontested(&self, choice: ColorSchemeChoice) {
+        if self.refreshed_field_uncontested(SettingsField::ColorScheme) {
+            self.apply_appearance(choice);
+        }
+    }
+
+    fn sync_refreshed_field_status(&self, field: SettingsField, kind: SettingsStatusKind) {
+        let pending = self.runtime.with(|runtime| {
+            runtime
+                .active
+                .as_ref()
+                .and_then(|active| active.queue.as_ref())
+                .is_some_and(|queue| {
+                    queue
+                        .pending_value(field)
+                        .is_some_and(|value| !value.matches(&queue.confirmed().document))
+                })
+        });
+        if pending {
+            self.mark_pending(field);
+        } else {
+            match field {
+                SettingsField::ColorScheme => self.set_status(kind, false),
+                SettingsField::Locale => self.set_locale_status(kind, false),
+            }
         }
     }
 
@@ -263,6 +408,7 @@ impl SettingsUi {
             return;
         };
         self.set_status(SettingsStatusKind::Uncertain, false);
+        self.set_locale_status(SettingsStatusKind::Uncertain, false);
         self.spawn_reconcile(plan, old);
     }
 
@@ -303,20 +449,24 @@ impl SettingsUi {
                 match SettingsDocument::decode(bytes.as_bytes()) {
                     Ok(document) => {
                         if document == plan.document {
-                            let saved_choice = document.color_scheme();
+                            let saved_field = plan.field;
                             if self.complete_candidate(
                                 plan.generation,
                                 plan.root_epoch,
                                 document,
                                 baseline,
                             ) {
-                                self.follow_saved(saved_choice);
+                                self.follow_saved(saved_field);
                             }
                         } else if matches!(
                             old.baseline,
                             SettingsWriteBaseline::Existing(ref existing) if existing == &baseline
                         ) {
-                            self.complete_reconciled_old(plan.generation, plan.root_epoch);
+                            self.complete_reconciled_old(
+                                plan.generation,
+                                plan.root_epoch,
+                                plan.field,
+                            );
                         } else {
                             self.complete_unresolved(plan.generation, plan.root_epoch);
                         }
@@ -326,7 +476,7 @@ impl SettingsUi {
             }
             SettingsReadOutcome::Absent => {
                 if old.baseline == SettingsWriteBaseline::Absent {
-                    self.complete_reconciled_old(plan.generation, plan.root_epoch);
+                    self.complete_reconciled_old(plan.generation, plan.root_epoch, plan.field);
                 } else {
                     self.complete_unresolved(plan.generation, plan.root_epoch);
                 }
@@ -364,17 +514,21 @@ impl SettingsUi {
         &self,
         generation: SettingsGeneration,
         root_epoch: SettingsRootEpoch,
+        field: SettingsField,
     ) {
-        let retry = self.runtime.with(|runtime| {
+        let follow = self.runtime.with(|runtime| {
             let active = runtime.active.as_mut()?;
             let queue = active.queue.as_mut()?;
             if queue.complete_reconciled_old(generation, root_epoch) != SettingsCompletion::Failed {
                 return None;
             }
-            Some(can_retry(queue))
+            Some((can_retry(queue, field), queue.next_plan()))
         });
-        if let Some(retry) = retry {
-            self.set_status(SettingsStatusKind::Failed, retry);
+        if let Some((retry, next)) = follow {
+            self.mark_failed(field, retry);
+            if let Some(plan) = next {
+                self.start_plan(plan);
+            }
         }
     }
 
@@ -390,6 +544,7 @@ impl SettingsUi {
         if completed {
             self.stop_active();
             self.set_status(SettingsStatusKind::Uncertain, false);
+            self.set_locale_status(SettingsStatusKind::Uncertain, false);
         }
     }
 }
