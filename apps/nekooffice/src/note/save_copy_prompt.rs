@@ -140,7 +140,7 @@ impl NoteUi {
     }
 
     pub(crate) fn begin_close_prompt_save_copy(&self, token: PromptToken, open: OpenId) {
-        if self.save_copy_pending_untracked() {
+        if self.save_copy_pending_untracked() || self.trash_reservation_active() {
             return;
         }
         let context = CopyContext::ClosePrompt { token, open };

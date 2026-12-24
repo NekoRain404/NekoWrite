@@ -273,3 +273,56 @@ fn history_guard_defers_invalidate_and_blocks_recheck_and_reauthorization() {
     let next = session.begin_authorization().expect("after guard drop");
     assert_eq!(next.generation().get(), 2);
 }
+
+#[test]
+fn trash_guard_defers_invalidation_blocks_recheck_and_reauthorization_until_drop() {
+    let base_dir = base("trash");
+    let mut session = RootSession::new();
+    let auth = session.begin_authorization().expect("begin");
+    let root = create_root(&base_dir, auth.generation());
+    let identity = root.identity();
+    assert_eq!(
+        session.complete_authorized(auth, root),
+        RootAuthorizationResult::Installed
+    );
+    let guard = session.trash_consumer().expect("trash guard");
+    assert!(session.trash_consumers_active());
+    assert!(
+        guard.port().contains_target(
+            &nekooffice_platform::SelectedFileTarget::new(
+                base_dir.join("nekooffice/file.md").into_os_string()
+            )
+            .expect("target")
+        )
+    );
+    session.invalidate();
+    assert!(session.current().is_some());
+    assert!(!session.is_invalid());
+    assert_eq!(
+        session.begin_authorization().err(),
+        Some(RootSessionError::TrashConsumerActive)
+    );
+    assert_eq!(
+        session.recheck_current(&LinuxVerifiedRootPort::new()),
+        RootCurrentState::Stale
+    );
+    // A blocked recheck must not have dropped or invalidated the held root.
+    assert!(session.current().is_some());
+    assert!(!session.is_invalid());
+    assert_eq!(session.current().expect("current").identity(), identity);
+    drop(guard);
+    assert!(session.current().is_none());
+    assert!(session.is_invalid());
+    assert!(session.trash_consumer().is_none());
+    let next = session.begin_authorization().expect("after guard drop");
+    assert_eq!(next.generation().get(), 2);
+    let new_root = create_root(&base("trash-new"), next.generation());
+    assert_eq!(
+        session.complete_authorized(next, new_root),
+        RootAuthorizationResult::Installed
+    );
+    assert_eq!(
+        session.current().expect("new").generation().get(),
+        next.generation().get()
+    );
+}

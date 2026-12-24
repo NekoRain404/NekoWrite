@@ -32,6 +32,7 @@ pub mod save_history;
 pub mod selected_file;
 pub mod selected_file_read;
 pub mod settings;
+pub mod trash;
 
 pub use commit::{CommitAttempt, CommitEvent, CommitEventKind, EventDisposition};
 

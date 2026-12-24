@@ -21,6 +21,7 @@ pub(crate) mod history_file;
 mod settings_file;
 #[cfg(test)]
 mod tests;
+pub(crate) mod trash_file;
 mod verify;
 
 use nekooffice_storage::settings::SettingsFilePort;
@@ -153,6 +154,10 @@ impl VerifiedRoot {
     /// fn requires_clone<T: Clone>() {}
     /// requires_clone::<Box<dyn nekooffice_storage::settings::SettingsFilePort>>();
     /// ```
+    pub fn trash_port(&self) -> Box<dyn crate::linux_trash::TrashPort> {
+        crate::linux_trash::port_from_root(self)
+    }
+
     pub fn settings_file_port(&self) -> Result<Box<dyn SettingsFilePort>, SettingsPortError> {
         settings_file::port_from_root(self)
     }

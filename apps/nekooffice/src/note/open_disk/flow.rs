@@ -49,6 +49,7 @@ impl NoteUi {
                 .with(|session| session.can_begin_open().is_err())
             || self.save_copy_pending_untracked()
             || self.save_pending_untracked()
+            || self.trash_reservation_active()
     }
 
     fn reset_disk_open_state(&self) {
@@ -83,6 +84,11 @@ impl NoteUi {
     }
 
     pub(crate) fn begin_open_disk_pick(&self) {
+        if self.trash_reservation_active() || self.trash_panel_busy_untracked() {
+            self.set_trash_busy_status();
+            return;
+        }
+
         if self.prompt_live_untracked()
             || self.history_restore_pending.get_untracked()
             || self.open_pending.get_untracked()

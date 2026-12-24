@@ -5,7 +5,9 @@ use std::sync::Arc;
 use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
 use nekooffice_platform::{ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort};
 
-use crate::startup_migration::root_session::{HistoryAccess, UnavailableHistoryAccess};
+use crate::startup_migration::root_session::{
+    HistoryAccess, TrashAccess, UnavailableHistoryAccess, UnavailableTrashAccess,
+};
 
 #[derive(Clone)]
 pub(crate) struct NoteFilePorts {
@@ -14,6 +16,7 @@ pub(crate) struct NoteFilePorts {
     pub(crate) read: Arc<dyn SelectedFileReadPort>,
     pub(crate) existing_replace: Arc<dyn ExistingFileReplacePort>,
     pub(crate) history: Arc<dyn HistoryAccess>,
+    pub(crate) trash: Arc<dyn TrashAccess>,
 }
 
 impl NoteFilePorts {
@@ -28,6 +31,7 @@ impl NoteFilePorts {
             read,
             existing_replace: crate::startup_migration::unavailable_existing_file_replace_port(),
             history: Arc::new(UnavailableHistoryAccess),
+            trash: Arc::new(UnavailableTrashAccess),
         }
     }
 
@@ -36,6 +40,11 @@ impl NoteFilePorts {
         existing_replace: Arc<dyn ExistingFileReplacePort>,
     ) -> Self {
         self.existing_replace = existing_replace;
+        self
+    }
+
+    pub(crate) fn with_trash_access(mut self, trash: Arc<dyn TrashAccess>) -> Self {
+        self.trash = trash;
         self
     }
 

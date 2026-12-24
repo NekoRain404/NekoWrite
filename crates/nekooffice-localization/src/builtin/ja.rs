@@ -124,6 +124,110 @@ pub(super) fn entries() -> Vec<RawMessage> {
             TokenFallbackWarning,
             "一部のテーマカラーが不足しています。安全な代替カラーを使用しています。",
         ),
+        RawMessage::plain(TrashOpen, "ごみ箱…"),
+        RawMessage::plain(TrashPanelTitle, "ごみ箱"),
+        RawMessage::plain(TrashMoveOpen, "ごみ箱へ移動…"),
+        RawMessage::plain(TrashMoveConfirm, "ごみ箱へ移動"),
+        RawMessage::plain(TrashCancel, "キャンセル"),
+        RawMessage::plain(TrashSaveAndMove, "保存して移動"),
+        RawMessage::plain(TrashDiscardAndMove, "破棄して移動"),
+        RawMessage::plain(
+            TrashSaveFailed,
+            "保存できませんでした。文書は移動されていません。",
+        ),
+        RawMessage::plain(TrashMoving, "ごみ箱へ移動中…"),
+        RawMessage::plain(
+            TrashSourceChanged,
+            "このファイルはディスク上で変更されました。何も移動していません。確認してから再試行してください。",
+        ),
+        RawMessage::plain(
+            TrashRestoreUnavailable,
+            "この文書を含む保管庫を開いて復元してください。",
+        ),
+        RawMessage::plain(TrashDeleteDescription, "この操作は元に戻せません。"),
+        RawMessage::plain(TrashDeleteConfirm, "完全に削除"),
+        RawMessage::plain(TrashEmptyTitle, "ごみ箱は空です"),
+        RawMessage::plain(
+            TrashEmptyDescription,
+            "削除された文書は完全に削除するまでここに残ります。",
+        ),
+        RawMessage::plain(TrashNeedsAttentionGeneric, "要注意"),
+        RawMessage::plain(TrashRestoreLabel, "復元"),
+        RawMessage::plain(TrashLoading, "ごみ箱を読み込み中…"),
+        RawMessage::plain(TrashConfirmScope, "このデータフォルダー"),
+        RawMessage::plain(
+            TrashMoveUnavailableOutsideRoot,
+            "承認されたデータフォルダー外のファイルはごみ箱へ移動できません。",
+        ),
+        RawMessage::plain(
+            TrashMoveFailedNothingChanged,
+            "文書をごみ箱へ移動できませんでした。何も変更されていません。",
+        ),
+        RawMessage::plain(
+            TrashMoveRootChanged,
+            "承認されたデータフォルダーが変更されました。何も移動していません。",
+        ),
+        RawMessage::plain(
+            TrashRestoreFailed,
+            "この文書を復元できませんでした。何も上書きしていません。",
+        ),
+        RawMessage::plain(TrashListFailed, "ごみ箱を読み込めませんでした。"),
+        RawMessage::plain(
+            TrashMoveNeedsAttention,
+            "要注意：移動を完了する前に復旧が必要です。",
+        ),
+        RawMessage::plain(
+            TrashRestoreNeedsAttention,
+            "要注意：復元を完了する前に復旧が必要です。",
+        ),
+        RawMessage::plain(
+            TrashDeleteNeedsAttention,
+            "要注意：削除を完了する前に復旧が必要です。",
+        ),
+        RawMessage::plain(
+            TrashBusy,
+            "ごみ箱の操作がまだ完了していません。再試行してください。",
+        ),
+        RawMessage::plain(
+            TrashChangedBeforeMove,
+            "この文書は移動前に変更されました。何も移動していません。",
+        ),
+        RawMessage::plain(TrashMovedNotice, "文書をごみ箱へ移動しました。"),
+        RawMessage::plain(
+            TrashTabKept,
+            "移動中に文書が変更されました。タブは開いたままです。",
+        ),
+        RawMessage::plain(
+            TrashDeleteFailedGeneric,
+            "この文書を削除できませんでした。まだごみ箱にあります。",
+        ),
+        RawMessage::plain(TrashUnreadableEntryName, "[読み取れないごみ箱項目]"),
+        RawMessage::plain(TrashCheckingRestore, "文書が復元されたか確認中…"),
+        RawMessage::plain(TrashMoveConfirmTitle, "「{name}」をごみ箱へ移動しますか？"),
+        RawMessage::plain(
+            TrashDirtyTitle,
+            "「{name}」をごみ箱へ移動する前に変更を保存しますか？",
+        ),
+        RawMessage::plain(TrashCheckingTitle, "「{name}」が移動されたか確認中…"),
+        RawMessage::plain(
+            TrashRestoreOccupied,
+            "「{name}」の元の場所が使用中のため復元できません。何も上書きしていません。",
+        ),
+        RawMessage::plain(TrashDeleteTitle, "「{name}」を完全に削除しますか？"),
+        RawMessage::plain(
+            TrashDeleteFailed,
+            "「{name}」を削除できませんでした。まだごみ箱にあります。",
+        ),
+        RawMessage::plain(TrashDeleteSuccess, "「{name}」を完全に削除しました。"),
+        RawMessage::plain(TrashRestoreSuccess, "「{name}」を元の場所に復元しました。"),
+        RawMessage::plain(TrashQuarantine, "隔離: {name}"),
+        RawMessage::plain(
+            TrashMoveConfirmDescription,
+            "{vault}から離れ、完全に削除するまで復元可能なまま残ります。",
+        ),
+        RawMessage::plain(TrashNeedsAttentionReason, "要注意: {reason}"),
+        RawMessage::plain(TrashRowBytes, "{size} バイト"),
+        RawMessage::plain(TrashRowDeletedAt, "削除日時: {time}"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

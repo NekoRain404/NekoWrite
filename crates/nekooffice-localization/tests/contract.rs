@@ -210,3 +210,134 @@ fn frozen_integer_plural_categories_cover_boundary_counts() {
     assert_eq!(render("zh-CN", 11), "已选择 11 项");
     assert_eq!(render("ja", 21), "21 件選択中");
 }
+
+#[test]
+fn frozen_trash_copy_is_exact_in_english_and_complete_in_all_six_locales() {
+    use nekooffice_localization::Message;
+    let set = builtin_catalogs().expect("builtins validate");
+    let en = set
+        .resolve(&LanguageTag::parse("en").unwrap())
+        .expect("english");
+    let text = |id: MessageId, arg: Option<&str>| match arg {
+        Some(arg) => en
+            .render(&Message::with_text(
+                id,
+                id.argument_name().unwrap_or("name"),
+                arg,
+            ))
+            .expect("render argument message"),
+        None => en.render(&Message::new(id)).expect("render static message"),
+    };
+    assert_eq!(text(MessageId::TrashOpen, None), "Recycle Bin…");
+    assert_eq!(text(MessageId::TrashMoveOpen, None), "Move to Recycle Bin…");
+    assert_eq!(
+        text(MessageId::TrashMoveConfirmTitle, Some("n.md")),
+        "Move “n.md” to Recycle Bin?"
+    );
+    assert_eq!(
+        en.render(&Message::with_text(
+            MessageId::TrashMoveConfirmDescription,
+            "vault",
+            "this data folder"
+        ))
+        .unwrap(),
+        "It will leave this data folder and stay recoverable until you delete it permanently."
+    );
+    assert_eq!(
+        text(MessageId::TrashMoveConfirm, None),
+        "Move to Recycle Bin"
+    );
+    assert_eq!(text(MessageId::TrashCancel, None), "Cancel");
+    assert_eq!(
+        text(MessageId::TrashDirtyTitle, Some("n.md")),
+        "Save changes before moving “n.md” to Recycle Bin?"
+    );
+    assert_eq!(text(MessageId::TrashSaveAndMove, None), "Save and Move");
+    assert_eq!(
+        text(MessageId::TrashDiscardAndMove, None),
+        "Discard and Move"
+    );
+    assert_eq!(
+        text(MessageId::TrashSaveFailed, None),
+        "Couldn’t save. The document was not moved."
+    );
+    assert_eq!(text(MessageId::TrashMoving, None), "Moving to Recycle Bin…");
+    assert_eq!(
+        text(MessageId::TrashCheckingTitle, Some("n.md")),
+        "Checking whether “n.md” was moved…"
+    );
+    assert_eq!(
+        text(MessageId::TrashSourceChanged, None),
+        "This file changed on disk. Nothing was moved. Review it, then try again."
+    );
+    assert_eq!(
+        text(MessageId::TrashRestoreOccupied, Some("n.md")),
+        "Can’t restore “n.md” because its original location is occupied. Nothing was overwritten."
+    );
+    assert_eq!(
+        text(MessageId::TrashRestoreUnavailable, None),
+        "Open the vault that contains this document to restore it."
+    );
+    assert_eq!(
+        text(MessageId::TrashDeleteTitle, Some("n.md")),
+        "Delete “n.md” permanently?"
+    );
+    assert_eq!(
+        text(MessageId::TrashDeleteDescription, None),
+        "This cannot be undone."
+    );
+    assert_eq!(
+        text(MessageId::TrashDeleteConfirm, None),
+        "Delete Permanently"
+    );
+    assert_eq!(
+        text(MessageId::TrashDeleteFailed, Some("n.md")),
+        "Couldn’t delete “n.md”. It is still in Recycle Bin."
+    );
+    assert_eq!(
+        text(MessageId::TrashEmptyTitle, None),
+        "Recycle Bin is empty"
+    );
+    assert_eq!(
+        text(MessageId::TrashEmptyDescription, None),
+        "Deleted documents stay here until you delete them permanently."
+    );
+    assert_eq!(
+        text(MessageId::TrashNeedsAttentionReason, Some("bad")),
+        "Needs attention: bad"
+    );
+    assert_eq!(
+        text(MessageId::TrashRestoreSuccess, Some("n.md")),
+        "Restored “n.md” to its original location."
+    );
+    assert_eq!(
+        text(MessageId::TrashDeleteSuccess, Some("n.md")),
+        "Deleted “n.md” permanently."
+    );
+    assert_eq!(
+        text(MessageId::TrashMoveUnavailableOutsideRoot, None),
+        "Move to Recycle Bin is unavailable for files outside the authorized data folder."
+    );
+    for locale in ["en", "zh-CN", "zh-TW", "ja", "ko", "es"] {
+        let resolved = set
+            .resolve(&LanguageTag::parse(locale).unwrap())
+            .expect(locale);
+        for id in MessageId::ALL {
+            if let Some(name) = id.argument_name() {
+                let message = if *id == MessageId::SelectionCount {
+                    Message::count(*id, 1)
+                } else {
+                    Message::with_text(*id, name, "示例".to_owned())
+                };
+                let rendered = resolved.render(&message).expect(locale);
+                assert!(
+                    !rendered.is_empty() && !rendered.contains('{'),
+                    "{locale} rendered {id:?} badly: {rendered:?}"
+                );
+            } else {
+                let rendered = resolved.render(&Message::new(*id)).expect(locale);
+                assert!(!rendered.is_empty(), "{locale} empty {id:?}");
+            }
+        }
+    }
+}

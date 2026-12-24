@@ -9,6 +9,10 @@ impl NoteUi {
     /// save pending, empty tabs. Only a confirmed active change clears the
     /// save result and runs the shared activation closure.
     pub(crate) fn cycle_tabs(&self, delta: i32) {
+        if self.trash_reservation_active() || self.trash_panel_busy_untracked() {
+            self.set_trash_busy_status();
+            return;
+        }
         if self.prompt_live_untracked() {
             return;
         }

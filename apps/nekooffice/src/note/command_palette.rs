@@ -37,6 +37,10 @@ enum PaletteFocusDestination {
 
 impl NoteUi {
     pub(crate) fn open_palette_shortcut(&self) {
+        if self.trash_reservation_active() {
+            self.set_trash_busy_status();
+            return;
+        }
         if self.history_restore_pending.get_untracked() {
             return;
         }
@@ -181,6 +185,10 @@ impl NoteUi {
     }
 
     fn execute_palette_command(&self, id: NoteCommandId, captured_generation: u64) {
+        if self.trash_reservation_active() {
+            self.set_trash_busy_status();
+            return;
+        }
         if !self.palette_open.get_untracked()
             || self.palette_composing.get_untracked()
             || self.palette_executing.get_untracked()

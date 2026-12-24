@@ -69,7 +69,8 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                         .text_size(px(12.0))
                         .text_color(TEXT)
                         .test_id("note-revision"),
-                ),
+                )
+                .child(super::note_trash_button(note)),
         )
         .child(super::save_controls(note))
         .child(super::save_copy::save_copy_controls(note))
@@ -192,6 +193,10 @@ fn dirty_status(doc: &ActiveNoteView) -> &'static str {
 }
 
 fn editor_changed(note: NoteUi, open: OpenId, generation: u64, text: &str) {
+    if note.trash_reservation_active() {
+        note.sync();
+        return;
+    }
     let token = note.session.with(|session| session.pending_token(open));
     let result = note
         .session
@@ -216,6 +221,10 @@ fn editor_changed(note: NoteUi, open: OpenId, generation: u64, text: &str) {
 }
 
 fn editor_composition(note: NoteUi, open: OpenId, generation: u64, composing: bool) {
+    if note.trash_reservation_active() {
+        note.sync();
+        return;
+    }
     if composing {
         let result = note
             .session

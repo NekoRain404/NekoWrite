@@ -20,6 +20,10 @@ use super::note_commands::{NoteModalBlock, modal_open_block_untracked};
 
 impl NoteUi {
     pub(crate) fn open_search(&self) {
+        if self.trash_reservation_active() {
+            self.set_trash_busy_status();
+            return;
+        }
         if self.history_restore_pending.get_untracked() {
             return;
         }
@@ -135,6 +139,10 @@ impl NoteUi {
     }
 
     pub(crate) fn activate_search_result(&self, index: usize) {
+        if self.trash_reservation_active() {
+            self.set_trash_busy_status();
+            return;
+        }
         if !self.search_open.get_untracked() {
             return;
         }

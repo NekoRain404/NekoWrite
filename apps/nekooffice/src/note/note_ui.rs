@@ -19,7 +19,11 @@ use super::note_save_history_policy::{
 };
 use super::*;
 use crate::route::{HOME_ROUTE_ID, TEMPLATES_ROUTE_ID};
+use crate::snapshot::LocaleSnapshot;
 use crate::startup_migration::root_session::HistoryAccess;
+use crate::startup_migration::root_session::TrashAccess;
+use crate::trash::copy::TrashMessage;
+use nekooffice_platform::trash::TrashEntryInfo;
 
 #[derive(Clone, Copy)]
 pub(crate) struct NoteUi {
@@ -83,6 +87,24 @@ pub(crate) struct NoteUi {
     pub(crate) save_cancel: Stored<Option<CancelFlag>>,
     pub(crate) bound_save_context: Stored<Option<BoundSaveContext>>,
     pub(crate) history_access: Stored<Arc<dyn HistoryAccess>>,
+    pub(crate) trash_access: Stored<Arc<dyn TrashAccess>>,
+    pub(crate) trash_open: Signal<bool>,
+    pub(crate) trash_entries: Signal<Vec<TrashEntryInfo>>,
+    pub(crate) trash_loading: Signal<bool>,
+    pub(crate) trash_error: Signal<Option<TrashMessage>>,
+    pub(crate) trash_notice: Signal<Option<TrashMessage>>,
+    pub(crate) trash_move_status: Signal<Option<TrashMessage>>,
+    pub(crate) trash_working: Signal<bool>,
+    pub(crate) trash_confirm_delete: Signal<Option<String>>,
+    pub(crate) trash_delete_name: Signal<Option<String>>,
+    pub(crate) trash_confirm_move: Signal<Option<crate::note::TrashTarget>>,
+    pub(crate) trash_dirty: Signal<Option<crate::note::TrashTarget>>,
+    pub(crate) trash_after_save: Signal<Option<crate::note::TrashTarget>>,
+    pub(crate) trash_button_ref: ElementRef,
+    pub(crate) trash_reservations: Signal<Vec<crate::note::TrashReservation>>,
+    pub(crate) trash_generation: Signal<u64>,
+    pub(crate) trash_panel_generation: Signal<u64>,
+    pub(crate) locale_snapshot: Signal<LocaleSnapshot>,
     pub(crate) rename_open: Signal<Option<OpenId>>,
     pub(crate) rename_generation: Signal<u64>,
     pub(crate) rename_text: Signal<String>,
@@ -202,6 +224,24 @@ impl NoteUi {
             save_cancel: stored(None::<CancelFlag>),
             bound_save_context: stored(None::<BoundSaveContext>),
             history_access: stored(ports.history),
+            trash_access: stored(ports.trash),
+            trash_open: signal(false),
+            trash_entries: signal(Vec::new()),
+            trash_loading: signal(false),
+            trash_error: signal(None),
+            trash_notice: signal(None),
+            trash_move_status: signal(None),
+            trash_working: signal(false),
+            trash_confirm_delete: signal(None),
+            trash_delete_name: signal(None),
+            trash_confirm_move: signal(None),
+            trash_dirty: signal(None),
+            trash_after_save: signal(None),
+            trash_button_ref: element_ref(),
+            trash_reservations: signal(Vec::new()),
+            trash_generation: signal(0u64),
+            trash_panel_generation: signal(0u64),
+            locale_snapshot: signal(LocaleSnapshot::bootstrap()),
             rename_open: signal(None::<OpenId>),
             rename_generation: signal(0u64),
             rename_text: signal_with(String::new(), SignalEquals::Never),
@@ -233,6 +273,21 @@ impl NoteUi {
         };
         note.sync();
         note
+    }
+
+    pub(crate) fn with_locale_snapshot(mut self, snapshot: Signal<LocaleSnapshot>) -> Self {
+        self.locale_snapshot = snapshot;
+        self
+    }
+
+    pub(crate) fn trash_text(&self, message: &TrashMessage) -> String {
+        message.render(&self.locale_snapshot.get_untracked())
+    }
+
+    pub(crate) fn set_trash_busy_status(&self) {
+        self.status.set(Some(self.trash_text(&TrashMessage::plain(
+            nekooffice_localization::MessageId::TrashBusy,
+        ))));
     }
 
     pub(crate) fn sync(&self) {

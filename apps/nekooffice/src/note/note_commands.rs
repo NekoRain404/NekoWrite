@@ -60,11 +60,15 @@ pub(crate) enum NoteModalBlock {
     HomePanel,
     InputPending,
     Rename,
+    TrashPending,
 }
 
 pub(crate) fn modal_open_block_untracked(note: &NoteUi) -> Option<NoteModalBlock> {
     if note.prompt_live_untracked() {
         return Some(NoteModalBlock::Prompt);
+    }
+    if note.trash_reservation_active() {
+        return Some(NoteModalBlock::TrashPending);
     }
     if note.save_pending_untracked() {
         return Some(NoteModalBlock::SavePending);
@@ -106,7 +110,9 @@ pub(crate) fn command_available_untracked(note: &NoteUi, id: NoteCommandId) -> b
         // listed so the authoritative close path can show its existing
         // feedback instead of the palette inventing a new disable rule.
         NoteCommandId::CloseTab => {
-            note.view.get_untracked().active_doc.is_some() && !note.prompt_live_untracked()
+            note.view.get_untracked().active_doc.is_some()
+                && !note.prompt_live_untracked()
+                && !note.trash_reservation_active()
         }
         NoteCommandId::SearchTabs => {
             !note.view.get_untracked().tabs.is_empty() && modal_open_block_untracked(note).is_none()
@@ -126,6 +132,10 @@ pub(crate) fn available_commands_untracked(note: &NoteUi) -> Vec<NoteCommandId> 
 /// actions own their feedback (for example disabled Ctrl+S still reports its
 /// existing reason, and Ctrl+K may open the empty search state).
 pub(crate) fn dispatch_command(note: &NoteUi, id: NoteCommandId) {
+    if note.trash_reservation_active() {
+        note.set_trash_busy_status();
+        return;
+    }
     match id {
         NoteCommandId::NewMd => note.new_note_shortcut(),
         NoteCommandId::Save => note.save_shortcut(),

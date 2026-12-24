@@ -13,6 +13,7 @@ pub mod selector;
 mod settings;
 pub mod snapshot;
 pub mod startup_migration;
+mod trash;
 
 /// NKO-102 document session/write-queue state; NKO-101 wires the UI to it.
 pub use nekooffice_docs as docs;

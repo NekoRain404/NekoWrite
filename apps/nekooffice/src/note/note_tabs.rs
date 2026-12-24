@@ -58,7 +58,9 @@ fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
             button()
                 .test_id(&tab_id)
                 .element_ref(&tab_ref)
-                .disabled(move || note.prompt_live() || note.save_pending())
+                .disabled(move || {
+                    note.prompt_live() || note.save_pending() || note.trash_reservation_active()
+                })
                 .on_press(move || note.activate_tab(open))
                 .px(px(7.0))
                 .py(px(4.0))
@@ -81,7 +83,7 @@ fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
         .child(
             button()
                 .test_id(&close_id)
-                .disabled(move || note.prompt_live())
+                .disabled(move || note.prompt_live() || note.trash_reservation_active())
                 .accessibility_label(move || {
                     Some(SharedString::from(format!(
                         "Close #{display} {}",
@@ -208,6 +210,10 @@ impl NoteUi {
     }
 
     pub(crate) fn new_note(&self, kind: NoteKind) {
+        if self.trash_reservation_active() || self.trash_panel_busy_untracked() {
+            self.set_trash_busy_status();
+            return;
+        }
         if self.prompt_live_untracked()
             || self.history_restore_pending.get_untracked()
             || self.open_pending.get_untracked()
@@ -237,6 +243,11 @@ impl NoteUi {
     }
 
     pub(crate) fn navigate_page(&self, page: Page) {
+        if self.trash_reservation_active() || self.trash_panel_busy_untracked() {
+            self.set_trash_busy_status();
+            return;
+        }
+
         if self.save_pending_untracked() || self.history_restore_pending.get_untracked() {
             return;
         }
@@ -261,6 +272,10 @@ impl NoteUi {
     }
 
     pub(crate) fn activate_tab(&self, open: nekooffice_docs::OpenId) {
+        if self.trash_reservation_active() || self.trash_panel_busy_untracked() {
+            self.set_trash_busy_status();
+            return;
+        }
         if self.save_pending_untracked() {
             return;
         }

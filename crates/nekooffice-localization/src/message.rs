@@ -56,6 +56,53 @@ pub enum MessageId {
     StatusRootInvalid,
     ReadOnlyScope,
     SelectionCount,
+    TrashOpen,
+    TrashPanelTitle,
+    TrashMoveOpen,
+    TrashMoveConfirm,
+    TrashCancel,
+    TrashSaveAndMove,
+    TrashDiscardAndMove,
+    TrashSaveFailed,
+    TrashMoving,
+    TrashSourceChanged,
+    TrashRestoreUnavailable,
+    TrashDeleteDescription,
+    TrashDeleteConfirm,
+    TrashEmptyTitle,
+    TrashEmptyDescription,
+    TrashNeedsAttentionGeneric,
+    TrashRestoreLabel,
+    TrashLoading,
+    TrashConfirmScope,
+    TrashMoveUnavailableOutsideRoot,
+    TrashMoveFailedNothingChanged,
+    TrashMoveRootChanged,
+    TrashRestoreFailed,
+    TrashListFailed,
+    TrashMoveNeedsAttention,
+    TrashRestoreNeedsAttention,
+    TrashDeleteNeedsAttention,
+    TrashBusy,
+    TrashChangedBeforeMove,
+    TrashMovedNotice,
+    TrashTabKept,
+    TrashDeleteFailedGeneric,
+    TrashUnreadableEntryName,
+    TrashCheckingRestore,
+    TrashMoveConfirmTitle,
+    TrashDirtyTitle,
+    TrashCheckingTitle,
+    TrashRestoreOccupied,
+    TrashDeleteTitle,
+    TrashDeleteFailed,
+    TrashDeleteSuccess,
+    TrashRestoreSuccess,
+    TrashQuarantine,
+    TrashMoveConfirmDescription,
+    TrashNeedsAttentionReason,
+    TrashRowBytes,
+    TrashRowDeletedAt,
 }
 
 impl MessageId {
@@ -111,6 +158,53 @@ impl MessageId {
         Self::StatusRootInvalid,
         Self::ReadOnlyScope,
         Self::SelectionCount,
+        Self::TrashOpen,
+        Self::TrashPanelTitle,
+        Self::TrashMoveOpen,
+        Self::TrashMoveConfirm,
+        Self::TrashCancel,
+        Self::TrashSaveAndMove,
+        Self::TrashDiscardAndMove,
+        Self::TrashSaveFailed,
+        Self::TrashMoving,
+        Self::TrashSourceChanged,
+        Self::TrashRestoreUnavailable,
+        Self::TrashDeleteDescription,
+        Self::TrashDeleteConfirm,
+        Self::TrashEmptyTitle,
+        Self::TrashEmptyDescription,
+        Self::TrashNeedsAttentionGeneric,
+        Self::TrashRestoreLabel,
+        Self::TrashLoading,
+        Self::TrashConfirmScope,
+        Self::TrashMoveUnavailableOutsideRoot,
+        Self::TrashMoveFailedNothingChanged,
+        Self::TrashMoveRootChanged,
+        Self::TrashRestoreFailed,
+        Self::TrashListFailed,
+        Self::TrashMoveNeedsAttention,
+        Self::TrashRestoreNeedsAttention,
+        Self::TrashDeleteNeedsAttention,
+        Self::TrashBusy,
+        Self::TrashChangedBeforeMove,
+        Self::TrashMovedNotice,
+        Self::TrashTabKept,
+        Self::TrashDeleteFailedGeneric,
+        Self::TrashUnreadableEntryName,
+        Self::TrashCheckingRestore,
+        Self::TrashMoveConfirmTitle,
+        Self::TrashDirtyTitle,
+        Self::TrashCheckingTitle,
+        Self::TrashRestoreOccupied,
+        Self::TrashDeleteTitle,
+        Self::TrashDeleteFailed,
+        Self::TrashDeleteSuccess,
+        Self::TrashRestoreSuccess,
+        Self::TrashQuarantine,
+        Self::TrashMoveConfirmDescription,
+        Self::TrashNeedsAttentionReason,
+        Self::TrashRowBytes,
+        Self::TrashRowDeletedAt,
     ];
 
     pub fn key(self) -> &'static str {
@@ -166,6 +260,53 @@ impl MessageId {
             Self::StatusRootInvalid => "settings.status.root_invalid",
             Self::ReadOnlyScope => "settings.read_only_scope",
             Self::SelectionCount => "selection.count",
+            Self::TrashOpen => "trash.open",
+            Self::TrashPanelTitle => "trash.panel_title",
+            Self::TrashMoveOpen => "trash.move_open",
+            Self::TrashMoveConfirm => "trash.move_confirm",
+            Self::TrashCancel => "trash.cancel",
+            Self::TrashSaveAndMove => "trash.save_and_move",
+            Self::TrashDiscardAndMove => "trash.discard_and_move",
+            Self::TrashSaveFailed => "trash.save_failed",
+            Self::TrashMoving => "trash.moving",
+            Self::TrashSourceChanged => "trash.source_changed",
+            Self::TrashRestoreUnavailable => "trash.restore_unavailable",
+            Self::TrashDeleteDescription => "trash.delete_description",
+            Self::TrashDeleteConfirm => "trash.delete_confirm",
+            Self::TrashEmptyTitle => "trash.empty_title",
+            Self::TrashEmptyDescription => "trash.empty_description",
+            Self::TrashNeedsAttentionGeneric => "trash.needs_attention_generic",
+            Self::TrashRestoreLabel => "trash.restore_label",
+            Self::TrashLoading => "trash.loading",
+            Self::TrashConfirmScope => "trash.confirm_scope",
+            Self::TrashMoveUnavailableOutsideRoot => "trash.move_unavailable_outside_root",
+            Self::TrashMoveFailedNothingChanged => "trash.move_failed_nothing_changed",
+            Self::TrashMoveRootChanged => "trash.move_root_changed",
+            Self::TrashRestoreFailed => "trash.restore_failed",
+            Self::TrashListFailed => "trash.list_failed",
+            Self::TrashMoveNeedsAttention => "trash.move_needs_attention",
+            Self::TrashRestoreNeedsAttention => "trash.restore_needs_attention",
+            Self::TrashDeleteNeedsAttention => "trash.delete_needs_attention",
+            Self::TrashBusy => "trash.busy",
+            Self::TrashChangedBeforeMove => "trash.changed_before_move",
+            Self::TrashMovedNotice => "trash.moved_notice",
+            Self::TrashTabKept => "trash.tab_kept",
+            Self::TrashDeleteFailedGeneric => "trash.delete_failed_generic",
+            Self::TrashUnreadableEntryName => "trash.unreadable_entry_name",
+            Self::TrashCheckingRestore => "trash.checking_restore",
+            Self::TrashMoveConfirmTitle => "trash.move_confirm_title",
+            Self::TrashDirtyTitle => "trash.dirty_title",
+            Self::TrashCheckingTitle => "trash.checking_title",
+            Self::TrashRestoreOccupied => "trash.restore_occupied",
+            Self::TrashDeleteTitle => "trash.delete_title",
+            Self::TrashDeleteFailed => "trash.delete_failed",
+            Self::TrashDeleteSuccess => "trash.delete_success",
+            Self::TrashRestoreSuccess => "trash.restore_success",
+            Self::TrashQuarantine => "trash.quarantine",
+            Self::TrashMoveConfirmDescription => "trash.move_confirm_description",
+            Self::TrashNeedsAttentionReason => "trash.needs_attention_reason",
+            Self::TrashRowBytes => "trash.row_bytes",
+            Self::TrashRowDeletedAt => "trash.row_deleted_at",
         }
     }
 
@@ -174,6 +315,19 @@ impl MessageId {
             Self::LanguageUnknownOption | Self::LanguageOtherOption => Some("tag"),
             Self::ThemeUnavailableWarning => Some("id"),
             Self::SelectionCount => Some("count"),
+            Self::TrashMoveConfirmTitle
+            | Self::TrashDirtyTitle
+            | Self::TrashCheckingTitle
+            | Self::TrashRestoreOccupied
+            | Self::TrashDeleteTitle
+            | Self::TrashDeleteFailed
+            | Self::TrashDeleteSuccess
+            | Self::TrashRestoreSuccess
+            | Self::TrashQuarantine => Some("name"),
+            Self::TrashMoveConfirmDescription => Some("vault"),
+            Self::TrashNeedsAttentionReason => Some("reason"),
+            Self::TrashRowBytes => Some("size"),
+            Self::TrashRowDeletedAt => Some("time"),
             _ => None,
         }
     }
@@ -211,6 +365,53 @@ impl MessageId {
                 | Self::SubscriptionUnavailableWarning
                 | Self::TokenFallbackWarning
                 | Self::SelectionCount
+                | Self::TrashOpen
+                | Self::TrashPanelTitle
+                | Self::TrashMoveOpen
+                | Self::TrashMoveConfirm
+                | Self::TrashCancel
+                | Self::TrashSaveAndMove
+                | Self::TrashDiscardAndMove
+                | Self::TrashSaveFailed
+                | Self::TrashMoving
+                | Self::TrashSourceChanged
+                | Self::TrashRestoreUnavailable
+                | Self::TrashDeleteDescription
+                | Self::TrashDeleteConfirm
+                | Self::TrashEmptyTitle
+                | Self::TrashEmptyDescription
+                | Self::TrashNeedsAttentionGeneric
+                | Self::TrashRestoreLabel
+                | Self::TrashLoading
+                | Self::TrashConfirmScope
+                | Self::TrashMoveUnavailableOutsideRoot
+                | Self::TrashMoveFailedNothingChanged
+                | Self::TrashMoveRootChanged
+                | Self::TrashRestoreFailed
+                | Self::TrashListFailed
+                | Self::TrashMoveNeedsAttention
+                | Self::TrashRestoreNeedsAttention
+                | Self::TrashDeleteNeedsAttention
+                | Self::TrashBusy
+                | Self::TrashChangedBeforeMove
+                | Self::TrashMovedNotice
+                | Self::TrashTabKept
+                | Self::TrashDeleteFailedGeneric
+                | Self::TrashUnreadableEntryName
+                | Self::TrashCheckingRestore
+                | Self::TrashMoveConfirmTitle
+                | Self::TrashDirtyTitle
+                | Self::TrashCheckingTitle
+                | Self::TrashRestoreOccupied
+                | Self::TrashDeleteTitle
+                | Self::TrashDeleteFailed
+                | Self::TrashDeleteSuccess
+                | Self::TrashRestoreSuccess
+                | Self::TrashQuarantine
+                | Self::TrashMoveConfirmDescription
+                | Self::TrashNeedsAttentionReason
+                | Self::TrashRowBytes
+                | Self::TrashRowDeletedAt
         )
     }
 }

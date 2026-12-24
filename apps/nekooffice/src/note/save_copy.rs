@@ -136,6 +136,7 @@ impl NoteUi {
             || self.save_copy_pending()
             || self.save_pending()
             || self.history_restore_pending.get()
+            || !self.trash_reservations.get().is_empty()
     }
 
     pub(crate) fn save_copy_lease_busy_untracked(&self) -> bool {
@@ -216,6 +217,11 @@ impl NoteUi {
     }
 
     pub(crate) fn begin_save_copy(&self) {
+        if self.trash_reservation_active() {
+            self.set_trash_busy_status();
+            return;
+        }
+
         if self.prompt_live_untracked()
             || self.open_pending.get_untracked()
             || self.save_copy_pending_untracked()

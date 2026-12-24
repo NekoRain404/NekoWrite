@@ -48,6 +48,8 @@ mod search;
 mod tab_close_shortcut;
 #[path = "note_session/tab_cycle.rs"]
 mod tab_cycle;
+#[path = "note_session/trash.rs"]
+mod trash;
 #[path = "note_session/undo_redo.rs"]
 mod undo_redo;
 #[path = "note_session/window.rs"]

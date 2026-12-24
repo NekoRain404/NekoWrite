@@ -12,6 +12,10 @@ impl NoteUi {
         if self.prompt_live_untracked() {
             return;
         }
+        if self.trash_reservation_active() || self.trash_panel_busy_untracked() {
+            self.set_trash_busy_status();
+            return;
+        }
         if self.save_pending_untracked() {
             return;
         }

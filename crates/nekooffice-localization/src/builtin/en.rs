@@ -118,6 +118,116 @@ pub(super) fn entries() -> Vec<RawMessage> {
             ReadOnlyScope,
             "Settings are read-only; the built-in appearance with system motion rules is used for this session.",
         ),
+        RawMessage::plain(TrashOpen, "Recycle Bin…"),
+        RawMessage::plain(TrashPanelTitle, "Recycle Bin"),
+        RawMessage::plain(TrashMoveOpen, "Move to Recycle Bin…"),
+        RawMessage::plain(TrashMoveConfirm, "Move to Recycle Bin"),
+        RawMessage::plain(TrashCancel, "Cancel"),
+        RawMessage::plain(TrashSaveAndMove, "Save and Move"),
+        RawMessage::plain(TrashDiscardAndMove, "Discard and Move"),
+        RawMessage::plain(
+            TrashSaveFailed,
+            "Couldn’t save. The document was not moved.",
+        ),
+        RawMessage::plain(TrashMoving, "Moving to Recycle Bin…"),
+        RawMessage::plain(
+            TrashSourceChanged,
+            "This file changed on disk. Nothing was moved. Review it, then try again.",
+        ),
+        RawMessage::plain(
+            TrashRestoreUnavailable,
+            "Open the vault that contains this document to restore it.",
+        ),
+        RawMessage::plain(TrashDeleteDescription, "This cannot be undone."),
+        RawMessage::plain(TrashDeleteConfirm, "Delete Permanently"),
+        RawMessage::plain(TrashEmptyTitle, "Recycle Bin is empty"),
+        RawMessage::plain(
+            TrashEmptyDescription,
+            "Deleted documents stay here until you delete them permanently.",
+        ),
+        RawMessage::plain(TrashNeedsAttentionGeneric, "Needs attention"),
+        RawMessage::plain(TrashRestoreLabel, "Restore"),
+        RawMessage::plain(TrashLoading, "Loading Recycle Bin…"),
+        RawMessage::plain(TrashConfirmScope, "this data folder"),
+        RawMessage::plain(
+            TrashMoveUnavailableOutsideRoot,
+            "Move to Recycle Bin is unavailable for files outside the authorized data folder.",
+        ),
+        RawMessage::plain(
+            TrashMoveFailedNothingChanged,
+            "Couldn’t move the document to Recycle Bin. Nothing was changed.",
+        ),
+        RawMessage::plain(
+            TrashMoveRootChanged,
+            "The authorized data folder changed; nothing was moved.",
+        ),
+        RawMessage::plain(
+            TrashRestoreFailed,
+            "Couldn’t restore this document. Nothing was overwritten.",
+        ),
+        RawMessage::plain(TrashListFailed, "The recycle bin could not be loaded."),
+        RawMessage::plain(
+            TrashMoveNeedsAttention,
+            "Needs attention: the move needs recovery before it can finish.",
+        ),
+        RawMessage::plain(
+            TrashRestoreNeedsAttention,
+            "Needs attention: the restore needs recovery before it can finish.",
+        ),
+        RawMessage::plain(
+            TrashDeleteNeedsAttention,
+            "Needs attention: the delete needs recovery before it can finish.",
+        ),
+        RawMessage::plain(
+            TrashBusy,
+            "A recycle-bin operation is still finishing; try again.",
+        ),
+        RawMessage::plain(
+            TrashChangedBeforeMove,
+            "This document changed before it could be moved. Nothing was moved.",
+        ),
+        RawMessage::plain(TrashMovedNotice, "Moved the document to Recycle Bin."),
+        RawMessage::plain(
+            TrashTabKept,
+            "The document changed while it was being moved; the tab was kept open.",
+        ),
+        RawMessage::plain(
+            TrashDeleteFailedGeneric,
+            "Couldn’t delete this document. It is still in Recycle Bin.",
+        ),
+        RawMessage::plain(TrashUnreadableEntryName, "[unreadable recycle bin entry]"),
+        RawMessage::plain(
+            TrashCheckingRestore,
+            "Checking whether the document was restored…",
+        ),
+        RawMessage::plain(TrashMoveConfirmTitle, "Move “{name}” to Recycle Bin?"),
+        RawMessage::plain(
+            TrashDirtyTitle,
+            "Save changes before moving “{name}” to Recycle Bin?",
+        ),
+        RawMessage::plain(TrashCheckingTitle, "Checking whether “{name}” was moved…"),
+        RawMessage::plain(
+            TrashRestoreOccupied,
+            "Can’t restore “{name}” because its original location is occupied. Nothing was overwritten.",
+        ),
+        RawMessage::plain(TrashDeleteTitle, "Delete “{name}” permanently?"),
+        RawMessage::plain(
+            TrashDeleteFailed,
+            "Couldn’t delete “{name}”. It is still in Recycle Bin.",
+        ),
+        RawMessage::plain(TrashDeleteSuccess, "Deleted “{name}” permanently."),
+        RawMessage::plain(
+            TrashRestoreSuccess,
+            "Restored “{name}” to its original location.",
+        ),
+        RawMessage::plain(TrashQuarantine, "Quarantine: {name}"),
+        RawMessage::plain(
+            TrashMoveConfirmDescription,
+            "It will leave {vault} and stay recoverable until you delete it permanently.",
+        ),
+        RawMessage::plain(TrashNeedsAttentionReason, "Needs attention: {reason}"),
+        RawMessage::plain(TrashRowBytes, "{size} bytes"),
+        RawMessage::plain(TrashRowDeletedAt, "Deleted {time}"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

@@ -28,6 +28,10 @@ impl NoteUi {
     /// late answer so it becomes STATE_CHANGED with zero writes; a running
     /// worker is never invalidated (its docs ticket must still settle).
     pub(crate) fn save_close_blocked(&self) -> bool {
+        if self.trash_reservation_active() {
+            self.set_trash_busy_status();
+            return true;
+        }
         if !self.save_pending_untracked() {
             return false;
         }
@@ -44,7 +48,11 @@ impl NoteUi {
 
     pub(crate) fn save_shortcut(&self) {
         if let Some(reason) = self.save_disabled_reason_untracked() {
-            self.status.set(Some(reason.to_owned()));
+            if reason == super::state::SAVE_REASON_TRASH {
+                self.set_trash_busy_status();
+            } else {
+                self.status.set(Some(reason.to_owned()));
+            }
             return;
         }
         if self.view.get_untracked().active_doc.is_none() {
@@ -54,9 +62,28 @@ impl NoteUi {
     }
 
     pub(crate) fn begin_save(&self) {
-        if self.save_disabled_untracked() {
-            if self.save_disabled_reason_untracked() == Some(BOUND_SAVE_NO_BASELINE) {
+        self.begin_save_inner(false);
+    }
+
+    pub(crate) fn begin_save_inner(&self, allow_trash: bool) {
+        // `allow_trash` excludes only the recycle-bin reservation's own
+        // disabled reason; prompt/save/open/copy/reconcile/lease/IME gates
+        // still apply unconditionally.
+        let reason = if allow_trash {
+            self.save_disabled_reason_for_trash_untracked()
+        } else {
+            self.save_disabled_reason_untracked()
+        };
+        if self.view.get_untracked().active_doc.is_none() {
+            return;
+        }
+        if let Some(reason) = reason {
+            if reason == BOUND_SAVE_NO_BASELINE {
                 self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_NO_BASELINE));
+            } else if reason == super::state::SAVE_REASON_TRASH {
+                self.set_trash_busy_status();
+            } else if allow_trash {
+                self.status.set(Some(reason.to_owned()));
             }
             return;
         }
@@ -67,7 +94,11 @@ impl NoteUi {
             .as_ref()
             .is_some_and(|doc| doc.target_bound)
         {
-            self.begin_bound_save();
+            if allow_trash {
+                self.begin_bound_save_inner(true);
+            } else {
+                self.begin_bound_save();
+            }
             return;
         }
         self.invalidate_rename();

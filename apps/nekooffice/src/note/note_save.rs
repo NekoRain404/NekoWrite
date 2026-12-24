@@ -11,6 +11,8 @@ mod view;
 
 pub(crate) use existing::BoundSaveContext;
 #[cfg(test)]
+pub(crate) use state::BOUND_SAVE_NO_BASELINE;
+#[cfg(test)]
 pub(crate) use state::SAVE_STATE_CHANGED_TEXT;
 pub(crate) use state::save_extension_matches;
 pub(crate) use state::{

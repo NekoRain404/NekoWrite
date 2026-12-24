@@ -60,6 +60,11 @@ impl NoteUi {
     }
 
     pub(crate) fn begin_save_history(&self) {
+        if self.trash_reservation_active() {
+            self.set_trash_busy_status();
+            return;
+        }
+
         if self.save_history_disabled_reason().is_some() {
             return;
         }

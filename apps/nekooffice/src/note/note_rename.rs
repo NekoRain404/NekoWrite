@@ -128,6 +128,7 @@ impl NoteUi {
     }
 
     pub(crate) fn rename_button_visible(&self, open: OpenId) -> bool {
+        let _ = self.trash_reservations.get();
         let view = self.view.get();
         if self.rename_open.get().is_some() {
             return false;
@@ -141,9 +142,15 @@ impl NoteUi {
             && !self.open_pending.get()
             && !self.save_copy_pending()
             && !self.save_pending()
+            && !self.trash_reservation_active()
     }
 
     pub(crate) fn begin_rename(&self) {
+        if self.trash_reservation_active() {
+            self.set_trash_busy_status();
+            return;
+        }
+
         let view = self.view.get_untracked();
         if view.prompt.is_some()
             || self.open_pending.get_untracked()
@@ -219,6 +226,10 @@ impl NoteUi {
 
     pub(crate) fn confirm_rename(&self, open: OpenId, generation: u64) {
         if !self.rename_callback_current(open, generation) {
+            return;
+        }
+        if self.trash_reservation_active() {
+            self.set_trash_busy_status();
             return;
         }
         if self.rename_composing.get_untracked()

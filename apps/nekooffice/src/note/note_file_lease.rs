@@ -23,3 +23,11 @@ impl Drop for FileWorkerLease {
 pub(crate) fn lease_busy(shared: &Arc<AtomicBool>) -> bool {
     shared.load(Ordering::SeqCst)
 }
+
+/// Crate-visible lease acquisition for the recycle-bin worker.
+pub(crate) struct FileWorkerLeaseForTrash(#[allow(dead_code)] FileWorkerLease);
+impl FileWorkerLeaseForTrash {
+    pub(crate) fn acquire(shared: Arc<AtomicBool>) -> Option<Self> {
+        FileWorkerLease::acquire(shared).map(Self)
+    }
+}

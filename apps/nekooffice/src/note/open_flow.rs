@@ -58,6 +58,11 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                     },
                 )),
         )
+        .child(crate::trash::trash_button(note))
+        .child(when(
+            move || note.trash_open.get(),
+            move || crate::trash::trash_panel(note),
+        ))
         .child(
             view()
                 .flex_row()
@@ -149,6 +154,8 @@ impl NoteUi {
             || self.open_pending.get()
             || self.save_copy_pending()
             || self.save_pending()
+            || self.trash_reservation_active()
+            || self.trash_panel_busy()
     }
 
     pub(crate) fn invalidate_open(&self) {
@@ -169,6 +176,11 @@ impl NoteUi {
     }
 
     pub(crate) fn begin_open_pick(&self) {
+        if self.trash_reservation_active() || self.trash_panel_busy_untracked() {
+            self.set_trash_busy_status();
+            return;
+        }
+
         if self.prompt_live_untracked()
             || self.history_restore_pending.get_untracked()
             || self.open_pending.get_untracked()
@@ -222,6 +234,12 @@ impl NoteUi {
         self.open_pending.set(false);
         self.open_phase.set(OpenPhase::Idle);
         self.open_kind.set(None);
+        if self.trash_reservation_active() {
+            self.open_status.set(None);
+            self.open_error
+                .set(Some(OpenError::StatusChanged.message().to_owned()));
+            return;
+        }
         let input_pending = self
             .session
             .with(|session| session.can_begin_open().is_err());

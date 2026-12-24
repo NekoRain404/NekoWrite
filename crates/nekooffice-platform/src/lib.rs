@@ -28,9 +28,20 @@ mod linux_marker_slot;
 #[cfg(target_os = "linux")]
 mod linux_root_inventory;
 #[cfg(target_os = "linux")]
+pub mod trash {
+    pub use crate::linux_trash::*;
+    pub use nekooffice_storage::trash::TrashState;
+}
 mod linux_save_history;
+mod linux_trash;
 #[cfg(target_os = "linux")]
 pub use linux_save_history::content_fingerprint as history_content_fingerprint;
+#[cfg(target_os = "linux")]
+pub use linux_trash::{
+    LinuxTrashPort, TrashCaptureOutcome, TrashCaptureRequest, TrashCaptureUnknown, TrashCaptured,
+    TrashDeleteOutcome, TrashEntryInfo, TrashListOutcome, TrashPort, TrashRecoverOutcome,
+    TrashRefusal, TrashRestoreOutcome, TrashRetireOutcome, TrashRootEpoch,
+};
 #[cfg(target_os = "linux")]
 mod linux_selected_file;
 #[cfg(target_os = "linux")]

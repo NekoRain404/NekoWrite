@@ -20,7 +20,8 @@ use super::replace_state::{
     REPLACE_SAVE_HISTORY_UNAVAILABLE, REPLACE_SAVE_TICKET_EXHAUSTED, REPLACE_SAVE_TOO_LARGE,
 };
 use super::state::{
-    BOUND_SAVE_BUSY, BOUND_SAVE_NO_BASELINE, BOUND_SAVE_START_FAILED, SaveFeedback, SavePhase,
+    BOUND_SAVE_BUSY, BOUND_SAVE_NO_BASELINE, BOUND_SAVE_START_FAILED, SAVE_REASON_LEASE_BUSY,
+    SAVE_REASON_TRASH, SaveFeedback, SavePhase,
 };
 use crate::note::NoteUi;
 
@@ -56,6 +57,28 @@ pub(crate) fn bound_begin_failure(begin: BoundSaveBegin) -> Option<&'static str>
 
 impl NoteUi {
     pub(crate) fn begin_bound_save(&self) {
+        self.begin_bound_save_inner(false);
+    }
+
+    pub(crate) fn begin_bound_save_inner(&self, allow_trash: bool) {
+        let reason = if allow_trash {
+            self.save_disabled_reason_for_trash_untracked()
+        } else {
+            self.save_disabled_reason_untracked()
+        };
+        if self.view.get_untracked().active_doc.is_none() {
+            return;
+        }
+        if let Some(reason) = reason {
+            if reason == SAVE_REASON_TRASH {
+                self.set_trash_busy_status();
+            } else if reason == SAVE_REASON_LEASE_BUSY {
+                self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_BUSY));
+            } else if reason == BOUND_SAVE_NO_BASELINE {
+                self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_NO_BASELINE));
+            }
+            return;
+        }
         let capture = match self.session.with(|session| session.capture_bound_save()) {
             Ok(capture) => capture,
             Err(BoundSaveCaptureError::NoBaseline) => {

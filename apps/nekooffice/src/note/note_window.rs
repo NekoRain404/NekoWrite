@@ -186,6 +186,10 @@ fn up_down_pass_through(search_open: bool, palette_open: bool, palette_composing
 }
 
 fn request_window_close(note: NoteUi, win: &WindowRef) {
+    if note.trash_reservation_active() || note.trash_panel_busy_untracked() {
+        note.set_trash_busy_status();
+        return;
+    }
     if note.palette_open.get_untracked() {
         note.close_palette_for_window();
     }

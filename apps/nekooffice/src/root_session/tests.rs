@@ -132,3 +132,71 @@ fn cancellation_and_old_tokens_never_remove_new_pending_or_current() {
     assert!(session.current().is_some());
     assert!(!session.has_pending());
 }
+
+#[test]
+fn trash_guard_blocks_authorization_and_delays_invalidation_until_drop() {
+    let gen1 = VerificationGeneration::new(1).expect("gen1");
+    let mut session = RootSession::new();
+    let root = create_root(&base("trash-guard"), gen1);
+    session.current = Some(root);
+    let guard = session.trash_consumer().expect("trash guard");
+    assert!(session.trash_consumers_active());
+    assert_eq!(
+        session.begin_authorization(),
+        Err(RootSessionError::TrashConsumerActive)
+    );
+    session.invalidate();
+    assert!(!session.is_invalid());
+    assert!(session.current().is_some());
+    drop(guard);
+    assert!(session.is_invalid());
+    assert!(session.current().is_none());
+}
+
+#[test]
+fn old_trash_port_epoch_is_rejected_after_new_generation() {
+    use nekooffice_platform::trash::{TrashListOutcome, TrashRootEpoch};
+    let gen1 = VerificationGeneration::new(1).expect("gen1");
+    let gen2 = VerificationGeneration::new(2).expect("gen2");
+    let old = create_root(&base("trash-old"), gen1);
+    let port = old.trash_port();
+    assert!(matches!(
+        port.list(TrashRootEpoch::new(gen2.get()).unwrap()),
+        TrashListOutcome::Refused(_)
+    ));
+    let _new = create_root(&base("trash-new"), gen2);
+    assert!(matches!(
+        port.list(TrashRootEpoch::new(gen2.get()).unwrap()),
+        TrashListOutcome::Refused(_)
+    ));
+}
+
+#[test]
+fn multiple_trash_guards_block_recheck_and_apply_invalidation_only_after_last_drop() {
+    let gen1 = VerificationGeneration::new(1).expect("gen1");
+    let mut session = RootSession::new();
+    let root = create_root(&base("trash-multi"), gen1);
+    session.current = Some(root);
+    let first = session.trash_consumer().expect("first");
+    let second = session.trash_consumer().expect("second");
+    assert!(session.trash_consumers_active());
+    assert_eq!(
+        session.begin_recheck().err(),
+        Some(RootSessionError::TrashConsumerActive)
+    );
+    session.invalidate();
+    assert!(!session.is_invalid());
+    assert!(session.current().is_some());
+    drop(first);
+    assert!(session.trash_consumers_active());
+    assert!(session.current().is_some());
+    assert_eq!(
+        session.begin_authorization(),
+        Err(RootSessionError::TrashConsumerActive)
+    );
+    drop(second);
+    assert!(!session.trash_consumers_active());
+    assert!(session.is_invalid());
+    assert!(session.current().is_none());
+    assert!(session.begin_authorization().is_ok());
+}

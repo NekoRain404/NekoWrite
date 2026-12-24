@@ -128,6 +128,116 @@ pub(super) fn entries() -> Vec<RawMessage> {
             TokenFallbackWarning,
             "Faltan algunos colores del tema; se están usando colores alternativos seguros.",
         ),
+        RawMessage::plain(TrashOpen, "Papelera…"),
+        RawMessage::plain(TrashPanelTitle, "Papelera"),
+        RawMessage::plain(TrashMoveOpen, "Mover a la papelera…"),
+        RawMessage::plain(TrashMoveConfirm, "Mover a la papelera"),
+        RawMessage::plain(TrashCancel, "Cancelar"),
+        RawMessage::plain(TrashSaveAndMove, "Guardar y mover"),
+        RawMessage::plain(TrashDiscardAndMove, "Descartar y mover"),
+        RawMessage::plain(
+            TrashSaveFailed,
+            "No se pudo guardar. El documento no se movió.",
+        ),
+        RawMessage::plain(TrashMoving, "Moviendo a la papelera…"),
+        RawMessage::plain(
+            TrashSourceChanged,
+            "Este archivo cambió en el disco. No se movió nada. Revíselo e inténtelo de nuevo.",
+        ),
+        RawMessage::plain(
+            TrashRestoreUnavailable,
+            "Abra la bóveda que contiene este documento para restaurarlo.",
+        ),
+        RawMessage::plain(TrashDeleteDescription, "Esto no se puede deshacer."),
+        RawMessage::plain(TrashDeleteConfirm, "Eliminar permanentemente"),
+        RawMessage::plain(TrashEmptyTitle, "La papelera está vacía"),
+        RawMessage::plain(
+            TrashEmptyDescription,
+            "Los documentos eliminados permanecen aquí hasta que los elimine permanentemente.",
+        ),
+        RawMessage::plain(TrashNeedsAttentionGeneric, "Requiere atención"),
+        RawMessage::plain(TrashRestoreLabel, "Restaurar"),
+        RawMessage::plain(TrashLoading, "Cargando la papelera…"),
+        RawMessage::plain(TrashConfirmScope, "esta carpeta de datos"),
+        RawMessage::plain(
+            TrashMoveUnavailableOutsideRoot,
+            "No se puede mover a la papelera un archivo fuera de la carpeta de datos autorizada.",
+        ),
+        RawMessage::plain(
+            TrashMoveFailedNothingChanged,
+            "No se pudo mover el documento a la papelera. No se cambió nada.",
+        ),
+        RawMessage::plain(
+            TrashMoveRootChanged,
+            "La carpeta de datos autorizada cambió; no se movió nada.",
+        ),
+        RawMessage::plain(
+            TrashRestoreFailed,
+            "No se pudo restaurar este documento. No se sobrescribió nada.",
+        ),
+        RawMessage::plain(TrashListFailed, "No se pudo cargar la papelera."),
+        RawMessage::plain(
+            TrashMoveNeedsAttention,
+            "Requiere atención: la acción de mover necesita recuperación para terminar.",
+        ),
+        RawMessage::plain(
+            TrashRestoreNeedsAttention,
+            "Requiere atención: la restauración necesita recuperación para terminar.",
+        ),
+        RawMessage::plain(
+            TrashDeleteNeedsAttention,
+            "Requiere atención: la eliminación necesita recuperación para terminar.",
+        ),
+        RawMessage::plain(
+            TrashBusy,
+            "Hay una operación de la papelera en curso; inténtelo de nuevo.",
+        ),
+        RawMessage::plain(
+            TrashChangedBeforeMove,
+            "Este documento cambió antes de poder moverse. No se movió nada.",
+        ),
+        RawMessage::plain(TrashMovedNotice, "Documento movido a la papelera."),
+        RawMessage::plain(
+            TrashTabKept,
+            "El documento cambió mientras se movía; la pestaña permaneció abierta.",
+        ),
+        RawMessage::plain(
+            TrashDeleteFailedGeneric,
+            "No se pudo eliminar este documento. Sigue en la papelera.",
+        ),
+        RawMessage::plain(TrashUnreadableEntryName, "[entrada de papelera ilegible]"),
+        RawMessage::plain(
+            TrashCheckingRestore,
+            "Comprobando si el documento se restauró…",
+        ),
+        RawMessage::plain(TrashMoveConfirmTitle, "¿Mover “{name}” a la papelera?"),
+        RawMessage::plain(
+            TrashDirtyTitle,
+            "¿Guardar los cambios antes de mover “{name}” a la papelera?",
+        ),
+        RawMessage::plain(TrashCheckingTitle, "Comprobando si se movió “{name}”…"),
+        RawMessage::plain(
+            TrashRestoreOccupied,
+            "No se puede restaurar “{name}” porque su ubicación original está ocupada. No se sobrescribió nada.",
+        ),
+        RawMessage::plain(TrashDeleteTitle, "¿Eliminar “{name}” permanentemente?"),
+        RawMessage::plain(
+            TrashDeleteFailed,
+            "No se pudo eliminar “{name}”. Sigue en la papelera.",
+        ),
+        RawMessage::plain(TrashDeleteSuccess, "Se eliminó “{name}” permanentemente."),
+        RawMessage::plain(
+            TrashRestoreSuccess,
+            "Se restauró “{name}” en su ubicación original.",
+        ),
+        RawMessage::plain(TrashQuarantine, "Cuarentena: {name}"),
+        RawMessage::plain(
+            TrashMoveConfirmDescription,
+            "Saldrá de {vault} y seguirá siendo recuperable hasta que lo elimine permanentemente.",
+        ),
+        RawMessage::plain(TrashNeedsAttentionReason, "Requiere atención: {reason}"),
+        RawMessage::plain(TrashRowBytes, "{size} bytes"),
+        RawMessage::plain(TrashRowDeletedAt, "Eliminado: {time}"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

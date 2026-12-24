@@ -7,10 +7,11 @@ use super::state::{
     BOUND_SAVE_LABEL, BOUND_SAVE_NO_BASELINE, CLOSE_SAVE_PENDING, SAVE_PENDING_TEXT,
     SAVE_REASON_BOUND_CLEAN, SAVE_REASON_COPY_PENDING, SAVE_REASON_LEASE_BUSY,
     SAVE_REASON_OPEN_PENDING, SAVE_REASON_PROMPT, SAVE_REASON_RECONCILING,
-    SAVE_REASON_RESTORE_PENDING, SAVE_REASON_SAVE_PENDING, SAVE_RUNNING_TEXT, SaveFeedback,
-    SavePhase,
+    SAVE_REASON_RESTORE_PENDING, SAVE_REASON_SAVE_PENDING, SAVE_REASON_TRASH, SAVE_RUNNING_TEXT,
+    SaveFeedback, SavePhase,
 };
 use crate::note::{BORDER, IME_PENDING, NoteUi, PANEL, SAVE_AVAILABLE_LABEL, SAVE_LABEL, TEXT};
+use crate::trash::copy::TrashMessage;
 
 struct SaveReasonState {
     prompt: bool,
@@ -19,6 +20,7 @@ struct SaveReasonState {
     save_pending: bool,
     restore_pending: bool,
     lease_busy: bool,
+    trash_pending: bool,
     reconciling: bool,
     input_pending: bool,
     target_bound: Option<bool>,
@@ -51,7 +53,7 @@ impl NoteUi {
         super::super::note_file_lease::lease_busy(&self.file_lease.get())
     }
 
-    fn save_reason_with(&self, state: SaveReasonState) -> Option<&'static str> {
+    fn save_reason_with(&self, state: SaveReasonState, allow_trash: bool) -> Option<&'static str> {
         if state.prompt {
             return Some(SAVE_REASON_PROMPT);
         }
@@ -66,6 +68,9 @@ impl NoteUi {
         }
         if state.restore_pending {
             return Some(SAVE_REASON_RESTORE_PENDING);
+        }
+        if state.trash_pending && !allow_trash {
+            return Some(SAVE_REASON_TRASH);
         }
         if state.lease_busy {
             return Some(SAVE_REASON_LEASE_BUSY);
@@ -90,35 +95,27 @@ impl NoteUi {
     }
 
     pub(crate) fn save_disabled_reason(&self) -> Option<&'static str> {
-        let doc = self.view.get().active_doc;
-        let (target_bound, reconciling, input_pending, baseline_available, dirty) =
-            match doc.as_ref() {
-                Some(doc) => (
-                    Some(doc.target_bound),
-                    doc.reconciling,
-                    doc.input_pending,
-                    doc.baseline_available,
-                    doc.dirty,
-                ),
-                None => (None, false, false, false, false),
-            };
-        self.save_reason_with(SaveReasonState {
-            prompt: self.prompt_live(),
-            open_pending: self.open_pending.get(),
-            copy_pending: self.save_copy_pending(),
-            save_pending: self.save_pending(),
-            restore_pending: self.history_restore_pending.get(),
-            lease_busy: self.file_lease_busy(),
-            reconciling,
-            input_pending,
-            target_bound,
-            baseline_available,
-            dirty,
-        })
+        self.save_disabled_reason_inner(false, false)
     }
 
     pub(crate) fn save_disabled_reason_untracked(&self) -> Option<&'static str> {
-        let doc = self.view.get_untracked().active_doc;
+        self.save_disabled_reason_inner(true, false)
+    }
+
+    pub(crate) fn save_disabled_reason_for_trash_untracked(&self) -> Option<&'static str> {
+        self.save_disabled_reason_inner(true, true)
+    }
+
+    fn save_disabled_reason_inner(
+        &self,
+        untracked: bool,
+        allow_trash: bool,
+    ) -> Option<&'static str> {
+        let doc = if untracked {
+            self.view.get_untracked().active_doc
+        } else {
+            self.view.get().active_doc
+        };
         let (target_bound, reconciling, input_pending, baseline_available, dirty) =
             match doc.as_ref() {
                 Some(doc) => (
@@ -130,25 +127,61 @@ impl NoteUi {
                 ),
                 None => (None, false, false, false, false),
             };
-        self.save_reason_with(SaveReasonState {
-            prompt: self.prompt_live_untracked(),
-            open_pending: self.open_pending.get_untracked(),
-            copy_pending: self.save_copy_pending_untracked(),
-            save_pending: self.save_pending_untracked(),
-            restore_pending: self.history_restore_pending.get_untracked(),
-            lease_busy: self.file_lease_busy_untracked(),
-            reconciling,
-            input_pending,
-            target_bound,
-            baseline_available,
-            dirty,
-        })
+        let trash_pending = if untracked {
+            self.trash_reservation_active()
+        } else {
+            !self.trash_reservations.get().is_empty()
+        };
+        let state = if untracked {
+            SaveReasonState {
+                prompt: self.prompt_live_untracked(),
+                open_pending: self.open_pending.get_untracked(),
+                copy_pending: self.save_copy_pending_untracked(),
+                save_pending: self.save_pending_untracked(),
+                restore_pending: self.history_restore_pending.get_untracked(),
+                lease_busy: self.file_lease_busy_untracked(),
+                trash_pending,
+                reconciling,
+                input_pending,
+                target_bound,
+                baseline_available,
+                dirty,
+            }
+        } else {
+            SaveReasonState {
+                prompt: self.prompt_live(),
+                open_pending: self.open_pending.get(),
+                copy_pending: self.save_copy_pending(),
+                save_pending: self.save_pending(),
+                restore_pending: self.history_restore_pending.get(),
+                lease_busy: self.file_lease_busy(),
+                trash_pending,
+                reconciling,
+                input_pending,
+                target_bound,
+                baseline_available,
+                dirty,
+            }
+        };
+        self.save_reason_with(state, allow_trash)
+    }
+
+    pub(crate) fn save_disabled_reason_text(&self) -> Option<String> {
+        let reason = self.save_disabled_reason()?;
+        if reason == SAVE_REASON_TRASH {
+            Some(self.trash_text(&TrashMessage::plain(
+                nekooffice_localization::MessageId::TrashBusy,
+            )))
+        } else {
+            Some(reason.to_owned())
+        }
     }
 
     pub(crate) fn save_disabled(&self) -> bool {
         self.view.get().active_doc.is_none() || self.save_disabled_reason().is_some()
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn save_disabled_untracked(&self) -> bool {
         self.view.get_untracked().active_doc.is_none()
             || self.save_disabled_reason_untracked().is_some()
@@ -247,9 +280,9 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
                     note,
                 ))
                 .child(when(
-                    move || note.save_disabled_reason().is_some(),
+                    move || note.save_disabled_reason_text().is_some(),
                     move || {
-                        text(move || note.save_disabled_reason().unwrap_or_default())
+                        text(move || note.save_disabled_reason_text().unwrap_or_default())
                             .text_size(px(11.0))
                             .text_color(TEXT)
                             .test_id("note-save-reason")

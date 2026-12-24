@@ -35,6 +35,7 @@ mod note_session_search;
 mod note_session_title;
 mod note_tab_cycle;
 mod note_tabs;
+mod note_trash;
 mod note_ui;
 mod note_window;
 mod open_disk;
@@ -48,8 +49,11 @@ use nsh_core::prelude::*;
 pub(crate) use command_palette::command_palette;
 pub(crate) use note_commands::NoteCommandId;
 pub(crate) use note_constants::*;
+pub(crate) use note_file_lease::FileWorkerLeaseForTrash;
 pub(crate) use note_history::{action_button, action_button_disabled};
 pub(crate) use note_ports::NoteFilePorts;
+#[cfg(test)]
+pub(crate) use note_save::BOUND_SAVE_NO_BASELINE;
 pub(crate) use note_save::{
     BoundSaveContext, CLOSE_SAVE_BOUND_REASON, CLOSE_SAVE_PENDING, CLOSE_SAVE_RECONCILING,
     CLOSE_SAVE_TARGETLESS_REASON, SaveContext, SavePhase, save_controls,
@@ -65,8 +69,13 @@ pub use note_session_copy::CapturedCopy;
 pub(crate) use note_session_copy::CopyContext;
 pub use note_session_history::HistoryOutcome;
 pub use note_session_save::CapturedSave;
+#[cfg(test)]
+pub(crate) use note_session_save::FirstSaveStart;
 pub use note_session_title::{MAX_NOTE_TITLE_BYTES, NoteTitleError};
+pub(crate) use note_trash::{TrashReservation, TrashTarget, note_trash_button, trash_dialogs};
 pub(crate) use note_ui::NoteUi;
+#[cfg(test)]
+pub(crate) use save_copy::SaveCopyPhase;
 
 pub(crate) use crate::startup_migration::{BORDER, MUTED, PANEL, TEXT};
 

@@ -16,12 +16,18 @@ use nekooffice_platform::{
 mod consumer;
 #[path = "root_session/history_consumer.rs"]
 pub mod history_consumer;
+#[path = "root_session/trash_consumer.rs"]
+pub mod trash_consumer;
 pub use consumer::SettingsConsumerGuard;
 #[cfg(debug_assertions)]
 pub use consumer::{install_test_settings_port, remove_test_settings_port};
 pub use history_consumer::{
     HistoryAccess, HistoryConsumerGuard, HistoryGuard, HistoryProvider, RootSessionHistoryAccess,
     UnavailableHistoryAccess,
+};
+pub use trash_consumer::{
+    RootSessionTrashAccess, TrashAccess, TrashConsumerGuard, TrashGuard, TrashProvider,
+    UnavailableTrashAccess,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,6 +38,7 @@ pub enum RootSessionError {
     GenerationExhausted,
     SettingsConsumerActive,
     HistoryConsumerActive,
+    TrashConsumerActive,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,6 +74,8 @@ pub struct RootSession {
     settings_consumers: Arc<AtomicUsize>,
     history_consumers: Arc<AtomicUsize>,
     history_provider: Option<Arc<dyn HistoryProvider>>,
+    trash_consumers: Arc<AtomicUsize>,
+    trash_provider: Option<Arc<dyn TrashProvider>>,
 }
 
 impl Default for RootSession {
@@ -92,7 +101,14 @@ impl RootSession {
             settings_consumers: Arc::new(AtomicUsize::new(0)),
             history_consumers: Arc::new(AtomicUsize::new(0)),
             history_provider: None,
+            trash_consumers: Arc::new(AtomicUsize::new(0)),
+            trash_provider: None,
         }
+    }
+
+    pub fn with_trash_provider(mut self, provider: Arc<dyn TrashProvider>) -> Self {
+        self.trash_provider = Some(provider);
+        self
     }
 
     pub fn with_history_provider(mut self, provider: Arc<dyn HistoryProvider>) -> Self {
@@ -101,7 +117,10 @@ impl RootSession {
     }
 
     pub fn current(&self) -> Option<&VerifiedRoot> {
-        if self.invalidation_pending && self.history_consumers.load(Ordering::SeqCst) == 0 {
+        if self.invalidation_pending
+            && self.history_consumers.load(Ordering::SeqCst) == 0
+            && self.trash_consumers.load(Ordering::SeqCst) == 0
+        {
             return None;
         }
         self.current.as_ref()
@@ -109,17 +128,26 @@ impl RootSession {
 
     pub fn is_invalid(&self) -> bool {
         self.invalid
-            || (self.invalidation_pending && self.history_consumers.load(Ordering::SeqCst) == 0)
+            || (self.invalidation_pending
+                && self.history_consumers.load(Ordering::SeqCst) == 0
+                && self.trash_consumers.load(Ordering::SeqCst) == 0)
     }
 
     fn apply_pending_invalidation(&mut self) {
-        if self.invalidation_pending && self.history_consumers.load(Ordering::SeqCst) == 0 {
+        if self.invalidation_pending
+            && self.history_consumers.load(Ordering::SeqCst) == 0
+            && self.trash_consumers.load(Ordering::SeqCst) == 0
+        {
             self.current = None;
             self.pending = None;
             self.recheck = None;
             self.invalid = true;
             self.invalidation_pending = false;
         }
+    }
+
+    pub fn trash_consumers_active(&self) -> bool {
+        self.trash_consumers.load(Ordering::SeqCst) > 0
     }
 
     pub fn history_consumers_active(&self) -> bool {
@@ -152,6 +180,7 @@ impl RootSession {
     pub fn can_begin_authorization(&self) -> bool {
         self.settings_consumers.load(Ordering::SeqCst) == 0
             && self.history_consumers.load(Ordering::SeqCst) == 0
+            && self.trash_consumers.load(Ordering::SeqCst) == 0
             && !self.invalidation_pending
             && self.current.is_none()
             && self.pending.is_none()
@@ -189,13 +218,28 @@ impl RootSession {
         )
     }
 
+    pub fn trash_consumer(&self) -> Option<TrashConsumerGuard> {
+        if self.invalid
+            || self.invalidation_pending
+            || self.pending.is_some()
+            || self.recheck.is_some()
+        {
+            return None;
+        }
+        let root = self.current.as_ref()?;
+        trash_consumer::trash_consumer(root, &self.trash_consumers, self.trash_provider.as_ref())
+    }
+
     pub fn begin_authorization(&mut self) -> Result<RootAuthorization, RootSessionError> {
         self.apply_pending_invalidation();
         if self.settings_consumers.load(Ordering::SeqCst) > 0 {
             return Err(RootSessionError::SettingsConsumerActive);
         }
-        if self.history_consumers.load(Ordering::SeqCst) > 0 || self.invalidation_pending {
+        if self.history_consumers.load(Ordering::SeqCst) > 0 {
             return Err(RootSessionError::HistoryConsumerActive);
+        }
+        if self.trash_consumers.load(Ordering::SeqCst) > 0 || self.invalidation_pending {
+            return Err(RootSessionError::TrashConsumerActive);
         }
         if self.current.is_some() {
             return Err(RootSessionError::CurrentPresent);
@@ -247,7 +291,9 @@ impl RootSession {
     }
 
     pub fn invalidate(&mut self) {
-        if self.history_consumers.load(Ordering::SeqCst) > 0 {
+        if self.history_consumers.load(Ordering::SeqCst) > 0
+            || self.trash_consumers.load(Ordering::SeqCst) > 0
+        {
             self.invalidation_pending = true;
             return;
         }
@@ -273,12 +319,15 @@ impl RootSession {
     }
 
     pub(crate) fn begin_recheck(&mut self) -> Result<RootRecheck, RootSessionError> {
+        self.apply_pending_invalidation();
         if self.history_consumers.load(Ordering::SeqCst) > 0 {
             return Err(RootSessionError::HistoryConsumerActive);
         }
-        self.apply_pending_invalidation();
+        if self.trash_consumers.load(Ordering::SeqCst) > 0 {
+            return Err(RootSessionError::TrashConsumerActive);
+        }
         if self.invalidation_pending {
-            return Err(RootSessionError::HistoryConsumerActive);
+            return Err(RootSessionError::TrashConsumerActive);
         }
         if self.pending.is_some() {
             return Err(RootSessionError::AuthorizationPending);

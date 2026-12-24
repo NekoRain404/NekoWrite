@@ -111,6 +111,7 @@ impl NoteUi {
             || doc.input_pending
             || view.prompt.is_some()
             || self.rename_open.get().is_some()
+            || self.trash_reservation_active()
     }
 
     pub(crate) fn undo_history(&self, open: OpenId, generation: u64) {
@@ -122,6 +123,10 @@ impl NoteUi {
     }
 
     fn perform_history(&self, open: OpenId, generation: u64, redo: bool) {
+        if self.trash_reservation_active() {
+            self.set_trash_busy_status();
+            return;
+        }
         let view = self.view.get_untracked();
         let disabled = match view.active_doc.as_ref() {
             Some(doc) => {

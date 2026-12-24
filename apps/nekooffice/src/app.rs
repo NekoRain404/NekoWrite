@@ -23,7 +23,7 @@ use nsh_core::{
 use crate::note::NoteSeed;
 use crate::startup_migration;
 use crate::startup_migration::pending_open::PendingOpenSnapshot;
-use crate::startup_migration::root_session::HistoryAccess;
+use crate::startup_migration::root_session::{HistoryAccess, TrashProvider};
 
 #[path = "page_view.rs"]
 mod page_view;
@@ -47,6 +47,7 @@ pub struct AppProps {
     pub(crate) selected_file_read: Arc<dyn SelectedFileReadPort>,
     pub(crate) verified_root: Arc<dyn VerifiedRootPort>,
     pub(crate) history_access: Option<Arc<dyn HistoryAccess>>,
+    pub(crate) trash_provider: Option<Arc<dyn TrashProvider>>,
     pub(crate) system_locale: Option<Arc<dyn SystemLocalePort>>,
     pub(crate) system_appearance: Option<Arc<dyn SystemAppearancePort>>,
     pub(crate) initial_generation: u64,
@@ -82,6 +83,7 @@ impl AppProps {
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
             verified_root: startup_migration::unavailable_verified_root_port(),
             history_access: None,
+            trash_provider: None,
             system_locale: None,
             system_appearance: None,
             initial_generation,
@@ -113,6 +115,7 @@ impl AppProps {
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
             verified_root: startup_migration::unavailable_verified_root_port(),
             history_access: None,
+            trash_provider: None,
             system_locale: None,
             system_appearance: None,
             initial_generation: 0,
@@ -182,6 +185,12 @@ impl AppProps {
         if self.history_access.is_none() {
             self.history_access = Some(history_access);
         }
+        self
+    }
+
+    #[doc(hidden)]
+    pub fn with_trash_provider(mut self, provider: Arc<dyn TrashProvider>) -> Self {
+        self.trash_provider = Some(provider);
         self
     }
 
@@ -277,6 +286,11 @@ impl PartialEq for AppProps {
             && Arc::ptr_eq(&self.selected_file_read, &other.selected_file_read)
             && Arc::ptr_eq(&self.verified_root, &other.verified_root)
             && match (&self.history_access, &other.history_access) {
+                (None, None) => true,
+                (Some(left), Some(right)) => Arc::ptr_eq(left, right),
+                _ => false,
+            }
+            && match (&self.trash_provider, &other.trash_provider) {
                 (None, None) => true,
                 (Some(left), Some(right)) => Arc::ptr_eq(left, right),
                 _ => false,

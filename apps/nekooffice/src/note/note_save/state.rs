@@ -50,6 +50,7 @@ pub(crate) const SAVE_REASON_RESTORE_PENDING: &str =
     "Saving is unavailable while a restore is in progress.";
 pub(crate) const SAVE_REASON_LEASE_BUSY: &str =
     "Another file operation is still finishing; try again after it returns.";
+pub(crate) const SAVE_REASON_TRASH: &str = "A recycle-bin operation is still finishing; try again.";
 pub(crate) const SAVE_REASON_RECONCILING: &str =
     "Saving is blocked because a previous save result could not be confirmed.";
 pub(crate) const SAVE_REASON_BOUND_CLEAN: &str = "No unsaved changes.";

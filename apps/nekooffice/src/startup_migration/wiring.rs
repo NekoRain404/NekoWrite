@@ -18,9 +18,13 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         .map(StartupWarning::message)
         .collect();
     let pending = signal(PendingOpenState::from_snapshot(props.pending_open));
-    let root_session = stored(RootSession::with_generation_seed(
-        props.verified_root_generation_seed,
-    ));
+    let root_session = stored({
+        let session = RootSession::with_generation_seed(props.verified_root_generation_seed);
+        match &props.trash_provider {
+            Some(provider) => session.with_trash_provider(Arc::clone(provider)),
+            None => session,
+        }
+    });
     let ui = DiscoveryUi::new(DiscoveryUiInputs {
         plan: props.plan,
         probe: props.probe,
@@ -78,6 +82,8 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                 crate::startup_migration::root_session::RootSessionHistoryAccess::new(root_session),
             ),
         };
+    let trash_access: Arc<dyn crate::startup_migration::root_session::TrashAccess> =
+        Arc::new(crate::startup_migration::root_session::RootSessionTrashAccess::new(root_session));
     let note = crate::note::NoteUi::new(
         props.note_seed,
         props.note_edit_refusal,
@@ -89,10 +95,12 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
             props.selected_file_read,
         )
         .with_existing_replace_port(props.existing_file_replace)
-        .with_history_access(history_access),
+        .with_history_access(history_access)
+        .with_trash_access(trash_access),
         status,
         current_route,
-    );
+    )
+    .with_locale_snapshot(locale.snapshot_signal());
     let window_close_ui = ui.clone();
     app_window()
         .id("main")
@@ -110,6 +118,15 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         .content(move || {
             let win = nsh_core::element::desktop::current_window();
             crate::note::bind_window(note, &win);
+            let trash_save_note = note;
+            effect(move || {
+                let _ = trash_save_note.trash_after_save.get();
+                let _ = trash_save_note.save_phase.get();
+                let _ = trash_save_note.save_error.get();
+                let _ = trash_save_note.save_status.get();
+                let _ = trash_save_note.view.get();
+                trash_save_note.poll_trash_after_save();
+            });
             let nav_commands = commands.with(|commands| commands.commands().to_vec());
             let nav_ui = ui.clone();
             let location_ui = ui.clone();
@@ -143,7 +160,9 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                     view()
                         .flex_row()
                         .gap(px(8.0))
-                        .disabled(move || note.prompt_live() || note.save_pending())
+                        .disabled(move || {
+                            note.prompt_live() || note.save_pending() || note.trash_panel_busy()
+                        })
                         .children(nav_commands.into_iter().map(move |command| {
                             let label = routes.with(|routes| {
                                 routes
@@ -167,6 +186,10 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                 })
                                 .on_press(move || {
                                     if note.save_pending_untracked() {
+                                        return;
+                                    }
+                                    if note.trash_panel_busy_untracked() {
+                                        note.set_trash_busy_status();
                                         return;
                                     }
                                     command_ui.reset_diagnostic_copy();
@@ -212,6 +235,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                         })),
                 )
                 .child(crate::note::tab_strip(note))
+                .child(crate::note::trash_dialogs(note))
                 .child(when(
                     move || note.history_open.get(),
                     move || crate::note::save_history_panel(note),
@@ -265,11 +289,15 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                         view()
                             .flex_row_reverse()
                             .gap(px(8.0))
-                            .disabled(move || note.prompt_live() || note.save_pending())
+                            .disabled(move || {
+                                note.prompt_live() || note.save_pending() || note.trash_panel_busy()
+                            })
                             .child(
                                 view()
                                     .disabled(move || {
-                                        note.open_pending.get() || note.save_copy_pending()
+                                        note.open_pending.get()
+                                            || note.save_copy_pending()
+                                            || note.trash_panel_busy()
                                     })
                                     .child(localization_wiring::localized_button(
                                         locale,
@@ -281,6 +309,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                                 || note.save_pending_untracked()
                                                 || note.open_pending.get_untracked()
                                                 || note.save_copy_pending()
+                                                || note.trash_panel_busy_untracked()
                                             {
                                                 return;
                                             }
@@ -295,6 +324,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                     if panel_open.get()
                                         || note.prompt_live_untracked()
                                         || note.save_pending_untracked()
+                                        || note.trash_panel_busy_untracked()
                                     {
                                         return;
                                     }
