@@ -135,6 +135,7 @@ impl NoteUi {
             || self.open_pending.get()
             || self.save_copy_pending()
             || self.save_pending()
+            || self.history_restore_pending.get()
     }
 
     pub(crate) fn save_copy_lease_busy_untracked(&self) -> bool {

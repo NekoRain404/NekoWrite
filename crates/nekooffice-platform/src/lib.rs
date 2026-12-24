@@ -28,6 +28,10 @@ mod linux_marker_slot;
 #[cfg(target_os = "linux")]
 mod linux_root_inventory;
 #[cfg(target_os = "linux")]
+mod linux_save_history;
+#[cfg(target_os = "linux")]
+pub use linux_save_history::content_fingerprint as history_content_fingerprint;
+#[cfg(target_os = "linux")]
 mod linux_selected_file;
 #[cfg(target_os = "linux")]
 mod linux_selected_file_read;
@@ -62,6 +66,8 @@ pub use linux_verified_root::{
     VerifiedRootPort, VerifiedRootRefusal,
 };
 #[cfg(target_os = "linux")]
+pub use nekooffice_storage::Fingerprint;
+#[cfg(target_os = "linux")]
 pub use nekooffice_storage::existing_file::{
     ExistingFileCheckOutcome, ExistingFileCheckPort, ExistingFileCheckRequest,
     ExistingFileCheckRequestError, MAX_EXISTING_FILE_BYTES,
@@ -70,6 +76,8 @@ pub use nekooffice_storage::existing_file::{
 pub use nekooffice_storage::existing_file_replace;
 #[cfg(target_os = "linux")]
 pub use nekooffice_storage::fresh_root::CancelFlag;
+#[cfg(target_os = "linux")]
+pub use nekooffice_storage::save_history;
 #[cfg(target_os = "linux")]
 pub use nekooffice_storage::selected_file::{
     CreatedFileBaseline, CreatedFileBaselineError, MAX_SELECTED_FILE_BYTES,

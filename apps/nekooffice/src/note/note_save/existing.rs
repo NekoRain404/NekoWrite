@@ -16,7 +16,9 @@ use nsh_core::prelude::*;
 use super::super::note_file_lease::FileWorkerLease;
 use super::super::note_session_replace::{BoundSaveBegin, BoundSaveCaptureError};
 use super::replace::run_bound_worker;
-use super::replace_state::{REPLACE_SAVE_TICKET_EXHAUSTED, REPLACE_SAVE_TOO_LARGE};
+use super::replace_state::{
+    REPLACE_SAVE_HISTORY_UNAVAILABLE, REPLACE_SAVE_TICKET_EXHAUSTED, REPLACE_SAVE_TOO_LARGE,
+};
 use super::state::{
     BOUND_SAVE_BUSY, BOUND_SAVE_NO_BASELINE, BOUND_SAVE_START_FAILED, SaveFeedback, SavePhase,
 };
@@ -73,6 +75,10 @@ impl NoteUi {
         self.clear_save_result();
         let Some(lease) = FileWorkerLease::acquire(self.file_lease.get()) else {
             self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_BUSY));
+            return;
+        };
+        let Some(history_guard) = self.history_access.get().acquire() else {
+            self.finish_save_result(SaveFeedback::Error(REPLACE_SAVE_HISTORY_UNAVAILABLE));
             return;
         };
         let begin = self
@@ -135,6 +141,8 @@ impl NoteUi {
                 baseline,
                 bytes,
                 &cancel,
+                history_guard.port(),
+                history_guard.root_epoch(),
             );
             (attempt, outcome)
         });

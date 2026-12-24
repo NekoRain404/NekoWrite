@@ -20,6 +20,8 @@ mod close;
 mod close_prompt_copy;
 #[path = "note_session/command_palette.rs"]
 mod command_palette;
+#[path = "note_session/history_fixture.rs"]
+mod history_fixture;
 #[path = "note_session/new_shortcut.rs"]
 mod new_shortcut;
 #[path = "note_session/open.rs"]
@@ -36,6 +38,8 @@ mod rename;
 mod save_copy;
 #[path = "note_session/save_existing.rs"]
 mod save_existing;
+#[path = "note_session/save_history.rs"]
+mod save_history;
 #[path = "note_session/save_new.rs"]
 mod save_new;
 #[path = "note_session/search.rs"]
@@ -58,6 +62,7 @@ impl RootProbe for AbsentProbe {
 }
 
 fn start_with_props(props: AppProps) -> Result<Headless, String> {
+    let props = props.with_default_history_access(crate::history_fixture::fake_history());
     let config = EngineConfig {
         viewport: Size::new(Points(960.0), Points(640.0)),
         environment: Environment {

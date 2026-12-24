@@ -1,11 +1,16 @@
-//! Bound-save replacement worker and result settlement.
-//!
-//! The preflight is always evaluated first; only `MatchesBaseline` may build
-//! a replace request and call the independent replacement port.
+//! Bound-save replacement worker: preflight, history capture, replace and
+//! Replaced-only confirm/prune all execute under one lease and one history guard.
+
+use std::io::Read;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use nekooffice_docs::{SaveOutcome, SaveResult};
 use nekooffice_platform::existing_file_replace::{
-    ExistingFileReplacePort, ExistingFileReplaceRequest,
+    ExistingFileReplaceOutcome, ExistingFileReplacePort, ExistingFileReplaceRequest,
+};
+use nekooffice_platform::save_history::{
+    HistoryCaptureOutcome, HistoryCaptureRequest, HistoryConfirmOutcome, HistoryConfirmRequest,
+    HistoryDiscardRequest, HistoryRootEpoch, SaveHistoryPort, StagedHistory,
 };
 use nekooffice_platform::{
     CancelFlag, CreatedFileBaseline, ExistingFileCheckOutcome, ExistingFileCheckPort,
@@ -13,10 +18,59 @@ use nekooffice_platform::{
 };
 
 use super::existing::run_preflight;
-use super::replace_state::{BoundWorkerOutcome, bound_worker_feedback};
+use super::replace_state::{
+    BoundWorkerCompleted, BoundWorkerOutcome, HistoryAftermath, bound_worker_feedback,
+    history_warning,
+};
 use super::state::SavePhase;
 use crate::note::NoteUi;
 
+fn history_nonce() -> Option<[u8; 16]> {
+    let mut nonce = [0u8; 16];
+    let mut file = std::fs::File::open("/dev/urandom").ok()?;
+    file.read_exact(&mut nonce).ok()?;
+    Some(nonce)
+}
+
+fn captured_at_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn confirm_aftermath(
+    history: &dyn SaveHistoryPort,
+    epoch: HistoryRootEpoch,
+    staged: StagedHistory,
+    cancel: &CancelFlag,
+) -> HistoryAftermath {
+    match history.confirm_published(
+        &HistoryConfirmRequest {
+            root_epoch: epoch,
+            staged,
+        },
+        cancel,
+    ) {
+        HistoryConfirmOutcome::Committed { pruned } => HistoryAftermath::Confirmed { pruned },
+        HistoryConfirmOutcome::CommittedPruneDeferred => HistoryAftermath::ConfirmedPruneDeferred,
+        HistoryConfirmOutcome::PendingReconcile
+        | HistoryConfirmOutcome::StaleRoot
+        | HistoryConfirmOutcome::Failed => HistoryAftermath::ConfirmPending,
+    }
+}
+
+fn discard(history: &dyn SaveHistoryPort, epoch: HistoryRootEpoch, staged: StagedHistory) {
+    let _ = history.discard_unpublished(
+        &HistoryDiscardRequest {
+            root_epoch: epoch,
+            staged,
+        },
+        &CancelFlag::new(),
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run_bound_worker(
     preflight: &dyn ExistingFileCheckPort,
     check_request: &ExistingFileCheckRequest,
@@ -25,17 +79,75 @@ pub(super) fn run_bound_worker(
     baseline: CreatedFileBaseline,
     bytes: Vec<u8>,
     cancel: &CancelFlag,
+    history: &dyn SaveHistoryPort,
+    root_epoch: HistoryRootEpoch,
 ) -> BoundWorkerOutcome {
     let checked = run_preflight(preflight, check_request, cancel);
     if checked != ExistingFileCheckOutcome::MatchesBaseline {
         return BoundWorkerOutcome::Preflight(checked);
     }
+    let candidate_fingerprint = nekooffice_platform::history_content_fingerprint(&bytes);
+    let Some(nonce) = history_nonce() else {
+        return BoundWorkerOutcome::HistoryCapture(HistoryCaptureOutcome::Unavailable);
+    };
+    let capture_request = HistoryCaptureRequest {
+        root_epoch,
+        target: target.clone(),
+        baseline: baseline.clone(),
+        candidate_fingerprint,
+        attempt: check_request.attempt(),
+        nonce,
+        captured_at_ms: captured_at_ms(),
+    };
+    let staged = match history.capture_old_version(&capture_request, cancel) {
+        HistoryCaptureOutcome::Staged(staged) => Some(staged),
+        HistoryCaptureOutcome::Empty => None,
+        other => return BoundWorkerOutcome::HistoryCapture(other),
+    };
     let request =
         match ExistingFileReplaceRequest::new(target, baseline, bytes, check_request.attempt()) {
             Ok(request) => request,
-            Err(error) => return BoundWorkerOutcome::ReplaceRequest(error),
+            Err(error) => {
+                if let Some(staged) = staged {
+                    discard(history, root_epoch, staged);
+                }
+                return BoundWorkerOutcome::ReplaceRequest(error);
+            }
         };
-    BoundWorkerOutcome::Replace(replace.replace_existing(&request, cancel))
+    let outcome = replace.replace_existing(&request, cancel);
+    match outcome {
+        ExistingFileReplaceOutcome::Replaced { .. } => {
+            let aftermath = match staged {
+                Some(staged) => confirm_aftermath(history, root_epoch, staged, cancel),
+                None => HistoryAftermath::Empty,
+            };
+            BoundWorkerOutcome::Completed(Box::new(BoundWorkerCompleted {
+                replace: outcome,
+                history: aftermath,
+            }))
+        }
+        ExistingFileReplaceOutcome::Unknown => {
+            // Pending stays unchanged and protected; docs will enter Unknown lock.
+            let aftermath = if staged.is_some() {
+                HistoryAftermath::UnknownRetained
+            } else {
+                HistoryAftermath::Empty
+            };
+            BoundWorkerOutcome::Completed(Box::new(BoundWorkerCompleted {
+                replace: outcome,
+                history: aftermath,
+            }))
+        }
+        other => {
+            if let Some(staged) = staged {
+                discard(history, root_epoch, staged);
+            }
+            BoundWorkerOutcome::Completed(Box::new(BoundWorkerCompleted {
+                replace: other,
+                history: HistoryAftermath::None,
+            }))
+        }
+    }
 }
 
 impl NoteUi {
@@ -99,6 +211,10 @@ impl NoteUi {
             SaveResult::Stale
         };
         let feedback = bound_worker_feedback(mapped_result, outcome.as_ref(), panicked);
+        let warning = history_warning(outcome.as_ref(), panicked);
         self.finish_save_result(feedback);
+        if let Some(warning) = warning {
+            self.save_history_warning.set(Some(warning.to_owned()));
+        }
     }
 }

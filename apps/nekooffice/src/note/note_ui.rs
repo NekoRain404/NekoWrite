@@ -6,6 +6,7 @@ use std::sync::atomic::AtomicBool;
 
 use nekooffice_docs::{ActiveView, OpenId, Page, SaveTicket};
 use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
+use nekooffice_platform::save_history::HistoryVersionSummary;
 use nekooffice_platform::{
     CancelFlag, ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort,
 };
@@ -13,8 +14,12 @@ use nsh_core::prelude::*;
 
 use super::command_palette::PaletteFocusSource;
 use super::note_commands::NoteCommandId;
+use super::note_save_history_policy::{
+    HistoryDocumentGates, HistoryLoadPhase, HistorySelection, HistorySourceBinding,
+};
 use super::*;
 use crate::route::{HOME_ROUTE_ID, TEMPLATES_ROUTE_ID};
+use crate::startup_migration::root_session::HistoryAccess;
 
 #[derive(Clone, Copy)]
 pub(crate) struct NoteUi {
@@ -56,11 +61,28 @@ pub(crate) struct NoteUi {
     pub(crate) save_phase: Signal<SavePhase>,
     pub(crate) save_status: Signal<Option<String>>,
     pub(crate) save_error: Signal<Option<String>>,
+    pub(crate) save_history_warning: Signal<Option<String>>,
+    pub(crate) history_open: Signal<bool>,
+    pub(crate) history_phase: Signal<HistoryLoadPhase>,
+    pub(crate) history_versions: Signal<Vec<HistoryVersionSummary>>,
+    pub(crate) history_selected: Signal<Option<HistorySelection>>,
+    pub(crate) history_confirm: Signal<bool>,
+    pub(crate) save_history_load_error: Signal<Option<String>>,
+    pub(crate) save_history_status: Signal<Option<String>>,
+    pub(crate) history_restore_error: Signal<Option<String>>,
+    pub(crate) history_restore_pending: Signal<bool>,
+    pub(crate) history_binding: Stored<Option<HistorySourceBinding>>,
+    pub(crate) history_cancel: Stored<Option<CancelFlag>>,
+    pub(crate) history_gates: Stored<Arc<HistoryDocumentGates>>,
+    pub(crate) save_history_button_ref: ElementRef,
+    pub(crate) history_primary_ref: ElementRef,
+    pub(crate) history_close_ref: ElementRef,
     pub(crate) save_context: Stored<Option<SaveContext>>,
     pub(crate) save_ticket: Signal<Option<u64>>,
     pub(crate) save_docs_ticket: Stored<Option<SaveTicket>>,
     pub(crate) save_cancel: Stored<Option<CancelFlag>>,
     pub(crate) bound_save_context: Stored<Option<BoundSaveContext>>,
+    pub(crate) history_access: Stored<Arc<dyn HistoryAccess>>,
     pub(crate) rename_open: Signal<Option<OpenId>>,
     pub(crate) rename_generation: Signal<u64>,
     pub(crate) rename_text: Signal<String>,
@@ -158,11 +180,28 @@ impl NoteUi {
             save_phase: signal(SavePhase::Idle),
             save_status: signal(None::<String>),
             save_error: signal(None::<String>),
+            save_history_warning: signal(None::<String>),
+            history_open: signal(false),
+            history_phase: signal(HistoryLoadPhase::Idle),
+            history_versions: signal(Vec::new()),
+            history_selected: signal(None::<HistorySelection>),
+            history_confirm: signal(false),
+            save_history_load_error: signal(None::<String>),
+            save_history_status: signal(None::<String>),
+            history_restore_error: signal(None::<String>),
+            history_restore_pending: signal(false),
+            history_binding: stored(None::<HistorySourceBinding>),
+            history_cancel: stored(None::<CancelFlag>),
+            history_gates: stored(Arc::new(HistoryDocumentGates::default())),
+            save_history_button_ref: element_ref(),
+            history_primary_ref: element_ref(),
+            history_close_ref: element_ref(),
             save_context: stored(None::<SaveContext>),
             save_ticket: signal(None::<u64>),
             save_docs_ticket: stored(None::<SaveTicket>),
             save_cancel: stored(None::<CancelFlag>),
             bound_save_context: stored(None::<BoundSaveContext>),
+            history_access: stored(ports.history),
             rename_open: signal(None::<OpenId>),
             rename_generation: signal(0u64),
             rename_text: signal_with(String::new(), SignalEquals::Never),

@@ -28,6 +28,7 @@ pub mod paths;
 mod reconcile_tests;
 pub mod root_inventory;
 pub mod root_probe;
+pub mod save_history;
 pub mod selected_file;
 pub mod selected_file_read;
 pub mod settings;

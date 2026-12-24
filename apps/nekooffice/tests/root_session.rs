@@ -237,3 +237,39 @@ fn generation_exhaustion_and_restart_leave_no_root_or_pending() {
     let auth = fresh.begin_authorization().expect("fresh");
     assert_eq!(auth.generation().get(), 1);
 }
+
+#[test]
+fn history_guard_defers_invalidate_and_blocks_recheck_and_reauthorization() {
+    let base_dir = base("history");
+    let mut session = RootSession::new();
+    let auth = session.begin_authorization().expect("begin");
+    let root = create_root(&base_dir, auth.generation());
+    assert_eq!(
+        session.complete_authorized(auth, root),
+        RootAuthorizationResult::Installed
+    );
+    let guard = session.history_consumer().expect("history guard");
+    assert!(session.history_consumers_active());
+    session.invalidate();
+    assert!(session.current().is_some());
+    assert_eq!(
+        session.begin_authorization().err(),
+        Some(RootSessionError::HistoryConsumerActive)
+    );
+    assert_eq!(
+        session.recheck_current(&LinuxVerifiedRootPort::new()),
+        RootCurrentState::Stale
+    );
+    assert!(session.current().is_some());
+    drop(guard);
+    assert!(session.current().is_none());
+    assert!(session.is_invalid());
+    assert!(session.settings_consumer().is_none());
+    assert!(session.history_consumer().is_none());
+    assert_eq!(
+        session.recheck_current(&LinuxVerifiedRootPort::new()),
+        RootCurrentState::Stale
+    );
+    let next = session.begin_authorization().expect("after guard drop");
+    assert_eq!(next.generation().get(), 2);
+}

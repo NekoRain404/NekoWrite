@@ -51,7 +51,7 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
         .min_h(px(0.0))
         .w_full()
         .flex_col()
-        .gap(px(8.0))
+        .gap(px(4.0))
         .child(
             view()
                 .flex_row()
@@ -73,6 +73,7 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
         )
         .child(super::save_controls(note))
         .child(super::save_copy::save_copy_controls(note))
+        .child(super::save_history_warning(note))
         .child(when(
             move || note.rename_open.get().is_none(),
             move || super::note_history::history_controls(note, open, generation),

@@ -99,8 +99,14 @@ fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
 }
 
 fn note_close(note: NoteUi, open: nekooffice_docs::OpenId) {
+    if note.history_close_blocked() {
+        return;
+    }
     if note.save_close_blocked() {
         return;
+    }
+    if note.history_open.get_untracked() && note.history_source_matches(open) {
+        note.close_save_history();
     }
     if note.prompt_live_untracked() {
         return;
@@ -203,6 +209,7 @@ impl NoteUi {
 
     pub(crate) fn new_note(&self, kind: NoteKind) {
         if self.prompt_live_untracked()
+            || self.history_restore_pending.get_untracked()
             || self.open_pending.get_untracked()
             || self.save_copy_pending_untracked()
             || self.save_pending_untracked()
@@ -230,8 +237,11 @@ impl NoteUi {
     }
 
     pub(crate) fn navigate_page(&self, page: Page) {
-        if self.save_pending_untracked() {
+        if self.save_pending_untracked() || self.history_restore_pending.get_untracked() {
             return;
+        }
+        if self.history_open.get_untracked() {
+            self.close_save_history();
         }
         self.clear_save_result();
         match self.session.with(|session| session.show_page(page)) {

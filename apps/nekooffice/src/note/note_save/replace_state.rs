@@ -8,6 +8,7 @@ use nekooffice_docs::{SaveOutcome, SaveResult};
 use nekooffice_platform::existing_file_replace::{
     ExistingFileReplaceOutcome, ExistingFileReplaceRequestError,
 };
+use nekooffice_platform::save_history::HistoryCaptureOutcome;
 use nekooffice_platform::{CreatedFileBaseline, ExistingFileCheckOutcome};
 
 use super::state::{BOUND_SAVE_START_FAILED, SaveFeedback};
@@ -34,9 +35,15 @@ pub(crate) const REPLACE_SAVE_TOO_LARGE: &str = "The note is larger than the 8 M
 pub(crate) const REPLACE_SAVE_TICKET_EXHAUSTED: &str = "Could not start saving because the in-memory ticket is exhausted; nothing was overwritten. Use Save a copy to a new file.";
 pub(crate) const REPLACE_SAVE_CANCELLED: &str =
     "Saving was cancelled before the file was replaced; nothing was overwritten.";
-pub(crate) const REPLACE_SAVE_UNKNOWN: &str = "The save could not be confirmed; the file may or may not have been replaced. Saving and closing are blocked because the result is unknown.";
+pub(crate) const REPLACE_SAVE_UNKNOWN: &str = "The save could not be confirmed; the file may or may not have been replaced. Saving and closing are blocked because the result is unknown. The previous version is retained for reconciliation and is not shown as a confirmed backup.";
 pub(crate) const REPLACE_SAVE_WORKER_PANIC: &str = "The save worker stopped unexpectedly. The file may or may not have been replaced; saving and closing are blocked because the result is unknown.";
+pub(crate) const REPLACE_SAVE_UNKNOWN_NO_HISTORY: &str = "The save could not be confirmed; the file may or may not have been replaced. Saving and closing are blocked because the result is unknown.";
 pub(crate) const REPLACE_SAVE_STALE_RESULT: &str = "The save result could not be applied because the tab state changed; the file may or may not have been replaced.";
+pub(crate) const REPLACE_SAVE_REPLACED_STALE: &str = "The file was replaced, but the tab changed before the save could be applied; this tab was not marked saved.";
+pub(crate) const REPLACE_SAVE_HISTORY_UNAVAILABLE: &str = "The file was not overwritten because the previous version could not be saved to history. Nothing was changed.";
+pub(crate) const REPLACE_SAVE_HISTORY_TOO_LARGE: &str = "The previous version is larger than the 20 MB history limit, so the file was not overwritten. No history version was saved.";
+pub(crate) const REPLACE_SAVE_HISTORY_PENDING_WARNING: &str = "The file was replaced, but the previous version could not be confirmed in history yet. It is retained for reconciliation and is not shown as a confirmed backup.";
+pub(crate) const REPLACE_SAVE_PRUNE_DEFERRED_WARNING: &str = "The file was replaced and the history version was confirmed, but older history versions could not be pruned yet. They are still retained.";
 
 pub(crate) const PREFLIGHT_UNSAFE_TEXT: &str = "The saved path is not a safe single-link regular file; nothing was overwritten. Use Save a copy to a new file.";
 pub(crate) const PREFLIGHT_PERMISSION_TEXT: &str = "The saved file could not be checked: permission denied; nothing was overwritten. Use Save a copy to a new file.";
@@ -44,35 +51,110 @@ pub(crate) const PREFLIGHT_UNSUPPORTED_TEXT: &str = "Checking this file safely i
 pub(crate) const PREFLIGHT_OS_ERROR_TEXT: &str = "The saved file could not be checked because of an operating-system error; nothing was overwritten. Use Save a copy to a new file.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum HistoryAftermath {
+    None,
+    Empty,
+    Confirmed { pruned: u64 },
+    ConfirmedPruneDeferred,
+    ConfirmPending,
+    UnknownRetained,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct BoundWorkerCompleted {
+    pub(crate) replace: ExistingFileReplaceOutcome,
+    pub(crate) history: HistoryAftermath,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum BoundWorkerOutcome {
     Preflight(ExistingFileCheckOutcome),
     ReplaceRequest(ExistingFileReplaceRequestError),
+    HistoryCapture(HistoryCaptureOutcome),
+    #[allow(dead_code)]
     Replace(ExistingFileReplaceOutcome),
+    Completed(Box<BoundWorkerCompleted>),
 }
 
 impl BoundWorkerOutcome {
+    pub(crate) fn physical_replace(&self) -> Option<&ExistingFileReplaceOutcome> {
+        match self {
+            Self::Replace(outcome) => Some(outcome),
+            Self::Completed(completed) => Some(&completed.replace),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn history(&self) -> Option<&HistoryAftermath> {
+        match self {
+            Self::Completed(completed) => Some(&completed.history),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn is_replaced(&self) -> bool {
+        matches!(
+            self.physical_replace(),
+            Some(ExistingFileReplaceOutcome::Replaced { .. })
+        )
+    }
+
     pub(crate) fn docs_outcome(&self) -> SaveOutcome {
         match self {
             Self::Preflight(ExistingFileCheckOutcome::Cancelled) => SaveOutcome::Cancelled,
             Self::Preflight(_) | Self::ReplaceRequest(_) => SaveOutcome::Failed,
-            Self::Replace(outcome) => match outcome {
-                ExistingFileReplaceOutcome::Replaced { .. } => SaveOutcome::Saved,
-                ExistingFileReplaceOutcome::Cancelled => SaveOutcome::Cancelled,
-                ExistingFileReplaceOutcome::Unknown => SaveOutcome::Unknown,
+            Self::HistoryCapture(capture) => match capture {
+                HistoryCaptureOutcome::Cancelled => SaveOutcome::Cancelled,
                 _ => SaveOutcome::Failed,
             },
+            Self::Replace(outcome) => replace_docs_outcome(outcome),
+            Self::Completed(completed) => replace_docs_outcome(&completed.replace),
         }
     }
 
     pub(crate) fn is_unknown(&self) -> bool {
-        matches!(self, Self::Replace(ExistingFileReplaceOutcome::Unknown))
+        matches!(
+            self.physical_replace(),
+            Some(ExistingFileReplaceOutcome::Unknown)
+        )
     }
 
     pub(crate) fn new_baseline(&self) -> Option<&CreatedFileBaseline> {
-        match self {
-            Self::Replace(ExistingFileReplaceOutcome::Replaced { baseline }) => Some(baseline),
+        match self.physical_replace() {
+            Some(ExistingFileReplaceOutcome::Replaced { baseline }) => Some(baseline),
             _ => None,
         }
+    }
+}
+
+fn replace_docs_outcome(outcome: &ExistingFileReplaceOutcome) -> SaveOutcome {
+    match outcome {
+        ExistingFileReplaceOutcome::Replaced { .. } => SaveOutcome::Saved,
+        ExistingFileReplaceOutcome::Cancelled => SaveOutcome::Cancelled,
+        ExistingFileReplaceOutcome::Unknown => SaveOutcome::Unknown,
+        _ => SaveOutcome::Failed,
+    }
+}
+
+pub(crate) fn history_capture_failure_text(outcome: &HistoryCaptureOutcome) -> &'static str {
+    match outcome {
+        HistoryCaptureOutcome::TooLarge => REPLACE_SAVE_HISTORY_TOO_LARGE,
+        HistoryCaptureOutcome::Cancelled => REPLACE_SAVE_CANCELLED,
+        _ => REPLACE_SAVE_HISTORY_UNAVAILABLE,
+    }
+}
+
+pub(crate) fn history_warning(
+    outcome: Option<&BoundWorkerOutcome>,
+    panicked: bool,
+) -> Option<&'static str> {
+    if panicked {
+        return None;
+    }
+    match outcome.and_then(BoundWorkerOutcome::history) {
+        Some(HistoryAftermath::ConfirmPending) => Some(REPLACE_SAVE_HISTORY_PENDING_WARNING),
+        Some(HistoryAftermath::ConfirmedPruneDeferred) => Some(REPLACE_SAVE_PRUNE_DEFERRED_WARNING),
+        _ => None,
     }
 }
 
@@ -127,7 +209,9 @@ fn bound_failure_copy(outcome: Option<&BoundWorkerOutcome>) -> &'static str {
     match outcome {
         Some(BoundWorkerOutcome::Preflight(outcome)) => preflight_outcome_error(*outcome),
         Some(BoundWorkerOutcome::ReplaceRequest(error)) => replace_request_error(*error),
+        Some(BoundWorkerOutcome::HistoryCapture(capture)) => history_capture_failure_text(capture),
         Some(BoundWorkerOutcome::Replace(outcome)) => replace_outcome_error(outcome),
+        Some(BoundWorkerOutcome::Completed(completed)) => replace_outcome_error(&completed.replace),
         None => REPLACE_SAVE_FAILED,
     }
 }
@@ -138,6 +222,9 @@ pub(crate) fn bound_worker_feedback(
     panicked: bool,
 ) -> SaveFeedback {
     if result == SaveResult::Stale {
+        if outcome.is_some_and(BoundWorkerOutcome::is_replaced) {
+            return SaveFeedback::Error(REPLACE_SAVE_REPLACED_STALE);
+        }
         return SaveFeedback::Error(REPLACE_SAVE_STALE_RESULT);
     }
     match result {
@@ -151,8 +238,15 @@ pub(crate) fn bound_worker_feedback(
         }),
         SaveResult::Unknown => SaveFeedback::Error(if panicked {
             REPLACE_SAVE_WORKER_PANIC
-        } else {
+        } else if matches!(outcome, Some(BoundWorkerOutcome::Replace(_)))
+            || matches!(
+                outcome.and_then(BoundWorkerOutcome::history),
+                Some(HistoryAftermath::UnknownRetained)
+            )
+        {
             REPLACE_SAVE_UNKNOWN
+        } else {
+            REPLACE_SAVE_UNKNOWN_NO_HISTORY
         }),
         SaveResult::Stale => SaveFeedback::Error(REPLACE_SAVE_STALE_RESULT),
     }

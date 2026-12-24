@@ -303,7 +303,8 @@ pub(super) fn start_disk_app_with_replace(
         .with_selected_file_port(Arc::new(selected.clone()))
         .with_existing_file_port(Arc::new(existing.clone()))
         .with_existing_file_replace_port(Arc::new(replace.clone()))
-        .with_selected_file_read_port(Arc::new(read.clone()));
+        .with_selected_file_read_port(Arc::new(read.clone()))
+        .with_history_access(crate::history_fixture::fake_history());
     if let Some(seed) = ticket_seed {
         props = props.with_note_open_ticket_seed(seed);
     }
@@ -327,7 +328,8 @@ pub(super) fn start_real_disk_app(path: &str) -> Result<Headless, String> {
         .with_existing_file_port(Arc::new(nekooffice_platform::LinuxExistingFilePort::new()))
         .with_existing_file_replace_port(Arc::new(
             nekooffice_platform::LinuxExistingFileReplacePort::new(),
-        ));
+        ))
+        .with_history_access(crate::history_fixture::fake_history());
     let mut app = start_with_props(props)?;
     app.on_pick_paths(vec![PathBuf::from(path)])?;
     Ok(app)

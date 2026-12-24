@@ -22,6 +22,7 @@ use nsh_core::{
 use crate::note::NoteSeed;
 use crate::startup_migration;
 use crate::startup_migration::pending_open::PendingOpenSnapshot;
+use crate::startup_migration::root_session::HistoryAccess;
 
 #[path = "page_view.rs"]
 mod page_view;
@@ -44,6 +45,7 @@ pub struct AppProps {
     pub(crate) existing_file_replace: Arc<dyn ExistingFileReplacePort>,
     pub(crate) selected_file_read: Arc<dyn SelectedFileReadPort>,
     pub(crate) verified_root: Arc<dyn VerifiedRootPort>,
+    pub(crate) history_access: Option<Arc<dyn HistoryAccess>>,
     pub(crate) system_locale: Option<Arc<dyn SystemLocalePort>>,
     pub(crate) initial_generation: u64,
     pub(crate) pending_open: PendingOpenSnapshot,
@@ -77,6 +79,7 @@ impl AppProps {
             existing_file_replace: startup_migration::unavailable_existing_file_replace_port(),
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
             verified_root: startup_migration::unavailable_verified_root_port(),
+            history_access: None,
             system_locale: None,
             initial_generation,
             pending_open: PendingOpenSnapshot::empty(),
@@ -106,6 +109,7 @@ impl AppProps {
             existing_file_replace: startup_migration::unavailable_existing_file_replace_port(),
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
             verified_root: startup_migration::unavailable_verified_root_port(),
+            history_access: None,
             system_locale: None,
             initial_generation: 0,
             pending_open,
@@ -160,6 +164,20 @@ impl AppProps {
         selected_file_read: Arc<dyn SelectedFileReadPort>,
     ) -> Self {
         self.selected_file_read = selected_file_read;
+        self
+    }
+
+    #[doc(hidden)]
+    pub fn with_history_access(mut self, history_access: Arc<dyn HistoryAccess>) -> Self {
+        self.history_access = Some(history_access);
+        self
+    }
+
+    #[doc(hidden)]
+    pub fn with_default_history_access(mut self, history_access: Arc<dyn HistoryAccess>) -> Self {
+        if self.history_access.is_none() {
+            self.history_access = Some(history_access);
+        }
         self
     }
 
@@ -249,6 +267,11 @@ impl PartialEq for AppProps {
             && Arc::ptr_eq(&self.existing_file_replace, &other.existing_file_replace)
             && Arc::ptr_eq(&self.selected_file_read, &other.selected_file_read)
             && Arc::ptr_eq(&self.verified_root, &other.verified_root)
+            && match (&self.history_access, &other.history_access) {
+                (None, None) => true,
+                (Some(left), Some(right)) => Arc::ptr_eq(left, right),
+                _ => false,
+            }
             && match (&self.system_locale, &other.system_locale) {
                 (None, None) => true,
                 (Some(left), Some(right)) => Arc::ptr_eq(left, right),

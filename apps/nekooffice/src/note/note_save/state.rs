@@ -46,6 +46,8 @@ pub(crate) const SAVE_REASON_OPEN_PENDING: &str =
 pub(crate) const SAVE_REASON_COPY_PENDING: &str =
     "Save is unavailable while another file operation is in progress.";
 pub(crate) const SAVE_REASON_SAVE_PENDING: &str = "A save is already in progress.";
+pub(crate) const SAVE_REASON_RESTORE_PENDING: &str =
+    "Saving is unavailable while a restore is in progress.";
 pub(crate) const SAVE_REASON_LEASE_BUSY: &str =
     "Another file operation is still finishing; try again after it returns.";
 pub(crate) const SAVE_REASON_RECONCILING: &str =

@@ -129,6 +129,35 @@ pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
         let _ = repair_note.file_lease_epoch.get();
         repair_note.repair_palette_selection();
     });
+    on_key_with(
+        "escape",
+        KeyOptions {
+            when: When::Always,
+            repeat: false,
+            pass_through: true,
+            ..Default::default()
+        },
+        move |_| {
+            if !note.history_open.get_untracked()
+                || note.history_restore_pending.get_untracked()
+                || note.prompt_live_untracked()
+                || note.search_open.get_untracked()
+                || note.palette_open.get_untracked()
+            {
+                return;
+            }
+            if note
+                .view
+                .get_untracked()
+                .active_doc
+                .as_ref()
+                .is_some_and(|doc| doc.input_pending)
+            {
+                return;
+            }
+            note.close_save_history();
+        },
+    );
     on_key_with("mod+n", options(), move |_| {
         dispatch_keyboard_command(&note, NoteCommandId::NewMd);
     });
@@ -162,6 +191,9 @@ fn request_window_close(note: NoteUi, win: &WindowRef) {
     }
     if note.search_open.get_untracked() {
         note.close_search_for_window();
+    }
+    if note.history_close_blocked() {
+        return;
     }
     if note.save_close_blocked() {
         return;

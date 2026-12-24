@@ -231,7 +231,8 @@ fn omitted_replace_port_defaults_unavailable_with_zero_writes() -> Result<(), St
     let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(AbsentProbe);
     let props = AppProps::new(StartupPlan::empty(), probe)
         .with_selected_file_port(Arc::new(selected.clone()))
-        .with_existing_file_port(Arc::new(existing.clone()));
+        .with_existing_file_port(Arc::new(existing.clone()))
+        .with_history_access(crate::history_fixture::fake_history());
     let mut app = start_with_props(props)?;
     make_bound_dirty(&mut app, &selected, &existing)?;
     app.press("id:note-save")?;

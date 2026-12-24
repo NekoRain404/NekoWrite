@@ -37,6 +37,9 @@ enum PaletteFocusDestination {
 
 impl NoteUi {
     pub(crate) fn open_palette_shortcut(&self) {
+        if self.history_restore_pending.get_untracked() {
+            return;
+        }
         if self.palette_open.get_untracked() {
             self.palette_input_ref.focus();
             if !self.palette_composing.get_untracked() {

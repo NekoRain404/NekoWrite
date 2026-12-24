@@ -257,7 +257,8 @@ fn real_first_save_baseline_then_edit_and_real_replace_overwrites_file() -> Resu
     let props = AppProps::new(StartupPlan::empty(), probe)
         .with_selected_file_port(Arc::new(LinuxSelectedFilePort::new()))
         .with_existing_file_port(Arc::new(LinuxExistingFilePort::new()))
-        .with_existing_file_replace_port(Arc::new(LinuxExistingFileReplacePort::new()));
+        .with_existing_file_replace_port(Arc::new(LinuxExistingFileReplacePort::new()))
+        .with_history_access(crate::history_fixture::fake_history());
     let mut app = start_with_props(props)?;
     new_note(&mut app, false)?;
     app.on_pick_save_path(Some(path.clone()))?;

@@ -49,7 +49,7 @@ pub(super) const REPLACE_STAGE_FAILED: &str = "The new version could not be prep
 pub(super) const REPLACE_FAILED: &str = "The file could not be saved because of an operating-system error; nothing was overwritten. Use Save a copy to a new file.";
 pub(super) const REPLACE_CANCELLED: &str =
     "Saving was cancelled before the file was replaced; nothing was overwritten.";
-pub(super) const REPLACE_UNKNOWN: &str = "The save could not be confirmed; the file may or may not have been replaced. Saving and closing are blocked because the result is unknown.";
+pub(super) const REPLACE_UNKNOWN: &str = "The save could not be confirmed; the file may or may not have been replaced. Saving and closing are blocked because the result is unknown. The previous version is retained for reconciliation and is not shown as a confirmed backup.";
 pub(super) const REPLACE_WORKER_PANIC: &str = "The save worker stopped unexpectedly. The file may or may not have been replaced; saving and closing are blocked because the result is unknown.";
 pub(super) const PREFLIGHT_UNSAFE: &str = "The saved path is not a safe single-link regular file; nothing was overwritten. Use Save a copy to a new file.";
 pub(super) const PREFLIGHT_PERMISSION: &str = "The saved file could not be checked: permission denied; nothing was overwritten. Use Save a copy to a new file.";
@@ -295,6 +295,20 @@ pub(super) fn start_existing_app_with_replace(
     existing_steps: Vec<ExistingStep>,
     replace_steps: Vec<ReplaceStep>,
 ) -> Result<(Headless, FakePort, FakeExistingPort, FakeReplacePort), String> {
+    start_existing_app_with_replace_and_history(
+        selected_steps,
+        existing_steps,
+        replace_steps,
+        crate::history_fixture::fake_history(),
+    )
+}
+
+pub(super) fn start_existing_app_with_replace_and_history(
+    selected_steps: Vec<PortStep>,
+    existing_steps: Vec<ExistingStep>,
+    replace_steps: Vec<ReplaceStep>,
+    history: Arc<crate::history_fixture::FakeHistory>,
+) -> Result<(Headless, FakePort, FakeExistingPort, FakeReplacePort), String> {
     let selected = FakePort::new(selected_steps);
     let existing = FakeExistingPort::new(existing_steps);
     let replace = FakeReplacePort::new(replace_steps);
@@ -305,7 +319,8 @@ pub(super) fn start_existing_app_with_replace(
     let props = AppProps::new(StartupPlan::empty(), probe)
         .with_selected_file_port(selected_port)
         .with_existing_file_port(existing_port)
-        .with_existing_file_replace_port(replace_port);
+        .with_existing_file_replace_port(replace_port)
+        .with_history_access(history);
     let app = start_with_props(props)?;
     Ok((app, selected, existing, replace))
 }
@@ -341,10 +356,23 @@ pub(super) fn start_bound_dirty_app_with_replace(
     existing_steps: Vec<ExistingStep>,
     replace_steps: Vec<ReplaceStep>,
 ) -> Result<(Headless, FakePort, FakeExistingPort, FakeReplacePort), String> {
-    let (mut app, selected, existing, replace) = start_existing_app_with_replace(
+    start_bound_dirty_app_with_history(
+        existing_steps,
+        replace_steps,
+        crate::history_fixture::fake_history(),
+    )
+}
+
+pub(super) fn start_bound_dirty_app_with_history(
+    existing_steps: Vec<ExistingStep>,
+    replace_steps: Vec<ReplaceStep>,
+    history: Arc<crate::history_fixture::FakeHistory>,
+) -> Result<(Headless, FakePort, FakeExistingPort, FakeReplacePort), String> {
+    let (mut app, selected, existing, replace) = start_existing_app_with_replace_and_history(
         vec![PortStep::Immediate(SelectedFileWriteOutcome::Created)],
         existing_steps,
         replace_steps,
+        history,
     )?;
     make_bound_dirty(&mut app, &selected, &existing)?;
     Ok((app, selected, existing, replace))

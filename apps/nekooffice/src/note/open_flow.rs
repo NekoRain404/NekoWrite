@@ -170,6 +170,7 @@ impl NoteUi {
 
     pub(crate) fn begin_open_pick(&self) {
         if self.prompt_live_untracked()
+            || self.history_restore_pending.get_untracked()
             || self.open_pending.get_untracked()
             || self.save_copy_pending_untracked()
             || self.save_pending_untracked()

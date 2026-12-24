@@ -65,6 +65,13 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         }
         root_settings.sync_presentation(ready);
     });
+    let history_access: Arc<dyn crate::startup_migration::root_session::HistoryAccess> =
+        match &props.history_access {
+            Some(access) => Arc::clone(access),
+            None => Arc::new(
+                crate::startup_migration::root_session::RootSessionHistoryAccess::new(root_session),
+            ),
+        };
     let note = crate::note::NoteUi::new(
         props.note_seed,
         props.note_edit_refusal,
@@ -75,7 +82,8 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
             props.existing_file,
             props.selected_file_read,
         )
-        .with_existing_replace_port(props.existing_file_replace),
+        .with_existing_replace_port(props.existing_file_replace)
+        .with_history_access(history_access),
         status,
         current_route,
     );
@@ -198,6 +206,10 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                         })),
                 )
                 .child(crate::note::tab_strip(note))
+                .child(when(
+                    move || note.history_open.get(),
+                    move || crate::note::save_history_panel(note),
+                ))
                 .child(crate::note::close_prompt_panel(note, win.clone()))
                 .child(crate::note::close_feedback(note))
                 .child(crate::note::content_area(

@@ -17,6 +17,7 @@ use rustix::process::geteuid;
 
 mod create;
 mod current;
+pub(crate) mod history_file;
 mod settings_file;
 #[cfg(test)]
 mod tests;
@@ -154,6 +155,13 @@ impl VerifiedRoot {
     /// ```
     pub fn settings_file_port(&self) -> Result<Box<dyn SettingsFilePort>, SettingsPortError> {
         settings_file::port_from_root(self)
+    }
+
+    /// Create a save-history port bound to this authorized root generation.
+    pub fn save_history_port(
+        &self,
+    ) -> Result<Box<dyn nekooffice_storage::save_history::SaveHistoryPort>, SettingsPortError> {
+        history_file::port_from_root(self)
     }
 
     pub(super) fn from_parts(

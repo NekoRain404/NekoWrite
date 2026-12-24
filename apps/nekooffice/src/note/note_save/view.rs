@@ -7,7 +7,8 @@ use super::state::{
     BOUND_SAVE_LABEL, BOUND_SAVE_NO_BASELINE, CLOSE_SAVE_PENDING, SAVE_PENDING_TEXT,
     SAVE_REASON_BOUND_CLEAN, SAVE_REASON_COPY_PENDING, SAVE_REASON_LEASE_BUSY,
     SAVE_REASON_OPEN_PENDING, SAVE_REASON_PROMPT, SAVE_REASON_RECONCILING,
-    SAVE_REASON_SAVE_PENDING, SAVE_RUNNING_TEXT, SaveFeedback, SavePhase,
+    SAVE_REASON_RESTORE_PENDING, SAVE_REASON_SAVE_PENDING, SAVE_RUNNING_TEXT, SaveFeedback,
+    SavePhase,
 };
 use crate::note::{BORDER, IME_PENDING, NoteUi, PANEL, SAVE_AVAILABLE_LABEL, SAVE_LABEL, TEXT};
 
@@ -16,6 +17,7 @@ struct SaveReasonState {
     open_pending: bool,
     copy_pending: bool,
     save_pending: bool,
+    restore_pending: bool,
     lease_busy: bool,
     reconciling: bool,
     input_pending: bool,
@@ -62,6 +64,9 @@ impl NoteUi {
         if state.save_pending {
             return Some(SAVE_REASON_SAVE_PENDING);
         }
+        if state.restore_pending {
+            return Some(SAVE_REASON_RESTORE_PENDING);
+        }
         if state.lease_busy {
             return Some(SAVE_REASON_LEASE_BUSY);
         }
@@ -102,6 +107,7 @@ impl NoteUi {
             open_pending: self.open_pending.get(),
             copy_pending: self.save_copy_pending(),
             save_pending: self.save_pending(),
+            restore_pending: self.history_restore_pending.get(),
             lease_busy: self.file_lease_busy(),
             reconciling,
             input_pending,
@@ -129,6 +135,7 @@ impl NoteUi {
             open_pending: self.open_pending.get_untracked(),
             copy_pending: self.save_copy_pending_untracked(),
             save_pending: self.save_pending_untracked(),
+            restore_pending: self.history_restore_pending.get_untracked(),
             lease_busy: self.file_lease_busy_untracked(),
             reconciling,
             input_pending,
@@ -166,6 +173,7 @@ impl NoteUi {
     pub(crate) fn clear_save_feedback(&self) {
         self.save_status.set(None);
         self.save_error.set(None);
+        self.save_history_warning.set(None);
     }
 
     /// Clear only an already-finished Save result; never touches an in-flight
@@ -235,6 +243,9 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
                                 .text_color(TEXT),
                         ),
                 )
+                .child(super::super::note_save_history_view::save_history_button(
+                    note,
+                ))
                 .child(when(
                     move || note.save_disabled_reason().is_some(),
                     move || {

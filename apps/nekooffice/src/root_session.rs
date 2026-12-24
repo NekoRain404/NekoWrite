@@ -14,9 +14,15 @@ use nekooffice_platform::{
 
 #[path = "root_session/consumer.rs"]
 mod consumer;
+#[path = "root_session/history_consumer.rs"]
+pub mod history_consumer;
 pub use consumer::SettingsConsumerGuard;
 #[cfg(debug_assertions)]
 pub use consumer::{install_test_settings_port, remove_test_settings_port};
+pub use history_consumer::{
+    HistoryAccess, HistoryConsumerGuard, HistoryGuard, HistoryProvider, RootSessionHistoryAccess,
+    UnavailableHistoryAccess,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RootSessionError {
@@ -25,6 +31,7 @@ pub enum RootSessionError {
     RecheckInFlight,
     GenerationExhausted,
     SettingsConsumerActive,
+    HistoryConsumerActive,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,7 +63,10 @@ pub struct RootSession {
     recheck: Option<VerificationGeneration>,
     next_generation: u64,
     invalid: bool,
+    invalidation_pending: bool,
     settings_consumers: Arc<AtomicUsize>,
+    history_consumers: Arc<AtomicUsize>,
+    history_provider: Option<Arc<dyn HistoryProvider>>,
 }
 
 impl Default for RootSession {
@@ -78,16 +88,42 @@ impl RootSession {
             recheck: None,
             next_generation: last_used,
             invalid: false,
+            invalidation_pending: false,
             settings_consumers: Arc::new(AtomicUsize::new(0)),
+            history_consumers: Arc::new(AtomicUsize::new(0)),
+            history_provider: None,
         }
     }
 
+    pub fn with_history_provider(mut self, provider: Arc<dyn HistoryProvider>) -> Self {
+        self.history_provider = Some(provider);
+        self
+    }
+
     pub fn current(&self) -> Option<&VerifiedRoot> {
+        if self.invalidation_pending && self.history_consumers.load(Ordering::SeqCst) == 0 {
+            return None;
+        }
         self.current.as_ref()
     }
 
     pub fn is_invalid(&self) -> bool {
         self.invalid
+            || (self.invalidation_pending && self.history_consumers.load(Ordering::SeqCst) == 0)
+    }
+
+    fn apply_pending_invalidation(&mut self) {
+        if self.invalidation_pending && self.history_consumers.load(Ordering::SeqCst) == 0 {
+            self.current = None;
+            self.pending = None;
+            self.recheck = None;
+            self.invalid = true;
+            self.invalidation_pending = false;
+        }
+    }
+
+    pub fn history_consumers_active(&self) -> bool {
+        self.history_consumers.load(Ordering::SeqCst) > 0
     }
 
     pub fn has_pending(&self) -> bool {
@@ -115,6 +151,8 @@ impl RootSession {
 
     pub fn can_begin_authorization(&self) -> bool {
         self.settings_consumers.load(Ordering::SeqCst) == 0
+            && self.history_consumers.load(Ordering::SeqCst) == 0
+            && !self.invalidation_pending
             && self.current.is_none()
             && self.pending.is_none()
             && self.recheck.is_none()
@@ -124,16 +162,40 @@ impl RootSession {
     /// platform port to a session lease; re-authorization stays blocked until
     /// every guard (and its in-flight worker) has dropped.
     pub fn settings_consumer(&self) -> Option<SettingsConsumerGuard> {
-        if self.invalid || self.pending.is_some() || self.recheck.is_some() {
+        if self.invalid
+            || self.invalidation_pending
+            || self.pending.is_some()
+            || self.recheck.is_some()
+        {
             return None;
         }
-        let root = self.current.as_ref()?;
+        let root = self.current()?;
         consumer::settings_consumer(root, &self.settings_consumers)
     }
 
+    pub fn history_consumer(&self) -> Option<HistoryConsumerGuard> {
+        if self.invalid
+            || self.invalidation_pending
+            || self.pending.is_some()
+            || self.recheck.is_some()
+        {
+            return None;
+        }
+        let root = self.current.as_ref()?;
+        history_consumer::history_consumer(
+            root,
+            &self.history_consumers,
+            self.history_provider.as_ref(),
+        )
+    }
+
     pub fn begin_authorization(&mut self) -> Result<RootAuthorization, RootSessionError> {
+        self.apply_pending_invalidation();
         if self.settings_consumers.load(Ordering::SeqCst) > 0 {
             return Err(RootSessionError::SettingsConsumerActive);
+        }
+        if self.history_consumers.load(Ordering::SeqCst) > 0 || self.invalidation_pending {
+            return Err(RootSessionError::HistoryConsumerActive);
         }
         if self.current.is_some() {
             return Err(RootSessionError::CurrentPresent);
@@ -154,6 +216,7 @@ impl RootSession {
         token: RootAuthorization,
         root: VerifiedRoot,
     ) -> RootAuthorizationResult {
+        self.apply_pending_invalidation();
         let matches_pending = self.pending == Some(token.generation);
         if !matches_pending {
             drop(root);
@@ -174,6 +237,7 @@ impl RootSession {
     }
 
     pub fn complete_failed(&mut self, token: RootAuthorization) -> bool {
+        self.apply_pending_invalidation();
         if self.pending == Some(token.generation) {
             self.pending = None;
             true
@@ -183,10 +247,15 @@ impl RootSession {
     }
 
     pub fn invalidate(&mut self) {
+        if self.history_consumers.load(Ordering::SeqCst) > 0 {
+            self.invalidation_pending = true;
+            return;
+        }
         self.current = None;
         self.pending = None;
         self.recheck = None;
         self.invalid = true;
+        self.invalidation_pending = false;
     }
 
     /// Clear only the in-flight authorization token; an authorized current
@@ -204,6 +273,13 @@ impl RootSession {
     }
 
     pub(crate) fn begin_recheck(&mut self) -> Result<RootRecheck, RootSessionError> {
+        if self.history_consumers.load(Ordering::SeqCst) > 0 {
+            return Err(RootSessionError::HistoryConsumerActive);
+        }
+        self.apply_pending_invalidation();
+        if self.invalidation_pending {
+            return Err(RootSessionError::HistoryConsumerActive);
+        }
         if self.pending.is_some() {
             return Err(RootSessionError::AuthorizationPending);
         }

@@ -20,6 +20,9 @@ use super::note_commands::{NoteModalBlock, modal_open_block_untracked};
 
 impl NoteUi {
     pub(crate) fn open_search(&self) {
+        if self.history_restore_pending.get_untracked() {
+            return;
+        }
         if self.search_open.get_untracked() {
             self.search_input_ref.focus();
             if !self.search_composing.get_untracked() {
