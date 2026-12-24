@@ -2,7 +2,7 @@
 //! keep each panel file below the review threshold.
 
 use nekooffice_appearance::TokenId;
-use nekooffice_fonts::FontSource;
+use nekooffice_fonts::{FontPreferenceState, FontSource};
 use nekooffice_localization::MessageId;
 use nsh_base::{radio, radio_group};
 use nsh_core::element::SharedString;
@@ -38,7 +38,8 @@ fn source_selector(ui: SettingsUi) -> impl IntoElement {
                         .test_id("settings-font-source-bundled")
                         .checked(move || {
                             let _ = snapshot.get();
-                            ui.font().preference().source == FontSource::Bundled
+                            ui.font().preference_state() == FontPreferenceState::Valid
+                                && ui.font().preference().source == FontSource::Bundled
                         })
                         .disabled(move || blocked(ui) || !snapshot.get().bundled_available)
                         .on_change(move |checked: &bool| {
@@ -57,7 +58,8 @@ fn source_selector(ui: SettingsUi) -> impl IntoElement {
                         .test_id("settings-font-source-system")
                         .checked(move || {
                             let _ = snapshot.get();
-                            ui.font().preference().source == FontSource::System
+                            ui.font().preference_state() == FontPreferenceState::Valid
+                                && ui.font().preference().source == FontSource::System
                         })
                         .disabled(move || blocked(ui))
                         .on_change(move |checked: &bool| {

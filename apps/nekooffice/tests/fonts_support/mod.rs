@@ -266,3 +266,38 @@ impl FontDocumentExt for SettingsDocument {
 pub(crate) fn save_step(reply: WriteReply) -> WriteStep {
     WriteStep::immediate(reply)
 }
+
+pub(crate) fn write_ok(seed: u64, replaced: bool) -> WriteStep {
+    if replaced {
+        save_step(WriteReply::Replaced(fake::baseline(seed)))
+    } else {
+        save_step(WriteReply::Created(fake::baseline(seed)))
+    }
+}
+
+pub(crate) fn reveal(app: &mut Headless, selector: &str) -> Result<(), String> {
+    for _ in 0..40 {
+        if let Some(layout) = app.screen().layout(selector)?
+            && !layout.hidden
+            && !layout.clipped
+        {
+            return Ok(());
+        }
+        app.scroll("id:settings-scroll", Points(60.0))?;
+    }
+    Err(format!("{selector} never became visible"))
+}
+
+pub(crate) fn choose_family(
+    app: &mut Headless,
+    control_id: &str,
+    name: &str,
+) -> Result<(), String> {
+    reveal(app, control_id)?;
+    app.press(control_id)?;
+    let option = format!("role:option[{}]", title(name));
+    app.wait_for(&option)?;
+    app.press(&option)?;
+    app.wait_for_gone("role:listbox", Duration::from_secs(2))?;
+    Ok(())
+}

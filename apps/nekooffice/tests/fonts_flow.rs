@@ -8,7 +8,6 @@ use nekooffice_app::AppProps;
 use nekooffice_fonts::{CatalogOutcome, FamilyVerification, FontFamilyName, SystemCatalog};
 use nekooffice_migration::{CandidateRoot, RootPresence, RootProbe, RootProbeError, StartupPlan};
 use nekooffice_platform::settings::SettingsDocument;
-use nsh_engine::Points;
 use nsh_testing::Headless;
 
 #[path = "settings_persist/fake.rs"]
@@ -17,7 +16,7 @@ mod fake;
 mod shared;
 #[path = "settings_persist/support.rs"]
 mod support;
-use fake::{Gate, ReadStep, WriteReply, WriteStep};
+use fake::{Gate, ReadStep, WriteReply};
 use shared::*;
 
 #[test]
@@ -91,37 +90,6 @@ fn panel_is_preview_only_bundled_disabled_and_never_scans_system_by_default() ->
         nekooffice_app::fonts::SYSTEM_PREVIEW_VERIFIED
     ));
     assert_eq!(fake.write_count(), 0);
-    Ok(())
-}
-
-fn write_ok(seed: u64, replaced: bool) -> WriteStep {
-    if replaced {
-        save_step(WriteReply::Replaced(fake::baseline(seed)))
-    } else {
-        save_step(WriteReply::Created(fake::baseline(seed)))
-    }
-}
-
-fn reveal(app: &mut Headless, selector: &str) -> Result<(), String> {
-    for _ in 0..40 {
-        if let Some(layout) = app.screen().layout(selector)?
-            && !layout.hidden
-            && !layout.clipped
-        {
-            return Ok(());
-        }
-        app.scroll("id:settings-scroll", Points(60.0))?;
-    }
-    Err(format!("{selector} never became visible"))
-}
-
-fn choose_family(app: &mut Headless, control_id: &str, name: &str) -> Result<(), String> {
-    reveal(app, control_id)?;
-    app.press(control_id)?;
-    let option = format!("role:option[{}]", title(name));
-    app.wait_for(&option)?;
-    app.press(&option)?;
-    app.wait_for_gone("role:listbox", Duration::from_secs(2))?;
     Ok(())
 }
 

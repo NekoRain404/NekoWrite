@@ -278,6 +278,18 @@ impl SettingsQueue {
         self.select_values(vec![value])
     }
 
+    /// Apply one validated multi-field font repair/selection as a single
+    /// font-group plan. Callers build each update through FontFieldUpdate::new.
+    pub fn select_font_updates(
+        &mut self,
+        updates: Vec<nekooffice_fonts::FontFieldUpdate>,
+    ) -> Result<SettingsTransition, SettingsQueueError> {
+        if updates.is_empty() {
+            return Ok(SettingsTransition::Queued);
+        }
+        self.select_values(updates.into_iter().map(SettingsValue::Font).collect())
+    }
+
     pub fn select_locale(
         &mut self,
         preference: LocalePreference,

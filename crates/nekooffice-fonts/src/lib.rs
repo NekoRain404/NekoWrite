@@ -20,7 +20,7 @@ pub use port::{
 };
 pub use preference::{
     FontField, FontFieldMismatch, FontFieldUpdate, FontFieldValue, FontPreference,
-    FontPreferenceState, PreferenceFields, WireValue, decode_preference,
+    FontPreferenceState, PreferenceFields, WireValue, decode_preference, repair_invalid_fields,
 };
 pub use snapshot::{
     CjkResolution, FontDiagnosticsRevision, FontGeneration, FontKind, FontNotice,

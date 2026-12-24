@@ -169,7 +169,8 @@ pub(super) fn default_option(
     let appearance = ui.appearance().snapshot_signal();
     let is_default = move || {
         let _ = ui.font().snapshot_signal().get();
-        ui.font().preference().family(row.role).is_none()
+        ui.font().preference_state() == FontPreferenceState::Valid
+            && ui.font().preference().family(row.role).is_none()
     };
     radio()
         .test_id(test_id)
@@ -226,7 +227,8 @@ pub(super) fn cjk_section(ui: SettingsUi) -> impl IntoElement {
                         .test_id("settings-font-cjk-family-default")
                         .checked(move || {
                             let _ = ui.font().snapshot_signal().get();
-                            ui.font().preference().cjk_family.is_none()
+                            ui.font().preference_state() == FontPreferenceState::Valid
+                                && ui.font().preference().cjk_family.is_none()
                         })
                         .disabled(move || blocked(ui))
                         .on_change(move |checked: &bool| {

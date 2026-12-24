@@ -168,3 +168,52 @@ fn with_field_rejects_a_value_for_another_field_kind() {
             .is_ok()
     );
 }
+
+#[test]
+fn invalid_repair_only_targets_invalid_known_fields_and_never_touches_future_source() {
+    let fields = PreferenceFields {
+        source: WireValue::Null,
+        cjk_family: WireValue::Other,
+        ui: WireValue::Other,
+        source_view: WireValue::Text("Keep Sans".into()),
+        editor_view: WireValue::Null,
+    };
+    assert_eq!(
+        decode_preference(&fields).0,
+        FontPreferenceState::InvalidPreference
+    );
+    let repairs = repair_invalid_fields(&fields);
+    assert_eq!(repairs.len(), 3);
+    assert!(
+        repairs.contains(
+            &FontFieldUpdate::new(
+                FontField::Source,
+                FontFieldValue::Source(FontSource::Bundled)
+            )
+            .unwrap()
+        )
+    );
+    assert!(repairs.contains(
+        &FontFieldUpdate::new(FontField::CjkFamily, FontFieldValue::Family(None)).unwrap()
+    ));
+    assert!(
+        repairs
+            .contains(&FontFieldUpdate::new(FontField::Ui, FontFieldValue::Family(None)).unwrap())
+    );
+    assert!(
+        !repairs
+            .iter()
+            .any(|update| update.field() == FontField::SourceView)
+    );
+
+    let future = PreferenceFields {
+        source: WireValue::Text("future-v9".into()),
+        ui: WireValue::Text("Bad,Family".into()),
+        ..Default::default()
+    };
+    assert_eq!(
+        decode_preference(&future).0,
+        FontPreferenceState::FutureSource
+    );
+    assert!(repair_invalid_fields(&future).is_empty());
+}
