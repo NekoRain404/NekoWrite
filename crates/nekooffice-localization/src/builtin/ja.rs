@@ -228,6 +228,99 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(TrashNeedsAttentionReason, "要注意: {reason}"),
         RawMessage::plain(TrashRowBytes, "{size} バイト"),
         RawMessage::plain(TrashRowDeletedAt, "削除日時: {time}"),
+        RawMessage::plain(FontsTitle, "フォント"),
+        RawMessage::plain(FontSourceTitle, "フォントの取得元"),
+        RawMessage::plain(FontSourceBundled, "同梱"),
+        RawMessage::plain(FontSourceSystem, "システム"),
+        RawMessage::plain(FontCjkTitle, "既定の CJK フォントファミリー"),
+        RawMessage::plain(FontLocaleDefault, "ロケールの既定"),
+        RawMessage::plain(FontUiRole, "インターフェースフォント（プレビューのみ）"),
+        RawMessage::plain(FontSourceRole, "ソーステキストフォント（プレビューのみ）"),
+        RawMessage::plain(FontEditorRole, "描画ノートフォント（プレビューのみ）"),
+        RawMessage::plain(FontFollowViewDefault, "ビューの既定に従う"),
+        RawMessage::plain(FontDefaultOption, "既定"),
+        RawMessage::plain(
+            FontPreviewOnly,
+            "プレビューのみ — これらの設定はまだアプリのビューを変更しません。",
+        ),
+        RawMessage::plain(
+            FontBundledNotPackaged,
+            "このビルドには同梱の Noto CJK フォントが含まれていません。",
+        ),
+        RawMessage::plain(
+            FontBundledCatalogInvalid,
+            "同梱フォントカタログが無効なため導入されませんでした。",
+        ),
+        RawMessage::plain(FontMonospaced, "等幅"),
+        RawMessage::plain(FontProportional, "プロポーショナル"),
+        RawMessage::plain(FontUnknown, "不明"),
+        RawMessage::plain(FontUnverified, "未検証"),
+        RawMessage::plain(FontRefresh, "更新"),
+        RawMessage::plain(FontRetry, "再試行"),
+        RawMessage::plain(FontLoadingSystem, "システムフォントを読み込み中…"),
+        RawMessage::plain(FontLoadingBundled, "同梱フォントカタログを読み込み中…"),
+        RawMessage::plain(
+            FontSystemNotLoaded,
+            "システムフォントはまだ読み込まれていません。",
+        ),
+        RawMessage::plain(FontCheckingFamily, "“{family}” が利用可能か確認中…"),
+        RawMessage::plain(FontVerifyFailed, "システムフォントを検証できませんでした。"),
+        RawMessage::plain(FontScanFailed, "システムフォントを読み込めませんでした。"),
+        RawMessage::plain(
+            FontScanFailedKeeping,
+            "システムフォントを読み込めませんでした。最後に検証した一覧を保持します。",
+        ),
+        RawMessage::plain(
+            FontNoSystemFonts,
+            "システムフォントが見つかりませんでした。",
+        ),
+        RawMessage::plain(
+            FontPreviewUnavailable,
+            "このプラットフォームではフォントプレビューを利用できません。",
+        ),
+        RawMessage::plain(
+            FontCjkAppliedFamily,
+            "既定の CJK フォントファミリー：{family}",
+        ),
+        RawMessage::plain(
+            FontCjkAppliedPlatform,
+            "既定の CJK フォントファミリー：プラットフォームの既定",
+        ),
+        RawMessage::plain(FontUsingSelected, "選択したフォント “{family}” を使用中。"),
+        RawMessage::plain(FontUsingDefault, "既定のフォント “{family}” を使用中。"),
+        RawMessage::plain(
+            FontUsingPlatform,
+            "プラットフォームの既定フォントを使用中。",
+        ),
+        RawMessage::plain(
+            FontFallbackBundled,
+            "選択したフォント “{family}” は利用できません。同梱の代替 “{fallback}” を表示しています。選択は保持されています。",
+        ),
+        RawMessage::plain(
+            FontFallbackPlatform,
+            "選択したフォント “{family}” は利用できません。プラットフォームの既定を表示しています。選択は保持されています。",
+        ),
+        RawMessage::plain(
+            FontInvalidPreference,
+            "保存されたフォント設定は無効なため変更していません。このセッションでは既定値を使います。",
+        ),
+        RawMessage::plain(
+            FontFutureSource,
+            "保存されたフォント設定は新しい形式です。このバージョンではフォント設定は読み取り専用です。",
+        ),
+        RawMessage::plain(FontSaving, "フォント設定を保存中…"),
+        RawMessage::plain(
+            FontSaved,
+            "フォント設定を保存しました。プレビューのみ — まだアプリのビューには適用されていません。",
+        ),
+        RawMessage::plain(
+            FontSavedSession,
+            "このセッションのみ保存しました。プレビューのみ — まだアプリのビューには適用されていません。",
+        ),
+        RawMessage::plain(
+            FontSaveUncertain,
+            "保存結果は不明です。このフォント設定はこのセッションのプレビューにのみ適用されます。",
+        ),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

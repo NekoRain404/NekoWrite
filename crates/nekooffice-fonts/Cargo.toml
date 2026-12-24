@@ -1,0 +1,10 @@
+[package]
+name = "nekooffice-fonts"
+description = "NKO-114 pure font preference, catalog and resolution domain (no rendering or IO)."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"

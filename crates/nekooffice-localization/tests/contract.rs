@@ -323,11 +323,23 @@ fn frozen_trash_copy_is_exact_in_english_and_complete_in_all_six_locales() {
             .resolve(&LanguageTag::parse(locale).unwrap())
             .expect(locale);
         for id in MessageId::ALL {
-            if let Some(name) = id.argument_name() {
+            if !id.argument_names().is_empty() {
                 let message = if *id == MessageId::SelectionCount {
                     Message::count(*id, 1)
                 } else {
-                    Message::with_text(*id, name, "示例".to_owned())
+                    Message {
+                        id: *id,
+                        args: id
+                            .argument_names()
+                            .iter()
+                            .map(|name| {
+                                (
+                                    *name,
+                                    nekooffice_localization::MessageArg::Text("示例".to_owned()),
+                                )
+                            })
+                            .collect(),
+                    }
                 };
                 let rendered = resolved.render(&message).expect(locale);
                 assert!(

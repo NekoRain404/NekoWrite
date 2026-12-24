@@ -17,10 +17,13 @@ use nsh_core::prelude::*;
 use super::root_link;
 use super::status::SettingsStatusKind;
 use crate::appearance::AppearanceService;
+use crate::fonts::FontService;
 use crate::localization::LocaleService;
 use crate::route::HOME_ROUTE_ID;
 use crate::startup_migration::root_session::{RootSession, SettingsConsumerGuard};
 
+mod fonts;
+mod load;
 mod locale;
 mod select;
 mod write;
@@ -47,8 +50,11 @@ pub(crate) struct SettingsUi {
     pub(crate) retry: Signal<bool>,
     pub(crate) locale_status: Signal<SettingsStatusKind>,
     pub(crate) locale_retry: Signal<bool>,
+    pub(crate) font_status: Signal<SettingsStatusKind>,
+    pub(crate) font_retry: Signal<bool>,
     appearance: AppearanceService,
     locale: LocaleService,
+    font: FontService,
     pub(crate) panel_visible: Signal<bool>,
     pub(crate) panel_open: Signal<bool>,
     pub(crate) current_route: Signal<&'static str>,
@@ -57,6 +63,7 @@ pub(crate) struct SettingsUi {
 }
 
 impl SettingsUi {
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         session: Stored<RootSession>,
         panel_open: Signal<bool>,
@@ -65,14 +72,18 @@ impl SettingsUi {
         on_unsafe: Rc<dyn Fn()>,
         appearance: AppearanceService,
         locale: LocaleService,
+        font: FontService,
     ) -> Self {
         Self {
             status: signal(SettingsStatusKind::RootUnavailable),
             retry: signal(false),
             locale_status: signal(SettingsStatusKind::RootUnavailable),
             locale_retry: signal(false),
+            font_status: signal(SettingsStatusKind::RootUnavailable),
+            font_retry: signal(false),
             appearance,
             locale,
+            font,
             panel_visible: signal(false),
             panel_open,
             current_route,
@@ -114,6 +125,11 @@ impl SettingsUi {
         self.locale_retry.set(retry);
     }
 
+    pub(super) fn set_font_status(&self, kind: SettingsStatusKind, retry: bool) {
+        self.font_status.set(kind);
+        self.font_retry.set(retry);
+    }
+
     pub(crate) fn appearance(&self) -> AppearanceService {
         self.appearance
     }
@@ -150,8 +166,10 @@ impl SettingsUi {
         self.stop_active();
         self.reset_appearance_default();
         self.locale.reset_to_system();
+        self.font.reset_to_default();
         self.set_status(kind, false);
         self.set_locale_status(kind, false);
+        self.set_font_status(kind, false);
         let callbacks = self
             .runtime
             .with(|runtime| (runtime.on_stale.clone(), runtime.on_unsafe.clone()));
@@ -190,7 +208,9 @@ impl SettingsUi {
             };
             self.reset_appearance_default();
             self.locale.reset_to_system();
+            self.font.reset_to_default();
             self.set_locale_status(next, false);
+            self.set_font_status(next, false);
             if next != current {
                 self.set_status(next, false);
             }
@@ -206,8 +226,10 @@ impl SettingsUi {
             };
             self.reset_appearance_default();
             self.locale.reset_to_system();
+            self.font.reset_to_default();
             self.set_status(next, false);
             self.set_locale_status(next, false);
+            self.set_font_status(next, false);
             return;
         };
         let session = self.runtime.with(|runtime| runtime.session);
@@ -220,8 +242,10 @@ impl SettingsUi {
             };
             self.reset_appearance_default();
             self.locale.reset_to_system();
+            self.font.reset_to_default();
             self.set_status(kind, false);
             self.set_locale_status(kind, false);
+            self.set_font_status(kind, false);
             return;
         };
         let epoch = guard.root_epoch();
@@ -248,8 +272,10 @@ impl SettingsUi {
         });
         self.reset_appearance_default();
         self.locale.reset_to_system();
+        self.font.reset_to_default();
         self.set_status(SettingsStatusKind::Loading, false);
         self.set_locale_status(SettingsStatusKind::Loading, false);
+        self.set_font_status(SettingsStatusKind::Loading, false);
         let ui = *self;
         let read_cancel = cancel.clone();
         let worker = blocking(move || guard.read(&read_cancel));
@@ -259,83 +285,6 @@ impl SettingsUi {
                 ui.finish_load(ticket, root_generation, root_epoch, outcome);
             });
         });
-    }
-
-    fn finish_load(
-        &self,
-        ticket: u64,
-        root_generation: u64,
-        root_epoch: SettingsRootEpoch,
-        outcome: SettingsReadOutcome,
-    ) {
-        let valid = self.runtime.with(|runtime| {
-            runtime.ticket == ticket
-                && runtime.active.as_ref().is_some_and(|active| {
-                    active.root_generation == root_generation && active.root_epoch == root_epoch
-                })
-        });
-        if !valid {
-            return;
-        }
-        self.clear_operation(ticket);
-        match outcome {
-            SettingsReadOutcome::Absent => {
-                self.runtime.with(|runtime| {
-                    if let Some(active) = runtime.active.as_mut() {
-                        active.queue = Some(SettingsQueue::new(
-                            root_epoch,
-                            SettingsConfirmed::new(
-                                SettingsDocument::default(),
-                                SettingsWriteBaseline::Absent,
-                            ),
-                        ));
-                    }
-                });
-                self.reset_appearance_default();
-                self.locale.adopt_persisted(LocalePreference::System);
-                self.set_status(SettingsStatusKind::Default, false);
-                self.set_locale_status(SettingsStatusKind::Default, false);
-            }
-            SettingsReadOutcome::Present { bytes, baseline } => {
-                match SettingsDocument::decode(bytes.as_bytes()) {
-                    Ok(document) => {
-                        let preference = document.appearance();
-                        let locale = document.locale();
-                        self.runtime.with(|runtime| {
-                            if let Some(active) = runtime.active.as_mut() {
-                                active.queue = Some(SettingsQueue::new(
-                                    root_epoch,
-                                    SettingsConfirmed::new(
-                                        document,
-                                        SettingsWriteBaseline::Existing(baseline),
-                                    ),
-                                ));
-                            }
-                        });
-                        self.adopt_appearance(preference);
-                        self.locale.adopt_persisted(locale);
-                        self.set_status(SettingsStatusKind::Loaded, false);
-                        self.set_locale_status(SettingsStatusKind::Loaded, false);
-                    }
-                    Err(SettingsDecodeError::UnsupportedSchema) => {
-                        self.enter_read_only(SettingsStatusKind::Unsupported, false, false);
-                    }
-                    Err(_) => self.enter_read_only(SettingsStatusKind::Corrupt, false, false),
-                }
-            }
-            SettingsReadOutcome::Refused(SettingsFileRefusal::StaleRoot) => {
-                self.enter_read_only(SettingsStatusKind::RootInvalid, true, false);
-            }
-            SettingsReadOutcome::Refused(SettingsFileRefusal::UnsafeRoot) => {
-                self.enter_read_only(SettingsStatusKind::RootUnsafe, false, true);
-            }
-            SettingsReadOutcome::Refused(SettingsFileRefusal::Unsupported) => {
-                self.enter_read_only(SettingsStatusKind::Unsupported, false, false);
-            }
-            SettingsReadOutcome::Refused(_) | SettingsReadOutcome::Indeterminate => {
-                self.enter_read_only(SettingsStatusKind::Unreadable, false, false);
-            }
-        }
     }
 
     pub(super) fn start_plan(&self, plan: SettingsWritePlan) {
@@ -372,6 +321,13 @@ impl SettingsUi {
                 self.set_status(SettingsStatusKind::Saving, false)
             }
             SettingsField::Locale => self.set_locale_status(SettingsStatusKind::Saving, false),
+            SettingsField::FontSource
+            | SettingsField::CjkFontFamily
+            | SettingsField::UiFont
+            | SettingsField::SourceFont
+            | SettingsField::EditorViewFont => {
+                self.set_font_status(SettingsStatusKind::Saving, false)
+            }
         }
     }
 
@@ -381,6 +337,13 @@ impl SettingsUi {
                 self.set_status(SettingsStatusKind::Failed, retry)
             }
             SettingsField::Locale => self.set_locale_status(SettingsStatusKind::Failed, retry),
+            SettingsField::FontSource
+            | SettingsField::CjkFontFamily
+            | SettingsField::UiFont
+            | SettingsField::SourceFont
+            | SettingsField::EditorViewFont => {
+                self.set_font_status(SettingsStatusKind::Failed, retry)
+            }
         }
     }
 }

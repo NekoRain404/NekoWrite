@@ -228,6 +228,93 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(TrashNeedsAttentionReason, "Needs attention: {reason}"),
         RawMessage::plain(TrashRowBytes, "{size} bytes"),
         RawMessage::plain(TrashRowDeletedAt, "Deleted {time}"),
+        RawMessage::plain(FontsTitle, "Fonts"),
+        RawMessage::plain(FontSourceTitle, "Font source"),
+        RawMessage::plain(FontSourceBundled, "Bundled"),
+        RawMessage::plain(FontSourceSystem, "System"),
+        RawMessage::plain(FontCjkTitle, "Default CJK font family"),
+        RawMessage::plain(FontLocaleDefault, "Locale default"),
+        RawMessage::plain(FontUiRole, "Interface font (preview only)"),
+        RawMessage::plain(FontSourceRole, "Source text font (preview only)"),
+        RawMessage::plain(FontEditorRole, "Rendered note font (preview only)"),
+        RawMessage::plain(FontFollowViewDefault, "Follow view default"),
+        RawMessage::plain(FontDefaultOption, "Default"),
+        RawMessage::plain(
+            FontPreviewOnly,
+            "Preview only — these preferences do not change app views yet.",
+        ),
+        RawMessage::plain(
+            FontBundledNotPackaged,
+            "Bundled Noto CJK fonts are not packaged in this build.",
+        ),
+        RawMessage::plain(
+            FontBundledCatalogInvalid,
+            "Bundled font catalog is invalid and was not installed.",
+        ),
+        RawMessage::plain(FontMonospaced, "Monospaced"),
+        RawMessage::plain(FontProportional, "Proportional"),
+        RawMessage::plain(FontUnknown, "Unknown"),
+        RawMessage::plain(FontUnverified, "Unverified"),
+        RawMessage::plain(FontRefresh, "Refresh"),
+        RawMessage::plain(FontRetry, "Retry"),
+        RawMessage::plain(FontLoadingSystem, "Loading system fonts…"),
+        RawMessage::plain(FontLoadingBundled, "Loading bundled font catalog…"),
+        RawMessage::plain(
+            FontSystemNotLoaded,
+            "System fonts have not been loaded yet.",
+        ),
+        RawMessage::plain(
+            FontCheckingFamily,
+            "Checking whether “{family}” is available…",
+        ),
+        RawMessage::plain(FontVerifyFailed, "System fonts could not be verified."),
+        RawMessage::plain(FontScanFailed, "System fonts could not be read."),
+        RawMessage::plain(
+            FontScanFailedKeeping,
+            "System fonts could not be read. Keeping the last verified list.",
+        ),
+        RawMessage::plain(FontNoSystemFonts, "No system fonts were found."),
+        RawMessage::plain(
+            FontPreviewUnavailable,
+            "Font preview unavailable for this platform.",
+        ),
+        RawMessage::plain(FontCjkAppliedFamily, "Default CJK font family: {family}"),
+        RawMessage::plain(
+            FontCjkAppliedPlatform,
+            "Default CJK font family: platform default",
+        ),
+        RawMessage::plain(FontUsingSelected, "Using selected font “{family}”."),
+        RawMessage::plain(FontUsingDefault, "Using default font “{family}”."),
+        RawMessage::plain(FontUsingPlatform, "Using platform default font."),
+        RawMessage::plain(
+            FontFallbackBundled,
+            "Selected font “{family}” is unavailable. Showing the bundled fallback “{fallback}”. Your choice was kept.",
+        ),
+        RawMessage::plain(
+            FontFallbackPlatform,
+            "Selected font “{family}” is unavailable. Showing the platform default. Your choice was kept.",
+        ),
+        RawMessage::plain(
+            FontInvalidPreference,
+            "Saved font settings are invalid and were left unchanged. Using defaults for this session.",
+        ),
+        RawMessage::plain(
+            FontFutureSource,
+            "Saved font settings use a newer format. Fonts are read-only in this version.",
+        ),
+        RawMessage::plain(FontSaving, "Saving font preference…"),
+        RawMessage::plain(
+            FontSaved,
+            "Font preference saved. Preview only — not yet applied to app views.",
+        ),
+        RawMessage::plain(
+            FontSavedSession,
+            "Saved for this session; preview only — not yet applied to app views.",
+        ),
+        RawMessage::plain(
+            FontSaveUncertain,
+            "The save result is uncertain; this font preference applies to this session’s preview only.",
+        ),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

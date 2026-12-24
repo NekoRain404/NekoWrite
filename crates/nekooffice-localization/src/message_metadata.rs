@@ -1,0 +1,120 @@
+//! Typed argument schemas, plural flags and criticality rules for messages.
+
+use crate::message_id::MessageId;
+
+impl MessageId {
+    pub fn argument_names(self) -> &'static [&'static str] {
+        match self {
+            Self::LanguageUnknownOption | Self::LanguageOtherOption => &["tag"],
+            Self::ThemeUnavailableWarning => &["id"],
+            Self::SelectionCount => &["count"],
+            Self::FontCheckingFamily
+            | Self::FontCjkAppliedFamily
+            | Self::FontUsingSelected
+            | Self::FontUsingDefault
+            | Self::FontFallbackPlatform => &["family"],
+            Self::FontFallbackBundled => &["family", "fallback"],
+            Self::TrashMoveConfirmTitle
+            | Self::TrashDirtyTitle
+            | Self::TrashCheckingTitle
+            | Self::TrashRestoreOccupied
+            | Self::TrashDeleteTitle
+            | Self::TrashDeleteFailed
+            | Self::TrashDeleteSuccess
+            | Self::TrashRestoreSuccess
+            | Self::TrashQuarantine => &["name"],
+            Self::TrashMoveConfirmDescription => &["vault"],
+            Self::TrashNeedsAttentionReason => &["reason"],
+            Self::TrashRowBytes => &["size"],
+            Self::TrashRowDeletedAt => &["time"],
+            _ => &[],
+        }
+    }
+
+    pub fn argument_name(self) -> Option<&'static str> {
+        self.argument_names().first().copied()
+    }
+
+    pub fn plural(self) -> bool {
+        self == Self::SelectionCount
+    }
+
+    pub fn critical(self) -> bool {
+        !matches!(
+            self,
+            Self::SettingsTitle
+                | Self::LanguageRefreshHint
+                | Self::StatusRootUnavailable
+                | Self::StatusLoading
+                | Self::StatusDefault
+                | Self::StatusLoaded
+                | Self::StatusSavingColor
+                | Self::StatusSavingLocale
+                | Self::StatusSavedColor
+                | Self::StatusSavedLocale
+                | Self::StatusFailedColor
+                | Self::StatusFailedLocale
+                | Self::StatusUncertain
+                | Self::StatusCorrupt
+                | Self::StatusUnsupported
+                | Self::StatusUnreadable
+                | Self::StatusRootUnsafe
+                | Self::StatusRootInvalid
+                | Self::ReadOnlyScope
+                | Self::ThemeUnavailableWarning
+                | Self::SystemColorUnknownInitialWarning
+                | Self::SystemColorUnknownKeepingLastWarning
+                | Self::MotionUnknownWarning
+                | Self::SubscriptionUnavailableWarning
+                | Self::TokenFallbackWarning
+                | Self::SelectionCount
+                | Self::TrashOpen
+                | Self::TrashPanelTitle
+                | Self::TrashMoveOpen
+                | Self::TrashMoveConfirm
+                | Self::TrashCancel
+                | Self::TrashSaveAndMove
+                | Self::TrashDiscardAndMove
+                | Self::TrashSaveFailed
+                | Self::TrashMoving
+                | Self::TrashSourceChanged
+                | Self::TrashRestoreUnavailable
+                | Self::TrashDeleteDescription
+                | Self::TrashDeleteConfirm
+                | Self::TrashEmptyTitle
+                | Self::TrashEmptyDescription
+                | Self::TrashNeedsAttentionGeneric
+                | Self::TrashRestoreLabel
+                | Self::TrashLoading
+                | Self::TrashConfirmScope
+                | Self::TrashMoveUnavailableOutsideRoot
+                | Self::TrashMoveFailedNothingChanged
+                | Self::TrashMoveRootChanged
+                | Self::TrashRestoreFailed
+                | Self::TrashListFailed
+                | Self::TrashMoveNeedsAttention
+                | Self::TrashRestoreNeedsAttention
+                | Self::TrashDeleteNeedsAttention
+                | Self::TrashBusy
+                | Self::TrashChangedBeforeMove
+                | Self::TrashMovedNotice
+                | Self::TrashTabKept
+                | Self::TrashDeleteFailedGeneric
+                | Self::TrashUnreadableEntryName
+                | Self::TrashCheckingRestore
+                | Self::TrashMoveConfirmTitle
+                | Self::TrashDirtyTitle
+                | Self::TrashCheckingTitle
+                | Self::TrashRestoreOccupied
+                | Self::TrashDeleteTitle
+                | Self::TrashDeleteFailed
+                | Self::TrashDeleteSuccess
+                | Self::TrashRestoreSuccess
+                | Self::TrashQuarantine
+                | Self::TrashMoveConfirmDescription
+                | Self::TrashNeedsAttentionReason
+                | Self::TrashRowBytes
+                | Self::TrashRowDeletedAt
+        )
+    }
+}

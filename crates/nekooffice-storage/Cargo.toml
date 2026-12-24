@@ -12,5 +12,6 @@ unsafe_code = "forbid"
 [dependencies]
 nekooffice-appearance = { path = "../nekooffice-appearance" }
 nekooffice-localization = { path = "../nekooffice-localization" }
+nekooffice-fonts = { path = "../nekooffice-fonts" }
 serde = "=1.0.230"
 serde_json = "=1.0.157"

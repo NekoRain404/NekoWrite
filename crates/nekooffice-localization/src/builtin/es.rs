@@ -238,6 +238,114 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(TrashNeedsAttentionReason, "Requiere atención: {reason}"),
         RawMessage::plain(TrashRowBytes, "{size} bytes"),
         RawMessage::plain(TrashRowDeletedAt, "Eliminado: {time}"),
+        RawMessage::plain(FontsTitle, "Fuentes"),
+        RawMessage::plain(FontSourceTitle, "Origen de fuentes"),
+        RawMessage::plain(FontSourceBundled, "Incluidas"),
+        RawMessage::plain(FontSourceSystem, "Sistema"),
+        RawMessage::plain(FontCjkTitle, "Familia CJK predeterminada"),
+        RawMessage::plain(FontLocaleDefault, "Predeterminada del idioma"),
+        RawMessage::plain(FontUiRole, "Fuente de interfaz (solo vista previa)"),
+        RawMessage::plain(FontSourceRole, "Fuente de texto fuente (solo vista previa)"),
+        RawMessage::plain(
+            FontEditorRole,
+            "Fuente de nota renderizada (solo vista previa)",
+        ),
+        RawMessage::plain(FontFollowViewDefault, "Seguir la vista predeterminada"),
+        RawMessage::plain(FontDefaultOption, "Predeterminada"),
+        RawMessage::plain(
+            FontPreviewOnly,
+            "Solo vista previa: estas preferencias aún no cambian las vistas de la aplicación.",
+        ),
+        RawMessage::plain(
+            FontBundledNotPackaged,
+            "Las fuentes Noto CJK incluidas no están empaquetadas en esta compilación.",
+        ),
+        RawMessage::plain(
+            FontBundledCatalogInvalid,
+            "El catálogo de fuentes incluidas no es válido y no se instaló.",
+        ),
+        RawMessage::plain(FontMonospaced, "Monoespaciada"),
+        RawMessage::plain(FontProportional, "Proporcional"),
+        RawMessage::plain(FontUnknown, "Desconocido"),
+        RawMessage::plain(FontUnverified, "No verificado"),
+        RawMessage::plain(FontRefresh, "Actualizar"),
+        RawMessage::plain(FontRetry, "Reintentar"),
+        RawMessage::plain(FontLoadingSystem, "Cargando fuentes del sistema…"),
+        RawMessage::plain(
+            FontLoadingBundled,
+            "Cargando catálogo de fuentes incluidas…",
+        ),
+        RawMessage::plain(
+            FontSystemNotLoaded,
+            "Las fuentes del sistema aún no se han cargado.",
+        ),
+        RawMessage::plain(
+            FontCheckingFamily,
+            "Comprobando si “{family}” está disponible…",
+        ),
+        RawMessage::plain(
+            FontVerifyFailed,
+            "No se pudieron verificar las fuentes del sistema.",
+        ),
+        RawMessage::plain(
+            FontScanFailed,
+            "No se pudieron leer las fuentes del sistema.",
+        ),
+        RawMessage::plain(
+            FontScanFailedKeeping,
+            "No se pudieron leer las fuentes del sistema. Se conserva la última lista verificada.",
+        ),
+        RawMessage::plain(FontNoSystemFonts, "No se encontraron fuentes del sistema."),
+        RawMessage::plain(
+            FontPreviewUnavailable,
+            "La vista previa de fuentes no está disponible en esta plataforma.",
+        ),
+        RawMessage::plain(FontCjkAppliedFamily, "Familia CJK predeterminada: {family}"),
+        RawMessage::plain(
+            FontCjkAppliedPlatform,
+            "Familia CJK predeterminada: plataforma",
+        ),
+        RawMessage::plain(
+            FontUsingSelected,
+            "Usando la fuente seleccionada “{family}”.",
+        ),
+        RawMessage::plain(
+            FontUsingDefault,
+            "Usando la fuente predeterminada “{family}”.",
+        ),
+        RawMessage::plain(
+            FontUsingPlatform,
+            "Usando la fuente predeterminada de la plataforma.",
+        ),
+        RawMessage::plain(
+            FontFallbackBundled,
+            "La fuente seleccionada “{family}” no está disponible. Se muestra la alternativa incluida “{fallback}”. Se conservó su elección.",
+        ),
+        RawMessage::plain(
+            FontFallbackPlatform,
+            "La fuente seleccionada “{family}” no está disponible. Se muestra la fuente predeterminada de la plataforma. Se conservó su elección.",
+        ),
+        RawMessage::plain(
+            FontInvalidPreference,
+            "La configuración de fuentes guardada no es válida y no se modificó. Se usarán los valores predeterminados en esta sesión.",
+        ),
+        RawMessage::plain(
+            FontFutureSource,
+            "La configuración de fuentes guardada usa un formato más nuevo. La configuración de fuentes es de solo lectura en esta versión.",
+        ),
+        RawMessage::plain(FontSaving, "Guardando preferencia de fuente…"),
+        RawMessage::plain(
+            FontSaved,
+            "Preferencia de fuente guardada. Solo vista previa: aún no se aplica a las vistas de la aplicación.",
+        ),
+        RawMessage::plain(
+            FontSavedSession,
+            "Guardada solo para esta sesión; solo vista previa: aún no se aplica a las vistas de la aplicación.",
+        ),
+        RawMessage::plain(
+            FontSaveUncertain,
+            "El resultado del guardado es incierto; esta preferencia solo se aplica a la vista previa de esta sesión.",
+        ),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

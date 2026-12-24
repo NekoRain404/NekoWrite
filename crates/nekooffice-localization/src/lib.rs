@@ -6,6 +6,9 @@ pub mod catalog;
 pub mod fallback;
 pub mod language_tag;
 pub mod message;
+pub mod message_id;
+mod message_keys;
+mod message_metadata;
 pub mod plural;
 
 pub use catalog::{Catalog, CatalogError, RenderError, Template};

@@ -13,6 +13,8 @@ use serde_json::{Map, Number, Value};
 pub const MAX_SETTINGS_BYTES: usize = 65536;
 const DUPLICATE_KEY: &str = "nko_duplicate_key";
 
+mod fonts;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsBytesError {
     TooLarge,

@@ -269,6 +269,15 @@ impl SettingsQueue {
         self.select_values(values)
     }
 
+    pub fn select_font_field(
+        &mut self,
+        field: nekooffice_fonts::FontField,
+        value: nekooffice_fonts::FontFieldValue,
+    ) -> Result<SettingsTransition, SettingsQueueError> {
+        let value = SettingsValue::font(field, value)?;
+        self.select_values(vec![value])
+    }
+
     pub fn select_locale(
         &mut self,
         preference: LocalePreference,

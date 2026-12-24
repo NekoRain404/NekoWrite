@@ -134,22 +134,24 @@ impl Template {
 
 fn matches_arguments(template: &Template, message: &Message) -> bool {
     let expected = template.argument_names();
-    let actual: BTreeSet<&str> = message.args.iter().map(|(name, _)| *name).collect();
-    if expected != actual || message.args.len() != actual.len() {
+    let schema = message.id.argument_names();
+    if expected.len() != schema.len()
+        || !schema.iter().all(|name| expected.contains(name))
+        || message.args.len() != schema.len()
+    {
         return false;
     }
-    match message.id.argument_name() {
-        Some(name) => {
-            expected.contains(name)
-                && message.args.iter().all(|(key, value)| match message.id {
-                    MessageId::SelectionCount => {
-                        *key == name && matches!(value, MessageArg::Count(_))
-                    }
-                    _ => *key == name && matches!(value, MessageArg::Text(_)),
-                })
-        }
-        None => expected.is_empty() && message.args.is_empty(),
+    let actual: BTreeSet<&str> = message.args.iter().map(|(name, _)| *name).collect();
+    if actual.len() != schema.len() || !schema.iter().all(|name| actual.contains(name)) {
+        return false;
     }
+    message.args.iter().all(|(key, value)| {
+        schema.contains(key)
+            && match message.id {
+                MessageId::SelectionCount => matches!(value, MessageArg::Count(_)),
+                _ => matches!(value, MessageArg::Text(_)),
+            }
+    })
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -267,9 +269,10 @@ fn validate_entry(message: &RawMessage) -> Result<Entry, CatalogError> {
 fn validate_template(id: MessageId, source: &str) -> Result<Template, CatalogError> {
     let template = Template::parse(source).map_err(CatalogError::BadTemplate)?;
     let expected = template.argument_names();
-    match id.argument_name() {
-        Some(name) if expected.len() == 1 && expected.contains(name) => Ok(template),
-        None if expected.is_empty() => Ok(template),
-        _ => Err(CatalogError::ArgumentMismatch(id)),
+    let schema = id.argument_names();
+    if expected.len() == schema.len() && schema.iter().all(|name| expected.contains(name)) {
+        Ok(template)
+    } else {
+        Err(CatalogError::ArgumentMismatch(id))
     }
 }

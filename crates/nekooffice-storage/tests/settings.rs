@@ -7,3 +7,6 @@ mod queue;
 
 #[path = "settings/appearance_queue.rs"]
 mod appearance_queue;
+
+#[path = "settings/fonts.rs"]
+mod fonts;

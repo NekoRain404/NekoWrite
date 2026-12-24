@@ -12,6 +12,11 @@ pub enum SettingsField {
     ColorScheme,
     ThemeId,
     Locale,
+    FontSource,
+    CjkFontFamily,
+    UiFont,
+    SourceFont,
+    EditorViewFont,
 }
 
 impl SettingsField {
@@ -25,7 +30,29 @@ impl SettingsField {
         match self {
             Self::ColorScheme | Self::ThemeId => &[Self::ColorScheme, Self::ThemeId],
             Self::Locale => &[Self::Locale],
+            Self::FontSource
+            | Self::CjkFontFamily
+            | Self::UiFont
+            | Self::SourceFont
+            | Self::EditorViewFont => &[
+                Self::FontSource,
+                Self::CjkFontFamily,
+                Self::UiFont,
+                Self::SourceFont,
+                Self::EditorViewFont,
+            ],
         }
+    }
+
+    pub const fn fonts(self) -> bool {
+        matches!(
+            self,
+            Self::FontSource
+                | Self::CjkFontFamily
+                | Self::UiFont
+                | Self::SourceFont
+                | Self::EditorViewFont
+        )
     }
 }
 
@@ -34,14 +61,31 @@ pub enum SettingsValue {
     ColorScheme(super::ColorSchemeChoice),
     ThemeId(ThemeId),
     Locale(LocalePreference),
+    Font(nekooffice_fonts::FontFieldUpdate),
 }
 
 impl SettingsValue {
+    pub fn font(
+        field: nekooffice_fonts::FontField,
+        value: nekooffice_fonts::FontFieldValue,
+    ) -> Result<Self, SettingsQueueError> {
+        nekooffice_fonts::FontFieldUpdate::new(field, value)
+            .map(Self::Font)
+            .map_err(|_| SettingsQueueError::InvalidFontField)
+    }
+
     pub fn field(&self) -> SettingsField {
         match self {
             Self::ColorScheme(_) => SettingsField::ColorScheme,
             Self::ThemeId(_) => SettingsField::ThemeId,
             Self::Locale(_) => SettingsField::Locale,
+            Self::Font(update) => match update.field() {
+                nekooffice_fonts::FontField::Source => SettingsField::FontSource,
+                nekooffice_fonts::FontField::CjkFamily => SettingsField::CjkFontFamily,
+                nekooffice_fonts::FontField::Ui => SettingsField::UiFont,
+                nekooffice_fonts::FontField::SourceView => SettingsField::SourceFont,
+                nekooffice_fonts::FontField::EditorView => SettingsField::EditorViewFont,
+            },
         }
     }
 
@@ -50,6 +94,9 @@ impl SettingsValue {
             Self::ColorScheme(choice) => document.with_color_scheme(*choice),
             Self::ThemeId(theme) => document.with_theme_id(theme),
             Self::Locale(preference) => document.with_locale(preference.clone()),
+            Self::Font(update) => document
+                .with_font_field(update.field(), update.value().clone())
+                .expect("FontFieldUpdate validates its field/value pair"),
         }
     }
 
@@ -58,6 +105,7 @@ impl SettingsValue {
             Self::ColorScheme(choice) => document.color_scheme() == *choice,
             Self::ThemeId(theme) => document.theme_id() == *theme,
             Self::Locale(preference) => document.locale() == *preference,
+            Self::Font(update) => document.font_field_matches(update.field(), update.value()),
         }
     }
 }
@@ -111,6 +159,7 @@ pub enum SettingsQueueError {
     GenerationExhausted,
     StaleGeneration,
     BaselineStale,
+    InvalidFontField,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

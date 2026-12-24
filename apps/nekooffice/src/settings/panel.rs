@@ -9,6 +9,8 @@ use nekooffice_platform::settings::SettingsField;
 use nsh_base::{button, radio, radio_group};
 use nsh_core::prelude::*;
 
+use super::font_panel::font_panel;
+use super::panel_status::{locale_status_known, locale_status_message, localized_text};
 use super::service::SettingsUi;
 use super::status::SettingsStatusKind;
 use crate::appearance::snapshot_color;
@@ -91,14 +93,6 @@ fn theme_radio(ui: SettingsUi) -> impl IntoElement {
         )
 }
 
-fn localized_text(ui: SettingsUi, test_id: &'static str, message: Message) -> impl IntoElement {
-    let appearance = ui.appearance().snapshot_signal();
-    text(move || text_for(&ui.locale().snapshot_signal().get(), message.clone()))
-        .text_size(px(12.0))
-        .text_color(move || snapshot_color(&appearance.get(), TokenId::Muted))
-        .test_id(test_id)
-}
-
 fn has_notice(snapshot: &ThemeSnapshot, notice: Notice) -> bool {
     snapshot.notices.contains(&notice)
 }
@@ -111,36 +105,6 @@ fn motion_value(snapshot: &ThemeSnapshot) -> MessageId {
             MessageId::ReducedMotionUnavailable
         }
         Observed::Unknown => MessageId::ReducedMotionLoading,
-    }
-}
-
-fn locale_status_known(kind: SettingsStatusKind) -> bool {
-    matches!(
-        kind,
-        SettingsStatusKind::Saving
-            | SettingsStatusKind::Saved
-            | SettingsStatusKind::Failed
-            | SettingsStatusKind::RootUnavailable
-            | SettingsStatusKind::Corrupt
-            | SettingsStatusKind::Unsupported
-            | SettingsStatusKind::Unreadable
-            | SettingsStatusKind::RootUnsafe
-            | SettingsStatusKind::RootInvalid
-    )
-}
-
-fn locale_status_message(kind: SettingsStatusKind) -> Option<MessageId> {
-    match kind {
-        SettingsStatusKind::Saving | SettingsStatusKind::Saved | SettingsStatusKind::Failed => {
-            kind.message_id(SettingsField::Locale)
-        }
-        SettingsStatusKind::RootUnavailable
-        | SettingsStatusKind::Corrupt
-        | SettingsStatusKind::Unsupported
-        | SettingsStatusKind::Unreadable
-        | SettingsStatusKind::RootUnsafe
-        | SettingsStatusKind::RootInvalid => Some(MessageId::ReadOnlyScope),
-        _ => None,
     }
 }
 
@@ -164,13 +128,9 @@ fn theme_unavailable_warning(ui: SettingsUi) -> impl IntoElement {
 pub(crate) fn settings_panel(ui: SettingsUi) -> impl IntoElement {
     let snapshot = ui.locale().snapshot_signal();
     let appearance = ui.appearance().snapshot_signal();
-    view()
-        .test_id("settings-panel")
+    let content = view()
         .flex_col()
-        .flex_1()
-        .min_h(px(0.0))
         .gap(px(2.0))
-        .bg(move || snapshot_color(&appearance.get(), TokenId::Panel))
         .child(
             text(move || static_text(&snapshot.get(), MessageId::SettingsTitle))
                 .text_size(px(18.0))
@@ -386,6 +346,21 @@ pub(crate) fn settings_panel(ui: SettingsUi) -> impl IntoElement {
                 })
             },
         ))
+        .child(font_panel(ui));
+    view()
+        .test_id("settings-panel")
+        .flex_col()
+        .flex_1()
+        .min_h(px(0.0))
+        .bg(move || snapshot_color(&appearance.get(), TokenId::Panel))
+        .child(
+            scroll()
+                .test_id("settings-scroll")
+                .flex_1()
+                .min_h(px(0.0))
+                .w_full()
+                .child(content),
+        )
         .child(settings_button(
             ui,
             "settings-close",

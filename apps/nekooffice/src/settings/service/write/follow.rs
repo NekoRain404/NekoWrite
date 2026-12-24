@@ -32,10 +32,31 @@ impl SettingsUi {
                     .pending_value(field)
                     .is_some_and(|value| !value.matches(&document))
             };
-            let other_group: &[SettingsField] = if saved_field.appearance() {
-                &[SettingsField::Locale]
+            let other_group: &[SettingsField] = if saved_field.fonts() {
+                &[
+                    SettingsField::ColorScheme,
+                    SettingsField::ThemeId,
+                    SettingsField::Locale,
+                ]
+            } else if saved_field.appearance() {
+                &[
+                    SettingsField::Locale,
+                    SettingsField::FontSource,
+                    SettingsField::CjkFontFamily,
+                    SettingsField::UiFont,
+                    SettingsField::SourceFont,
+                    SettingsField::EditorViewFont,
+                ]
             } else {
-                &[SettingsField::ColorScheme, SettingsField::ThemeId]
+                &[
+                    SettingsField::ColorScheme,
+                    SettingsField::ThemeId,
+                    SettingsField::FontSource,
+                    SettingsField::CjkFontFamily,
+                    SettingsField::UiFont,
+                    SettingsField::SourceFont,
+                    SettingsField::EditorViewFont,
+                ]
             };
             let saved_pending = saved_field.group().iter().any(|field| pending(*field));
             let saved_ready = !saved_pending;
@@ -115,6 +136,30 @@ impl SettingsUi {
                     self.set_locale_status(SettingsStatusKind::Saved, false);
                 } else {
                     self.set_locale_status(SettingsStatusKind::Failed, false);
+                }
+            }
+            SettingsField::FontSource
+            | SettingsField::CjkFontFamily
+            | SettingsField::UiFont
+            | SettingsField::SourceFont
+            | SettingsField::EditorViewFont => {
+                let confirmed = self.runtime.with(|runtime| {
+                    runtime
+                        .active
+                        .as_ref()
+                        .and_then(|active| active.queue.as_ref())
+                        .map(|queue| queue.confirmed().document.font_fields())
+                });
+                if confirmed.is_some_and(|fields| {
+                    fields.source == self.font.fields().source
+                        && fields.cjk_family == self.font.fields().cjk_family
+                        && fields.ui == self.font.fields().ui
+                        && fields.source_view == self.font.fields().source_view
+                        && fields.editor_view == self.font.fields().editor_view
+                }) {
+                    self.set_font_status(SettingsStatusKind::Saved, false);
+                } else {
+                    self.set_font_status(SettingsStatusKind::Failed, false);
                 }
             }
         }

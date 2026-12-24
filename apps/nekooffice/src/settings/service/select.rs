@@ -77,6 +77,11 @@ impl SettingsUi {
             match field {
                 SettingsField::ColorScheme | SettingsField::ThemeId => self.retry.set(false),
                 SettingsField::Locale => self.locale_retry.set(false),
+                SettingsField::FontSource
+                | SettingsField::CjkFontFamily
+                | SettingsField::UiFont
+                | SettingsField::SourceFont
+                | SettingsField::EditorViewFont => self.font_retry.set(false),
             }
         }
     }

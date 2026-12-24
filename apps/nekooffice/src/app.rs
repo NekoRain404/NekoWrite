@@ -50,6 +50,7 @@ pub struct AppProps {
     pub(crate) trash_provider: Option<Arc<dyn TrashProvider>>,
     pub(crate) system_locale: Option<Arc<dyn SystemLocalePort>>,
     pub(crate) system_appearance: Option<Arc<dyn SystemAppearancePort>>,
+    pub(crate) font_catalog: Option<Arc<dyn nekooffice_fonts::FontCatalogPort>>,
     pub(crate) initial_generation: u64,
     pub(crate) pending_open: PendingOpenSnapshot,
     pub(crate) note_seed: NoteSeed,
@@ -86,6 +87,7 @@ impl AppProps {
             trash_provider: None,
             system_locale: None,
             system_appearance: None,
+            font_catalog: None,
             initial_generation,
             pending_open: PendingOpenSnapshot::empty(),
             note_seed: NoteSeed::default(),
@@ -118,6 +120,7 @@ impl AppProps {
             trash_provider: None,
             system_locale: None,
             system_appearance: None,
+            font_catalog: None,
             initial_generation: 0,
             pending_open,
             note_seed: NoteSeed::default(),
@@ -212,6 +215,10 @@ impl AppProps {
         self
     }
 
+    pub fn with_font_catalog(mut self, port: Arc<dyn nekooffice_fonts::FontCatalogPort>) -> Self {
+        self.font_catalog = Some(port);
+        self
+    }
     pub fn with_verified_root_seeds(mut self, ticket: u64, generation: u64) -> Self {
         self.verified_root_ticket_seed = ticket;
         self.verified_root_generation_seed = generation;
@@ -301,6 +308,11 @@ impl PartialEq for AppProps {
                 _ => false,
             }
             && match (&self.system_appearance, &other.system_appearance) {
+                (None, None) => true,
+                (Some(left), Some(right)) => Arc::ptr_eq(left, right),
+                _ => false,
+            }
+            && match (&self.font_catalog, &other.font_catalog) {
                 (None, None) => true,
                 (Some(left), Some(right)) => Arc::ptr_eq(left, right),
                 _ => false,

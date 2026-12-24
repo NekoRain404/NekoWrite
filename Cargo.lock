@@ -1740,6 +1740,7 @@ dependencies = [
  "env_logger",
  "nekooffice-appearance",
  "nekooffice-docs",
+ "nekooffice-fonts",
  "nekooffice-localization",
  "nekooffice-migration",
  "nekooffice-note",
@@ -1764,6 +1765,10 @@ name = "nekooffice-docs"
 version = "0.1.0"
 
 [[package]]
+name = "nekooffice-fonts"
+version = "0.1.0"
+
+[[package]]
 name = "nekooffice-localization"
 version = "0.1.0"
 
@@ -1782,7 +1787,10 @@ version = "0.1.0"
 name = "nekooffice-platform"
 version = "0.1.0"
 dependencies = [
+ "fontconfig-parser",
+ "fontdb",
  "nekooffice-appearance",
+ "nekooffice-fonts",
  "nekooffice-localization",
  "nekooffice-storage",
  "nsh-core",
@@ -1796,6 +1804,7 @@ name = "nekooffice-storage"
 version = "0.1.0"
 dependencies = [
  "nekooffice-appearance",
+ "nekooffice-fonts",
  "nekooffice-localization",
  "serde",
  "serde_json",

@@ -56,13 +56,15 @@ fn missing_noncritical_uses_placeholder() {
         .copied()
         .filter(|id| id.critical())
         .map(|id| {
-            let text = if matches!(
-                id,
-                MessageId::LanguageUnknownOption | MessageId::LanguageOtherOption
-            ) {
-                "{tag}"
-            } else {
-                "x"
+            let text = match id {
+                MessageId::LanguageUnknownOption | MessageId::LanguageOtherOption => "{tag}",
+                MessageId::FontFallbackBundled => "{family} {fallback}",
+                MessageId::FontCheckingFamily
+                | MessageId::FontCjkAppliedFamily
+                | MessageId::FontUsingSelected
+                | MessageId::FontUsingDefault
+                | MessageId::FontFallbackPlatform => "{family}",
+                _ => "x",
             };
             RawMessage::plain(id, text)
         })

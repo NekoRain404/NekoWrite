@@ -6,10 +6,13 @@ use std::rc::Rc;
 use super::verified_root_result::VerifiedRootPresentation;
 use super::*;
 
+#[path = "fonts_wiring.rs"]
+mod fonts_wiring;
 #[path = "localization_wiring.rs"]
 mod localization_wiring;
 
 pub fn app_view(props: AppProps) -> impl IntoElement {
+    let font_port = fonts_wiring::system_font_port(&props);
     let locale_port = localization_wiring::system_locale_port(&props);
     let warning_texts: Vec<String> = props
         .plan
@@ -46,6 +49,15 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
     });
     let appearance = crate::appearance::AppearanceService::new(appearance_port);
     crate::appearance::bind_foreground(appearance);
+    let font_locale = locale
+        .snapshot_signal()
+        .get_untracked()
+        .resolved_tag()
+        .as_str()
+        .to_owned();
+    let font = crate::fonts::FontService::new(font_port, font_locale);
+    crate::fonts::bind_foreground(font);
+    fonts_wiring::bind_locale(font, locale);
     let commands = stored(CommandRegistry::bootstrap());
     let current_route: Signal<&'static str> = signal(HOME_ROUTE_ID);
     let status: Signal<Option<String>> = signal(None);
@@ -63,6 +75,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         on_unsafe,
         appearance,
         locale,
+        font,
     );
     let presentation = ui.verified_root_presentation();
     let recheck_running = ui.verified_root_recheck_running();
