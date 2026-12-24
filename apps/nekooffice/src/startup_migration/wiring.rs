@@ -67,7 +67,8 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
             props.selected_file,
             props.existing_file,
             props.selected_file_read,
-        ),
+        )
+        .with_existing_replace_port(props.existing_file_replace),
         status,
         current_route,
     );

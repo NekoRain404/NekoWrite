@@ -1,7 +1,7 @@
 use super::*;
 use nsh_core::PasteEvent;
 
-const HOME_NOTICE: &str = "Markdown source: create a tab, open a memory copy, or open a Markdown file from disk. Disk sessions only check the file when they save and never overwrite it; use Save a copy to create a new file.";
+const HOME_NOTICE: &str = "Markdown source: create a tab, open a memory copy, or open a Markdown file from disk. Saving an opened disk file updates that file after a safety check; use Save a copy to create a new file.";
 const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home.";
 const CLEAN: &str = "No unsaved changes (memory only; not saved)";
 const DIRTY: &str = "Unsaved changes — memory only, not saved";

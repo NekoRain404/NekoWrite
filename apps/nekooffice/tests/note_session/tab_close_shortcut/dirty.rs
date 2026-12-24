@@ -265,7 +265,7 @@ fn save_dialog_worker_and_checking_block_ctrl_w_and_settle_late_results() -> Res
     assert!(existing.wait_calls(1, Duration::from_secs(5)));
     assert_eq!(
         view_text(&checking, "id:note-save-running"),
-        crate::save_existing::CHECKING
+        crate::save_existing::SAVING
     );
     ctrl_w(&mut checking)?;
     wait_text(&mut checking, "id:note-close-blocked", CLOSE_PENDING)?;
@@ -278,7 +278,7 @@ fn save_dialog_worker_and_checking_block_ctrl_w_and_settle_late_results() -> Res
     );
     assert!(!existing.calls()[0].cancel.is_cancelled());
     gate.release();
-    crate::save_existing::wait_save_error(&mut checking, crate::save_existing::BOUND_SAVE_CHANGED)?;
+    crate::save_existing::wait_save_error(&mut checking, crate::save_existing::REPLACE_CHANGED)?;
     assert!(!present(&checking, "id:note-close-blocked")?);
     ctrl_w(&mut checking)?;
     checking.wait_for("id:note-close-prompt")?;
@@ -288,13 +288,13 @@ fn save_dialog_worker_and_checking_block_ctrl_w_and_settle_late_results() -> Res
     );
     assert_eq!(
         view_text(&checking, "id:note-save-error"),
-        crate::save_existing::BOUND_SAVE_CHANGED
+        crate::save_existing::REPLACE_CHANGED
     );
     checking.press("id:note-close-cancel")?;
     wait_prompt_gone(&mut checking)?;
     assert_eq!(
         view_text(&checking, "id:note-save-error"),
-        crate::save_existing::BOUND_SAVE_CHANGED
+        crate::save_existing::REPLACE_CHANGED
     );
     Ok(())
 }

@@ -86,7 +86,7 @@ fn home_open_button_and_updated_notices_are_exact() -> Result<(), String> {
     assert_eq!(view_text(&app, "id:note-home-open-file"), OPEN_LABEL);
     assert_eq!(
         view_text(&app, "id:note-home-notice"),
-        "Markdown source: create a tab, open a memory copy, or open a Markdown file from disk. Disk sessions only check the file when they save and never overwrite it; use Save a copy to create a new file."
+        "Markdown source: create a tab, open a memory copy, or open a Markdown file from disk. Saving an opened disk file updates that file after a safety check; use Save a copy to create a new file."
     );
     assert!(present(&app, "id:note-home-new-md")?);
     assert!(present(&app, "id:note-home-new-mdx")?);

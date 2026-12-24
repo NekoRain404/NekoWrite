@@ -492,10 +492,10 @@ fn bound_save_on_disk_tab_checks_without_ever_writing_and_maps_all_outcomes() ->
     let (path, snapshot) = fixture_snapshot(&dir, "bound.md", b"base");
     let baseline = snapshot.baseline().clone();
     let outcomes = [
-        (Outcome::MatchesBaseline, UNSAFE_REPLACE),
+        (Outcome::MatchesBaseline, REPLACE_UNAVAILABLE),
         (Outcome::Changed, SAVE_CHANGED),
         (Outcome::Missing, SAVE_MISSING),
-        (Outcome::Unsafe, SAVE_UNSAFE),
+        (Outcome::Unsafe, PREFLIGHT_UNSAFE),
         (Outcome::ParentMissing, SAVE_PARENT_MISSING),
         (Outcome::ParentNotDirectory, SAVE_PARENT_NOT_DIR),
         (Outcome::UnsafePath, SAVE_UNSAFE_PATH),
@@ -538,14 +538,22 @@ fn bound_save_on_disk_tab_checks_without_ever_writing_and_maps_all_outcomes() ->
             .all(|call| call.target == OsString::from(path.clone()))
     );
     assert_eq!(parts.selected.call_count(), 0, "bound save never writes");
+    assert_eq!(parts.replace.call_count(), 1);
+    let replaced = parts.replace.calls();
+    assert_eq!(replaced[0].target, OsString::from(path));
+    assert_eq!(replaced[0].baseline, baseline);
+    assert_eq!(replaced[0].bytes, b"changed");
     assert!(!present(&app, "id:note-save-status")?);
     Ok(())
 }
 
 #[test]
-fn real_disk_open_and_bound_save_outcomes_leave_file_unchanged() -> Result<(), String> {
+fn real_disk_open_and_bound_save_replaces_then_refuses_changed_and_missing() -> Result<(), String> {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
     let dir = unique_dir();
     let path = fixture_file(&dir, "real.md", b"original");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).expect("mode");
+    let before_inode = std::fs::metadata(&path).expect("meta").ino();
     let mut app = start_real_disk_app(&path)?;
     app.wait_for("id:page-home")?;
     app.press("id:note-home-open-disk-file")?;
@@ -554,14 +562,27 @@ fn real_disk_open_and_bound_save_outcomes_leave_file_unchanged() -> Result<(), S
     assert_eq!(view_text(&app, "id:note-dirty-status"), CLEAN_BOUND);
     replace_editor(&mut app, "edited")?;
     app.press("id:note-save")?;
-    wait_text(&mut app, "id:note-save-error", UNSAFE_REPLACE)?;
-    assert_eq!(std::fs::read(&path).expect("file unchanged"), b"original");
+    wait_text(&mut app, "id:note-save-status", REPLACE_SAVED)?;
+    assert_eq!(std::fs::read(&path).expect("replaced bytes"), b"edited");
+    let after = std::fs::metadata(&path).expect("meta after");
+    assert_eq!(after.permissions().mode() & 0o777, 0o640);
+    assert_ne!(after.ino(), before_inode);
+    assert_eq!(std::fs::read_dir(&dir).expect("dir").count(), 1);
+    assert_eq!(view_text(&app, "id:note-dirty-status"), CLEAN_BOUND);
+    assert_eq!(view_text(&app, "id:note-tab-1"), "#1 real.md");
+
+    replace_editor(&mut app, "second")?;
+    app.press("id:note-save")?;
+    wait_text(&mut app, "id:note-save-status", REPLACE_SAVED)?;
+    assert_eq!(std::fs::read(&path).expect("second replace"), b"second");
     assert_eq!(std::fs::read_dir(&dir).expect("dir").count(), 1);
 
     std::fs::write(&path, b"external").expect("external change");
+    replace_editor(&mut app, "newer")?;
     app.press("id:note-save")?;
     wait_text(&mut app, "id:note-save-error", SAVE_CHANGED)?;
     assert_eq!(std::fs::read(&path).expect("external kept"), b"external");
+    assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY_BOUND);
 
     std::fs::remove_file(&path).expect("remove fixture");
     app.press("id:note-save")?;
@@ -582,10 +603,61 @@ fn real_hardlink_disk_tab_bound_save_is_unsafe_and_never_writes() -> Result<(), 
     app.wait_for("id:note-editor")?;
     replace_editor(&mut app, "edited")?;
     app.press("id:note-save")?;
-    wait_text(&mut app, "id:note-save-error", SAVE_UNSAFE)?;
+    wait_text(&mut app, "id:note-save-error", PREFLIGHT_UNSAFE)?;
     assert_eq!(std::fs::read(&path_a).expect("unchanged"), b"shared");
     assert_eq!(std::fs::read(&path_b).expect("alias unchanged"), b"shared");
     assert_eq!(std::fs::read_dir(&dir).expect("dir").count(), 2);
+    Ok(())
+}
+
+#[test]
+fn real_disk_replace_failure_keeps_dirty_retries_and_reopens_with_new_bytes() -> Result<(), String>
+{
+    use std::os::unix::fs::PermissionsExt;
+    struct RestoreDir(std::path::PathBuf);
+    impl Drop for RestoreDir {
+        fn drop(&mut self) {
+            let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o700));
+        }
+    }
+    let dir = unique_dir();
+    let path = fixture_file(&dir, "retry.md", b"base");
+    let mut app = start_real_disk_app(&path)?;
+    app.wait_for("id:page-home")?;
+    app.press("id:note-home-open-disk-file")?;
+    app.wait_for("id:note-editor")?;
+    replace_editor(&mut app, "retry payload")?;
+
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o500)).expect("close dir");
+    let _restore = RestoreDir(dir.clone());
+    app.press("id:note-save")?;
+    wait_text(&mut app, "id:note-save-error", REPLACE_PERMISSION)?;
+    assert_eq!(std::fs::read(&path).expect("unchanged"), b"base");
+    assert_eq!(std::fs::read_dir(&dir).expect("dir").count(), 1);
+    assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY_BOUND);
+    assert_eq!(view_text(&app, "id:note-tab-1"), "#1 retry.md •");
+    assert!(!present(&app, "id:note-save-status")?);
+
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).expect("open dir");
+    app.press("id:note-save")?;
+    wait_text(&mut app, "id:note-save-status", REPLACE_SAVED)?;
+    assert_eq!(std::fs::read(&path).expect("replaced"), b"retry payload");
+    assert_eq!(std::fs::read_dir(&dir).expect("dir").count(), 1);
+    assert_eq!(view_text(&app, "id:note-dirty-status"), CLEAN_BOUND);
+
+    app.press("id:note-tab-close-1")?;
+    app.wait_for("id:page-home")?;
+    open_disk(&mut app, &path)?;
+    assert_eq!(editor_text(&app), "retry payload");
+    assert_eq!(view_text(&app, "id:note-dirty-status"), CLEAN_BOUND);
+    replace_editor(&mut app, "after reopen")?;
+    app.press("id:note-save")?;
+    wait_text(&mut app, "id:note-save-status", REPLACE_SAVED)?;
+    assert_eq!(
+        std::fs::read(&path).expect("reopened replace"),
+        b"after reopen"
+    );
+    assert_eq!(std::fs::read_dir(&dir).expect("dir").count(), 1);
     Ok(())
 }
 

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use nekooffice_migration::fresh_root::FreshRootPort;
 use nekooffice_migration::{MarkerSlotPort, RootInventoryPort, RootProbe, StartupPlan};
+use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
 use nekooffice_platform::{
     ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort, VerifiedRootPort,
 };
@@ -39,6 +40,7 @@ pub struct AppProps {
     pub(crate) marker_slot: Arc<dyn MarkerSlotPort>,
     pub(crate) selected_file: Arc<dyn SelectedFilePort>,
     pub(crate) existing_file: Arc<dyn ExistingFileCheckPort>,
+    pub(crate) existing_file_replace: Arc<dyn ExistingFileReplacePort>,
     pub(crate) selected_file_read: Arc<dyn SelectedFileReadPort>,
     pub(crate) verified_root: Arc<dyn VerifiedRootPort>,
     pub(crate) initial_generation: u64,
@@ -70,6 +72,7 @@ impl AppProps {
             marker_slot: startup_migration::unavailable_marker_slot_port(),
             selected_file: startup_migration::unavailable_selected_file_port(),
             existing_file: startup_migration::unavailable_existing_file_port(),
+            existing_file_replace: startup_migration::unavailable_existing_file_replace_port(),
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
             verified_root: startup_migration::unavailable_verified_root_port(),
             initial_generation,
@@ -97,6 +100,7 @@ impl AppProps {
             marker_slot: startup_migration::unavailable_marker_slot_port(),
             selected_file: startup_migration::unavailable_selected_file_port(),
             existing_file: startup_migration::unavailable_existing_file_port(),
+            existing_file_replace: startup_migration::unavailable_existing_file_replace_port(),
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
             verified_root: startup_migration::unavailable_verified_root_port(),
             initial_generation: 0,
@@ -136,6 +140,14 @@ impl AppProps {
         existing_file: Arc<dyn ExistingFileCheckPort>,
     ) -> Self {
         self.existing_file = existing_file;
+        self
+    }
+
+    pub fn with_existing_file_replace_port(
+        mut self,
+        existing_file_replace: Arc<dyn ExistingFileReplacePort>,
+    ) -> Self {
+        self.existing_file_replace = existing_file_replace;
         self
     }
 
@@ -225,6 +237,7 @@ impl PartialEq for AppProps {
             && Arc::ptr_eq(&self.marker_slot, &other.marker_slot)
             && Arc::ptr_eq(&self.selected_file, &other.selected_file)
             && Arc::ptr_eq(&self.existing_file, &other.existing_file)
+            && Arc::ptr_eq(&self.existing_file_replace, &other.existing_file_replace)
             && Arc::ptr_eq(&self.selected_file_read, &other.selected_file_read)
             && Arc::ptr_eq(&self.verified_root, &other.verified_root)
     }
@@ -317,6 +330,17 @@ mod tests {
         let injected = AppProps::new(StartupPlan::empty(), Arc::clone(&probe))
             .with_verified_root_port(Arc::clone(&port));
         let same = AppProps::new(StartupPlan::empty(), probe).with_verified_root_port(port);
+        assert!(injected == same);
+    }
+
+    #[test]
+    fn existing_file_replace_port_injection_compares_by_pointer() {
+        let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(MatchProbe);
+        let port: Arc<dyn nekooffice_platform::existing_file_replace::ExistingFileReplacePort> =
+            Arc::new(nekooffice_platform::LinuxExistingFileReplacePort::new());
+        let injected = AppProps::new(StartupPlan::empty(), Arc::clone(&probe))
+            .with_existing_file_replace_port(Arc::clone(&port));
+        let same = AppProps::new(StartupPlan::empty(), probe).with_existing_file_replace_port(port);
         assert!(injected == same);
     }
 

@@ -4,7 +4,7 @@ use nsh_base::button;
 use nsh_core::prelude::*;
 
 use super::state::{
-    BOUND_SAVE_LABEL, BOUND_SAVE_NO_BASELINE, CHECKING_TEXT, CLOSE_SAVE_PENDING, SAVE_PENDING_TEXT,
+    BOUND_SAVE_LABEL, BOUND_SAVE_NO_BASELINE, CLOSE_SAVE_PENDING, SAVE_PENDING_TEXT,
     SAVE_REASON_BOUND_CLEAN, SAVE_REASON_COPY_PENDING, SAVE_REASON_LEASE_BUSY,
     SAVE_REASON_OPEN_PENDING, SAVE_REASON_PROMPT, SAVE_REASON_RECONCILING,
     SAVE_REASON_SAVE_PENDING, SAVE_RUNNING_TEXT, SaveFeedback, SavePhase,
@@ -28,14 +28,14 @@ impl NoteUi {
     pub(crate) fn save_pending(&self) -> bool {
         matches!(
             self.save_phase.get(),
-            SavePhase::DialogPending | SavePhase::WorkerRunning | SavePhase::Checking
+            SavePhase::DialogPending | SavePhase::WorkerRunning
         )
     }
 
     pub(crate) fn save_pending_untracked(&self) -> bool {
         matches!(
             self.save_phase.get_untracked(),
-            SavePhase::DialogPending | SavePhase::WorkerRunning | SavePhase::Checking
+            SavePhase::DialogPending | SavePhase::WorkerRunning
         )
     }
 
@@ -257,24 +257,13 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
             },
         ))
         .child(when(
-            move || {
-                matches!(
-                    note.save_phase.get(),
-                    SavePhase::WorkerRunning | SavePhase::Checking
-                )
-            },
+            move || note.save_phase.get() == SavePhase::WorkerRunning,
             move || {
                 view().child(
-                    text(move || {
-                        if note.save_phase.get() == SavePhase::Checking {
-                            CHECKING_TEXT
-                        } else {
-                            SAVE_RUNNING_TEXT
-                        }
-                    })
-                    .text_size(px(12.0))
-                    .text_color(TEXT)
-                    .test_id("note-save-running"),
+                    text(SAVE_RUNNING_TEXT)
+                        .text_size(px(12.0))
+                        .text_color(TEXT)
+                        .test_id("note-save-running"),
                 )
             },
         ))

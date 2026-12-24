@@ -114,20 +114,20 @@ fn save_pending_worker_and_checking_block_cycle_without_changing_active() -> Res
     bound.press("id:note-save")?;
     bound.wait_for("id:note-save-running")?;
     assert!(existing.wait_calls(1, Duration::from_secs(5)));
-    assert_eq!(view_text(&bound, "id:note-save-running"), CHECKING_TEXT);
+    assert_eq!(view_text(&bound, "id:note-save-running"), SAVING_TEXT);
     cycle_next(&mut bound)?;
     cycle_prev(&mut bound)?;
     assert_eq!(view_text(&bound, "id:note-doc-title"), "Untitled MD");
-    assert_eq!(view_text(&bound, "id:note-save-running"), CHECKING_TEXT);
+    assert_eq!(view_text(&bound, "id:note-save-running"), SAVING_TEXT);
     assert_eq!(view_text(&bound, "id:note-tab-1"), "#1 Untitled MD •");
     gate.release();
-    crate::save_existing::wait_save_error(&mut bound, crate::save_existing::BOUND_SAVE_CHANGED)?;
+    crate::save_existing::wait_save_error(&mut bound, crate::save_existing::REPLACE_CHANGED)?;
     cycle_next(&mut bound)?;
     wait_title(&mut bound, "Untitled MDX")?;
     Ok(())
 }
 
-const CHECKING_TEXT: &str = "Checking…";
+const SAVING_TEXT: &str = "Saving…";
 
 #[test]
 fn save_copy_pending_switch_cancels_worker_and_recovers_lease_without_late_write()

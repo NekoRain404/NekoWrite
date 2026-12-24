@@ -16,15 +16,17 @@ mod flow;
 mod guards;
 
 pub(super) use super::save_copy::{FakePort, Gate, PortStep, ReleaseOnDrop};
-pub(super) use super::save_existing::{ExistingStep, FakeExistingPort};
+pub(super) use super::save_existing::{
+    ExistingStep, FakeExistingPort, FakeReplacePort, ReplaceStep,
+};
 
-pub(super) const HOME_NOTICE: &str = "Markdown source: create a tab, open a memory copy, or open a Markdown file from disk. Disk sessions only check the file when they save and never overwrite it; use Save a copy to create a new file.";
+pub(super) const HOME_NOTICE: &str = "Markdown source: create a tab, open a memory copy, or open a Markdown file from disk. Saving an opened disk file updates that file after a safety check; use Save a copy to create a new file.";
 pub(super) const DISK_LABEL: &str = "Open Markdown file…";
 pub(super) const MEMORY_LABEL: &str = "Open Markdown file (memory only)…";
 pub(super) const READING: &str = "Reading the selected file…";
 pub(super) const PENDING: &str = "Waiting for a file selection…";
 pub(super) const CANCELLED: &str = "No file was selected; no tab was added.";
-pub(super) const DISK_NOTICE: &str = "Opened from the original file. Saving in this slice only checks the file and never overwrites it; use Save a copy to create a new file.";
+pub(super) const DISK_NOTICE: &str = "Opened from the original file. Saving writes back to this file after a safety check; use Save a copy to create a new file.";
 pub(super) const CLEAN_BOUND: &str = "No unsaved changes (saved to file).";
 pub(super) const DIRTY_BOUND: &str = "Unsaved changes — not saved to file.";
 pub(super) const SAVE_DISABLED: &str = "Save (disabled)";
@@ -63,18 +65,20 @@ pub(super) const FORMAT_CONFLICT: &str =
     "The selected file is already open as a different Markdown format; no tab was added.";
 pub(super) const WORKER_PANIC: &str =
     "The file open worker stopped unexpectedly; no tab was added.";
-pub(super) const UNSAFE_REPLACE: &str = "This version cannot safely overwrite an existing file; nothing was overwritten. Use Save a copy to a new file.";
-pub(super) const SAVE_CHANGED: &str = "The file changed on disk since it was first saved; nothing was overwritten. Use Save a copy to keep your version.";
+pub(super) const PREFLIGHT_UNSAFE: &str = "The saved path is not a safe single-link regular file; nothing was overwritten. Use Save a copy to a new file.";
+pub(super) const SAVE_CHANGED: &str = "The file or its folder changed on disk since it was last saved; nothing was overwritten. Use Save a copy to keep your version.";
 pub(super) const SAVE_MISSING: &str = "The saved file no longer exists; nothing was overwritten. Use Save a copy to create a new file.";
-pub(super) const SAVE_UNSAFE: &str = "The saved path is no longer a safe single-link regular file; it was not read or overwritten. Use Save a copy to a new file.";
-pub(super) const SAVE_PARENT_MISSING: &str = "The saved file's folder no longer exists; nothing was overwritten. Use Save a copy to a new file.";
-pub(super) const SAVE_PARENT_NOT_DIR: &str = "The saved file's parent is not a directory; nothing was overwritten. Use Save a copy to a new file.";
+pub(super) const SAVE_PARENT_MISSING: &str = "The saved file's folder no longer exists; nothing was overwritten. Use Save a copy to create a new file.";
+pub(super) const SAVE_PARENT_NOT_DIR: &str = "The saved file's parent is not a directory; nothing was overwritten. Use Save a copy to create a new file.";
 pub(super) const SAVE_UNSAFE_PATH: &str = "The saved path contains a symlink; it was not followed and nothing was overwritten. Use Save a copy to a new file.";
 pub(super) const SAVE_PERMISSION: &str = "The saved file could not be checked: permission denied; nothing was overwritten. Use Save a copy to a new file.";
 pub(super) const SAVE_UNSUPPORTED: &str = "Checking this file safely is not supported here; nothing was overwritten. Use Save a copy to a new file.";
 pub(super) const SAVE_OS_ERROR: &str = "The saved file could not be checked because of an operating-system error; nothing was overwritten. Use Save a copy to a new file.";
 pub(super) const SAVE_CANCELLED: &str =
-    "Checking the saved file was cancelled; nothing was overwritten.";
+    "Saving was cancelled before the file was replaced; nothing was overwritten.";
+pub(super) const REPLACE_UNAVAILABLE: &str = "Safe replacement is not supported for this file or filesystem; nothing was overwritten. Use Save a copy to a new file.";
+pub(super) const REPLACE_PERMISSION: &str = "The saved file or its folder could not be written: permission denied; nothing was overwritten. Use Save a copy to a new file.";
+pub(super) const REPLACE_SAVED: &str = "Saved to the file.";
 
 #[derive(Clone)]
 pub(super) enum ReadStep {
@@ -262,6 +266,7 @@ pub(super) struct AppParts {
     pub(super) read: FakeReadPort,
     pub(super) selected: FakePort,
     pub(super) existing: FakeExistingPort,
+    pub(super) replace: FakeReplacePort,
 }
 
 pub(super) fn start_disk_app(
@@ -271,13 +276,33 @@ pub(super) fn start_disk_app(
     ticket_seed: Option<u64>,
     note_seed: Option<(u64, u64)>,
 ) -> Result<AppParts, String> {
+    start_disk_app_with_replace(
+        read_steps,
+        selected_steps,
+        existing_steps,
+        Vec::new(),
+        ticket_seed,
+        note_seed,
+    )
+}
+
+pub(super) fn start_disk_app_with_replace(
+    read_steps: Vec<ReadStep>,
+    selected_steps: Vec<PortStep>,
+    existing_steps: Vec<ExistingStep>,
+    replace_steps: Vec<ReplaceStep>,
+    ticket_seed: Option<u64>,
+    note_seed: Option<(u64, u64)>,
+) -> Result<AppParts, String> {
     let read = FakeReadPort::new(read_steps);
     let selected = FakePort::new(selected_steps);
     let existing = FakeExistingPort::new(existing_steps);
+    let replace = FakeReplacePort::new(replace_steps);
     let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(AbsentProbe);
     let mut props = AppProps::new(StartupPlan::empty(), probe)
         .with_selected_file_port(Arc::new(selected.clone()))
         .with_existing_file_port(Arc::new(existing.clone()))
+        .with_existing_file_replace_port(Arc::new(replace.clone()))
         .with_selected_file_read_port(Arc::new(read.clone()));
     if let Some(seed) = ticket_seed {
         props = props.with_note_open_ticket_seed(seed);
@@ -291,6 +316,7 @@ pub(super) fn start_disk_app(
         read,
         selected,
         existing,
+        replace,
     })
 }
 
@@ -298,7 +324,10 @@ pub(super) fn start_real_disk_app(path: &str) -> Result<Headless, String> {
     let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(AbsentProbe);
     let props = AppProps::new(StartupPlan::empty(), probe)
         .with_selected_file_read_port(Arc::new(LinuxSelectedFileReadPort::new()))
-        .with_existing_file_port(Arc::new(nekooffice_platform::LinuxExistingFilePort::new()));
+        .with_existing_file_port(Arc::new(nekooffice_platform::LinuxExistingFilePort::new()))
+        .with_existing_file_replace_port(Arc::new(
+            nekooffice_platform::LinuxExistingFileReplacePort::new(),
+        ));
     let mut app = start_with_props(props)?;
     app.on_pick_paths(vec![PathBuf::from(path)])?;
     Ok(app)

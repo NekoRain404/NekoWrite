@@ -6,6 +6,9 @@
 
 use std::sync::Arc;
 
+use nekooffice_platform::existing_file_replace::{
+    ExistingFileReplaceOutcome, ExistingFileReplacePort,
+};
 use nekooffice_platform::{
     CancelFlag, ExistingFileCheckOutcome, ExistingFileCheckPort, ExistingFileCheckRequest,
     SelectedFilePort, SelectedFileReadOutcome, SelectedFileReadPort, SelectedFileReadRequest,
@@ -14,6 +17,7 @@ use nekooffice_platform::{
 
 pub(crate) type SharedSelectedFilePort = Arc<dyn SelectedFilePort>;
 pub(crate) type SharedExistingFilePort = Arc<dyn ExistingFileCheckPort>;
+pub(crate) type SharedExistingFileReplacePort = Arc<dyn ExistingFileReplacePort>;
 pub(crate) type SharedSelectedFileReadPort = Arc<dyn SelectedFileReadPort>;
 
 struct UnavailableSelectedFilePort;
@@ -48,6 +52,23 @@ impl ExistingFileCheckPort for UnavailableExistingFilePort {
 pub(crate) fn unavailable_existing_file_port() -> SharedExistingFilePort {
     static DEFAULT: std::sync::OnceLock<SharedExistingFilePort> = std::sync::OnceLock::new();
     Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableExistingFilePort)))
+}
+
+struct UnavailableExistingFileReplacePort;
+
+impl ExistingFileReplacePort for UnavailableExistingFileReplacePort {
+    fn replace_existing(
+        &self,
+        _request: &nekooffice_platform::existing_file_replace::ExistingFileReplaceRequest,
+        _cancel: &CancelFlag,
+    ) -> ExistingFileReplaceOutcome {
+        ExistingFileReplaceOutcome::Unavailable
+    }
+}
+
+pub(crate) fn unavailable_existing_file_replace_port() -> SharedExistingFileReplacePort {
+    static DEFAULT: std::sync::OnceLock<SharedExistingFileReplacePort> = std::sync::OnceLock::new();
+    Arc::clone(DEFAULT.get_or_init(|| Arc::new(UnavailableExistingFileReplacePort)))
 }
 
 struct UnavailableSelectedFileReadPort;

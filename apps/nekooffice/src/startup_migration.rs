@@ -55,8 +55,8 @@ mod worker_slot;
 use discovery::{DiscoveryUi, DiscoveryUiInputs};
 use location_panel::location_panel;
 pub(crate) use note_file_ports::{
-    unavailable_existing_file_port, unavailable_selected_file_port,
-    unavailable_selected_file_read_port,
+    unavailable_existing_file_port, unavailable_existing_file_replace_port,
+    unavailable_selected_file_port, unavailable_selected_file_read_port,
 };
 pub(crate) use note_open_bridge::page_panel;
 use pending_open::PendingOpenState;

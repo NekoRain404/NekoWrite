@@ -2,20 +2,26 @@ use super::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use nekooffice_platform::{ExistingFileCheckOutcome as Outcome, SelectedFilePort};
+use nekooffice_platform::ExistingFileCheckOutcome as Outcome;
+use nekooffice_platform::SelectedFilePort;
+use nekooffice_platform::existing_file_replace::ExistingFileReplaceOutcome as ReplaceOutcome;
 
 #[test]
-fn bound_checking_blocks_actions_and_clears_close_block_on_result() -> Result<(), String> {
+fn bound_replace_running_blocks_actions_and_clears_close_block_on_result() -> Result<(), String> {
     let gate = Gate::new();
-    let (mut app, _selected, existing) = start_bound_dirty_app(vec![ExistingStep::Blocked {
-        gate: gate.clone(),
-        outcome: Outcome::Changed,
-    }])?;
+    let (mut app, _selected, existing, replace) = start_bound_dirty_app_with_replace(
+        vec![ExistingStep::Immediate(Outcome::MatchesBaseline)],
+        vec![ReplaceStep::Blocked {
+            gate: gate.clone(),
+            outcome: ReplaceOutcome::Changed,
+        }],
+    )?;
     let _release = ReleaseOnDrop(gate.clone());
     app.press("id:note-save")?;
     app.wait_for("id:note-save-running")?;
     assert!(existing.wait_calls(1, Duration::from_secs(5)));
-    assert_eq!(view_text(&app, "id:note-save-running"), CHECKING);
+    assert!(replace.wait_calls(1, Duration::from_secs(5)));
+    assert_eq!(view_text(&app, "id:note-save-running"), SAVING);
     assert_eq!(view_text(&app, "id:note-save"), SAVE_DISABLED);
     assert_eq!(view_text(&app, "id:note-save-reason"), REASON_SAVE_PENDING);
     assert!(!present(&app, "id:note-save-pending")?);
@@ -40,6 +46,7 @@ fn bound_checking_blocks_actions_and_clears_close_block_on_result() -> Result<()
     let _ = app.press("id:note-rename");
     let _ = app.press("id:command-home");
     assert_eq!(existing.call_count(), 1);
+    assert_eq!(replace.call_count(), 1);
     assert_eq!(dialog_request_count(&app), dialogs);
     app.press_key("mod+s")?;
     assert_eq!(view_text(&app, "id:bootstrap-status"), REASON_SAVE_PENDING);
@@ -53,9 +60,10 @@ fn bound_checking_blocks_actions_and_clears_close_block_on_result() -> Result<()
     assert!(app.window_ids()?.contains(&"main".to_owned()));
     assert!(!present(&app, "id:note-close-prompt")?);
     assert!(!existing.calls()[0].cancel.is_cancelled());
+    assert!(!replace.calls()[0].cancel.is_cancelled());
 
     gate.release();
-    wait_save_error(&mut app, BOUND_SAVE_CHANGED)?;
+    wait_save_error(&mut app, REPLACE_CHANGED)?;
     assert!(!present(&app, "id:note-close-blocked")?);
     assert_eq!(view_text(&app, "id:note-save"), BOUND_SAVE_LABEL);
     assert!(app.screen().enabled("id:note-save")?);
@@ -118,7 +126,7 @@ fn bound_save_and_copy_share_lease_with_busy_reasons() -> Result<(), String> {
     )?;
     assert_eq!(dialog_request_count(&app), dialogs);
     app.press("id:note-save")?;
-    wait_save_error(&mut app, BOUND_SAVE_CHANGED)?;
+    wait_save_error(&mut app, REPLACE_CHANGED)?;
     assert_eq!(existing.call_count(), 1);
     assert_eq!(dialog_request_count(&app), dialogs);
     Ok(())
@@ -137,7 +145,7 @@ fn ctrl_s_bound_branch_feedback_clear_and_background_close_preserve() -> Result<
     make_bound_dirty(&mut app, &selected, &existing)?;
     let dialogs = dialog_request_count(&app);
     app.press_key("mod+s")?;
-    wait_save_error(&mut app, BOUND_SAVE_CHANGED)?;
+    wait_save_error(&mut app, REPLACE_CHANGED)?;
     assert_eq!(existing.call_count(), 1);
     assert_eq!(dialog_request_count(&app), dialogs);
     assert_eq!(selected.call_count(), 1);
@@ -145,7 +153,7 @@ fn ctrl_s_bound_branch_feedback_clear_and_background_close_preserve() -> Result<
     app.type_text("id:note-editor", "?")?;
     assert!(!present(&app, "id:note-save-error")?);
     app.press("id:note-save")?;
-    wait_save_error(&mut app, BOUND_SAVE_MISSING)?;
+    wait_save_error(&mut app, REPLACE_MISSING)?;
     app.press("id:command-home")?;
     app.wait_for("id:page-home")?;
     app.press("id:note-tab-1")?;
@@ -167,13 +175,13 @@ fn ctrl_s_bound_branch_feedback_clear_and_background_close_preserve() -> Result<
     wait_save_status(&mut app, SAVED_STATUS)?;
     paste(&mut app, "changed")?;
     app.press("id:note-save")?;
-    wait_save_error(&mut app, BOUND_SAVE_PERMISSION)?;
+    wait_save_error(&mut app, PREFLIGHT_PERMISSION)?;
     assert_eq!(selected.call_count(), 1);
     assert_eq!(existing.call_count(), 1);
     app.press("id:note-tab-close-2")?;
     app.wait_for_gone("id:note-tab-2", Duration::from_secs(2))?;
     app.wait_for("id:note-editor")?;
-    assert_eq!(view_text(&app, "id:note-save-error"), BOUND_SAVE_PERMISSION);
+    assert_eq!(view_text(&app, "id:note-save-error"), PREFLIGHT_PERMISSION);
     assert_eq!(view_text(&app, "id:note-doc-title"), "Untitled MD");
 
     app.press("id:note-tab-close-1")?;
@@ -272,7 +280,7 @@ fn bound_checking_blocks_tab_switch_and_home_entries_without_state_changes() -> 
     app.press("id:note-save")?;
     app.wait_for("id:note-save-running")?;
     assert!(existing.wait_calls(1, Duration::from_secs(5)));
-    assert_eq!(view_text(&app, "id:note-save-running"), CHECKING);
+    assert_eq!(view_text(&app, "id:note-save-running"), SAVING);
     let dialogs = dialog_request_count(&app);
 
     assert!(!app.screen().enabled("id:note-tab-2")?);
@@ -308,7 +316,7 @@ fn bound_checking_blocks_tab_switch_and_home_entries_without_state_changes() -> 
     assert_eq!(view_text(&app, "id:note-doc-title"), "Untitled MD");
 
     gate.release();
-    wait_save_error(&mut app, BOUND_SAVE_CHANGED)?;
+    wait_save_error(&mut app, REPLACE_CHANGED)?;
     assert!(!present(&app, "id:note-close-blocked")?);
     assert!(present(&app, "id:note-tab-1")?);
     assert!(present(&app, "id:note-tab-2")?);

@@ -20,6 +20,7 @@ mod commit;
 #[cfg(test)]
 mod commit_tests;
 pub mod existing_file;
+pub mod existing_file_replace;
 pub mod fresh_root;
 pub mod migration_marker;
 pub mod paths;

@@ -14,6 +14,8 @@ mod linux_create_target;
 #[cfg(target_os = "linux")]
 mod linux_existing_file;
 #[cfg(target_os = "linux")]
+mod linux_existing_file_replace;
+#[cfg(target_os = "linux")]
 mod linux_file_commit;
 #[cfg(target_os = "linux")]
 mod linux_file_observation;
@@ -40,6 +42,8 @@ pub use linux_create_target::{LinuxCreateTargetError, bind_new_file};
 #[cfg(target_os = "linux")]
 pub use linux_existing_file::LinuxExistingFilePort;
 #[cfg(target_os = "linux")]
+pub use linux_existing_file_replace::LinuxExistingFileReplacePort;
+#[cfg(target_os = "linux")]
 pub use linux_file_commit::{LinuxFileCommitError, LinuxFileCommitPort};
 #[cfg(target_os = "linux")]
 pub use linux_fresh_root::LinuxFreshRootPort;
@@ -62,6 +66,8 @@ pub use nekooffice_storage::existing_file::{
     ExistingFileCheckOutcome, ExistingFileCheckPort, ExistingFileCheckRequest,
     ExistingFileCheckRequestError, MAX_EXISTING_FILE_BYTES,
 };
+#[cfg(target_os = "linux")]
+pub use nekooffice_storage::existing_file_replace;
 #[cfg(target_os = "linux")]
 pub use nekooffice_storage::fresh_root::CancelFlag;
 #[cfg(target_os = "linux")]

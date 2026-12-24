@@ -37,6 +37,9 @@ pub fn bootstrap_app_root(
         std::sync::Arc::new(nekooffice_platform::LinuxSelectedFilePort::new());
     let existing_file: std::sync::Arc<dyn nekooffice_platform::ExistingFileCheckPort> =
         std::sync::Arc::new(nekooffice_platform::LinuxExistingFilePort::new());
+    let existing_file_replace: std::sync::Arc<
+        dyn nekooffice_platform::existing_file_replace::ExistingFileReplacePort,
+    > = std::sync::Arc::new(nekooffice_platform::LinuxExistingFileReplacePort::new());
     let selected_file_read: std::sync::Arc<dyn nekooffice_platform::SelectedFileReadPort> =
         std::sync::Arc::new(nekooffice_platform::LinuxSelectedFileReadPort::new());
     let verified_root: std::sync::Arc<dyn nekooffice_platform::VerifiedRootPort> =
@@ -48,6 +51,7 @@ pub fn bootstrap_app_root(
             .with_marker_slot(marker_slot)
             .with_selected_file_port(selected_file)
             .with_existing_file_port(existing_file)
+            .with_existing_file_replace_port(existing_file_replace)
             .with_selected_file_read_port(selected_file_read)
             .with_verified_root_port(verified_root),
     )

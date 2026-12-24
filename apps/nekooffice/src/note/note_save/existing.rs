@@ -1,8 +1,11 @@
-//! Bound-target save: read-only existing-file precheck, never overwrites.
+//! Bound-target save start: guarded capture and the legacy read-only preflight
+//! request. The worker itself first calls the old check port and only then
+//! hands a matching baseline to the independent replacement port.
 
 use std::sync::Arc;
 
-use nekooffice_docs::{OpenId, Refusal, SaveOutcome, SaveResult, SaveTargetId, SaveTicket};
+use nekooffice_docs::{OpenId, Refusal, SaveOutcome, SaveTargetId, SaveTicket};
+use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
 use nekooffice_platform::{
     CancelFlag, CreatedFileBaseline, ExistingFileCheckOutcome, ExistingFileCheckPort,
     ExistingFileCheckRequest, SelectedFileTarget,
@@ -11,10 +14,11 @@ use nsh_core::element::blocking;
 use nsh_core::prelude::*;
 
 use super::super::note_file_lease::FileWorkerLease;
-use super::super::note_session_save::{BoundSaveBegin, BoundSaveCaptureError};
+use super::super::note_session_replace::{BoundSaveBegin, BoundSaveCaptureError};
+use super::replace::run_bound_worker;
+use super::replace_state::{REPLACE_SAVE_TICKET_EXHAUSTED, REPLACE_SAVE_TOO_LARGE};
 use super::state::{
-    BOUND_SAVE_BUSY, BOUND_SAVE_NO_BASELINE, BOUND_SAVE_START_FAILED, SAVE_TICKET_EXHAUSTED_TEXT,
-    SaveFeedback, SavePhase, bound_docs_outcome, bound_worker_feedback,
+    BOUND_SAVE_BUSY, BOUND_SAVE_NO_BASELINE, BOUND_SAVE_START_FAILED, SaveFeedback, SavePhase,
 };
 use crate::note::NoteUi;
 
@@ -28,12 +32,22 @@ pub(crate) struct BoundSaveContext {
     pub(crate) attempt: u64,
 }
 
+/// Legacy read-only preflight stage, kept as the first worker call.
+pub(super) fn run_preflight(
+    port: &dyn ExistingFileCheckPort,
+    request: &ExistingFileCheckRequest,
+    cancel: &CancelFlag,
+) -> ExistingFileCheckOutcome {
+    port.check_existing(request, cancel)
+}
+
 pub(crate) fn bound_begin_failure(begin: BoundSaveBegin) -> Option<&'static str> {
     match begin {
         BoundSaveBegin::Started(_) => None,
         BoundSaveBegin::TargetMismatch | BoundSaveBegin::Blocked => Some(BOUND_SAVE_START_FAILED),
         BoundSaveBegin::NoBaseline => Some(BOUND_SAVE_NO_BASELINE),
-        BoundSaveBegin::Refused(Refusal::IdentityExhausted) => Some(SAVE_TICKET_EXHAUSTED_TEXT),
+        BoundSaveBegin::TooLarge => Some(REPLACE_SAVE_TOO_LARGE),
+        BoundSaveBegin::Refused(Refusal::IdentityExhausted) => Some(REPLACE_SAVE_TICKET_EXHAUSTED),
         BoundSaveBegin::Refused(_) => Some(BOUND_SAVE_START_FAILED),
     }
 }
@@ -44,6 +58,10 @@ impl NoteUi {
             Ok(capture) => capture,
             Err(BoundSaveCaptureError::NoBaseline) => {
                 self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_NO_BASELINE));
+                return;
+            }
+            Err(BoundSaveCaptureError::TooLarge) => {
+                self.finish_save_result(SaveFeedback::Error(REPLACE_SAVE_TOO_LARGE));
                 return;
             }
             Err(_) => {
@@ -92,20 +110,32 @@ impl NoteUi {
         self.bound_save_context.with(|slot| {
             *slot = Some(BoundSaveContext {
                 open: capture.open,
-                target_id: capture.target_id,
-                target: capture.target,
-                baseline: capture.baseline,
+                target_id: capture.target_id.clone(),
+                target: capture.target.clone(),
+                baseline: capture.baseline.clone(),
                 docs_ticket: ticket,
                 attempt,
             })
         });
         self.save_cancel.with(|slot| *slot = Some(cancel.clone()));
         self.clear_save_feedback();
-        self.save_phase.set(SavePhase::Checking);
-        let port: Arc<dyn ExistingFileCheckPort> = self.existing_file.get();
+        self.save_phase.set(SavePhase::WorkerRunning);
+        let preflight: Arc<dyn ExistingFileCheckPort> = self.existing_file.get();
+        let replace: Arc<dyn ExistingFileReplacePort> = self.existing_file_replace.get();
+        let target = capture.target;
+        let baseline = capture.baseline;
+        let bytes = capture.bytes;
         let worker = blocking(move || {
             let _lease = lease;
-            let outcome = port.check_existing(&request, &cancel);
+            let outcome = run_bound_worker(
+                preflight.as_ref(),
+                &request,
+                replace.as_ref(),
+                target,
+                baseline,
+                bytes,
+                &cancel,
+            );
             (attempt, outcome)
         });
         let note = *self;
@@ -118,51 +148,6 @@ impl NoteUi {
                 note.finish_bound_save_worker(attempt, result);
             });
         });
-    }
-
-    pub(crate) fn finish_bound_save_worker(
-        &self,
-        attempt: u64,
-        result: Result<(u64, ExistingFileCheckOutcome), ()>,
-    ) {
-        self.file_lease_epoch
-            .update(|epoch| *epoch = epoch.wrapping_add(1));
-        if self.save_phase.get_untracked() != SavePhase::Checking
-            || self.save_ticket.get_untracked() != Some(attempt)
-        {
-            return;
-        }
-        let Some(context) = self.bound_save_context.with(|slot| slot.clone()) else {
-            return;
-        };
-        if context.attempt != attempt {
-            return;
-        }
-        let (panicked, outcome) = match &result {
-            Ok((worker_attempt, outcome)) if *worker_attempt == attempt => (false, Some(*outcome)),
-            Ok(_) | Err(()) => (true, None),
-        };
-        let context_current = self.session.with(|session| {
-            session.bound_target_matches(context.open, &context.target_id, &context.baseline)
-        });
-        let docs_outcome = if context_current {
-            outcome
-                .map(bound_docs_outcome)
-                .unwrap_or(SaveOutcome::Failed)
-        } else {
-            SaveOutcome::Failed
-        };
-        let completion = self
-            .session
-            .with(|session| session.complete_bound_save(context.docs_ticket, docs_outcome));
-        self.sync();
-        let mapped_result = if context_current {
-            completion.result
-        } else {
-            SaveResult::Stale
-        };
-        let feedback = bound_worker_feedback(mapped_result, outcome, panicked);
-        self.finish_save_result(feedback);
     }
 }
 
