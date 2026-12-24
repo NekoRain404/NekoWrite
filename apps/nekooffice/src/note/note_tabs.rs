@@ -120,6 +120,22 @@ fn note_close(note: NoteUi, open: nekooffice_docs::OpenId) {
 }
 
 impl NoteUi {
+    /// Window-level Ctrl+W entry: only the active document tab is closable.
+    /// Prompt-live is checked before `note_close` so a live prompt is never
+    /// touched by the pending save/dialog gates inside that shared path.
+    pub(crate) fn close_active_tab(&self) {
+        let Some(open) = self.session.with(|session| match session.active() {
+            ActiveView::Document(open) => Some(open),
+            _ => None,
+        }) else {
+            return;
+        };
+        if self.prompt_live_untracked() {
+            return;
+        }
+        note_close(*self, open);
+    }
+
     /// Shared success closure for an active tab change (never clears the
     /// Save result; callers keep their own preconditions and ordering).
     pub(crate) fn finish_active_tab_change(&self) {

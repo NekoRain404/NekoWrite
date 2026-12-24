@@ -6,6 +6,8 @@ mod state;
 mod view;
 
 pub(crate) use existing::BoundSaveContext;
+#[cfg(test)]
+pub(crate) use state::SAVE_STATE_CHANGED_TEXT;
 pub(crate) use state::{
     CLOSE_SAVE_BOUND_REASON, CLOSE_SAVE_PENDING, CLOSE_SAVE_RECONCILING,
     CLOSE_SAVE_TARGETLESS_REASON, SaveContext, SavePhase,
