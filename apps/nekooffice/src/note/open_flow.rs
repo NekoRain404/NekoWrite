@@ -10,13 +10,12 @@ use super::{
     action_button,
 };
 
-pub(crate) const HOME_MARKDOWN_NOTICE: &str = "Markdown source (memory only): open or create a tab in this window. Files opened here are memory copies only; nothing is saved, rendered, or added to a vault.";
+pub(crate) const HOME_MARKDOWN_NOTICE: &str = "Markdown source: create or open a tab in this window. Open copies stay in memory until you choose Save; saving creates a new file and never overwrites the original.";
 pub(crate) const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home.";
 pub(crate) const OPEN_FILE_LABEL: &str = "Open Markdown file (memory only)…";
 pub(crate) const OPEN_PENDING_TEXT: &str = "Waiting for a file selection…";
 pub(crate) const OPEN_CANCELLED_TEXT: &str = "No file was selected; no tab was added.";
-pub(crate) const OPEN_COPY_NOTICE: &str =
-    "Opened as a memory copy only; the original file is not modified and Save remains disabled.";
+pub(crate) const OPEN_COPY_NOTICE: &str = "Opened as a memory copy only; the original file is not modified. Saving writes a new file and never overwrites the original.";
 
 pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
     let md = note;
@@ -111,7 +110,10 @@ pub(crate) fn templates_notice() -> impl IntoElement {
 
 impl NoteUi {
     pub(crate) fn home_actions_disabled(&self) -> bool {
-        self.prompt_live() || self.open_pending.get() || self.save_copy_pending()
+        self.prompt_live()
+            || self.open_pending.get()
+            || self.save_copy_pending()
+            || self.save_pending()
     }
 
     pub(crate) fn invalidate_open(&self) {
@@ -130,10 +132,12 @@ impl NoteUi {
         if self.prompt_live_untracked()
             || self.open_pending.get_untracked()
             || self.save_copy_pending_untracked()
+            || self.save_pending_untracked()
         {
             return;
         }
         self.invalidate_rename();
+        self.clear_save_result();
         self.clear_open_feedback();
         match self.session.with(|session| session.can_begin_open()) {
             Ok(()) => {}

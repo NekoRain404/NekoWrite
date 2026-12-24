@@ -58,9 +58,10 @@ impl NoteSession {
     }
 }
 
-pub(crate) const SUCCESS_TEXT: &str = "A copy was saved to the selected new file. The memory tab is unchanged and Save remains disabled.";
-pub(crate) const PROMPT_SINGLE_SUCCESS_TEXT: &str = "A copy was saved to the selected new file. This tab is still unsaved; choose Discard to close or Cancel to keep it.";
-pub(crate) const PROMPT_WINDOW_SUCCESS_TEXT: &str = "A copy was saved to the selected new file. This tab is still unsaved; choose Discard to continue closing or Cancel to keep it.";
+pub(crate) const SUCCESS_TEXT: &str =
+    "A copy was saved to the selected new file. This document and its save state were not changed.";
+pub(crate) const PROMPT_SINGLE_SUCCESS_TEXT: &str = "A copy was saved to the selected new file. This tab still has unsaved changes; choose Discard to close or Cancel to keep it.";
+pub(crate) const PROMPT_WINDOW_SUCCESS_TEXT: &str = "A copy was saved to the selected new file. This tab still has unsaved changes; choose Discard to continue closing or Cancel to keep it.";
 pub(crate) const DIALOG_CANCELLED_TEXT: &str = "Save copy cancelled; no file was written.";
 pub(crate) const DIALOG_FAILED_TEXT: &str = "The save dialog is unavailable; no file was written.";
 pub(crate) const PATH_INVALID_TEXT: &str =
@@ -177,7 +178,6 @@ pub(crate) fn save_dialog(kind: NoteKind) -> SaveDialog {
         .file_name(file_name)
         .filter(FileFilter::new("Markdown", ["md", "mdx"]))
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,0 +1,272 @@
+//! Save button/feedback rendering and reactive disabled-reason guards.
+
+use nsh_base::button;
+use nsh_core::prelude::*;
+
+use super::state::{
+    CLOSE_SAVE_PENDING, SAVE_PENDING_TEXT, SAVE_REASON_BOUND_CLEAN, SAVE_REASON_BOUND_DIRTY,
+    SAVE_REASON_COPY_PENDING, SAVE_REASON_LEASE_BUSY, SAVE_REASON_OPEN_PENDING, SAVE_REASON_PROMPT,
+    SAVE_REASON_RECONCILING, SAVE_REASON_SAVE_PENDING, SAVE_RUNNING_TEXT, SaveFeedback, SavePhase,
+};
+use crate::note::{BORDER, IME_PENDING, NoteUi, PANEL, SAVE_AVAILABLE_LABEL, SAVE_LABEL, TEXT};
+
+struct SaveReasonState {
+    prompt: bool,
+    open_pending: bool,
+    copy_pending: bool,
+    save_pending: bool,
+    lease_busy: bool,
+    reconciling: bool,
+    input_pending: bool,
+    target_bound: Option<bool>,
+    dirty: bool,
+}
+
+impl NoteUi {
+    pub(crate) fn save_pending(&self) -> bool {
+        matches!(
+            self.save_phase.get(),
+            SavePhase::DialogPending | SavePhase::WorkerRunning
+        )
+    }
+
+    pub(crate) fn save_pending_untracked(&self) -> bool {
+        matches!(
+            self.save_phase.get_untracked(),
+            SavePhase::DialogPending | SavePhase::WorkerRunning
+        )
+    }
+
+    pub(crate) fn file_lease_busy(&self) -> bool {
+        let _ = self.file_lease_epoch.get();
+        super::super::note_file_lease::lease_busy(&self.file_lease.get())
+    }
+
+    pub(crate) fn file_lease_busy_untracked(&self) -> bool {
+        let _ = self.file_lease_epoch.get_untracked();
+        super::super::note_file_lease::lease_busy(&self.file_lease.get())
+    }
+
+    fn save_reason_with(&self, state: SaveReasonState) -> Option<&'static str> {
+        if state.prompt {
+            return Some(SAVE_REASON_PROMPT);
+        }
+        if state.open_pending {
+            return Some(SAVE_REASON_OPEN_PENDING);
+        }
+        if state.copy_pending {
+            return Some(SAVE_REASON_COPY_PENDING);
+        }
+        if state.save_pending {
+            return Some(SAVE_REASON_SAVE_PENDING);
+        }
+        if state.lease_busy {
+            return Some(SAVE_REASON_LEASE_BUSY);
+        }
+        let bound = state.target_bound?;
+        if state.reconciling {
+            return Some(SAVE_REASON_RECONCILING);
+        }
+        if state.input_pending {
+            return Some(IME_PENDING);
+        }
+        if bound {
+            return Some(if state.dirty {
+                SAVE_REASON_BOUND_DIRTY
+            } else {
+                SAVE_REASON_BOUND_CLEAN
+            });
+        }
+        None
+    }
+
+    pub(crate) fn save_disabled_reason(&self) -> Option<&'static str> {
+        let doc = self.view.get().active_doc;
+        let (target_bound, reconciling, input_pending, dirty) = match doc.as_ref() {
+            Some(doc) => (
+                Some(doc.target_bound),
+                doc.reconciling,
+                doc.input_pending,
+                doc.dirty,
+            ),
+            None => (None, false, false, false),
+        };
+        self.save_reason_with(SaveReasonState {
+            prompt: self.prompt_live(),
+            open_pending: self.open_pending.get(),
+            copy_pending: self.save_copy_pending(),
+            save_pending: self.save_pending(),
+            lease_busy: self.file_lease_busy(),
+            reconciling,
+            input_pending,
+            target_bound,
+            dirty,
+        })
+    }
+
+    pub(crate) fn save_disabled_reason_untracked(&self) -> Option<&'static str> {
+        let doc = self.view.get_untracked().active_doc;
+        let (target_bound, reconciling, input_pending, dirty) = match doc.as_ref() {
+            Some(doc) => (
+                Some(doc.target_bound),
+                doc.reconciling,
+                doc.input_pending,
+                doc.dirty,
+            ),
+            None => (None, false, false, false),
+        };
+        self.save_reason_with(SaveReasonState {
+            prompt: self.prompt_live_untracked(),
+            open_pending: self.open_pending.get_untracked(),
+            copy_pending: self.save_copy_pending_untracked(),
+            save_pending: self.save_pending_untracked(),
+            lease_busy: self.file_lease_busy_untracked(),
+            reconciling,
+            input_pending,
+            target_bound,
+            dirty,
+        })
+    }
+
+    pub(crate) fn save_disabled(&self) -> bool {
+        self.view.get().active_doc.is_none() || self.save_disabled_reason().is_some()
+    }
+
+    pub(crate) fn save_disabled_untracked(&self) -> bool {
+        self.view.get_untracked().active_doc.is_none()
+            || self.save_disabled_reason_untracked().is_some()
+    }
+
+    pub(crate) fn save_button_label(&self) -> &'static str {
+        if self.save_disabled() {
+            SAVE_LABEL
+        } else {
+            SAVE_AVAILABLE_LABEL
+        }
+    }
+
+    pub(crate) fn clear_save_feedback(&self) {
+        self.save_status.set(None);
+        self.save_error.set(None);
+    }
+
+    /// Clear only an already-finished Save result; never touches an in-flight
+    /// dialog/worker or its context.
+    pub(crate) fn clear_save_result(&self) {
+        if self.save_pending_untracked() {
+            return;
+        }
+        self.save_phase.set(SavePhase::Idle);
+        self.clear_save_feedback();
+        self.save_context.with(|slot| *slot = None);
+        self.save_ticket.set(None);
+        self.save_docs_ticket.with(|slot| *slot = None);
+        self.save_cancel.with(|slot| {
+            let _ = slot.take();
+        });
+    }
+
+    pub(crate) fn finish_save_result(&self, feedback: SaveFeedback) {
+        self.save_phase.set(SavePhase::Result);
+        if self.close_blocked.get_untracked().as_deref() == Some(CLOSE_SAVE_PENDING) {
+            self.close_blocked.set(None);
+        }
+        self.clear_save_feedback();
+        self.save_context.with(|slot| *slot = None);
+        self.save_ticket.set(None);
+        self.save_docs_ticket.with(|slot| *slot = None);
+        self.save_cancel.with(|slot| {
+            let _ = slot.take();
+        });
+        match feedback {
+            SaveFeedback::Status(message) => self.save_status.set(Some(message.to_owned())),
+            SaveFeedback::Error(message) => self.save_error.set(Some(message.to_owned())),
+        }
+    }
+}
+
+pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
+    let action = note;
+    view()
+        .flex_col()
+        .gap(px(4.0))
+        .child(
+            view()
+                .flex_row()
+                .items_center()
+                .gap(px(8.0))
+                .child(
+                    button()
+                        .test_id("note-save")
+                        .disabled(move || note.save_disabled())
+                        .accessibility_label(move || {
+                            Some(SharedString::from(note.save_button_label()))
+                        })
+                        .on_press(move || action.begin_save())
+                        .px(px(10.0))
+                        .py(px(6.0))
+                        .rounded(px(8.0))
+                        .border_1()
+                        .border_color(BORDER)
+                        .bg(PANEL)
+                        .child(
+                            text(move || note.save_button_label())
+                                .text_size(px(12.0))
+                                .text_color(TEXT),
+                        ),
+                )
+                .child(when(
+                    move || note.save_disabled_reason().is_some(),
+                    move || {
+                        text(move || note.save_disabled_reason().unwrap_or_default())
+                            .text_size(px(11.0))
+                            .text_color(TEXT)
+                            .test_id("note-save-reason")
+                    },
+                )),
+        )
+        .child(when(
+            move || note.save_phase.get() == SavePhase::DialogPending,
+            move || {
+                view().child(
+                    text(SAVE_PENDING_TEXT)
+                        .text_size(px(12.0))
+                        .text_color(TEXT)
+                        .test_id("note-save-pending"),
+                )
+            },
+        ))
+        .child(when(
+            move || note.save_phase.get() == SavePhase::WorkerRunning,
+            move || {
+                view().child(
+                    text(SAVE_RUNNING_TEXT)
+                        .text_size(px(12.0))
+                        .text_color(TEXT)
+                        .test_id("note-save-running"),
+                )
+            },
+        ))
+        .child(when(
+            move || note.save_phase.get() == SavePhase::Result && note.save_status.get().is_some(),
+            move || {
+                view().child(
+                    text(move || note.save_status.get().unwrap_or_default())
+                        .text_size(px(12.0))
+                        .text_color(TEXT)
+                        .test_id("note-save-status"),
+                )
+            },
+        ))
+        .child(when(
+            move || note.save_phase.get() == SavePhase::Result && note.save_error.get().is_some(),
+            move || {
+                view().child(
+                    text(move || note.save_error.get().unwrap_or_default())
+                        .text_size(px(12.0))
+                        .text_color(TEXT)
+                        .test_id("note-save-error"),
+                )
+            },
+        ))
+}

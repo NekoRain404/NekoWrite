@@ -3,10 +3,11 @@ use nsh_core::PasteEvent;
 
 const DIRTY: &str = "Unsaved changes — memory only, not saved";
 const COMPOSING: &str = "Composition pending (preedit is not document text)";
-const SAVE_REASON: &str =
-    "Save is unavailable: no document target or storage is connected in this memory-only slice.";
+const CLOSE_SAVE_REASON: &str =
+    "Saving from the close prompt is not connected yet; cancel and use Save, or use Save a copy.";
+const SAVE_PROMPT_REASON: &str = "Save is unavailable while a close prompt is open.";
 const IME_PENDING: &str = "Finish (Enter) or cancel (Esc) the input method composition first.";
-const TAB_CLOSED: &str = "Tab closed without saving (memory only).";
+const TAB_CLOSED: &str = "Tab closed.";
 const CANCELLED: &str = "Close cancelled — changes kept in memory.";
 const CHANGED: &str =
     "Close cannot complete: the document changed while the prompt was open. Nothing was discarded.";
@@ -33,7 +34,10 @@ fn single_dirty_prompt_exact_copy_save_disabled_cancel_then_discard() -> Result<
     assert_eq!(view_text(&app, "id:note-close-save"), "Save (disabled)");
     assert!(!app.screen().enabled("id:note-close-save")?);
     assert!(app.press("id:note-close-save").is_err());
-    assert_eq!(view_text(&app, "id:note-close-save-reason"), SAVE_REASON);
+    assert_eq!(
+        view_text(&app, "id:note-close-save-reason"),
+        CLOSE_SAVE_REASON
+    );
     assert_eq!(view_text(&app, "id:note-revision"), rev);
     assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY);
     assert_eq!(editor_text(&app), "draft");
@@ -231,23 +235,21 @@ fn non_target_editor_rejects_edits_while_target_prompt_is_live() -> Result<(), S
 }
 
 #[test]
-fn ctrl_s_shows_the_same_disabled_reason_without_changing_dirty_revision_or_prompt()
+fn ctrl_s_uses_current_disabled_reason_while_prompt_open_without_changing_dirty_revision_or_prompt()
 -> Result<(), String> {
     let mut app = start_headless()?;
     new_note(&mut app, false)?;
     paste(&mut app, "x")?;
     let rev = view_text(&app, "id:note-revision");
-    app.press_key("mod+s")?;
-    assert_eq!(view_text(&app, "id:bootstrap-status"), SAVE_REASON);
-    assert_eq!(view_text(&app, "id:note-revision"), rev);
-    assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY);
-    assert_eq!(editor_text(&app), "x");
-    assert_eq!(memory_source(&app), "x");
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
 
     app.press("id:note-tab-close-1")?;
     app.wait_for("id:note-close-prompt")?;
+    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
+    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_PROMPT_REASON);
     app.press_key("mod+s")?;
-    assert_eq!(view_text(&app, "id:bootstrap-status"), SAVE_REASON);
+    assert_eq!(view_text(&app, "id:bootstrap-status"), SAVE_PROMPT_REASON);
     assert!(present(&app, "id:note-close-prompt")?);
     assert_eq!(view_text(&app, "id:note-revision"), rev);
     assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY);

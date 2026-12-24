@@ -1,0 +1,263 @@
+//! Create-only first-save flow: dialog guard, docs ticket, worker and result.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use nekooffice_docs::{Refusal, SaveOutcome};
+use nekooffice_platform::{
+    CancelFlag, SelectedFilePort, SelectedFileTarget, SelectedFileWriteOutcome,
+    SelectedFileWriteRequest,
+};
+use nsh_core::element::{blocking, pick_save_path};
+use nsh_core::prelude::*;
+
+use super::super::note_file_lease::FileWorkerLease;
+use super::super::note_session_save::FirstSaveStart;
+use super::state::{
+    CLOSE_SAVE_PENDING, SAVE_BUSY_TEXT, SAVE_DIALOG_CANCELLED_TEXT, SAVE_DIALOG_FAILED_TEXT,
+    SAVE_FORMAT_MISMATCH_TEXT, SAVE_START_FAILED_TEXT, SAVE_STATE_CHANGED_TEXT,
+    SAVE_TICKET_EXHAUSTED_TEXT, SAVE_TOO_LARGE_TEXT, SaveContext, SaveFeedback, SavePhase,
+    first_save_target_id, save_bytes_within_limit, save_extension_matches, save_file_dialog,
+    save_request_error, save_target_error, save_worker_feedback,
+};
+use crate::note::NoteUi;
+
+impl NoteUi {
+    /// Shared close-tab / window-close gate while a first save is pending.
+    /// A blocked request during the native dialog invalidates that dialog's
+    /// late answer so it becomes STATE_CHANGED with zero writes; a running
+    /// worker is never invalidated (its docs ticket must still settle).
+    pub(crate) fn save_close_blocked(&self) -> bool {
+        if !self.save_pending_untracked() {
+            return false;
+        }
+        if self.save_phase.get_untracked() == SavePhase::DialogPending {
+            self.save_context.with(|slot| {
+                if let Some(context) = slot.as_mut() {
+                    context.invalidated = true;
+                }
+            });
+        }
+        self.close_blocked.set(Some(CLOSE_SAVE_PENDING.to_owned()));
+        true
+    }
+
+    pub(crate) fn save_shortcut(&self) {
+        if let Some(reason) = self.save_disabled_reason_untracked() {
+            self.status.set(Some(reason.to_owned()));
+            return;
+        }
+        if self.view.get_untracked().active_doc.is_none() {
+            return;
+        }
+        self.begin_save();
+    }
+
+    pub(crate) fn begin_save(&self) {
+        if self.save_disabled_untracked() {
+            return;
+        }
+        self.invalidate_rename();
+        self.clear_save_result();
+        let captured = match self.session.with(|session| session.capture_active_save()) {
+            Ok(captured) => captured,
+            Err(_) => return,
+        };
+        let display = self
+            .session
+            .with(|session| session.tab_display(captured.open))
+            .unwrap_or(0);
+        let Some(ticket) = self.open_ticket.get_untracked().checked_add(1) else {
+            self.finish_save_result(SaveFeedback::Error(SAVE_TICKET_EXHAUSTED_TEXT));
+            return;
+        };
+        let kind = captured.kind;
+        self.open_ticket.set(ticket);
+        self.save_ticket.set(Some(ticket));
+        self.save_docs_ticket.with(|slot| *slot = None);
+        self.save_cancel.with(|slot| *slot = None);
+        self.clear_save_feedback();
+        self.save_context.with(|slot| {
+            *slot = Some(SaveContext {
+                ticket,
+                display,
+                captured,
+                invalidated: false,
+            })
+        });
+        self.save_phase.set(SavePhase::DialogPending);
+        let dialog = save_file_dialog(kind);
+        let answer = pick_save_path(dialog);
+        let note = *self;
+        self.task_owner.run(move || {
+            spawn(async move {
+                let result = answer.await;
+                note.finish_first_save_dialog(ticket, result);
+            });
+        });
+    }
+
+    pub(crate) fn finish_first_save_dialog(
+        &self,
+        ticket: u64,
+        result: Result<Option<PathBuf>, String>,
+    ) {
+        if self.open_ticket.get_untracked() != ticket
+            || self.save_ticket.get_untracked() != Some(ticket)
+            || self.save_phase.get_untracked() != SavePhase::DialogPending
+        {
+            return;
+        }
+        let Some(context) = self.save_context.with(|slot| slot.clone()) else {
+            return;
+        };
+        if context.ticket != ticket {
+            return;
+        }
+        if context.invalidated {
+            self.finish_save_result(SaveFeedback::Error(SAVE_STATE_CHANGED_TEXT));
+            return;
+        }
+        let state_current = !self.panel_open.get_untracked()
+            && !self.open_pending.get_untracked()
+            && !self.save_copy_pending_untracked()
+            && self
+                .session
+                .with(|session| session.save_dialog_current(&context.captured));
+        if !state_current {
+            self.finish_save_result(SaveFeedback::Error(SAVE_STATE_CHANGED_TEXT));
+            return;
+        }
+        let path = match result {
+            Ok(Some(path)) => path,
+            Ok(None) => {
+                self.finish_save_result(SaveFeedback::Status(SAVE_DIALOG_CANCELLED_TEXT));
+                return;
+            }
+            Err(_) => {
+                self.finish_save_result(SaveFeedback::Error(SAVE_DIALOG_FAILED_TEXT));
+                return;
+            }
+        };
+        let target = match SelectedFileTarget::new(path.into_os_string()) {
+            Ok(target) => target,
+            Err(error) => {
+                self.finish_save_result(SaveFeedback::Error(save_target_error(error)));
+                return;
+            }
+        };
+        if !save_extension_matches(context.captured.kind, &target) {
+            self.finish_save_result(SaveFeedback::Error(SAVE_FORMAT_MISMATCH_TEXT));
+            return;
+        }
+        if !save_bytes_within_limit(&context.captured.bytes) {
+            self.finish_save_result(SaveFeedback::Error(SAVE_TOO_LARGE_TEXT));
+            return;
+        }
+        let Some(lease) = FileWorkerLease::acquire(self.file_lease.get()) else {
+            self.finish_save_result(SaveFeedback::Error(SAVE_BUSY_TEXT));
+            return;
+        };
+        let target_id = first_save_target_id(ticket);
+        let start = self.session.with(|session| {
+            session.begin_first_save(context.captured.open, context.captured.revision, target_id)
+        });
+        match start {
+            FirstSaveStart::Started {
+                ticket: docs_ticket,
+                bytes,
+            } => {
+                let request = match SelectedFileWriteRequest::new(target, bytes, ticket) {
+                    Ok(request) => request,
+                    Err(error) => {
+                        let _ = self.session.with(|session| {
+                            session.complete_first_save(docs_ticket, SaveOutcome::Failed)
+                        });
+                        self.sync();
+                        self.finish_save_result(SaveFeedback::Error(save_request_error(error)));
+                        return;
+                    }
+                };
+                self.save_docs_ticket.with(|slot| *slot = Some(docs_ticket));
+                let cancel = CancelFlag::new();
+                self.save_cancel.with(|slot| *slot = Some(cancel.clone()));
+                self.clear_save_feedback();
+                self.save_phase.set(SavePhase::WorkerRunning);
+                let port: Arc<dyn SelectedFilePort> = self.selected_file.get();
+                let worker = blocking(move || {
+                    let _lease = lease;
+                    let outcome = port.write_new_file(&request, &cancel);
+                    (ticket, outcome)
+                });
+                let note = *self;
+                self.task_owner.run(move || {
+                    spawn(async move {
+                        let result = match worker.await {
+                            Ok((worker_ticket, outcome)) => Ok((worker_ticket, outcome)),
+                            Err(_) => Err(()),
+                        };
+                        note.finish_first_save_worker(ticket, result);
+                    });
+                });
+            }
+            FirstSaveStart::Stale => {
+                self.finish_save_result(SaveFeedback::Error(SAVE_STATE_CHANGED_TEXT));
+            }
+            FirstSaveStart::Refused(Refusal::IdentityExhausted) => {
+                self.finish_save_result(SaveFeedback::Error(SAVE_TICKET_EXHAUSTED_TEXT));
+            }
+            FirstSaveStart::Refused(_) => {
+                self.finish_save_result(SaveFeedback::Error(SAVE_START_FAILED_TEXT));
+            }
+        }
+    }
+
+    pub(crate) fn finish_first_save_worker(
+        &self,
+        ticket: u64,
+        result: Result<(u64, SelectedFileWriteOutcome), ()>,
+    ) {
+        self.file_lease_epoch
+            .update(|epoch| *epoch = epoch.wrapping_add(1));
+        if self.open_ticket.get_untracked() != ticket
+            || self.save_ticket.get_untracked() != Some(ticket)
+            || self.save_phase.get_untracked() != SavePhase::WorkerRunning
+        {
+            return;
+        }
+        let Some(docs_ticket) = self.save_docs_ticket.with(|slot| slot.clone()) else {
+            return;
+        };
+        let (outcome, port_outcome, panicked) = match &result {
+            Ok((worker_ticket, port_outcome)) if *worker_ticket == ticket => match port_outcome {
+                SelectedFileWriteOutcome::Created => (
+                    SaveOutcome::Saved,
+                    Some(SelectedFileWriteOutcome::Created),
+                    false,
+                ),
+                SelectedFileWriteOutcome::Cancelled => (
+                    SaveOutcome::Cancelled,
+                    Some(SelectedFileWriteOutcome::Cancelled),
+                    false,
+                ),
+                SelectedFileWriteOutcome::Unconfirmed => (
+                    SaveOutcome::Unknown,
+                    Some(SelectedFileWriteOutcome::Unconfirmed),
+                    false,
+                ),
+                other => (SaveOutcome::Failed, Some(*other), false),
+            },
+            Ok(_) | Err(()) => (SaveOutcome::Unknown, None, true),
+        };
+        let completion = self
+            .session
+            .with(|session| session.complete_first_save(docs_ticket, outcome));
+        self.sync();
+        let feedback = save_worker_feedback(completion.result, port_outcome, panicked);
+        self.finish_save_result(feedback);
+    }
+}
+
+#[cfg(test)]
+#[path = "flow_tests.rs"]
+mod tests;

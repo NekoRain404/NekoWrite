@@ -140,6 +140,7 @@ impl NoteUi {
             && !doc.input_pending
             && !self.open_pending.get()
             && !self.save_copy_pending()
+            && !self.save_pending()
     }
 
     pub(crate) fn begin_rename(&self) {
@@ -147,6 +148,7 @@ impl NoteUi {
         if view.prompt.is_some()
             || self.open_pending.get_untracked()
             || self.save_copy_pending_untracked()
+            || self.save_pending_untracked()
         {
             return;
         }

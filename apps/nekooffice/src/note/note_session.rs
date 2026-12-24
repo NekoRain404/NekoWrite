@@ -82,12 +82,14 @@ impl NoteSession {
         };
         let prompt = self.prompt.as_ref().and_then(|state| {
             let display = self.tabs.get(&state.prompt.target)?.display;
+            let target_bound = self.prompt_target_bound(state.prompt.target);
             Some(PromptView {
                 token: state.prompt.token,
                 target: state.prompt.target,
                 display,
                 title: state.prompt.title.clone(),
                 window: state.window,
+                target_bound,
             })
         });
         NoteView {
@@ -107,6 +109,8 @@ impl NoteSession {
             dirty: snap.dirty,
             input_pending: snap.input_pending,
             revision: snap.revision,
+            target_bound: snap.target.is_some(),
+            reconciling: snap.reconciling,
         })
     }
 
@@ -124,6 +128,8 @@ impl NoteSession {
             opened_copy: tab.opened_copy,
             can_undo: tab.history.can_undo(),
             can_redo: tab.history.can_redo(),
+            target_bound: snap.target.is_some(),
+            reconciling: snap.reconciling,
         })
     }
 

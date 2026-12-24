@@ -22,8 +22,6 @@ pub(super) const IME_PENDING: &str =
     "Finish (Enter) or cancel (Esc) the input method composition first.";
 pub(super) const DIRTY: &str = "Unsaved changes — memory only, not saved";
 pub(super) const CLEAN: &str = "No unsaved changes (memory only; not saved)";
-pub(super) const SAVE_REASON: &str =
-    "Save is unavailable: no document target or storage is connected in this memory-only slice.";
 
 pub(super) fn paste_editor(app: &mut Headless, text: &str) -> Result<(), String> {
     app.paste("id:note-editor", &PasteEvent::new(text))
@@ -148,8 +146,8 @@ fn rename_updates_doc_title_tab_and_next_prompt_while_preserving_body_state() ->
     assert_eq!(memory_source(&app), "body");
     assert_eq!(view_text(&app, "id:note-revision"), revision);
     assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY);
-    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
-    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
     assert!(app.screen().enabled("id:note-rename")?);
 
     app.press("id:note-tab-close-1")?;
@@ -320,7 +318,8 @@ fn opened_copy_prefills_raw_basename_and_success_keeps_opened_copy_state() -> Re
     assert_eq!(view_text(&app, "id:note-revision"), "Revision 0");
     assert_eq!(editor_text(&app), "body");
     assert_eq!(memory_source(&app), "body");
-    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
     Ok(())
 }
 

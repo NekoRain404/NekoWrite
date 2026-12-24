@@ -1,13 +1,11 @@
 use super::*;
 use nsh_core::PasteEvent;
 
-const HOME_NOTICE: &str = "Markdown source (memory only): open or create a tab in this window. Files opened here are memory copies only; nothing is saved, rendered, or added to a vault.";
+const HOME_NOTICE: &str = "Markdown source: create or open a tab in this window. Open copies stay in memory until you choose Save; saving creates a new file and never overwrites the original.";
 const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home.";
 const CLEAN: &str = "No unsaved changes (memory only; not saved)";
 const DIRTY: &str = "Unsaved changes — memory only, not saved";
 const COMPOSING: &str = "Composition pending (preedit is not document text)";
-const SAVE_REASON: &str =
-    "Save is unavailable: no document target or storage is connected in this memory-only slice.";
 const IME_PENDING: &str = "Finish (Enter) or cancel (Esc) the input method composition first.";
 
 fn paste(app: &mut Headless, text: &str) -> Result<(), String> {
@@ -68,12 +66,15 @@ fn new_md_and_mdx_start_empty_without_frontmatter_and_exact_clean_state() -> Res
     assert_eq!(view_text(&app, "id:note-dirty-status"), CLEAN);
     assert_eq!(view_text(&app, "id:note-tab-1"), "#1 Untitled MD");
     assert_eq!(view_text(&app, "id:note-doc-title"), "Untitled MD");
-    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
-    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
-    assert!(!app.screen().enabled("id:note-save")?);
-    assert!(
-        app.press("id:note-save").is_err(),
-        "disabled Save refuses press"
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
+    assert!(app.screen().enabled("id:note-save")?);
+    assert_eq!(
+        app.screen()
+            .accessibility(Some("id:note-save"))?
+            .expect("save node")
+            .name,
+        "Save…"
     );
     let editor_node = app
         .screen()

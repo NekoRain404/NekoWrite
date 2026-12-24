@@ -1,9 +1,9 @@
-//! Window close signal effect and Ctrl+S reason-only shortcut.
+//! Window close signal effect and Ctrl+S shortcut.
 
 use nsh_core::{element::desktop::WindowRef, keymap::When, prelude::*};
 
 use super::note_close_prompt;
-use super::{IME_PENDING, NoteError, NoteUi, SAVE_REASON};
+use super::{IME_PENDING, NoteError, NoteUi};
 
 pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
     let effect_win = win.clone();
@@ -24,26 +24,26 @@ pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
 }
 
 fn request_window_close(note: NoteUi, win: &WindowRef) {
+    if note.save_close_blocked() {
+        return;
+    }
     if note.prompt_live_untracked() {
         // A repeated system close request never replaces the live prompt.
         return;
     }
     note.invalidate_open();
     note.invalidate_save_copy();
+    let active_before = note.session.with(|session| session.active());
     let result = note.session.with(|session| session.begin_close_window());
     match result {
-        Ok(progress) => note_close_prompt::handle_progress(note, progress, true, Some(win)),
+        Ok(progress) => {
+            note_close_prompt::handle_progress(note, progress, true, Some(win), active_before)
+        }
         Err(NoteError::PromptActive) => {}
         Err(NoteError::InputPending(_)) => {
             note.close_blocked.set(Some(IME_PENDING.to_owned()));
             note.status.set(Some(IME_PENDING.to_owned()));
         }
         Err(_) => {}
-    }
-}
-
-impl NoteUi {
-    pub(crate) fn save_shortcut(&self) {
-        self.status.set(Some(SAVE_REASON.to_owned()));
     }
 }

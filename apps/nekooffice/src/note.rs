@@ -6,12 +6,15 @@
 
 mod note_close_prompt;
 mod note_editor;
+mod note_file_lease;
 mod note_history;
 mod note_open;
 mod note_rename;
+mod note_save;
 mod note_session;
 mod note_session_copy;
 mod note_session_history;
+mod note_session_save;
 mod note_session_title;
 mod note_tabs;
 mod note_window;
@@ -22,17 +25,22 @@ mod save_copy_prompt;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use nekooffice_docs::{ActiveView, OpenId, OpenResult, Page, Refusal, Revision};
+use nekooffice_docs::{ActiveView, OpenId, OpenResult, Page, Refusal, Revision, SaveTicket};
 use nekooffice_platform::{CancelFlag, SelectedFilePort};
 use nsh_core::prelude::*;
 
 use crate::route::{HOME_ROUTE_ID, TEMPLATES_ROUTE_ID};
 
 pub(crate) use note_history::{action_button, action_button_disabled};
+pub(crate) use note_save::{
+    CLOSE_SAVE_BOUND_REASON, CLOSE_SAVE_PENDING, CLOSE_SAVE_RECONCILING,
+    CLOSE_SAVE_TARGETLESS_REASON, SaveContext, SavePhase, save_controls,
+};
 pub use note_session::NoteSession;
 pub use note_session_copy::CapturedCopy;
 pub(crate) use note_session_copy::CopyContext;
 pub use note_session_history::HistoryOutcome;
+pub use note_session_save::CapturedSave;
 pub use note_session_title::{MAX_NOTE_TITLE_BYTES, NoteTitleError};
 
 pub(crate) use crate::startup_migration::{BORDER, MUTED, PANEL, TEXT};
@@ -77,6 +85,8 @@ pub struct TabView {
     pub dirty: bool,
     pub input_pending: bool,
     pub revision: Revision,
+    pub target_bound: bool,
+    pub reconciling: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -92,6 +102,8 @@ pub struct ActiveNoteView {
     pub opened_copy: bool,
     pub can_undo: bool,
     pub can_redo: bool,
+    pub target_bound: bool,
+    pub reconciling: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -101,6 +113,7 @@ pub struct PromptView {
     pub display: u64,
     pub title: String,
     pub window: bool,
+    pub target_bound: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -148,11 +161,15 @@ pub(crate) const EDITOR_LABEL: &str = "Markdown source";
 pub(crate) const EDITOR_PLACEHOLDER: &str = "Type Markdown source…";
 pub(crate) const CLEAN_STATUS: &str = "No unsaved changes (memory only; not saved)";
 pub(crate) const DIRTY_STATUS: &str = "Unsaved changes — memory only, not saved";
+pub(crate) const CLEAN_BOUND_STATUS: &str = "No unsaved changes (saved to file).";
+pub(crate) const DIRTY_BOUND_STATUS: &str = "Unsaved changes — not saved to file.";
+pub(crate) const RECONCILING_STATUS: &str =
+    "Save result unconfirmed — saving and closing are blocked.";
 pub(crate) const COMPOSING_STATUS: &str = "Composition pending (preedit is not document text)";
 pub(crate) const SAVE_LABEL: &str = "Save (disabled)";
-pub(crate) const SAVE_REASON: &str =
-    "Save is unavailable: no document target or storage is connected in this memory-only slice.";
+pub(crate) const SAVE_AVAILABLE_LABEL: &str = "Save…";
 pub(crate) const MEMORY_SOURCE_TITLE: &str = "Memory source (not saved)";
+pub(crate) const DOCUMENT_SOURCE_TITLE: &str = "Document source";
 pub(crate) const EDIT_ERROR: &str =
     "Edit rejected; the source was restored to the last accepted memory text.";
 pub(crate) const NEW_FAILED: &str =
@@ -160,7 +177,7 @@ pub(crate) const NEW_FAILED: &str =
 pub(crate) const IME_PENDING: &str =
     "Finish (Enter) or cancel (Esc) the input method composition first.";
 pub(crate) const CLOSE_CANCELLED: &str = "Close cancelled — changes kept in memory.";
-pub(crate) const TAB_CLOSED: &str = "Tab closed without saving (memory only).";
+pub(crate) const TAB_CLOSED: &str = "Tab closed.";
 pub(crate) const BLOCKED_CHANGED: &str =
     "Close cannot complete: the document changed while the prompt was open. Nothing was discarded.";
 pub(crate) const BLOCKED_WINDOW_RECHECK: &str =
@@ -196,8 +213,16 @@ pub(crate) struct NoteUi {
     pub(crate) save_copy_prompt_error: Signal<Option<String>>,
     pub(crate) save_copy_context: Stored<Option<CopyContext>>,
     pub(crate) save_copy_ticket: Signal<Option<u64>>,
-    pub(crate) save_copy_lease: Stored<Arc<AtomicBool>>,
+    pub(crate) file_lease: Stored<Arc<AtomicBool>>,
+    pub(crate) file_lease_epoch: Signal<u64>,
     pub(crate) save_copy_cancel: Stored<Option<CancelFlag>>,
+    pub(crate) save_phase: Signal<SavePhase>,
+    pub(crate) save_status: Signal<Option<String>>,
+    pub(crate) save_error: Signal<Option<String>>,
+    pub(crate) save_context: Stored<Option<SaveContext>>,
+    pub(crate) save_ticket: Signal<Option<u64>>,
+    pub(crate) save_docs_ticket: Stored<Option<SaveTicket>>,
+    pub(crate) save_cancel: Stored<Option<CancelFlag>>,
     pub(crate) rename_open: Signal<Option<OpenId>>,
     pub(crate) rename_generation: Signal<u64>,
     pub(crate) rename_text: Signal<String>,
@@ -260,8 +285,16 @@ impl NoteUi {
             save_copy_prompt_error: signal(None::<String>),
             save_copy_context: stored(None::<CopyContext>),
             save_copy_ticket: signal(None::<u64>),
-            save_copy_lease: stored(Arc::new(AtomicBool::new(false))),
+            file_lease: stored(Arc::new(AtomicBool::new(false))),
+            file_lease_epoch: signal(0u64),
             save_copy_cancel: stored(None::<CancelFlag>),
+            save_phase: signal(SavePhase::Idle),
+            save_status: signal(None::<String>),
+            save_error: signal(None::<String>),
+            save_context: stored(None::<SaveContext>),
+            save_ticket: signal(None::<u64>),
+            save_docs_ticket: stored(None::<SaveTicket>),
+            save_cancel: stored(None::<CancelFlag>),
             rename_open: signal(None::<OpenId>),
             rename_generation: signal(0u64),
             rename_text: signal_with(String::new(), SignalEquals::Never),

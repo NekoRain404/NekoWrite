@@ -22,11 +22,10 @@ pub(super) const VALID_MDX_PATH: &str = "/tmp/nko-save-copy-test/copy.mdx";
 const SAVE_COPY_LABEL: &str = "Save a copy to a new file…";
 const PENDING_TEXT: &str = "Waiting for a new file path…";
 const RUNNING_TEXT: &str = "Saving a copy…";
-pub(super) const SUCCESS_TEXT: &str = "A copy was saved to the selected new file. The memory tab is unchanged and Save remains disabled.";
+pub(super) const SUCCESS_TEXT: &str =
+    "A copy was saved to the selected new file. This document and its save state were not changed.";
 const CANCEL_STATUS: &str = "Save copy cancelled; no file was written.";
 const DIALOG_ERROR: &str = "The save dialog is unavailable; no file was written.";
-const SAVE_REASON: &str =
-    "Save is unavailable: no document target or storage is connected in this memory-only slice.";
 const DIRTY: &str = "Unsaved changes — memory only, not saved";
 const CLEAN: &str = "No unsaved changes (memory only; not saved)";
 
@@ -263,8 +262,8 @@ fn save_copy_button_is_only_on_the_active_document_panel() -> Result<(), String>
     new_note(&mut app, false)?;
     assert_eq!(view_text(&app, "id:note-save-copy"), SAVE_COPY_LABEL);
     assert!(app.screen().enabled("id:note-save-copy")?);
-    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
-    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
     app.press("id:note-tab-close-1")?;
     app.wait_for("id:page-home")?;
     assert!(!present(&app, "id:note-save-copy")?);
@@ -330,8 +329,8 @@ fn success_writes_exact_assembled_bytes_and_preserves_tab_state() -> Result<(), 
     let revision = view_text(&app, "id:note-revision");
     assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY);
     assert!(present(&app, "id:note-open-copy-notice")?);
-    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
-    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
 
     save_to(&mut app, VALID_PATH)?;
     app.press("id:note-save-copy")?;
@@ -348,8 +347,8 @@ fn success_writes_exact_assembled_bytes_and_preserves_tab_state() -> Result<(), 
     assert_eq!(view_text(&app, "id:note-revision"), revision);
     assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY);
     assert!(present(&app, "id:note-open-copy-notice")?);
-    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
-    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
     Ok(())
 }
 

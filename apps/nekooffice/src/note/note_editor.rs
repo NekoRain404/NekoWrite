@@ -2,14 +2,14 @@
 //! memory output for the active in-memory note.
 
 use nekooffice_docs::OpenId;
-use nsh_base::button;
 use nsh_core::{element::input, prelude::*};
 
 use super::open_flow::OPEN_COPY_NOTICE;
 use super::{
-    ActiveNoteView, BORDER, CLEAN_STATUS, COMPOSING_STATUS, CompositionOutcome, DIRTY_STATUS,
-    EDIT_ERROR, EDITOR_LABEL, EDITOR_PLACEHOLDER, EditOutcome, MEMORY_SOURCE_TITLE, NoteError,
-    NoteUi, PANEL, SAVE_LABEL, SAVE_REASON, TEXT,
+    ActiveNoteView, BORDER, CLEAN_BOUND_STATUS, CLEAN_STATUS, COMPOSING_STATUS, CompositionOutcome,
+    DIRTY_BOUND_STATUS, DIRTY_STATUS, DOCUMENT_SOURCE_TITLE, EDIT_ERROR, EDITOR_LABEL,
+    EDITOR_PLACEHOLDER, EditOutcome, MEMORY_SOURCE_TITLE, NoteError, NoteUi, PANEL,
+    RECONCILING_STATUS, TEXT,
 };
 
 pub(crate) fn document_panel(note: NoteUi) -> impl IntoElement {
@@ -59,19 +59,10 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                 .gap(px(8.0))
                 .child(super::note_rename::rename_title_slot(note, open))
                 .child(
-                    text(move || {
-                        let doc = doc.get().0;
-                        if doc.input_pending {
-                            COMPOSING_STATUS
-                        } else if doc.dirty {
-                            DIRTY_STATUS
-                        } else {
-                            CLEAN_STATUS
-                        }
-                    })
-                    .text_size(px(12.0))
-                    .text_color(TEXT)
-                    .test_id("note-dirty-status"),
+                    text(move || dirty_status(&doc.get().0))
+                        .text_size(px(12.0))
+                        .text_color(TEXT)
+                        .test_id("note-dirty-status"),
                 )
                 .child(
                     text(move || format!("Revision {}", doc.get().0.revision.get()))
@@ -80,38 +71,17 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                         .test_id("note-revision"),
                 ),
         )
-        .child(
-            view()
-                .flex_row()
-                .items_center()
-                .gap(px(8.0))
-                .child(
-                    button()
-                        .test_id("note-save")
-                        .disabled(true)
-                        .accessibility_label(SAVE_LABEL)
-                        .px(px(10.0))
-                        .py(px(6.0))
-                        .rounded(px(8.0))
-                        .border_1()
-                        .border_color(BORDER)
-                        .bg(PANEL)
-                        .child(text(SAVE_LABEL).text_size(px(12.0)).text_color(TEXT)),
-                )
-                .child(
-                    text(SAVE_REASON)
-                        .text_size(px(11.0))
-                        .text_color(TEXT)
-                        .test_id("note-save-reason"),
-                ),
-        )
+        .child(super::save_controls(note))
         .child(super::save_copy::save_copy_controls(note))
         .child(when(
             move || note.rename_open.get().is_none(),
             move || super::note_history::history_controls(note, open, generation),
         ))
         .child(when(
-            move || doc.get().0.opened_copy,
+            move || {
+                let doc = doc.get().0;
+                doc.opened_copy && !doc.target_bound
+            },
             move || {
                 view().child(
                     text(OPEN_COPY_NOTICE)
@@ -166,11 +136,17 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                             .flex_col()
                             .gap(px(4.0))
                             .child(
-                                text(MEMORY_SOURCE_TITLE)
-                                    .text_size(px(12.0))
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(TEXT)
-                                    .test_id("note-memory-source-title"),
+                                text(move || {
+                                    if doc.get().0.target_bound {
+                                        DOCUMENT_SOURCE_TITLE
+                                    } else {
+                                        MEMORY_SOURCE_TITLE
+                                    }
+                                })
+                                .text_size(px(12.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(TEXT)
+                                .test_id("note-memory-source-title"),
                             )
                             .child(
                                 text(move || doc.get().0.assembled)
@@ -184,6 +160,24 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
         .into_element()
 }
 
+fn dirty_status(doc: &ActiveNoteView) -> &'static str {
+    if doc.input_pending {
+        COMPOSING_STATUS
+    } else if doc.reconciling {
+        RECONCILING_STATUS
+    } else if doc.target_bound {
+        if doc.dirty {
+            DIRTY_BOUND_STATUS
+        } else {
+            CLEAN_BOUND_STATUS
+        }
+    } else if doc.dirty {
+        DIRTY_STATUS
+    } else {
+        CLEAN_STATUS
+    }
+}
+
 fn editor_changed(note: NoteUi, open: OpenId, generation: u64, text: &str) {
     let token = note.session.with(|session| session.pending_token(open));
     let result = note
@@ -191,6 +185,7 @@ fn editor_changed(note: NoteUi, open: OpenId, generation: u64, text: &str) {
         .with(|session| session.edit_from_editor(open, generation, token, text));
     match result {
         Ok(EditOutcome::Applied { .. }) => {
+            note.clear_save_result();
             note.edit_error.set(false);
             note.sync();
         }

@@ -352,3 +352,35 @@ fn exhausted_sequence_allows_clean_plus_dirty_frozen_set_with_one_prompt() {
     );
     assert!(window.tabs().is_empty());
 }
+
+#[test]
+fn exhausted_sequence_refuses_first_save_without_binding_or_in_flight() {
+    let mut w = Workspace::new();
+    let a = match w.open_document("first", "first", WriterFormat::Md) {
+        OpenResult::Opened(open) => open,
+        other => panic!("expected opened tab, got {other:?}"),
+    };
+    w.seq = u64::MAX;
+
+    assert_eq!(
+        w.begin_save_to_new_target(a, "first-target"),
+        Err(Refusal::IdentityExhausted)
+    );
+    let snap = w.snapshot(a).expect("tab remains");
+    assert_eq!(snap.target, None);
+    assert!(!snap.saving);
+    assert!(!snap.reconciling);
+    assert!(!snap.dirty);
+    assert_eq!(w.seq, u64::MAX, "exhaustion must not wrap or consume");
+
+    w.edit(a).expect("edit accepted");
+    assert_eq!(
+        w.begin_save_to_new_target(a, "second-target"),
+        Err(Refusal::IdentityExhausted)
+    );
+    let snap = w.snapshot(a).expect("tab remains");
+    assert_eq!(snap.target, None);
+    assert!(!snap.saving);
+    assert!(snap.dirty);
+    assert_eq!(w.seq, u64::MAX);
+}

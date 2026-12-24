@@ -5,13 +5,12 @@ use nsh_core::{ImageData, PasteEvent};
 
 const CLEAN: &str = "No unsaved changes (memory only; not saved)";
 const DIRTY: &str = "Unsaved changes — memory only, not saved";
-const SAVE_REASON: &str =
-    "Save is unavailable: no document target or storage is connected in this memory-only slice.";
+const SAVE_CLOSE_REASON: &str =
+    "Saving from the close prompt is not connected yet; cancel and use Save, or use Save a copy.";
 const OPEN_LABEL: &str = "Open Markdown file (memory only)…";
 const OPEN_PENDING: &str = "Waiting for a file selection…";
 const OPEN_CANCELLED: &str = "No file was selected; no tab was added.";
-const OPEN_COPY: &str =
-    "Opened as a memory copy only; the original file is not modified and Save remains disabled.";
+const OPEN_COPY: &str = "Opened as a memory copy only; the original file is not modified. Saving writes a new file and never overwrites the original.";
 const TOO_LARGE: &str =
     "The selected file is larger than the 8 MiB memory-only limit; no tab was opened.";
 const BAD_EXTENSION: &str = "The selected file is not a .md or .mdx file; no tab was opened.";
@@ -87,7 +86,7 @@ fn home_open_button_and_updated_notices_are_exact() -> Result<(), String> {
     assert_eq!(view_text(&app, "id:note-home-open-file"), OPEN_LABEL);
     assert_eq!(
         view_text(&app, "id:note-home-notice"),
-        "Markdown source (memory only): open or create a tab in this window. Files opened here are memory copies only; nothing is saved, rendered, or added to a vault."
+        "Markdown source: create or open a tab in this window. Open copies stay in memory until you choose Save; saving creates a new file and never overwrites the original."
     );
     assert!(present(&app, "id:note-home-new-md")?);
     assert!(present(&app, "id:note-home-new-mdx")?);
@@ -160,8 +159,8 @@ fn opening_md_creates_clean_copy_with_exact_notice_save_disabled_and_visible_lay
     assert!(has_text(&app, "# Hello\n"));
     assert_eq!(view_text(&app, "id:note-revision"), "Revision 0");
     assert_eq!(view_text(&app, "id:note-dirty-status"), CLEAN);
-    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
-    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
     assert_eq!(view_text(&app, "id:note-open-copy-notice"), OPEN_COPY);
     assert!(!present(&app, "id:note-open-pending")?);
     assert!(!present(&app, "id:note-open-status")?);
@@ -478,7 +477,8 @@ fn duplicate_names_get_distinct_numbers_and_copy_notice_switches_with_active_tab
     new_note(&mut app, false)?;
     assert_eq!(view_text(&app, "id:note-tab-3"), "#3 Untitled MD");
     assert!(!present(&app, "id:note-open-copy-notice")?);
-    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
     app.press("id:command-home")?;
     app.wait_for("id:page-home")?;
     app.press("id:note-tab-1")?;
@@ -503,8 +503,8 @@ fn opened_copy_edit_dirty_close_cancel_and_discard_keep_memory_text_and_bytes_un
     assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY);
     assert_eq!(view_text(&app, "id:note-tab-1"), "#1 notes.md •");
     assert_eq!(view_text(&app, "id:note-open-copy-notice"), OPEN_COPY);
-    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
-    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
 
     app.press("id:note-tab-close-1")?;
     app.wait_for("id:note-close-prompt")?;
@@ -513,7 +513,10 @@ fn opened_copy_edit_dirty_close_cancel_and_discard_keep_memory_text_and_bytes_un
         "Close #1 notes.md? Unsaved changes will be lost when this tab closes."
     );
     assert!(!app.screen().enabled("id:note-close-save")?);
-    assert_eq!(view_text(&app, "id:note-close-save-reason"), SAVE_REASON);
+    assert_eq!(
+        view_text(&app, "id:note-close-save-reason"),
+        SAVE_CLOSE_REASON
+    );
     app.press("id:note-close-cancel")?;
     app.wait_for_gone("id:note-close-prompt", Duration::from_secs(2))?;
     assert_eq!(editor_text(&app), "draft!");

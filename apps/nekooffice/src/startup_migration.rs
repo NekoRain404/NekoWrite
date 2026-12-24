@@ -267,7 +267,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                     view()
                         .flex_row()
                         .gap(px(8.0))
-                        .disabled(move || note.prompt_live())
+                        .disabled(move || note.prompt_live() || note.save_pending())
                         .children(nav_commands.into_iter().map(move |command| {
                             let label = routes.with(|routes| {
                                 routes
@@ -285,6 +285,9 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                             button()
                                 .test_id(&test_id)
                                 .on_press(move || {
+                                    if note.save_pending_untracked() {
+                                        return;
+                                    }
                                     command_ui.reset_diagnostic_copy();
                                     command_ui.invalidate();
                                     nav_panel_open.set(false);
@@ -366,12 +369,15 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                     move || {
                         let open = open_ui.clone();
                         view()
-                            .disabled(move || note.prompt_live())
+                            .disabled(move || note.prompt_live() || note.save_pending())
                             .child(panel_button(
                                 "check-data-locations",
                                 "Check data locations",
                                 move || {
-                                    if panel_open.get() || note.prompt_live_untracked() {
+                                    if panel_open.get()
+                                        || note.prompt_live_untracked()
+                                        || note.save_pending_untracked()
+                                    {
                                         return;
                                     }
                                     note.invalidate_open();

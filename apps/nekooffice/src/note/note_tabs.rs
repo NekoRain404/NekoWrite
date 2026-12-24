@@ -16,6 +16,9 @@ fn tab_label(view: &TabView) -> String {
     if view.dirty {
         label.push_str(" •");
     }
+    if view.reconciling {
+        label.push_str(" ?");
+    }
     if view.input_pending {
         label.push('…');
     }
@@ -29,7 +32,6 @@ pub(crate) fn tab_strip(note: NoteUi) -> impl IntoElement {
         .items_center()
         .gap(px(4.0))
         .min_h(px(20.0))
-        .disabled(move || note.prompt_live())
         .child(each(
             move || note.view.get().tabs,
             |tab: &TabView| tab.open,
@@ -54,6 +56,7 @@ fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
         .child(
             button()
                 .test_id(&tab_id)
+                .disabled(move || note.prompt_live() || note.save_pending())
                 .on_press(move || note.activate_tab(open))
                 .px(px(7.0))
                 .py(px(4.0))
@@ -76,6 +79,7 @@ fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
         .child(
             button()
                 .test_id(&close_id)
+                .disabled(move || note.prompt_live())
                 .accessibility_label(move || {
                     Some(SharedString::from(format!(
                         "Close #{display} {}",
@@ -93,14 +97,20 @@ fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
 }
 
 fn note_close(note: NoteUi, open: nekooffice_docs::OpenId) {
+    if note.save_close_blocked() {
+        return;
+    }
     if note.prompt_live_untracked() {
         return;
     }
     note.invalidate_open();
     note.invalidate_save_copy();
+    let active_before = note.session.with(|session| session.active());
     let result = note.session.with(|session| session.begin_close_tab(open));
     match result {
-        Ok(progress) => note_close_prompt::handle_progress(note, progress, false, None),
+        Ok(progress) => {
+            note_close_prompt::handle_progress(note, progress, false, None, active_before)
+        }
         Err(NoteError::PromptActive) => {}
         Err(NoteError::InputPending(_)) => {
             note.status.set(Some(IME_PENDING.to_owned()));
@@ -120,9 +130,11 @@ impl NoteUi {
         if self.prompt_live_untracked()
             || self.open_pending.get_untracked()
             || self.save_copy_pending_untracked()
+            || self.save_pending_untracked()
         {
             return;
         }
+        self.clear_save_result();
         self.invalidate_open();
         self.invalidate_save_copy();
         match self.session.with(|session| session.new_note(kind)) {
@@ -143,6 +155,10 @@ impl NoteUi {
     }
 
     pub(crate) fn navigate_page(&self, page: Page) {
+        if self.save_pending_untracked() {
+            return;
+        }
+        self.clear_save_result();
         match self.session.with(|session| session.show_page(page)) {
             Ok(()) => {
                 self.invalidate_open();
@@ -160,6 +176,10 @@ impl NoteUi {
     }
 
     pub(crate) fn activate_tab(&self, open: nekooffice_docs::OpenId) {
+        if self.save_pending_untracked() {
+            return;
+        }
+        self.clear_save_result();
         let before = self.session.with(|session| session.active());
         match self.session.with(|session| session.activate(open)) {
             Ok(()) => {

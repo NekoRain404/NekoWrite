@@ -5,7 +5,6 @@
 //! touches the docs save binding, dirty state, revision, origin or Save button.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use nekooffice_docs::ActiveView;
 use nekooffice_platform::{
@@ -15,6 +14,7 @@ use nsh_base::button;
 use nsh_core::element::{blocking, pick_save_path};
 use nsh_core::prelude::*;
 
+use super::note_file_lease::FileWorkerLease;
 use super::note_session_copy::{
     BUSY_TEXT, CopyContext, CopyFeedback, DIALOG_CANCELLED_TEXT, DIALOG_FAILED_TEXT,
     STATE_CHANGED_TEXT, TICKET_EXHAUSTED_TEXT, copy_state_changed, request_error_message,
@@ -34,22 +34,6 @@ pub(crate) enum SaveCopyPhase {
 pub(crate) const SAVE_COPY_LABEL: &str = "Save a copy to a new file…";
 pub(crate) const SAVE_COPY_PENDING_TEXT: &str = "Waiting for a new file path…";
 pub(crate) const SAVE_COPY_RUNNING_TEXT: &str = "Saving a copy…";
-struct CopyWorkerLease(Arc<AtomicBool>);
-
-impl CopyWorkerLease {
-    fn acquire(shared: Arc<AtomicBool>) -> Option<Self> {
-        shared
-            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
-            .ok()
-            .map(|_| Self(shared))
-    }
-}
-
-impl Drop for CopyWorkerLease {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::SeqCst);
-    }
-}
 
 pub(crate) fn save_copy_controls(note: NoteUi) -> impl IntoElement {
     when(
@@ -147,12 +131,14 @@ impl NoteUi {
     }
 
     pub(crate) fn save_copy_button_disabled(&self) -> bool {
-        self.prompt_live() || self.open_pending.get() || self.save_copy_pending()
+        self.prompt_live()
+            || self.open_pending.get()
+            || self.save_copy_pending()
+            || self.save_pending()
     }
 
-    pub(crate) fn save_copy_lease_busy(&self) -> bool {
-        self.save_copy_lease
-            .with(|lease| lease.load(Ordering::SeqCst))
+    pub(crate) fn save_copy_lease_busy_untracked(&self) -> bool {
+        self.file_lease_busy_untracked()
     }
 
     pub(crate) fn clear_save_copy_feedback(&self) {
@@ -232,6 +218,7 @@ impl NoteUi {
         if self.prompt_live_untracked()
             || self.open_pending.get_untracked()
             || self.save_copy_pending_untracked()
+            || self.save_pending_untracked()
         {
             return;
         }
@@ -249,7 +236,7 @@ impl NoteUi {
             }
             Err(_) => return,
         }
-        if self.save_copy_lease_busy() {
+        if self.save_copy_lease_busy_untracked() {
             self.set_active_copy_error(BUSY_TEXT);
             return;
         }
@@ -368,7 +355,7 @@ impl NoteUi {
                 }
             }
         }
-        let Some(lease) = CopyWorkerLease::acquire(self.save_copy_lease.get()) else {
+        let Some(lease) = FileWorkerLease::acquire(self.file_lease.get()) else {
             self.set_copy_error(context, BUSY_TEXT);
             return;
         };

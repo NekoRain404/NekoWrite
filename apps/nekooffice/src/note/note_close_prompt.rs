@@ -1,6 +1,8 @@
 //! Modal close prompt rendering and close-progress feedback for memory notes.
 
-use nekooffice_docs::{CloseAnswer, CloseBlock, CloseDecision, CloseProgress, OpenId, PromptToken};
+use nekooffice_docs::{
+    ActiveView, CloseAnswer, CloseBlock, CloseDecision, CloseProgress, OpenId, PromptToken,
+};
 use nsh_base::button;
 use nsh_core::{element::desktop::WindowRef, prelude::*};
 
@@ -8,8 +10,9 @@ use super::note_session::{NoteSession, PromptState};
 use super::save_copy::{SAVE_COPY_PENDING_TEXT, SAVE_COPY_RUNNING_TEXT, SaveCopyPhase};
 use super::{NoteError, NoteUi, PromptView};
 use crate::note::{
-    BLOCKED_CHANGED, BLOCKED_WINDOW_RECHECK, BORDER, CLOSE_CANCELLED, IME_PENDING, PANEL,
-    SAVE_LABEL, SAVE_REASON, TAB_CLOSED, TEXT, action_button_disabled,
+    BLOCKED_CHANGED, BLOCKED_WINDOW_RECHECK, BORDER, CLOSE_CANCELLED, CLOSE_SAVE_BOUND_REASON,
+    CLOSE_SAVE_PENDING, CLOSE_SAVE_RECONCILING, CLOSE_SAVE_TARGETLESS_REASON, IME_PENDING, PANEL,
+    SAVE_LABEL, TAB_CLOSED, TEXT, action_button_disabled,
 };
 
 pub(crate) fn handle_progress(
@@ -17,6 +20,7 @@ pub(crate) fn handle_progress(
     progress: CloseProgress,
     window: bool,
     win: Option<&WindowRef>,
+    active_before: ActiveView,
 ) {
     note.invalidate_rename();
     note.invalidate_save_copy();
@@ -28,6 +32,12 @@ pub(crate) fn handle_progress(
             note.sync();
         }
         CloseProgress::Done(_) => {
+            // Closing a background tab leaves the active tab's Save feedback
+            // in place; only a close that changes the active document clears it.
+            let active_after = note.session.with(|session| session.active());
+            if active_after != active_before {
+                note.clear_save_result();
+            }
             note.close_stale.set(false);
             note.close_blocked.set(None);
             note.edit_error.set(false);
@@ -55,9 +65,17 @@ pub(crate) fn handle_progress(
                 note.status.set(Some(IME_PENDING.to_owned()));
             }
         }
-        CloseProgress::Saving(_, _) => {
+        CloseProgress::Saving(_, open) => {
+            let target_bound = note
+                .session
+                .with(|session| session.prompt_target_bound(open));
+            let reason = if target_bound {
+                CLOSE_SAVE_BOUND_REASON
+            } else {
+                CLOSE_SAVE_TARGETLESS_REASON
+            };
             note.sync();
-            note.status.set(Some(SAVE_REASON.to_owned()));
+            note.status.set(Some(reason.to_owned()));
         }
     }
 }
@@ -75,6 +93,11 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> i
     let token = captured.token;
     let open = captured.target;
     let window = captured.window;
+    let close_save_reason = if captured.target_bound {
+        CLOSE_SAVE_BOUND_REASON
+    } else {
+        CLOSE_SAVE_TARGETLESS_REASON
+    };
     let title = if window {
         format!(
             "Close window with unsaved changes in #{} {}?",
@@ -147,7 +170,7 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> i
                 )),
         )
         .child(
-            text(SAVE_REASON)
+            text(close_save_reason)
                 .text_size(px(11.0))
                 .text_color(TEXT)
                 .test_id("note-close-save-reason"),
@@ -282,8 +305,8 @@ impl NoteSession {
     }
 }
 
-pub(crate) fn answer_prompt_allowed(copy_pending: bool) -> bool {
-    !copy_pending
+pub(crate) fn answer_prompt_allowed(copy_pending: bool, save_pending: bool) -> bool {
+    !copy_pending && !save_pending
 }
 
 impl NoteUi {
@@ -292,7 +315,9 @@ impl NoteUi {
             CloseBlock::Changed(_) => BLOCKED_CHANGED.to_owned(),
             CloseBlock::WindowRecheckFailed => BLOCKED_WINDOW_RECHECK.to_owned(),
             CloseBlock::InputPending(_) => IME_PENDING.to_owned(),
-            CloseBlock::NoSaveTarget(_) => SAVE_REASON.to_owned(),
+            CloseBlock::NoSaveTarget(_) => CLOSE_SAVE_TARGETLESS_REASON.to_owned(),
+            CloseBlock::SaveInFlight(_) => CLOSE_SAVE_PENDING.to_owned(),
+            CloseBlock::ReconcileLocked(_) => CLOSE_SAVE_RECONCILING.to_owned(),
             _ => "Close cannot complete: nothing was discarded.".to_owned(),
         }
     }
@@ -302,7 +327,10 @@ impl NoteUi {
         token: PromptToken,
         decision: CloseDecision,
     ) -> Option<Result<CloseProgress, NoteError>> {
-        if !answer_prompt_allowed(self.save_copy_pending_untracked()) {
+        if !answer_prompt_allowed(
+            self.save_copy_pending_untracked(),
+            self.save_pending_untracked(),
+        ) {
             return None;
         }
         Some(
@@ -318,11 +346,12 @@ impl NoteUi {
         window: bool,
         win: &WindowRef,
     ) {
+        let active_before = self.session.with(|session| session.active());
         let Some(result) = self.answer_prompt_if_allowed(token, decision) else {
             return;
         };
         match result {
-            Ok(progress) => handle_progress(*self, progress, window, Some(win)),
+            Ok(progress) => handle_progress(*self, progress, window, Some(win), active_before),
             Err(NoteError::StaleAnswer) => {
                 self.close_stale.set(true);
             }
@@ -336,8 +365,10 @@ mod tests {
     use super::answer_prompt_allowed;
 
     #[test]
-    fn direct_answer_is_ignored_while_prompt_copy_is_pending() {
-        assert!(!answer_prompt_allowed(true));
-        assert!(answer_prompt_allowed(false));
+    fn direct_answer_is_ignored_while_prompt_copy_or_save_is_pending() {
+        assert!(!answer_prompt_allowed(true, false));
+        assert!(!answer_prompt_allowed(false, true));
+        assert!(!answer_prompt_allowed(true, true));
+        assert!(answer_prompt_allowed(false, false));
     }
 }

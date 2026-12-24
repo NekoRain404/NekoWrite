@@ -114,7 +114,7 @@ impl NoteSession {
 
 impl NoteUi {
     pub(crate) fn prompt_copy_buttons_disabled(&self) -> bool {
-        self.save_copy_pending()
+        self.save_copy_pending() || self.save_pending()
     }
 
     fn prompt_copy_context_matches(&self, token: PromptToken, open: OpenId) -> bool {
@@ -165,7 +165,7 @@ impl NoteUi {
         self.save_copy_ticket.set(None);
         self.set_copy_context(context);
         self.clear_save_copy_feedback();
-        if self.open_pending.get_untracked() || self.save_copy_lease_busy() {
+        if self.open_pending.get_untracked() || self.save_copy_lease_busy_untracked() {
             self.set_copy_error(context, BUSY_TEXT);
             return;
         }
@@ -201,6 +201,8 @@ impl NoteUi {
         ticket: u64,
         result: Result<(u64, SelectedFileWriteOutcome), ()>,
     ) {
+        self.file_lease_epoch
+            .update(|epoch| *epoch = epoch.wrapping_add(1));
         // The worker has already attempted the create-only write, so report the
         // real outcome to the prompt that started it. Prompt switches clear the
         // phase and ticket first, so stale results are dropped above; target

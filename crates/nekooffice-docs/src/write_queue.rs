@@ -26,8 +26,9 @@ pub enum SaveOutcome {
     Saved,
     Failed,
     Cancelled,
-    /// The publish result is unknown: keep dirty, drop only the in-flight slot
-    /// and enter a fail-closed reconcile lock instead of reporting success.
+    /// The publish result is unknown: keep the captured revision and
+    /// saved_revision, do not force dirty; the fail-closed reconcile lock
+    /// independently blocks saving and closing instead of reporting success.
     Unknown,
 }
 
@@ -52,7 +53,9 @@ pub struct SaveCompletion {
 impl Workspace {
     /// First binding of a tab's opaque save target. Repeating the same target
     /// is idempotent; a different target is refused because Save As/rebind is
-    /// outside this slice. A reconcile-locked tab cannot be rebound.
+    /// outside this slice. A reconcile-locked tab cannot be rebound. While a
+    /// first-save ticket is in flight the target is still unbound, so any
+    /// external bind is refused instead of racing that provisional attempt.
     pub fn bind_save_target(
         &mut self,
         open: OpenId,
@@ -65,6 +68,11 @@ impl Workspace {
         let tab = &mut self.tabs[index];
         if tab.reconcile.is_some() {
             return Err(Refusal::Reconciling(open));
+        }
+        if tab.target.is_none()
+            && let Some(ticket) = &tab.in_flight
+        {
+            return Err(Refusal::AlreadySaving(ticket.clone()));
         }
         match &tab.target {
             Some(bound) if bound == &target => Ok(()),
@@ -169,7 +177,7 @@ impl Workspace {
         true
     }
 
-    /// Start the one in-flight save ticket for this open identity.
+    /// Start the one in-flight save ticket for an already-bound open identity.
     pub fn begin_save(&mut self, open: OpenId) -> Result<SaveTicket, Refusal> {
         let Some(index) = self.tab_index(open) else {
             return Err(Refusal::NoSuchTab(open));
@@ -205,10 +213,54 @@ impl Workspace {
         Ok(ticket)
     }
 
+    /// Start a first-save ticket for a targetless tab. The chosen target stays
+    /// provisional until a matching `Saved` or `Unknown` receipt; a proven
+    /// pre-publish failure or cancellation leaves the tab unbound so the user
+    /// may pick another path. Clean revision zero is allowed because a new
+    /// document has never been saved even when it has no edits yet.
+    pub fn begin_save_to_new_target(
+        &mut self,
+        open: OpenId,
+        target: impl Into<SaveTargetId>,
+    ) -> Result<SaveTicket, Refusal> {
+        let target = target.into();
+        let Some(index) = self.tab_index(open) else {
+            return Err(Refusal::NoSuchTab(open));
+        };
+        if self.tabs[index].reconcile.is_some() {
+            return Err(Refusal::Reconciling(open));
+        }
+        if self.tabs[index].input.is_some() {
+            return Err(Refusal::InputPending(open));
+        }
+        if let Some(ticket) = &self.tabs[index].in_flight {
+            return Err(Refusal::AlreadySaving(ticket.clone()));
+        }
+        if self.tabs[index].target.is_some() {
+            return Err(Refusal::SaveTargetMismatch(open));
+        }
+        let revision = self.tabs[index].revision;
+        let owner = self.tabs[index].owner;
+        let Some(number) = self.allocate() else {
+            return Err(Refusal::IdentityExhausted);
+        };
+        let ticket = SaveTicket {
+            open,
+            number,
+            revision,
+            target,
+            owner,
+        };
+        self.tabs[index].in_flight = Some(ticket.clone());
+        Ok(ticket)
+    }
+
     /// Settle the matching in-flight ticket. Late, duplicate, cancelled or
     /// failed receipts never clear dirty; success records the captured revision,
     /// so edits made during the write keep the tab dirty. An unknown result
     /// enters the tab's fail-closed reconcile lock instead of reporting success.
+    /// A first-save target is committed only for Saved/Unknown; Failed and
+    /// Cancelled leave it unbound so a different path can be chosen on retry.
     pub fn complete_save(&mut self, ticket: SaveTicket, outcome: SaveOutcome) -> SaveCompletion {
         let stale = SaveCompletion {
             result: SaveResult::Stale,
@@ -220,9 +272,20 @@ impl Workspace {
         if self.tabs[index].in_flight.as_ref() != Some(&ticket) {
             return stale;
         }
+        // A bound tab must keep settling only receipts for its own binding;
+        // mismatch is stale without consuming the live in-flight ticket.
+        if let Some(bound) = &self.tabs[index].target
+            && bound != &ticket.target
+        {
+            return stale;
+        }
         self.tabs[index].in_flight = None;
+        let first_save = self.tabs[index].target.is_none();
         let result = match outcome {
             SaveOutcome::Saved => {
+                if first_save {
+                    self.tabs[index].target = Some(ticket.target.clone());
+                }
                 self.tabs[index].saved_revision = ticket.revision;
                 if self.tabs[index].dirty() {
                     SaveResult::StillDirty
@@ -234,8 +297,14 @@ impl Workspace {
             SaveOutcome::Cancelled => SaveResult::Cancelled,
             SaveOutcome::Unknown => {
                 // Fail closed: the publish result may have reached the target.
-                // Keep dirty and the saved revision, drop only the ordinary
-                // in-flight slot and record an irreversible reconcile lock.
+                // Keep revision and saved_revision; do not force dirty. The
+                // irreversible reconcile lock independently blocks saving and
+                // closing. A first-save target becomes bound here because the
+                // new file may exist at that exact target; it must never be
+                // rebound.
+                if first_save {
+                    self.tabs[index].target = Some(ticket.target.clone());
+                }
                 self.tabs[index].reconcile = Some(ticket.clone());
                 SaveResult::Unknown
             }
@@ -246,5 +315,45 @@ impl Workspace {
 
     pub fn cancel_save(&mut self, ticket: SaveTicket) -> SaveCompletion {
         self.complete_save(ticket, SaveOutcome::Cancelled)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::document::{OpenResult, WriterFormat};
+
+    #[test]
+    fn bound_target_mismatch_is_stale_without_consuming_the_live_ticket() {
+        let mut w = Workspace::new();
+        let a = match w.open_document("a", "a", WriterFormat::Md) {
+            OpenResult::Opened(open) => open,
+            other => panic!("expected opened tab, got {other:?}"),
+        };
+        w.bind_save_target(a, "bound-target").expect("bound");
+        w.edit(a).expect("edit");
+        let ticket = w.begin_save(a).expect("ticket");
+        // This state is unreachable through the public API, but a legacy or
+        // external target change must not let a receipt settle against the
+        // wrong binding.
+        w.tabs[0].target = Some(SaveTargetId::new("changed-target"));
+        let before = w.snapshot(a).expect("tab");
+        for outcome in [
+            SaveOutcome::Saved,
+            SaveOutcome::Failed,
+            SaveOutcome::Cancelled,
+            SaveOutcome::Unknown,
+        ] {
+            let completion = w.complete_save(ticket.clone(), outcome);
+            assert_eq!(completion.result, SaveResult::Stale);
+            assert!(completion.close.is_none());
+            assert_eq!(w.snapshot(a).expect("tab"), before);
+            assert!(before.saving);
+        }
+        w.tabs[0].target = Some(SaveTargetId::new("bound-target"));
+        assert_eq!(
+            w.complete_save(ticket, SaveOutcome::Saved).result,
+            SaveResult::Clean
+        );
     }
 }

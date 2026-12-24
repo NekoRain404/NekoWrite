@@ -145,6 +145,7 @@ impl NoteUi {
         });
         match outcome {
             HistoryOutcome::Applied { .. } => {
+                self.clear_save_result();
                 self.history_error.set(None);
                 self.sync();
             }

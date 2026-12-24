@@ -12,12 +12,12 @@ use super::save_copy::{
 pub(super) const PROMPT_LABEL: &str = "Save a copy…";
 pub(super) const PENDING_TEXT: &str = "Waiting for a new file path…";
 pub(super) const RUNNING_TEXT: &str = "Saving a copy…";
-pub(super) const PROMPT_SINGLE_SUCCESS: &str = "A copy was saved to the selected new file. This tab is still unsaved; choose Discard to close or Cancel to keep it.";
-pub(super) const PROMPT_WINDOW_SUCCESS: &str = "A copy was saved to the selected new file. This tab is still unsaved; choose Discard to continue closing or Cancel to keep it.";
+pub(super) const PROMPT_SINGLE_SUCCESS: &str = "A copy was saved to the selected new file. This tab still has unsaved changes; choose Discard to close or Cancel to keep it.";
+pub(super) const PROMPT_WINDOW_SUCCESS: &str = "A copy was saved to the selected new file. This tab still has unsaved changes; choose Discard to continue closing or Cancel to keep it.";
 pub(super) const CANCEL_STATUS: &str = "Save copy cancelled; no file was written.";
 pub(super) const DIRTY: &str = "Unsaved changes — memory only, not saved";
-pub(super) const SAVE_REASON: &str =
-    "Save is unavailable: no document target or storage is connected in this memory-only slice.";
+pub(super) const CLOSE_SAVE_REASON: &str =
+    "Saving from the close prompt is not connected yet; cancel and use Save, or use Save a copy.";
 pub(super) const IME_PENDING: &str =
     "Finish (Enter) or cancel (Esc) the input method composition first.";
 
@@ -113,7 +113,10 @@ fn prompt_has_save_copy_button_and_keeps_existing_controls() -> Result<(), Strin
     assert!(app.screen().enabled("id:note-close-save-copy")?);
     assert_eq!(view_text(&app, "id:note-close-save"), "Save (disabled)");
     assert!(!app.screen().enabled("id:note-close-save")?);
-    assert_eq!(view_text(&app, "id:note-close-save-reason"), SAVE_REASON);
+    assert_eq!(
+        view_text(&app, "id:note-close-save-reason"),
+        CLOSE_SAVE_REASON
+    );
     assert_eq!(view_text(&app, "id:note-close-discard"), "Discard");
     assert_eq!(view_text(&app, "id:note-close-cancel"), "Cancel");
     assert!(app.screen().enabled("id:note-close-discard")?);
@@ -351,8 +354,8 @@ fn prompt_copy_success_preserves_opened_copy_notice_dirty_revision_and_save_disa
     assert!(present(&app, "id:note-open-copy-notice")?);
     assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY);
     assert_eq!(view_text(&app, "id:note-revision"), revision);
-    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
-    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
     assert_eq!(fake.calls()[0].bytes, b"changed");
     Ok(())
 }

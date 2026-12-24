@@ -306,6 +306,7 @@ mod tests {
                 display: session.tabs[&dirty].display,
                 title: "Untitled MD".to_owned(),
                 window: false,
+                target_bound: false,
             })
         );
         assert!(matches!(

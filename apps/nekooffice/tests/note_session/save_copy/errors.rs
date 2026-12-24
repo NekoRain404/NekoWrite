@@ -80,8 +80,8 @@ fn worker_outcomes_map_to_exact_messages_without_touching_tab_state() -> Result<
         assert_eq!(fake.call_count(), 1, "outcome {outcome:?}");
         assert_eq!(view_text(&app, "id:note-revision"), "Revision 1");
         assert_eq!(view_text(&app, "id:note-dirty-status"), DIRTY);
-        assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
-        assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
+        assert_eq!(view_text(&app, "id:note-save"), "Save…");
+        assert!(!present(&app, "id:note-save-reason")?);
     }
     assert!(!UNCONFIRMED.contains("no file"));
     assert!(TARGET_EXISTS.contains("nothing was overwritten"));
@@ -150,8 +150,8 @@ fn default_unavailable_selected_file_port_fails_closed() -> Result<(), String> {
     assert_eq!(app.screen().file_requests().len(), 1);
     assert_eq!(view_text(&app, "id:note-revision"), "Revision 0");
     assert_eq!(view_text(&app, "id:note-dirty-status"), CLEAN);
-    assert_eq!(view_text(&app, "id:note-save"), "Save (disabled)");
-    assert_eq!(view_text(&app, "id:note-save-reason"), SAVE_REASON);
+    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert!(!present(&app, "id:note-save-reason")?);
     Ok(())
 }
 

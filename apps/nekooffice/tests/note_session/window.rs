@@ -2,8 +2,8 @@ use super::*;
 use nsh_core::PasteEvent;
 
 const DIRTY: &str = "Unsaved changes — memory only, not saved";
-const SAVE_REASON: &str =
-    "Save is unavailable: no document target or storage is connected in this memory-only slice.";
+const CLOSE_SAVE_REASON: &str =
+    "Saving from the close prompt is not connected yet; cancel and use Save, or use Save a copy.";
 const CANCELLED: &str = "Close cancelled — changes kept in memory.";
 const RECHECK: &str =
     "Close cannot complete: the window changed while the prompt was open. Nothing was discarded.";
@@ -55,7 +55,10 @@ fn window_close_dirty_prompt_exact_copy_cancel_and_discard() -> Result<(), Strin
     assert_eq!(view_text(&app, "id:note-close-save"), "Save (disabled)");
     assert!(!app.screen().enabled("id:note-close-save")?);
     assert!(app.press("id:note-close-save").is_err());
-    assert_eq!(view_text(&app, "id:note-close-save-reason"), SAVE_REASON);
+    assert_eq!(
+        view_text(&app, "id:note-close-save-reason"),
+        CLOSE_SAVE_REASON
+    );
     assert!(app.window_ids()?.contains(&"main".to_owned()));
 
     app.press("id:note-close-cancel")?;
