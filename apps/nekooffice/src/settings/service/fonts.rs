@@ -2,7 +2,7 @@
 //! top-level font field is then appended to the shared single-writer queue.
 
 use nekooffice_fonts::{FontFamilyName, FontField, FontFieldUpdate, FontFieldValue, FontSource};
-use nekooffice_platform::settings::{SettingsField, SettingsTransition, SettingsValue};
+use nekooffice_platform::settings::{SettingsField, SettingsTransition};
 
 use super::{SettingsStatusKind, SettingsUi};
 use crate::fonts::FontService;
@@ -32,17 +32,14 @@ impl SettingsUi {
             self.set_font_status(SettingsStatusKind::Failed, false);
             return;
         };
-        if !self
-            .font
-            .select_field(update.field(), update.value().clone())
-        {
+        let Some(updates) = self.font.select_update(update) else {
             self.set_font_status(SettingsStatusKind::Failed, false);
             return;
-        }
+        };
         let step = self.runtime.with(|runtime| {
             let active = runtime.active.as_mut()?;
             let queue = active.queue.as_mut()?;
-            queue.select_value(SettingsValue::Font(update)).ok()
+            queue.select_font_updates(updates).ok()
         });
         match step {
             Some(SettingsTransition::Start(plan)) => {

@@ -3,7 +3,7 @@
 
 use crate::model::{FontFamilyName, FontRole, FontSource};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FontField {
     Source,
     CjkFamily,
@@ -196,6 +196,46 @@ fn decode_family(value: &WireValue) -> Result<Option<FontFamilyName>, ()> {
         WireValue::Text(text) => FontFamilyName::parse(text).map(Some).map_err(|_| ()),
         WireValue::Other => Err(()),
     }
+}
+
+/// Repair only invalid known font fields after an explicit legal control
+/// action. Valid explicit values, unknown fields and future-source strings are
+/// preserved; callers must never invoke this during passive decode/load.
+pub fn repair_invalid_fields(fields: &PreferenceFields) -> Vec<FontFieldUpdate> {
+    let mut updates = Vec::new();
+    match &fields.source {
+        WireValue::Missing => {}
+        WireValue::Text(text) if FontSource::from_wire(text).is_some() => {}
+        WireValue::Text(_) => return updates,
+        WireValue::Null | WireValue::Other => {
+            updates.push(
+                FontFieldUpdate::new(
+                    FontField::Source,
+                    FontFieldValue::Source(FontSource::Bundled),
+                )
+                .expect("source update matches source field"),
+            );
+        }
+    }
+    for (field, value) in [
+        (FontField::CjkFamily, &fields.cjk_family),
+        (FontField::Ui, &fields.ui),
+        (FontField::SourceView, &fields.source_view),
+        (FontField::EditorView, &fields.editor_view),
+    ] {
+        let valid = match value {
+            WireValue::Missing | WireValue::Null => true,
+            WireValue::Text(text) => FontFamilyName::parse(text).is_ok(),
+            WireValue::Other => false,
+        };
+        if !valid {
+            updates.push(
+                FontFieldUpdate::new(field, FontFieldValue::Family(None))
+                    .expect("family update matches family field"),
+            );
+        }
+    }
+    updates
 }
 
 /// Decode the five fields atomically for the font domain. An unknown source

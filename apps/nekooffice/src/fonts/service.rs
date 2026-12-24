@@ -9,6 +9,7 @@ use nekooffice_fonts::{
     FontFamilyName, FontField, FontFieldValue, FontPreference, FontPreferenceState,
     FontResolverInputs, FontRole, FontSnapshot, FontSource, PreferenceFields, ScanState,
     SystemCatalogRequest, SystemResolutionState, VerificationState, WireValue, decode_preference,
+    repair_invalid_fields,
 };
 use nsh_core::element::{blocking, spawn};
 use nsh_core::prelude::*;
@@ -133,33 +134,64 @@ impl FontService {
     }
 
     /// Update one top-level field for the current session. Returns false for a
-    /// future source (read-only), where no field may be overwritten.
+    /// mismatched pair, a future source (read-only), or a disposed service.
     pub fn select_field(&self, field: FontField, value: FontFieldValue) -> bool {
-        // Validate before touching raw fields: a mismatched pair is a caller
-        // bug and must not become invalid text in settings or a snapshot.
-        if !value.accepts(field) {
+        let Ok(update) = nekooffice_fonts::FontFieldUpdate::new(field, value) else {
             return false;
-        }
-        let allowed = self.runtime.with(|runtime| {
+        };
+        self.select_update(update).is_some()
+    }
+
+    /// Apply a validated user choice. If the persisted font domain is invalid,
+    /// this explicit legal action also replaces every invalid known font field
+    /// (invalid role -> Default/null, invalid source -> bundled) and returns
+    /// all updates that the caller must persist in one font-group plan.
+    pub fn select_update(
+        &self,
+        update: nekooffice_fonts::FontFieldUpdate,
+    ) -> Option<Vec<nekooffice_fonts::FontFieldUpdate>> {
+        let applied = self.runtime.with(|runtime| {
             if runtime.disposed || runtime.preference_state == FontPreferenceState::FutureSource {
-                return false;
+                return None;
             }
-            let raw = match &value {
-                FontFieldValue::Source(source) => WireValue::Text(source.as_str().to_owned()),
-                FontFieldValue::Family(Some(family)) => WireValue::Text(family.as_str().to_owned()),
-                FontFieldValue::Family(None) => WireValue::Null,
-            };
-            set_wire(&mut runtime.fields, field, raw);
-            let (state, preference) = decode_preference(&runtime.fields);
+            let mut fields = runtime.fields.clone();
+            let mut updates = Vec::new();
+            if runtime.preference_state == FontPreferenceState::InvalidPreference {
+                let mut by_field: std::collections::BTreeMap<FontField, FontFieldValue> =
+                    repair_invalid_fields(&fields)
+                        .into_iter()
+                        .map(|update| (update.field(), update.value().clone()))
+                        .collect();
+                by_field.insert(update.field(), update.value().clone());
+                for field in FontField::ALL {
+                    if let Some(value) = by_field.remove(&field) {
+                        updates.push(
+                            nekooffice_fonts::FontFieldUpdate::new(field, value)
+                                .expect("repair and chosen updates are validated"),
+                        );
+                    }
+                }
+            } else {
+                updates.push(update);
+            }
+            for update in &updates {
+                set_wire(&mut fields, update.field(), wire_value(update.value()));
+            }
+            let (state, preference) = decode_preference(&fields);
+            if state != FontPreferenceState::Valid {
+                return None;
+            }
+            runtime.fields = fields;
             runtime.preference_state = state;
             runtime.preference = preference;
-            true
+            // Duplicate fields are impossible: repairs are keyed by field and
+            // the explicit choice overwrites its field before ordered emission.
+            Some(updates)
         });
-        if !allowed {
-            return false;
+        if applied.is_some() {
+            self.apply_source_policy();
         }
-        self.apply_source_policy();
-        true
+        applied
     }
 
     pub fn reset_to_default(&self) {
@@ -263,6 +295,14 @@ impl FontService {
         });
         self.runtime.with(|runtime| runtime.snapshot = next.clone());
         self.snapshot.set(next);
+    }
+}
+
+fn wire_value(value: &FontFieldValue) -> WireValue {
+    match value {
+        FontFieldValue::Source(source) => WireValue::Text(source.as_str().to_owned()),
+        FontFieldValue::Family(Some(family)) => WireValue::Text(family.as_str().to_owned()),
+        FontFieldValue::Family(None) => WireValue::Null,
     }
 }
 
