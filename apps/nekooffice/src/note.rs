@@ -9,6 +9,7 @@ mod note_constants;
 mod note_editor;
 mod note_file_lease;
 mod note_history;
+mod note_new_shortcut;
 mod note_open;
 mod note_ports;
 mod note_rename;

@@ -20,6 +20,16 @@ pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
         when: When::Always,
         ..Default::default()
     };
+    on_key_with(
+        "mod+n",
+        KeyOptions {
+            when: When::Always,
+            repeat: false,
+            pass_through: false,
+            ..Default::default()
+        },
+        move |_| note.new_note_shortcut(),
+    );
     on_key_with("mod+s", options(), move |_| note.save_shortcut());
     on_key_with("mod+w", options(), move |_| note.close_active_tab());
     on_key_with("mod+tab", options(), move |_| note.cycle_tabs(1));
