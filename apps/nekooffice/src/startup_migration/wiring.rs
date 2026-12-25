@@ -10,6 +10,9 @@ use super::*;
 mod fonts_wiring;
 #[path = "localization_wiring.rs"]
 mod localization_wiring;
+#[cfg(test)]
+#[path = "wiring_settings_focus_probe.rs"]
+mod wiring_settings_focus_probe;
 
 pub fn app_view(props: AppProps) -> impl IntoElement {
     let font_port = fonts_wiring::system_font_port(&props);
@@ -67,27 +70,6 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         Rc::new(move || unsafe_ui.invalidate_verified_root_for_settings());
     let stale_ui = ui.clone();
     let on_stale: Rc<dyn Fn()> = Rc::new(move || stale_ui.recheck_verified_root_from_settings());
-    let settings = crate::settings::SettingsUi::new(
-        root_session,
-        panel_open,
-        current_route,
-        on_stale,
-        on_unsafe,
-        appearance,
-        locale,
-        font,
-    );
-    let presentation = ui.verified_root_presentation();
-    let recheck_running = ui.verified_root_recheck_running();
-    let root_settings = settings;
-    effect(move || {
-        let running = recheck_running.get();
-        let ready = matches!(presentation.get(), VerifiedRootPresentation::Ready { .. });
-        if running {
-            return;
-        }
-        root_settings.sync_presentation(ready);
-    });
     let history_access: Arc<dyn crate::startup_migration::root_session::HistoryAccess> =
         match &props.history_access {
             Some(access) => Arc::clone(access),
@@ -114,6 +96,28 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         current_route,
     )
     .with_locale_snapshot(locale.snapshot_signal());
+    let settings = crate::settings::SettingsUi::new(
+        root_session,
+        panel_open,
+        current_route,
+        on_stale,
+        on_unsafe,
+        Rc::new(move || note.settings_escape_ready()),
+        appearance,
+        locale,
+        font,
+    );
+    let presentation = ui.verified_root_presentation();
+    let recheck_running = ui.verified_root_recheck_running();
+    let root_settings = settings;
+    effect(move || {
+        let running = recheck_running.get();
+        let ready = matches!(presentation.get(), VerifiedRootPresentation::Ready { .. });
+        if running {
+            return;
+        }
+        root_settings.sync_presentation(ready);
+    });
     let window_close_ui = ui.clone();
     app_window()
         .id("main")
@@ -130,7 +134,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         })
         .content(move || {
             let win = nsh_core::element::desktop::current_window();
-            crate::note::bind_window(note, &win);
+            crate::note::bind_window_with_settings(note, &win, settings);
             let trash_save_note = note;
             effect(move || {
                 let _ = trash_save_note.trash_after_save.get();
@@ -316,6 +320,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                         locale,
                                         "settings-open",
                                         nekooffice_localization::MessageId::SettingsOpen,
+                                        &panel_settings.settings_open_ref,
                                         move || {
                                             if panel_open.get()
                                                 || note.prompt_live_untracked()

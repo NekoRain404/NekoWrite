@@ -58,6 +58,9 @@ pub(crate) struct SettingsUi {
     pub(crate) panel_visible: Signal<bool>,
     pub(crate) panel_open: Signal<bool>,
     pub(crate) current_route: Signal<&'static str>,
+    pub(crate) settings_open_ref: ElementRef,
+    focus_guard: Stored<Rc<dyn Fn() -> bool>>,
+    focus_generation: Stored<u64>,
     runtime: Stored<Runtime>,
     task_owner: Owner,
 }
@@ -70,6 +73,7 @@ impl SettingsUi {
         current_route: Signal<&'static str>,
         on_stale: Rc<dyn Fn()>,
         on_unsafe: Rc<dyn Fn()>,
+        focus_guard: Rc<dyn Fn() -> bool>,
         appearance: AppearanceService,
         locale: LocaleService,
         font: FontService,
@@ -87,6 +91,9 @@ impl SettingsUi {
             panel_visible: signal(false),
             panel_open,
             current_route,
+            settings_open_ref: element_ref(),
+            focus_guard: stored(focus_guard),
+            focus_generation: stored(0u64),
             runtime: stored(Runtime {
                 session,
                 on_stale,
@@ -100,19 +107,47 @@ impl SettingsUi {
     }
 
     pub(crate) fn open_panel(&self) {
+        self.advance_focus_generation();
         self.panel_visible.set(true);
         self.panel_open.set(true);
         self.current_route.set(HOME_ROUTE_ID);
     }
 
     pub(crate) fn close_panel(&self) {
+        let generation = self.advance_focus_generation();
         self.panel_visible.set(false);
         self.panel_open.set(false);
         self.current_route.set(HOME_ROUTE_ID);
+        let ui = *self;
+        nsh_core::element::after_render(move || {
+            let current = ui.focus_generation.with(|current| *current);
+            let panel_visible = ui.panel_visible.get_untracked();
+            let panel_open = ui.panel_open.get_untracked();
+            let guard = ui.focus_guard.with(|guard| guard());
+            let node_present = ui.settings_open_ref.node().is_some();
+            if focus_return_is_current(
+                generation,
+                current,
+                panel_visible,
+                panel_open,
+                guard,
+                node_present,
+            ) {
+                ui.settings_open_ref.focus();
+            }
+        });
     }
 
     pub(crate) fn hide_panel(&self) {
+        self.advance_focus_generation();
         self.panel_visible.set(false);
+    }
+
+    fn advance_focus_generation(&self) -> u64 {
+        self.focus_generation.with(|generation| {
+            *generation = generation.wrapping_add(1);
+            *generation
+        })
     }
 
     pub(super) fn set_status(&self, kind: SettingsStatusKind, retry: bool) {
@@ -345,5 +380,39 @@ impl SettingsUi {
                 self.set_font_status(SettingsStatusKind::Failed, retry)
             }
         }
+    }
+}
+
+/// The deferred focus return belongs only to the close that scheduled it.
+/// Reopening the panel, another layer taking the content slot, or replacing
+/// the opener node must all leave focus where the newer owner put it.
+fn focus_return_is_current(
+    expected_generation: u64,
+    current_generation: u64,
+    panel_visible: bool,
+    panel_open: bool,
+    focus_allowed: bool,
+    node_present: bool,
+) -> bool {
+    expected_generation == current_generation
+        && !panel_visible
+        && !panel_open
+        && focus_allowed
+        && node_present
+}
+
+#[cfg(test)]
+mod tests {
+    use super::focus_return_is_current;
+
+    #[test]
+    fn stale_close_generation_cannot_steal_focus_after_reopen() {
+        // open_panel advances the generation before the deferred callback runs.
+        assert!(!focus_return_is_current(1, 2, false, false, true, true));
+        // Even with a fresh generation, an open panel or another owner refuses.
+        assert!(!focus_return_is_current(2, 2, true, true, true, true));
+        assert!(!focus_return_is_current(2, 2, false, false, false, true));
+        assert!(!focus_return_is_current(2, 2, false, false, true, false));
+        assert!(focus_return_is_current(2, 2, false, false, true, true));
     }
 }

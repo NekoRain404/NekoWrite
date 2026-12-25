@@ -222,7 +222,9 @@ pub(crate) fn close_feedback(note: NoteUi) -> impl IntoElement {
 pub(crate) use note_close_prompt::close_prompt_panel;
 pub(crate) use note_editor::document_panel;
 pub(crate) use note_tabs::{content_area, tab_strip};
+#[cfg(test)]
 pub(crate) use note_window::bind_window;
+pub(crate) use note_window::bind_window_with_settings;
 pub(crate) use open_flow::{home_section, templates_notice};
 
 #[cfg(test)]

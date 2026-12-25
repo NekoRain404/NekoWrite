@@ -39,10 +39,12 @@ pub(super) fn localized_button(
     locale: LocaleService,
     test_id: &'static str,
     label: MessageId,
+    element_ref: &ElementRef,
     on_press: impl Fn() + 'static,
 ) -> impl IntoElement {
     button()
         .test_id(test_id)
+        .element_ref(element_ref)
         .disabled(move || !can_render_static(&locale.snapshot_signal().get(), label))
         .on_press(on_press)
         .px(px(12.0))

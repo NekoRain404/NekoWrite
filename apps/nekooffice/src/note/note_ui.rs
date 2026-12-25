@@ -325,6 +325,49 @@ impl NoteUi {
         self.view.get_untracked().prompt.is_some()
     }
 
+    /// Guards both Settings Escape dismissal and the deferred focus return:
+    /// every higher layer and in-flight document transaction keeps the key.
+    pub(crate) fn settings_escape_ready(&self) -> bool {
+        let view = self.view.get_untracked();
+        if view.active != ActiveView::Page(Page::Home) || view.prompt.is_some() {
+            return false;
+        }
+        if self.search_open.get_untracked()
+            || self.search_composing.get_untracked()
+            || self.palette_open.get_untracked()
+            || self.palette_composing.get_untracked()
+        {
+            return false;
+        }
+        if self.rename_open.get_untracked().is_some() || self.rename_composing.get_untracked() {
+            return false;
+        }
+        if view
+            .active_doc
+            .as_ref()
+            .is_some_and(|doc| doc.input_pending)
+        {
+            return false;
+        }
+        if self.save_pending_untracked()
+            || self.save_copy_pending_untracked()
+            || self.open_pending.get_untracked()
+            || self.history_open.get_untracked()
+            || self.history_restore_pending.get_untracked()
+        {
+            return false;
+        }
+        if self.trash_confirm_move.get_untracked().is_some()
+            || self.trash_confirm_delete.get_untracked().is_some()
+            || self.trash_dirty.get_untracked().is_some()
+            || self.trash_reservation_active()
+            || self.trash_panel_busy_untracked()
+        {
+            return false;
+        }
+        true
+    }
+
     pub(crate) fn is_page(&self, page: Page) -> bool {
         self.view.get().active == ActiveView::Page(page)
     }

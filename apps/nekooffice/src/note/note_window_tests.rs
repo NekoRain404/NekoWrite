@@ -500,3 +500,195 @@ fn dialog_pending_private_probe_key_path_blocks_and_late_answer_invalidates() ->
     )?;
     Ok(())
 }
+
+fn settings_escape_dispatch_closes(note: NoteUi) -> bool {
+    let closed = std::cell::Cell::new(false);
+    dispatch_escape(note, true, || closed.set(true));
+    closed.get()
+}
+
+fn settings_escape_is_guarded(note: NoteUi) -> bool {
+    !note.settings_escape_ready() && !settings_escape_dispatch_closes(note)
+}
+
+fn settings_escape_guard_results() -> String {
+    let mut rows: Vec<(&str, bool)> = Vec::new();
+
+    let baseline = make_note();
+    rows.push((
+        "baseline",
+        baseline.settings_escape_ready() && settings_escape_dispatch_closes(baseline),
+    ));
+
+    let search_open = make_note();
+    search_open.search_open.set(true);
+    rows.push(("search_open", settings_escape_is_guarded(search_open)));
+
+    let search_composing = make_note();
+    search_composing.search_composing.set(true);
+    rows.push((
+        "search_composing",
+        settings_escape_is_guarded(search_composing),
+    ));
+
+    let palette_open = make_note();
+    palette_open.palette_open.set(true);
+    rows.push(("palette_open", settings_escape_is_guarded(palette_open)));
+
+    let palette_composing = make_note();
+    palette_composing.palette_composing.set(true);
+    rows.push((
+        "palette_composing",
+        settings_escape_is_guarded(palette_composing),
+    ));
+
+    let rename = make_note();
+    let open = open_note(&rename, false);
+    rename.navigate_page(Page::Home);
+    rename.rename_composing.set(true);
+    rows.push(("rename_composing", settings_escape_is_guarded(rename)));
+    rename.rename_composing.set(false);
+    rename.rename_open.set(Some(open));
+    rows.push(("rename_open", settings_escape_is_guarded(rename)));
+
+    let pending = make_note();
+    open_note(&pending, false);
+    let mut view = pending.view.get_untracked();
+    view.active = ActiveView::Page(Page::Home);
+    view.active_doc.as_mut().expect("doc").input_pending = true;
+    pending.view.set(view);
+    rows.push(("input_pending", settings_escape_is_guarded(pending)));
+
+    let trash_delete = make_note();
+    trash_delete
+        .trash_confirm_delete
+        .set(Some("note.md".to_owned()));
+    rows.push((
+        "trash_confirm_delete",
+        settings_escape_is_guarded(trash_delete),
+    ));
+
+    let trash_move = make_note();
+    let open = open_note(&trash_move, false);
+    let revision = trash_move
+        .view
+        .get_untracked()
+        .active_doc
+        .expect("doc")
+        .revision;
+    trash_move.navigate_page(Page::Home);
+    trash_move
+        .trash_confirm_move
+        .set(Some(crate::note::TrashTarget {
+            open,
+            target: SelectedFileTarget::new(OsString::from("/tmp/nko-escape-trash.md"))
+                .expect("target"),
+            display_name: "note.md".to_owned(),
+            dirty: false,
+            revision,
+        }));
+    rows.push(("trash_confirm_move", settings_escape_is_guarded(trash_move)));
+
+    let trash_reserved = make_note();
+    let open = open_note(&trash_reserved, false);
+    let revision = trash_reserved
+        .view
+        .get_untracked()
+        .active_doc
+        .expect("doc")
+        .revision;
+    trash_reserved.navigate_page(Page::Home);
+    trash_reserved
+        .trash_reservations
+        .set(vec![crate::note::TrashReservation {
+            open,
+            revision,
+            generation: 1,
+            discard: false,
+            display_name: "note.md".to_owned(),
+        }]);
+    rows.push((
+        "trash_reservation",
+        settings_escape_is_guarded(trash_reserved),
+    ));
+
+    let trash_busy = make_note();
+    trash_busy.trash_loading.set(true);
+    rows.push(("trash_busy", settings_escape_is_guarded(trash_busy)));
+
+    let history_restore = make_note();
+    history_restore.history_restore_pending.set(true);
+    rows.push((
+        "history_restore_pending",
+        settings_escape_is_guarded(history_restore),
+    ));
+
+    let save_pending = make_note();
+    save_pending.save_phase.set(SavePhase::DialogPending);
+    rows.push(("save_pending", settings_escape_is_guarded(save_pending)));
+
+    let open_pending = make_note();
+    open_pending.open_pending.set(true);
+    rows.push(("open_pending", settings_escape_is_guarded(open_pending)));
+
+    let copy_pending = make_note();
+    copy_pending
+        .save_copy_phase
+        .set(crate::note::SaveCopyPhase::DialogPending);
+    rows.push((
+        "save_copy_pending",
+        settings_escape_is_guarded(copy_pending),
+    ));
+
+    // History keeps precedence over Settings while its own guard is open.
+    let history = make_note();
+    history.history_open.set(true);
+    let history_closed_settings = std::cell::Cell::new(false);
+    dispatch_escape(history, true, || history_closed_settings.set(true));
+    rows.push((
+        "history_before_settings",
+        !history_closed_settings.get() && !history.history_open.get_untracked(),
+    ));
+
+    rows.into_iter()
+        .map(|(name, ok)| format!("{name}={ok}"))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+#[component]
+fn SettingsEscapeGuardProbe() -> impl IntoElement {
+    let status = signal(String::new());
+    nsh_core::element::desktop::window()
+        .id("settings-escape-guard-probe")
+        .title("Settings escape guard probe")
+        .content(move || {
+            view()
+                .child(
+                    button()
+                        .test_id("settings-escape-guard-run")
+                        .on_press(move || status.set(settings_escape_guard_results()))
+                        .child(text("run")),
+                )
+                .child(text(move || status.get()).test_id("settings-escape-guard-state"))
+        })
+}
+
+#[test]
+fn settings_escape_dispatcher_blocks_owner_and_pending_states() -> Result<(), String> {
+    // Helper-only: Settings can only open on Home, where an open Settings
+    // panel blocks search/palette; these owners cannot coexist through app_root.
+    let mut app = start_probe(Root::of::<SettingsEscapeGuardProbe>())?;
+    app.wait_for("id:settings-escape-guard-run")?;
+    app.press("id:settings-escape-guard-run")?;
+    wait_probe_text(
+        &mut app,
+        "id:settings-escape-guard-state",
+        "baseline=true,search_open=true,search_composing=true,palette_open=true,\
+palette_composing=true,rename_composing=true,rename_open=true,input_pending=true,\
+trash_confirm_delete=true,trash_confirm_move=true,trash_reservation=true,trash_busy=true,\
+history_restore_pending=true,save_pending=true,open_pending=true,save_copy_pending=true,\
+history_before_settings=true",
+    )?;
+    Ok(())
+}

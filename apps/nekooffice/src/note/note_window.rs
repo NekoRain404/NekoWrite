@@ -8,8 +8,18 @@ use nsh_core::{
 use super::note_close_prompt;
 use super::note_commands::{NoteCommandId, dispatch_keyboard_command};
 use super::{IME_PENDING, NoteError, NoteUi};
+use crate::settings::SettingsUi;
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
+    bind_window_inner(note, win, None);
+}
+
+pub(crate) fn bind_window_with_settings(note: NoteUi, win: &WindowRef, settings: SettingsUi) {
+    bind_window_inner(note, win, Some(settings));
+}
+
+fn bind_window_inner(note: NoteUi, win: &WindowRef, settings: Option<SettingsUi>) {
     let effect_win = win.clone();
     // The system/titlebar close callback only increments `close_requests`;
     // content logic owns the WindowRef and closes only after the final review.
@@ -137,26 +147,7 @@ pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
             pass_through: true,
             ..Default::default()
         },
-        move |_| {
-            if !note.history_open.get_untracked()
-                || note.history_restore_pending.get_untracked()
-                || note.prompt_live_untracked()
-                || note.search_open.get_untracked()
-                || note.palette_open.get_untracked()
-            {
-                return;
-            }
-            if note
-                .view
-                .get_untracked()
-                .active_doc
-                .as_ref()
-                .is_some_and(|doc| doc.input_pending)
-            {
-                return;
-            }
-            note.close_save_history();
-        },
+        move |_| handle_escape(note, settings),
     );
     on_key_with("mod+n", options(), move |_| {
         dispatch_keyboard_command(&note, NoteCommandId::NewMd);
@@ -179,6 +170,50 @@ pub(crate) fn bind_window(note: NoteUi, win: &WindowRef) {
         }
         note.cycle_tabs(-1);
     });
+}
+
+/// Window Escape entry: the Settings path is closed only when dispatch allows.
+fn handle_escape(note: NoteUi, settings: Option<SettingsUi>) {
+    let settings_visible = settings.is_some_and(|settings| settings.panel_visible.get_untracked());
+    dispatch_escape(note, settings_visible, || {
+        if let Some(settings) = settings {
+            settings.close_panel();
+        }
+    });
+}
+
+/// Search, palette and every active composition own Escape before history;
+/// history keeps its established branch before Settings so its close contract
+/// does not change while a document tab remains under the Home Settings panel.
+fn dispatch_escape(note: NoteUi, settings_visible: bool, close_settings: impl FnOnce()) {
+    if note.search_open.get_untracked()
+        || note.search_composing.get_untracked()
+        || note.palette_open.get_untracked()
+        || note.palette_composing.get_untracked()
+        || note.rename_composing.get_untracked()
+        || note.prompt_live_untracked()
+    {
+        return;
+    }
+    if note.history_open.get_untracked() {
+        if note.history_restore_pending.get_untracked() {
+            return;
+        }
+        if note
+            .view
+            .get_untracked()
+            .active_doc
+            .as_ref()
+            .is_some_and(|doc| doc.input_pending)
+        {
+            return;
+        }
+        note.close_save_history();
+        return;
+    }
+    if settings_visible && note.settings_escape_ready() {
+        close_settings();
+    }
 }
 
 fn up_down_pass_through(search_open: bool, palette_open: bool, palette_composing: bool) -> bool {
