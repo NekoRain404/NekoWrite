@@ -158,6 +158,16 @@ pub enum MessageId {
     NoteCloseSaveCopy,
     NoteCloseDiscard,
     NoteCloseCancel,
+    HomeCheckDataLocations,
+    DataLocationCheckNote,
+    DataLocationStatusChecking,
+    DataLocationStatusAbsent,
+    DataLocationStatusPresentUnverified,
+    DataLocationStatusFailed,
+    DataLocationPreviewLegacy,
+    DataLocationReviewIntent,
+    DataLocationRetry,
+    DataLocationCancel,
 }
 
 impl MessageId {
@@ -318,5 +328,15 @@ impl MessageId {
         Self::NoteCloseSaveCopy,
         Self::NoteCloseDiscard,
         Self::NoteCloseCancel,
+        Self::HomeCheckDataLocations,
+        Self::DataLocationCheckNote,
+        Self::DataLocationStatusChecking,
+        Self::DataLocationStatusAbsent,
+        Self::DataLocationStatusPresentUnverified,
+        Self::DataLocationStatusFailed,
+        Self::DataLocationPreviewLegacy,
+        Self::DataLocationReviewIntent,
+        Self::DataLocationRetry,
+        Self::DataLocationCancel,
     ];
 }

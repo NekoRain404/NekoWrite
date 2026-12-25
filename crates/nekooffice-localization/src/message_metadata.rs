@@ -132,6 +132,16 @@ impl MessageId {
                 | Self::NoteCloseSaveCopy
                 | Self::NoteCloseDiscard
                 | Self::NoteCloseCancel
+                | Self::HomeCheckDataLocations
+                | Self::DataLocationCheckNote
+                | Self::DataLocationStatusChecking
+                | Self::DataLocationStatusAbsent
+                | Self::DataLocationStatusPresentUnverified
+                | Self::DataLocationStatusFailed
+                | Self::DataLocationPreviewLegacy
+                | Self::DataLocationReviewIntent
+                | Self::DataLocationRetry
+                | Self::DataLocationCancel
         )
     }
 }

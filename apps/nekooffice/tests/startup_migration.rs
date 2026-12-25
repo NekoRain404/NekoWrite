@@ -16,10 +16,16 @@ use nekooffice_migration::{
     CandidateRoot, RootPresence, RootProbe, RootProbeError, StartupEnvironment, StartupPlan,
     plan_from_environment,
 };
+use nekooffice_platform::settings::SettingsCancelFlag;
+use nekooffice_platform::system_locale::{
+    LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
+};
 use nsh_core::MountItem;
 use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
 use nsh_testing::Headless;
 
+#[path = "startup_migration/check_locale.rs"]
+mod check_locale;
 #[path = "startup_migration/diagnostic_copy.rs"]
 mod diagnostic_copy;
 #[path = "startup_migration/legacy_preview.rs"]
@@ -53,6 +59,20 @@ const OVERFLOW_DETAIL: &str = "ticket generation overflow";
 
 type ObservedTexts = Arc<Mutex<Vec<String>>>;
 
+pub(crate) struct FixedEnglish;
+
+impl SystemLocalePort for FixedEnglish {
+    fn read(&self, _cancel: &SettingsCancelFlag) -> SystemLocaleRead {
+        SystemLocaleRead::Candidates(vec![
+            nekooffice_localization::LanguageTag::parse("en").expect("tag"),
+        ])
+    }
+
+    fn refresh_capability(&self) -> LocaleRefreshCapability {
+        LocaleRefreshCapability::ManualOnly
+    }
+}
+
 fn start_headless(props: AppProps) -> Result<Headless, String> {
     let config = EngineConfig {
         viewport: Size::new(Points(960.0), Points(640.0)),
@@ -62,7 +82,9 @@ fn start_headless(props: AppProps) -> Result<Headless, String> {
             color_scheme: ColorScheme::Light,
             ..Environment::default()
         },
-        ..EngineConfig::new(app_root(props))
+        ..EngineConfig::new(app_root(
+            props.with_system_locale_port(Arc::new(FixedEnglish)),
+        ))
     };
     let mut app = Headless::start(config).map_err(|error| error.to_string())?;
     app.wait_for("id:bootstrap-root")?;

@@ -353,3 +353,139 @@ fn frozen_trash_copy_is_exact_in_english_and_complete_in_all_six_locales() {
         }
     }
 }
+
+#[test]
+fn check_data_locations_slice_is_exact_in_six_locales() {
+    let set = builtin_catalogs().expect("builtins validate");
+    let ids = [
+        (
+            MessageId::HomeCheckDataLocations,
+            "home.check_data_locations",
+        ),
+        (MessageId::DataLocationCheckNote, "data_location.check.note"),
+        (
+            MessageId::DataLocationStatusChecking,
+            "data_location.status.checking",
+        ),
+        (
+            MessageId::DataLocationStatusAbsent,
+            "data_location.status.absent",
+        ),
+        (
+            MessageId::DataLocationStatusPresentUnverified,
+            "data_location.status.present_unverified",
+        ),
+        (
+            MessageId::DataLocationStatusFailed,
+            "data_location.status.failed",
+        ),
+        (
+            MessageId::DataLocationPreviewLegacy,
+            "data_location.action.preview_legacy",
+        ),
+        (
+            MessageId::DataLocationReviewIntent,
+            "data_location.action.review_intent",
+        ),
+        (MessageId::DataLocationRetry, "data_location.action.retry"),
+        (MessageId::DataLocationCancel, "data_location.action.cancel"),
+    ];
+    let exact: [(&str, [&str; 6]); 10] = [
+        (
+            "Check data locations",
+            [
+                "检查数据位置",
+                "檢查資料位置",
+                "データの保存場所を確認",
+                "데이터 위치 확인",
+                "Comprobar ubicaciones de datos",
+                "",
+            ],
+        ),
+        (
+            "Read-only check of the two proposed data locations and the pending migration intent marker. Nothing is selected, verified, created, or migrated.",
+            [
+                "对两个拟议数据位置和待处理迁移意图标记进行只读检查。不会选择、验证、创建或迁移任何内容。",
+                "對兩個擬議資料位置與待處理的遷移意圖標記進行唯讀檢查。不會選取、驗證、建立或遷移任何內容。",
+                "提案された 2 つのデータの保存場所と保留中の移行意図マーカーを読み取り専用で確認します。選択、検証、作成、移行は一切行いません。",
+                "제안된 두 데이터 위치와 대기 중인 마이그레이션 의도 마커를 읽기 전용으로 확인합니다. 아무것도 선택, 검증, 생성 또는 마이그레이션되지 않습니다.",
+                "Comprobación de solo lectura de las dos ubicaciones de datos propuestas y del marcador de intención de migración pendiente. No se selecciona, verifica, crea ni migra nada.",
+                "",
+            ],
+        ),
+        (
+            "checking",
+            ["检查中", "檢查中", "確認中", "확인 중", "comprobando", ""],
+        ),
+        (
+            "absent",
+            ["不存在", "不存在", "存在しない", "없음", "ausente", ""],
+        ),
+        (
+            "present-unverified",
+            [
+                "存在（未验证）",
+                "存在（未驗證）",
+                "存在（未検証）",
+                "있음(미검증)",
+                "presente sin verificar",
+                "",
+            ],
+        ),
+        ("failed", ["失败", "失敗", "失敗", "실패", "fallido", ""]),
+        (
+            "Preview legacy data (read-only)",
+            [
+                "预览旧数据（只读）",
+                "預覽舊資料（唯讀）",
+                "旧データをプレビュー（読み取り専用）",
+                "레거시 데이터 미리 보기(읽기 전용)",
+                "Vista previa de datos heredados (solo lectura)",
+                "",
+            ],
+        ),
+        (
+            "Review pending migration intent (read-only)",
+            [
+                "查看待处理迁移意图（只读）",
+                "檢視待處理遷移意圖（唯讀）",
+                "保留中の移行意図を確認（読み取り専用）",
+                "대기 중인 마이그레이션 의도 검토(읽기 전용)",
+                "Revisar intención de migración pendiente (solo lectura)",
+                "",
+            ],
+        ),
+        (
+            "Retry",
+            ["重试", "重試", "再試行", "다시 시도", "Reintentar", ""],
+        ),
+        (
+            "Cancel",
+            ["取消", "取消", "キャンセル", "취소", "Cancelar", ""],
+        ),
+    ];
+    let locales = ["en", "zh-CN", "zh-TW", "ja", "ko", "es"];
+    for (index, (id, key)) in ids.iter().enumerate() {
+        assert!(MessageId::ALL.contains(id));
+        assert_eq!(id.key(), *key);
+        assert!(id.argument_names().is_empty(), "{id:?}");
+        assert!(!id.critical(), "{id:?}");
+        for (locale_index, locale) in locales.iter().enumerate() {
+            let resolved = set.resolve(&LanguageTag::parse(locale).unwrap()).unwrap();
+            let expected = if locale_index == 0 {
+                exact[index].0
+            } else {
+                exact[index].1[locale_index - 1]
+            };
+            assert_eq!(
+                resolved.render(&Message::new(*id)).unwrap(),
+                expected,
+                "{locale} {key}"
+            );
+        }
+    }
+    assert_eq!(MessageId::Close.key(), "action.close");
+    assert!(MessageId::Close.critical());
+    let en = set.resolve(&LanguageTag::parse("en").unwrap()).unwrap();
+    assert_eq!(en.render(&Message::new(MessageId::Close)).unwrap(), "Close");
+}

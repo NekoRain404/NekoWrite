@@ -181,9 +181,11 @@ fn repeated_copy_replaces_old_feedback_and_counts_one_write_per_copy() -> Result
 #[test]
 fn capability_denied_reports_failed_and_keeps_clipboard_untouched() -> Result<(), String> {
     let probe = Arc::new(ScriptedProbe::new(legacy_script()));
-    let root =
-        nekooffice_app::startup_migration::app_root(AppProps::new(valid_plan(), probe_arc(&probe)))
-            .capabilities_json("{\"clipboard\":false}");
+    let root = nekooffice_app::startup_migration::app_root(
+        AppProps::new(valid_plan(), probe_arc(&probe))
+            .with_system_locale_port(Arc::new(FixedEnglish)),
+    )
+    .capabilities_json("{\"clipboard\":false}");
     let mut app = headless_with_root_idiom(root, None, Idiom::Terminal)?;
     app.set_clipboard(Some("keep-me".to_owned()));
     app.wait_for("id:page-home")?;

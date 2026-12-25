@@ -361,6 +361,25 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(NoteCloseSaveCopy, "コピーを保存…"),
         RawMessage::plain(NoteCloseDiscard, "変更を破棄"),
         RawMessage::plain(NoteCloseCancel, "キャンセル"),
+        RawMessage::plain(HomeCheckDataLocations, "データの保存場所を確認"),
+        RawMessage::plain(
+            DataLocationCheckNote,
+            "提案された 2 つのデータの保存場所と保留中の移行意図マーカーを読み取り専用で確認します。選択、検証、作成、移行は一切行いません。",
+        ),
+        RawMessage::plain(DataLocationStatusChecking, "確認中"),
+        RawMessage::plain(DataLocationStatusAbsent, "存在しない"),
+        RawMessage::plain(DataLocationStatusPresentUnverified, "存在（未検証）"),
+        RawMessage::plain(DataLocationStatusFailed, "失敗"),
+        RawMessage::plain(
+            DataLocationPreviewLegacy,
+            "旧データをプレビュー（読み取り専用）",
+        ),
+        RawMessage::plain(
+            DataLocationReviewIntent,
+            "保留中の移行意図を確認（読み取り専用）",
+        ),
+        RawMessage::plain(DataLocationRetry, "再試行"),
+        RawMessage::plain(DataLocationCancel, "キャンセル"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

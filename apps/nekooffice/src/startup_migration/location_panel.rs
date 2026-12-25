@@ -103,6 +103,7 @@ pub(super) fn location_panel(
     warnings: Vec<String>,
     panel_open: Signal<bool>,
     current_route: Signal<&'static str>,
+    locale: crate::localization::LocaleService,
 ) -> impl IntoElement {
     let view_mode = ui.creation_view();
     let observation_mode = ui.observation_view();
@@ -162,6 +163,7 @@ pub(super) fn location_panel(
                     warnings.clone(),
                     panel_open,
                     current_route,
+                    locale,
                 )
             },
         ))

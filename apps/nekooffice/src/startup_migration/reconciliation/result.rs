@@ -3,8 +3,6 @@
 
 use nekooffice_migration::reconciliation::{MigrationReviewOutcome, RecordedIntentSummary};
 
-pub(in crate::startup_migration) const ACTION_TEXT: &str =
-    "Review pending migration intent (read-only)";
 pub(in crate::startup_migration) const TITLE_TEXT: &str = "Pending migration intent (read-only)";
 pub(in crate::startup_migration) const NOTE_TEXT: &str = "Read-only review of the pending migration intent marker. Nothing is migrated, verified, overwritten, or deleted.";
 pub(in crate::startup_migration) const CURRENT_SOURCE_LABEL_TEXT: &str =

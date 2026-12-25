@@ -3,6 +3,7 @@
 //! actions with guarded clipboard feedback. All actions delegate to
 //! `DiscoveryUi`; no IO lives here.
 
+use nekooffice_localization::MessageId;
 use nekooffice_migration::RootUseMode;
 use nsh_core::prelude::*;
 
@@ -11,16 +12,20 @@ use super::diagnostic_report::CopySurface;
 use super::discovery::DiscoveryUi;
 use super::location_rows::location_rows_section;
 use super::migration_intent_result::{ACTION_TEXT, MigrationIntentView};
-use super::reconciliation::{ACTION_TEXT as RECONCILIATION_ACTION_TEXT, ReconciliationView};
+use super::reconciliation::ReconciliationView;
 use super::verified_root_result::VerifiedRootView;
+use super::wiring::localized_panel_button;
 use super::{BORDER, MUTED, PANEL, TEXT, panel_button};
+use crate::localization::LocaleService;
 use crate::route::HOME_ROUTE_ID;
+use crate::selector::static_text;
 
 pub(super) fn check_surface(
     ui: DiscoveryUi,
     warnings: Vec<String>,
     panel_open: Signal<bool>,
     current_route: Signal<&'static str>,
+    locale: LocaleService,
 ) -> impl IntoElement {
     let rows = ui.rows();
     let summary = ui.summary();
@@ -62,17 +67,27 @@ pub(super) fn check_surface(
         .border_color(BORDER)
         .bg(PANEL)
         .child(
-            text("Check data locations")
-                .text_size(px(18.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(TEXT)
-                .test_id("data-location-panel-title"),
+            text(move || {
+                static_text(
+                    &locale.snapshot_signal().get(),
+                    MessageId::HomeCheckDataLocations,
+                )
+            })
+            .text_size(px(18.0))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(TEXT)
+            .test_id("data-location-panel-title"),
         )
         .child(
-            text("Read-only check of the two proposed data locations and the pending migration intent marker. Nothing is selected, verified, created, or migrated.")
-                .text_size(px(12.0))
-                .text_color(MUTED)
-                .test_id("data-location-panel-note"),
+            text(move || {
+                static_text(
+                    &locale.snapshot_signal().get(),
+                    MessageId::DataLocationCheckNote,
+                )
+            })
+            .text_size(px(12.0))
+            .text_color(MUTED)
+            .test_id("data-location-panel-note"),
         )
         .child(
             text(move || summary.get())
@@ -91,19 +106,17 @@ pub(super) fn check_surface(
             },
         ))
         .child(
-            scroll()
-                .flex_1()
-                .min_h(px(0.0))
-                .child(
-                    view()
-                        .flex_col()
-                        .gap(px(10.0))
-                        .child(location_rows_section(rows)),
-                ),
+            scroll().flex_1().min_h(px(0.0)).child(
+                view()
+                    .flex_col()
+                    .gap(px(10.0))
+                    .child(location_rows_section(rows, locale)),
+            ),
         )
         .child(
             view()
                 .flex_row()
+                .flex_wrap()
                 .gap(px(8.0))
                 .child(when(
                     move || {
@@ -134,7 +147,8 @@ pub(super) fn check_surface(
                             "Verify and use data folder…",
                             move || {
                                 verify.reset_diagnostic_copy();
-                                verify.begin_verified_root_confirmation(RootUseMode::VerifyExisting);
+                                verify
+                                    .begin_verified_root_confirmation(RootUseMode::VerifyExisting);
                             },
                         )
                     },
@@ -186,9 +200,10 @@ pub(super) fn check_surface(
                     },
                     move || {
                         let preview = legacy_preview_action_ui.clone();
-                        panel_button(
+                        localized_panel_button(
+                            locale,
                             "legacy-preview-action",
-                            "Preview legacy data (read-only)",
+                            MessageId::DataLocationPreviewLegacy,
                             move || {
                                 preview.reset_diagnostic_copy();
                                 preview.begin_legacy_preview();
@@ -204,14 +219,10 @@ pub(super) fn check_surface(
                     },
                     move || {
                         let intent = intent_action_ui.clone();
-                        panel_button(
-                            "migration-intent-action",
-                            ACTION_TEXT,
-                            move || {
-                                intent.reset_diagnostic_copy();
-                                intent.begin_migration_intent_confirmation();
-                            },
-                        )
+                        panel_button("migration-intent-action", ACTION_TEXT, move || {
+                            intent.reset_diagnostic_copy();
+                            intent.begin_migration_intent_confirmation();
+                        })
                     },
                 ))
                 .child(when(
@@ -222,9 +233,10 @@ pub(super) fn check_surface(
                     },
                     move || {
                         let review = reconciliation_action_ui.clone();
-                        panel_button(
+                        localized_panel_button(
+                            locale,
                             "reconciliation-action",
-                            RECONCILIATION_ACTION_TEXT,
+                            MessageId::DataLocationReviewIntent,
                             move || {
                                 review.reset_diagnostic_copy();
                                 review.begin_reconciliation_review();
@@ -236,29 +248,40 @@ pub(super) fn check_surface(
                     move || copy_condition_ui.check_completed(),
                     move || {
                         let copy_ui = copy_action_ui.clone();
-                        copy_action_button(
-                            copy_ui,
-                            "data-location-copy-report",
-                            CopySurface::Check,
-                        )
+                        copy_action_button(copy_ui, "data-location-copy-report", CopySurface::Check)
                     },
                 ))
-                .child(panel_button("data-location-retry", "Retry", move || {
-                    retry_ui.reset_diagnostic_copy();
-                    retry_ui.retry();
-                }))
-                .child(panel_button("data-location-close", "Close", move || {
-                    close_ui.reset_diagnostic_copy();
-                    close_ui.invalidate();
-                    panel_open.set(false);
-                    current_route.set(HOME_ROUTE_ID);
-                }))
-                .child(panel_button("data-location-cancel", "Cancel", move || {
-                    cancel_ui.reset_diagnostic_copy();
-                    cancel_ui.invalidate();
-                    panel_open.set(false);
-                    current_route.set(HOME_ROUTE_ID);
-                })),
+                .child(localized_panel_button(
+                    locale,
+                    "data-location-retry",
+                    MessageId::DataLocationRetry,
+                    move || {
+                        retry_ui.reset_diagnostic_copy();
+                        retry_ui.retry();
+                    },
+                ))
+                .child(localized_panel_button(
+                    locale,
+                    "data-location-close",
+                    MessageId::Close,
+                    move || {
+                        close_ui.reset_diagnostic_copy();
+                        close_ui.invalidate();
+                        panel_open.set(false);
+                        current_route.set(HOME_ROUTE_ID);
+                    },
+                ))
+                .child(localized_panel_button(
+                    locale,
+                    "data-location-cancel",
+                    MessageId::DataLocationCancel,
+                    move || {
+                        cancel_ui.reset_diagnostic_copy();
+                        cancel_ui.invalidate();
+                        panel_open.set(false);
+                        current_route.set(HOME_ROUTE_ID);
+                    },
+                )),
         )
         .child(copy_feedback_section(copy_feedback_ui, CopySurface::Check))
 }

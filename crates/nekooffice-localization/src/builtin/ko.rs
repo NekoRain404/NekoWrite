@@ -340,6 +340,25 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(NoteCloseSaveCopy, "사본 저장…"),
         RawMessage::plain(NoteCloseDiscard, "변경 사항 버리기"),
         RawMessage::plain(NoteCloseCancel, "취소"),
+        RawMessage::plain(HomeCheckDataLocations, "데이터 위치 확인"),
+        RawMessage::plain(
+            DataLocationCheckNote,
+            "제안된 두 데이터 위치와 대기 중인 마이그레이션 의도 마커를 읽기 전용으로 확인합니다. 아무것도 선택, 검증, 생성 또는 마이그레이션되지 않습니다.",
+        ),
+        RawMessage::plain(DataLocationStatusChecking, "확인 중"),
+        RawMessage::plain(DataLocationStatusAbsent, "없음"),
+        RawMessage::plain(DataLocationStatusPresentUnverified, "있음(미검증)"),
+        RawMessage::plain(DataLocationStatusFailed, "실패"),
+        RawMessage::plain(
+            DataLocationPreviewLegacy,
+            "레거시 데이터 미리 보기(읽기 전용)",
+        ),
+        RawMessage::plain(
+            DataLocationReviewIntent,
+            "대기 중인 마이그레이션 의도 검토(읽기 전용)",
+        ),
+        RawMessage::plain(DataLocationRetry, "다시 시도"),
+        RawMessage::plain(DataLocationCancel, "취소"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

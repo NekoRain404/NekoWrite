@@ -18,8 +18,26 @@ use nekooffice_migration::{
     CandidateRoot, RootPresence, RootProbe, RootProbeError, StartupEnvironment, StartupPlan,
     plan_from_environment,
 };
+use nekooffice_platform::settings::SettingsCancelFlag;
+use nekooffice_platform::system_locale::{
+    LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
+};
 use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
 use nsh_testing::Headless;
+
+struct FixedEnglish;
+
+impl SystemLocalePort for FixedEnglish {
+    fn read(&self, _cancel: &SettingsCancelFlag) -> SystemLocaleRead {
+        SystemLocaleRead::Candidates(vec![
+            nekooffice_localization::LanguageTag::parse("en").expect("tag"),
+        ])
+    }
+
+    fn refresh_capability(&self) -> LocaleRefreshCapability {
+        LocaleRefreshCapability::ManualOnly
+    }
+}
 
 #[path = "pending_open/pure.rs"]
 mod pure;
@@ -63,7 +81,9 @@ fn start_headless(props: AppProps) -> Result<Headless, String> {
             color_scheme: ColorScheme::Light,
             ..Environment::default()
         },
-        ..EngineConfig::new(app_root(props))
+        ..EngineConfig::new(app_root(
+            props.with_system_locale_port(Arc::new(FixedEnglish)),
+        ))
     };
     let mut app = Headless::start(config).map_err(|error| error.to_string())?;
     app.wait_for("id:bootstrap-root")?;

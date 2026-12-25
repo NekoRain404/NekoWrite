@@ -27,9 +27,7 @@ mod panel;
 mod result;
 
 pub(super) use panel::reconciliation_surface;
-pub(super) use result::{
-    ACTION_TEXT, ReconciliationOutcome, ReconciliationPaths, ReconciliationView,
-};
+pub(super) use result::{ReconciliationOutcome, ReconciliationPaths, ReconciliationView};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct ReconciliationSnapshot {

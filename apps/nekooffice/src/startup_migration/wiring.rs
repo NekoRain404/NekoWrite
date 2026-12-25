@@ -10,6 +10,7 @@ use super::*;
 mod fonts_wiring;
 #[path = "localization_wiring.rs"]
 mod localization_wiring;
+pub(super) use localization_wiring::localized_panel_button;
 #[cfg(test)]
 #[path = "wiring_settings_focus_probe.rs"]
 mod wiring_settings_focus_probe;
@@ -277,6 +278,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                     location_warnings.clone(),
                                     panel_open,
                                     current_route,
+                                    locale,
                                 ))
                                 .into_element()
                         }
@@ -335,9 +337,10 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                                         },
                                     )),
                             )
-                            .child(panel_button(
+                            .child(localization_wiring::localized_panel_button(
+                                locale,
                                 "check-data-locations",
-                                "Check data locations",
+                                nekooffice_localization::MessageId::HomeCheckDataLocations,
                                 move || {
                                     if panel_open.get()
                                         || note.prompt_live_untracked()

@@ -65,7 +65,10 @@ pub(super) fn start_with_clipboard(
     props: AppProps,
     clipboard: Option<Arc<dyn ClipboardBackend>>,
 ) -> Result<Headless, String> {
-    headless_with_root(app_root(props), clipboard)
+    headless_with_root(
+        app_root(props.with_system_locale_port(Arc::new(FixedEnglish))),
+        clipboard,
+    )
 }
 
 pub(super) struct CountingClipboard {

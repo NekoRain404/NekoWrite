@@ -277,6 +277,19 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(NoteCloseSaveCopy, "另存为副本…"),
         RawMessage::plain(NoteCloseDiscard, "放弃更改"),
         RawMessage::plain(NoteCloseCancel, "取消"),
+        RawMessage::plain(HomeCheckDataLocations, "检查数据位置"),
+        RawMessage::plain(
+            DataLocationCheckNote,
+            "对两个拟议数据位置和待处理迁移意图标记进行只读检查。不会选择、验证、创建或迁移任何内容。",
+        ),
+        RawMessage::plain(DataLocationStatusChecking, "检查中"),
+        RawMessage::plain(DataLocationStatusAbsent, "不存在"),
+        RawMessage::plain(DataLocationStatusPresentUnverified, "存在（未验证）"),
+        RawMessage::plain(DataLocationStatusFailed, "失败"),
+        RawMessage::plain(DataLocationPreviewLegacy, "预览旧数据（只读）"),
+        RawMessage::plain(DataLocationReviewIntent, "查看待处理迁移意图（只读）"),
+        RawMessage::plain(DataLocationRetry, "重试"),
+        RawMessage::plain(DataLocationCancel, "取消"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

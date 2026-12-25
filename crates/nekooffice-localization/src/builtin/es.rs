@@ -386,6 +386,28 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(NoteCloseSaveCopy, "Guardar una copia…"),
         RawMessage::plain(NoteCloseDiscard, "Descartar"),
         RawMessage::plain(NoteCloseCancel, "Cancelar"),
+        RawMessage::plain(HomeCheckDataLocations, "Comprobar ubicaciones de datos"),
+        RawMessage::plain(
+            DataLocationCheckNote,
+            "Comprobación de solo lectura de las dos ubicaciones de datos propuestas y del marcador de intención de migración pendiente. No se selecciona, verifica, crea ni migra nada.",
+        ),
+        RawMessage::plain(DataLocationStatusChecking, "comprobando"),
+        RawMessage::plain(DataLocationStatusAbsent, "ausente"),
+        RawMessage::plain(
+            DataLocationStatusPresentUnverified,
+            "presente sin verificar",
+        ),
+        RawMessage::plain(DataLocationStatusFailed, "fallido"),
+        RawMessage::plain(
+            DataLocationPreviewLegacy,
+            "Vista previa de datos heredados (solo lectura)",
+        ),
+        RawMessage::plain(
+            DataLocationReviewIntent,
+            "Revisar intención de migración pendiente (solo lectura)",
+        ),
+        RawMessage::plain(DataLocationRetry, "Reintentar"),
+        RawMessage::plain(DataLocationCancel, "Cancelar"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

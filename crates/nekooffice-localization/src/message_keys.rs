@@ -161,6 +161,16 @@ impl MessageId {
             Self::NoteCloseSaveCopy => "note.close.save_copy",
             Self::NoteCloseDiscard => "note.close.discard",
             Self::NoteCloseCancel => "note.close.cancel",
+            Self::HomeCheckDataLocations => "home.check_data_locations",
+            Self::DataLocationCheckNote => "data_location.check.note",
+            Self::DataLocationStatusChecking => "data_location.status.checking",
+            Self::DataLocationStatusAbsent => "data_location.status.absent",
+            Self::DataLocationStatusPresentUnverified => "data_location.status.present_unverified",
+            Self::DataLocationStatusFailed => "data_location.status.failed",
+            Self::DataLocationPreviewLegacy => "data_location.action.preview_legacy",
+            Self::DataLocationReviewIntent => "data_location.action.review_intent",
+            Self::DataLocationRetry => "data_location.action.retry",
+            Self::DataLocationCancel => "data_location.action.cancel",
         }
     }
 }
