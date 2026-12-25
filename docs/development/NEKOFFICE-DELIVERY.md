@@ -895,79 +895,98 @@ done
 
 ### NKO-127 · 引擎包 manifest 与稳定 API 契约基础纵切（纯契约，不完成 130/124/501）
 
-- **唯一目标与范围**：新建纯 Rust leaf crate `nekooffice-engine-pack`，冻结 schema 1 的引擎包 manifest（target、ABI、资源、构建身份、补丁、声明能力）、严格有界 JSON 编解码、包内清单校验、发现/资源探测 ports 与兼容性查询。crate 不执行任何文件系统、网络、进程、安装、激活、签名验证或打包动作；不修改 app、platform、packaging、scripts、docs 或其他 crate。**不完成 NKO-127 的产品消费**：130 启动自检、124 updater、501 packager 仍分别实现真实 adapter/界面/打包接线。
-- **依赖边界**：NKO-001/015/119 尚未冻结完整 target 矩阵与真实 ABI 数值，本片不硬编码任何 OS/CPU/LOK/TeX ABI 常量，也不把 `ely wire=13`、semver 或包名当作兼容依据。`TargetId`/`AbiId`/`AbiVersion` 由消费者传入并精确匹配；NKO-001 的 canonical target 值、NKO-015 的 build id/补丁、NKO-119 的 adapter 实现均在后续消费任务接入。测试只用合成 target/ABI fixture，不宣称平台支持。
-- **Manifest schema v1（严格 JSON）**：顶层对象且键集固定，全部必填，无可选扩展字段：
+- **唯一目标与范围**：新建纯 std Rust leaf crate `nekooffice-engine-pack`，冻结 schema 1 的引擎包 manifest（构建身份、target、ABI、声明能力、文件资源清单）、严格有界 JSON 编解码、包内清单语义校验、发现/资源探测 ports 与兼容性查询。crate 不执行任何文件系统、网络、进程、安装、激活、签名验证或打包动作；不修改 app、platform、packaging、scripts、docs 或其他 crate。**不完成 NKO-127 产品消费**：NKO-130 启动自检、NKO-124 updater、NKO-501 packager 仍分别实现 adapter、界面与打包接线。
+- **依赖与事实边界**：NKO-001/015/119 尚未冻结真实 target 矩阵、LOK/TeX ABI 数值与构建数据；本片不硬编码 `linux-x86_64-*`、`lok-wire`、`13`、semver 或包名兼容规则。所有测试 fixture 使用合成值：`engine="fixture-engine"`、`target="fixture-target"`、`abi id="fixture-abi"`、ABI version `7`、版本 `"7.0.0-fixture"`、build id `"fixture-build-7"`；实际值由消费者注入并精确匹配。
+- **Manifest schema v1（固定键集，全部必填，不允许扩展键）**：
   ```json
   {
     "schema_version": 1,
-    "engine": "office",
-    "version": "0.1.0",
-    "build_id": "fixture-build",
-    "patches": ["p-001"],
-    "target": "linux-x86_64-gnu",
-    "abi": [{ "id": "lok-wire", "version": 13 }],
-    "capabilities": ["office.open"],
+    "engine": "fixture-engine",
+    "version": "7.0.0-fixture",
+    "build_id": "fixture-build-7",
+    "source_commit": "0123456789abcdef0123456789abcdef01234567",
+    "build_time": "2026-01-02T03:04:05Z",
+    "patches": ["fixture-patch-1"],
+    "target": "fixture-target",
+    "abi": [{ "id": "fixture-abi", "version": 7 }],
+    "capabilities": ["fixture.capability"],
     "resources": [
       {
-        "id": "lok-worker",
-        "kind": "worker",
-        "path": "libexec/nekooffice/nekooffice-lok-worker",
+        "id": "fixture-file",
+        "kind": "data",
+        "path": "share/nekooffice/café.txt",
         "size": 1234,
         "sha256": "<64 lowercase hex>"
       }
     ]
   }
   ```
-  - `schema_version`: 无符号整数，仅接受 `1`；`0`/`2` 等返回 `UnsupportedSchema(found)`，与 ABI/引擎版本无关。
-  - `engine`: `EngineId`；`version`: `VersionToken`；`build_id`: `BuildId`；`target`: `TargetId`；`patches`: `PatchId` 有序集合。
-  - `abi`: `AbiContract { id: AbiId, version: AbiVersion }` 非空、按 `id` 严格升序、`id` 唯一、`version != 0`；多个协议用多个 contract，不做范围推断或 semver 解析。
-  - `capabilities`: `CapabilityId` 可为空、按 id 严格升序且唯一；仅声明，不代表 NKO-116/108 握手已通过。
-  - `resources`: 非空、按 `id` 严格升序、`id` 与 `path` 各自唯一；`kind` 仅 `worker|library|data|font|runtime|notice`；`path` 为包内相对逻辑路径（非空、无首尾 `/`、无空段/`.`/`..`、无 `\`/NUL/控制字符、≤512 字节）；`size` 为精确 `u64` 字节数；`sha256` 为严格 64 位小写十六进制。所有资源均为必选，无 optional 标记。
-- **边界常量与校验**：`MANIFEST_SCHEMA_VERSION = 1`；`MAX_MANIFEST_BYTES = 512 * 1024`；`MAX_PATCHES = 64`；`MAX_ABI_CONTRACTS = 16`；`MAX_CAPABILITIES = 64`；`MAX_RESOURCES = 256`；`MAX_STABLE_ID_BYTES = 64`；`MAX_VERSION_BYTES = 64`；`MAX_BUILD_ID_BYTES = 128`；`MAX_RESOURCE_PATH_BYTES = 512`。稳定 id 用小写 ASCII 规范段（`[a-z0-9]+` 段以 `.`/`_`/`-` 分隔）；version/build 仅允许 `[0-9A-Za-z._+:-]` 且非空。所有数组严格升序；重复、乱序、重复 path、空 ABI、空资源、单项超长、条数超限均拒绝。
-- **严格解码策略**：`EnginePackManifest::decode(&[u8])` 先按字节长度拒绝超限，再用两遍有界解析：第一遍仅分类 `schema_version` 以区分 `UnsupportedSchema`；第二遍从原始字节严格解码，禁止信任第一遍结果。顶层与嵌套对象均 `deny_unknown_fields`，未知字段一律拒绝；重复 JSON 键、缺失必填键、错误类型、负数/浮点/溢出、截断、尾随非空白、非法 UTF-8、超深/非法 JSON 均为 `InvalidJson`。schema 1 不提供前向兼容扩展，任何新增字段必须升级 `schema_version`。
-- **精确类型与 API**：
-  - 新类型均有 `parse(&str) -> Result<Self, ManifestError>`/`from_bytes` 入口且不提供绕过校验的公开构造：`EngineId`、`TargetId`、`AbiId`、`CapabilityId`、`PatchId`、`ResourceId`、`VersionToken`、`BuildId`、`ResourcePath`、`Sha256Digest([u8;32])`、`AbiVersion(u32)`、`ResourceKind`、`AbiContract`、`ResourceEntry`。
-  - `ManifestParts { engine, version, build_id, patches, target, abi, capabilities, resources }`；`EnginePackManifest::new(parts) -> Result<Self, ManifestError>` 复用解码同一排序/重复/上限校验；getter 只读暴露各字段；`encode_canonical(&self) -> Result<Vec<u8>, ManifestEncodeError>` 字段顺序、数组顺序、转义与紧凑格式固定，超过 `MAX_MANIFEST_BYTES` 返回 `ManifestEncodeError::TooLarge`，其余序列化错误 `ManifestEncodeError::Codec`。`decode` 与 `encode_canonical` 必须 roundtrip，golden 字节锁定 schema。
-  - 错误：`ManifestError` 含 `InvalidEngineId/InvalidVersionToken/InvalidBuildId/InvalidPatchId/InvalidTargetId/InvalidAbiId/ZeroAbiVersion/InvalidCapabilityId/InvalidResourceId/InvalidResourceKind/InvalidResourcePath/InvalidResourceDigest/TooManyPatches/DuplicatePatch/UnsortedPatches/TooManyAbiContracts/NoAbiContract/DuplicateAbi/UnsortedAbi/Unsorted…/TooManyResources/NoResource/DuplicateResourceId/DuplicateResourcePath/UnsortedResources`（字段前缀按 `Patches|Abi|Capabilities|Resources` 精确命名，禁止泛化为 `Invalid`）。`ManifestDecodeError { TooLarge, InvalidJson, UnsupportedSchema(u32), Validation(ManifestError) }`；`ManifestEncodeError { TooLarge, Codec }`。
-- **兼容性查询与解析（纯函数，不设无意义 IO trait）**：
-  - `CompatibilityQuery::new(engine: EngineId, target: TargetId, abi: Vec<AbiContract>, required_capabilities: Vec<CapabilityId>) -> Result<Self, QueryError>`：ABI 非空且严格升序唯一，capability 严格升序唯一；错误 `QueryError { NoAbiContract, TooManyAbiContracts, DuplicateAbi, UnsortedAbi, TooManyCapabilities, DuplicateCapability, UnsortedCapability }`。
-  - `check_compatibility(&EnginePackManifest, &CompatibilityQuery) -> Result<(), Incompatibility>`：固定检查顺序 `EngineMismatch { expected, found } → TargetMismatch → AbiMissing → AbiVersionMismatch { abi, expected, found } → CapabilityMissing`，返回首个确定性失败；manifest 多出的 ABI/capability 允许。
-  - `resolve_compatible(bytes: &[u8], query: &CompatibilityQuery) -> Result<EnginePackManifest, ResolveError>`；`ResolveError { Decode(ManifestDecodeError), Incompatible(Incompatibility) }`。解析或兼容失败均不返回 manifest。
-- **发现与资源探测 ports（唯一 OS/IO 边界）**：
-  - `EnginePackDiscoveryPort: Send + Sync { fn discover(&self, request: &DiscoveryRequest, cancel: &CancelFlag) -> DiscoveryOutcome; }`；`DiscoveryRequest { engine: EngineId }`，outcome `Found(ManifestBytes) | Missing | Unreadable | TooLarge | Cancelled`。`ManifestBytes` 构造即强制 `<= MAX_MANIFEST_BYTES`，adapter 不向调用方暴露物理路径/OS 错误；是否越界/符号链接/真实路径由 adapter 自有策略保证。
-  - `EnginePackResourceProbePort: Send + Sync { fn probe(&self, request: &ResourceProbeRequest, cancel: &CancelFlag) -> ResourceProbeOutcome; }`；请求含发起引擎与已校验 `ResourceEntry`；outcome `Match | Missing | Unreadable | Rejected | SizeMismatch { actual } | DigestMismatch { actual } | Cancelled`。crate 不计算 SHA-256、不打开文件；adapter 负责实际哈希与包根约束，返回 `Rejected` 表示其安全策略拒绝。
-  - `validate_resources(manifest, probe, cancel) -> ResourceValidationOutcome`：按资源 id 升序逐个探测；开始前与每项前检查取消；首项失败即停，后续资源不再探测；返回 `Valid | Invalid(ResourceValidationFailure) | Cancelled`；失败类型含资源 id 与 expected/actual。
-  - `check_pack(discovery, probe, &DiscoveryRequest, &CompatibilityQuery, &CancelFlag) -> PackCheckOutcome`：固定顺序 `发现→解码→兼容性→资源`；`PackCheckOutcome { Valid(EnginePackManifest), DiscoveryMissing, DiscoveryUnreadable, DiscoveryTooLarge, ManifestInvalid(ManifestDecodeError), Incompatible(Incompatibility), ResourcesInvalid(ResourceValidationFailure), Cancelled }`。manifest 非法或不兼容时 zero probe calls；失败/取消/部分校验绝不返回 `Valid`，也不启动任何 worker 或握手。
-  - `CancelFlag::new()/cancel()/is_cancelled()` 为纯原子标志。
-- **离线与安全不变量**：`Cargo.toml` 仅依赖已锁定 `serde`/`serde_json`（用于严格 wire 层），不引入 `sha2`、HTTP、进程、tokio、文件系统或平台 crate；源码不得出现 `std::fs`/`std::net`/`Command`/写入 API。无网络、无下载、无安装/激活/回滚、无签名校验、无 release packaging、无 UI/全局活动根/隐式路径；`engine-pack` 只产出不可变数据，不授予文件、进程或安装权限。
-- **测试（小目标先跑，全部无真实文件/网络）**：
-  - `tests/manifest_contract.rs`：golden 完整 fixture 的精确 `decode` 字段、`encode_canonical` 字节与 roundtrip；`schema_version=0/2` 得 `UnsupportedSchema`；空/截断/尾随/非对象/错误类型/缺键/顶层与嵌套未知字段/重复 JSON 键均拒绝；`ManifestBytes` 与 `decode` 的 `MAX_MANIFEST_BYTES±1`；各数组/字符串/资源数边界与超限；重复/乱序的 patches、abi、capabilities、resources，重复资源 path、空 ABI/资源、零 ABI 版本、非法资源 kind、绝对/越界/反斜杠/控制字符/`.`/`..` 路径、大写/短/非十六进制 digest 全部返回精确错误；非法 `ManifestParts` 不能构造；`encode_canonical` 超限返回 `TooLarge`。
-  - `tests/compatibility.rs`：engine/target/ABI 精确匹配；engine 不匹配、target 不匹配、ABI 缺失、ABI 版本不匹配、capability 缺失；manifest 多出 ABI/capability 仍通过；多失败时首个错误确定；`QueryError` 覆盖空/重复/乱序/超限；`resolve_compatible` 区分解码失败与不兼容，禁止绕过解码/兼容返回 manifest。
-  - `tests/pack_check.rs`：fake discovery 覆盖 Found/Missing/Unreadable/TooLarge/Cancelled；fake probe 覆盖 Match/Missing/Unreadable/Rejected/SizeMismatch/DigestMismatch/Cancelled；缺失资源、尺寸不符、摘要不符、拒绝、取消均 fail-closed；首个最小资源失败后后续 probe 零调用；发现/解码/兼容失败后 probe 零调用；初始取消零发现/零探测，探测中途取消立即停止；只有全部资源匹配才为 `Valid`；发现/资源端口错误不伪装成功。
-  - 不涉及 NKO-011/真窗口：本片是纯 crate/纯契约，**真窗口、NSH Headless、UI 截图、真实 OS 引擎、签名/安装均不适用且不作为证据**；不以 fake port 测试宣称 130/124/501 已完成。
+  - `schema_version`: 仅无符号整数 `1`；`0`/`2` 等合法 JSON 整数返回 `UnsupportedSchema { found }`（`found: u64`），与引擎/ABI 版本无关。
+  - `engine`: `EngineId`；`version`: `VersionToken`；`build_id`: `BuildId`；`source_commit`: `SourceCommit`（40 或 64 位小写十六进制）；`build_time`: `BuildTime`（严格 `YYYY-MM-DDTHH:MM:SSZ`，字段范围校验）；`target`: `TargetId`。
+  - `patches`: `PatchId` **身份集合**，可为空，按 id 严格升序且唯一；**不表示补丁重放顺序**；补丁应用顺序属于构建/日志，若未来需要有序重放则 schema bump 新增字段。
+  - `abi`: `AbiContract { id: AbiId, version: AbiVersion }` 非空、按 `id` 严格升序且唯一、版本非零；多个协议用多个 contract，不做范围推断或 semver 解析。
+  - `capabilities`: `CapabilityId`，可为空，按 id 严格升序且唯一；仅声明，不代表 NKO-116/108 握手通过。
+  - `resources`: **文件级条目，不允许目录/聚合 bundle**；非空、最多 **4096** 条、按 `id` 严格升序、`id` 与 `path` 各自唯一；`kind` 仅 `worker|library|data|font|runtime|notice`；每条对应一个普通文件，`path` 是包内相对逻辑路径，`size` 是精确 `u64` 字节数，`sha256` 是严格 64 位小写十六进制。**NKO-501 必须将 bundle/目录递归枚举为文件条目**；未来需要目录聚合时 schema bump，不在 schema 1 隐式定义。
+- **常量与边界**：`MANIFEST_SCHEMA_VERSION=1`；`MAX_MANIFEST_BYTES=2*1024*1024`；`MAX_RESOURCES=4096`；`MAX_PATCHES=64`；`MAX_ABI_CONTRACTS=16`；`MAX_CAPABILITIES=64`；`MAX_STABLE_ID_BYTES=64`；`MAX_VERSION_BYTES=64`；`MAX_BUILD_ID_BYTES=128`；`MAX_RESOURCE_PATH_BYTES=512`（单段≤255 字节）；`MAX_JSON_DEPTH=16`。
+- **路径与 token 规则**：
+  - `ResourcePath`: 非空 UTF-8、≤512 字节、`/` 分隔、无首尾 `/`、无空段/`.`/`..`、无 `\`、无控制字符；拒绝 `: * ? " < > |`、段尾 `.`/空格及 Windows 保留设备名（大小写无关 `CON/PRN/AUX/NUL/COM1..9/LPT1..9`，含扩展名前 stem）；每段≤255 字节。逻辑路径只做词法校验，**不解析符号链接**；真实根/符号链接/挂载策略由 adapter 负责。
+  - 稳定 id（`EngineId/TargetId/AbiId/CapabilityId/PatchId/ResourceId`）为小写 ASCII 段 `[a-z0-9]+` 以 `.`/`_`/`-` 分隔、≤64 字节；`VersionToken/BuildId` 仅 `[0-9A-Za-z._+:-]` 且非空；`AbiVersion` 非零 `u32`。
+- **严格 JSON 解码管线（必须按此顺序，自定义 wire 解码器，不用 serde 派生 newtype/enum 做语义校验）**：
+  1. 字节长度超过 `MAX_MANIFEST_BYTES` → `TooLarge { actual, limit }`。
+  2. UTF-8 校验失败 → `InvalidUtf8`；接受标准 JSON 空白（`0x20/0x09/0x0A/0x0D`）在 token 前后；UTF-8 BOM、原始控制字符、非法转义/孤立 surrogate → `InvalidJson`。
+  3. 完整语法/尾随数据检查与**任意层级重复对象键检测**：重复键、尾随非空白、截断、错误类型、超深度 `>16`、`-0`、`+1`、前导零、`1e0`、`1.0`、非法/溢出无符号整数（含 `u64` 溢出）→ `InvalidJson`。未知键此时不拒绝，留给 schema 提取/严格 schema-1 解码。
+  4. 提取顶层精确无符号 `schema_version`；缺失/非整数 → `InvalidJson`；重复 `schema_version` → `InvalidJson`；数值不等于 1 → `UnsupportedSchema { found }`（例如 schema 2 即使含未知字段也返回 `UnsupportedSchema { found: 2 }`）。
+  5. schema 1 严格 wire 解码：未知键（顶层及嵌套对象）、缺失键、类型不匹配 → `InvalidJson`；只做语法/结构类型层，不提前把枚举/ID/范围错误归为 JSON 错误。
+  6. 语义校验（所有字符串长度、枚举 kind、ID 语法、路径、digest、`AbiVersion==0`、数组重复/乱序、`TooMany*`、空集合、编码后长度）→ `Validation(ManifestError)`。`InvalidResourceKind`、`ZeroAbiVersion`、`Duplicate*`、`Unsorted*`、`TooMany*`、`TooLargeEncoding` 都必须是 `Validation`，不得变成 `InvalidJson`。
+  - `encode_canonical(&self) -> Vec<u8>` **不可失败**：固定键顺序（按 schema 展示顺序）、数组保持排序、紧凑无多余空白、字符串标准 JSON 转义但非 ASCII UTF-8 原样输出、CRLF 不产生；由 `EnginePackManifest::new` 保证输出 `<= MAX_MANIFEST_BYTES`。**不存在 `ManifestEncodeError`，不存在不可达的 encode `TooLarge`**；`ManifestDecodeError` 独立定义。
+  - Golden fixture 必须覆盖 Unicode/转义等价：`"caf\u00e9.txt"` 与原始 UTF-8 `"café.txt"` 解码为同一 `ResourcePath`，canonical 输出固定为原始 UTF-8；转义斜杠/Unicode 处理的 golden 字节锁定。 
+- **精确类型/私有字段/API**：
+  - 所有字段私有，只有校验构造器和只读 getter；`#![forbid(unsafe_code)]`。
+  - `EnginePackManifest::new(parts: ManifestParts) -> Result<Self, ManifestError>`：校验数组排序/重复、空/上限、路径/ID（均由 newtype 保证）及 **canonical 编码长度**；超过 2 MiB 返回 `ManifestError::TooLargeEncoding { encoded_len, limit }`。`decode(&[u8]) -> Result<Self, ManifestDecodeError>` 复用同一 `new`；`encode_canonical(&self) -> Vec<u8>`；getter：`schema_version()->u16`、`engine()`、`version()`、`build_id()`、`source_commit()`、`build_time()`、`patches()`、`target()`、`abi()`、`capabilities()`、`resources()`。
+  - `ManifestParts`: 私有字段；`ManifestParts::new(engine, version, build_id, source_commit, build_time, patches, target, abi, capabilities, resources) -> Self` 仅收集已经过各自 newtype 校验的值，**不承诺数组有序/唯一或编码大小**，不是合法 manifest；只有 `EnginePackManifest::new` 是唯一准入点。`ManifestParts` 提供只读 getter，不允许公开字段绕过 newtype；派生 `Clone, Debug, PartialEq, Eq`。
+  - `ResourceEntry` 私有字段，`new(id, kind, path, size, sha256)` 无失败（参数类型已验证），getter；`AbiContract::new(id, version)`；`ResourceKind::parse(&str) -> Result<Self, ManifestError>`；`Sha256Digest` 私有 `[u8;32]`，`from_bytes/parse/as_bytes/to_hex`，`Display` 小写十六进制。
+  - `ManifestBytes` 私有 `Vec<u8>`，派生 `Clone, Debug, PartialEq, Eq`，`new(Vec<u8>) -> Result<Self, ManifestBytesError>`、`as_bytes()`、`len()`、`is_empty()`；`ManifestBytesError { TooLarge { actual, limit } }`，`Display + Error`。
+  - `PackScope`: 不设全局活动根；**每个 `EnginePackDiscoveryPort`/`EnginePackResourceProbePort` 实例在构造时绑定一个不可变 package root/scope**（由 adapter 自持，crate 不传路径），请求不含绝对路径、环境或活动根；调用方必须为当前随包与 staged/trial 分别注入独立实例，crate 不读取 env/全局状态。
+- **错误与结果全量字段/派生/Display**（所有错误实现 `Display + std::error::Error`；所有错误/结果派生 `Clone, Debug, PartialEq, Eq`；结果实现确定性 `Display`，不含宿主路径/秘密）：
+  - `ManifestError`: `InvalidEngineId`, `InvalidVersionToken`, `InvalidBuildId`, `InvalidSourceCommit`, `InvalidBuildTime`, `InvalidPatchId`, `InvalidTargetId`, `InvalidAbiId`, `ZeroAbiVersion`, `InvalidCapabilityId`, `InvalidResourceId`, `InvalidResourceKind`, `InvalidResourcePath`, `InvalidResourceDigest`, `TooManyPatches { actual, limit }`, `DuplicatePatch { id: PatchId }`, `UnsortedPatch { previous: PatchId, next: PatchId }`, `TooManyAbiContracts { actual, limit }`, `NoAbiContract`, `DuplicateAbi { id: AbiId }`, `UnsortedAbi { previous: AbiId, next: AbiId }`, `TooManyCapabilities { actual, limit }`, `DuplicateCapability { id: CapabilityId }`, `UnsortedCapability { previous: CapabilityId, next: CapabilityId }`, `TooManyResources { actual, limit }`, `NoResource`, `DuplicateResourceId { id: ResourceId }`, `DuplicateResourcePath { path: ResourcePath }`, `UnsortedResources { previous: ResourceId, next: ResourceId }`, `TooLargeEncoding { encoded_len: usize, limit: usize }`。
+  - `ManifestDecodeError { TooLarge { actual, limit }, InvalidUtf8, InvalidJson, UnsupportedSchema { found: u64 }, Validation(ManifestError) }`；`QueryError { NoAbiContract, TooManyAbiContracts { actual, limit }, DuplicateAbi { id: AbiId }, UnsortedAbi { previous: AbiId, next: AbiId }, TooManyCapabilities { actual, limit }, DuplicateCapability { id: CapabilityId }, UnsortedCapability { previous: CapabilityId, next: CapabilityId } }`。
+  - `Incompatibility { EngineMismatch { expected: EngineId, found: EngineId }, TargetMismatch { expected: TargetId, found: TargetId }, AbiMissing { required: AbiId }, AbiVersionMismatch { abi: AbiId, expected: AbiVersion, found: AbiVersion }, CapabilityMissing { required: CapabilityId } }`。
+  - `DiscoveryOutcome { Found(ManifestBytes), Missing, Unreadable, TooLarge { limit: usize }, Cancelled }`；`ResourceProbeOutcome { Match, Missing, Unreadable, Rejected, SizeMismatch { actual: u64 }, DigestMismatch { actual: Sha256Digest }, Cancelled }`；`ResourceValidationFailure { Missing { engine: EngineId, resource: ResourceId }, Unreadable { engine: EngineId, resource: ResourceId }, Rejected { engine: EngineId, resource: ResourceId }, SizeMismatch { engine: EngineId, resource: ResourceId, expected: u64, actual: u64 }, DigestMismatch { engine: EngineId, resource: ResourceId, expected: Sha256Digest, actual: Sha256Digest } }`；`ResourceValidationOutcome { Valid, Invalid(ResourceValidationFailure), Cancelled }`；`PackCheckOutcome { Valid(EnginePackManifest), DiscoveryMissing, DiscoveryUnreadable, DiscoveryTooLarge { limit: usize }, ManifestInvalid(ManifestDecodeError), Incompatible(Incompatibility), ResourcesInvalid(ResourceValidationFailure), Cancelled }`。
+- **兼容性查询（显式两遍）**：
+  - `CompatibilityQuery::new(engine, target, abi, required_capabilities) -> Result<Self, QueryError>`；ABI 非空、按 id 严格升序唯一；capability 按 id 严格升序唯一。
+  - `check_compatibility(&manifest, &query) -> Result<(), Incompatibility>` 固定两遍：第一遍 `engine` 不匹配 → `target` 不匹配 → 按 query 顺序检查所有 required ABI 缺失 → 按顺序检查所有 required ABI 版本不匹配；第二遍按 query 顺序检查 capability 缺失。manifest 多出的 ABI/capability 允许；多失败取上述顺序首个。`Display` 输出含具体 id/expected/found。
+  - `resolve_compatible(bytes, query) -> Result<EnginePackManifest, ResolveError>`；`ResolveError { Decode(ManifestDecodeError), Incompatible(Incompatibility) }`。
+- **发现/资源探测/检查与取消门（fail-closed）**：
+  - `EnginePackDiscoveryPort: Send + Sync { fn discover(&self, request: &DiscoveryRequest, cancel: &CancelFlag) -> DiscoveryOutcome; }`；`DiscoveryRequest` 只含 `EngineId`，getter；`EnginePackResourceProbePort: Send + Sync { fn probe(&self, request: &ResourceProbeRequest, cancel: &CancelFlag) -> ResourceProbeOutcome; }`；`ResourceProbeRequest` 含 engine + 已校验 `ResourceEntry`，getter。请求不带绝对路径/包根；实现者必须把实例绑定到单一不可变 scope，不得读取隐含活动根或 env；`CancelFlag` 为 `Clone + Default` 原子标志，`new/cancel/is_cancelled`。
+  - `validate_resources(manifest, probe, cancel) -> ResourceValidationOutcome` 与 `check_pack(discovery, probe, &DiscoveryRequest, &CompatibilityQuery, &CancelFlag) -> PackCheckOutcome` 的取消门固定为：**入口检查 → discovery 前/调用后（先看 cancel 再看 outcome）→ decode 前/后（先看 cancel 再看错误）→ compatibility 前/后 → 每个 probe 前/调用后（先看 cancel 再看结果）→ 最终 `Valid` 返回前**。任一门观察到取消即返回 `Cancelled`，取消优先于该阶段的失败/缺失/不兼容；一旦返回 `Cancelled` 不得继续 probe 或返回 `Valid`；最终门是线性化点，返回 `Valid` 后新取消不追溯。`check_pack` 固定阶段顺序 `发现→解码→兼容性→资源`，解码/兼容失败时 probe 调用数为 0；probe 首个失败后剩余 probe 不再调用；crate 自身不创建线程/进程，ports 必须同步且不留下后台 worker。`ResourceProbeOutcome` 映射到完整 `ResourceValidationFailure`（expected 来自 manifest，actual 来自 probe）。
+- **离线/安全不变量**：仅 std，无第三方依赖（不引入 serde/sha2/HTTP/进程/文件系统/平台 crate）；源码禁止 `std::fs`/`std::net`/`Command`/写入 API/全局可变状态/环境读取；不下载、不安装、不激活、不验签（签名属 NKO-124）、不打包；无真实文件读取/哈希（adapter 负责；`Sha256Digest` 只解析/比较）；`engine-pack` 只返回不可变数据。
+- **测试**（所有无网络/无真实文件；测试命令 `cargo test --locked --offline -p nekooffice-engine-pack`）：
+  - `tests/json_codec.rs`：valid golden + 精确 `encode_canonical`；Unicode/`\u` 等价与转义 golden；BOM/UTF-8/前后空白/尾随垃圾/重复键顶层与嵌套/未知键 schema 1/缺键/类型错误/深度超限/`-0`/`1e0`/`1.0`/溢出/非法 surrogate 的精确 `InvalidJson`/`InvalidUtf8`；schema 0/2（含 schema 2 + 未知字段）→ `UnsupportedSchema`；重复 `schema_version` → `InvalidJson`。
+  - `tests/manifest_contract.rs`：所有 newtype 合法/非法边界（id/version/build/source_commit/build_time/path/Windows 保留名/段/Tab/反斜杠/digest/零 AbiVersion）；所有数组重复、乱序、空 ABI/资源、上限超限的精确 `ManifestError` 及 payload；`MAX_MANIFEST_BYTES±1`、4096 资源可接受但 max-length 组合触发 `TooLargeEncoding`；`EnginePackManifest::new` 拒绝非法并确保任何成功对象 `encode_canonical().len() <= MAX` 且 decode(encode)==对象；`ManifestParts` 作为 draft 可含乱序但无法成为 manifest；`encode_canonical` 无错误返回、确定性字节；`ManifestBytes` 边界与 `ManifestBytesError`。
+  - `tests/compatibility.rs`：engine/target/ABI 精确与不匹配、ABI 缺失与版本不匹配、capability 缺失；两遍顺序（缺 ABI 优先于版本错，先 ABI 后 capability）；多失败首个确定；manifest 额外 ABI/capability 通过；`QueryError` 全部变体与 payload；`resolve_compatible` 解码 vs 不兼容区分。
+  - `tests/pack_check.rs`：fake discovery 覆盖 `Found/Missing/Unreadable/TooLarge/Cancelled`，fake probe 覆盖全部结果；缺失/不可读/拒绝/尺寸/摘要失败 exact payload；首个失败后零后续 probe；发现/解码/兼容失败零 probe；`ManifestInvalid`/`Incompatible` 不被取消或成功伪装；所有入口/阶段取消门逐一验证；跨线程取消阻塞中的最后一个/唯一 probe（condvar 同步）返回 `Cancelled`、后续 probe 不再调用、fake 线程 join 且无残留；`validate_resources` 与 `check_pack` 取消优先于同时到达的失败。
+  - `tests/concurrency.rs`：两个独立 scope 的 discovery/probe 实例同时执行当前随包与 staged/trial 检查（std threads）；各自结果/调用计数/失败互不影响；无共享状态/活动根；重复并发不改变确定性顺序。
+  - 不涉及真窗/产品：本片纯 crate/纯契约，**真窗口、NSH Headless、UI、真实 OS 引擎、签名/安装/activation 均不适用且不作为证据**；不以 fake port 测试宣称 130/124/501 已完成。
 - **文件白名单与量级**：
-  - 根 `Cargo.toml` 仅加 workspace 成员 `crates/nekooffice-engine-pack`；`Cargo.lock` 仅新增该本地包条目（`serde`/`serde_json` 已锁定，禁止升级或新增第三方版本）。
-  - 新 crate 且仅以下文件：`crates/nekooffice-engine-pack/Cargo.toml`；`src/lib.rs`（≤100）；`src/limits.rs`（≤50）；`src/identifier.rs`（≤300）；`src/digest.rs`（≤100）；`src/manifest/mod.rs`（≤300）；`src/manifest/validate.rs`（≤260）；`src/manifest/codec.rs`（≤320）；`src/compat.rs`（≤220）；`src/port.rs`（≤240）；`src/check.rs`（≤180）。业务文件均 <400（上限 600）；如 `manifest/validate.rs` 逼近 400，预授权拆 `manifest/order.rs` 并报告。测试：`tests/manifest_contract.rs`（≤650）、`tests/compatibility.rs`（≤350）、`tests/pack_check.rs`（≤550），均 <800；正常 rustfmt，禁止 `#[rustfmt::skip]`。
-  - 不改 `apps/**`、`crates/nekooffice-platform/**`、`crates/nekooffice-*` 其他目录、`packaging/**`、`scripts/**`、`docs/**`、`references/**`、`spikes/**`；不新增外部依赖。
-- **实施顺序与验收命令**：先写 `manifest_contract`（含解码失败回归）→ 实现严格 codec/validation → `compatibility` → `pack_check`；首次生成 workspace/lock 条目后用锁定离线命令：
+  - 根 `Cargo.toml` 仅加 workspace 成员 `crates/nekooffice-engine-pack`；`Cargo.lock` 仅加该本地包条目（无第三方新依赖/版本变化）。
+  - 新 crate 仅以下文件：`Cargo.toml`；`src/lib.rs`（≤100）；`src/limits.rs`（≤50）；`src/id.rs`（≤220）；`src/path.rs`（≤240）；`src/digest.rs`（≤90）；`src/json/mod.rs`（≤80）；`src/json/parse.rs`（≤380）；`src/json/write.rs`（≤160）；`src/manifest/mod.rs`（≤320）；`src/manifest/validate.rs`（≤260）；`src/manifest/codec.rs`（≤320）；`src/compat.rs`（≤240）；`src/port.rs`（≤280）；`src/check.rs`（≤220）。业务文件均 <400（上限 600）；若 `json/parse.rs` 逼近 400 预授权拆 `json/string.rs` 并报告。测试：`tests/json_codec.rs`（≤550）、`tests/manifest_contract.rs`（≤700）、`tests/compatibility.rs`（≤350）、`tests/pack_check.rs`（≤600）、`tests/concurrency.rs`（≤350），均 <800；正常 rustfmt、无 `#[rustfmt::skip]`。
+  - 不改 `apps/**`、其他 `crates/nekooffice-*`、`packaging/**`、`scripts/**`、`docs/**`、`references/**`、`spikes/**`；不新增外部依赖/锁版本；不写任何 docs。
+- **实施顺序与验收命令**：先写 JSON/码表与失败回归 → 语义校验/边界 → 兼容查询 → ports/取消门 → 并发；命令均 fresh exit 0：
   ```bash
+  cargo test --locked --offline -p nekooffice-engine-pack --test json_codec
   cargo test --locked --offline -p nekooffice-engine-pack --test manifest_contract
   cargo test --locked --offline -p nekooffice-engine-pack --test compatibility
   cargo test --locked --offline -p nekooffice-engine-pack --test pack_check
+  cargo test --locked --offline -p nekooffice-engine-pack --test concurrency
   cargo test --locked --offline -p nekooffice-engine-pack --all-targets
   cargo fmt --all -- --check
   cargo clippy --locked --offline -p nekooffice-engine-pack --all-targets -- -D warnings
   cargo test --locked --offline --workspace --all-targets
   cargo clippy --locked --offline --workspace --all-targets -- -D warnings
   ```
-  每步需 fresh 输出且 exit 0；不修改任何生产调用或锁文件既有版本。
-- **回滚**：单一 commit；回滚删除新 crate 目录、移除根 `Cargo.toml` 成员行并删除 `Cargo.lock` 新增本地条目即可。无运行时接线、无持久化状态、无迁移/兼容数据格式、无用户文件变更，回滚风险低；不得用 `git reset`/`checkout` 覆盖并发用户改动。
-- **非目标与剩余消费者**：
-  - **NKO-130**：后续以本 crate 的 discovery/resource probe 实现和 `check_pack` 校验随包引擎，再接 NKO-116/108 握手、代次就绪/失败、命令禁用与修复提示；本片不启动 worker、不替代握手，不判断引擎真正可编辑。
-  - **NKO-124**：后续消费严格 manifest/兼容查询与资源校验结果，另行实现 ed25519 签名、下载/哈希、暂存、独立启动器、试运行、激活/回滚与 app/engine 分离；本片不验证签名、不下载、不激活。
-  - **NKO-501**：后续用 `ManifestParts`/`encode_canonical` 生成每个目标包内 `engine.json`/`tex.json` 并接真实资源、打包矩阵、原生权限/路径与安装验收；本片不写包、不定义 platform 装载路径、不冻结 OS 矩阵。
-  - 其他非目标：NKO-119 adapter 实现、NKO-001/015 真实 target/ABI 数据取证、UI/本地化、协议握手、进程监督、网络更新、增量更新、许可/通知打包细节、真实窗口验证。
+- **回滚**：单 commit；删除新 crate、根 `Cargo.toml` 成员行及 `Cargo.lock` 新增本地条目即可。无运行时接线、无持久化/迁移状态、无用户文件改动；回滚风险低，不覆盖并发用户改动。
+- **非目标与剩余消费者**：**NKO-130** 后续实现真实 discovery/resource probe adapter、接 `check_pack` 与 116/108 握手、代次/取消/旧结果/命令禁用和修复提示，本片不启动 worker 或判断引擎可用；**NKO-124** 后续实现 ed25519 签名、下载/哈希、暂存、独立启动器、试运行/激活/回滚与 app/engine 分离，本片不验签/不下载/不激活；**NKO-501** 后续用 `ManifestParts`/`encode_canonical` 生成各目标包内 `engine.json`/`tex.json`，负责文件枚举、平台路径/权限/ACL、完整打包矩阵与安装验收；本片不冻结 NKO-001 target、NKO-015 ABI 数值、平台布局或 release packaging。其他非目标：NKO-119 adapter、UI/本地化、协议握手、进程监督、网络更新、真实窗口与跨平台验证。
+
 
 ### NKO-120 · Linux worker 隔离资格最小纵切（固定无害 fixture 三 profile；复用 NKO-019 监督语义；不完成 NKO-120）
 
