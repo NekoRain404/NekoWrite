@@ -2080,7 +2080,7 @@ HEAD 计数来自 `git show HEAD:`；工作树 WIP 的 Home/Note 改动不计入
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy.rs` | 新增纯映射/对话框/`TexCopyUi`/单测 | N/A | ≤360（实测 348） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_flow.rs` | 新增编排/守卫 | N/A | ≤260（实测 187） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_view.rs` | 新增按钮/反馈/清理 | N/A | ≤230（实测 222） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_flow_guard.rs` | 新增 `#[cfg(test)]` guard | N/A | ≤350（实测 283，测试） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_flow_guard.rs` | 新增 `#[cfg(test)]` guard | N/A | ≤500（实测 490，测试；<800） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note.rs` | 5 个 `mod` 声明 + re-export | 296（实测 314） | ≤320（<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_escape.rs` | 主审授权从 note_ui 原样拆分 `EscapeOwners`/`escape_higher_owner_active` | N/A | ≤60（实测 45） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_ui.rs` | 先按 `79492c2` 拆出 note_escape，再加 `tex_copy` 字段/初始化 | 397（实测 356） | 拆分后 ≤370（授权 79492c2） |
