@@ -6,9 +6,12 @@ pub mod catalog;
 pub mod fallback;
 pub mod language_tag;
 pub mod message;
+mod message_criticality;
+mod message_criticality_note;
 pub mod message_id;
 mod message_id_registry;
 mod message_keys;
+mod message_keys_startup_migration;
 mod message_metadata;
 pub mod plural;
 

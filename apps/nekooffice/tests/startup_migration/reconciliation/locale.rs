@@ -288,6 +288,129 @@ fn reconciliation_live_switch_updates_running_and_outcome_copy() -> Result<(), S
     Ok(())
 }
 
+fn review_report(
+    status: &str,
+    source: &str,
+    target: &str,
+    format: &str,
+    confirmation: &str,
+) -> String {
+    format!(
+        "NekoOffice pending migration intent review (read-only)\nCurrent legacy location: /tmp/nko-reconciliation-app-xdg/dev.nekowite.app\nCurrent proposed location: /tmp/nko-reconciliation-app-xdg/nekooffice\nMarker: /tmp/nko-reconciliation-app-xdg/nekooffice.migration\nReview status: {status}\nRecorded legacy source: {source}\nRecorded proposed target: {target}\nRecord format: {format}\nConfirmation version: {confirmation}\nReport boundary: Read-only review; this report does not verify either location or authorize migration.\n"
+    )
+}
+
+#[test]
+fn reconciliation_dynamic_labels_live_switch_keeps_values_status_and_report_english()
+-> Result<(), String> {
+    let tag = Arc::new(Mutex::new("en".to_owned()));
+    let calls = Arc::new(AtomicUsize::new(0));
+    let gate = CallGate::new();
+    let (mut app, port) = start_reconcile(
+        Arc::new(MutableLocale {
+            tag: tag.clone(),
+            calls,
+        }),
+        960.0,
+        gate.clone(),
+    )?;
+    assert!(gate.wait_entered(std::time::Duration::from_secs(5)));
+    gate.release();
+    wait_present(&mut app, OUTCOME_PANEL)?;
+    for locale in ["zh-CN", "ja", "es", "en"] {
+        *tag.lock().expect("tag") = locale.to_owned();
+        app.set_environment("locale.background", |environment| {
+            environment.lifecycle = nsh_core::platform::Lifecycle::Background;
+        })?;
+        app.set_environment("locale.active", |environment| {
+            environment.lifecycle = nsh_core::platform::Lifecycle::Active;
+        })?;
+        let res = res(locale);
+        for (selector, id) in [
+            (TITLE, MessageId::ReconciliationTitle),
+            (NOTE, MessageId::ReconciliationNote),
+            (
+                CURRENT_SOURCE_LABEL,
+                MessageId::ReconciliationCurrentSourceLabel,
+            ),
+            (
+                CURRENT_TARGET_LABEL,
+                MessageId::ReconciliationCurrentTargetLabel,
+            ),
+            (MARKER_LABEL, MessageId::ReconciliationMarkerLabel),
+            (
+                RECORD_SOURCE_LABEL,
+                MessageId::ReconciliationRecordSourceLabel,
+            ),
+            (
+                RECORD_TARGET_LABEL,
+                MessageId::ReconciliationRecordTargetLabel,
+            ),
+            (RECHECK, MessageId::HomeCheckDataLocations),
+            (CLOSE, MessageId::Close),
+        ] {
+            wait_id(&mut app, selector, &res, id)?;
+        }
+        wait_text(
+            &mut app,
+            "id:reconciliation-copy-report",
+            &copy(&res, MessageId::ReconciliationCopyReview),
+        )?;
+        wait_text(
+            &mut app,
+            RECORD_FORMAT,
+            &copy_arg(
+                &res,
+                MessageId::ReconciliationRecordFormat,
+                "format",
+                "pending_migration_intent schema 1",
+            ),
+        )?;
+        wait_text(
+            &mut app,
+            RECORD_CONFIRMATION,
+            &copy_arg(
+                &res,
+                MessageId::ReconciliationRecordConfirmation,
+                "version",
+                "nko129-record-migration-intent-v1",
+            ),
+        )?;
+        assert_eq!(view_text(&app, STATUS), MATCHES_CURRENT_TEXT);
+        assert_eq!(
+            view_text(&app, RECORD_SOURCE),
+            "/tmp/nko-reconciliation-app-xdg/dev.nekowite.app"
+        );
+        assert_eq!(
+            view_text(&app, RECORD_TARGET),
+            "/tmp/nko-reconciliation-app-xdg/nekooffice"
+        );
+        assert_eq!(
+            view_text(&app, CURRENT_SOURCE),
+            "/tmp/nko-reconciliation-app-xdg/dev.nekowite.app"
+        );
+        assert_eq!(
+            view_text(&app, CURRENT_TARGET),
+            "/tmp/nko-reconciliation-app-xdg/nekooffice"
+        );
+    }
+    let expected_report = review_report(
+        MATCHES_CURRENT_TEXT,
+        "/tmp/nko-reconciliation-app-xdg/dev.nekowite.app",
+        "/tmp/nko-reconciliation-app-xdg/nekooffice",
+        "pending_migration_intent schema 1",
+        "nko129-record-migration-intent-v1",
+    );
+    app.press("id:reconciliation-copy-report")?;
+    wait_until(
+        &mut app,
+        |app| app.screen().clipboard() == Some(expected_report.as_str()),
+        "review report clipboard stays English",
+    )?;
+    assert_eq!(port.inspect_count(), 1);
+    Ok(())
+}
+
 fn assert_fit(app: &Headless, panel: &str, buttons: &[&str]) -> Result<(), String> {
     let check = |selector: &str| -> Result<(), String> {
         let layout = app

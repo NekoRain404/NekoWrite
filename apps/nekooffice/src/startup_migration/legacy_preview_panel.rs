@@ -5,18 +5,20 @@ use nekooffice_localization::{Message, MessageId};
 use nsh_core::prelude::*;
 
 use super::discovery::DiscoveryUi;
-use super::legacy_preview_result::{
-    LegacyPreviewEntryRow, LegacyPreviewResult, LegacyPreviewSummaryTexts, LegacyPreviewView,
-    summary_texts,
-};
+use super::legacy_preview_locale::{LegacyPreviewEntryRow, LegacyPreviewSummaryModel};
+use super::legacy_preview_result::{LegacyPreviewResult, LegacyPreviewView};
 use super::wiring::{localized_panel_button, localized_panel_button_enabled_on_missing};
 use super::{BORDER, MUTED, PANEL, TEXT};
 use crate::localization::LocaleService;
 use crate::route::HOME_ROUTE_ID;
 use crate::selector::text_for;
 
+fn render_message(locale: LocaleService, message: Message) -> String {
+    text_for(&locale.snapshot_signal().get(), message)
+}
+
 fn message_text(locale: LocaleService, id: MessageId) -> String {
-    text_for(&locale.snapshot_signal().get(), Message::new(id))
+    render_message(locale, Message::new(id))
 }
 
 fn surface_text(test_id: &'static str, text_fn: impl Fn() -> String + 'static) -> impl IntoElement {
@@ -27,12 +29,12 @@ fn surface_text(test_id: &'static str, text_fn: impl Fn() -> String + 'static) -
         .test_id(test_id)
 }
 
-fn summary_texts_of(view: &LegacyPreviewView) -> Option<LegacyPreviewSummaryTexts> {
+fn summary_model_of(view: &LegacyPreviewView) -> Option<LegacyPreviewSummaryModel> {
     let LegacyPreviewView::Outcome(outcome) = view else {
         return None;
     };
     match &outcome.result {
-        LegacyPreviewResult::Summary(summary) => Some(summary_texts(summary)),
+        LegacyPreviewResult::Summary(model) => Some(model.clone()),
         LegacyPreviewResult::Error(_) => None,
     }
 }
@@ -47,7 +49,7 @@ fn error_text_of(view: &LegacyPreviewView) -> Option<String> {
     }
 }
 
-fn entry_row(row: ReadSignal<LegacyPreviewEntryRow>) -> impl IntoElement {
+fn entry_row(row: ReadSignal<LegacyPreviewEntryRow>, locale: LocaleService) -> impl IntoElement {
     let index = row.get_untracked().index;
     let row_id = format!("legacy-preview-entry-{index}");
     let name_id = format!("legacy-preview-entry-name-{index}");
@@ -64,13 +66,13 @@ fn entry_row(row: ReadSignal<LegacyPreviewEntryRow>) -> impl IntoElement {
                 .test_id(&name_id),
         )
         .child(
-            text(move || row.get().kind_text.to_owned())
+            text(move || render_message(locale, row.get().kind_message()))
                 .text_size(px(12.0))
                 .text_color(MUTED)
                 .test_id(&type_id),
         )
         .child(
-            text(move || row.get().size_text.clone())
+            text(move || render_message(locale, row.get().size_message()))
                 .text_size(px(12.0))
                 .text_color(MUTED)
                 .test_id(&size_id),
@@ -92,8 +94,8 @@ fn summary_content(state: Signal<LegacyPreviewView>, locale: LocaleService) -> i
         .gap(px(8.0))
         .child(
             text(move || {
-                summary_texts_of(&count_view.get())
-                    .map(|texts| texts.count)
+                summary_model_of(&count_view.get())
+                    .map(|model| render_message(locale, model.count_message()))
                     .unwrap_or_default()
             })
             .whitespace_normal()
@@ -103,8 +105,8 @@ fn summary_content(state: Signal<LegacyPreviewView>, locale: LocaleService) -> i
         )
         .child(
             text(move || {
-                summary_texts_of(&types_view.get())
-                    .map(|texts| texts.types)
+                summary_model_of(&types_view.get())
+                    .map(|model| render_message(locale, model.types_message()))
                     .unwrap_or_default()
             })
             .whitespace_normal()
@@ -114,14 +116,10 @@ fn summary_content(state: Signal<LegacyPreviewView>, locale: LocaleService) -> i
         )
         .child(
             text(move || {
-                let Some(texts) = summary_texts_of(&size_view.get()) else {
+                let Some(model) = summary_model_of(&size_view.get()) else {
                     return String::new();
                 };
-                if texts.size_overflow {
-                    message_text(locale, MessageId::LegacyPreviewSizeOverflow)
-                } else {
-                    texts.size
-                }
+                render_message(locale, model.size_message())
             })
             .whitespace_normal()
             .text_size(px(12.0))
@@ -129,7 +127,7 @@ fn summary_content(state: Signal<LegacyPreviewView>, locale: LocaleService) -> i
             .test_id("legacy-preview-size"),
         )
         .child(when(
-            move || summary_texts_of(&empty_view.get()).is_some_and(|texts| texts.show_empty),
+            move || summary_model_of(&empty_view.get()).is_some_and(|model| model.show_empty),
             move || {
                 surface_text("legacy-preview-empty", move || {
                     message_text(locale, MessageId::LegacyPreviewEmpty)
@@ -138,7 +136,7 @@ fn summary_content(state: Signal<LegacyPreviewView>, locale: LocaleService) -> i
         ))
         .child(when(
             move || {
-                summary_texts_of(&truncated_view.get()).is_some_and(|texts| texts.show_truncated)
+                summary_model_of(&truncated_view.get()).is_some_and(|model| model.show_truncated)
             },
             move || {
                 surface_text("legacy-preview-truncated", move || {
@@ -148,7 +146,7 @@ fn summary_content(state: Signal<LegacyPreviewView>, locale: LocaleService) -> i
         ))
         .child(when(
             move || {
-                summary_texts_of(&symlink_view.get()).is_some_and(|texts| texts.show_symlink_note)
+                summary_model_of(&symlink_view.get()).is_some_and(|model| model.show_symlink_note)
             },
             move || {
                 surface_text("legacy-preview-symlink-note", move || {
@@ -158,7 +156,7 @@ fn summary_content(state: Signal<LegacyPreviewView>, locale: LocaleService) -> i
         ))
         .child(when(
             move || {
-                summary_texts_of(&special_view.get()).is_some_and(|texts| texts.show_special_note)
+                summary_model_of(&special_view.get()).is_some_and(|model| model.show_special_note)
             },
             move || {
                 surface_text("legacy-preview-special-note", move || {
@@ -173,17 +171,17 @@ fn summary_content(state: Signal<LegacyPreviewView>, locale: LocaleService) -> i
                 .gap(px(6.0))
                 .child(each(
                     move || {
-                        summary_texts_of(&entries_view.get())
-                            .map(|texts| texts.entries)
+                        summary_model_of(&entries_view.get())
+                            .map(|model| model.entries)
                             .unwrap_or_default()
                     },
                     |row: &LegacyPreviewEntryRow| row.key.clone(),
-                    |row, _| entry_row(row),
+                    move |row, _| entry_row(row, locale),
                 ))
                 .child(when(
                     move || {
-                        summary_texts_of(&entries_empty_view.get())
-                            .is_some_and(|texts| texts.entries.is_empty())
+                        summary_model_of(&entries_empty_view.get())
+                            .is_some_and(|model| model.entries.is_empty())
                     },
                     move || text("").test_id("legacy-preview-entries-empty"),
                 )),
@@ -289,7 +287,7 @@ pub(super) fn legacy_preview_surface(
                                     },
                                 ))
                                 .child(when(
-                                    move || summary_texts_of(&view_signal.get()).is_some(),
+                                    move || summary_model_of(&view_signal.get()).is_some(),
                                     move || summary_content(view_signal, locale),
                                 ))
                         },

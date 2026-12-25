@@ -70,6 +70,42 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             LegacyPreviewSizeOverflow,
             "Listed regular-file size total is too large to display safely.",
         ),
+        RawMessage::plain(LegacyPreviewCount, "Top-level entries listed: {count}"),
+        RawMessage::plain(
+            LegacyPreviewCountTruncated,
+            "Top-level entries listed: {count} (truncated; more entries may exist)",
+        ),
+        RawMessage::plain(
+            LegacyPreviewTypes,
+            "Listed types: directories {directories}, regular files {regular_files}, symlinks {symlinks}, FIFOs {fifos}, sockets {sockets}, block devices {block_devices}, character devices {character_devices}, unknown {unknown}",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSize,
+            "Listed regular-file sizes (metadata only; contents not read): {bytes} bytes",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSizePartial,
+            "Listed regular-file sizes (metadata only; contents not read; partial): {bytes} bytes",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindDirectory, "directory"),
+        RawMessage::plain(LegacyPreviewEntryKindRegularFile, "regular file"),
+        RawMessage::plain(LegacyPreviewEntryKindSymlink, "symlink (not followed)"),
+        RawMessage::plain(LegacyPreviewEntryKindFifo, "FIFO (not opened)"),
+        RawMessage::plain(LegacyPreviewEntryKindSocket, "socket (not opened)"),
+        RawMessage::plain(
+            LegacyPreviewEntryKindBlockDevice,
+            "block device (not opened)",
+        ),
+        RawMessage::plain(
+            LegacyPreviewEntryKindCharacterDevice,
+            "character device (not opened)",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindUnknown, "unknown type (not opened)"),
+        RawMessage::plain(
+            LegacyPreviewEntrySize,
+            "Size: {bytes} bytes (metadata only; contents not read)",
+        ),
+        RawMessage::plain(LegacyPreviewEntrySizeNotShown, "Size: not shown"),
         RawMessage::plain(ReconciliationTitle, "Pending migration intent (read-only)"),
         RawMessage::plain(
             ReconciliationNote,

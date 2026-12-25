@@ -55,6 +55,36 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             LegacyPreviewSizeOverflow,
             "列出的一般檔案大小總計過大，無法安全顯示。",
         ),
+        RawMessage::plain(LegacyPreviewCount, "列出的頂層項目：{count}"),
+        RawMessage::plain(
+            LegacyPreviewCountTruncated,
+            "列出的頂層項目：{count}（已截斷；可能有更多項目）",
+        ),
+        RawMessage::plain(
+            LegacyPreviewTypes,
+            "列出的類型：目錄 {directories}、一般檔案 {regular_files}、符號連結 {symlinks}、FIFO {fifos}、通訊端 {sockets}、區塊裝置 {block_devices}、字元裝置 {character_devices}、未知 {unknown}",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSize,
+            "列出的一般檔案大小（僅中繼資料；不讀取內容）：{bytes} 位元組",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSizePartial,
+            "列出的一般檔案大小（僅中繼資料；不讀取內容；部分）：{bytes} 位元組",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindDirectory, "目錄"),
+        RawMessage::plain(LegacyPreviewEntryKindRegularFile, "一般檔案"),
+        RawMessage::plain(LegacyPreviewEntryKindSymlink, "符號連結（未跟隨）"),
+        RawMessage::plain(LegacyPreviewEntryKindFifo, "FIFO（未開啟）"),
+        RawMessage::plain(LegacyPreviewEntryKindSocket, "通訊端（未開啟）"),
+        RawMessage::plain(LegacyPreviewEntryKindBlockDevice, "區塊裝置（未開啟）"),
+        RawMessage::plain(LegacyPreviewEntryKindCharacterDevice, "字元裝置（未開啟）"),
+        RawMessage::plain(LegacyPreviewEntryKindUnknown, "未知類型（未開啟）"),
+        RawMessage::plain(
+            LegacyPreviewEntrySize,
+            "大小：{bytes} 位元組（僅中繼資料；不讀取內容）",
+        ),
+        RawMessage::plain(LegacyPreviewEntrySizeNotShown, "大小：未顯示"),
         RawMessage::plain(ReconciliationTitle, "待處理遷移意圖（唯讀）"),
         RawMessage::plain(
             ReconciliationNote,

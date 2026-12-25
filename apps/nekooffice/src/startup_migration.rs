@@ -26,6 +26,7 @@ mod diagnostic_report;
 mod discovery;
 mod discovery_state;
 mod legacy_preview;
+mod legacy_preview_locale;
 mod legacy_preview_panel;
 mod legacy_preview_result;
 mod location_panel;

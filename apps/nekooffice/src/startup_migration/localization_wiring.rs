@@ -145,7 +145,8 @@ mod tests {
     use crate::startup_migration::verified_root_panel::action_button;
     use nekooffice_localization::builtin::builtin_catalogs;
     use nekooffice_localization::{
-        Catalog, CatalogSet, LanguageTag, LocalePreference, Message, RawMessage, RenderError,
+        Catalog, CatalogSet, LanguageTag, LocalePreference, Message, MessageArg, RawMessage,
+        RenderError,
     };
     use nsh_core::element::{Component, NoEvent, Root, Scope};
     use nsh_engine::EngineConfig;
@@ -244,13 +245,13 @@ mod tests {
     }
 
     fn sample_message(id: MessageId) -> Message {
-        match id.argument_names() {
-            [] => Message::new(id),
-            ["count"] => Message::with_text(id, "count", "7"),
-            ["id"] => Message::with_text(id, "id", "3"),
-            ["format"] => Message::with_text(id, "format", "x"),
-            ["version"] => Message::with_text(id, "version", "x"),
-            _ => panic!("unexpected args for {id:?}"),
+        Message {
+            id,
+            args: id
+                .argument_names()
+                .iter()
+                .map(|name| (*name, MessageArg::Text("7".to_owned())))
+                .collect(),
         }
     }
 
@@ -284,7 +285,7 @@ mod tests {
                 assert!(!panel_button_disabled(&snapshot, id), "{id:?}");
             }
         }
-        assert_eq!(startup_surface_ids().len(), 37);
+        assert_eq!(startup_surface_ids().len(), 52);
         assert_eq!(static_text(&snapshot, MessageId::Close), "[unavailable]");
         assert!(panel_button_disabled(&snapshot, MessageId::Close));
         assert!(!panel_button_disabled(

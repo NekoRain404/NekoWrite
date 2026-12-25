@@ -55,6 +55,36 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             LegacyPreviewSizeOverflow,
             "列出的普通文件大小总计过大，无法安全显示。",
         ),
+        RawMessage::plain(LegacyPreviewCount, "列出的顶层条目：{count}"),
+        RawMessage::plain(
+            LegacyPreviewCountTruncated,
+            "列出的顶层条目：{count}（已截断；可能存在更多条目）",
+        ),
+        RawMessage::plain(
+            LegacyPreviewTypes,
+            "列出的类型：目录 {directories}、普通文件 {regular_files}、符号链接 {symlinks}、FIFO {fifos}、套接字 {sockets}、块设备 {block_devices}、字符设备 {character_devices}、未知 {unknown}",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSize,
+            "列出的普通文件大小（仅元数据；不读取内容）：{bytes} 字节",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSizePartial,
+            "列出的普通文件大小（仅元数据；不读取内容；部分）：{bytes} 字节",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindDirectory, "目录"),
+        RawMessage::plain(LegacyPreviewEntryKindRegularFile, "普通文件"),
+        RawMessage::plain(LegacyPreviewEntryKindSymlink, "符号链接（未跟随）"),
+        RawMessage::plain(LegacyPreviewEntryKindFifo, "FIFO（未打开）"),
+        RawMessage::plain(LegacyPreviewEntryKindSocket, "套接字（未打开）"),
+        RawMessage::plain(LegacyPreviewEntryKindBlockDevice, "块设备（未打开）"),
+        RawMessage::plain(LegacyPreviewEntryKindCharacterDevice, "字符设备（未打开）"),
+        RawMessage::plain(LegacyPreviewEntryKindUnknown, "未知类型（未打开）"),
+        RawMessage::plain(
+            LegacyPreviewEntrySize,
+            "大小：{bytes} 字节（仅元数据；不读取内容）",
+        ),
+        RawMessage::plain(LegacyPreviewEntrySizeNotShown, "大小：未显示"),
         RawMessage::plain(ReconciliationTitle, "待处理迁移意图（只读）"),
         RawMessage::plain(
             ReconciliationNote,

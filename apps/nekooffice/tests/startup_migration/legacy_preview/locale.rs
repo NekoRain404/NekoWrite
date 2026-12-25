@@ -33,6 +33,38 @@ fn copy(res: &ResolvedCatalog, id: MessageId) -> String {
     res.render(&Message::new(id)).expect("message")
 }
 
+fn render_arg(res: &ResolvedCatalog, id: MessageId, name: &'static str, value: &str) -> String {
+    res.render(&Message::with_text(id, name, value))
+        .expect("message")
+}
+
+fn count_text(res: &ResolvedCatalog, count: usize, truncated: bool) -> String {
+    let id = if truncated {
+        MessageId::LegacyPreviewCountTruncated
+    } else {
+        MessageId::LegacyPreviewCount
+    };
+    render_arg(res, id, "count", &count.to_string())
+}
+
+fn types_text(res: &ResolvedCatalog, counts: [usize; 8]) -> String {
+    let values = counts.map(|count| count.to_string());
+    res.render(&Message::with_texts(
+        MessageId::LegacyPreviewTypes,
+        &[
+            ("directories", values[0].as_str()),
+            ("regular_files", values[1].as_str()),
+            ("symlinks", values[2].as_str()),
+            ("fifos", values[3].as_str()),
+            ("sockets", values[4].as_str()),
+            ("block_devices", values[5].as_str()),
+            ("character_devices", values[6].as_str()),
+            ("unknown", values[7].as_str()),
+        ],
+    ))
+    .expect("message")
+}
+
 fn start_locale(props: AppProps, locale: &'static str) -> Result<Headless, String> {
     let props = props.with_system_locale_port(Arc::new(FixedLocale(locale)));
     let config = EngineConfig {
@@ -88,9 +120,10 @@ fn legacy_preview_fixed_copy_is_localized_in_six_locales() -> Result<(), String>
         }
         assert_eq!(view_text(&app, PREVIEW_ROOT), LEGACY_ROOT_RAW);
         gate.release();
+        let expected_count = count_text(&res, 1, false);
         wait_until(
             &mut app,
-            |app| view_text(app, PREVIEW_COUNT) == "Top-level entries listed: 1",
+            |app| view_text(app, PREVIEW_COUNT) == expected_count,
             "summary result",
         )?;
         wait_text(
@@ -201,9 +234,10 @@ fn legacy_live_switch_updates_running_and_outcome_copy() -> Result<(), String> {
     )?;
     wait_id(&mut app, PREVIEW_CLOSE, &ja, MessageId::Close)?;
     gate.release();
+    let expected_count = count_text(&ja, 1, false);
     wait_until(
         &mut app,
-        |app| view_text(app, PREVIEW_COUNT) == "Top-level entries listed: 1",
+        |app| view_text(app, PREVIEW_COUNT) == expected_count,
         "summary result",
     )?;
     wait_id(&mut app, PREVIEW_CANCEL, &ja, MessageId::DataLocationCancel)?;
@@ -292,9 +326,10 @@ fn es_ja_420px_legacy_running_and_outcome_stay_reachable() -> Result<(), String>
             MessageId::LegacyPreviewBoundary,
         )?;
         gate.release();
+        let expected_count = count_text(&res, 1, false);
         wait_until(
             &mut app,
-            |app| view_text(app, PREVIEW_COUNT) == "Top-level entries listed: 1",
+            |app| view_text(app, PREVIEW_COUNT) == expected_count,
             "summary result",
         )?;
         assert_fit(&app, PREVIEW_PANEL, &[PREVIEW_CANCEL, PREVIEW_CLOSE])?;
@@ -327,9 +362,11 @@ fn empty_truncated_symlink_and_special_branches_localize_in_six_locales() -> Res
         wait_present(&mut app, PREVIEW_PANEL)?;
         wait_id(&mut app, PREVIEW_EMPTY, &res, MessageId::LegacyPreviewEmpty)?;
         assert!(!app.screen().matches(PREVIEW_TRUNCATED)?);
+        assert_eq!(view_text(&app, PREVIEW_COUNT), count_text(&res, 0, false));
+        assert_eq!(view_text(&app, PREVIEW_TYPES), types_text(&res, [0; 8]));
         assert_eq!(
-            view_text(&app, PREVIEW_COUNT),
-            "Top-level entries listed: 0"
+            view_text(&app, PREVIEW_SIZE),
+            render_arg(&res, MessageId::LegacyPreviewSize, "bytes", "0")
         );
 
         let probe = Arc::new(ScriptedProbe::new(legacy_script()));
@@ -349,7 +386,11 @@ fn empty_truncated_symlink_and_special_branches_localize_in_six_locales() -> Res
             &res,
             MessageId::LegacyPreviewTruncated,
         )?;
-        assert!(view_text(&app, PREVIEW_COUNT).contains("(truncated; more entries may exist)"));
+        assert_eq!(view_text(&app, PREVIEW_COUNT), count_text(&res, 1, true));
+        assert_eq!(
+            view_text(&app, PREVIEW_SIZE),
+            render_arg(&res, MessageId::LegacyPreviewSizePartial, "bytes", "7")
+        );
 
         let probe = Arc::new(ScriptedProbe::new(legacy_script()));
         let port = FakeRootInventoryPort::new(vec![Step::Immediate(Reply::Listing(listing(
@@ -377,14 +418,22 @@ fn empty_truncated_symlink_and_special_branches_localize_in_six_locales() -> Res
             &res,
             MessageId::LegacyPreviewSpecialNote,
         )?;
-        assert!(app.screen().texts().contains(&"symlink (not followed)"));
-        assert!(app.screen().texts().contains(&"FIFO (not opened)"));
+        assert!(
+            app.screen()
+                .texts()
+                .contains(&copy(&res, MessageId::LegacyPreviewEntryKindSymlink).as_str())
+        );
+        assert!(
+            app.screen()
+                .texts()
+                .contains(&copy(&res, MessageId::LegacyPreviewEntryKindFifo).as_str())
+        );
     }
     Ok(())
 }
 
 #[test]
-fn size_overflow_localizes_while_normal_size_stays_english_in_six_locales() -> Result<(), String> {
+fn size_overflow_and_normal_size_both_localize_in_six_locales() -> Result<(), String> {
     for locale in ["en", "zh-CN", "zh-TW", "ja", "ko", "es"] {
         let res = res(locale);
         let probe = Arc::new(ScriptedProbe::new(legacy_script()));
@@ -404,9 +453,15 @@ fn size_overflow_localizes_while_normal_size_stays_english_in_six_locales() -> R
             &res,
             MessageId::LegacyPreviewSizeOverflow,
         )?;
+        assert_eq!(view_text(&app, PREVIEW_COUNT), count_text(&res, 2, false));
         assert_eq!(
-            view_text(&app, PREVIEW_COUNT),
-            "Top-level entries listed: 2"
+            view_text(&app, "id:legacy-preview-entry-size-0"),
+            render_arg(
+                &res,
+                MessageId::LegacyPreviewEntrySize,
+                "bytes",
+                &u64::MAX.to_string(),
+            )
         );
 
         let probe = Arc::new(ScriptedProbe::new(legacy_script()));
@@ -423,7 +478,12 @@ fn size_overflow_localizes_while_normal_size_stays_english_in_six_locales() -> R
         wait_text(
             &mut app,
             PREVIEW_SIZE,
-            "Listed regular-file sizes (metadata only; contents not read): 7 bytes",
+            &render_arg(&res, MessageId::LegacyPreviewSize, "bytes", "7"),
+        )?;
+        wait_text(
+            &mut app,
+            "id:legacy-preview-entry-size-0",
+            &render_arg(&res, MessageId::LegacyPreviewEntrySize, "bytes", "7"),
         )?;
     }
     Ok(())

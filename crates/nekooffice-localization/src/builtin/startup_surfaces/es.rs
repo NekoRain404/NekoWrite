@@ -86,6 +86,51 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             "El total de tamaños de archivos regulares listados es demasiado grande para mostrarlo de forma segura.",
         ),
         RawMessage::plain(
+            LegacyPreviewCount,
+            "Entradas de nivel superior listadas: {count}",
+        ),
+        RawMessage::plain(
+            LegacyPreviewCountTruncated,
+            "Entradas de nivel superior listadas: {count} (truncado; pueden existir más entradas)",
+        ),
+        RawMessage::plain(
+            LegacyPreviewTypes,
+            "Tipos listados: directorios {directories}, archivos regulares {regular_files}, enlaces simbólicos {symlinks}, FIFO {fifos}, sockets {sockets}, dispositivos de bloque {block_devices}, dispositivos de carácter {character_devices}, desconocidos {unknown}",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSize,
+            "Tamaños de archivos regulares listados (solo metadatos; no se leen contenidos): {bytes} bytes",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSizePartial,
+            "Tamaños de archivos regulares listados (solo metadatos; no se leen contenidos; parcial): {bytes} bytes",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindDirectory, "directorio"),
+        RawMessage::plain(LegacyPreviewEntryKindRegularFile, "archivo regular"),
+        RawMessage::plain(
+            LegacyPreviewEntryKindSymlink,
+            "enlace simbólico (no seguido)",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindFifo, "FIFO (no abierto)"),
+        RawMessage::plain(LegacyPreviewEntryKindSocket, "socket (no abierto)"),
+        RawMessage::plain(
+            LegacyPreviewEntryKindBlockDevice,
+            "dispositivo de bloque (no abierto)",
+        ),
+        RawMessage::plain(
+            LegacyPreviewEntryKindCharacterDevice,
+            "dispositivo de carácter (no abierto)",
+        ),
+        RawMessage::plain(
+            LegacyPreviewEntryKindUnknown,
+            "tipo desconocido (no abierto)",
+        ),
+        RawMessage::plain(
+            LegacyPreviewEntrySize,
+            "Tamaño: {bytes} bytes (solo metadatos; no se leen contenidos)",
+        ),
+        RawMessage::plain(LegacyPreviewEntrySizeNotShown, "Tamaño: no mostrado"),
+        RawMessage::plain(
             ReconciliationTitle,
             "Intención de migración pendiente (solo lectura)",
         ),

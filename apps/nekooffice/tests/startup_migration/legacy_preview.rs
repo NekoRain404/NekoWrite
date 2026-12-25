@@ -6,6 +6,10 @@
 
 use super::*;
 
+#[path = "legacy_preview/dynamic_layout.rs"]
+mod dynamic_layout;
+#[path = "legacy_preview/dynamic_locale.rs"]
+mod dynamic_locale;
 #[path = "legacy_preview/errors.rs"]
 mod errors;
 #[path = "legacy_preview/flow.rs"]

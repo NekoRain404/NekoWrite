@@ -70,6 +70,39 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             LegacyPreviewSizeOverflow,
             "나열된 일반 파일 크기 합계가 너무 커서 안전하게 표시할 수 없습니다.",
         ),
+        RawMessage::plain(LegacyPreviewCount, "나열된 최상위 항목: {count}"),
+        RawMessage::plain(
+            LegacyPreviewCountTruncated,
+            "나열된 최상위 항목: {count}(잘림, 항목이 더 있을 수 있음)",
+        ),
+        RawMessage::plain(
+            LegacyPreviewTypes,
+            "나열된 유형: 디렉터리 {directories}, 일반 파일 {regular_files}, 심볼릭 링크 {symlinks}, FIFO {fifos}, 소켓 {sockets}, 블록 장치 {block_devices}, 문자 장치 {character_devices}, 알 수 없음 {unknown}",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSize,
+            "나열된 일반 파일 크기(메타데이터만, 내용 읽지 않음): {bytes} 바이트",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSizePartial,
+            "나열된 일반 파일 크기(메타데이터만, 내용 읽지 않음, 부분): {bytes} 바이트",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindDirectory, "디렉터리"),
+        RawMessage::plain(LegacyPreviewEntryKindRegularFile, "일반 파일"),
+        RawMessage::plain(LegacyPreviewEntryKindSymlink, "심볼릭 링크(따르지 않음)"),
+        RawMessage::plain(LegacyPreviewEntryKindFifo, "FIFO(열지 않음)"),
+        RawMessage::plain(LegacyPreviewEntryKindSocket, "소켓(열지 않음)"),
+        RawMessage::plain(LegacyPreviewEntryKindBlockDevice, "블록 장치(열지 않음)"),
+        RawMessage::plain(
+            LegacyPreviewEntryKindCharacterDevice,
+            "문자 장치(열지 않음)",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindUnknown, "알 수 없는 유형(열지 않음)"),
+        RawMessage::plain(
+            LegacyPreviewEntrySize,
+            "크기: {bytes} 바이트(메타데이터만, 내용 읽지 않음)",
+        ),
+        RawMessage::plain(LegacyPreviewEntrySizeNotShown, "크기: 표시 안 함"),
         RawMessage::plain(
             ReconciliationTitle,
             "대기 중인 마이그레이션 의도(읽기 전용)",

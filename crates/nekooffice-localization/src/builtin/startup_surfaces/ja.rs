@@ -73,6 +73,45 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             LegacyPreviewSizeOverflow,
             "一覧表示された通常ファイルの合計サイズが大きすぎて安全に表示できません。",
         ),
+        RawMessage::plain(LegacyPreviewCount, "一覧表示された最上位エントリ：{count}"),
+        RawMessage::plain(
+            LegacyPreviewCountTruncated,
+            "一覧表示された最上位エントリ：{count}（切り詰め済み。さらにエントリが存在する可能性があります）",
+        ),
+        RawMessage::plain(
+            LegacyPreviewTypes,
+            "一覧表示された種類：ディレクトリ {directories}、通常ファイル {regular_files}、シンボリックリンク {symlinks}、FIFO {fifos}、ソケット {sockets}、ブロックデバイス {block_devices}、キャラクターデバイス {character_devices}、不明 {unknown}",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSize,
+            "一覧表示された通常ファイルのサイズ（メタデータのみ。内容は読み取りません）：{bytes} バイト",
+        ),
+        RawMessage::plain(
+            LegacyPreviewSizePartial,
+            "一覧表示された通常ファイルのサイズ（メタデータのみ。内容は読み取りません。一部）：{bytes} バイト",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindDirectory, "ディレクトリ"),
+        RawMessage::plain(LegacyPreviewEntryKindRegularFile, "通常ファイル"),
+        RawMessage::plain(
+            LegacyPreviewEntryKindSymlink,
+            "シンボリックリンク（追跡しない）",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindFifo, "FIFO（開かない）"),
+        RawMessage::plain(LegacyPreviewEntryKindSocket, "ソケット（開かない）"),
+        RawMessage::plain(
+            LegacyPreviewEntryKindBlockDevice,
+            "ブロックデバイス（開かない）",
+        ),
+        RawMessage::plain(
+            LegacyPreviewEntryKindCharacterDevice,
+            "キャラクターデバイス（開かない）",
+        ),
+        RawMessage::plain(LegacyPreviewEntryKindUnknown, "不明な種類（開かない）"),
+        RawMessage::plain(
+            LegacyPreviewEntrySize,
+            "サイズ：{bytes} バイト（メタデータのみ。内容は読み取りません）",
+        ),
+        RawMessage::plain(LegacyPreviewEntrySizeNotShown, "サイズ：表示なし"),
         RawMessage::plain(ReconciliationTitle, "保留中の移行意図（読み取り専用）"),
         RawMessage::plain(
             ReconciliationNote,

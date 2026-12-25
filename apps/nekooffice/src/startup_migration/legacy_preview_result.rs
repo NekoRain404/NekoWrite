@@ -1,10 +1,10 @@
 //! Pure presentation mapping for the read-only legacy folder preview: finite
-//! error wording, validated summary text building and outcome state. No IO,
-//! port call or root verification lives here.
+//! error wording and outcome state. No IO, port call or root verification
+//! lives here.
 
-use nekooffice_migration::{
-    LegacyInventorySummary, RootInventoryEntryKind, RootInventoryFailure, RootInventorySizeTotal,
-};
+use nekooffice_migration::{LegacyInventorySummary, RootInventoryFailure};
+
+use super::legacy_preview_locale::LegacyPreviewSummaryModel;
 
 #[cfg(test)]
 const BOUNDARY_TEXT: &str = "No entries or file contents are copied, created, modified, or migrated; filesystem access-time metadata may still be updated.";
@@ -67,7 +67,7 @@ impl LegacyPreviewErrorKind {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum LegacyPreviewResult {
-    Summary(LegacyInventorySummary),
+    Summary(LegacyPreviewSummaryModel),
     Error(String),
 }
 
@@ -96,7 +96,7 @@ impl LegacyPreviewOutcomeView {
     ) -> Self {
         Self {
             root_display,
-            result: LegacyPreviewResult::Summary(summary),
+            result: LegacyPreviewResult::Summary(LegacyPreviewSummaryModel::from_summary(&summary)),
             can_retry: retry_available,
         }
     }
@@ -164,116 +164,6 @@ impl LegacyPreviewView {
             Self::Running { root_display } => root_display.clone(),
             Self::Outcome(outcome) => outcome.root_display.clone(),
         }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct LegacyPreviewEntryRow {
-    pub(super) index: usize,
-    pub(super) key: String,
-    pub(super) name: String,
-    pub(super) kind_text: &'static str,
-    pub(super) size_text: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct LegacyPreviewSummaryTexts {
-    pub(super) count: String,
-    pub(super) types: String,
-    pub(super) size: String,
-    pub(super) show_empty: bool,
-    pub(super) show_truncated: bool,
-    pub(super) show_symlink_note: bool,
-    pub(super) show_special_note: bool,
-    pub(super) size_overflow: bool,
-    pub(super) entries: Vec<LegacyPreviewEntryRow>,
-}
-
-pub(super) fn kind_text(kind: RootInventoryEntryKind) -> &'static str {
-    match kind {
-        RootInventoryEntryKind::Directory => "directory",
-        RootInventoryEntryKind::RegularFile => "regular file",
-        RootInventoryEntryKind::Symlink => "symlink (not followed)",
-        RootInventoryEntryKind::Fifo => "FIFO (not opened)",
-        RootInventoryEntryKind::Socket => "socket (not opened)",
-        RootInventoryEntryKind::BlockDevice => "block device (not opened)",
-        RootInventoryEntryKind::CharacterDevice => "character device (not opened)",
-        RootInventoryEntryKind::Unknown => "unknown type (not opened)",
-    }
-}
-
-fn entry_size_text(kind: RootInventoryEntryKind, size_bytes: Option<u64>) -> String {
-    match (kind, size_bytes) {
-        (RootInventoryEntryKind::RegularFile, Some(size)) => {
-            format!("Size: {size} bytes (metadata only; contents not read)")
-        }
-        _ => "Size: not shown".to_owned(),
-    }
-}
-
-/// Build every bounded presentation string from an already-validated summary.
-pub(super) fn summary_texts(summary: &LegacyInventorySummary) -> LegacyPreviewSummaryTexts {
-    let truncated = summary.truncated().is_some();
-    let count = if truncated {
-        format!(
-            "Top-level entries listed: {} (truncated; more entries may exist)",
-            summary.entry_count()
-        )
-    } else {
-        format!("Top-level entries listed: {}", summary.entry_count())
-    };
-    let counts = summary.type_counts();
-    let types = format!(
-        "Listed types: directories {}, regular files {}, symlinks {}, FIFOs {}, sockets {}, block devices {}, character devices {}, unknown {}",
-        counts.directories(),
-        counts.regular_files(),
-        counts.symlinks(),
-        counts.fifos(),
-        counts.sockets(),
-        counts.block_devices(),
-        counts.character_devices(),
-        counts.unknown(),
-    );
-    let size = match summary.size_total() {
-        RootInventorySizeTotal::Overflow => {
-            "Listed regular-file size total is too large to display safely.".to_owned()
-        }
-        RootInventorySizeTotal::Known(bytes) if truncated => format!(
-            "Listed regular-file sizes (metadata only; contents not read; partial): {bytes} bytes"
-        ),
-        RootInventorySizeTotal::Known(bytes) => {
-            format!("Listed regular-file sizes (metadata only; contents not read): {bytes} bytes")
-        }
-    };
-    let show_empty = !truncated && summary.entry_count() == 0;
-    let show_symlink_note = counts.symlinks() > 0;
-    let show_special_note = counts.fifos() > 0
-        || counts.sockets() > 0
-        || counts.block_devices() > 0
-        || counts.character_devices() > 0
-        || counts.unknown() > 0;
-    let entries = summary
-        .entries()
-        .iter()
-        .enumerate()
-        .map(|(index, entry)| LegacyPreviewEntryRow {
-            index,
-            key: format!("{index}:{}", entry.display_name()),
-            name: entry.display_name().to_owned(),
-            kind_text: kind_text(entry.kind()),
-            size_text: entry_size_text(entry.kind(), entry.size_bytes()),
-        })
-        .collect();
-    LegacyPreviewSummaryTexts {
-        count,
-        types,
-        size,
-        size_overflow: matches!(summary.size_total(), RootInventorySizeTotal::Overflow),
-        show_empty,
-        show_truncated: truncated,
-        show_symlink_note,
-        show_special_note,
-        entries,
     }
 }
 
