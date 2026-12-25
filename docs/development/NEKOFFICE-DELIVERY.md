@@ -3354,91 +3354,126 @@ npx --yes pnpm verify
 
 ### NKO-101/113 · Note 保存历史面板与恢复反馈六语言本地化（不含全局 bootstrap status）
 
-**基线**：`2f63aeb`（`feat: localize Note save and close feedback`）  
-**性质**：只读设计提案，未修改任何文件，未运行测试。  
-**范围声明**：本切片只处理保存历史面板及恢复流程固定文案与结构化反馈；**不宣称完成 NKO-113**，不修改文档、路线图或发布说明。
+**基线**：`2f63aeb`。**设计评审结论**：GO，条件 1-14 已全部回填。  
+**性质**：只读设计修订，不编辑文档或源码。  
+**声明**：本切片不宣称完成 NKO-113；不改变恢复、ticket、lease、gate、选择、关闭语义。
 
-#### 1. 现有代码核对与文案清单
+#### 0. 条件 1-14 的落实摘要
 
-已在当前 HEAD 核对以下文件：
+1. `Close` 六语已核对：仅 `en` 是 `Close`，其余为 `关闭`、`關閉`、`閉じる`、`닫기`、`Cerrar`。
+2. Earlier-path 行首次按 `note-save-history-restore` 只设置 `history_confirm=true`，不弹选择器；选择器是 `note-save-history-row-provenance-{index}` 与 `note-save-history-row-state-{index}`。
+3. Retry 的 disabled/context-change 分支写 Stale 且不发请求；真实请求失败写 LoadFailed，分别测试。
+4. FakeHistory 的 `Failed`、`IntegrityFailed`、`StaleRoot`、`NotFound`、`TooLarge` 对应的 CreateFailed/Integrity/Stale/Expired/TooLarge 是 app_root 可达；ReadbackMismatch/ReadbackUnverified/OpenFailed 为 helper-only；reconcile/list 的 `StaleRoot` 映射到 Unavailable。
+5. ticket 种子：restore 用 `u64::MAX - 2`，panel-open 用 `u64::MAX - 1`；两者均 app_root 可达。
+6. 新增内部测试 host 模块及 `critical_only_snapshot`/`make_note_with_locale` helper；`ReasonNoBinding` 是隐藏的 `.is_some()` 原因，不再进入布局检查。
+7. Home/未打开文档时历史按钮不存在，而不是“存在但 disabled”；测试断言不存在或 helper 原因。
+8. 采用内部原因枚举，不新增 11 个隐藏原因 ID；新 ID 总数为 **32**。给出逐文件新上限，禁止 `rustfmt::skip` 或压行。
+9. 恢复完整门禁：固定 `CARGO_TARGET_DIR`、`--locked --offline`、`pnpm verify`（含 perf 和 `check:export-css`）、workspace fmt/clippy/all-targets/doc/build、`LANG=ja_JP` 的 note_session、`RUSTDOCFLAGS`。
+10. `note_save_history_tests.rs` 类型适配和 `history_fixture.rs` 编译所需修改移入 H2；H3 只新增测试。
+11. 隐藏原因 ID 决策与“无未使用 ID”原则一致：内部 `HistoryUnavailableReason`，不新增 ID。
+12. 不再声称现有 `save_localization` 验证历史按钮无障碍名称；由新测试覆盖。
+13. 真窗口协议：KWin virtual Wayland 为主、bwrap/Xvfb X11 为辅，私有 0700 HOME/XDG 或 `LANG` 会话，不擅自写用户设置，无 compositor 时如实标记 blocked。
+14. 增加 VersionRow 坏参数/缺失占位符、面板 label 无障碍名称切换、加载/恢复错误的写入与清除点、拼写和焦点措辞测试。
 
-- `apps/nekooffice/src/note/note_save_history_policy.rs`（182 行）
-- `apps/nekooffice/src/note/note_save_history_view.rs`（322 行）
-- `apps/nekooffice/src/note/note_save_history.rs`（309 行）
-- `apps/nekooffice/src/note/note_session_restore_copy.rs`（521 行）
-- `apps/nekooffice/src/note/note_session_restore_worker.rs`（176 行）
-- `apps/nekooffice/src/note/note_ui.rs`（356 行）
-- 现有 `save_history`、`save_localization`、`note_save_history_tests.rs` 及相关 contract/locale/layout 测试
+#### 1. 范围与明确排除
 
-#### 1.1 本次本地化的固定英文
+#### 1.1 范围
 
-`note_save_history_policy.rs:12-80` 中的常量全部是当前可见或未来会进入可见路径的固定英文：
+只本地化保存历史面板/恢复流程中的固定文案与结构化反馈：
 
-- 按钮、标题、说明、空态、加载、不可用、加载失败：`SAVE_HISTORY_LABEL`、`HISTORY_PANEL_TITLE`、`HISTORY_PANEL_DESCRIPTION`、`HISTORY_EMPTY_TEXT`、`HISTORY_LOADING_TEXT`、`HISTORY_UNAVAILABLE_TEXT`、`HISTORY_LOAD_FAILED_TEXT`
-- 历史来源与确认：`HISTORY_EARLIER_NOTICE`、`HISTORY_CONFIRM_TEXT`
-- 版本状态：`HISTORY_UNRECONCILED_LABEL`、`HISTORY_PROTECTED_LABEL`
-- 恢复按钮、重试、关闭、错误：`HISTORY_RESTORE_LABEL`、`HISTORY_CONFIRM_ACTION`、`HISTORY_RETRY_LABEL`、`HISTORY_CLOSE_LABEL`、`HISTORY_RESTORING_TEXT`、`RESTORE_SUCCESS`、`RESTORE_TARGET_EXISTS`、`RESTORE_EXPIRED`、`RESTORE_INTEGRITY`、`RESTORE_CANCELLED`、`RESTORE_STALE_SELECTION`、`RESTORE_CREATE_FAILED`、`RESTORE_TOO_LARGE`、`RESTORE_DIALOG_FAILED`、`RESTORE_EXTENSION_TEXT`、`RESTORE_PATH_INVALID`、`RESTORE_BINDING_CHANGED`、`RESTORE_READBACK_MISMATCH`、`RESTORE_READBACK_UNVERIFIED`、`RESTORE_OPEN_FAILED`、`RESTORE_BUSY`
-- 禁用原因：`HISTORY_REASON_PROMPT`、`HISTORY_REASON_SAVE_PENDING`、`HISTORY_REASON_OPEN_PENDING`、`HISTORY_REASON_COPY_PENDING`、`HISTORY_REASON_RESTORE_PENDING`、`HISTORY_REASON_LOADING`、`HISTORY_REASON_LEASE_BUSY`、`HISTORY_REASON_IME`、`HISTORY_REASON_RENAME`、`HISTORY_REASON_OVERLAY`、`HISTORY_REASON_PAGE`、`HISTORY_REASON_NO_BINDING`
-- `note_save_history.rs:15-16` 与 `note_session_restore_copy.rs:91-92` 各有一份重复的 `HISTORY_TICKET_EXHAUSTED`
-- `note_save_history_view.rs:283` 的 `"Version {} · {} bytes · {} ms"` 和 `:297` 的 `"Current document"`
+- 保存历史按钮、面板标题/说明/空态/加载/不可用/加载失败
+- 历史行标签、来源、保护状态
+- 恢复按钮、确认按钮/确认文案、恢复 pending、恢复错误、重试、关闭
+- `save_history_load_error` 与 `history_restore_error` 的结构化转换
+- 丢弃从未写入的 `save_history_status` 死信号及其空视图节点
 
-**已定位的现有 `Option<String>` 信号**：
+#### 1.2 不改
 
-- `note_ui.rs:75` `save_history_load_error: Signal<Option<String>>`
-- `note_ui.rs:76` `save_history_status: Signal<Option<String>>`
-- `note_ui.rs:77` `history_restore_error: Signal<Option<String>>`
+- `RESTORE_SUCCESS` 成功状态仍写入全局 `NoteUi.status: Signal<Option<String>>`，由 `bootstrap-status` 渲染；不改全局状态体系，不新增未使用 ID，不宣称成功状态已本地化。
+- 原生选择器控件 `note_session_restore_worker.rs:19-29`：`Restore history version`、`Restore copy`、`Markdown`、`Restored.md`、`Restored.mdx`。与 Note Save 切片保持同一策略；原生对话框整体留给后续独立切片。
+- 已本地化的 `save_history_warning`、`NoteCloseBlockedRestore`、`note_feedback.rs` 不作为改动点，只保留回归测试。
+- 不修改撤销/重做历史 `history_error`、全局 `status` 类型、TeX/Office/迁移/Settings 文案。
+- 不修改恢复 worker 行为、ticket 检查顺序、lease/gate、选择、确认、关闭、焦点恢复逻辑。
 
-其中 `save_history_status` **没有任何非 `None` 写入者**：全仓库只有 `note_save_history.rs:104/269/297`、`note_session_restore_copy.rs:208` 四处 `.set(None)`，以及视图 `note_save_history_view.rs:229/231` 的读取；没有任何测试或生产路径设置 `Some`，所以 `note-save-history-status` 从未实际渲染。恢复成功实际写入的是全局 `self.status`（`note_session_restore_copy.rs:439`），即 `bootstrap-status`。
+#### 2. 当前 HEAD 核对
 
-#### 1.2 明确排除及理由
+关键位置与行号：
 
-| 项目 | 位置 | 决定与理由 |
-|---|---|---|
-| `RESTORE_SUCCESS` 成功状态 | `note_save_history_policy.rs:31-32`；`note_session_restore_copy.rs:439` | **本切片不改**。它写入共享的 `NoteUi.status: Signal<Option<String>>`，由全局 `bootstrap-status` 渲染；转换它需要修改所有状态生产者及全局启动状态，超出本切片。保留英文并作为已知残留诚实记录，不添加未使用 ID。 |
-| 原生恢复文件对话框 | `note_session_restore_worker.rs:19-29` | **不改**。`"Restore history version"`、`"Restore copy"`、`"Markdown"`、`"Restored.md"`、`"Restored.mdx"` 属于原生文件选择器控件；上一个 Note Save 切片也未本地化打开/保存/副本对话框，保持同一策略，避免只本地化一个对话框。 |
-| 保存历史警告 | `note_save_history_view.rs:34-51` | 已经是 `save_history_warning: Signal<Option<MessageId>>` 并使用 `text_for`，不改。 |
-| 关闭阻挡 | `note_feedback.rs`、`NoteCloseBlockedRestore` | 已在 Note Save 切片完成并测试，不改，只保留回归覆盖。 |
-| 撤销/重做历史错误 | `note_ui.rs:36` `history_error: Signal<Option<MessageId>>` | 已结构化，不属于保存历史面板，不改。 |
-| `save_history_status` | `note_ui.rs:76`、`note_save_history_view.rs:229-236` | **删除死信号和对应 `note-save-history-status` 视图节点**。无写入者、无测试引用、无可见行为；若评审坚持保留，则改为 `Signal<Option<MessageId>>` 但本切片仍不接入任何生产者。 |
-| 全局 `status` | `note_ui.rs:40` | 保持 `Signal<Option<String>>`，不伪装为已本地化。 |
+- `note_save_history_policy.rs:12-80`：面板/恢复/原因常量
+- `note_save_history_policy.rs:160-166`：`restore_button_label` 返回 `&'static str`
+- `note_save_history_view.rs:19/28/57/66/73/81/97/115/133/146/177/197/213/222/231/250/283/297/304/312-314/319`：静态文案、行标签、面板 label、行选择器
+- `note_save_history_view.rs:304`：`note-save-history-row-provenance-{index}`
+- `note_save_history_view.rs:319`：`note-save-history-row-state-{index}`
+- `note_save_history_view.rs:57`：面板 `.label(HISTORY_PANEL_TITLE)`
+- `note_save_history.rs:15-16`：本地 `HISTORY_TICKET_EXHAUSTED`
+- `note_save_history.rs:103/104/105`、`:268/269`、`:296/297/298`：加载/恢复错误与死状态的清除点
+- `note_save_history.rs:160-232`：加载完成时的错误写入点
+- `note_save_history.rs:234-253`：`retry_save_history`
+- `note_session_restore_copy.rs:91-92`：重复 ticket 文案
+- `note_session_restore_copy.rs:161-164`：`history_confirm` 首次确认
+- `note_session_restore_copy.rs:173-176`：restore ticket 耗尽
+- `note_session_restore_copy.rs:468-515`：worker 结果到错误文案映射
+- `note_session_restore_copy.rs:521`：文件当前 521 行，必须拆分
+- `note_session_restore_worker.rs:19-29`：原生恢复对话框（排除）
+- `note_session_restore_worker.rs:155-175`：`restore_cleanup_error`
+- `note_ui.rs:75-77`、`:215-217`：三个 `Option<String>` 信号
+- `note_ui.rs:40`：全局 `status: Signal<Option<String>>`（排除）
+- `Close` 六语：`builtin/en.rs:64`、`zh_cn.rs:30`、`zh_tw.rs:30`、`ja.rs:33`、`ko.rs:30`、`es.rs:34`
 
-#### 2. 结构化信号与渲染设计
+现有 `save_localization/live.rs` 与 `layout.rs` 只断言 `note-save-history` 的文本、存在性和布局，**不检查历史按钮的无障碍名称**；v2 由新增测试明确覆盖按钮 `accessibility_label` 与面板 `.label` 的动态切换。
 
-#### 2.1 类型方案
+#### 3. 结构化类型与隐藏原因决策
 
-沿用 Note Save 切片的既有模式（`save_error: Signal<Option<MessageId>>`），不创建额外包装枚举：
+#### 3.1 信号
+
+沿用 Note Save 的 `Signal<Option<MessageId>>` 模式：
 
 ```rust
 save_history_load_error: Signal<Option<MessageId>>
 history_restore_error: Signal<Option<MessageId>>
-// save_history_status: removed
+// save_history_status: deleted
 ```
 
-所有无参数文案和错误常量改为 `MessageId` 常量，或直接使用 `MessageId`：
+- `save_history_status` 全仓库只有四处 `.set(None)`、视图两处读取，无 `Some` 写入，无测试引用；删除字段、视图节点及四个清除点，属于无可见行为变化。
+- 不改变全局 `status`；`RESTORE_SUCCESS` 保留 `&str`。
+- 所有无参数文案常量改为 `MessageId` 常量或直接 `MessageId`。
+- `restore_button_label(...) -> MessageId`。
+- `finish_history_restore_error(&self, message: MessageId)`。
+- `restore_cleanup_error(..., message: MessageId)`。
+
+#### 3.2 隐藏原因使用内部枚举，不新增 11 个 ID
+
+`HISTORY_REASON_*` 的 12 个原因中，IME 已可复用既有 `NoteInputPending`，其余 11 个不应各自新增未显示 ID。改为：
 
 ```rust
-pub(crate) const HISTORY_PANEL_TITLE: MessageId = MessageId::NoteSaveHistoryTitle;
-pub(crate) const HISTORY_LOADING_TEXT: MessageId = MessageId::NoteSaveHistoryLoading;
-pub(crate) const RESTORE_STALE_SELECTION: MessageId = MessageId::NoteSaveHistoryRestoreStale;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum HistoryUnavailableReason {
+    Prompt,
+    SavePending,
+    OpenPending,
+    CopyPending,
+    RestorePending,
+    Loading,
+    LeaseBusy,
+    InputPending,
+    Rename,
+    Overlay,
+    Page,
+    NoBinding,
+}
 ```
 
-- `restore_button_label(...) -> MessageId`
-- `save_history_disabled_reason(&self) -> Option<MessageId>`
-- `history_restore_disabled_reason(&self) -> Option<MessageId>`
-- `finish_history_restore_error(&self, message: MessageId)`
-- `restore_cleanup_error(..., message: MessageId)`
-- `HistoryLoadPhase`、`RestoreWorkerOutcome`、`HistorySelection`、`HistoryDocumentGates` 等状态结构不变。
+- `save_history_disabled_reason(&self) -> Option<HistoryUnavailableReason>`。
+- `history_restore_disabled_reason(&self) -> Option<HistoryUnavailableReason>`。
+- 判定顺序和返回原因保持当前完全一致，不修正任何既有语义。
+- 原因只用于 `.is_some()`；不新增隐藏原因 MessageId。
+- 唯一会真正显示到加载错误的原因 `HISTORY_REASON_LEASE_BUSY`（`note_save_history.rs:110-111`）复用既有 `MessageId::NoteSaveReasonLeaseBusy`，英文与六语均已存在，且非 critical。
+- 内部 `InputPending` 若未来转为可见，使用既有 `NoteInputPending`；本切片不新增 ID。
+- 新 ID 因此为 **32 个**（v1 的 43 个减去 11 个隐藏原因）。
 
-保留唯一例外：
+#### 3.3 渲染
 
-```rust
-pub(crate) const RESTORE_SUCCESS: &str =
-    "History version restored as a new copy and opened in a new tab.";
-```
-
-#### 2.2 渲染时读取当前 locale
-
-`note_save_history_view.rs` 中的文字全部改为在闭包内读取 `note.locale_snapshot.get()`，不能缓存字符串：
+视图内动态读取 `note.locale_snapshot.get()`：
 
 ```rust
 fn history_text(note: NoteUi, id: MessageId) -> String {
@@ -3446,78 +3481,47 @@ fn history_text(note: NoteUi, id: MessageId) -> String {
 }
 ```
 
-- 按钮的 `accessibility_label` 使用动态闭包，和 `note_save/view.rs` 一致。
-- 面板 `.label(...)` 使用动态 `SharedString`，和 `tex_outline_view.rs` 一致。
-- 行文案构造带参数消息：
+- 按钮 `accessibility_label`、面板 `.label`、所有 `text` 均使用闭包读取当前 snapshot。
+- 行标签构造带参数消息：
 
 ```rust
+let sequence = entry.sequence.to_string();
+let bytes = entry.bytes_len.to_string();
+let captured_at_ms = entry.captured_at_ms.to_string();
 let message = Message::with_texts(
     MessageId::NoteSaveHistoryVersionRow,
     &[
-        ("sequence", &entry.sequence.to_string()),
-        ("bytes", &entry.bytes_len.to_string()),
-        ("captured_at_ms", &entry.captured_at_ms.to_string()),
+        ("sequence", &sequence),
+        ("bytes", &bytes),
+        ("captured_at_ms", &captured_at_ms),
     ],
 );
 text_for(&note.locale_snapshot.get(), message)
 ```
 
-- 英文渲染必须逐字节保持当前格式，例如 `Version 1 · 24 bytes · 123 ms`。
-- 行来源：`CurrentDocument` 使用 `NoteSaveHistoryCurrentDocument`，另一来源使用 `NoteSaveHistoryEarlierPath`。
-- 行状态：`Unreconciled` 使用 `NoteSaveHistoryUnreconciled`，`Unique` 使用 `NoteSaveHistoryProtected`，`Ordinary` 保持不渲染空文本。
-- 缺目录安全：新 ID 全部 `critical=false`，缺失时渲染 `[unavailable]`；`text_for` 对 `Arguments` 和 `MissingCritical` 也返回 `[unavailable]`。
+- 来源：`CurrentDocument` -> `NoteSaveHistoryCurrentDocument`，`EarlierPathNeedConfirm` -> `NoteSaveHistoryEarlierPath`。
+- 状态：`Unreconciled` -> `NoteSaveHistoryUnreconciled`，`Unique` -> `NoteSaveHistoryProtected`，`Ordinary` 保持不渲染空文本。
+- 英文逐字节保持 `Version 1 · 24 bytes · 123 ms`。
 
-#### 2.3 恢复结果映射（逻辑不改）
+#### 4. ID、key、参数、复数、critical 与六语拷贝
 
-`note_session_restore_copy.rs`/新的反馈模块保持现有判定优先级，只把消息从字符串换成 ID：
+#### 4.1 元数据规则
 
-| 结果/路径 | MessageId |
-|---|---|
-| `NotStarted { expired }` | `NoteSaveHistoryRestoreExpired` |
-| `NotStarted { integrity }` | `NoteSaveHistoryRestoreIntegrity` |
-| `NotStarted { too_large }` | `NoteSaveHistoryRestoreTooLarge` |
-| `NotStarted { stale }` | `NoteSaveHistoryRestoreStale` |
-| `NotStarted { failed }` / worker 返回 `Err` | `NoteSaveHistoryRestoreCreateFailed` |
-| `NotCreated { target_exists }` | `NoteSaveHistoryRestoreTargetExists` |
-| `NotCreated { cancelled }` | `NoteSaveHistoryRestoreCancelled` |
-| `NotCreated { failed }` | `NoteSaveHistoryRestoreCreateFailed` |
-| `CreatedMismatch` | `NoteSaveHistoryRestoreReadbackMismatch` |
-| `CreatedUnverified` | `NoteSaveHistoryRestoreReadbackUnverified` |
-| `CreatedVerified` 但打开失败/激活失败 | `NoteSaveHistoryRestoreOpenFailed` |
-| 选择器 `Err` | `NoteSaveHistoryRestoreDialogFailed` |
-| 选择器 `None` | `NoteSaveHistoryRestoreCancelled` |
-| 扩展名/格式不符 | `NoteSaveHistoryRestoreExtension` |
-| 路径无效 | `NoteSaveHistoryRestorePathInvalid` |
-| guard 获取失败 | `NoteSaveHistoryUnavailable` |
-| lease/gate 忙 | `NoteSaveHistoryRestoreBusy` |
-| ticket 耗尽 | `NoteSaveHistoryTicketExhausted` |
-| ticket 已过期或上下文变化 | `NoteSaveHistoryRestoreStale` |
+- 32 个新 ID 按下列顺序追加在 `MessageId::NoteCloseStale` 之后；不重排既有 ID。
+- `MessageId::ALL`、`message_keys.rs`、`message_metadata.rs` 按同一顺序追加。
+- 除 `NoteSaveHistoryVersionRow` 外，新 ID 无参数、`plural() == false`、`argument_names() == []`。
+- `NoteSaveHistoryVersionRow`：在 `argument_names()` 中加入
 
-`RESTORE_STALE_SELECTION` 与 `RESTORE_BINDING_CHANGED` 英文逐字节相同，合并为 `NoteSaveHistoryRestoreStale`；调用点行为无差别。
+```rust
+Self::NoteSaveHistoryVersionRow => &["sequence", "bytes", "captured_at_ms"],
+```
 
-#### 3. ID、key、参数、复数、critical、六语拷贝
+其余参数保持空；`plural()` 不新增分支；三个参数使用 `MessageArg::Text`。
+- 32 个新 ID 全部 `critical() == false`，加入 non-critical 否定列表。
+- 复用 `Close` 维持既有 `critical() == true`；复用 `NoteSaveReasonLeaseBusy` 维持既有 non-critical；`NoteInputPending` 维持既有 non-critical。
+- 不新增 `NoteSaveHistoryReason*` 或 `NoteSaveHistoryClose` 等重复 ID。
 
-#### 3.1 复用与命名原则
-
-- **复用 `MessageId::Close`**：六语均为 `Close` 对应文案，且是现有面板关闭按钮目标。
-- **复用 `MessageId::NoteInputPending`**：英文与 `HISTORY_REASON_IME` 逐字节一致，直接使用现有六语。
-- **不新增 Cancel**：面板没有 Cancel 控件；原生选择器取消不在本切片。
-- **不重用 `MessageId::Retry`**：其英文实际是 `"Retry saving"`（`builtin/en.rs:63`），语义错误；`FontRetry`、`DataLocationRetry` 虽为 `"Retry"`，但属于设置/字体/数据位置域且不通用。新增 `NoteSaveHistoryRetry`，英文保持 `"Retry"`。
-- 新 ID 统一使用 `NoteSaveHistory*` / `note.save_history.*`，避免与撤销历史的 `note.history.*` 混淆。
-
-#### 3.2 元数据
-
-- 新 ID 顺序：全部追加在 `MessageId::NoteCloseStale` 之后，保持现有 ID 顺序不变。
-- `MessageId::ALL`、`key()`、`argument_names()` 与 critical 列表按同一顺序追加。
-- 除 `NoteSaveHistoryVersionRow` 外，所有新 ID 无参数、`plural() == false`、`argument_names() == []`。
-- `NoteSaveHistoryVersionRow`：`argument_names() == ["sequence", "bytes", "captured_at_ms"]`；全部使用 `MessageArg::Text`；`plural() == false`；**不新增复数分支**，保持当前单字符串格式与英文逐字节一致。该行使用固定单位字符串 `bytes`/`ms`，不引入新的 plural 机制。
-- 全部 43 个新 ID 的 `critical() == false`，加入 `message_metadata.rs` 的 non-critical 否定列表。
-- 复用 `Close` 保持现有 `critical() == true`；复用 `NoteInputPending` 保持现有非 critical。缺失目录时 UI 层 `text_for` 对二者仍返回 `[unavailable]`；直接调用 `ResolvedCatalog::render` 时 critical 缺失会返回 `MissingCritical`，测试需区分这一既有语义。
-
-#### 3.3 六语精确拷贝表
-
-格式：ID / key | English | zh-CN | zh-TW | ja | ko | es。  
-下表每行都要求进入 `note_save_history_contract.rs` 的逐字节断言；英文列必须与当前 HEAD 源码完全一致。
+#### 4.2 32 个新 ID 与六语精确拷贝
 
 | ID / key | English | zh-CN | zh-TW | ja | ko | es |
 |---|---|---|---|---|---|---|
@@ -3553,231 +3557,284 @@ text_for(&note.locale_snapshot.get(), message)
 | `NoteSaveHistoryRestoreReadbackUnverified` / `note.save_history.restore.readback_unverified` | The copy was created at the selected location, but it could not be verified; it was not opened. The copy was kept. | 副本已在所选位置创建，但无法验证；因此未打开。副本已保留。 | 副本已在所選位置建立，但無法驗證；因此未開啟。副本已保留。 | コピーは選択した場所に作成されましたが、確認できなかったため、開かれませんでした。コピーは保持されています。 | 사본이 선택한 위치에 만들어졌지만 확인할 수 없어 열리지 않았습니다. 사본은 보존되었습니다. | La copia se creó en la ubicación seleccionada, pero no se pudo verificar; no se abrió. La copia se conservó. |
 | `NoteSaveHistoryRestoreOpenFailed` / `note.save_history.restore.open_failed` | The copy was created at the selected location, but it could not be opened in a new tab. The copy was kept. The current file and tab were not changed. | 副本已在所选位置创建，但无法在新标签页中打开。副本已保留。当前文件和标签页未更改。 | 副本已在所選位置建立，但無法在新分頁中開啟。副本已保留。目前檔案和分頁未變更。 | コピーは選択した場所に作成されましたが、新しいタブで開けませんでした。コピーは保持されています。現在のファイルとタブは変更されていません。 | 사본이 선택한 위치에 만들어졌지만 새 탭에서 열 수 없었습니다. 사본은 보존되었습니다. 현재 파일과 탭은 변경되지 않았습니다. | La copia se creó en la ubicación seleccionada, pero no se pudo abrir en una pestaña nueva. La copia se conservó. El archivo y la pestaña actuales no cambiaron. |
 | `NoteSaveHistoryRestoreBusy` / `note.save_history.restore.busy` | Another file operation is still finishing; no copy was created. | 另一个文件操作仍在完成中；未创建副本。 | 另一個檔案操作仍在完成中；未建立副本。 | 別のファイル操作がまだ完了していません。コピーは作成されていません。 | 다른 파일 작업이 아직 끝나지 않았습니다. 사본이 만들어지지 않았습니다. | Otra operación de archivo aún se está terminando; no se creó ninguna copia. |
-| `NoteSaveHistoryReasonPrompt` / `note.save_history.reason.prompt` | Save history is unavailable while a close prompt is open. | 关闭提示打开时无法使用保存历史记录。 | 關閉提示開啟時無法使用儲存歷史記錄。 | 閉じるプロンプトが開いている間は保存履歴を利用できません。 | 닫기 프롬프트가 열려 있는 동안에는 저장 기록을 사용할 수 없습니다. | El historial de guardado no está disponible mientras hay un diálogo de cierre abierto. |
-| `NoteSaveHistoryReasonSavePending` / `note.save_history.reason.save_pending` | Save history is unavailable while a save is in progress. | 保存进行中时无法使用保存历史记录。 | 儲存進行中時無法使用儲存歷史記錄。 | 保存の進行中は保存履歴を利用できません。 | 저장이 진행 중일 때는 저장 기록을 사용할 수 없습니다. | El historial de guardado no está disponible mientras hay un guardado en curso. |
-| `NoteSaveHistoryReasonOpenPending` / `note.save_history.reason.open_pending` | Save history is unavailable while a file selection is in progress. | 文件选择进行中时无法使用保存历史记录。 | 檔案選取進行中時無法使用儲存歷史記錄。 | ファイル選択の進行中は保存履歴を利用できません。 | 파일 선택이 진행 중일 때는 저장 기록을 사용할 수 없습니다. | El historial de guardado no está disponible mientras hay una selección de archivo en curso. |
-| `NoteSaveHistoryReasonCopyPending` / `note.save_history.reason.copy_pending` | Save history is unavailable while another file operation is in progress. | 另一个文件操作进行中时无法使用保存历史记录。 | 另一個檔案操作進行中時無法使用儲存歷史記錄。 | 別のファイル操作が進行中のため保存履歴を利用できません。 | 다른 파일 작업이 진행 중일 때는 저장 기록을 사용할 수 없습니다. | El historial de guardado no está disponible mientras otra operación de archivo está en curso. |
-| `NoteSaveHistoryReasonRestorePending` / `note.save_history.reason.restore_pending` | Save history is unavailable while a restore is in progress. | 恢复进行中时无法使用保存历史记录。 | 還原進行中時無法使用儲存歷史記錄。 | 復元が進行中のため保存履歴を利用できません。 | 복원이 진행 중일 때는 저장 기록을 사용할 수 없습니다. | El historial de guardado no está disponible mientras hay una restauración en curso. |
-| `NoteSaveHistoryReasonLoading` / `note.save_history.reason.loading` | Save history is already loading. | 保存历史记录已在加载中。 | 儲存歷史記錄已在載入中。 | 保存履歴はすでに読み込み中です。 | 저장 기록을 이미 불러오는 중입니다. | El historial de guardado ya se está cargando. |
-| `NoteSaveHistoryReasonLeaseBusy` / `note.save_history.reason.lease_busy` | Another file operation is still finishing; try again after it returns. | 另一个文件操作仍在完成中；请在其完成后重试。 | 另一個檔案操作仍在完成中；請在其完成後重試。 | 別のファイル操作がまだ完了していません。完了してから再試行してください。 | 다른 파일 작업이 아직 끝나지 않았습니다. 끝난 후 다시 시도하세요. | Otra operación de archivo aún se está terminando; inténtalo de nuevo cuando termine. |
-| `NoteSaveHistoryReasonRename` / `note.save_history.reason.rename` | Save history is unavailable while renaming a tab. | 重命名标签页时无法使用保存历史记录。 | 重新命名分頁時無法使用儲存歷史記錄。 | タブの名前を変更している間は保存履歴を利用できません。 | 탭 이름을 바꾸는 동안에는 저장 기록을 사용할 수 없습니다. | El historial de guardado no está disponible mientras se cambia el nombre de una pestaña. |
-| `NoteSaveHistoryReasonOverlay` / `note.save_history.reason.overlay` | Close the search or command palette before opening save history. | 打开保存历史记录前，请关闭搜索或命令面板。 | 開啟儲存歷史記錄前，請關閉搜尋或命令面板。 | 保存履歴を開く前に、検索またはコマンドパレットを閉じてください。 | 저장 기록을 열기 전에 검색 또는 명령 팔레트를 닫으세요. | Cierra la búsqueda o la paleta de comandos antes de abrir el historial de guardado. |
-| `NoteSaveHistoryReasonPage` / `note.save_history.reason.page` | Save history is unavailable outside a document. | 在文档外无法使用保存历史记录。 | 在文件外無法使用儲存歷史記錄。 | 文書外では保存履歴を利用できません。 | 문서 밖에서는 저장 기록을 사용할 수 없습니다. | El historial de guardado no está disponible fuera de un documento. |
-| `NoteSaveHistoryReasonNoBinding` / `note.save_history.reason.no_binding` | Save history is unavailable until this document has a bound saved file. | 此文档绑定已保存的文件后才能使用保存历史记录。 | 此文件繫結已儲存的檔案後才能使用儲存歷史記錄。 | この文書が保存済みファイルにバインドされるまで、保存履歴は利用できません。 | 이 문서가 저장된 파일에 연결될 때까지는 저장 기록을 사용할 수 없습니다. | El historial de guardado no está disponible hasta que este documento tenga un archivo guardado vinculado. |
 
-`HISTORY_REASON_IME` 复用 `NoteInputPending`；`HISTORY_CLOSE_LABEL` 复用 `Close`；`RESTORE_SUCCESS` 不进入本表。
+#### 4.3 复用 ID 的六语断言
 
-#### 4. 文件白名单、拆分与预算
+| 复用 ID | 使用位置 | en | zh-CN | zh-TW | ja | ko | es |
+|---|---|---|---|---|---|---|---|
+| `Close` | 面板关闭按钮 | Close | 关闭 | 關閉 | 閉じる | 닫기 | Cerrar |
+| `NoteSaveReasonLeaseBusy` | `start_save_history_load` lease 失败加载错误 | Another file operation is still finishing; try again after it returns. | 另一个文件操作仍在完成中；请稍后重试。 | 另一個檔案操作仍在完成中；請稍後重試。 | 別のファイル操作がまだ完了していません。完了してから再試行してください。 | 다른 파일 작업이 아직 끝나지 않았습니다. 끝난 후 다시 시도하세요. | Otra operación de archivo aún se está terminando; inténtalo de nuevo cuando termine. |
+| `NoteInputPending` | 内部 `InputPending` 原语的既有精确文案；本切片只在未来可见路径复用，不新增 ID | Finish (Enter) or cancel (Esc) the input method composition first. | 请先完成（Enter）或取消（Esc）输入法组合。 | 請先完成（Enter）或取消（Esc）輸入法組合。 | 先に入力メソッドの変換を確定（Enter）またはキャンセル（Esc）してください。 | 먼저 입력기 조합을 완료(Enter)하거나 취소(Esc)하세요. | Primero termina (Enter) o cancela (Esc) la composición del método de entrada. |
 
-#### 4.1 允许修改文件
+`Retry` 不复用，因为既有 `MessageId::Retry` 是 `Retry saving`；`FontRetry`/`DataLocationRetry` 属于设置域且不是通用动作 ID。新增 `NoteSaveHistoryRetry`。面板没有 Cancel 控件，原生选择器 Cancel 不在本切片。
+
+#### 5. 行为、错误映射与拆分
+
+#### 5.1 确认流程（条件 2）
+
+对于 `EarlierPathNeedConfirm` 行：
+
+1. 选择 `note-save-history-row-0`；断言 `id:note-save-history-row-provenance-0` 为 `Earlier path history — confirm before restoring`；普通/受保护状态分别用 `id:note-save-history-row-state-0`。
+2. 第一次按 `id:note-save-history-restore`：`begin_history_restore` 在 `summary.requires_confirmation() && !history_confirm` 处设置 `history_confirm=true` 并直接返回，**不发文件请求**。
+3. 此时出现 `id:note-save-history-confirm`，恢复按钮文案变为 `Restore as copy anyway…`；`history_confirm` 为 true。
+4. 第二次按恢复按钮才进行上下文/ticket/lease/gate 检查并调用 `pick_save_path`。
+5. `CurrentDocument` 行一次按恢复按钮直接进入选择器，不要求确认。
+
+#### 5.2 Retry 两条分支（条件 3）
+
+- **Stale without request**：`retry_save_history` 在 `history_restore_pending` 时直接返回；在 `save_history_disabled_reason().is_some()` 或 `capture_history_binding(binding.open) != Some(&binding)` 时写入 `NoteSaveHistoryRestoreStale` 并返回。断言：请求计数（reconcile/list/file_requests）不增加、`open_ticket` 不变、错误 DOM 显示 Stale。
+- **LoadFailed with request**：条件合法时调用 `start_save_history_load`；若 `HistoryReconcileOutcome::Failed` 或 `HistoryListOutcome::Failed`/`None`，`finish_history_load` 写 `NoteSaveHistoryLoadFailed`。断言：发生新请求、错误变成 LoadFailed、不是 Stale。两个测试必须分开。
+
+#### 5.3 恢复映射与可达性（条件 4）
+
+| 来源 | 映射 | 可达性 |
+|---|---|---|
+| `HistoryReadOutcome::Failed` -> `NotStarted { failed }` | `NoteSaveHistoryRestoreCreateFailed` | app_root，FakeHistory `push_read(Failed)` |
+| `HistoryReadOutcome::IntegrityFailed` | `NoteSaveHistoryRestoreIntegrity` | app_root，FakeHistory `push_read(IntegrityFailed)` |
+| `HistoryReadOutcome::StaleRoot` | `NoteSaveHistoryRestoreStale` | app_root，FakeHistory `push_read(StaleRoot)` |
+| `HistoryReadOutcome::NotFound` | `NoteSaveHistoryRestoreExpired` | app_root，FakeHistory `push_read(NotFound)` |
+| `HistoryReadOutcome::TooLarge` / 摘要超限 | `NoteSaveHistoryRestoreTooLarge` | app_root |
+| `HistoryReconcileOutcome::StaleRoot` / `HistoryListOutcome::StaleRoot` | 面板 `NoteSaveHistoryUnavailable` | app_root，FakeHistory `push_reconcile`/`push_list` |
+| `HistoryReconcileOutcome::Unavailable` / `HistoryListOutcome::Unavailable` | 面板 `NoteSaveHistoryUnavailable` | app_root |
+| `HistoryReconcileOutcome::Failed` / `HistoryListOutcome::Failed` | 面板 `NoteSaveHistoryLoadFailed` | app_root |
+| `NotCreated { target_exists }` | `NoteSaveHistoryRestoreTargetExists` | app_root |
+| `NotCreated { cancelled }` / chooser `None` | `NoteSaveHistoryRestoreCancelled` | app_root |
+| `NotStarted { failed }` 或 worker `Err` | `NoteSaveHistoryRestoreCreateFailed` | app_root（FakeHistory Read Failed；worker Err 为 helper 级） |
+| `CreatedMismatch` | `NoteSaveHistoryRestoreReadbackMismatch` | **helper-only** |
+| `CreatedUnverified` | `NoteSaveHistoryRestoreReadbackUnverified` | **helper-only** |
+| `CreatedVerified` 但打开/激活失败 | `NoteSaveHistoryRestoreOpenFailed` | **helper-only** |
+| chooser `Err` | `NoteSaveHistoryRestoreDialogFailed` | app_root（未配置 pick answer） |
+| 扩展名/格式不匹配 | `NoteSaveHistoryRestoreExtension` | app_root |
+| 选择路径无效 | `NoteSaveHistoryRestorePathInvalid` | app_root |
+| guard 获取失败 | `NoteSaveHistoryUnavailable` | helper-only |
+| lease/gate 忙 | `NoteSaveHistoryRestoreBusy` | helper-only（并发注入；按钮正常路径会先 disabled） |
+| ticket 耗尽 | `NoteSaveHistoryTicketExhausted` | app_root（见 5.4） |
+
+`RESTORE_STALE_SELECTION` 与 `RESTORE_BINDING_CHANGED` 英文相同，合并为 `NoteSaveHistoryRestoreStale`。
+
+#### 5.4 Ticket 种子（条件 5）
+
+使用 `with_note_open_ticket_seed`：
+
+- **panel-open ticket 耗尽**：`u64::MAX - 1`。打开文件消耗一次到 `u64::MAX`；按保存历史时 `start_save_history_load` 的 `checked_add` 失败，进入 Error，写 `NoteSaveHistoryTicketExhausted`；reconcile/list 调用为 0。
+- **restore ticket 耗尽**：`u64::MAX - 2`。打开文件、打开历史各消耗一次到 `u64::MAX`；选择行后按恢复，`begin_history_restore` 的 `checked_add` 失败，写 `NoteSaveHistoryTicketExhausted`；无 chooser、无 read/write。
+- 两者均通过 app_root 主窗口测试，不标 helper-only；测试不要用 `u64::MAX` 直接假设次数。
+
+#### 5.5 拆分与负行为
+
+新增 `note_session_restore_feedback.rs`，从 `note_session_restore_copy.rs` 移出：
+
+- `finish_history_restore_error`
+- `finish_history_restore_worker`
+- `focus_history_primary`（`pub(super)`）
+
+`note_session_restore_copy.rs` 保持约 365-375 行，cap 400；新模块约 150-170 行，cap 200。拆分只移动方法，不改变清理顺序、`RestoreOpenFailure` 字符串映射以外的逻辑、ticket/lease/gate/选择/焦点行为。`restore_cleanup_error` 参数类型改为 `MessageId`，其余清理顺序保持原样。
+
+#### 6. 白名单、预算上限与合并顺序
+
+#### 6.1 白名单
 
 **本地化 crate**
 
 - `crates/nekooffice-localization/src/message_id.rs`
-- `crates/nekooffice-localization/src/message_id_registry.rs`
-- `crates/nekooffice-localization/src/message_keys.rs`
-- `crates/nekooffice-localization/src/message_metadata.rs`
-- `crates/nekooffice-localization/src/builtin/mod.rs`
-- 新模块：`crates/nekooffice-localization/src/builtin/note_save_history/`（`mod.rs`、`en.rs`、`zh_cn.rs`、`zh_tw.rs`、`ja.rs`、`ko.rs`、`es.rs`）
-- 六个顶层聚合文件各追加一行 `entries.extend(super::note_save_history::…::entries());`
-  - `builtin/en.rs`、`es.rs`、`ja.rs`、`ko.rs`、`zh_cn.rs`、`zh_tw.rs`
-- 新测试：`crates/nekooffice-localization/tests/note_save_history_contract.rs`
+- `message_id_registry.rs`
+- `message_keys.rs`
+- `message_metadata.rs`
+- `builtin/mod.rs`
+- 新 `builtin/note_save_history/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs`
+- 六个顶层 `builtin/{en,es,ja,ko,zh_cn,zh_tw}.rs`（仅各加一行）
+- 新 `tests/note_save_history_contract.rs`
 
-**应用**
+**应用与测试**
 
 - `apps/nekooffice/src/note/note_save_history_policy.rs`
-- `apps/nekooffice/src/note/note_save_history_view.rs`
-- `apps/nekooffice/src/note/note_save_history.rs`
-- `apps/nekooffice/src/note/note_session_restore_copy.rs`
-- 新文件：`apps/nekooffice/src/note/note_session_restore_feedback.rs`
-- `apps/nekooffice/src/note/note_session_restore_worker.rs`
-- `apps/nekooffice/src/note/note_ui.rs`
-- `apps/nekooffice/src/note.rs`（注册新模块）
-- `apps/nekooffice/src/note/note_save_history_tests.rs`（仅类型断言更新）
-- `apps/nekooffice/tests/note_session/history_fixture.rs`（增加列表/对账 gate，纯测试辅助）
-- 新测试：`apps/nekooffice/tests/note_session/save_history_localization.rs` 及其子模块 `live.rs`、`guards.rs`、`layout.rs`
-- `apps/nekooffice/tests/note_session.rs`（注册新测试模块）
+- `note_save_history_view.rs`
+- `note_save_history.rs`
+- `note_session_restore_copy.rs`
+- 新 `note_session_restore_feedback.rs`
+- `note_session_restore_worker.rs`
+- `note_ui.rs`
+- `note.rs`
+- 新内部测试 host `note_save_history_missing_tests.rs`
+- `note_save_history_tests.rs`
+- `apps/nekooffice/tests/note_session/history_fixture.rs`
+- 新 `apps/nekooffice/tests/note_session/save_history_localization.rs` 及 `live.rs`、`guards.rs`、`layout.rs`
+- `apps/nekooffice/tests/note_session.rs`
 
-**不应修改**：`note_feedback.rs`、`note_save/*`（除已有调用关系外）、全局 `status` 渲染、文档、路线图、`NekoWite_win`、生成物。
+**不改**：`note_feedback.rs`、`note_save/*` 的生产文案、文档、路线图、`NekoWite_win`、生成物、全局状态渲染、原生对话框。
 
-#### 4.2 必须拆分
+#### 6.2 逐文件新上限（取代旧上限）
 
-`note_session_restore_copy.rs` 当前 **521 行**，超过 400 行软预算。抽出以下内容到新文件 `note_session_restore_feedback.rs`（约 150-170 行）：
+以下上限是明确 ceiling；没有 `#[rustfmt::skip]`，没有为满足行数而手工压行/合并行。若 rustfmt 后超过上限，停止并拆分，不压行。
 
-- `finish_history_restore_error`
-- `finish_history_restore_worker`
-- `focus_history_primary`（原私有 helper，改 `pub(super)` 供拆分文件使用）
+| 文件 | HEAD 行数 | 预计行数 | 新上限 |
+|---|---:|---:|---:|
+| `message_id.rs` | 478 | 约 510（+32） | 515 |
+| `message_id_registry.rs` | 481 | 约 513（+32） | 520 |
+| `message_keys.rs` | 487 | 约 519（+32） | 525 |
+| `message_metadata.rs` | 463 | 约 496（+32 列表 + args 项） | 510 |
+| `builtin/en.rs` | 520 | 521（+1） | 525 |
+| `builtin/es.rs` | 584 | 585（+1） | 590 |
+| `builtin/ja.rs` | 547 | 548（+1） | 555 |
+| `builtin/ko.rs` | 517 | 518（+1） | 525 |
+| `builtin/zh_cn.rs` | 433 | 434（+1） | 445 |
+| `builtin/zh_tw.rs` | 436 | 437（+1） | 450 |
+| `builtin/mod.rs` | 39 | 40（+1） | 45 |
+| 新 `note_save_history/*.rs`（每个） | 无 | 约 45-75 | 100 |
+| `note_save_history_policy.rs` | 182 | 约 195 | 210 |
+| `note_save_history_view.rs` | 322 | 约 345-355 | 370 |
+| `note_save_history.rs` | 309 | 约 300 | 320 |
+| `note_session_restore_copy.rs` | 521 | 约 365-375 | 400 |
+| 新 `note_session_restore_feedback.rs` | 无 | 约 150-170 | 200 |
+| `note_session_restore_worker.rs` | 176 | 约 176 | 190 |
+| `note_ui.rs` | 356 | 约 350 | 365 |
+| `note.rs` | 333 | 约 335 | 340 |
+| 新 `note_save_history_missing_tests.rs` | 无 | 约 250-350 | 500 |
+| `note_save_history_tests.rs` | 72 | 约 72 | 100 |
+| `tests/note_session.rs` | 396 | 397（+1） | 400 |
+| `notes` 新测试文件（每个） | 无 | ≤800 | 800 |
 
-`note_session_restore_copy.rs` 预计降至约 **365-375 行**，低于 400。拆分只移动方法和类型，不改变 ticket、lease、gate、选择、关闭、Worker 顺序或任何 IO 语义。
+受控 `<600` 例外只覆盖 `message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`message_metadata.rs` 四张穷尽表；理由保持：枚举/注册表/keys/metadata 的单一声明保证穷尽匹配与 `MessageId::ALL` 一致性，拆散会引入通配回退。四者均低于 600 硬上限；若新增 ID 超过新上限，必须拆分，不得扩大例外。
 
-#### 4.3 本地化核心与预算例外
+#### 6.3 合并顺序
 
-当前 HEAD：
+- **H1 本地化数据层**：追加 32 个 ID、相同顺序的 registry/keys/metadata；`argument_names` 加 VersionRow；critical 列表加 32 个 non-critical；新建六语 `builtin/note_save_history` 模块并在六个顶层文件各加一行；新增 contract test。H1 独立编译。
+- **H2 应用类型/渲染与编译适配**：policy 改为 `MessageId` 常量 + `HistoryUnavailableReason`；两个错误信号改 `Option<MessageId>`；删除死 `save_history_status`；view 动态渲染/行参数；history/restore worker 参数改 ID；拆分 feedback；同步 `note_ui`；**同时**在 H2 更新 `note_save_history_tests.rs` 的 `as_deref()` 断言以及 `history_fixture.rs` 的编译适配，保证此 commit 编译通过。H2 保留既有英文行为测试。
+- **H3 新测试**：只新增 `save_history_localization` 测试文件、内部缺失 host 模块、测试模块注册与布局/真实实时切换覆盖；不把 H2 必需的编译修复留到 H3。
 
-| 文件 | 当前行数 | 预计增加后 | 处理 |
-|---|---:|---:|---|
-| `message_id.rs` | 478 | 约 521 | 受控例外 |
-| `message_id_registry.rs` | 481 | 约 524 | 受控例外 |
-| `message_keys.rs` | 487 | 约 530 | 受控例外 |
-| `message_metadata.rs` | 463 | 约 508 | 受控例外 |
+#### 7. 测试矩阵
 
-理由：这四张表是编译期穷尽表；`message_id.rs` 的枚举必须保持单一声明才能保留 `MessageId::ALL` 与穷尽匹配，`message_id_registry.rs` 已是拆出的伴随注册表；拆散 `key()`/`argument_names()`/`critical()` 的穷尽 `match` 会引入通配回退并失去编译期完整性。所有文件均低于 600 行硬上限，新增 ID 全部追加在末尾、不改变既有 ID 顺序；本例外仅覆盖这四张穷尽表，需评审明确接受。若后续再增加 ID，必须先拆分 `message_keys.rs`/`message_metadata.rs`，不得突破 600。
+#### 7.1 本地化契约测试
 
-新 `builtin/note_save_history` 模块独立于 `builtin/note_save`，六个文件各约 50-70 行；`builtin/mod.rs` 当前 39 行，加一行模块声明；顶层 `es.rs` 当前 584 行，加一行入口后约 585 行，仍低于 600，但后续应停止继续向顶层文件追加。
+`crates/nekooffice-localization/tests/note_save_history_contract.rs`：
 
-应用文件预算：`note_save_history_policy.rs` 182 行、`note_save_history_view.rs` 322 行、`note_save_history.rs` 309 行、`note_session_restore_worker.rs` 176 行、`note_ui.rs` 356 行；预计均保持在 400 以下。测试文件每个保持 800 以下，`live.rs`/`layout.rs`/`guards.rs` 分开。
+- 精确校验 **32 个**新 ID 的 key、六语表、`critical()==false`、`plural()==false`、参数 schema。
+- 精确校验复用 ID：`Close`（六语：Close/关闭/關閉/閉じる/닫기/Cerrar）、`NoteSaveReasonLeaseBusy`、`NoteInputPending`；不要把它们误写成全 `Close`。
+- English 逐字节比较当前 HEAD 字面量；覆盖 `…`、`·`、`;`、`8 MB`、末尾标点。
+- 缺失新 ID 的目录：`render` 为 `Ok("[unavailable]")`，并产生 `MissingMessage` 诊断；新 ID 不因缺失变成 critical。
+- VersionRow：
+  - 正确三参数 -> 英文 `Version 1 · 24 bytes · 123 ms`，各语言占位正确。
+  - 缺少参数、额外参数、重复参数、错误参数名/类型 -> `Err(RenderError::Arguments(MessageId::NoteSaveHistoryVersionRow))`，不 panic。
+  - 目录条目缺少占位符（模板缺 `{bytes}` 等）-> `CatalogError::ArgumentMismatch`，不能构造坏 catalog。
+  - 缺失 VersionRow ID 但参数完整 -> `Ok("[unavailable]")`；通过 `text_for` 仍为 `[unavailable]`，不 panic。
+  - 说明 `Close` 仍 critical：直接 `ResolvedCatalog::render` 缺失时返回 `MissingCritical`，UI `text_for` 映射 `[unavailable]`；测试区分两者。
 
-#### 5. 合并顺序与现有测试影响
+#### 7.2 app_root 真实主窗口测试
 
-#### 5.1 合并顺序
+`save_history_localization/live.rs` 与 `guards.rs`，使用真实 `app_root`/`Headless`、`FakeHistory`、`MutableLocale`：
 
-1. **H1 本地化数据层**：按表顺序追加 43 个 ID 到 `message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`message_metadata.rs`；新建 `builtin/note_save_history` 六语模块并接入六个顶层文件；新增 `note_save_history_contract.rs`。
-2. **H2 应用类型与渲染**：替换 policy 常量为 `MessageId`；转换两个 `Option<String>` 信号；删除死 `save_history_status`；更新 view 动态渲染与参数行；更新 history 流程、restore worker/feedback 拆分及调用方。
-3. **H3 行为/布局/实时切换测试**：更新 `note_save_history_tests.rs` 类型断言，增加新测试模块，补 `history_fixture` gate 和布局验证。
+1. **打开/空态/实时切换**：打开文件→保存历史；断言按钮文本、按钮 `acc_name`、面板 `acc_name`（`.label`）、标题、说明、空态；在 `en` 与 `zh-CN`/`ja`/`es`（布局另含全部六语）间切换；断言面板不关闭、焦点不丢失，修正 v1 的“封面不关闭”笔误为“面板不关闭、焦点不丢失”。
+2. **加载态**：给 `FakeHistory` 加确定性 list/reconcile gate（H2 编译适配）；保持 gate 断言 loading 文案实时切换，释放后进入确定状态，不写文件。
+3. **加载错误与 Renewal 区分**：
+   - `HistoryReconcileOutcome::Failed` / `HistoryListOutcome::Failed` -> LoadFailed + Retry 文案；实时切换。
+   - `HistoryReconcileOutcome::StaleRoot` / `HistoryListOutcome::StaleRoot` / `Unavailable` -> Unavailable 文案；实时切换。
+   - Retry disabled/context-change -> Stale 且零请求（单独测试）。
+   - Retry 实际请求失败 -> LoadFailed 且请求已发生（单独测试）。
+4. **行、来源、状态**：
+   - 断言 `note-save-history-row-label-0` 的精确参数格式化；`note-save-history-row-provenance-0`；`note-save-history-row-state-0`。
+   - 分别构造 `CurrentDocument`、`EarlierPathNeedConfirm`、`Unique`、`Unreconciled`；实时切换。
+   - 确认流按 5.1：首次按恢复只出现 `note-save-history-confirm` 与按钮 `Restore as copy anyway…`，不增加文件请求；第二次才进入选择器。
+5. **恢复错误/取消/成功**：
+   - app_root 可达：Cancel、DialogFailed（未提供 pick answer）、TargetExists、TooLarge、NotFound/Expired、Extension、PathInvalid、Read Failed/CreateFailed、IntegrityFailed、Read StaleRoot/Stale、restore ticket 耗尽（`u64::MAX-2`）、panel ticket 耗尽（`u64::MAX-1`）、close block（`NoteCloseBlockedRestore`）。
+   - helper-only：`ReadbackMismatch`、`ReadbackUnverified`、`OpenFailed`；`RestoreBusy`/guard 失败通过 helper 注入，并标注不可作为 app_root 证据。
+   - 成功路径：面板关闭、新标签产生、原文件不变；全局 `bootstrap-status` 保持英文 `RESTORE_SUCCESS`；断言 `note-save-history-status` 不存在。
+6. **关闭阻挡/焦点**：恢复 pending 时关闭阻挡仍走 `NoteCloseBlockedRestore`；Esc/关闭按钮焦点回到历史按钮；恢复错误 focus primary；切换 locale 不改变焦点归属。
+7. **Home/未打开**：Home 或没有活动文档时 `note-save-history` **不存在**（不是 disabled）；可通过 helper 验证 `save_history_disabled_reason()` 返回 `Page`/`NoBinding` 原因，不把隐藏原因当可见文案。
+8. **错误写入/清除点**：
+   - 加载错误：ticket、lease busy、unavailable、load failed、retry stale 等写入；`start_save_history_load` 与 `close_save_history` 清理；重试后旧文案消失，新文案按当前 locale 渲染。
+   - 恢复错误：预检查 stale/too-large/ticket/busy/unavailable；worker 各 outcome；`begin_history_restore`、`select_history_entry`、`close_save_history`、成功路径清理；断言错误节点消失/被替换，不残留旧 ID 文本。
+   - 通过 helper 直接驱动 `finish_history_restore_error`/`restore_cleanup_error`，标注 helper-only。
 
-H1 独立可编译；H2 依赖 H1；H3 依赖 H2。共享文件（六语 builtin、message 四表）采用尾部追加，避免与并发工作冲突。
+#### 7.3 缺失目录、坏参数与 helper host
 
-#### 5.2 预计受影响的既有测试
+`note_save_history_missing_tests.rs`（内部测试 host，加入白名单）：
 
-- `apps/nekooffice/src/note/note_save_history_tests.rs:43`：`history_restore_error.get_untracked().as_deref() == Some(...)` 必须改为 `== Some(MessageId::…)`（或保留常量名并去掉 `as_deref()`）。
-- `save_history/restore.rs`、`panel.rs`、`real.rs`：当前英文断言应保持通过，因为英文逐字节不变；`RESTORE_SUCCESS` 继续由全局 `bootstrap-status` 以英文断言。
-- `save_localization/live.rs`、`layout.rs`：`note-save-history` 按钮文案与无障碍名称英文不变，应通过；仅确认动态渲染后无障碍名称仍同步。
-- `note_save_history_policy` 内 `restore_button_label` 返回值类型变化：仅 `note_save_history_view.rs:197` 调用方需要更新。
-- `restore_cleanup_error` 参数从 `&str` 改为 `MessageId`：`note_session_restore_copy.rs` 调用点与 `note_save_history_tests.rs:40` 同步更新。
-- 新增 `MessageId::ALL` 遍历测试（`contract.rs`、`formatting.rs`、`localization_surface.rs`）：只要六语全部登记且参数 schema 正确，应通过；不新增硬编码总数断言。
+- 提供 `critical_only_snapshot`、`make_note_with_locale`、启动/热键 helpers；挂载 `save_history_button`/`save_history_panel` 及 helper states。
+- 缺失新目录 ID：面板标题/说明/按钮/错误/行/恢复标签渲染 `[unavailable]`；按钮、恢复、关闭仍可操作（不因本地化缺失 disabled）。
+- VersionRow 缺失目录或坏参数：`[unavailable]`/不 panic/不 disable；“坏参数”只通过 render helper 触发，生产构造始终传三参数。
+- 面板 label 与按钮 acc name 在 missing/local live 切换中可读。
+- `ReasonNoBinding` 及其他隐藏原因仅 helper 级 `.is_some()`/枚举断言；**不进入布局检查**。
+- 不把 `Headless::compose` 冒充真实输入法；helper-only 状态明确标注。
 
-#### 6. 测试矩阵
+#### 7.4 布局
 
-#### 6.1 本地化契约
+对 `en`、`zh-CN`、`zh-TW`、`ja`、`ko`、`es` 在 420 与 960 宽、640 高检查所有可见面板文案：
 
-`crates/nekooffice-localization/tests/note_save_history_contract.rs`，全部纯测试、不依赖 app：
+- `note-save-history`（按钮）、panel、title、description、loading、unavailable、error、retry、empty、row-label、row-provenance、row-state、confirm、restore、restore-pending、restore-error、close。
+- 最长文案覆盖 Description、Unavailable、ReadbackMismatch、OpenFailed、RestoreConfirm；`ReasonNoBinding` 不检查，因为不可见。
+- 断言无 hidden/clipped/零尺寸/越界；若长翻译需要换行，只允许 `min_w(px(0.0))`/`whitespace_normal()` 等布局安全样式，不改变行为。逐文件上限使用 6.2 表。
 
-- 43 个新 ID 在 `MessageId::ALL` 中存在且 key 唯一；所有 43 个新 ID `critical() == false`、`plural() == false`。
-- 除 `NoteSaveHistoryVersionRow` 外 `argument_names()` 为空；该行参数名精确为 `["sequence", "bytes", "captured_at_ms"]`。
-- 表格逐行断言六语精确拷贝，等价于现有 `note_save_contract.rs` 的 `assert_table` 形式；英文列必须等于当前源码字面量。
-- `NoteSaveHistoryVersionRow` 使用参数渲染，断言英文为 `Version 1 · 24 bytes · 123 ms`；中文/日文等参数占位不丢失。
-- 缺失新 ID 的目录：`resolved.render(...)` 返回 `Ok("[unavailable]")`，且产生 `Diagnostic::MissingMessage`；带参数的 row ID 缺失时同样返回 `[unavailable]`。
-- 复用 ID：`MessageId::Close` 六语精确为 `Close`；`MessageId::NoteInputPending` 六语与当前一致；不新增重复的 `NoteSaveHistoryClose`/`NoteSaveHistoryIme`。
-- 英文回归：所有英文列与 HEAD 字面量比较；特别覆盖 `…`、分号、`8 MB`、`·` 和末尾句号。
+#### 8. 验证命令与真窗口协议
 
-#### 6.2 app_root 实主窗口实时切换
-
-使用 `note_session` 测试中现有 `Headless` + `app_root` 路径，而不是 helper-only host；`FixedEnglishLocale`/`MutableLocale` 和 `switch_to` 复用现有模式。所有 `app_root` 测试至少在 `en` 起点断言英文，再切换 `zh-CN`、`ja`、`es`（必要时加 `zh-TW`/`ko`，与布局矩阵一致）。
-
-测试场景：
-
-1. **面板打开与空态**：打开真实文件、打开保存历史面板；断言 `note-save-history` 文本和无障碍名称、`note-save-history-title`、`note-save-history-description`、`note-save-history-empty`；切换 locale 后四者更新且封面不关闭、焦点不丢失。
-2. **加载态**：测试 fixture 增加可控的列表/对账 gate；保持 gate 时断言 `note-save-history-loading` 六语切换，释放后进入空态/行态；验证不修改文件内容。
-3. **加载失败/不可用/重试**：`HistoryReconcileOutcome::Failed`/`HistoryListOutcome::Failed` 断言 `note-save-history-error` 与 `note-save-history-retry`；`HistoryListOutcome::Unavailable` 断言 `note-save-history-unavailable`；切换 locale 后错误和 Retry 同步；点击 Retry 后请求仍按原路径发起，重试失败时保留 `NoteSaveHistoryRestoreStale` 的渲染。
-4. **行与确认态**：构造 `CurrentDocument`、`EarlierPathNeedConfirm`、`Unique`、`Unreconciled` 四种场景；断言 `note-save-history-row-label-0` 参数格式化（含精确数字/单位）、`row-provenance-0`、`row-state-0`；切换 locale 后行文本、来源、状态同步。选择 earlier 行后断言 `note-save-history-confirm` 与 `note-save-history-restore` 从 `Restore as copy…` 变为 `Restore as copy anyway…`；切换 locale 后两者同步。
-5. **恢复待处理、错误、取消和成功**：
-   - 阻塞 `FakeHistory` 读版本，断言 `note-save-history-restore-pending` 六语切换；保持行、恢复、关闭按钮原 disabled 状态不变。
-   - 取消选择器（`on_pick_save_path(None)`）断言 `note-save-history-restore-error` 为 `Restore cancelled; no copy was created.` 及六语；文件未改动。
-   - 未调用 `on_pick_save_path` 触发对话框不可用（当前 app_root 路径）断言 `NoteSaveHistoryRestoreDialogFailed`。
-   - 选择已存在目标断言 `TargetExists`；超大版本断言 `TooLarge`；`FakeHistory` 读 `NotFound` 断言 `Expired`；不合法扩展名/路径分别断言 `Extension`/`PathInvalid`。
-   - 成功路径断言新标签打开、原文件未变、面板关闭、`bootstrap-status` 仍为英文 `RESTORE_SUCCESS`（明确不属于本切片），以及 `note-save-history-status` 不再存在。
-6. **关闭阻挡回归**：恢复 pending 时按关闭标签，断言 `note-close-blocked` 仍使用既有 `NoteCloseBlockedRestore`，六语切换正常；恢复完成后阻挡清除。
-
-#### 6.3 守卫、失败与不可达路径
-
-`app_root` 可稳定覆盖：
-
-- IME 组合中保存历史按钮 disabled（复用 `app.compose`）；保持编辑内容和 revision 不变。
-- 关闭提示打开时历史按钮 disabled，按钮文案和面板不出现。
-- 搜索、命令面板、重命名、Home 页面、无绑定文档时历史按钮/恢复按钮 disabled 及现有面板状态不变；恢复按钮 disabled 时的既有原因优先级不改。
-- `open_ticket` 耗尽（用现有 seed 能力）时打开历史面板，断言 `NoteSaveHistoryTicketExhausted` 错误及六语；无历史读/写调用。
-- 恢复 pending 时关闭、行选择、保存、另存副本等既有禁用语义不变；恢复关闭阻挡只通过既有 `history_close_blocked` 产生。
-
-**helper-only（必须标注，不冒称 app_root 可达）**：
-
-- `HISTORY_REASON_LEASE_BUSY` 作为加载错误、`RESTORE_BUSY`、恢复阶段 ticket 耗尽：通过直接构造 `NoteUi` 或 `restore_cleanup_error` 的既有单元测试验证 `MessageId` 映射与清理顺序。
-- `RESTORE_READBACK_MISMATCH`、`RESTORE_READBACK_UNVERIFIED`、`RESTORE_OPEN_FAILED`、`RESTORE_CREATE_FAILED`（以及 worker panic/返回值不可信）：通过 `RestoreWorkerOutcome`/`RestoreOpenFailure` 映射 helper 验证；若测试要纳入 app_root，必须新增自定义 selected-file/readback 端口，否则明确标为 helper-only。
-- `HISTORY_REASON_*` 中 UI 当前只做 `.is_some()` 的隐藏原因：helper 级断言返回的 `MessageId` 和优先级；不为不可见原因编造可见 DOM 断言。
-- 缺失目录 app 级 host：用 `LocaleSnapshot` 注入缺少新 ID 的目录，直接渲染 `save_history_panel`/`save_history_button`；因 `Close` 仍 critical，说明临界目录中的既有 `x` 行为与真实缺失时 `text_for` 的 `[unavailable]` 行为。
-
-#### 6.4 缺失目录、英文回归与布局
-
-- 缺失目录：新 ID 全部非 critical，渲染为 `[unavailable]`，不得 panic、不得禁用面板操作；`NoteSaveHistoryVersionRow` 有参数时同样安全；不复用/篡改 `Close` 的 critical 状态。
-- 英文回归：运行旧 `save_history/{panel,restore,real}.rs` 原有英文断言；新增 app_root 测试在 `en` 下覆盖所有可见面板状态及参数行，防止英文因模板空格/标点变化。
-- 布局：对 `en`、`zh-CN`、`zh-TW`、`ja`、`ko`、`es` 六语分别在 420 和 960 宽、640 高下，逐一检查 `note-save-history`、panel、title、description、loading、unavailable、error、retry、empty、row-label、row-provenance、row-state、confirm、restore、restore-pending、restore-error、close 的 `hidden=false`、`clipped=false`、非零尺寸且在视口内。最长文案优先覆盖 `Description`、`Unavailable`、`RestoreReadbackMismatch`、`RestoreOpenFailed`、`ReasonNoBinding`。若长译文触发换行裁剪，只允许在现有 `text` 上加 `min_w(px(0.0))`/`whitespace_normal()` 等布局安全样式，不改变行为。
-
-#### 6.5 命令
-
-先跑最小目标：
+#### 8.1 固定 target 与离线门
 
 ```bash
-cargo test --locked --manifest-path crates/nekooffice-localization/Cargo.toml \
+export CARGO_TARGET_DIR=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target
+```
+
+所有 Cargo 命令必须带 `--locked --offline`，不得回退到 `~/.cache`、`/tmp` 或其他临时 target。
+
+最小相关：
+
+```bash
+cargo test --locked --offline --manifest-path crates/nekooffice-localization/Cargo.toml \
   --test note_save_history_contract
-
-cargo test --locked --manifest-path apps/nekooffice/Cargo.toml \
-  --lib note_save_history
-
-cargo test --locked --manifest-path apps/nekooffice/Cargo.toml \
+cargo test --locked --offline --manifest-path apps/nekooffice/Cargo.toml --lib note_save_history
+cargo test --locked --offline --manifest-path apps/nekooffice/Cargo.toml \
   --test note_session save_history_localization
-
-cargo test --locked --manifest-path apps/nekooffice/Cargo.toml \
+cargo test --locked --offline --manifest-path apps/nekooffice/Cargo.toml \
   --test note_session save_history
-
-cargo test --locked --manifest-path apps/nekooffice/Cargo.toml \
+cargo test --locked --offline --manifest-path apps/nekooffice/Cargo.toml \
   --test note_session save_localization
 ```
 
-随后对本切片涉及的两个 manifest 跑完整门：
+完整门：
 
 ```bash
-cargo fmt --manifest-path crates/nekooffice-localization/Cargo.toml --all -- --check
-cargo fmt --manifest-path apps/nekooffice/Cargo.toml --all -- --check
+npx --yes pnpm verify
+# verify = typecheck + lint + test + perf + build + \
+#  pnpm --filter @nekowite/desktop check:export-css
 
-cargo clippy --locked --manifest-path crates/nekooffice-localization/Cargo.toml --all-targets -- -D warnings
-cargo clippy --locked --manifest-path apps/nekooffice/Cargo.toml --all-targets -- -D warnings
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings
+cargo test --workspace --all-targets --locked --offline
+cargo build --workspace --all-targets --locked --offline
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --locked --offline --no-deps
 
-cargo test --locked --manifest-path crates/nekooffice-localization/Cargo.toml --all-targets
-cargo test --locked --manifest-path apps/nekooffice/Cargo.toml --all-targets
-
-cargo build --locked --manifest-path crates/nekooffice-localization/Cargo.toml --all-targets
-cargo build --locked --manifest-path apps/nekooffice/Cargo.toml --all-targets
+# 进程环境不能泄漏全局 locale：
+LANG=ja_JP cargo test --locked --offline --manifest-path apps/nekooffice/Cargo.toml \
+  --test note_session
 ```
 
-若主仓库门禁同时要求根级 JS 门，使用 `npx --yes pnpm typecheck && npx --yes pnpm lint && npx --yes pnpm test && npx --yes pnpm build`；本切片不修改 JS 源码，但不得把未运行的门说成通过。
+并同时跑 `crates/nekooffice-localization` 与 `apps/nekooffice` 各自 manifest 的 fmt/clippy/test/build（相同 `CARGO_TARGET_DIR` 与 `--locked --offline`）；`pnpm verify` 是不可省略的根级六门。任何未执行或失败的门必须记录为未通过/blocked，不能以“未改动该层”代替。
 
-#### 6.6 真窗口取证与诚实边界
+#### 8.2 真窗口协议（条件 13）
 
-Headless 测试不等于真实窗口，`xvfb-run` 也不等于 Wayland。
+- 记录构建二进制的新 SHA；先构建固定 target。
+- 准备项目内私有沙盒：创建权限 `0700` 的 `HOME`、`XDG_CONFIG_HOME`、`XDG_DATA_HOME`、`XDG_CACHE_HOME`、`XDG_STATE_HOME`、`XDG_RUNTIME_DIR`；使用独立 `LANG` 会话（`en_US.UTF-8`、`zh_CN.UTF-8`、`ja_JP.UTF-8`、`es_ES.UTF-8`）或在私有沙盒内由用户显式操作；**不写入真实用户 XDG/设置**，不做未经请求的设置写入。每轮记录私有目录权限和文件。
+- **主路径 Wayland**：私有 KWin virtual Wayland compositor 中运行 `nekooffice`（真实 `WAYLAND_DISPLAY`/`GDK_BACKEND=wayland`，非 XWayland）；**次路径 X11**：bwrap + Xvfb（`GDK_BACKEND=x11`）单独留证。两者都从私有 HOME/XDG 启动。
+- 手动流程：Home → 打开磁盘 Markdown → 修改并保存两次产生历史版本 → 打开保存历史 → 核对标题/说明/空态/行/来源/状态 → 选择 CurrentDocument 与 EarlierPathNeedConfirm → 首次恢复确认、第二次进入选择器 → 取消/错误路径 → 成功恢复后核对全局英文成功状态及新标签/原文件不变 → 关闭并检查焦点。逐个语言会话或显式切换验证。
+- 检查：真实窗口截图/无障碍树/正常退出；期间真实用户 XDG、文档、vault、marker 无新写入（只允许系统缓存）；不把 `Headless::compose` 当真实 IME；不声称原生对话框已本地化。
+- **如实 blocked**：没有真实 KWin virtual Wayland compositor 时，Wayland 主路径记为 `blocked/unrun`，不得用 Xvfb/XWayland 替代；没有 bwrap 时 X11 记为 `blocked`；两种证据不得互相冒充，也不得把 Headless 当真实窗口。
 
-1. **构建**：`cargo build --locked --manifest-path apps/nekooffice/Cargo.toml --bin nekooffice`。
-2. **X11/Xvfb 候选路径**（NekoOffice 当前规划中唯一已有实证的图形路径）：
-   ```bash
-   xvfb-run -a env GDK_BACKEND=x11 LANG=zh_CN.UTF-8 \
-     cargo run --locked --manifest-path apps/nekooffice/Cargo.toml --bin nekooffice
-   ```
-   使用项目内隔离的 XDG 目录；在真实主窗口按 Home 打开文件、写入并保存两次、打开保存历史、切换设置语言到 `en`/`zh-CN`/`ja`/`es`、选择版本、确认、取消和失败路径；记录实际窗口、命令和观察结果。若使用截图/键盘工具，需注明工具及窗口系统。
-3. **Wayland**：只有存在真实 Wayland compositor 时使用 `env GDK_BACKEND=wayland WAYLAND_DISPLAY=<真实 socket> XDG_SESSION_TYPE=wayland` 运行并验证焦点/IME；不得用 Xvfb、XWayland 或 X11 截图替代。当前环境若无真实 Wayland 会话，必须记录“未运行/未取证”，不得声称 Wayland 通过。
-4. **其他平台**：不宣称 Windows、macOS 或 WebView 证据；本次产物只是 NekoOffice 的 Rust/GTK/NSH 代码变更。
+#### 9. 风险、回退与最终声明
 
-#### 7. 行为保持不变量与风险
+#### 9.1 风险
 
-#### 7.1 必须保持不变
+- 全局 `RESTORE_SUCCESS` 仍是英文且不会随 locale 重渲染；原生恢复选择器文案仍为英文。两者是明确排除项，验收不得宣称“恢复全链路已本地化”。
+- 删除 `save_history_status` 是内部字段清理；无当前生产者/测试引用，若未来分支依赖需重新设计；保守替代方案是保留字段但改为 `Signal<Option<MessageId>>` 且不增加生产者。
+- 隐藏原因改为内部枚举不提供多语文案；只有 `LeaseBusy` 加载错误复用既有 `NoteSaveReasonLeaseBusy`。若将来把隐藏原因暴露到 UI，需另行设计可见 ID，不得复用内部枚举冒充已本地化。
+- `Close` 的 critical=true 与缺失目录 `MissingCritical` 语义必须保留；新 ID 全部 non-critical，不能为了统一缺失行为修改 `Close` 的 critical。
+- 拆分 `note_session_restore_copy.rs` 是行为的机械移动，但必须保持 `pub(super)` 可见性、ticket/lease/gate 清理顺序和焦点调用；review 需比对移动前后控制流。
+- VersionRow 不引入 plural；若未来要求语法复数，需要单独扩展 localization core，不在本卡偷做。
+- 行数上限受控例外依赖 32 个 ID；若隐藏原因被重新加回 ID，预计增量会使 `message_keys.rs` 等逼近/超过新上限，必须重新拆分。
+- 真窗口 KWin virtual/X11 依赖宿主环境；无 compositor/bwrap 时只能 blocked，不能以 Headless 或旧 Xvfb 证据替代。
 
-- 保存历史恢复仍先读取版本、校验、选择目标、创建新文件、读回验证，再打开新标签；`restore_worker` 顺序和 `RestoreWorkerOutcome` 语义不改。
-- `open_ticket` 检查与递增、`FileWorkerLease` 获取、`HistoryDocumentGates` per-document gate、`history_close_blocked` 的 `CloseBlocked::RestoreInFlight`、`history_restore_pending` 禁用集合、选择/确认/关闭焦点恢复均不改。
-- `HISTORY_REASON_*` 的优先级、`history_restore_disabled_reason` 现有判断和 `history_restore_context_current` 过期检查不改。
-- 不修改原文件、不存在覆盖写入；恢复失败/取消路径的清理次序不改。
-- `NoteCloseBlockedRestore` 继续使用既有已本地化 ID。
-- 全局 `status`、`RESTORE_SUCCESS` 的英文成功状态、原生文件选择器文案保持现状，明确留有后续切片。
+#### 9.2 回退
 
-#### 7.2 主要风险
+按 H3 → H2 → H1 逆序回退。无数据库、持久化格式、用户文件或外部进程副作用；新测试和内部 host 模块仅编译期存在。回退后保留原有英文行为、全局成功状态和原生对话框行为，不影响用户数据。
 
-- **成功状态残留英文**：恢复成功后全局 `bootstrap-status` 仍显示英文 `RESTORE_SUCCESS`，切换语言不会重渲染；这是刻意排除项，不能宣称全部恢复反馈已本地化。
-- **原生对话框残留英文**：恢复文件选择器的标题/按钮/过滤器未改，用户仍会看到英文；与 Note Save 当时的范围保持一致，但需在验收记录中明示。
-- **`Close` 的 critical 语义**：复用 `MessageId::Close` 会保留其 critical=true；缺失目录时直接渲染返回 `MissingCritical`，而其他新 ID 为非 critical。UI 的 `text_for` 仍将其转成 `[unavailable]`，测试必须区分目录层与 UI 层。
-- **死信号删除**：`save_history_status` 当前无生产者；若未来分支或隐藏代码依赖该字段，删除会造成编译失败。若评审要求保守，可保留字段但改为 `Signal<Option<MessageId>>`，本切片不增加 `Some` 生产者。
-- **拆分 `note_session_restore_copy.rs` 的可见性**：移动 `finish_history_restore_*` 与 `focus_history_primary` 时需要保持 `pub(super)` 可见性，避免 `note_session_restore_worker` 和测试无法访问；移动不得改变清理顺序。
-- **行参数与复数**：本切片不新增 plural 机制，`Version {sequence} · {bytes} bytes · …` 保留固定单位；若未来要求语法复数，需要扩展 localization core，不应在本卡片偷偷实现。
-- **行预算**：本地化四张表接近 600 行硬上限；若评审不接受受控例外，必须先拆分 keys/metadata，否则后续增加 ID 会超预算。
-- **测试 gate 变更**：为验证 loading 需给 `history_fixture.rs` 增加 gate；必须使用确定性 gate 和超时，避免测试竞态。
-- **真窗口证据**：Xvfb/X11 只能证明 X11；Wayland 必须真实 compositor 单独取证。任何本地 Headless 通过都不能替代真实窗口声明。
-
-**回滚**：按 H3、H2、H1 逆序回退即可；无数据库/数据文件迁移，无持久化格式变化，无外部进程副作用。回滚后 `RESTORE_SUCCESS` 和原生对话框仍保持原有英文行为，用户文件数据不受影响。
+**最终声明**：本卡片仅覆盖保存历史面板/恢复固定文案与结构化反馈；不处理全局 bootstrap status、TeX、Office、迁移、Settings，不宣称 NKO-113 完成，不修改文档或源码。
 
 ### NKO-127 · 引擎包 manifest 与稳定 API 契约基础纵切（纯契约，不完成 130/124/501）
 
