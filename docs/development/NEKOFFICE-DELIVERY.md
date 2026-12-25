@@ -1679,7 +1679,7 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `apps/nekooffice/src/note.rs` | 292 | ≤315 | `TabTitleKind`、`ActiveNoteView.title_kind`、单映射、`#[cfg(test)] mod note_home_missing_tests;`、条件 `mod open_flow_view;` |
 | `apps/nekooffice/src/note/note_ui.rs` | 397 | 398（≤399） | 仅 `open_status/open_error` 类型与 import |
 | `apps/nekooffice/src/note/open_flow.rs` | 363 | ≤399；若 ≥400 预授权拆分 | 删除常量、ID 渲染、`templates_notice(note)` |
-| `apps/nekooffice/src/note/open_flow_view.rs` | 条件新 | ≤220 | **仅当** `open_flow.rs` 超 400：拆出 `home_section`/`templates_notice`/局部渲染；不得混其它逻辑 |
+| `apps/nekooffice/src/note/open_flow_view.rs` | 条件新 | ≤220 | **当** `open_flow.rs` 达到 400 时：拆出 `home_section`/`templates_notice`/局部渲染；不得混其它逻辑 |
 | `apps/nekooffice/src/note/note_constants.rs` | 33 | ≤36 | 保留 `TEX_EDIT_ERROR`；其余改 ID 别名/移除 |
 | `apps/nekooffice/src/note/note_open.rs` | 351 | ≤330 | `message_id()`；测试改映射 |
 | `apps/nekooffice/src/note/open_disk/state.rs` | 187 | ≤170 | `message_id()`；测试改映射 |
