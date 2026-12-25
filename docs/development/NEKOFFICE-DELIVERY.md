@@ -1005,6 +1005,7 @@ pub(super) fn run_tex_bound_worker(
 | `BoundSaveBegin::Refused(Refusal::NotDirty)` | 无票据 | no-op；显示 `BoundClean` / `TexSaveBound` |
 | `BoundSaveBegin::Refused(Refusal::Reconciling)` | 无票据 | no-op；由 reconciling 派生持久错误 |
 | `BoundSaveBegin::Refused(Refusal::IdentityExhausted)` | 无票据 | `TexSaveReplaceNotStarted` |
+| `BoundSaveBegin::Refused(Refusal::InputPending)` | 无票据 | `TexSaveBlocked` |
 | `BoundSaveBegin::Refused(_)` 其他 | 无票据 | `TexSaveReplaceNotStarted` |
 | `begin` 后 ticket 的 owner/revision/target 与 capture 不一致 | `complete_save(Failed)` 结清；无 worker | `TexSaveReplaceNotStarted` |
 | `ExistingFileCheckRequest::new` 错误 | `complete_save(Failed)` 结清；无 worker | `TexSaveReplaceNotStarted` |
