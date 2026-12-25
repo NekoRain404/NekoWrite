@@ -3842,9 +3842,21 @@ LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8 cargo test --locked --offline --manifest-pat
 
 ### NKO-101/113 · 启动迁移 Check 动态摘要/行标签/诊断复制反馈六语言本地化（不完成 NKO-113）
 
-**基线**：`cc1b4139e8f338c194906d62e77787ecdead33b9`（`feat: localize Note save history panel and restore feedback`）。  
-**性质**：只读设计提案，未修改文件，未运行测试。  
-**范围声明**：本切片只处理启动迁移 **Check data locations** 面板的动态摘要、固定行标签与诊断复制反馈；**不宣称完成 NKO-113**，不改 Office/TeX/Settings，不改文档、规范、schema、依赖或锁文件。
+**基线**：`cc1b4139e8f338c194906d62e77787ecdead33b9`  
+**性质**：只读设计修订，不修改文档或源码，未运行测试。  
+**范围声明**：本切片只覆盖 Check 面板动态摘要、固定行标签、诊断复制动作与共享复制反馈；**不宣称完成 NKO-113**，不改 Office/TeX/Settings，不改文档、规范、schema、依赖或锁。
+
+#### 0. 设计评审条件 1–8 的落实摘要
+
+1. `DiscoveryUi::new` 的初始摘要分支按 `discovery_state.rs:62-65` 原样保持：`config_row.is_some()` → `LocationSummary::from_preflight(PreflightSummary::Indeterminate)`，否则 → `LocationSummary::Checking`。
+2. live switch 只断言 `CopyStatus::Requested` 与 `CopyError`（以及动作标签/摘要/行标签）；`CopyFeedback::Pending` 明确标为 **helper-only**，不再用 Pending 代表“requesting”。
+3. Review 复制面加入完整 live switch 测试：`reconciliation-copy-report` 复用 `ReconciliationCopyReview`，共享反馈随 locale 实时切换，报告字节保持英文。
+4. 新增可测纯函数 `row_label_message_id(id) -> Option<MessageId>`，由 `preflight_rows` 与 `configuration_row` 使用；未知 fallback 通过该 helper 单测覆盖（私有 `Preflight` 不接受未知 candidate）。
+5. 删除 `diagnostic_copy.rs` 的 `copy_action_label` 及其旧测试 `feedback_is_scoped_to_the_surface_that_started_the_copy`，改为测试 `CopySurface::message_id()`；保留 `diagnostic_local_state.rs` 同名测试（它测 `visible_feedback`，与 action label 无关）。
+6. 新增/显式标注：busy/overflow 的本地化 app_root 回归、cancel/close/retry 的本地化反馈清除回归；stale 由既有 pure `resolve_copy_result` 与 lifecycle 回归保护，不伪造本地化 stale 展示；missing-catalog 明确为 helper-only。
+7. Review live switch 使用 `diagnostic_copy/review.rs` 内的小型 `FixedLocale`/`MutableLocale`，不改 `diagnostic_copy/support.rs`；`support.rs` 不在白名单。
+8. `row_label_message_id` 使用 `NEKOFFICE_CANDIDATE_ID` / `LEGACY_CANDIDATE_ID` / `MIGRATION_MARKER_ID` 常量，并增加英文文案与 migration label 常量的 drift 测试。
+9. 补上复制按钮 `accessibility_label` 精确断言；校正行号；将 `verified_root/locale.rs` 800 行与 `localization_wiring.rs` 400 行作为硬门；报告字节和全部测试门保持诚实。
 
 ---
 
@@ -3852,114 +3864,87 @@ LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8 cargo test --locked --offline --manifest-pat
 
 #### 1.1 本切片范围
 
-1. **Check 动态摘要**：`data-location-summary` 由 `Signal<String>` 改为有限的 `LocationSummary` 状态；显示文案按当前 `locale` 实时渲染。覆盖：
-   - 启动检查中（`Checking data locations…`）
-   - `PreflightSummary` 全部 6 种结果
-   - 配置失败、探测失败、worker 失败、busy/overflow 路径都落入现有 `Indeterminate` 摘要
-2. **Check 行标签**：`data-location-row-{id}` / `data-location-config-failed` 中固定标签的本地化：
-   - `Data location configuration`
-   - `NekoOffice data location (XDG_DATA_HOME/nekooffice)`
-   - `Legacy NekoOffice data location (XDG_DATA_HOME/dev.nekowite.app)`
-   - `Pending migration intent marker (XDG_DATA_HOME/nekooffice.migration)`
-   - **只本地化显示标签**；行原始 `label`、状态 token、路径、详情继续用于/保持英文诊断数据。
-3. **诊断复制反馈**：
-   - `Copy check report` 按钮文案本地化；既有 `Copy review report` 复用现有 `ReconciliationCopyReview`，不新增 ID。
-   - 六个反馈文案：pending、Written、Requested、ClipboardRefused、TicketExhausted、NoReport。
-   - Check 与 Reconciliation review 共用的 `copy_feedback_section` 都会随 live locale 更新显示。
-4. **布局伴随调整**：对上述改动文案增加必要的 `.whitespace_normal()`/收缩，确保 420 与 960 宽度下最长文案不裁切、不挤出控制区；不改 selector、顺序、滚动结构和点击逻辑。
+1. **Check 动态摘要**：`data-location-summary` 从 `Signal<String>` 改为有限 `LocationSummary`；显示按 live locale 渲染；报告仍取稳定英文。
+2. **Check 固定行标签**：`data-location-row-{id}` / `data-location-config-failed` 中四类固定标签的本地化，保留 raw label 供诊断报告。
+3. **复制动作与反馈**：
+   - `data-location-copy-report` 使用新 ID `DataLocationCopyReport`。
+   - `reconciliation-copy-report` 复用既有 `ReconciliationCopyReview`。
+   - Check 与 review 共用 `copy_feedback_section` 的六个反馈文案本地化。
+4. **必要布局**：对改动文案补 `.whitespace_normal()`、收缩与可访问名；不改 selector、DOM 顺序、滚动容器或状态机。
 
-#### 1.2 明确不改与非目标
+#### 1.2 明确不改
 
-- **不本地化动态正文/错误数据**：
-  - `data-location-warning`（如 `Ignored relative XDG_DATA_HOME (...)`）
-  - `data-location-detail-{id}`（probe/preflight/configuration/worker 错误详情）
-  - 路径 `data-location-path-{id}`
-  - legacy preview 的动态 counts/types/sizes/entries/errors
-  - reconciliation 的动态 `outcome.message()`、record values、paths
-  - migration-intent outcome message
-  - root creation/observation、verified-root 的结果 message、README/result 状态值、pending/verified 确认页共享行
-  - 这保证动态错误仍作为可转储、可审计的诊断数据，不引入逐错误枚举。
-- **不本地化行状态 token 的英文报告表示**：`RowStatus::label()` 继续返回 `checking` / `absent` / `present-unverified` / `failed`；`RowStatus::message_id()` 现有本地化保持。
-- **不改 `location_rows_from` 及创建/VerifiedRoot 确认行**：它们继续走英文 `location_row` 路径，符合前序卡片承诺。
-- **不改复制行为**：`begin_diagnostic_copy`、ticket 分配、epoch/surface 捕获、`resolve_copy_result`、`copy_start_allowed`、`visible_feedback`、剪贴板调用、禁用条件、失败/取消/迟到清除时机全部不变。
-- **不改诊断报告格式器**：`diagnostic_local_report.rs` 的英文标题、边界、转义、16 KiB 截断与字节内容不变；报告仍用英文 summary、英文 row label、英文 status、原始 detail 和原始 warning。
-- **不改原生对话框、全局 `bootstrap-status`、`pending-open`、Note、TeX、Office、Settings**。
-- 不实现新用户能力、不改变迁移/验证/授权语义、不写设置或持久化状态。
+- 不本地化：`data-location-warning`、`data-location-detail-{id}`、路径、legacy preview 动态 entries/counts/types/sizes/errors、reconciliation outcome/record values/paths、migration-intent outcome message、root creation/observation 与 verified-root 结果 message、创建/Verified 确认页共享行（继续走英文 `location_rows_from`）。
+- 不改 `diagnostic_local_report.rs` 的报告标题、边界、转义、16 KiB 截断和字节格式；报告继续写英文 summary、英文 raw label、英文 status、原始 detail/warning。
+- 不改 `begin_diagnostic_copy` 的 ticket/epoch/surface 捕获与 `resolve_copy_result` / `copy_start_allowed` / `visible_feedback`；不改剪贴板调用、失败/取消/迟到语义与按钮禁用条件。
+- 不改 `Close`（`action.close`，critical）语义；不改 `DataLocationStatus*`、`DataLocationRetry`、`DataLocationCancel`、`DataLocationPreviewLegacy`、`DataLocationReviewIntent`。
+- 不改原生对话框、全局 `bootstrap-status`、pending-open、Note、Office、TeX、Settings、存储/schema/依赖。
+- 不声称完成 NKO-113，不声称全启动迁移 UI 已本地化。
 
 ---
 
-#### 2. 当前 HEAD 代码核对与已发现事实
+#### 2. 当前 HEAD 代码核对与事实
 
-#### 2.1 已核对的源码
+已在 `cc1b4139` 核对：
 
-- `apps/nekooffice/src/startup_migration/location_panel.rs`（250 行）
-  - `summary_text(PreflightSummary) -> &'static str` 在 28–49 行，含全部 6 个英文摘要。
-  - `configuration_row` 的 label 固定英文在 60 行。
-  - `preflight_rows` 的 label 来自 `MIGRATION_MARKER_LABEL`、`NEKOFFICE_CANDIDATE_LABEL`、`LEGACY_CANDIDATE_LABEL` 或 fallback `target.id`。
-  - `failed_rows` 只改状态详情，不改 label。
-- `apps/nekooffice/src/startup_migration/location_panel_check.rs`（296 行）
-  - 31 行读取 `ui.summary()`；当前摘要直接 `text(move || summary.get())`。
-  - 257–262 行调用 `copy_action_button(..., CopySurface::Check)`。
-  - 295 行调用 `copy_feedback_section`。
-- `apps/nekooffice/src/startup_migration/location_rows.rs`（190 行）
-  - `RowStatus::label()`（13–24 行）保持报告英文 token；`message_id()`（26–35 行）已本地化。
-  - `PanelRow`（40–45 行）只有 `id/label/path/status`。
-  - `location_row`（47–93 行）是英文路径；`location_rows_from`（149–155 行）被 `root_creation_panel.rs:65` 与 `verified_root_panel.rs:83` 使用，**不是死代码**。
-  - `localized_location_row`（95–147 行）是 Check 路径，当前仍显示 `row.label` 原文。
-- `apps/nekooffice/src/startup_migration/discovery.rs`（344 行）
+- `apps/nekooffice/src/startup_migration/discovery_state.rs:62-65`
+  - 现状：`if config_row.is_some() { summary_text(PreflightSummary::Indeterminate) } else { CHECKING_SUMMARY }`。
+  - 修订必须是：`config_row.is_some()` → `LocationSummary::from_preflight(PreflightSummary::Indeterminate)`，否则 → `LocationSummary::Checking`。
+- `apps/nekooffice/src/startup_migration/location_panel.rs`
+  - `summary_text` 在 28–49 行。
+  - `configuration_row` 在 51–64 行（固定 label 在 60 行）。
+  - `preflight_rows` 在 66–90 行；`failed_rows` 在 92–99 行。
+- `apps/nekooffice/src/startup_migration/location_panel_check.rs`
+  - `let summary = ui.summary();` 在 31 行；摘要文本闭包在 92–95 行。
+  - `copy_action_button(...)` 调用在 260 行；`copy_feedback_section(...)` 调用在 295 行。
+- `apps/nekooffice/src/startup_migration/location_rows.rs`
+  - `RowStatus::label()` 在 20–27 行（报告英文 token）；`message_id()` 在 29–36 行（已本地化）。
+  - `PanelRow` 在 39–45 行；`location_row` 在 47–93 行；`localized_location_row` 在 95–147 行。
+  - `location_rows_from` 149–155 行仍服务 `root_creation_panel.rs:65` 与 `verified_root_panel.rs:83`，**不是死代码**。
+- `apps/nekooffice/src/startup_migration/discovery.rs`
   - `CHECKING_SUMMARY` 在 29 行；`summary: Signal<String>` 在 50 行。
-  - 101、219 行写 Checking；155/165/182/193/201/211/331 行写 `Indeterminate`；284 行写 `preflight.summary(...)`。
-- `apps/nekooffice/src/startup_migration/discovery_state.rs`（357 行）
-  - 初始 summary 在 60–65 行，当前是英文 `&'static str`。
-- `apps/nekooffice/src/startup_migration/diagnostic_copy.rs`（371 行）
-  - 158–164 行取 `summary` 传给 `capture_check_report`。
-  - 232–290 行复制按钮；Check 按钮使用 `copy_action_label` 静态英文；review 按钮已用 `ReconciliationCopyReview`。
-  - 292–350 行反馈区静态读取 `COPY_*`、`CopyStatus::text()`、`CopyError::text()`。
-- `apps/nekooffice/src/startup_migration/diagnostic_report.rs`（324 行）
-  - 12–22 行全部 `COPY_*` 常量。
-  - 37–42 与 53–58 行是 `CopyStatus::text` / `CopyError::text`。
-- `apps/nekooffice/src/startup_migration/diagnostic_local_report.rs`（346 行）
-  - 79–107 行 `capture_check_report` 以 `summary: &str` 和 `row.label` 构造 `SafeReportRow`。
-  - 176–200 行 `format_check_report` 原样写入 `Summary:`、`- {label}`、`Status:`、`Detail:`。
-- `crates/nekooffice-migration/src/lib.rs`
-  - 67–71 行是 candidate ID/label 常量。
-- `crates/nekooffice-migration/src/preflight.rs`
-  - 21–22 行 `MIGRATION_MARKER_LABEL`。
-  - 76–90 行 `PreflightSummary` 全部 6 个变体。
-- 本地化模式：
-  - `apps/nekooffice/src/startup_migration/localization_wiring.rs`（386 行）已有 `localized_panel_button`、missing catalog 下的 Close 语义与测试。
-  - `crates/nekooffice-localization/src/builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` 及 `startup_surfaces` 是现有分片模式。
+  - 101、219 行写 Checking；155-156、165-166、182-183、193-194、201-202、211-212、331 行写 Indeterminate；284 行写 preflight 结果。
+- `apps/nekooffice/src/startup_migration/diagnostic_copy.rs`
+  - `begin_diagnostic_copy` 158–164 行取 summary 传入 `capture_check_report`。
+  - `copy_action_button` 232–253 行；`copy_review_action_button` 255–290 行；`copy_feedback_section` 292–350 行。
+  - `copy_action_label` 352–357 行；旧测试 `feedback_is_scoped_to_the_surface_that_started_the_copy` 363–370 行。
+- `apps/nekooffice/src/startup_migration/diagnostic_report.rs`
+  - `COPY_*` 常量 12–22 行；`CopyStatus::text` 37–42 行；`CopyError::text` 53–58 行。
+- `apps/nekooffice/src/startup_migration/diagnostic_local_report.rs`
+  - `capture_check_report` 79–107 行；`format_check_report` 176–200 行。**不修改。**
+- `apps/nekooffice/src/startup_migration/diagnostic_local_state.rs:155-170`
+  - 同名 `feedback_is_scoped_to_the_surface_that_started_the_copy` 测的是 `visible_feedback`，**保留不改**。
+- `apps/nekooffice/src/startup_migration/localization_wiring.rs`
+  - 文件 386 行；缺失目录测试在 250 行、`builtin_labels` 在 292 行、Close 测试在 365 行。
+- `apps/nekooffice/src/startup_migration/reconciliation/panel.rs:351` 的 `copy_feedback_section` 调用需要补 locale 参数；不改该文件其他动态正文。
+- `crates/nekooffice-migration/src/lib.rs:67-71` 是 `NEKOFFICE_CANDIDATE_ID` / `LEGACY_CANDIDATE_ID` / label 常量。
+- `crates/nekooffice-migration/src/preflight.rs:21-22` 是 `MIGRATION_MARKER_ID` / `MIGRATION_MARKER_LABEL`；76–90 行是 `PreflightSummary`。
 
-#### 2.2 已发现的死代码/无生产路径/矛盾
+已确认的死代码/不可达/预算事实：
 
-1. **`COPY_REVIEW_ACTION_TEXT` 重复且生产未用**：`diagnostic_report.rs:13` 的 `"Copy review report"` 与已存在的 `MessageId::ReconciliationCopyReview` 完全重复；`copy_action_button` 生产只被 `CopySurface::Check` 调用，review 生产按钮使用 `copy_review_action_button` 并已读取 `ReconciliationCopyReview`。本切片应删除该重复常量及 `copy_action_label` 的静态映射，改为 `CopySurface::message_id()`。
-2. **`CopyError::NoReport` 无 app_root UI 路径**：按钮只在 `check_completed()` 后出现；review 按钮只在 `Outcome` 出现。`capture_check_report`/`capture_review_report` 才可能在 helper 中返回 `NoReport`。本卡必须标注 **helper-only**，不能宣称真窗覆盖。
-3. **`CopyFeedback::Pending` 无确定性 app_root 冻结手段**：`begin_diagnostic_copy` 会立即写 `Pending` 再 `spawn`，现有 Headless 测试只断言完成后不残留 pending，没有稳定阻断剪贴板回答的公开入口。Pending 的显示只能通过纯映射/helper 测试证明，不能写成“app_root 可达”。
-4. **`location_rows.rs` 的 `location_row` 不是死代码**：它仍服务创建/观察与 VerifiedRoot 确认页；若误删或误本地化会破坏前序切片“确认页 rows 保持英文”的承诺。本切片只改 `localized_location_row` 与 `PanelRow` 的可选标签 ID。
-5. **`builtin/mod.rs:1` 的注释过时**（“for the Settings slice only”）：本切片会修改该文件新增模块，应同步修正为按功能切片组织的内置目录说明。
-6. **预算紧张点**：
-   - `crates/nekooffice-localization/src/builtin/es.rs` 已 585 行，只剩 15 行到 600；本切片只允许 +1 行 extend，禁止内联追加 18 条。
-   - `apps/nekooffice/tests/startup_migration/verified_root/locale.rs` 已 787 行，接近测试 800 上限。
-   - `apps/nekooffice/tests/startup_migration/check_locale.rs` 已 726 行，不能直接堆新测试。
-   - `apps/nekooffice/src/startup_migration/localization_wiring.rs` 已 386 行，接近业务 400 拆分线。
-7. **`location_panel_check.rs` 的 warnings 仍是 `Vec<String>`**（由 `wiring.rs` 的 `StartupWarning::message()` 产生）；本切片不碰它，避免路径转义和报告/显示双份格式化的风险。
+1. `COPY_REVIEW_ACTION_TEXT` 与既有 `ReconciliationCopyReview` 重复；`copy_action_button` 生产只用于 Check，review 生产按钮走 `copy_review_action_button`。本片删除重复常量、`copy_action_label` 与该旧测试。
+2. `CopyError::NoReport` 无 app_root UI 路径；`CopyFeedback::Pending` 无确定性冻结方式。两者均标 helper-only。
+3. 未知 candidate 无法通过私有 `Preflight` 到达生产；仅 `row_label_message_id` helper 单测覆盖未知 fallback。
+4. `location_row` / `location_rows_from` 仍被创建/Verified 确认页使用，必须保留英文路径。
+5. `builtin/mod.rs:1` 的 “Settings slice only” 注释过时，本片顺手修正为功能切片目录说明。
+6. 预算硬点：`builtin/es.rs` 585 行（只 +1）；`verified_root/locale.rs` 787 行；`check_locale.rs` 726 行；`localization_wiring.rs` 386 行。
 
 ---
 
-#### 3. 新增 ID、key、参数、复数、critical 与六语言文案
+#### 3. 新增 ID、key、参数、plural、critical 与六语言文案
 
-#### 3.1 元数据
+#### 3.1 元数据规则
 
-所有 **18 个新 ID** 统一满足：
+18 个新 ID 全部满足：
 
-- `argument_names()` 为 `[]`
-- `plural()` 为 `false`
-- `critical()` 为 `false`（必须加入 `message_metadata.rs` 的非 critical 排除表）
-- 文案中无 `{` / `}` 占位符
+- `argument_names() == []`
+- `plural() == false`
+- `critical() == false`（必须加入 `message_metadata.rs` 的 non-critical 排除表）
+- 文案无 `{` / `}`
 
-复用 ID 不修改 key、文案、critical：
+复用且不改动：
 
-- `ReconciliationCopyReview`（`reconciliation.action.copy_report`）：既有 `Copy review report`
+- `ReconciliationCopyReview`（`reconciliation.action.copy_report`，`Copy review report`）
 - `Close`（`action.close`，`critical=true`）
 - `DataLocationStatusChecking/Absent/PresentUnverified/Failed`
 - `DataLocationRetry`、`DataLocationCancel`、`DataLocationPreviewLegacy`、`DataLocationReviewIntent`、`HomeCheckDataLocations`、`DataLocationCheckNote`
@@ -3985,7 +3970,14 @@ LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8 cargo test --locked --offline --manifest-pat
 | `DataLocationRowLegacy` / `data_location.row.legacy` | Legacy NekoOffice data location (XDG_DATA_HOME/dev.nekowite.app) | 旧版 NekoOffice 数据位置（XDG_DATA_HOME/dev.nekowite.app） | 舊版 NekoOffice 資料位置（XDG_DATA_HOME/dev.nekowite.app） | 旧 NekoOffice のデータ保存場所（XDG_DATA_HOME/dev.nekowite.app） | 레거시 NekoOffice 데이터 위치(XDG_DATA_HOME/dev.nekowite.app) | Ubicación de datos heredada de NekoOffice (XDG_DATA_HOME/dev.nekowite.app) |
 | `DataLocationRowMigrationMarker` / `data_location.row.migration_marker` | Pending migration intent marker (XDG_DATA_HOME/nekooffice.migration) | 待处理迁移意图标记（XDG_DATA_HOME/nekooffice.migration） | 待處理遷移意圖標記（XDG_DATA_HOME/nekooffice.migration） | 保留中の移行意図マーカー（XDG_DATA_HOME/nekooffice.migration） | 대기 중인 마이그레이션 의도 마커(XDG_DATA_HOME/nekooffice.migration) | Marcador de intención de migración pendiente (XDG_DATA_HOME/nekooffice.migration) |
 
-英文必须逐字等于 `NEKOFFICE_CANDIDATE_LABEL`、`LEGACY_CANDIDATE_LABEL`、`MIGRATION_MARKER_LABEL` 与 `"Data location configuration"`。应用测试应直接对比这些常量，防止 migration 常量漂移。
+英文必须逐字等于：
+
+- `NEKOFFICE_CANDIDATE_LABEL`
+- `LEGACY_CANDIDATE_LABEL`
+- `MIGRATION_MARKER_LABEL`
+- `"Data location configuration"`
+
+drift 测试直接对比 `crates/nekooffice-migration` 常量，防止迁移常量变更后 UI 漂移。
 
 #### 3.4 复制动作与六个反馈 ID
 
@@ -3999,15 +3991,15 @@ LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8 cargo test --locked --offline --manifest-pat
 | `DataLocationCopyErrorTicketExhausted` / `data_location.copy.error.ticket_exhausted` | Could not copy the report because the in-memory ticket is exhausted. | 内存中的票据已耗尽，无法复制报告。 | 記憶體中的票據已耗盡，無法複製報告。 | メモリ内のチケットを使い切ったため、レポートをコピーできませんでした。 | 메모리 내 티켓이 소진되어 보고서를 복사할 수 없습니다. | No se pudo copiar el informe porque el ticket en memoria está agotado. |
 | `DataLocationCopyErrorNoReport` / `data_location.copy.error.no_report` | No completed report is available to copy. | 没有可复制的已完成报告。 | 沒有可複製的已完成報告。 | コピーできる完了済みのレポートがありません。 | 복사할 수 있는 완료된 보고서가 없습니다. | No hay ningún informe completado disponible para copiar. |
 
-“六个复制反馈文案”即 Pending 1 + Status 2 + Error 3；`DataLocationCopyReport` 是动作按钮，`Copy review report` 复用既有 ID。
+“六个复制反馈”为 Pending 1 + Status 2 + Error 3；`DataLocationCopyReport` 是 Check 动作；review 动作继续复用 `ReconciliationCopyReview`。
 
 ---
 
 #### 4. 类型与渲染设计
 
-#### 4.1 摘要：有限枚举 + 报告英文快照
+#### 4.1 摘要：有限状态 + 稳定英文报告文本
 
-在 `location_panel.rs` 定义：
+`location_panel.rs` 新增：
 
 ```rust
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -4019,81 +4011,87 @@ pub(super) enum LocationSummary {
 impl LocationSummary {
     pub(super) fn from_preflight(summary: PreflightSummary) -> Self { ... }
     pub(super) fn message_id(self) -> MessageId { ... }
-    pub(super) fn report_text(self) -> &'static str { ... } // 旧英文逐字
+    pub(super) fn report_text(self) -> &'static str { ... }
 }
 ```
 
-- `DiscoveryUi.summary` 改为 `Signal<LocationSummary>`；`summary()` 返回同类型。
-- `discovery_state.rs` 初始值改为 `LocationSummary::Checking` 或 `LocationSummary::from_preflight(PreflightSummary::Indeterminate)`。
-- `discovery.rs` 的 Checking/Indeterminate/成功结果全部写枚举；删除 `CHECKING_SUMMARY` 字符串常量和 `location_panel.rs::summary_text`。
-- `location_panel_check.rs` 在 `text` 闭包内读取 `locale.snapshot_signal().get()`，用 `static_text(&snapshot, summary.get().message_id())`；增加 `.whitespace_normal()`。
-- `diagnostic_copy.rs::begin_diagnostic_copy` 仍把 `&str` 传给既有 `capture_check_report`，但传 `summary.report_text()`；**不修改** `capture_check_report` 签名和报告格式器。
-- 单元测试断言所有 `LocationSummary` 的 `report_text()` 等于对应英文目录文案，并等于旧常量字符串，防止摘要与报告英文漂移。
+- `DiscoveryUi.summary: Signal<LocationSummary>`；`summary()` 返回 `Signal<LocationSummary>`。
+- `DiscoveryUi::new` 初始分支严格保持：
+  - `config_row.is_some()` → `LocationSummary::from_preflight(PreflightSummary::Indeterminate)`；
+  - 否则 → `LocationSummary::Checking`。
+- `discovery.rs` 删除 `CHECKING_SUMMARY`；`open()` 写 `LocationSummary::Checking`；`show_configuration_failure` / busy / overflow / worker failure / 结果写对应 `Preflight` 变体；成功后 `LocationSummary::from_preflight(preflight.summary(&outcomes))`。
+- `location_panel_check.rs` 用 `static_text(&locale.snapshot_signal().get(), summary.get().message_id())` 替换 `summary.get()`，加 `.whitespace_normal()`。
+- `diagnostic_copy.rs` 中 `let summary = self.summary.get_untracked();` 后传 `summary.report_text()` 给既有 `capture_check_report(..., summary: &str, ...)`；`diagnostic_local_report.rs` 不改。
+- 单元测试覆盖 `LocationSummary` 全部变体的 `message_id()`、`report_text()` 与英文目录逐字一致。
 
-#### 4.2 行标签：保留 raw label，新增可选显示 ID
+#### 4.2 行标签：纯 helper、可选显示 ID、报告保留 raw label
 
-`PanelRow` 增加一个字段：
+`location_panel.rs` 新增纯函数：
 
 ```rust
-pub(super) struct PanelRow {
-    pub(super) id: String,
-    pub(super) label: String,
-    pub(super) label_message_id: Option<MessageId>,
-    pub(super) path: String,
-    pub(super) status: RowStatus,
+pub(super) fn row_label_message_id(id: &str) -> Option<MessageId> {
+    match id {
+        "config" => Some(MessageId::DataLocationRowConfiguration),
+        NEKOFFICE_CANDIDATE_ID => Some(MessageId::DataLocationRowNekoOffice),
+        LEGACY_CANDIDATE_ID => Some(MessageId::DataLocationRowLegacy),
+        MIGRATION_MARKER_ID => Some(MessageId::DataLocationRowMigrationMarker),
+        _ => None,
+    }
 }
 ```
 
-- `configuration_row` → `Some(MessageId::DataLocationRowConfiguration)`。
-- `preflight_rows`：
-  - marker → `Some(DataLocationRowMigrationMarker)`
-  - candidate id `nekooffice` → `Some(DataLocationRowNekoOffice)`
-  - candidate id `dev.nekowite.app` → `Some(DataLocationRowLegacy)`
-  - 未知 fallback → `None`，显示原始 `label`
-- `localized_location_row` 只在闭包内读 `locale` 渲染标签；`None` 时回退 `row.label`；增加 `.whitespace_normal()`。
-- `location_row` / `location_rows_from` 不读取新字段，仍显示 raw 英文标签与 `status.label()`；创建/VerifiedRoot 确认页行为不变。
-- `diagnostic_local_report.rs` 继续使用原始 `row.label`；报告字节不变。
-- 现有 4 处 `PanelRow` 字面量中的测试构造补齐 `label_message_id: None`（`diagnostic_report.rs` 的 3 处测试构造；`location_panel.rs` 的 `failed_rows` 用 `..row.clone()` 自动继承）。
+- 必须直接使用 `NEKOFFICE_CANDIDATE_ID`、`LEGACY_CANDIDATE_ID`、`MIGRATION_MARKER_ID` 常量。
+- `configuration_row`：`label_message_id: row_label_message_id("config")`。
+- `preflight_rows`：`label_message_id: row_label_message_id(target.id)`；候选显示 `label` 仍取 `plan.candidates` / `MIGRATION_MARKER_LABEL`，未知 fallback 保持 `target.id` 与 `None`。
+- `PanelRow` 增加 `label_message_id: Option<MessageId>`；`failed_rows(..row.clone())` 自动继承。
+- `localized_location_row` 闭包内读取 live locale：`Some(id)` 用 `static_text`，`None` 用原始 `label`；加 `.whitespace_normal()`。
+- `location_row` 与 `location_rows_from` 完全保持英文；`diagnostic_local_report.rs` 继续使用 `row.label`。
+- 单元测试：
+  - `row_label_message_id("config")`、三个 migration 常量 ID 逐一匹配；
+  - 未知 `"future-candidate"`、空串返回 `None`；
+  - 因私有 `Preflight` 拒绝未知 candidate，生产不会走到未知分支，仅 helper 单测覆盖。
+- drift 测试（app 测试）：英文目录四条 row label 与四个 migration/固定常量逐字相等。
 
-#### 4.3 复制动作与反馈：共享 live 渲染
+#### 4.3 复制动作与共享反馈
 
 - `CopySurface::message_id()`：Check → `DataLocationCopyReport`；ReconciliationReview → `ReconciliationCopyReview`。
-- `CopyStatus::message_id()`：Written/Requested。
-- `CopyError::message_id()`：ClipboardRefused/TicketExhausted/NoReport。
-- 删除 `diagnostic_report.rs` 的 `COPY_*` 常量以及 `CopyStatus::text`/`CopyError::text`；单元测试改为断言 `message_id` + 英文目录渲染。
+- `CopyStatus::message_id()`：Written / Requested；`CopyError::message_id()`：ClipboardRefused / TicketExhausted / NoReport。
+- 删除 `diagnostic_report.rs` 全部 `COPY_*` 常量、`CopyStatus::text`、`CopyError::text`。
+- 删除 `diagnostic_copy.rs::copy_action_label`（352–357）及 `diagnostic_copy.rs` 中的旧测试 `feedback_is_scoped_to_the_surface_that_started_the_copy`（363–370）。
+- **保留** `diagnostic_local_state.rs:155` 的同名测试；它验证 `visible_feedback`，与 action label 无关。
+- 用新单测替代旧 action-label 测试：断言 `CopySurface::message_id()` 两条映射及英文渲染导出旧文案，不保留重复常量。
 - `copy_action_button(ui, test_id, surface, locale)`：
-  - 使用 `static_text` 在闭包内读 live snapshot。
-  - 保留 `.disabled(move || !copy_start_allowed(feedback.get()))`，**不要**改为 `localized_panel_button` 的缺键禁用语义。
-  - 与 review 按钮对齐：`.flex_shrink(1.0).min_w(px(0.0))`、`.accessibility_label(...)`、`.whitespace_normal()`。
-- `copy_review_action_button` 继续使用 `ReconciliationCopyReview`，行为不变；可改用 `CopySurface::ReconciliationReview.message_id()`。
+  - 实时读取 `locale` 渲染 `surface.message_id()`；
+  - 添加 `.accessibility_label(move || Some(SharedString::from(static_text(...))))`；
+  - 保留 `.disabled(move || !copy_start_allowed(feedback.get()))`，禁止改用 `localized_panel_button`；
+  - 加 `.flex_shrink(1.0).min_w(px(0.0))` 与 `.whitespace_normal()`。
+- `copy_review_action_button` 保持 `ReconciliationCopyReview` 与既有 disabled/无障碍行为；可改用 `CopySurface::ReconciliationReview.message_id()`。
 - `copy_feedback_section(ui, surface, locale)`：
-  - Pending/Status/Error 均通过 `message_id` 与 `static_text` 渲染；增加 `.whitespace_normal()`。
-  - 调用方更新：`location_panel_check.rs` 传 `locale`；`reconciliation/panel.rs` 只补 `locale` 参数，不改其动态正文。
-- `copy_action_label` 与 `copy_action_button` 的调用点更新；无生产行为变化。
+  - Pending/Status/Error 都从 `CopyFeedback` 映射到 `MessageId`，在闭包中读 live snapshot；
+  - 三个文本均加 `.whitespace_normal()`；
+  - 调用方：`location_panel_check.rs`、`reconciliation/panel.rs` 传入 `locale`。
+- `CopyFeedback::Pending` 仅是状态机瞬态；显示映射由 contract/helper 覆盖，**不宣称 app_root 可稳定观察**。
 
-#### 4.4 缺失目录、critical 与 Close 语义
+#### 4.4 缺失目录、critical 与 Close
 
-- 18 个新 ID 全部 `critical=false`；`critical()` 的排除表必须逐个加入。
-- 缺少任一非 critical 文案时：
-  - 摘要显示 `[unavailable]`；
-  - 行标签显示 `[unavailable]`，路径/状态/详情仍显示；
-  - 复制按钮标签显示 `[unavailable]`，但按钮是否可用仍只由 `copy_start_allowed` 决定，**不会因缺标签被禁用**；
-  - 反馈文案显示 `[unavailable]`，状态机不变。
-- `Close` 保持 `critical=true`、key `action.close`、六语不变；`localized_panel_button` 在缺失 Close 时仍禁用并显示 `[unavailable]`，与现有测试一致。
+- 18 个新 ID 全部 non-critical；缺键时显示 `[unavailable]`，不 panic。
+- Check 复制按钮是否可用只取决于 `copy_start_allowed`；缺动作文案不禁用按钮。
+- `Close` 保持 critical、key `action.close`、六语不变；`localized_panel_button` 缺 Close 时仍显示 `[unavailable]` 并禁用。
+- `missing catalog` 没有 app_root 注入路径，**helper-only unit snapshot** 覆盖；不得写成真窗/app_root 覆盖。
 
 ---
 
-#### 5. 文件白名单、行预算与合并顺序
+#### 5. 文件白名单、预算与合并顺序
 
-#### 5.1 文件白名单（当前 HEAD 行数 → 预估）
+#### 5.1 白名单（当前 HEAD 行数 → 预计）
 
-业务文件目标 `<400`，绝对上限 600；测试 `<800`。
+业务 `<400`（硬上限 600），测试 `<800`。
 
-| 文件 | 当前行数 | 预估 / 说明 |
+| 文件 | 当前 | 预计 / 说明 |
 |---|---:|---|
-| `crates/nekooffice-localization/src/message_id.rs` | 510 | 约 528（+18 enum） |
-| `crates/nekooffice-localization/src/message_keys.rs` | 523 | 约 541（+18 key arm） |
-| `crates/nekooffice-localization/src/message_id_registry.rs` | 513 | 约 531（+18 `ALL`） |
+| `crates/nekooffice-localization/src/message_id.rs` | 510 | 约 528（+18） |
+| `crates/nekooffice-localization/src/message_keys.rs` | 523 | 约 541（+18） |
+| `crates/nekooffice-localization/src/message_id_registry.rs` | 513 | 约 531（+18） |
 | `crates/nekooffice-localization/src/message_metadata.rs` | 496 | 约 514（+18 non-critical） |
 | `crates/nekooffice-localization/src/builtin/mod.rs` | 40 | 41（+`mod data_location_check`） |
 | `crates/nekooffice-localization/src/builtin/en.rs` | 521 | 522 |
@@ -4101,128 +4099,161 @@ pub(super) struct PanelRow {
 | `crates/nekooffice-localization/src/builtin/zh_tw.rs` | 437 | 438 |
 | `crates/nekooffice-localization/src/builtin/ja.rs` | 548 | 549 |
 | `crates/nekooffice-localization/src/builtin/ko.rs` | 518 | 519 |
-| `crates/nekooffice-localization/src/builtin/es.rs` | 585 | 586（**最紧，禁止内联追加**） |
+| `crates/nekooffice-localization/src/builtin/es.rs` | 585 | 586（**只 +1，禁止内联条目**） |
 | `crates/nekooffice-localization/src/builtin/data_location_check/mod.rs` | 新 | 约 6 |
-| `crates/nekooffice-localization/src/builtin/data_location_check/{en,zh_cn,zh_tw,ja,ko,es}.rs` | 新 | 每个约 28–45 |
+| `crates/nekooffice-localization/src/builtin/data_location_check/{en,zh_cn,zh_tw,ja,ko,es}.rs` | 新 | 各约 28–45 |
 | `crates/nekooffice-localization/tests/data_location_check_contract.rs` | 新 | 约 320–380 |
-| `apps/nekooffice/src/startup_migration/location_panel.rs` | 250 | 约 300–330（含 `LocationSummary` 与单测） |
+| `apps/nekooffice/src/startup_migration/location_panel.rs` | 250 | 约 330–350（含 helper/单测） |
 | `apps/nekooffice/src/startup_migration/location_panel_check.rs` | 296 | 约 310 |
 | `apps/nekooffice/src/startup_migration/location_rows.rs` | 190 | 约 205 |
 | `apps/nekooffice/src/startup_migration/discovery.rs` | 344 | 约 355 |
 | `apps/nekooffice/src/startup_migration/discovery_state.rs` | 357 | 约 363 |
-| `apps/nekooffice/src/startup_migration/diagnostic_copy.rs` | 371 | 约 385 |
-| `apps/nekooffice/src/startup_migration/diagnostic_report.rs` | 324 | 约 320（删常量/改单测） |
-| `apps/nekooffice/src/startup_migration/reconciliation/panel.rs` | 357 | 358（只补 locale 参数） |
-| `apps/nekooffice/src/startup_migration/localization_wiring.rs` | 386 | ≤399（测试仅加 `data_location_ids()` 映射） |
-| `apps/nekooffice/tests/startup_migration/check_locale.rs` | 726 | 约 630（迁出两测试 + 更新断言） |
-| `apps/nekooffice/tests/startup_migration/check_locale/state.rs` | 新 | 约 380–450 |
-| `apps/nekooffice/tests/startup_migration/check_locale/live.rs` | 新 | 约 160–220（迁入并扩展 live switch） |
-| `apps/nekooffice/tests/startup_migration/check_locale/copy.rs` | 新 | 约 300–380 |
-| `apps/nekooffice/tests/startup_migration/check_locale/layout.rs` | 新 | 约 280–350（迁入并扩展 420/960） |
+| `apps/nekooffice/src/startup_migration/diagnostic_copy.rs` | 371 | 约 370（删旧 helper/test，加 live） |
+| `apps/nekooffice/src/startup_migration/diagnostic_report.rs` | 324 | 约 315 |
+| `apps/nekooffice/src/startup_migration/reconciliation/panel.rs` | 357 | 358（仅 locale 参数） |
+| `apps/nekooffice/src/startup_migration/localization_wiring.rs` | 386 | ≤399（**硬门 wc -l**） |
+| `apps/nekooffice/tests/startup_migration/check_locale.rs` | 726 | 约 630（迁出两测试 + 更新） |
+| `apps/nekooffice/tests/startup_migration/check_locale/state.rs` | 新 | 约 450–550 |
+| `apps/nekooffice/tests/startup_migration/check_locale/live.rs` | 新 | 约 200 |
+| `apps/nekooffice/tests/startup_migration/check_locale/copy.rs` | 新 | 约 350–450 |
+| `apps/nekooffice/tests/startup_migration/check_locale/layout.rs` | 新 | 约 280–350 |
 | `apps/nekooffice/tests/startup_migration/check_locale/warning.rs` | 35 | 约 40 |
-| `apps/nekooffice/tests/startup_migration/diagnostic_copy/review.rs` | 166 | 约 260（新增本地化 review 复制验证） |
-| `apps/nekooffice/tests/startup_migration/verified_root/locale.rs` | 787 | 约 795；**不得超 800，超则先拆** |
+| `apps/nekooffice/tests/startup_migration/diagnostic_copy/review.rs` | 166 | 约 300–350（本地小 port + live） |
+| `apps/nekooffice/tests/startup_migration/verified_root/locale.rs` | 787 | 约 795（**硬门 800，超则先拆**） |
 | `apps/nekooffice/tests/startup_migration/root_creation/locale/confirm.rs` | 198 | 约 204 |
 | `apps/nekooffice/tests/startup_migration/root_creation/locale/observe.rs` | 221 | 约 225 |
 
-**不改**：`diagnostic_local_report.rs`、`diagnostic_local_state.rs`、`root_creation_panel.rs`、`root_creation_result.rs`、`root_creation_locale_view.rs`、`verified_root_panel.rs`、`verified_root_result.rs`、`legacy_preview*`、`reconciliation/result.rs`、`migration_intent*`、`wiring.rs`、`apps/nekooffice/src/startup_migration.rs`、`apps/nekooffice/tests/startup_migration.rs`、Office/TeX/Settings 及依赖/lock/schema。
+明确不改：`diagnostic_local_report.rs`、`diagnostic_local_state.rs`、`diagnostic_copy/support.rs`、`root_creation_panel.rs`、`root_creation_result.rs`、`root_creation_locale_view.rs`、`verified_root_panel.rs`、`verified_root_result.rs`、`legacy_preview*`、`reconciliation/result.rs`、`migration_intent*`、`wiring.rs`、`apps/nekooffice/src/startup_migration.rs`、`apps/nekooffice/tests/startup_migration.rs`、Office/TeX/Settings、docs、依赖/lock/schema。
 
 #### 5.2 合并/追加顺序
 
-1. `MessageId`、`MessageId::ALL`、`MessageId::key`、`critical()` 排除表：18 个新 ID 统一插在 `StartupRunningNoteRead` 之后、`NoteSearchLabel` 之前，保持 enum、registry、key、metadata 顺序一致。
-2. 六个根 builtin 文件：`entries.extend(super::startup_surfaces::<locale>::entries());` 之后、`tex_save` 之前追加：
-   `entries.extend(super::data_location_check::<locale>::entries());`
-3. `builtin/mod.rs` 增加 `mod data_location_check;`（按现有模块顺序）。
-4. 新模块 `src/builtin/data_location_check/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs`，每个只含本片 18 条。
-5. `check_locale.rs` 增加四个子模块声明：`copy`、`layout`、`live`、`state`；将既有 live/layout 测试迁入对应文件，保持测试逻辑先迁后改。
-6. 所有测试仅新增/迁移，不使用 `#[rustfmt::skip]` 或人工压行。
-7. 单目的提交，建议提交信息：`feat: localize startup check summary, row labels and copy feedback`。
+1. `MessageId`、`ALL`、`key()`、`critical()` 排除表：18 个新 ID 统一插在 `StartupRunningNoteRead` 之后、`NoteSearchLabel` 之前。
+2. 六个根 builtin：`entries.extend(super::startup_surfaces::<locale>::entries());` 之后、`tex_save` 之前追加 `entries.extend(super::data_location_check::<locale>::entries());`。
+3. `builtin/mod.rs` 增加 `mod data_location_check;`；修正过时注释。
+4. 新 builtin 模块六语言各 18 条；根 `es.rs` 只 +1。
+5. `check_locale.rs` 增加 `#[path]` 子模块 `state` / `live` / `copy` / `layout`；先迁入既有 live/layout 测试，再更新/扩展。
+6. `diagnostic_copy/review.rs` 内新增本地 `FixedLocale`/`MutableLocale`，不修改 support。
+7. 业务文件不超 400；不新增 `#[rustfmt::skip]`，不人工压行。
+8. 单目的提交：`feat: localize startup check summary, row labels and copy feedback`。
 
-#### 5.3 核心文件预算决定
+#### 5.3 预算硬门
 
-- **受控例外**：`message_id.rs`/`message_keys.rs`/`message_id_registry.rs`/`message_metadata.rs` 本片后最大约 541 行，仍低于 600 硬上限，且只增加数据行、没有新增分支逻辑。拆分 `MessageId` enum 与穷举 `key()` 匹配会是高风险机械重构，不属于本窄切片。
-- **条件**：若实施后任一文件超过 560 行，停止追加并先拆；下一片再次触碰 localization 核心前，必须先做机械拆分（优先把 `critical()` 排除表拆到独立 inherent impl 文件，其次按域拆 key 表）。
-- **builtin 模块已拆**：新 18 条全部进入新 `data_location_check` 模块，不写入根 builtin 文件；根 `es.rs` 仅 +1 到 586，后续不得再向其内联追加。
+- **localization 核心受控例外已批准**：约 528/531/541/514 四文件均 <600，仅数据行；若实施时任一超过 560 停止并先拆。下一片再触碰核心前必须机械拆分（优先拆 `critical()` 排除表）。
+- **`builtin/es.rs`**：只允许 +1 到 586；不得向其内联追加条目。
+- **`localization_wiring.rs`**：必须用 `wc -l` 核对 ≤399；项目预计 395（新增 `data_location_ids()` 约 7 行 + 两处 `.chain(...)`）。若 `wc -l` ≥400，停止并先拆测试模块，不得合并超 400 版本。
+- **`verified_root/locale.rs`**：787 行，本项目约 795；必须 `wc -l` ≤800。若超过 800，先按行为拆出（预授权 `tests/startup_migration/verified_root/locale/confirm.rs` 并在 `locale.rs` 注册）再改，不得超 800 合并。
+- **`check_locale.rs`**：先迁出 live/layout 再更新，保持 <700；不把新测试堆回父文件。
 
 ---
 
 #### 6. 测试矩阵
 
-#### 6.1 本地化契约（新 `data_location_check_contract.rs`）
+#### 6.1 契约与单元
 
-- 18 个新 ID：key 唯一、`argument_names()==[]`、`plural()==false`、`critical()==false`、六语言逐字等于上表、无意外 `{`/`}`。
-- `MessageId::ALL` 包含全部 18 个；六语言内建目录均存在；`data_location.` 前缀总数为 27（9 既有 + 18 新）。
-- 复用 ID 不变：`ReconciliationCopyReview`、`Close`（critical=true 且六语不变）、`DataLocationStatus*`、`DataLocationRetry`、`DataLocationCancel` 的 key/文案/属性不变。
-- 缺失非 critical 渲染返回 `[unavailable]`；缺失 `Close` 返回 critical 错误（由现有/新增缺失目录测试覆盖）。
-
-#### 6.2 单元测试与缺失目录
-
-- `location_panel.rs`：
-  - `LocationSummary` 全部变体的 `message_id`、`report_text` 与英文目录逐字相等。
-  - 旧英文摘要逐字不变。
-- `diagnostic_report.rs`：
-  - `CopyStatus`/`CopyError` 的 `message_id` 映射；英文渲染逐字等于旧字符串。
-  - `capture_check_report`/`format_check_report` 黄金字节测试保持（验证不用本地化 label/summary）。
-- `location_rows.rs`：
-  - `RowStatus::label()` 仍为英文报告 token；`message_id()` 映射不变。
+- `data_location_check_contract.rs`：
+  - 18 个新 ID 的 key、六语言逐字文案、`args=[]`、`plural=false`、`critical=false`、无意外 `{}`。
+  - `data_location.` 前缀总数 27；`MessageId::ALL` 完整；六语言内建目录全覆盖。
+  - 复用 `ReconciliationCopyReview`、`Close`、`DataLocationStatus*`、`DataLocationRetry`、`DataLocationCancel` 不变；`Close.critical()==true`。
+- `location_panel.rs` 单元：
+  - `row_label_message_id` 四个已知 ID + 未知/空返回 `None`；直接使用 migration 常量。
+  - `LocationSummary` 全变体 `message_id()` / `report_text()` 与英文目录及旧字符串一致。
+- `location_rows.rs` 单元：`RowStatus::label()` 报告 token 不变；`message_id()` 映射不变。
+- `diagnostic_report.rs` 单元：`CopyStatus`/`CopyError` 的 `message_id()` 与英文旧文案；报告 golden 字节不变。
 - `diagnostic_copy.rs`：
-  - `CopySurface::message_id` 映射；无 review 重复常量。
+  - 删除 `copy_action_label` 与旧 action-label 测试；新测试 `copy_surface_message_ids_map_to_existing_ids` 验证 `CopySurface::message_id()` 与英文动作文案。
+  - 保留 `diagnostic_local_state.rs:155` 的 `visible_feedback` 同名测试不动。
 - `localization_wiring.rs`：
-  - 用 `data_location_ids()` 自动纳入所有 `data_location.*` ID；缺失 catalog 下显示 `[unavailable]`，`panel_button_disabled` 对这些非 critical 为 false，`Close` 仍为 true。
-  - `builtin_labels_enable_all_check_panel_buttons` 覆盖所有 `data_location.*` 六语言。
-- **明确标注 helper-only**：
-  - `CopyError::NoReport`：`capture_*_report` 单测与 `message_id` 映射；无 app_root UI 路径。
-  - `CopyFeedback::Pending`：纯映射/`copy_start_allowed(Pending)==false` 单测；不宣称 app_root 稳定捕获。
-  - 未知 candidate label fallback：`label_message_id == None` 的 helper/单测；生产只产生已知三种目标。
+  - `data_location_ids()` 自动覆盖所有 `data_location.*`；缺失 catalog 下显示 `[unavailable]`，new IDs 不触发 `panel_button_disabled`，`Close` 仍禁用。
+  - **缺失 catalog = helper-only**（自定义 `LocaleSnapshot`，无 app_root 注入路径）。
+- 明确 helper-only 标记：
+  - `CopyFeedback::Pending`：映射/contract + `copy_start_allowed(Pending)==false`；
+  - `CopyError::NoReport`：`capture_*_report` 单测 + 映射；
+  - 未知 row fallback：`row_label_message_id("future")==None`；
+  - missing catalog：上述 unit snapshot。
 
-#### 6.3 Headless 真实主窗口（全部 `app_root`）
+#### 6.2 Headless 真实主窗口（`app_root`）与可达状态
 
-测试文件放在 `check_locale/state.rs`、`copy.rs`、`live.rs`、`layout.rs`，使用现有 `FixedLocale` / `MutableLocale` 与 `app_root`。
+| 状态/元素 | 路径 | 测试 |
+|---|---|---|
+| 摘要 7 状态 | app_root | `check_locale/state.rs`：Checking（gated）、Indeterminate（error/config）、ReconciliationRequired、Conflict、NewOnly、LegacyOnly、AllAbsent |
+| 四类行标签 | app_root | 配置失败 + 三目标；path/detail/warning 英文 |
+| 未知 row fallback | helper-only | `row_label_message_id` 单测 |
+| Copy Check 动作 | app_root | en/zh/ja/es/zh-TW/ko 文案 + `accessibility_label` 断言 |
+| Copy Review 动作 | app_root | `review.rs` 本地化 live |
+| Written | app_root | `MemoryClipboard` |
+| Requested | app_root | 默认 Headless；用于 live switch |
+| ClipboardRefused | app_root | `capabilities_json({"clipboard":false})` |
+| TicketExhausted | app_root | `migration_intent_ticket_seed(u64::MAX)` |
+| Pending | helper-only | 状态映射/contract；不可 app_root 冻结 |
+| NoReport | helper-only | `capture_*_report` 单测 |
+| disabled/pending | pure helper | `copy_start_allowed` / `resolve_copy_result` |
+| 缺 catalog | helper-only unit | `localization_wiring.rs` |
+| busy / overflow | app_root | 见 6.3 |
+| stale | helper/regression | 见 6.3 |
+| cancel / close / retry | app_root | 见 6.3 |
 
-- **摘要全部 app_root 可达状态**：
-  - Checking：gated probe；六/四语言检查 `DataLocationSummaryChecking`。
-  - Indeterminate：probe `Outcome::Error` 与 configuration failure；`DataLocationSummaryIndeterminate`。
-  - ReconciliationRequired：marker present。
-  - ConflictCheckRequired：new+legacy present、marker absent。
-  - NewLocationNeedsVerification：new present only。
-  - LegacyLocationNeedsMigrationReview：legacy present only。
-  - CheckedTargetsAbsent：all absent。
-  - 断言 UI 摘要按 locale 变化，但 `path`、`status`、`detail`、`warning` 保持既有英文数据。
-- **行标签**：
-  - 配置行：relative XDG + no HOME；标签本地化，`data-location-detail-config` / warning 仍英文。
-  - 三目标行：新/旧/marker 标签本地化；英文 locale 下逐字等于 migration 常量。
-  - 创建/verified 确认页仍显示英文 raw label 与英文 status（回归保护）。
-- **复制反馈可达状态（app_root）**：
-  - Written：`MemoryClipboard`。
-  - Requested：默认 Headless 剪贴板。
-  - ClipboardRefused：`capabilities_json("{\"clipboard\":false}")`。
-  - TicketExhausted：`with_migration_intent_ticket_seed(u64::MAX)`。
-  - 每次断言动作标签与反馈本地化；剪贴板字节仍精确等于英文 golden；失败时剪贴板保持 sentinel；按钮恢复可用；无残留 pending。
-  - Review 路径：现有 `diagnostic_copy/review.rs` 增加本地化 locale 测试，验证 `ReconciliationCopyReview` 与共享反馈本地化，且 review report 英文黄金字节不变。
-- **live switch**：`check_locale/live.rs` 使用 `MutableLocale` 在同一打开面板上循环 `en → zh-CN → ja → es → en`：
-  - 摘要、三行标签、状态、Copy check report、请求中/错误反馈实时更新；
-  - probe 调用次数不变，路径/status/行内容不重算；
-  - visible footer 集合与视觉顺序不变；
-  - 复制后的剪贴板字节始终为英文，不随切换改变；
-  - 切回 en 后精确恢复英文。
-- **失败/取消/迟到/pending/disabled 语义不变**：
-  - 保留现有 `diagnostic_local_state.rs` 的 `resolve_copy_result`（ticket/epoch/surface/pending hold）、`copy_start_allowed`、`visible_feedback` 测试不动。
-  - 现有 `diagnostic_copy/lifecycle.rs`、`check.rs` 不变（FixedEnglish）；新增本地化断言不改变清除时机。
-  - 取消/关闭/重试/导航后反馈清除，迟到结果丢弃；错误分支不写剪贴板。
-- **诊断报告字节**：
-  - `check_locale/copy.rs` 在 en 基线、ja/zh-CN/es、以及 live switch 后复制 Check report，断言字节完全相同，包含英文 `Summary:`、英文 row label、英文 status、原始 detail/warning。
-  - `diagnostic_copy/review.rs` 新增本地化 review 复制报告字节不变。
-- **420/960 布局**：
-  - `check_locale/layout.rs` 保留并扩展既有 420 footer 测试。
-  - 用 `es`（最长摘要/反馈候选）与 `ja`，在 420×640 与 960×640 下打开 Legacy 场景并触发 `Requested` 反馈；断言 panel、summary、row 容器、copy 按钮、feedback、footer 控制按钮均未 hidden/clipped、在视口内、顺序正确；长行留在滚动区可达。
-  - 若加入 `.whitespace_normal()` 后任何 bounds 越界，先修布局再继续，不允许缩小字号或截断文案。
-- **英文回归**：
-  - 现有 `tests/startup_migration.rs`、`panel_states.rs`、`diagnostic_copy` 全套 FixedEnglish 测试不变并继续通过。
-  - 全部 `check_locale.rs` 既有断言更新为本地化摘要/标签，其他负向断言保持。
+- Row label drift：英文目录四条标签逐字等于 `NEKOFFICE_CANDIDATE_LABEL`、`LEGACY_CANDIDATE_LABEL`、`MIGRATION_MARKER_LABEL`、`"Data location configuration"`。
+- 配置失败分支（`discovery_state.rs:62-65`）在 `check_locale/warning.rs` 验证初始/显示摘要为本地化 Indeterminate、配置行标签本地化，warning/detail 英文。
+- 既有创建/Verified 确认页回归：仍显示英文 raw label 与英文 status。
+- 复制按钮无障碍名：
+  - `acc_name(app, "id:data-location-copy-report")` == 当前 locale `DataLocationCopyReport`；
+  - `node_name(app, "id:reconciliation-copy-report")` == 当前 locale `ReconciliationCopyReview`。
 
-#### 6.4 目标命令
+#### 6.3 失败 / 取消 / stale / pending / disabled 与 busy/overflow 回归
 
-固定 `CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"`，全部 `--locked --offline`。
+- **busy（本地化 app_root 回归）**：`check_locale/state.rs` 用 gated probe：open → close/cancel → reopen 得到 busy。断言：
+  - 摘要 = 本地化 `DataLocationSummaryIndeterminate`；
+  - 三行标签本地化、状态 = 本地化 `DataLocationStatusFailed`；
+  - `data-location-detail-*` 仍为 `BUSY_DETAIL`（英文）；
+  - probe 调用数、ticket/epoch 行为不变；释放 gate 后新请求正常。
+- **overflow（本地化 app_root 回归）**：`with_initial_generation(..., u64::MAX)`；断言本地化摘要/row label/status，detail 仍为 `OVERFLOW_DETAIL`，probe 0 次，retry 不启动 worker。
+- **cancel / close / retry（本地化 app_root 回归）**：`check_locale/copy.rs`：本地化 Requested 反馈后执行 cancel/close/retry，反馈清除、按钮恢复可用、剪贴板无回滚；既有 `diagnostic_copy/lifecycle.rs` 英文回归不变。
+- **stale（helper/regression-only）**：
+  - `diagnostic_local_state.rs` 的 epoch/surface/ticket 失配测试（`resolve_copy_result`）原样保留；
+  - 既有 `lifecycle.rs` stale worker 测试原样保留（FixedEnglish）；
+  - 不新增“本地化 stale 文案”的可达性声明：stale 结果按设计不渲染。
+- **pending**：仅 `copy_start_allowed(Pending)==false` 与映射 helper；不宣称 live switch。
+- **disabled**：Check 复制按钮仍只由 `copy_start_allowed` 控制；缺非 critical 文案不禁用；保留现有所有 disabled 断言。
+
+#### 6.4 Live switch（en / zh-CN / ja / es）
+
+- **`check_locale/live.rs`（迁入并扩展）**：
+  - `MutableLocale` 循环 `en → zh-CN → ja → es → en`，面板保持打开；
+  - 复制后等待 `CopyStatus::Requested`（不是 Pending）；断言摘要、三行标签、状态、Copy check report 标签、无障碍名、Requested 反馈实时更新；
+  - probe 调用数不变、路径/status 不重算、footer 顺序不变、剪贴板字节始终是英文；
+  - 切回 en 精确恢复英文。
+- **`check_locale/copy.rs`（error live）**：
+  - 用 `ticket_seed u64::MAX`（或 capabilities false）产生本地化 Error；切换 locale 时错误文案实时更新，按钮仍可用，剪贴板不被写。
+- **`diagnostic_copy/review.rs`（第二复制面 live）**：
+  - 在 review.rs 内定义小型 `FixedLocale`/`MutableLocale`，通过 `app_root(props.with_system_locale_port(port))` + 既有 `headless_with_root` 启动（**不改 support.rs**）；
+  - marker present → 打开 review outcome；验证 `reconciliation-copy-report` 英文 button/a11y；
+  - 切 zh-CN/ja/es 验证 `ReconciliationCopyReview` 本地化；
+  - 点击复制，等待本地化 `Requested`，切换 locale 验证共享反馈实时更新；
+  - 剪贴板始终等于英文 review report golden；按钮 enabled；无 Pending/Error 残留。
+  - 既有 review 的三组 FixedEnglish 测试全部保留。
+
+#### 6.5 布局与英文回归
+
+- `check_locale/layout.rs`：
+  - 迁入既有 420 footer 顺序测试并保留；
+  - 新增 420/960 测试，locale `es`（最长摘要/反馈）与 `ja`，Legacy 场景 + `Requested` 反馈；
+  - 断言 panel、summary、row 容器、Copy 按钮、feedback、footer 控制按钮均未 hidden/clipped、在视口内、顺序正确；长内容留在滚动区可达。
+- 全部既有 `tests/startup_migration.rs` / `panel_states.rs` / `diagnostic_copy` FixedEnglish 测试不改并继续通过。
+- 更新既有本地化测试断言：
+  - `check_locale.rs` 的 summary/row label 期望改为本地化（不再英文）；
+  - `check_locale/warning.rs`（summary、config label 本地化；warning/detail 英文）；
+  - `root_creation/locale/confirm.rs`、`observe.rs`、`verified_root/locale.rs` 的 Check summary 期望改为本地化；确认页行仍英文。
+- `verified_root/locale.rs` 若因换行超 800，先拆再合，不允许 `#[rustfmt::skip]`。
+
+#### 6.6 诊断报告字节（精确英文）
+
+- `check_locale/copy.rs`：en 基线、ja、zh-CN、es、以及 live switch 后复制 Check report，字节逐字相同；报告保留英文 `Summary:`、英文 row label、英文 status、原始 detail/warning。UI 同时显示本地化摘要/行标签/反馈。
+- `diagnostic_copy/review.rs`：本地化 live 后复制 review report，字节逐字等于英文 golden。
+- `diagnostic_local_report.rs` 不修改；现有 5 个报告/转义/截断单测不改。
+
+#### 6.7 目标命令与门禁
+
+固定 `CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"`，全部 `--locked --offline`：
 
 ```bash
 export CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"
@@ -4232,21 +4263,17 @@ cargo test --locked --offline -p nekooffice-localization \
 cargo test --locked --offline -p nekooffice-localization
 
 cargo test --locked --offline -p nekooffice-app --test startup_migration check_locale
-cargo test --locked --offline -p nekooffice-app --test startup_migration \
-  diagnostic_copy
-cargo test --locked --offline -p nekooffice-app --test startup_migration \
-  root_creation::locale
-cargo test --locked --offline -p nekooffice-app --test startup_migration \
-  verified_root::locale
-cargo test --locked --offline -p nekooffice-app --test startup_migration \
-  panel_states
+cargo test --locked --offline -p nekooffice-app --test startup_migration diagnostic_copy
+cargo test --locked --offline -p nekooffice-app --test startup_migration root_creation::locale
+cargo test --locked --offline -p nekooffice-app --test startup_migration verified_root::locale
+cargo test --locked --offline -p nekooffice-app --test startup_migration panel_states
 cargo test --locked --offline -p nekooffice-app --lib startup_migration
 
 LANG=zh_CN.UTF-8 LC_ALL=zh_CN.UTF-8 \
   cargo test --locked --offline -p nekooffice-app --test startup_migration
 ```
 
-提交前按项目门禁补齐：
+提交前完整门：
 
 ```bash
 cargo fmt --all -- --check
@@ -4258,41 +4285,37 @@ cargo build --locked --offline --workspace
 npx --yes pnpm verify
 ```
 
-#### 6.5 真窗 Wayland/X11 步骤与证据边界
+#### 6.8 真窗 Wayland/X11 步骤与诚实边界
 
-真窗验证不作为本卡已完成的声明；实施后须记录实际结果，失败如实保留。
-
-- **Wayland 主**：隔离私有 `HOME/XDG_DATA_HOME/XDG_RUNTIME_DIR/TMPDIR`（0700），独立 `dbus-run-session`；启动 `kwin_wayland --virtual --socket w --width 1280 --height 800 --no-lockscreen --no-global-shortcuts --no-kactivities`，`env -i`，`GDK_BACKEND=wayland`，不启用 Xwayland。分别以 `LANG=ja_JP.UTF-8`、`es_ES.UTF-8`、`zh_CN.UTF-8` 启动同一 pin 构建；从真实主窗口经 AT-SPI 打开 Check data locations（按可访问按钮名/顺序驱动，说明 GTK 可能带 mnemonic）。核对：
-  - 摘要、三行标签、状态、Copy check report 与复制反馈为当前语言；
-  - warning、path、detail 仍为英文诊断数据；
-  - 点击复制后读取可用的剪贴板/反馈；若平台只返回 Requested 或无法读取剪贴板，只记录实际观测，不宣称字节真窗通过；
-  - 关闭/取消返回 Home，前后目录快照零写入；不写 settings；
-  - 420 宽度若可驱动，检查无裁切/可滚动；若 AT-SPI/滚动无法稳定达成，标注 blocked，不用 Headless 冒充。
-- **X11 辅**：`GDK_BACKEND=x11`，`xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- <driver>`，私有 HOME/XDG；重复同样的页面与复制检查，记录实际 `DISPLAY`、退出码与截图检查。
-- **live switch**：真窗语言由进程启动 `LANG` 注入；**本片不宣称物理系统语言热切换真窗通过**。en/zh/ja/es 热切换由 Headless `MutableLocale` 覆盖；若实现额外在私有 Settings 会话验证，须注明写入位置与额外范围，否则不纳入。
-- **不得声称**：物理键盘/IME、真实显示、物理桌面、原生 Xorg、Windows/macOS、无告警、或未捕获的剪贴板字节。AT-SPI 不保证暴露 test-id/focus；selector 以 Headless 为准。
+- **Wayland 主**：私有 0700 `HOME/XDG_DATA_HOME/XDG_RUNTIME_DIR/TMPDIR`，独立 `dbus-run-session`；`kwin_wayland --virtual --socket w --width 1280 --height 800 --no-lockscreen --no-global-shortcuts --no-kactivities`；`env -i`、`GDK_BACKEND=wayland`，无 Xwayland；分别以 `LANG=ja_JP.UTF-8`、`es_ES.UTF-8`、`zh_CN.UTF-8` 启动同一 pin。
+  - 通过 AT-SPI 打开 Check data locations；核对摘要、三行标签、状态、Copy check report 与反馈为当前语言；warning/path/detail 保持英文；关闭/取消返回 Home；目录快照零写入；不写 settings。
+  - 点击复制后只记录实际观测：可读剪贴板时核对英文报告字节；只得到 Requested 或无法读取时如实记录，不宣称真窗字节通过。
+  - 420 宽度若可稳定驱动则核对无裁切；AT-SPI/滚动不可达时标 blocked，不用 Headless 冒充。
+- **X11 辅**：`GDK_BACKEND=x11`，`xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- <driver>`，私有 HOME/XDG，重复检查并记录实际 `DISPLAY`、退出码、截图检查。
+- **live switch**：真窗由启动 `LANG` 注入；**不宣称物理系统语言热切换真窗通过**。en/zh/ja/es 实时切换由 Headless `MutableLocale` 覆盖。
+- **不得声称**：物理键盘/IME、真实显示/物理桌面、原生 Xorg、Windows/macOS、无告警、未捕获字节、未稳定驱动的 420 滚动。AT-SPI 可能不含 test-id/mnemonic；selector 以 Headless 为准。
 
 ---
 
 #### 7. 回退
 
-- 单目的提交，位于 `cc1b413` 之后；无持久化、schema、依赖、锁或设置变更。
-- 回退删除 18 个新 ID 的 enum/ALL/key/metadata/critical 条目、`builtin/data_location_check` 整个模块与 root catalog 的 6 行 extend、`builtin/mod.rs` 的 1 行和契约/新增测试。
-- 恢复 `location_panel.rs` 的 `summary_text` 与 `CHECKING_SUMMARY`、`DiscoveryUi.summary: Signal<String>`、`discovery*.rs` 原写入、`location_panel_check.rs` 的静态摘要/复制调用、`diagnostic_report.rs` 的 `COPY_*`/`text()`、`diagnostic_copy.rs` 的 `copy_action_label` 与反馈静态渲染、`location_rows.rs` 的 `label_message_id` 字段、`reconciliation/panel.rs` 的反馈参数、`localization_wiring.rs` 测试扩展，以及迁移出的 live/layout 测试文件（恢复原文件结构）。
-- 回退后原有英文 UI、报告字节、复制状态机与全部英文回归恢复；不存在需清理的磁盘残留。
+- 单目的提交，位于 `cc1b413` 后；无持久化/schema/依赖/设置变更。
+- 回退删除 18 新 ID、`builtin/data_location_check` 模块、根 builtin 的 6 行 extend、`builtin/mod.rs` 一行、合同与新增测试。
+- 恢复：`summary_text`/`CHECKING_SUMMARY`/`Signal<String>`/所有 summary 写入；`location_panel_check` 静态摘要与旧复制调用；`diagnostic_report` 的 `COPY_*`/`text()`；`diagnostic_copy` 的 `copy_action_label` 与旧渲染；`location_rows` 的 `PanelRow` 字段与显示；`reconciliation/panel` 的旧调用；`location_panel` helper 与 `diagnostic_copy/review` 本地端口/测试；`localization_wiring` 测试扩展；迁移出的 live/layout 测试还原文件位置。
+- 回退后英文 UI、报告字节、复制状态机与既有回归全部恢复；无磁盘残留。
 
 ---
 
-#### 8. 风险与实施条件
+#### 8. 风险与实施门
 
-1. **预算风险**：`builtin/es.rs`（585→586）、`verified_root/locale.rs`（787→约 795）与 `localization_wiring.rs`（386→约 395）都在上限边缘；实施中必须实时 `wc -l`，超限先拆。`check_locale.rs` 迁移测试后应明显下降。
-2. **误本地化诊断字节**：最大风险是把 `PanelRow.label` 或 `summary` 直接替换成 `MessageId` 后忘记报告仍用英文；必须保持 raw label + `report_text()`，并以跨语言剪贴板字节测试锁定。
-3. **缺键禁用语义回归**：若把 Check 复制按钮改成 `localized_panel_button`，缺失非 critical 文案会禁用按钮；必须保留仅由 `copy_start_allowed` 控制的 disabled。
-4. **critical 遗漏**：18 个新 ID 若未从 `critical()` 排除，将被当作 critical；契约测试必须断言全部 `!critical()`。
-5. **420 布局**：最长 `es` 摘要/反馈可能把 footer 或 feedback 推出视口；必须先加换行并在 420/960 实测，不可用截断、缩字或压行掩盖。
-6. **不可达状态过度宣称**：Pending 与 NoReport 不得写成 app_root 真窗覆盖；真窗无 live locale 热切换，须如实记录。
-7. **翻译准确性**：六语言长句需非作者 accuracy 复核，特别检查“对账/照合/조정/reconciliar”、省略号、标点和 `XDG_DATA_HOME` 原样。
-8. **与既有切片边界**：创建/观察/VerifiedRoot 确认页与 legacy/reconciliation 动态正文必须保持原英文；任何“顺手统一”改动都应拒绝或另开卡片。
+1. **预算硬门**：`builtin/es.rs` 586、`verified_root/locale.rs` 787、`localization_wiring.rs` 386、`check_locale.rs` 726；每一步 `wc -l`，超门先拆，不压行。
+2. **报告字节回归**：错误地本地化报告里的 summary/row label 是最大风险；必须保持 raw label + `report_text()`，并用跨语言剪贴板字节测试。
+3. **缺键按钮禁用回归**：Check 复制按钮不得改走 `localized_panel_button`；缺少动作/反馈/摘要/行标签只显示 `[unavailable]`，不禁用复制按钮。
+4. **critical 遗漏**：新增 18 个 ID 必须全部进入 non-critical 排除表；契约断言 `!critical()`。
+5. **可达性诚实**：Pending、NoReport、未知 row fallback、missing catalog 都是 helper-only；stale 为纯/lifecycle 回归；真窗无 live switch。不得升级为 app_root/真窗声明。
+6. **review live 测试**：必须用 review.rs 本地端口（或白名单补 support.rs，但本卡选择不改 support）；`accessibility_label` 与共享反馈都必须实际断言。
+7. **420 布局**：最长 es/ja 文案必须真实 bounds 检查；不能以截断/缩字通过。
+8. **翻译准确性**：六语言由非作者 accuracy 复核；英文逐字保持，省略号/标点/路径变量不改。
 
 ### NKO-127 · 引擎包 manifest 与稳定 API 契约基础纵切（纯契约，不完成 130/124/501）
 
