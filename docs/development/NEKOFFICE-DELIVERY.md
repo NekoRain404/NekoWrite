@@ -2267,7 +2267,7 @@ npx --yes pnpm verify
 
 ### NKO-101/113 · Note 编辑操作与另存副本固定文案 + 结构化反馈（Save a copy / Undo-Redo / Rename；不含普通 Save、保存历史与迁移）
 
-**基线**：HEAD `eb8a477`（`feat: add TeX save a copy to new file`）；工作树仅见 `?? prototypes/` 与 `?? spikes/*`，与本卡无关。本卡不声明 NKO-113 完成，也不修改任何文件。
+**基线**：HEAD `d492c08`（`docs: freeze Note edit actions localization card`；源码行数与 `eb8a477` 相同）。本卡为设计复核 GO 条件修订版，不声明 NKO-113 完成。
 
 ---
 
@@ -2275,39 +2275,26 @@ npx --yes pnpm verify
 
 #### 唯一用户行为与范围
 
-把默认 Note 编辑面板上仍为硬编码英文的以下固定文案改为按现有 `LocaleSnapshot` 六语言**渲染时本地化**，并在语言切换时实时更新，且英文逐字节不变：
+把默认 Note 编辑面板上仍为硬编码英文的固定文案改为按现有 `LocaleSnapshot` 六语言**渲染时本地化**，语言切换时实时更新，英文逐字节不变：
 
-1. **Save a copy 活动标签页控件与反馈**：
-   - `note-save-copy` 按钮（`Save a copy to a new file…`）
-   - `note-save-copy-pending`（`Waiting for a new file path…`）
-   - `note-save-copy-running`（`Saving a copy…`）
-   - `note-save-copy-status` / `note-save-copy-error`
-2. **Save a copy 关闭提示反馈**：
-   - `note-close-save-copy-pending` / `note-close-save-copy-running`
-   - `note-close-save-copy-status` / `note-close-save-copy-error`
-   - 含 prompt single / prompt window 两种成功文案
-3. **Undo/Redo 控件与历史错误**：
-   - `note-undo`（`Undo`）、`note-redo`（`Redo`）
-   - `note-history-error`（IME 提示复用 `NoteInputPending`；修订序列耗尽新 ID）
-4. **Rename 表单固定文案与错误**：
-   - `note-rename`（`Rename…`）
-   - `note-rename-input` 可访问 label（`Document title`）
-   - `note-rename-confirm`（`Save title`）、`note-rename-cancel`（`Cancel`）
-   - `note-rename-error`：空标题、过长、标签已不存在；IME/prompt 复用 `NoteInputPending`
-5. **结构化反馈信号**（仅本片范围，不改变行为）：
+1. **Save a copy 活动标签页控件与反馈**：`note-save-copy`、`note-save-copy-pending`、`note-save-copy-running`、`note-save-copy-status`、`note-save-copy-error`。
+2. **Save a copy 关闭提示反馈**：`note-close-save-copy-pending/running/status/error`（含 prompt single / window 成功文案）。
+3. **Undo/Redo**：`note-undo`、`note-redo`、`note-history-error`（IME 复用 `NoteInputPending`；修订耗尽新 ID）。
+4. **Rename**：`note-rename`、`note-rename-input` 可访问 label、`note-rename-confirm`、`note-rename-error`（空/过长/标签缺失；IME 复用 `NoteInputPending`）。
+   - **Rename 的 Cancel 按钮复用既有 `MessageId::NoteCloseCancel`（key `note.close.cancel`，现有六语言 取消/取消/キャンセル/취소/Cancelar）**；**不新增 `NoteRenameCancel` ID**。
+5. **结构化反馈信号**（仅本片范围，不改行为）：
    - `NoteUi.save_copy_status` / `save_copy_error` / `save_copy_prompt_status` / `save_copy_prompt_error`
-   - `NoteUi.history_error`
-   - `NoteUi.rename_error`
-   - 均从 `Signal<Option<String>>` 改为 `Signal<Option<MessageId>>`；渲染时用 `text_for` 取当前 snapshot，不缓存译文。
+   - `NoteUi.history_error`、`NoteUi.rename_error`
+   - 均从 `Signal<Option<String>>` 改为 `Signal<Option<MessageId>>`；渲染时 `text_for` 取当前 snapshot，不缓存译文。
    - `CopyFeedback::{Status, Error}` 从 `&'static str` 改为 `MessageId`；`SaveFeedback`（普通 Save）不改。
 
 #### 明确非目标
 
-- **普通 Save 全部不在本片**：`SAVE_LABEL` / `SAVE_AVAILABLE_LABEL` / `BOUND_SAVE_LABEL`、`SAVE_REASON_*`、`BOUND_SAVE_*`、`SAVED_STATUS`、`STILL_DIRTY_STATUS`、`SAVE_*_TEXT`、`REPLACE_SAVE_*`、`PREFLIGHT_*`、`save_status` / `save_error`、`save_history_warning`，以及 `note-save` / `note-save-reason` / `note-save-pending` / `note-save-running` / `note-save-status` / `note-save-error`、`note-save-history-warning` 保持英文与现有 `Signal<Option<String>>`。普通 Save 含约 60+ 覆盖/预检/历史告警文案，与保存历史/overwrite 切片耦合，单独成卡。
-- **保存历史面板整体不在本片**：`note_save_history_policy.rs`、`note_save_history_view.rs`、`note_save_history.rs`、`note_session_restore_copy.rs`、恢复 worker 及其 `save_history_status` / `load_error` / `restore_error` / `RESTORE_*` 文案全部不改。
-- **关闭提示的 Save 固定原因与关闭阻塞文案不在本片**：`note-close-save-reason`（`CLOSE_SAVE_TARGETLESS_REASON` / `CLOSE_SAVE_BOUND_REASON`）、`close_blocked`（`CLOSE_SAVE_PENDING` / `CLOSE_SAVE_RECONCILING` / `BLOCKED_CHANGED` / `BLOCKED_WINDOW_RECHECK` / fallback）、`close_stale`（`CLOSE_STALE`）保持英文与 `Signal<Option<String>>`。
-- **全局 `status: Signal<Option<String>>` 不在本片**：`bootstrap-status` 的写入点横跨 `note_new_shortcut` / `note_tabs` / `note_tabs_chip` / `note_window` / `note_close_prompt` / `note_save/flow.rs` / `note_search.rs` / `command_palette.rs` / `note_tab_cycle.rs` / `note_trash.rs` / `note_session_restore_copy.rs` / `tex_home.rs` / `tex_copy.rs`，并与 TeX/回收站/命令拒绝共享；本片不动，保留其现有预渲染行为。后续再做跨面结构化状态切片。
-- **原生 SaveDialog 标题/按钮/filter/默认文件名**（`Save a copy`、`Markdown`、`Untitled.md` / `Untitled.mdx`）保持固定英文；沿用 TeX save/copy 切片先例，属于 OS 原生对话框。
+- **普通 Save 全部不在本片**：`SAVE_LABEL` / `SAVE_AVAILABLE_LABEL` / `BOUND_SAVE_LABEL`、`SAVE_REASON_*`、`BOUND_SAVE_*`、`SAVED_STATUS`、`STILL_DIRTY_STATUS`、`SAVE_*_TEXT`、`REPLACE_SAVE_*`、`PREFLIGHT_*`、`save_status` / `save_error`、`save_history_warning`，以及 `note-save` / `note-save-reason` / `note-save-pending/running/status/error`、`note-save-history-warning` 保持英文与 `Signal<Option<String>>`。
+- **保存历史面板整体不在本片**：`note_save_history_policy.rs`、`note_save_history_view.rs`、`note_save_history.rs`、`note_session_restore_copy.rs`、恢复 worker 及其 `save_history_status` / `load_error` / `restore_error` / `RESTORE_*` 文案不改。
+- **关闭提示 Save 原因 / close blocked / stale 不在本片**：`note-close-save-reason`、`close_blocked`、`close_stale` 保持现有英文与 `Option<String>` / `bool`。
+- **全局 `status`（`bootstrap-status`）不在本片**：写入点横跨 `note_new_shortcut` / `note_tabs` / `note_tabs_chip` / `note_window` / `note_close_prompt` / `note_save/flow.rs` / `note_search.rs` / `command_palette.rs` / `note_tab_cycle.rs` / `note_trash.rs` / `note_session_restore_copy.rs` / `tex_home.rs` / `tex_copy.rs`，并与 TeX/回收站/搜索/面板共享；保持现状，后续跨面结构化切片处理。
+- **原生 SaveDialog 标题/按钮/filter/默认文件名**（`Save a copy`、`Markdown`、`Untitled.md` / `Untitled.mdx`）保持固定英文，沿用 TeX save/copy 先例。
 - 不改 TeX、搜索/命令面板、Office、迁移、回收站、保存历史、设置、持久化、schema、依赖、Cargo/lock。
 - 不改 IME/组合输入、prompt/模态、ticket/generation、lease、pending/stale、禁用规则、焦点、快捷键、文件校验、安全边界、写入字节、close-prompt 决策、PromptToken、保存绑定、dirty/revision/undo 栈语义。
 - 不修改 `AGENTS.md`、roadmap、DELIVERY/设计文档、`NekoWite_win`、旧端和参考目录。
@@ -2315,63 +2302,72 @@ npx --yes pnpm verify
 
 ---
 
-#### 2. HEAD 现状审计：默认 Note 工作区仍为英文的可见文案与状态
+#### 2. HEAD `d492c08` 现状审计
 
-#### 2.1 本片纳入的 36 个固定字符串（全部当前为 `&'static str` 或直接字面量）
+#### 2.1 源码计数与事实（已复核）
 
-| 领域 | 文件与当前行号（HEAD） | 当前字符串/信号 | 选择器 | 本片处理 |
-|---|---|---|---|---|
-| Save a copy 控件 | `apps/nekooffice/src/note/save_copy.rs:34-36` | `SAVE_COPY_LABEL` / `SAVE_COPY_PENDING_TEXT` / `SAVE_COPY_RUNNING_TEXT` | `note-save-copy`、`note-save-copy-pending`、`note-save-copy-running` | 纳入；渲染时 `text_for` |
-| Save a copy 结果 | `apps/nekooffice/src/note/note_session_copy.rs:61-99` | 23 个 `*_TEXT` 常量 + `CopyFeedback` | `note-save-copy-status/error`、`note-save-copy-prompt-status/error` | 纳入；改为 `MessageId` |
-| Save a copy 映射 | `apps/nekooffice/src/note/note_session_copy.rs:101-159` | `CopyFeedback::{Status,Error}(&'static str)`；`prompt_success_text`、`outcome_feedback`、`target_error_message`、`request_error_message` | 经 `save_copy.rs` / `save_copy_prompt.rs` 写入 | 纳入；全部返回/保存 `MessageId` |
-| Save a copy 提示流程 | `apps/nekooffice/src/note/save_copy_prompt.rs:13-18,83-92,160,169,180` | `WORKER_PANIC_TEXT` / `BUSY_TEXT` / `TICKET_EXHAUSTED_TEXT` / `IME_PENDING` | 同上 | 纳入；只改映射与类型 |
-| 关闭提示 Copy 反馈 | `apps/nekooffice/src/note/note_close_prompt_view.rs:6,21-67` | `SAVE_COPY_PENDING_TEXT`、`SAVE_COPY_RUNNING_TEXT`、`save_copy_prompt_status/error` `Option<String>` | `note-close-save-copy-pending/running/status/error` | 纳入；渲染时 `text_for` |
-| Undo/Redo | `apps/nekooffice/src/note/note_history.rs:13,15-49,51-62,77-100,158-159` | 字面量 `"Undo"` / `"Redo"`；`HISTORY_REVISION_EXHAUSTED_TEXT`；`history_error: Option<String>` | `note-undo`、`note-redo`、`note-history-error` | 纳入；按钮 label 与错误改 `MessageId` |
-| Rename 控件 | `apps/nekooffice/src/note/note_rename.rs:14-20,60,86,104-117` | 4 个 label 常量；`RENAME_EMPTY/TOO_LONG/NO_TAB` | `note-rename`、`note-rename-input`、`note-rename-confirm`、`note-rename-cancel` | 纳入；渲染时 `text_for` |
-| Rename 错误 | `apps/nekooffice/src/note/note_rename.rs:123,257,268-269,288-295` | `rename_error: Option<String>`；`IME_PENDING`；`rename_error_text` | `note-rename-error` | 纳入；`Option<MessageId>` |
-| 共享句柄字段 | `apps/nekooffice/src/note/note_ui.rs:36,57-60,116,176,197-200,256` | 6 个 `Option<String>` | 上述选择器 | 仅类型/初始化改 `Option<MessageId>`；356 行不增字段 |
+- `apps/nekooffice/src/note/note_session_copy.rs`（399 行）：**23 个** `&str` 常量（`:61-99`）——`SUCCESS_TEXT`、`PROMPT_SINGLE_SUCCESS_TEXT`、`PROMPT_WINDOW_SUCCESS_TEXT`、`DIALOG_CANCELLED_TEXT`、`DIALOG_FAILED_TEXT`、`PATH_INVALID_TEXT`、`EXTENSION_TEXT`、`TOO_LARGE_TEXT`、`TARGET_EXISTS_TEXT`、`TARGET_CONFLICT_TEXT`、`PARENT_MISSING_TEXT`、`PARENT_NOT_DIRECTORY_TEXT`、`SYMLINK_TEXT`、`PERMISSION_TEXT`、`UNSUPPORTED_TEXT`、`OS_ERROR_TEXT`、`CANCELLED_PREPUBLISH_TEXT`、`NOT_PUBLISHED_TEXT`、`UNCONFIRMED_TEXT`、`STATE_CHANGED_TEXT`、`BUSY_TEXT`、`TICKET_EXHAUSTED_TEXT`、`WORKER_PANIC_TEXT`。
+- `apps/nekooffice/src/note/save_copy.rs`（391 行）：**3 个** `&str` 常量（`:34-36`）：`SAVE_COPY_LABEL`、`SAVE_COPY_PENDING_TEXT`、`SAVE_COPY_RUNNING_TEXT`。合计 copy 文案常量 23 + 3 = 26，不应写成单文件 26 个。
+- `apps/nekooffice/src/note/note_history.rs`（256 行）：1 个常量 `HISTORY_REVISION_EXHAUSTED_TEXT`（`:13`）与 2 个字面量 `"Undo"` / `"Redo"`（`:79`、`:85`）；映射函数名称为 **`history_error_text`**（`:51`）。
+- `apps/nekooffice/src/note/note_rename.rs`（327 行）：7 个常量（`:14-20`，含 `RENAME_CANCEL_LABEL` 将复用 `NoteCloseCancel`）；映射函数名称为 **`rename_error_text`**（`:288`）。
+- `apps/nekooffice/src/note/note_ui.rs`（356 行）：字段 `:36,57-60,116`；初始化 `:176,197-200,256`。
+- `apps/nekooffice/src/note.rs`（314 行）：需新增 `mod save_copy_view;` 一行与 `#[cfg(test)]` + `mod note_actions_missing_tests;` 两行，**至少 317 行**。
+- `apps/nekooffice/src/note/note_close_prompt_view.rs`（67 行）：`:6,21-67`。
+- 测试辅助：`MutableLocale` 在 `apps/nekooffice/tests/note_session.rs:106`；缺失目录合成 helper 名为 **`critical_only_snapshot`**（`apps/nekooffice/src/note/note_home_missing_tests.rs:29`）；`localization_surface` 路径为 **`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/localization_surface.rs`**（669 行）。
+- **app_root pending 证据**：`apps/nekooffice/tests/note_session/save_copy/lifecycle.rs:226-246`（`on_pick_save_path(None)` + `observe()` 捕获 `note-save-copy-pending` 文本后等取消）与 `apps/nekooffice/tests/note_session/close_prompt_copy/lifecycle.rs:117-140`（同法捕获 `note-close-save-copy-pending`）。因此 pending 文本的**非英语初始渲染**可由 app_root 测试；pending 的**实时切换**与缺失目录仍由内部宿主覆盖。
+- **lease-busy app_root 路径**：`save_copy/lifecycle.rs:28-82`（阻塞 worker 持 lease → 切回另一标签使上下文失效/取消 → 再点 copy 得 `BUSY`，释放 gate 后成功）；`close_prompt_copy/errors.rs:162-190`（阻塞 copy 持 lease → 关标签进 prompt → 点 `note-close-save-copy` 得 `BUSY`，释放后成功）；`new_shortcut/guards.rs:310-343`（阻塞 worker → Home → Ctrl+N → copy 得 `COPY_BUSY`）。**Gate 期间单纯再次点击被 disabled 忽略，不能用于证明 busy；busy 必须走上述失效/切签后仍持 lease 的路径。**
 
-#### 2.2 默认 Note 工作区上仍保持英文的已审计项（本片明确不做）
+#### 2.2 本片纳入的 35 个新 ID 来源
 
-| 领域 | 位置（HEAD 行号） | 可见文案/选择器 | 原因 |
+| 领域 | 文件与当前行号 | 现有字符串/信号 | 选择器 |
 |---|---|---|---|
-| 普通 Save 按钮/禁用原因/结果 | `apps/nekooffice/src/note/note_save/state.rs:40-114`、`replace_state.rs:16-51`、`condition note_save/view.rs:190-330`、`flow.rs:52-264`、`existing.rs:53-70` | `note-save`、`note-save-reason`、`note-save-pending/running/status/error`、`note-save-history-warning` | 与保存历史/覆盖事务耦合，单独切片 |
-| 保存历史按钮/面板/恢复 | `note_save_history_policy.rs:9-90`、`note_save_history_view.rs:10-313`、`note_save_history.rs`、`note_session_restore_copy.rs:380-460` | `note-save-history`、`note-save-history-*`、`bootstrap-status` 恢复成功 | 明确排除；单独切片 |
-| 关闭提示 Save 原因 / close blocked / stale | `note_close_prompt.rs:80-103,199,295-299`、`note_constants.rs:21-28`、`note_save/state.rs:109-114` | `note-close-save-reason`、`note-close-blocked`、`note-close-stale` | 与普通 Save/关闭切片一起做 |
-| 全局 `status`（`bootstrap-status`） | `note_ui.rs:40` 及 `wiring.rs:364`；写入见 `note_close_prompt.rs:57,64,72,85`、`note_tabs.rs:140,171,200`、`note_tabs_chip.rs:94`、`note_window.rs:293-294`、`note_save/flow.rs:61,93`、`note_new_shortcut.rs:37,51,54`、`note_trash.rs:220-285,506`、`note_session_restore_copy.rs:440`、`note_search.rs:44`、`command_palette.rs:65`、`note_tab_cycle.rs:41`、`tex_home.rs:60` | `bootstrap-status` | 跨 TeX/回收站/搜索/面板共享，且当前在 set 时预渲染；本片不转换 |
-| 原生 SaveDialog | `note_session_copy.rs:170-180`、`note_save/state.rs:116-126` | OS 对话框标题/按钮/filter/文件名 | 沿用既有先例，固定英文 |
-| 已本地化，不改 | `note_editor.rs:82-101,159-205,245-280`、`note_home/*`、`note_overlays/*`、`tex_save/*`、`tex_copy/*`、`trash/copy.rs` | dirty 状态、revision、编辑错误、打开提示/错误、close prompt 标题/按钮、搜索/面板、TeX save/copy、回收站 | 仅复用现有 ID（`NoteInputPending`） |
+| Save a copy 控件 | `save_copy.rs:34-36` | 3 个 label/pending/running | `note-save-copy`、`-pending`、`-running` |
+| Save a copy 结果 | `note_session_copy.rs:61-159` | 23 个常量 + `CopyFeedback(&str)` | `note-save-copy-status/error`、`note-close-save-copy-status/error` |
+| Save a copy 提示流程 | `save_copy_prompt.rs:13-18,83-92,160,169,180` | 引用上述常量 + `IME_PENDING` | 同上 |
+| 关闭提示 Copy 反馈 | `note_close_prompt_view.rs:6,21-67` | 2 个 pending/running 常量 + `save_copy_prompt_status/error` `Option<String>` | `note-close-save-copy-pending/running/status/error` |
+| Undo/Redo | `note_history.rs:13,79,85,51-62,94,159` | `"Undo"` / `"Redo"`、`HISTORY_REVISION_EXHAUSTED_TEXT`、`history_error` | `note-undo`、`note-redo`、`note-history-error` |
+| Rename | `note_rename.rs:14-20,60,86,104-117,123,257,268-269,288-295` | label/错误常量；`rename_error`；Cancel 复用既有 `NoteCloseCancel` | `note-rename`、`note-rename-input`、`note-rename-confirm`、`note-rename-cancel`、`note-rename-error` |
+| 句柄字段 | `note_ui.rs:36,57-60,116,176,197-200,256` | 6 个 `Option<String>` | 上述 |
 
-#### 2.3 状态信号审计
+#### 2.3 仍为英文的已审计项（本片不做）
 
-| 信号（`NoteUi`） | HEAD 类型 | 写入点 | 渲染点 | 本片 |
-|---|---|---|---|---|
-| `history_error` | `Option<String>` | `note_history.rs:159` | `note_history.rs:91-98` | 改 `Option<MessageId>` |
-| `save_copy_status` / `save_copy_error` / `save_copy_prompt_status` / `save_copy_prompt_error` | `Option<String>` | `save_copy.rs:157-183` | `save_copy_view.rs`（拆分后）、`note_close_prompt_view.rs:45-65` | 改 `Option<MessageId>` |
-| `rename_error` | `Option<String>` | `note_rename.rs:257,268` | `note_rename.rs:120-128` | 改 `Option<MessageId>` |
-| `open_status` / `open_error` | 已是 `Option<MessageId>`（`note_ui.rs:48-49`） | `open_flow.rs` / `open_disk/flow.rs` / `tex_open_flow.rs` | `open_flow_view.rs` 等 | 不改 |
-| `save_status` / `save_error` / `save_history_warning` / `save_history_load_error` / `save_history_status` / `history_restore_error` | `Option<String>` | `note_save/**`、`note_save_history*`、`restore_copy` | 普通 Save/历史面板 | 延后 |
-| `close_blocked` / `status` | `Option<String>` | 见 2.2 | `note.rs:280-300`、`wiring.rs:364` | 延后 |
-| `close_stale` / `edit_error` / `new_failed` | `bool` | 多处 | 渲染时已有 `MessageId`（`NoteEditRejected`/`NoteNewFailed`）；`CLOSE_STALE` 仍为英文常量 | `close_stale` 延后 |
-| `trash_error` / `trash_notice` / `trash_move_status` | `Option<TrashMessage>` | `note_trash.rs` | 渲染时 `TrashMessage::render` | 不改（已结构化） |
+| 领域 | 位置 | 选择器/文案 |
+|---|---|---|
+| 普通 Save 按钮/禁用原因/结果/覆盖错误 | `note_save/state.rs:40-114`、`replace_state.rs:16-51`、`note_save/view.rs:190-330`、`flow.rs:52-264`、`existing.rs:53-70` | `note-save`、`note-save-reason`、`note-save-pending/running/status/error`、`note-save-history-warning` |
+| 保存历史按钮/面板/恢复 | `note_save_history_policy.rs:9-90`、`note_save_history_view.rs`、`note_save_history.rs`、`note_session_restore_copy.rs:380-460` | `note-save-history*`、恢复成功 `bootstrap-status` |
+| 关闭提示 Save 原因 / close blocked / stale | `note_close_prompt.rs:80-103,199,295-299`、`note_constants.rs:21-28`、`note_save/state.rs:109-114` | `note-close-save-reason`、`note-close-blocked`、`note-close-stale` |
+| 全局 `status`（`bootstrap-status`） | `note_ui.rs:40`、`wiring.rs:364` 及 2.2 所列写入点 | `bootstrap-status`（当前预渲染 `String`） |
+| 原生 SaveDialog | `note_session_copy.rs:170-180`、`note_save/state.rs:116-126` | OS 对话框固定英文 |
+| 已本地化不改 | `note_editor.rs`、`note_home/*`、`note_overlays/*`、`tex_save/*`、`tex_copy/*`、`trash/copy.rs` | 仅复用 `NoteInputPending` / `NoteCloseCancel` |
 
-**结论**：本片只转换 6 个专用反馈信号，不动共享 `status` 与普通 Save/历史信号，避免把 TeX、回收站、搜索/面板、迁移和保存历史卷进来。
+#### 2.4 状态信号审计
+
+| 信号 | HEAD 类型 | 本片处理 |
+|---|---|---|
+| `history_error` | `Option<String>` | 改 `Option<MessageId>` |
+| `save_copy_status` / `save_copy_error` / `save_copy_prompt_status` / `save_copy_prompt_error` | `Option<String>` | 改 `Option<MessageId>` |
+| `rename_error` | `Option<String>` | 改 `Option<MessageId>` |
+| `open_status` / `open_error` | 已是 `Option<MessageId>` | 不改 |
+| `save_status` / `save_error` / `save_history_warning` / `save_history_load_error` / `save_history_status` / `history_restore_error` | `Option<String>` | 延后 |
+| `close_blocked` / `status` | `Option<String>` | 延后（共享面） |
+| `close_stale` / `edit_error` / `new_failed` | `bool` | `close_stale` 延后；后两者渲染时已有 `MessageId` |
+| `trash_*` | `Option<TrashMessage>` | 不改（已结构化） |
 
 ---
 
-#### 3. 新增 MessageId、key、参数、plural、critical
+#### 3. 新增 MessageId、key、参数、plural、critical（35 个）
 
-**全部 36 个 ID**：`args=[]`、`plural=false`、`critical=false`。全部追加在 `MessageId` 枚举、`MessageId::ALL`、`MessageId::key()`、`critical()` 排除表的**末尾**（`NoteDiskWorkerPanic` 之后），不插入既有区块。`argument_names`/`plural` 走默认分支，不修改 `catalog.rs` 规则。`NoteCloseTabTitle` / `NoteCloseWindowTitle` / `Close` 等现有 critical 不变；不新增 critical ID。
+全部 35 个 ID：`args=[]`、`plural=false`、`critical=false`。追加在 `message_id.rs` / `message_id_registry.rs` / `message_keys.rs` / `message_metadata.rs` 非 critical 排除表的**末尾**（`NoteDiskWorkerPanic` 之后）。不新增 `NoteRenameCancel`；Rename Cancel 复用既有 `NoteCloseCancel`（非 critical，`note.close.cancel`）。现有 critical `Close` / `NoteCloseTabTitle` / `NoteCloseWindowTitle` 不变。
 
 | # | ID | key | 旧常量/位置 | 用途 |
 |---:|---|---|---|---|
 | 1 | `NoteSaveCopyAction` | `note.save_copy.action` | `SAVE_COPY_LABEL` | `note-save-copy` 按钮/可访问名 |
-| 2 | `NoteSaveCopyPending` | `note.save_copy.pending` | `SAVE_COPY_PENDING_TEXT` | `note-save-copy-pending`、`note-close-save-copy-pending` |
-| 3 | `NoteSaveCopyRunning` | `note.save_copy.running` | `SAVE_COPY_RUNNING_TEXT` | `note-save-copy-running`、`note-close-save-copy-running` |
+| 2 | `NoteSaveCopyPending` | `note.save_copy.pending` | `SAVE_COPY_PENDING_TEXT` | 活动/prompt pending |
+| 3 | `NoteSaveCopyRunning` | `note.save_copy.running` | `SAVE_COPY_RUNNING_TEXT` | 活动/prompt running |
 | 4 | `NoteCopySaved` | `note.save_copy.saved` | `SUCCESS_TEXT` | `note-save-copy-status` |
 | 5 | `NoteCopySavedPromptSingle` | `note.save_copy.saved_prompt_single` | `PROMPT_SINGLE_SUCCESS_TEXT` | close prompt single 成功 |
 | 6 | `NoteCopySavedPromptWindow` | `note.save_copy.saved_prompt_window` | `PROMPT_WINDOW_SUCCESS_TEXT` | close prompt window 成功 |
-| 7 | `NoteCopyCancelled` | `note.save_copy.cancelled` | `DIALOG_CANCELLED_TEXT` | 对话框取消/`NoteCopyCancelled` |
+| 7 | `NoteCopyCancelled` | `note.save_copy.cancelled` | `DIALOG_CANCELLED_TEXT` | 对话框取消 |
 | 8 | `NoteCopyDialogUnavailable` | `note.save_copy.dialog_unavailable` | `DIALOG_FAILED_TEXT` | 对话框不可用 |
 | 9 | `NoteCopyPathInvalid` | `note.save_copy.path_invalid` | `PATH_INVALID_TEXT` | 目标路径无效 |
 | 10 | `NoteCopyExtension` | `note.save_copy.extension` | `EXTENSION_TEXT` | 扩展名非 `.md`/`.mdx` |
@@ -2387,28 +2383,26 @@ npx --yes pnpm verify
 | 20 | `NoteCopyCancelledPrePublish` | `note.save_copy.cancelled_prepublish` | `CANCELLED_PREPUBLISH_TEXT` | 发布前取消 |
 | 21 | `NoteCopyNotPublished` | `note.save_copy.not_published` | `NOT_PUBLISHED_TEXT` | 未创建文件 |
 | 22 | `NoteCopyUnconfirmed` | `note.save_copy.unconfirmed` | `UNCONFIRMED_TEXT` | 结果未确认 |
-| 23 | `NoteCopyStateChanged` | `note.save_copy.state_changed` | `STATE_CHANGED_TEXT` | 窗口状态变化未启动 |
-| 24 | `NoteCopyBusy` | `note.save_copy.busy` | `BUSY_TEXT` | 另一 copy 操作占用 |
+| 23 | `NoteCopyStateChanged` | `note.save_copy.state_changed` | `STATE_CHANGED_TEXT` | 状态变化未启动（helper-only，见 §8） |
+| 24 | `NoteCopyBusy` | `note.save_copy.busy` | `BUSY_TEXT` | lease 占用（见 §8 路径） |
 | 25 | `NoteCopyTicketExhausted` | `note.save_copy.ticket_exhausted` | `TICKET_EXHAUSTED_TEXT` | 内存 ticket 耗尽 |
 | 26 | `NoteCopyWorkerPanic` | `note.save_copy.worker_panic` | `WORKER_PANIC_TEXT` | worker 意外停止 |
-| 27 | `NoteUndo` | `note.undo` | `note_history.rs:79` 字面量 | `note-undo` |
-| 28 | `NoteRedo` | `note.redo` | `note_history.rs:85` 字面量 | `note-redo` |
+| 27 | `NoteUndo` | `note.undo` | `note_history.rs:79` | `note-undo` |
+| 28 | `NoteRedo` | `note.redo` | `note_history.rs:85` | `note-redo` |
 | 29 | `NoteHistoryRevisionExhausted` | `note.history.revision_exhausted` | `HISTORY_REVISION_EXHAUSTED_TEXT` | `note-history-error` |
 | 30 | `NoteRenameAction` | `note.rename.action` | `RENAME_LABEL` | `note-rename` |
 | 31 | `NoteRenameInputLabel` | `note.rename.input_label` | `RENAME_INPUT_LABEL` | `note-rename-input` label |
 | 32 | `NoteRenameConfirm` | `note.rename.confirm` | `RENAME_CONFIRM_LABEL` | `note-rename-confirm` |
-| 33 | `NoteRenameCancel` | `note.rename.cancel` | `RENAME_CANCEL_LABEL` | `note-rename-cancel` |
-| 34 | `NoteRenameEmpty` | `note.rename.empty` | `RENAME_EMPTY` | 空标题 |
-| 35 | `NoteRenameTooLong` | `note.rename.too_long` | `RENAME_TOO_LONG` | 标题过长 |
-| 36 | `NoteRenameTabMissing` | `note.rename.tab_missing` | `RENAME_NO_TAB` | 标签页已不存在 |
-
-**复用**：IME 待决统一使用已有 `MessageId::NoteInputPending`（`note.input_pending`）；不新增 IME/取消/重命名取消等重复文案 ID。Native `SaveDialog` 字符串继续固定英文，不新增 ID。
+| — | **复用 `NoteCloseCancel`** | `note.close.cancel`（既有） | `RENAME_CANCEL_LABEL` | `note-rename-cancel`；**不新增 ID** |
+| 33 | `NoteRenameEmpty` | `note.rename.empty` | `RENAME_EMPTY` | 空标题 |
+| 34 | `NoteRenameTooLong` | `note.rename.too_long` | `RENAME_TOO_LONG` | 标题过长 |
+| 35 | `NoteRenameTabMissing` | `note.rename.tab_missing` | `RENAME_NO_TAB` | 标签页已不存在 |
 
 ---
 
-#### 4. 六语言精确 copy（en / zh-CN / zh-TW / ja / ko / es）
+#### 4. 六语言精确 copy（35 行）
 
-英文列逐字节等于 HEAD 现有的常量/字面量；下表的英文即 contract 的精确期望。
+英文列逐字节等于 HEAD 常量/字面量。Rename Cancel 使用既有 `NoteCloseCancel` 的六语言 copy（取消 / 取消 / キャンセル / 취소 / Cancelar），不在本表重复。术语对齐 `note_home` 既有译法。
 
 | # | ID | en | zh-CN | zh-TW | ja | ko | es |
 |---:|---|---|---|---|---|---|---|
@@ -2444,101 +2438,85 @@ npx --yes pnpm verify
 | 30 | `NoteRenameAction` | Rename… | 重命名… | 重新命名… | 名前を変更… | 이름 바꾸기… | Renombrar… |
 | 31 | `NoteRenameInputLabel` | Document title | 文档标题 | 文件標題 | 文書タイトル | 문서 제목 | Título del documento |
 | 32 | `NoteRenameConfirm` | Save title | 保存标题 | 儲存標題 | タイトルを保存 | 제목 저장 | Guardar título |
-| 33 | `NoteRenameCancel` | Cancel | 取消 | 取消 | キャンセル | 취소 | Cancelar |
-| 34 | `NoteRenameEmpty` | Enter a title; the title was not changed. | 请输入标题；标题未更改。 | 請輸入標題；標題未變更。 | タイトルを入力してください。タイトルは変更されていません。 | 제목을 입력하세요. 제목은 변경되지 않았습니다. | Introduce un título; el título no cambió. |
-| 35 | `NoteRenameTooLong` | The title is too long; the title was not changed. | 标题过长；标题未更改。 | 標題過長；標題未變更。 | タイトルが長すぎます。タイトルは変更されていません。 | 제목이 너무 깁니다. 제목은 변경되지 않았습니다. | El título es demasiado largo; el título no cambió. |
-| 36 | `NoteRenameTabMissing` | The tab is no longer open; the title was not changed. | 该标签页已不再打开；标题未更改。 | 該分頁已不再開啟；標題未變更。 | タブはもう開かれていません。タイトルは変更されていません。 | 탭이 더 이상 열려 있지 않습니다. 제목은 변경되지 않았습니다. | La pestaña ya no está abierta; el título no cambió. |
+| 33 | `NoteRenameEmpty` | Enter a title; the title was not changed. | 请输入标题；标题未更改。 | 請輸入標題；標題未變更。 | タイトルを入力してください。タイトルは変更されていません。 | 제목을 입력하세요. 제목은 변경되지 않았습니다. | Introduce un título; el título no cambió. |
+| 34 | `NoteRenameTooLong` | The title is too long; the title was not changed. | 标题过长；标题未更改。 | 標題過長；標題未變更。 | タイトルが長すぎます。タイトルは変更されていません。 | 제목이 너무 깁니다. 제목은 변경되지 않았습니다. | El título es demasiado largo; el título no cambió. |
+| 35 | `NoteRenameTabMissing` | The tab is no longer open; the title was not changed. | 该标签页已不再打开；标题未更改。 | 該分頁已不再開啟；標題未變更。 | タブはもう開かれていません。タイトルは変更されていません。 | 탭이 더 이상 열려 있지 않습니다. 제목은 변경되지 않았습니다. | La pestaña ya no está abierta; el título no cambió. |
 
-**术语对齐**：Save a copy 用 `另存为副本` / `另存為副本` / `コピーを保存` / `사본 저장` / `Guardar una copia`；Discard 用 `放弃更改` / `捨棄變更` / `変更を破棄` / `변경 사항 버리기` / `Descartar`；Cancel 用 `取消` / `取消` / `キャンセル` / `취소` / `Cancelar`；文件/文件夹/标签页/权限/符号链接/8 MiB 沿用 `note_home` 既有译法。译文需在实现前做一次人工母语复核。
+**Rename Cancel 复用核对**：`MessageId::NoteCloseCancel` 现有六语言为 `Cancel` / `取消` / `取消` / `キャンセル` / `취소` / `Cancelar`（`builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` 已存在）；新契约测试可加一行断言其 key 为 `note.close.cancel` 且非 critical，但不再新增该 ID 的目录条目。
 
 ---
 
 #### 5. 结构、渲染与实时 locale 语义
 
-#### 5.1 结构化信号与枚举
+#### 5.1 结构化信号与函数（保留既有函数名）
 
-- `NoteUi`（`apps/nekooffice/src/note/note_ui.rs`，356 行）仅改字段/初始化类型：
-  - `history_error: Signal<Option<MessageId>>`
-  - `save_copy_status/error: Signal<Option<MessageId>>`
-  - `save_copy_prompt_status/error: Signal<Option<MessageId>>`
-  - `rename_error: Signal<Option<MessageId>>`
-  - 初始化改为 `signal(None::<MessageId>)`；不新增字段，行数保持 356。
-- `note_session_copy.rs`：`CopyFeedback::{Status(MessageId), Error(MessageId)}`；`prompt_success_text` 改为 `prompt_success_id(window) -> MessageId`；`outcome_feedback`、`target_error_message`、`request_error_message` 返回 `MessageId`。删除 26 个字符串常量。
-- `save_copy.rs`：`set_copy_status/error`、`set_active_copy_error` 接受 `MessageId`；`apply_copy_feedback` 直接写入 `Some(message)`，不 `.to_owned()`。`IME_PENDING` 改 `MessageId::NoteInputPending`。
-- `save_copy_prompt.rs`：`worker_feedback` 返回 `MessageId` 反馈；`IME_PENDING`/`BUSY_TEXT`/`TICKET_EXHAUSTED_TEXT` 改对应 ID。
-- `note_history.rs`：`history_error_text` 改为 `Option<MessageId>`（`InputPending → NoteInputPending`，`RevisionExhausted → NoteHistoryRevisionExhausted`，其余 `None`）；`action_button` / `action_button_disabled` 增加 `note: NoteUi` 与 `label: MessageId` 参数，按钮内部渲染 `text_for(&note.locale_snapshot.get(), Message::new(label))`；`note_undo`/`note_redo` 传 `NoteUndo`/`NoteRedo`。
-- `note_rename.rs`：`rename_error_message(error) -> MessageId`（空/过长/缺标签；`InputPending|PromptActive → NoteInputPending`）；`note-rename-input` 使用响应式 `.label(move || SharedString::from(text_for(&note.locale_snapshot.get(), Message::new(NoteRenameInputLabel))))`；三个按钮使用 localized `action_button`。
-- **拆分**：`save_copy.rs` 当前 391 行，为守 `<400` 预算，将其 UI 控件（现 `:38-116`）原样拆到新 `apps/nekooffice/src/note/save_copy_view.rs`（无逻辑变更）；`save_copy.rs` 保留 `SaveCopyPhase` 与 flow 并 `pub(crate) use save_copy_view::save_copy_controls;`；`note.rs` 加 `mod save_copy_view;`。`note_editor.rs:110` 调用不变。
+- `NoteUi`（356 行）仅改类型：`history_error`、`save_copy_status/error`、`save_copy_prompt_status/error`、`rename_error` → `Signal<Option<MessageId>>`；初始化 `signal(None::<MessageId>)`；不新增字段。`note_ui.rs` import 已有 `MessageId`，行数保持 356。
+- `note_session_copy.rs`：`CopyFeedback::{Status(MessageId), Error(MessageId)}`；`prompt_success_text` 可改返回 `MessageId`（或沿用函数名、类型改为 `MessageId`）；`outcome_feedback`、`target_error_message`、`request_error_message` 返回 `MessageId`。删除本文件 23 个字符串常量。
+- `save_copy.rs`：`set_copy_status/error`、`set_active_copy_error` 接受 `MessageId`；`apply_copy_feedback` 写 `Some(message)`；`IME_PENDING` 改 `MessageId::NoteInputPending`。删除本文件 3 个字符串常量。
+- `save_copy_prompt.rs`：`worker_feedback`、`IME_PENDING`/`BUSY_TEXT`/`TICKET_EXHAUSTED_TEXT` 改 `MessageId`。
+- `note_history.rs`：**保留函数名 `history_error_text(outcome) -> Option<MessageId>`**；`InputPending → NoteInputPending`、`RevisionExhausted → NoteHistoryRevisionExhausted`，其余 `None`；`action_button`/`action_button_disabled` 增加 `note: NoteUi` 与 `label: MessageId`，按钮文本用 `text_for` 响应式渲染；`note_undo`/`note_redo` 传 `NoteUndo`/`NoteRedo`。
+- `note_rename.rs`：**保留函数名 `rename_error_text(error) -> MessageId`**；空/过长/缺标签映射新 ID；`InputPending | PromptActive → NoteInputPending`；`note-rename-cancel` 传 `MessageId::NoteCloseCancel`；input label 响应式；`note-rename` 等按钮用 localized `action_button`。
+- **拆分 `save_copy.rs`**：将现 `:38-116` 控件移到新 `apps/nekooffice/src/note/save_copy_view.rs`（纯迁移 + 渲染本地化）；`save_copy.rs` 保留 `SaveCopyPhase` 与 flow，并 `pub(crate) use save_copy_view::save_copy_controls;`；`note.rs` 加 `mod save_copy_view;`。`note_editor.rs:110` 调用不变。
+- **不新增 `NoteRenameCancel`**；删除 `RENAME_CANCEL_LABEL` 常量，按钮直接使用 `MessageId::NoteCloseCancel`。
 
-#### 5.2 渲染时本地化（禁止缓存英文句子）
+#### 5.2 渲染时本地化与英文逐字节一致
 
-- `save_copy_view.rs`：
-  - `.accessibility_label(move || Some(SharedString::from(text_for(&note.locale_snapshot.get(), Message::new(NoteSaveCopyAction)))))`
-  - 文本 closure 读 `note.locale_snapshot.get()`；`note-save-copy-pending/running` 用 `NoteSaveCopyPending/Running`。
-  - `note-save-copy-status/error` 在 `when` 存在性只依赖 `save_copy_phase == Result && signal.is_some()`；文本 closure 为 `id.map(|id| text_for(&note.locale_snapshot.get(), Message::new(id))).unwrap_or_default()`；不得对 `MessageId` 实现假的 `Default`，不得 `unwrap()`。
-  - 长文案/按钮加 `.min_w(px(0.0))`、`.whitespace_normal()`；按钮行 `.flex_wrap()`。
-- `note_close_prompt_view.rs`：pending/running 直接渲染 `NoteSaveCopyPending/Running`；status/error 从 `Option<MessageId>` 经 `text_for` 渲染；`prompt_copy_line` 文本加 `.min_w(px(0.0))`、`.whitespace_normal()`。
-- `note_history.rs`：`note-history-error` closure 渲染当前 snapshot；文本加 `.min_w(px(0.0))`、`.whitespace_normal()`。
-- `note_rename.rs`：按钮文字、input label、error 全部在 closure 内读取 snapshot；表单行 `.flex_wrap()`，error 文本 `.min_w(px(0.0))`、`.whitespace_normal()`。
-- 语言切换只改 `LocaleSnapshot` signal：不重挂编辑器、不改 `editor_text`/`rename_text`（打开期间捕获缓冲语义不变）、不改 body/revision/dirty/undo/redo/tab 数/焦点/phase/ticket/context/lease。
-- **英文逐字节一致**：上表 en 列与旧常量逐字相同；现有英文集成测试（`save_copy`、`close_prompt_copy`、`rename`、`undo_redo` 等）本地常量保持不变并应原样通过。
+- `save_copy_view.rs`：按钮 `accessibility_label` 用 closure 渲染 `NoteSaveCopyAction`；label/pending/running 用 `text_for(&note.locale_snapshot.get(), Message::new(id))`；status/error 在 `when` 存在性仅依赖 `SaveCopyPhase == Result` 与 `is_some()`，文本 closure 用 `id.map(|id| text_for(...)).unwrap_or_default()`；不得对 `MessageId` 实现假 `Default`、不得 `unwrap()`；长文案/按钮 `.min_w(px(0.0))`、`.whitespace_normal()`，按钮行 `.flex_wrap()`。
+- `note_close_prompt_view.rs`：pending/running 渲染 `NoteSaveCopyPending/Running`；status/error 从 `Option<MessageId>` 渲染；`prompt_copy_line` 文本加 `.min_w(px(0.0))`、`.whitespace_normal()`。
+- `note_history.rs`：`note-history-error` closure 渲染当前 snapshot；文本加 `.min_w(px(0.0))`、`.whitespace_normal()`；按钮 label closure。
+- `note_rename.rs`：按钮文本、input label、error 全部在 closure 内读 snapshot；行 `.flex_wrap()`，error `.min_w(px(0.0))`、`.whitespace_normal()`。
+- 语言切换只改 `LocaleSnapshot` signal：不重挂编辑器、不改 `editor_text`/`rename_text`（打开期间捕获缓冲语义不变）、body/revision/dirty/undo 栈/tab 数/焦点/phase/ticket/context/lease。
+- **英文逐字节一致**：上表 en 与旧常量/字面量完全相同（`NoteCloseCancel` 既有英文 `Cancel` 与 `RENAME_CANCEL_LABEL` 相同）。现有英文集成测试保持不变并应通过。
 
 #### 5.3 缺失 catalog / Close / critical 安全语义
 
-- 36 个新 ID 全部 `critical=false`。缺失时活动语言回退英语；两级都缺时 `ResolvedCatalog::render` 返回 `Ok("[unavailable]")`；`text_for` 继续把 `MissingCritical`/`Arguments` 映射为 `[unavailable]`。
-- 缺失文案不改变任何状态或禁用：
-  - `note-save-copy` 禁用只取决于 `save_copy_button_disabled()`；缺失文案仍可点击、仍起 dialog/worker；
-  - pending/running/status/error 元素存在性由 `SaveCopyPhase` 与 `is_some()` 决定，不由渲染结果决定；
-  - `note-undo`/`note-redo` 禁用只取决于 `history_disabled()`；缺失文案仍按 can_undo/can_redo/IME/prompt/rename/trash 状态启用/禁用；
-  - rename 表单仍可输入/确认/取消；空标题仍设置 `NoteRenameEmpty`（显示 `[unavailable]`）且不修改标题；
-  - close prompt copy 反馈显示 `[unavailable]`，但 prompt 按钮启用/禁用/回答逻辑不变。
-- 现有 critical 语义不变：`NoteCloseTabTitle` / `NoteCloseWindowTitle` 仍 critical，缺失仍返回 `Err(RenderError::MissingCritical(...))`，prompt 内 `title_available`/按钮禁用策略保持；`Close` 仍 critical，缺失 `text_for` 显示 `[unavailable]`，但搜索/面板/close 按钮回调不变。本片不新增 critical ID，不改 `Close` 策略。
+- 35 个新 ID 全部 `critical=false`；复用的 `NoteCloseCancel` 本就是非 critical。缺键回退英语；两级都缺渲染 `Ok("[unavailable]")`；`text_for` 对 `MissingCritical`/`Arguments` 仍映射 `[unavailable]`。
+- 缺失不改状态/禁用：`note-save-copy` 仍按 `save_copy_button_disabled()`；pending/running/status/error 存在性由 phase/`is_some()` 决定；`note-undo`/`note-redo` 仍按 `history_disabled()`；rename 仍可输入/确认/取消，空标题仍设 `NoteRenameEmpty`（显示 `[unavailable]`）且不改标题；rename cancel 显示 `[unavailable]` 仍取消；close prompt copy 反馈显示 `[unavailable]` 但按钮/回答逻辑不变。
+- 现有 critical 不变：`NoteCloseTabTitle`/`NoteCloseWindowTitle` 仍 critical（缺失 `MissingCritical`，`title_available`/禁用策略保持）；`Close` 仍 critical，缺失显示 `[unavailable]` 但回调/禁用规则不变。不新增 critical ID。
 
 ---
 
-#### 6. 文件白名单与行预算（HEAD `eb8a477` 实测）
+#### 6. 文件白名单与行预算（HEAD `d492c08`）
 
-业务目标 `<400`、硬上限 `600`（当前上限记忆为 600；下表超 400 处在风险中列明）；测试 `<800`。不修改任何 docs、Cargo.toml/lock、storage/platform/docs 域。
+业务目标 `<400`、硬上限 `600`；测试 `<800`。**主审批准的受控预算例外**：仅 `message_id.rs`（375→411）、`message_id_registry.rs`（378→414）、`message_keys.rs`（384→420）允许超过 400 目标但必须 `<600` 硬上限；本卡内不得再增长，任何新增 ID 须另拆分卡；**禁止通过压行、合并长行、`#[rustfmt::skip]` 或绕过 rustfmt 来规避**。其余业务文件仍须 ≤400（或预授权拆分）；测试 <800。不修改任何 docs、Cargo.toml/lock、storage/platform/docs 域。
 
 | 文件（绝对路径） | 动作 | HEAD 行数 | 目标/预算 |
 |---|---|---:|---:|
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id.rs` | 末尾追加 36 variant | 375 | 411（<600 硬上限；超 400 目标，见风险 1） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id_registry.rs` | `ALL` 末尾追加 36 | 378 | 414（同上） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_keys.rs` | 36 key arm | 384 | 420（同上） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_metadata.rs` | 36 项加入非 critical 排除 | 360 | 396（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id.rs` | 追加 35 variant | 375 | 410（批准例外，<600） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id_registry.rs` | `ALL` 追加 35 | 378 | 413（批准例外，<600） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_keys.rs` | 35 key arm | 384 | 419（批准例外，<600） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_metadata.rs` | 35 项非 critical 排除 | 360 | 395（<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/mod.rs` | `mod note_actions;` | 37 | 38 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/{en,es,ja,ko,zh_cn,zh_tw}.rs` | 末尾 `entries.extend(super::note_actions::<locale>::entries())` | 518 / 582 / 545 / 515 / 431 / 434 | 各 +1：519 / 583 / 546 / 516 / 432 / 435（均 <600） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/note_actions/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` | 新增 36 条六语言目录模块 | 新 | 各 ≤220；`mod` ≤10 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/tests/note_actions_contract.rs` | 新增契约测试；`contract.rs` 保持 799 不改 | 新 | ≤350 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_ui.rs` | 仅 6 个字段/初始化类型 + 现有 import | 356 | 356（不新增行/字段） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note.rs` | `mod save_copy_view;`、`#[cfg(test)] mod note_actions_missing_tests;` | 314 | 316 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_copy.rs` | 删 26 字符串常量；映射/测试改 ID | 399 | ≤395（若 ≥400 暂停并拆映射，见风险 2） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/save_copy.rs` | 移出控件；flow 改 ID；re-export view | 391 | ≤330 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/save_copy_view.rs` | 新增：控件/render-time 本地化/换行 | 新 | ≤170 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/{en,es,ja,ko,zh_cn,zh_tw}.rs` | 末尾 extend | 518 / 582 / 545 / 515 / 431 / 434 | 各 +1：519 / 583 / 546 / 516 / 432 / 435（均 <600） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/note_actions/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` | 新增 35 条六语言 | 新 | 各 ≤220；`mod` ≤10 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/tests/note_actions_contract.rs` | 新增契约（35 行）；`contract.rs` 799 不改 | 新 | ≤350 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_ui.rs` | 仅 6 字段/初始化类型 | 356 | 356 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note.rs` | `mod save_copy_view;` + `#[cfg(test)]` + `mod note_actions_missing_tests;` | 314 | **317**（至少） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_copy.rs` | 删 23 常量；映射/测试改 ID | 399 | ≤390（若 ≥400 暂停拆分，见风险） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/save_copy.rs` | 移出控件；flow 改 ID；re-export | 391 | ≤330 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/save_copy_view.rs` | 新增控件/render-time/换行 | 新 | ≤170 |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/save_copy_prompt.rs` | 映射改 ID；测试改 ID | 366 | ≤360 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_close_prompt_view.rs` | pending/running/status/error 改 `text_for` + 换行 | 67 | ≤85 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_history.rs` | 按钮 label/错误改 ID；render-time；换行 | 256 | ≤285 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_rename.rs` | label/错误改 ID；action_button 新签名；换行 | 327 | ≤350 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_actions_missing_tests.rs` | 新增 `#[cfg(test)]` 内部 missing-catalog 宿主 | 新 | ≤600 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session.rs` | 注册 3 个新测试模块 | 388 | ≤394 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/actions_locale.rs` | 新增 app_root 实时切换/回归 | 新 | ≤700 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/actions_guards.rs` | 新增 IME/prompt/modal/ticket/lease/pending/stale/disabled | 新 | ≤450 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/actions_layout.rs` | 新增 420/960 六语言布局 | 新 | ≤350 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_close_prompt_view.rs` | pending/running/status/error `text_for` + 换行 | 67 | ≤85 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_history.rs` | 保留 `history_error_text` 名；label/error 改 ID；换行 | 256 | ≤285 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_rename.rs` | 保留 `rename_error_text` 名；Cancel 复用 `NoteCloseCancel`；换行 | 327 | ≤350 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_actions_missing_tests.rs` | 新增 `#[cfg(test)]` 内部宿主：missing catalog + 合成 pending/StateChanged/history-error 的 live-switch 与 420/960 布局 | 新 | ≤650 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session.rs` | 注册 3 个新测试模块（每模块 `#[path]`+`mod` 两行） | 388 | ≤394 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/actions_locale.rs` | 新增 app_root 实时切换/回归 | 新 | ≤750 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/actions_guards.rs` | 新增 IME/prompt/modal/ticket/lease（失效路径）/stale/disabled | 新 | ≤450 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/actions_layout.rs` | 新增 420/960 六语言布局（含可 app_root 展示项） | 新 | ≤350 |
 
 **不修改（确认未入白名单）**：
 
-- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/` 全部（`state.rs` 204、`view.rs` 340、`flow.rs` 356、`replace.rs` 220、`replace_state.rs` 253、`existing.rs` 187 及全部 tests）
+- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/` 全部（`state.rs` 204、`view.rs` 340、`flow.rs` 356、`replace.rs` 220、`replace_state.rs` 253、`existing.rs` 187 及 tests）
 - `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save_history*`、`note_session_restore_copy.rs`、`note_session_restore_worker.rs`
 - `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_close_prompt.rs`（367）、`note_close_prompt/escape_tests.rs`（625）
-- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_constants.rs`（28）
-- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_editor.rs`（360，经由 re-export 无改动）
-- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_ui_sync.rs`（144）
+- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_constants.rs`（28）、`note_editor.rs`（360）、`note_ui_sync.rs`（144）
 - `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_tabs.rs`、`note_tabs_chip.rs`、`note_window.rs`、`note_trash*`、`note_search*`、`command_palette*`、`tex_*`
-- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/save_copy.rs`（557）、`save_copy/lifecycle.rs`（322）、`save_copy/errors.rs`（196）、`close_prompt_copy.rs`（382）、`close_prompt_copy/lifecycle.rs`、`close_prompt_copy/errors.rs`、`rename.rs`（408）、`undo_redo.rs`（325）、`close_prompt_locale.rs`（315）、`home_locale.rs`（696）、`localization_surface.rs`（669）
+- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/save_copy.rs`（557）、`save_copy/lifecycle.rs`（322）、`save_copy/errors.rs`（196）、`close_prompt_copy.rs`（382）、`close_prompt_copy/lifecycle.rs`（264）、`close_prompt_copy/errors.rs`、`rename.rs`（408）、`undo_redo.rs`（325）、`close_prompt_locale.rs`（315）、`home_locale.rs`（696）、`overlay_layout.rs`
+- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/localization_surface.rs`（669）
+- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_home_missing_tests.rs`（397，helper 名 `critical_only_snapshot` 仅引用/仿写，不修改）
 - 本地化既有测试：`tests/contract.rs`（799）、`note_home_contract.rs`、`note_overlays_contract.rs`、`tex_save_contract.rs`、`tex_copy_contract.rs`、`startup_surfaces_contract.rs`、`verified_pending_contract.rs`
-- 任何 `docs/**`（实现子代理不得改 `AGENTS.md`、roadmap、DELIVERY 或设计稿）
-
-**额外白名单（仅测试内部常量更新）**：上述 `note_session_copy.rs` / `save_copy_prompt.rs` / `note_history.rs` / `note_rename.rs` 文件内的 `#[cfg(test)]` 测试；不含其它文件。
+- 任何 `docs/**`
 
 ---
 
@@ -2546,66 +2524,65 @@ npx --yes pnpm verify
 
 #### 7.1 本地化契约（`crates/nekooffice-localization/tests/note_actions_contract.rs`，新）
 
-- 36 行 × 六语言逐字符精确 copy（表 4）；
-- 每行 ID 在 `MessageId::ALL` 中、`id.key()` 精确；`argument_names() == []`、`plural() == false`、`critical() == false`；key 无重复；
-- 仅 critical 条目组成的目录：36 个新 ID 全部渲染 `[unavailable]` 且 diagnostics 含 `MissingMessage`；活动语言缺键回退英语；`NoteCloseTabTitle`/`NoteCloseWindowTitle`/`Close` 仍 critical，缺失仍 `MissingCritical`；
-- 无参数 ID 传任意 `Message::with_text(...)` 返回 `Arguments`（沿用 `note_home_contract` 模式）；
-- `contract.rs` 不改（保持 799 行）。
+- 35 行 × 六语言逐字符精确 copy（表 4）；全部在 `MessageId::ALL`；key 精确且无重复；`args=[]`、`plural=false`、`critical=false`；
+- 仅 critical 条目组成的目录渲染 35 个新 ID 均 `[unavailable]` 且 diagnostics 含 `MissingMessage`；活动语言缺键回退英语；`NoteCloseTabTitle`/`NoteCloseWindowTitle`/`Close` 仍 critical，缺失仍 `MissingCritical`；
+- 断言复用 `NoteCloseCancel` 仍 `note.close.cancel`、非 critical、六语言 `Cancel/取消/取消/キャンセル/취소/Cancelar`；不为其新增条目；
+- 无参数 ID 传 `Message::with_text(...)` 返回 `Arguments`；
+- `contract.rs` 不改（保持 799）。
 
-#### 7.2 单元测试（文件内更新；不引入新模块）
+#### 7.2 单元测试（文件内更新；保留函数名）
 
-- `note_session_copy.rs`：`SelectedFileWriteOutcome` 全枚举映射到正确 `MessageId`（含 Created→`NoteCopySaved`、Cancelled→`NoteCopyCancelledPrePublish`、Unconfirmed→`NoteCopyUnconfirmed`、Unavailable→`NoteCopyOsError`）；close-prompt Created 按 window 选 `NoteCopySavedPromptSingle`/`Window`；`SelectedFileTargetError` 全枚举（UnsupportedExtension→`NoteCopyExtension`，其余→`NoteCopyPathInvalid`）；`SelectedFileWriteRequestError`（BytesTooLong→`NoteCopyTooLarge`，ZeroAttempt→`NoteCopyStateChanged`）；保留 `copy_state_changed` 与 capture 测试；删除/搬迁旧的 `contains("no file")` 字符串断言（由契约精确 copy 覆盖）。
-- `save_copy_prompt.rs`：`worker_feedback`/`copy_result_gate`/stale gate 与 prompt 上下文测试改 `MessageId` 比较；panic→`NoteCopyWorkerPanic`。
-- `note_history.rs`：`history_error_message` 映射（InputPending→`NoteInputPending`，RevisionExhausted→`NoteHistoryRevisionExhausted`，其余 None）；`sync_clears_history_error` 的 probe 改设置 `Some(MessageId::NoteHistoryRevisionExhausted)` 且仍为 true→false。
-- `note_rename.rs`：`rename_error_message` 全映射（Empty/TooLong/NoSuchTab；InputPending/PromptActive→`NoteInputPending`）；stale callback 测试不变。
-- `note_ui.rs` 现有 `NoteUi` 仍为 `Copy` 编译测试通过。
+- `note_session_copy.rs`：`SelectedFileWriteOutcome` 全枚举映射到正确 `MessageId`；close-prompt Created 按 window 选 `NoteCopySavedPromptSingle`/`Window`；`SelectedFileTargetError` 全枚举；`SelectedFileWriteRequestError`（包括 **ZeroAttempt → `NoteCopyStateChanged`**，helper-only 防御分支）；保留 `copy_state_changed`/capture 测试；删除旧的字符串 `contains` 断言（由契约精确 copy 覆盖）。
+- `save_copy_prompt.rs`：`worker_feedback`/`copy_result_gate`/stale gate/prompt 上下文测试改 `MessageId` 比较；panic→`NoteCopyWorkerPanic`。
+- `note_history.rs`：`history_error_text` 映射（InputPending→`NoteInputPending`，RevisionExhausted→`NoteHistoryRevisionExhausted`，其余 None）；`sync_clears_history_error` probe 设 `Some(MessageId::NoteHistoryRevisionExhausted)`，仍 true→false。
+- `note_rename.rs`：`rename_error_text` 全映射（Empty/TooLong/NoSuchTab；InputPending/PromptActive→`NoteInputPending`）；stale callback 测试不变；Cancel 按钮传 `NoteCloseCancel`（可在渲染测试中断言可访问名英文 `Cancel`）。
+- `note_ui.rs` 现有 `NoteUi` Copy 编译测试通过。
 
-#### 7.3 缺失 catalog 内部宿主（`note_actions_missing_tests.rs`，新；`#[cfg(test)]`）
+#### 7.3 内部宿主（`note_actions_missing_tests.rs`，新；`#[cfg(test)]`）
 
-用仅含 critical 条目的合成 `LocaleSnapshot`（复制 `note_home_missing_tests.rs` 的 `missing_snapshot` 模式）挂真实 Headless probe：
+沿用 `note_home_missing_tests.rs` 的合成目录模式，定义/仿写相同 helper 名 **`critical_only_snapshot()`**（仅 critical 条目），直接设置 `NoteUi.locale_snapshot` 并挂真实 Headless probe：
 
-- 渲染 `rename_title_slot`、`history_controls`、`save_copy_controls`（经 `save_copy::save_copy_controls` re-export）及 `close_prompt_panel`（dirty 标签构造 prompt，设置 `CopyContext::ClosePrompt` / `SaveCopyPhase::DialogPending` 或 `Result` + `save_copy_prompt_status/error`）：
-  - 所有 36 个新 ID 位置均显示 `[unavailable]`；不出现空串；不 panic；
-  - `note-save-copy` 仍可点击（受既有 `save_copy_button_disabled` 控制）；缺失文案不触发禁用；
-  - `note-undo`/`note-redo` 按 can_undo/can_redo/IME/prompt/rename/trash 状态启用/禁用不变；
-  - rename 表单仍可打开、输入、confirm 空标题仍写 error 信号且显示 `[unavailable]`、取消仍有效；
-  - `note-close-prompt` 外层 critical 标题存在时仍可操作 Save a copy/Discard/Cancel；缺失 `Close` critical 时不困住用户（沿用既有策略）。
-- 该宿主仅证明缺失目录安全，不冒充实窗/真实主窗口可达性。
+1. **缺失 catalog**：渲染 `rename_title_slot`、`history_controls`、`save_copy_controls`、`close_prompt_panel`（dirty prompt + 设置 `CopyContext::ClosePrompt` / `SaveCopyPhase::DialogPending|Result`）；35 个新 ID 位置显示 `[unavailable]`，`NoteCloseCancel` 也显示 `[unavailable]`；无空串/无 panic；`note-save-copy` 仍可点击（只受 `save_copy_button_disabled()`）；undo/redo 仍按 `history_disabled()`；rename 仍可输入/确认/取消，空标题写 `NoteRenameEmpty` 且不改标题；close prompt 外层 critical 存在时按钮仍可用。
+2. **helper-only 状态 live-switch**：设置 `save_copy_phase = DialogPending`（active 与 close prompt 两种上下文）并切 en→zh-CN→ja→es，验证 `NoteSaveCopyPending` 文案实时更新、模型/phase 不变；设置 `save_copy_error = Some(NoteCopyStateChanged)` / `save_copy_prompt_error = Some(NoteCopyStateChanged)` 切 locale，验证实时更新；设置 `history_error = Some(NoteHistoryRevisionExhausted)` 切 locale，验证 `note-history-error` 实时更新；均标注 helper-only，不声称 app_root 可达。
+3. **`note-history-error` 420/960 布局**：在 es（最长文案）与 ja/zh-CN 下，用 420×640 与 960×640 的 Headless probe 渲染 `history_controls`（`history_error = Some(NoteHistoryRevisionExhausted)`）并断言 `id:note-history-error`（及 `note-undo`/`note-redo`）`!hidden && !clipped`、非零尺寸、边界在窗口内、无水平越界；并验证缺失目录下仍布局正常。说明这是合成 state 宿主，不冒充 app_root。
 
 #### 7.4 Headless 真实主窗口 `app_root`（`actions_locale.rs`，新）
 
-复用 `tests/note_session.rs` 的 `start_with_props_locale` / `AbsentProbe` / `MutableLocale` / `change` lifecycle 模式（en→zh-CN→ja→es，可用 `switch_to` 同款背景→前台刷新）：
+复用 `apps/nekooffice/tests/note_session.rs:106` 的 `MutableLocale` 与 `start_with_props_locale` / `AbsentProbe`、背景→前台 lifecycle 切换（同 `home_locale.rs` 的 `switch_to`）：
 
-1. **en 基线**：打开 Home→新建 MD→编辑；`note-undo`/`note-redo`/`note-rename`/`note-save-copy` 英文逐字；Rename 表单 label/错误英文；Save a copy 成功/取消/错误英文；close prompt Copy 反馈英文。现有英文测试不改并全过。
-2. **实时切换**：在 Rename 表单打开（含 error 可见）、Undo/Redo 控件（can_undo/can_redo 不同组合）、Save a copy running（FakePort Gate 阻塞）、Save a copy result（成功/`TargetExists`/`Unconfirmed`/`WorkerPanic` 等 scripted outcome）、close prompt Copy running/status（single 与 window）状态下依次切 en→zh-CN→ja→es：文案与可访问名精确更新；同时断言 body、`note-revision` 数值、dirty 状态、tab 数/顺序、`editor_text`、焦点归属/可按下状态、undo/redo 历史、prompt token/目标、save copy context/ticket/phase 不变。
-3. **Rename 捕获语义**：表单打开期间切语言不覆盖 `rename_text`；取消后标题仍按当前 locale 重渲染（默认标题用既有 `resolve_title`）；重新打开预填新 locale；确认后为字面标题。IME 组合中 confirm 显示 `NoteInputPending` 并随 locale 切换。
-4. **Undo/Redo**：真实编辑后 undo/redo 行为、revision/dirty 语义不变；切语言仅标签/错误文案变；`history_error` 的 RevisionExhausted 不由公开 UI 构造（见 8），只验证映射与 helper 渲染；InputPending 由既有 disabled guard 阻止（不宣称可经按钮触发）。
-5. **Save a copy 路径与守卫**：scripted port 覆盖 `Created`、`Cancelled`、`TargetExists`、`TargetConflict`、`Failed`、`Unconfirmed`、`ParentMissing`、`ParentNotDirectory`、`UnsafePath`、`PermissionDenied`、`Unsupported`、`Unavailable`、`Panic`；路径无效/扩展名/8 MiB+1/`u64::MAX` ticket/lease busy（Gate 期间再次点击）/dialog cancel/dialog unavailable/IME；均断言既有状态不变、零/一端口调用次数不变；`note-save-copy-running` 文案在 locale 切换时更新。`note-save-copy-pending` 与 close prompt pending 仅由内部宿主验证（Headless 自动回答 SaveDialog）。
-6. **Close prompt copy**：dirty 单标签/窗口 close prompt，Save a copy 成功（single/window）、取消、错误、stale worker/prompt 切换；prompt 不被推进、标签仍 dirty、按钮禁用矩阵不变；文案实时更新。窗口 prompt 的 `NoteCopySavedPromptWindow` 走既有 window close 路径。
-7. **Prompt/modal/IME/disabled 回归**：prompt 打开时 `note-save-copy` 不渲染且 `save_copy_button_disabled` 语义不变；搜索/面板/rename 等模态下按钮可见性/禁用不变；编辑器/rename 输入 composition pending 时既有禁用/错误语义不变；切语言不改变 disabled 状态。
+1. **en 基线**：Home→New Markdown→编辑；`note-undo`/`note-redo`/`note-rename`/`note-save-copy` 英文逐字；Rename 表单 label（含复用 Cancel）/错误英文；Save a copy 成功/取消/错误英文；close prompt Copy 反馈英文。既有英文测试不改并全过。
+2. **实时切换**：Rename 表单打开（error 可见）、Undo/Redo（不同 can 组合）、Save a copy running（FakePort Gate 阻塞）、Save a copy result（成功/`TargetExists`/`Unconfirmed`/`WorkerPanic` 等 scripted outcome）、close prompt Copy running/status（single/window）下依次 en→zh-CN→ja→es：文案与可访问名精确更新；body、`note-revision` 数值、dirty、tab 数/顺序、`editor_text`、焦点/可按下状态、undo/redo 历史、prompt token/目标、copy context/ticket/phase 不变。
+3. **DialogPending 非英语初始渲染（app_root）**：仿 `save_copy/lifecycle.rs:226-246`，在 `FixedLocale("ja")` 或初始 tag `ja` 下 `on_pick_save_path(None)` + `observe()` 捕获 `note-save-copy-pending` 文本，断言日文 `NoteSaveCopyPending`（非英文）先渲染，随后取消文案；仿 `close_prompt_copy/lifecycle.rs:117-140` 捕获 `note-close-save-copy-pending` 日文文本。**pending 的实时切换无法在 Headless 自动回答窗口内保持，仅由 §7.3 内部宿主覆盖；不声称 app_root 实时切换 pending。**
+4. **Rename 捕获语义**：表单打开期间切语言不覆盖 `rename_text`；取消后当前标题按当前 locale 重渲染；重新打开预填新 locale；确认后为字面标题；IME 组合中 confirm 显示 `NoteInputPending` 并随 locale 切换。
+5. **Undo/Redo**：真实 undo/redo 行为、revision/dirty 不变；切语言只标签/错误文案变。`NoteHistoryRevisionExhausted` 与 UI 可达的 `NoteHistoryInputPending` 不由 app_root 构造（见 §8），由单元/内部宿主覆盖。
+6. **Save a copy 路径与守卫**：scripted port 覆盖 Created、Cancelled、TargetExists、TargetConflict、Failed、Unconfirmed、ParentMissing、ParentNotDirectory、UnsafePath、PermissionDenied、Unsupported、Unavailable、Panic；路径无效/扩展名/8 MiB+1/`u64::MAX` ticket/dialog cancel/dialog unavailable/IME；断言状态与端口调用次数不变、running 文案随 locale 更新。**`NoteCopyStateChanged` 不列入 app_root 覆盖**（helper-only，§8）。
+7. **lease busy（app_root 正确路径）**：
+   - active：仿 `save_copy/lifecycle.rs:28-82`，Gate 阻塞 worker → 切回另一标签（上下文失效、cancel flag 置位、lease 仍被持）→ 再点 `note-save-copy` 得到本地化 `NoteCopyBusy`（零新 request）；释放 gate 后再点成功；
+   - close prompt：仿 `close_prompt_copy/errors.rs:162-190`，阻塞 worker → 关标签进 prompt → 点 `note-close-save-copy` 得到本地化 `NoteCopyBusy`，prompt 保持；释放后成功；
+   - `new_shortcut/guards.rs:310-343` 的 Home→Ctrl+N→copy busy 路径作为同源参照（可另加本地化断言）。
+   - **明确不把 Gate 期间的 disabled 再次点击当 busy 证据**（那只会被忽略）。
+8. **Close prompt copy**：dirty 单标签/窗口 prompt 的 Save a copy 成功（single/window）、取消、错误、stale worker/prompt 切换；prompt 不被推进、标签仍 dirty、按钮禁用矩阵不变；文案实时更新。
+9. **Prompt/modal/IME/disabled 回归**：prompt 打开时活动 `note-save-copy` 不渲染；搜索/面板/rename 等模态下按钮可见性/禁用不变；composition pending 的既有禁用/错误语义不变；切语言不改变 disabled 状态。
 
 #### 7.5 守卫测试（`actions_guards.rs`，新）
 
-覆盖要求中未由上述 app_root 路径自然构造的组合，并明确标注：
+- IME：编辑器组合期间保存副本得到 `NoteInputPending`（切 locale 更新文案，正文/revision 不变）；rename 组合期间 confirm 同样；`history_disabled` 语义不变。
+- prompt/modal：prompt 内 copy 控件缺失/disabled、Undo/Redo disabled、Rename hidden；搜索/面板打开时禁用谓词不变。
+- ticket：`u64::MAX` seed 零 dialog/零端口，`NoteCopyTicketExhausted` 随 locale 更新；`u64::MAX-1` 一次成功后耗尽。
+- lease：上述 active 切签失效路径与 close prompt 路径的本地化 `NoteCopyBusy`；释放后恢复；断言零新 request/无残留。
+- pending：live-switch 由 §7.3 内部宿主覆盖；本文件只调用已有 `observe` 式 app_root 初始渲染（可放 §7.4）。
+- stale：旧 ticket/prompt 结果丢弃，不重写反馈、不改 state；切 locale 不改变 stale 规则。
+- disabled：`save_copy_button_disabled`、`history_disabled`、`rename_button_visible` 组合不变；缺失 catalog 不改 disabled；**disabled 点击不产生 busy**。
 
-- IME：编辑器组合期间保存副本得到 `NoteInputPending`；rename 组合期间 confirm 得到 `NoteInputPending`；切 locale 更新文案且输入/正文/revision 不变。
-- prompt/modal：prompt 内 copy 控件缺失/disabled、Undo/Redo disabled、Rename button hidden；搜索/面板打开时保存副本不可用（既有谓词）。
-- ticket：`u64::MAX` seed 零 dialog/零端口，显示 `NoteCopyTicketExhausted` 并随 locale 更新；`u64::MAX-1` 一次成功后耗尽。
-- lease：阻塞 worker 持 lease 时第二次点击显示 `NoteCopyBusy`（或在既有 helper 构造下）；释放后恢复；无残留。
-- pending：仅内部宿主设 `SaveCopyPhase::DialogPending`（active 与 prompt）验证 `NoteSaveCopyPending` 文案和 live locale；不声明 app_root 可达。
-- stale：旧 ticket/旧 prompt 结果被丢弃，不重写反馈、不改 state；切 locale 不改变已有 stale 规则。
-- disabled：`save_copy_button_disabled`、`history_disabled`、`rename_button_visible/rename_button_visible` 的现有谓词与组合不变；缺失 catalog 不改 disabled。
+#### 7.6 布局（`actions_layout.rs`，新 + 内部宿主补充）
 
-#### 7.6 布局（`actions_layout.rs`，新）
-
-- 420×640 与 960×640；覆盖 en、zh-CN、zh-TW、ja、ko、es；
-- 展示状态：默认编辑面板（Undo/Redo/Rename/Save a copy）、Rename 表单（含错误）、Save a copy running/status/error（含最长 es 文案）、close prompt Copy running/status/error；
-- 选择器 `!hidden && !clipped`、非零尺寸、边界在窗口内、无水平越界；长文案折行；960 保留现有顺序/单行行为；
-- 不依赖像素 OCR；缺文案 `[unavailable]` 仍布局正常。
+- `actions_layout.rs`：420×640 与 960×640，覆盖 en、zh-CN、zh-TW、ja、ko、es；展示可 app_root 构造的状态：默认编辑面板（Undo/Redo/Rename/Save a copy）、Rename 表单（含错误）、Save a copy running/status/error（含最长 es 文案）、close prompt Copy running/status/error；选择器 `!hidden && !clipped`、非零尺寸、窗口内、无水平越界；长文案折行；960 顺序/单行保持。
+- **`note-history-error`（最长 es）**：因 `NoteHistoryRevisionExhausted` 不能由公开 UI 构造，不在 `actions_layout.rs` 的 app_root 状态中断言；改由 §7.3 内部宿主在 420×640 与 960×640、es/ja/zh-CN 下完成 `note-history-error` 的布局断言（`!hidden && !clipped`、窗口内、无水平越界）。**这是有意的可达性分层，不是遗漏。**
+- 不依赖像素 OCR；缺失文案 `[unavailable]` 布局正常。
 
 #### 7.7 既有测试
 
-`save_copy`、`save_copy/errors`、`close_prompt_copy`、`close_prompt_copy/errors`、`rename`（含 `rename/lifecycle`、`rename/pure`）、`undo_redo`（含 `guards`、`session`）、`close_prompt_locale`、`home_locale`、`localization_surface`、`new_shortcut/guards`、`search/guards`、`command_palette/guards`、`trash/*` 全部保持原断言并应通过（英文逐字节一致；无选择器变化）。
+`save_copy`、`save_copy/errors`、`close_prompt_copy`、`close_prompt_copy/errors`、`rename`（含 lifecycle/pure）、`undo_redo`（含 guards/session）、`close_prompt_locale`、`home_locale`、`localization_surface`、`new_shortcut/guards`、`search/guards`、`command_palette/guards`、`trash/*` 保持原断言并应通过（英文逐字节一致；无选择器变化）。
 
 ---
 
@@ -2613,17 +2590,20 @@ npx --yes pnpm verify
 
 | 状态/文案 | app_root 可达？ | 说明 |
 |---|---|---|
-| Save a copy 按钮/成功/取消/对话框不可用/非法路径/扩展名/8 MiB+1/ticket/lease busy/全部 port outcome/panic/state changed/IME | 是 | 现有 `tests/note_session/save_copy/{errors,lifecycle}.rs` 与 `close_prompt_copy` 已用 FakePort/on_pick_save_path 覆盖；可扩展 locale 断言 |
-| `NoteCopySavedPromptSingle` / `NoteCopySavedPromptWindow` | 是 | 既有 close prompt copy 单标签/窗口关闭主流程 |
-| `note-save-copy-running` / `note-close-save-copy-running` | 是 | 阻塞 FakePort Gate |
-| `note-save-copy-pending` / `note-close-save-copy-pending` | **否（helper-only）** | Headless 的 SaveDialog 自动回答过快，无法稳定停在 DialogPending；只能通过内部宿主设置 phase 验证渲染，不得宣称真窗/ app_root 可达 |
-| Rename 标签/空标题/过长/IME 错误 | 是 | 现有 `rename.rs`、`rename/lifecycle.rs` 走 UI |
-| `NoteRenameTabMissing` | 否（session/helper） | 公开 UI 在 stale open/generation 守卫处丢弃，无法通过正常按钮产生；仅单元映射覆盖 |
+| Save a copy 按钮/成功/取消/对话框不可用/非法路径/扩展名/8 MiB+1/ticket/dialog/全部 port outcome/panic/IME | 是 | 现有 `save_copy/{errors,lifecycle}.rs`、`close_prompt_copy` 已覆盖 |
+| `NoteCopySavedPromptSingle` / `NoteCopySavedPromptWindow` | 是 | 既有单标签/窗口 prompt 流程 |
+| `note-save-copy-running` / `note-close-save-copy-running` | 是 | Gate 阻塞 FakePort |
+| `note-save-copy-pending` / `note-close-save-copy-pending` 非英语初始渲染 | **是** | `on_pick_save_path(None)` + `observe()`（`save_copy/lifecycle.rs:226-246`、`close_prompt_copy/lifecycle.rs:117-140` 模式） |
+| pending 实时切换 / pending 缺失目录 | 否（内部宿主） | Headless 自动回答无法保持 pending；由 `note_actions_missing_tests.rs` 设 `SaveCopyPhase::DialogPending` |
+| `NoteCopyBusy` | 是（失效路径） | `save_copy/lifecycle.rs:28-82`、`close_prompt_copy/errors.rs:162-190`、`new_shortcut/guards.rs:310-343`；**不是** Gate 期间 disabled 点击 |
+| `NoteCopyStateChanged` | **否（helper-only）** | `request_error_message(ZeroAttempt)` 需 ticket=0（首票从 1 起，seed max 先耗尽）不可达；`copy_target_current`/`TabMissing` 需 dialog 期间状态变化，Headless 自动回答无法构造；仅单元映射 + 内部宿主合成 `save_copy_error/prompt_error = Some(NoteCopyStateChanged)` 验证渲染/切换/缺失目录；**不声称 app_root** |
+| Rename 标签/空标题/过长/IME 错误 | 是 | 现有 `rename.rs`、`rename/lifecycle.rs` |
+| `NoteRenameTabMissing` | 否（session/helper） | 公开 UI stale open/generation 守卫丢弃；仅单元映射 |
 | Undo/Redo 标签与正常 undo/redo | 是 | 现有 `undo_redo` |
-| `NoteHistoryRevisionExhausted` | 否（helper-only） | docs `RevisionExhausted` 只在内部 exhaustion 测试构造；公开 app 无 revision seed；仅映射/单测/合成 signal 渲染，不宣称 app_root |
-| `NoteHistoryInputPending` 错误 | 否（helper-only） | UI `history_disabled`/`perform_history` 在输入 pending 时直接 return；只在 session `undo` 直接调用可达（既有 session 测试）；UI 错误映射经单测覆盖 |
-| 切换语言时状态不变 | 是 | `NullableLocale` + background→active；与 `home_locale` 同机制 |
-| 缺失 catalog 全部控件 | 否（内部 host） | 不能经 `AppProps` 注入缺键目录；用 `note_actions_missing_tests.rs` 合成 snapshot 挂 Headless，如实标注 |
+| `NoteHistoryRevisionExhausted` | **否（helper-only）** | docs 修订耗尽可能仅内部 exhaustion 测试构造；无 revision seed；单元映射 + 内部宿主合成 `history_error = Some(...)` 验证渲染/live-switch/缺失目录/420+960 布局；**不声称 app_root** |
+| `NoteHistoryInputPending` 错误 | 否（helper-only） | UI `history_disabled`/`perform_history` 在输入 pending 时直接 return；只在 session 直接 undo 可达；UI 映射经单测 |
+| 缺失 catalog 全部控件 | 否（内部宿主） | AppProps 无法注入缺键目录；`note_actions_missing_tests.rs` 合成 `critical_only_snapshot()` 挂 Headless |
+| 切换语言时状态不变 | 是 | `MutableLocale` + background→active，同 `home_locale.rs` |
 
 ---
 
@@ -2676,62 +2656,63 @@ npx --yes pnpm verify
 
 #### 10. 真窗步骤（Wayland 主 / X11 次）与证据诚实边界
 
-**仪器**：沿用仓库既有私有真窗装置，不用 Headless 冒充。记录 HEAD、二进制 SHA-256/stat、runroot 0700、命令与环境、退出码、截图/日志；保留失败/重跑 runroot，不改写旧证据。
+**仪器**：沿用既有私有真窗装置，不用 Headless 冒充。记录 HEAD、二进制 SHA-256/stat、runroot 0700、命令/环境、退出码、截图/日志；保留失败/重跑 runroot，不改写旧证据。
 
 #### 10.1 Wayland 主流程
 
-- 环境：私有 KWin virtual 会话；`WAYLAND_DISPLAY` 指向该会话，不设 `DISPLAY`；私有 0700 `HOME`/`XDG_*`/`XDG_RUNTIME_DIR`；按场景使用 `LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8` / `zh_CN.UTF-8` / `es_ES.UTF-8`（独立会话，不混用）；不创建 settings 根（实时切换另见下）。
+- 环境：私有 KWin virtual 会话；`WAYLAND_DISPLAY` 指向该会话，不设 `DISPLAY`；私有 0700 `HOME`/`XDG_*`/`XDG_RUNTIME_DIR`；按场景使用 `LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8` / `zh_CN.UTF-8` / `es_ES.UTF-8`（独立会话）；不创建 settings 根。
 
-1. 启动主窗口，Home → New Markdown，输入 ASCII 夹具，切到编辑状态；AT-SPI 精确读取 `note-undo`、`note-redo`、`note-rename`、`note-save-copy` 的本地化文案与可访问名。
-2. 点 `note-rename`：核对 `note-rename-input` 可访问 label、`note-rename-confirm`/`note-rename-cancel` 文案；清空输入后确认，核对本地化 `note-rename-error`；取消/导航后标题与编辑内容不变。
-3. 编辑后验证 Undo/Redo 实际动作与文案；切换 locale 前后正文/revision/dirty 不变（实时切换由 Headless 覆盖；真窗以独立 LANG 会话验证初始本地化）。
-4. 点 `note-save-copy`：观察 `note-save-copy-running`（若驱动能捕获；否则记录 blocked/不可稳定观测，不伪造）；在私有 fixture 目录选择新文件路径，经 AT-SPI/键盘确认原生 GTK Save 对话框（对话框标题/按钮为固定英文 `Save a copy`，记录原文），核对本地化 `note-save-copy-status`、新文件字节、无临时残留、源标签 body/revision/dirty/Save 状态不变。
-5. 另测：dialog 取消（本地化取消文案、零文件）；选择既有文件 → 本地化 `NoteCopyTargetExists` 且原字节不变；非法扩展名/路径 → 本地化错误；用编辑后/空文档夹具；若某路径错误只能由 Headless 构造，记录 blocked 并用 Headless 覆盖，不宣称真窗。
-6. 脏标签关闭提示（单标签与窗口关闭）：核对已本地化标题/按钮 + 点 `note-close-save-copy`；running（若可观测）、success（single/window 按上下文）或取消的本地化反馈；prompt 保持、标签保持 dirty；Save 仍 disabled 及其 `note-close-save-reason` 英文现状不改。
-7. 在独立 `ja_JP`/`zh_CN`/`es_ES` 会话重复 1-4 的文案断言，核对文案随环境 locale 精确变化；如尝试用 Settings 语言选择实时切换，只允许使用私有 settings fixture/root 并单独记录一次设置写入分类；无法驱动的项记为 blocked。
-8. 清理并核对无残留 app/驱动/AT-SPI 进程；允许 atime、字体缓存等工具噪声单列，不宣称全局零宿主影响。
+1. 启动主窗口，Home → New Markdown，输入 ASCII 夹具；AT-SPI 读取 `note-undo`、`note-redo`、`note-rename`、`note-save-copy` 本地化文案/可访问名。
+2. 点 `note-rename`：核对 `note-rename-input` 可访问 label、`note-rename-confirm`、复用 `NoteCloseCancel` 的 `note-rename-cancel` 文案；清空后确认，核对本地化 `note-rename-error`；取消后标题/正文不变。
+3. 编辑后验证 Undo/Redo 动作与文案；独立 LANG 会话验证初始本地化；实时切换由 Headless 覆盖（真窗不宣称 OS 实时通知）。
+4. 点 `note-save-copy`：观察 `note-save-copy-running`（无法稳定捕获则如实记录）；私有 fixture 新路径经原生 GTK Save 对话框确认（对话框标题/按钮为固定英文 `Save a copy`，记录）；核对本地化 `note-save-copy-status`、新文件字节、无临时残留、源标签状态不变。
+5. 另测 dialog 取消、目标已存在（本地化 `NoteCopyTargetExists`，原字节不变）、非法扩展名/路径；无法由真窗驱动的错误条件如实 blocked 并由 Headless 覆盖。
+6. 脏标签关闭提示（单/窗口）：核对 `note-close-prompt` 既有本地化标题/按钮；点 `note-close-save-copy` 的 running（若可观测）/single/window 成功/取消反馈；prompt 保持、标签 dirty；`note-close-save-reason` 仍英文（本片不改）。
+7. 在独立 ja/zh/es 会话重复 1-4；如用 Settings 语言选择实时切换，仅用私有 settings fixture/root 并单独记录一次设置写入分类；无法驱动则 blocked。
+8. 清理并核对无残留 app/驱动/AT-SPI 进程；工具噪声单列。
 
 #### 10.2 X11 次流程
 
-- 私有 `Xvfb`（960×640）+ `bwrap` 私有 HOME/XDG，`GDK_BACKEND=x11`、`DISPLAY=:NN`，AT-SPI + `xdotool`；重复：打开新建、Rename 表单与错误、Undo/Redo 文案与动作、Save a copy 成功/取消/目标已存在、close prompt copy 成功/取消、`ja_JP`/`zh_CN`/`es_ES` 独立会话文案、420 宽窗口（经布局测试或真窗缩宽）核对。原生 Save 对话框由 AT-SPI 树/动作证明；明确这是 `Xvfb + bwrap + xdotool` 真窗装置，不称物理 X11。
+- 私有 `Xvfb`（960×640）+ `bwrap` 私有 HOME/XDG，`GDK_BACKEND=x11`、`DISPLAY=:NN`，AT-SPI + `xdotool`；重复打开新建、Rename 表单/错误、Undo/Redo、Save a copy 成功/取消/目标已存在、close prompt copy 成功/取消、ja/zh/es 独立会话文案、420 宽窗口。原生 Save 对话框由 AT-SPI 树/动作证明；明确是 `Xvfb + bwrap + xdotool`，不称物理 X11。
 
 #### 10.3 诚实边界
 
-- Wayland 是私有 KWin virtual，不是物理显示/真实用户会话；X11 是 Xvfb/bwrap，不是物理 X11；截图自动检查仅尺寸/签名/画布，不做 OCR/逐字像素证明。
-- 原生 GTK/portal Save 对话框可能无法自动化；无法驱动时阻塞并记录，不以 Headless 结果冒充。原生对话框标题/按钮/filter 保持英文固定字面量。
-- `note-save-copy-pending` / `note-close-save-copy-pending`、缺失 catalog、`NoteHistoryRevisionExhausted` 等状态由内部 host/单元覆盖，不宣称 app_root/真窗可达。`running` 可能太快，不可稳定观测时如实标明。
-- 物理 IME/preedit、真实 OS 实时 locale 通知、DPI/字体缩放、长时稳定性、多窗口、Windows/macOS 不在本片证明范围；Headless 实时切换只证明 snapshot 驱动的重渲染，不证明 OS 通知。
-- 不改文件系统权限/只读目录/挂载相关安全边界；无法构造某错误条件时如实 blocked。
+- Wayland 是私有 KWin virtual，不是物理显示/真实用户会话；X11 是 Xvfb/bwrap，不是物理 X11；截图仅尺寸/签名/画布检查，不做 OCR。
+- 原生 GTK/portal Save 对话框可能无法自动化；无法驱动时阻塞并记录。原生对话框标题/按钮/filter 固定英文。
+- pending 实时切换、缺失 catalog、`NoteCopyStateChanged`、`NoteHistoryRevisionExhausted`（及 UI 的 InputPending）由内部宿主/单元覆盖，不宣称 app_root/真窗可达；`running` 可能过快，不可稳定观测时如实标明；pending 非英语初始渲染可由 app_root `observe` 证明，不称实时切换。
+- 物理 IME/preedit、OS 实时 locale 通知、DPI/字体缩放、长时稳定性、多窗口、Windows/macOS 不在本片范围。
 - 不宣称 NKO-113 全界面本地化、普通 Save 本地化、保存历史本地化或旧端回归。
 
 ---
 
 #### 11. 回退
 
-按逆序回退、不触碰用户文件与共享工作树他人 hunk：
+按逆序、不触碰用户文件与共享工作树他人 hunk：
 
-1. 删除新增测试 `actions_locale.rs` / `actions_guards.rs` / `actions_layout.rs` 与 `note_actions_missing_tests.rs`，移除 `tests/note_session.rs` 与 `note.rs` 的注册；
+1. 删除 `note_actions_missing_tests.rs`、`actions_locale.rs`、`actions_guards.rs`、`actions_layout.rs`，移除 `note_session.rs` 与 `note.rs` 的注册；
 2. 撤销 `note_ui.rs` 6 个字段/初始化类型，恢复 `Option<String>`；
-3. 恢复 `note_session_copy.rs` / `save_copy_prompt.rs` / `save_copy.rs` / `save_copy_view.rs` / `note_close_prompt_view.rs` 的字符串常量与 `CopyFeedback(&'static str)`、`prompt_success_text` 等；若已拆分 `save_copy_view.rs`，将控件移回 `save_copy.rs` 并删除 `mod save_copy_view;`；
-4. 恢复 `note_history.rs` 的静态 label/错误常量与 `Option<String>`、旧 `action_button` 签名；恢复 `note_rename.rs` 命名常量/错误与旧按钮调用；移除新增换行样式（若不想保留布局改动）；
-5. 从六语言 base 删除 `note_actions` extend 行，删除 `builtin/note_actions/*` 与 `builtin/mod.rs` 的 `mod note_actions;`；删除 `note_actions_contract.rs`；
-6. 移除 36 个 `MessageId` variant、`ALL` 项、key arm 与 critical 排除项；
+3. 恢复 `note_session_copy.rs` / `save_copy_prompt.rs` / `save_copy.rs` / `note_close_prompt_view.rs` 的 23/3 个字符串常量与 `CopyFeedback(&str)` 等；将 `save_copy_view.rs` 控件移回 `save_copy.rs` 并删 `mod save_copy_view;`；
+4. 恢复 `note_history.rs` 的 `history_error_text` 字符串返回与静态 label/错误、旧 `action_button` 签名；恢复 `note_rename.rs` 7 个常量与 `rename_error_text` 字符串返回、旧 Cancel label 常量引用；移除新增换行样式（若不想保留布局改动）；
+5. 从六语言 base 删除 `note_actions` extend 行，删除 `builtin/note_actions/*`、`builtin/mod.rs` 的 `mod note_actions;`、`note_actions_contract.rs`；
+6. 移除 35 个新 `MessageId`、`ALL` 项、key arm 与 critical 排除项；
 7. 恢复实现内测试中改过的 ID 断言。
+
 无 storage/platform/docs/Cargo/lock/schema 变更；已创建的用户副本文件不自动清理。
 
 ---
 
-#### 12. 风险、预算例外与独立复核点
+#### 12. 风险与诚实边界
 
-1. **本地化 registry 行预算**：`message_id.rs` 375→411、`message_id_registry.rs` 378→414、`message_keys.rs` 384→420，均超 `<400` 目标但低于 600 硬上限（且低于 AGENTS 500「停止新增」线）。Rust 枚举 variant 与 `ALL` 切片难以无损拆文件；建议主审批准为受控例外，或在本卡实现前单独做 registry 拆分卡（不要在本卡里顺带大改）。
-2. **`note_session_copy.rs` 399 行临界**：预期删 26 条字符串常量后可降至 ≤395；若实际 ≥400，必须暂停并要求拆分映射（例如新 `note_session_copy_state.rs`），不得压行越过 400。`save_copy.rs` 已预先拆出 `save_copy_view.rs`，避免 391→>400。
-3. **`save_copy_view.rs` 拆分是结构改动**：必须保持原有 selector、顺序、disabled、条件、回调不变；仅移动控件与改成 render-time 文案。review 时逐项对照 `save_copy.rs:38-116`。
-4. **译文人工复核**：36 条中 ja/ko/es 长句与引号需母语复核；`NoteRenameCancel` 等与既有 `NoteCloseCancel`/`TrashCancel` 同译（域内独立 ID，便于后续解耦）；若评审希望复用现有通用 Cancel ID，可在实现前改卡（不影响其余结构）。
-5. **缺失 catalog 与 critical**：36 个新 ID 全部非 critical；不可让缺失导致按钮被禁用/不可点击/输入框只读。`NoteCloseTabTitle` 等 critical 仍旧行为；不复用 critical `Close` 作为新文案。
-6. **仅 helper 可达状态**：`DialogPending` 文案、`NoteRenameTabMissing`、`NoteHistoryRevisionExhausted`、`NoteHistoryInputPending`（UI 路径）不可由公开 app_root 自然构造；测试与文档必须标注 helper-only，不把合成 state 渲染写成真窗证据。
-7. **全局 `status` 未转换**：本片完成后 `bootstrap-status` 的关闭/新标签/IME/禁用原因等仍是英文预渲染文本；`note_save` 仍是英文；这是明确未完成面，必须在交接/证据中列为剩余，不宣称 Note 工作区全面本地化。后续切片需设计共享 `StatusMessage` 并处理 TeX/回收站/搜索/面板/保存历史调用点。
-8. **并发工作树**：`message_id*.rs`、`message_keys.rs`、`message_metadata.rs`、六个 base builtin、`note_ui.rs`、`note.rs` 是并行本地化切片的汇合点；只在末尾追加，不改既有行/区块；提交前 `git status --short` 核对文件归属，不得把他人半成品（如 `prototypes/`、`spikes/*`）带入本卡提交；不要用 `git reset/checkout/restore`。
-9. **真窗/Headless 边界**：native dialog 自动化与 pending 观测不稳定；实时切换在真窗只以独立 `LANG` 会话证明初始本地化，实时切换由 Headless `MutableLocale` 证明；不宣称物理 IME/OS 实时通知。无 NKO-113 完成宣称。
+1. **预算例外（已批准）**：`message_id.rs` 375→410、`message_id_registry.rs` 378→413、`message_keys.rs` 384→419（35 个新 ID；原估 36 时 411/414/420），均 `<600` 硬上限、超 400 目标；主审已批准受控例外；**本卡内不得再增长，新增 ID 须另拆分卡；不得压行、合并长行或 `#[rustfmt::skip]` 绕过 rustfmt**。`message_metadata.rs` 360→395 <400。
+2. **`note_session_copy.rs` 399 行临界**：删 23 常量后应降至 ≤390；若实际 ≥400 必须暂停并拆映射（如新 `note_session_copy_state.rs`），不得压行。`save_copy.rs` 预约拆 `save_copy_view.rs`（391→≤330 + 新 ≤170）以防 391→>400。
+3. **`save_copy_view.rs` 拆分**：纯迁移控件 + render-time 文案，必须保持 selector/顺序/disabled/条件/回调不变；review 逐项对照 `save_copy.rs:38-116`。
+4. **Rename Cancel 复用**：使用 `NoteCloseCancel`（非 critical），缺失显示 `[unavailable]` 但仍取消；不新增 `NoteRenameCancel`。若评审希望独立 key 可另开卡，本卡不混用两种方案。
+5. **译文人工复核**：35 条中 ja/ko/es 长句与引号需母语复核；`NoteCopySavedPrompt*` 内引用的 Discard/Cancel 名称已与既有六语言对齐。
+6. **helper-only 状态**：pending 实时切换、`NoteCopyStateChanged`、`NoteHistoryRevisionExhausted`、UI 的 `NoteHistoryInputPending`、`NoteRenameTabMissing`、缺失目录均由单元/内部宿主覆盖；app_root 只证明 pending 的非英语初始渲染（`observe`）与可构造错误路径。文档/证据必须保持这一分层。
+7. **lease busy 证据**：`NoteCopyBusy` 只能由“阻塞 worker 仍持 lease + 失效/切签/prompt”路径在 app_root 触发；Gate 期间 disabled 点击不产生 busy，不得作为证据。
+8. **全局 `status` / 普通 Save 未本地化**：本片完成后 `bootstrap-status`、`note_save*`、`note-save-history-warning`、`note-close-save-reason`、`close_blocked` 仍英文/预渲染；不得宣称 Note 工作区全面本地化。
+9. **并发工作树**：`message_id*.rs`、`message_keys.rs`、`message_metadata.rs`、六语言 base、`note_ui.rs`、`note.rs` 为汇合点；只末尾追加，不改既有行/区块；提交前 `git status --short` 核对归属，不把 `prototypes/`、`spikes/*` 或他人半成品带入；不得 `git reset/checkout/restore`；不修改 docs。
+10. **真窗/Headless 边界**：原生 dialog 自动化与 pending 观测受限；实时切换由 Headless `MutableLocale` 证明，真窗以独立 LANG 会话证明初始本地化；不宣称物理 IME/OS 实时通知，不宣称 NKO-113 完成。
 
 ### NKO-127 · 引擎包 manifest 与稳定 API 契约基础纵切（纯契约，不完成 130/124/501）
 
