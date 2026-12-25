@@ -1807,7 +1807,7 @@ cargo build --locked --offline --workspace
 
 #### 前置预算门（必须遵守）
 
-- `note_ui.rs` 当前 **HEAD 397 行**，**工作树 398 行**（Home/Note WIP）。规则：`note_ui.rs` **达到 ≥398 即暂停/拆分**。当前工作树已经是 398，因此本卡新增 `TexCopyUi` 字段前必须暂停，等待主审批准拆分或使工作树重新低于阈值；**不得在 ≥398 的文件上直接加两行到 400/399**。不得用隐式全局状态绕过 `NoteUi` 字段。
+- `note_ui.rs` 当前 **HEAD 397 行**，**工作树 398 行**（Home/Note WIP）。规则：`note_ui.rs` **达到 ≥398 即暂停/拆分**。当前工作树已经是 398，因此本卡新增 `TexCopyUi` 字段前必须暂停，等待主审批准拆分或使工作树重新低于阈值；**不得在 ≥398 的文件上直接加两行到 400/399**。不得用隐式全局状态绕过 `NoteUi` 字段。**主审补充授权**：为满足 `<400` 与 `≥398` 门，允许先将 `note_ui.rs` 中的 `EscapeOwners`/`escape_higher_owner_active` 原样抽到新 `apps/nekooffice/src/note/note_escape.rs`（≤60 行，行为不变，`note.rs` 注册/导出，`note_close_prompt/escape_tests.rs` 仅改 import），使 `note_ui.rs` 降至约 354 行后再加 `TexCopyUi` 字段/初始化（预算调整为 `note_ui.rs ≤370`、新 `note_escape.rs ≤60`）；不得改变 Escape 判定/测试断言。
 - 即使从干净的 397 行 HEAD 开始，加入字段+初始化后为 399，也触及“≥398 暂停/拆分”门槛；本卡只把它列为**条件预算**，不是默认放行。实施前必须用 `wc -l` 复核 `note_ui.rs`。
 - 本地化追加必须放在 **tex 区段**，不覆盖 `note_home`/`note_overlays` 的现有条目；不要搬运已有条目。
 
