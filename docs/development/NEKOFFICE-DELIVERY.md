@@ -3656,7 +3656,8 @@ Self::NoteSaveHistoryVersionRow => &["sequence", "bytes", "captured_at_ms"],
 - `note_session_restore_worker.rs`
 - `note_ui.rs`
 - `note.rs`
-- 新内部测试 host `note_save_history_missing_tests.rs`
+- 新内部测试 host `note_save_history_missing_tests.rs`、`note_save_history_boundary_tests.rs`（主审补充白名单，`note.rs` 注册）
+- `note_save/view.rs` 仅增加 `note-save-reason` 的 `.basis(px(160.0))`（主审批准的受控 layout 修复，不改选择器/顺序/960）
 - `note_save_history_tests.rs`
 - `apps/nekooffice/tests/note_session/history_fixture.rs`
 - 新 `apps/nekooffice/tests/note_session/save_history_localization.rs` 及 `live.rs`、`guards.rs`、`layout.rs`
@@ -3683,14 +3684,16 @@ Self::NoteSaveHistoryVersionRow => &["sequence", "bytes", "captured_at_ms"],
 | `builtin/mod.rs` | 39 | 40（+1） | 45 |
 | 新 `note_save_history/*.rs`（每个） | 无 | 约 45-75 | 100 |
 | `note_save_history_policy.rs` | 182 | 约 195 | 210 |
-| `note_save_history_view.rs` | 322 | 约 345-355 | 370 |
+| `note_save_history_view.rs` | 322 | ≤370（实测 358） | 370 |
+| `note_save/view.rs`（仅主审批准 `.basis(px(160.0))` 受控布局修复） | 381 | ≤390（实测 382） | 390 |
 | `note_save_history.rs` | 309 | 约 300 | 320 |
 | `note_session_restore_copy.rs` | 521 | 约 365-375 | 400 |
 | 新 `note_session_restore_feedback.rs` | 无 | 约 150-170 | 200 |
 | `note_session_restore_worker.rs` | 176 | 约 176 | 190 |
 | `note_ui.rs` | 356 | 约 350 | 365 |
 | `note.rs` | 333 | 约 335 | 340 |
-| 新 `note_save_history_missing_tests.rs` | 无 | 约 250-350 | 500 |
+| 新 `note_save_history_missing_tests.rs` | 无 | ≤500（实测 497） | 500 |
+| 新 `note_save_history_boundary_tests.rs`（主审补充白名单） | 无 | ≤300（实测 214） | 300 |
 | `note_save_history_tests.rs` | 72 | 约 72 | 100 |
 | `tests/note_session.rs` | 396 | 398（+2） | 400 |
 | `tests/note_session/save_history_localization/{live,guards,layout}.rs` / `note_save_history_contract.rs` / `history_fixture.rs` | 290（fixture） | 新增 ≤800（fixture ≤350） | 800 |
@@ -3748,7 +3751,7 @@ Self::NoteSaveHistoryVersionRow => &["sequence", "bytes", "captured_at_ms"],
 
 #### 7.3 缺失目录、坏参数与 helper host
 
-`note_save_history_missing_tests.rs`（内部测试 host，加入白名单）：
+`note_save_history_missing_tests.rs`（内部测试 host，加入白名单；其余 helper-only 状态布局以最长 es 为代表，六语由 app_root ready/confirm 覆盖）：
 
 - 提供 `critical_only_snapshot`、`make_note_with_locale`、启动/热键 helpers；挂载 `save_history_button`/`save_history_panel` 及 helper states。
 - 缺失新目录 ID：面板标题/说明/按钮/错误/行/恢复标签渲染 `[unavailable]`；按钮、恢复、关闭仍可操作（不因本地化缺失 disabled）。
