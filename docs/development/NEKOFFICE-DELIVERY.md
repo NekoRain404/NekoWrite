@@ -1238,6 +1238,171 @@ npx --yes pnpm build
 6. **内部旧副本与“无历史”**：Linux `ExistingFileReplacePort` 会创建同目录 0600 旧副本用于原子替换回滚；它不是保存历史，本卡不调用 `SaveHistoryPort`、不展示历史 UI；需在评审中明确这一区别。
 7. **`TexSaveBoundAction` 标签**：已绑定覆盖保存无对话框，因此显示 “Save” 而非 “Save…”；若评审希望保持单一 `TexSave` 按钮文案，可去掉该新键，但语义精度下降。
 
+### NKO-101/113 · Note 键盘浮层（Ctrl+K 搜索 + Ctrl+Shift+P 命令面板）六语言显示本地化最小纵切（仅显示文案，不改搜索/命令/焦点/守卫语义）
+
+- **唯一用户行为与范围**：仅将 Note 窗口级搜索浮层（`note-search-overlay`）和命令面板（`command-palette`）的固定显示文案改为按现有 `LocaleSnapshot` 六语言渲染：搜索标题/占位/空态/无结果/清除/关闭/计数（0/1/多/截断）/位置（Title/Line）/结果行可访问名；命令面板标题/输入标签/占位/空态/无匹配/过期通知/关闭/四个命令标签与行可访问名。`NoteCommandId::label()` 仍是规范英文匹配标签；新增显示用 `label_id()`，过滤仍只读 `label()`/`keywords()`。`palette_notice` 从 `&'static str` 改为结构化 `PaletteNotice`，显示时再渲染，禁止缓存译文。搜索计数/截断/位置/可访问名改为 locale 渲染，默认英文输出逐字符保持不变。**不改**搜索算法、过滤/匹配、结果顺序、`MAX_SEARCH_RESULTS`/截断阈值、片段清理；**不改**命令顺序/可用性/执行/完成焦点归属/延迟 `after_render` 与 generation；**不改** IME/输入组合、关闭提示、Home/Settings/Check 面板模态守卫、Esc/方向键/快捷键绑定、焦点陷阱、背景点击吸收；不完成 NKO-113，不新增搜索/命令功能。
+- **显示边界与必须保持不变的不变量**：
+  - 搜索：`note_search/matcher.rs`（312 行）**零修改**；`search_tabs`、`normalized_query`、`LoweredNeedle`、`scan_text`、`snippet`、`sanitize_scalar`、`MAX_SEARCH_QUERY_SCALARS`/`MAX_SEARCH_RESULTS`/`MAX_SNIPPET_SCALARS`、`SearchPosition`/`SearchHit` 字段与 `heading()` 均不变。`state.rs` 的 `query_active`、`clear_visible`、`no_results`、`move_selection` 保持不变（仅把 `count_line`/`empty_line`/文案常量替换为返回 `Message` 的显示 helper）。`open_search`、`close_search`、`focus_after_search_close`、`refresh_search_results`、`move_search_selection`、`activate_search_result`、`activate_selected_search_result` 及全部 `after_render` 不变；Clear 仅在 `clear_visible`（非空白查询）显示，Close/Clear 仍只在 composing 时禁用；结果行 `focusable(false)`、选中态、active descendant、点击/Enter 激活、浮层保持打开与查询保留均不变。
+  - 命令面板：`NoteCommandId::ALL`/`COUNT`/`id()`/`label()`/`keywords()` 不变；`available_commands_untracked`、`command_available_untracked`、`dispatch_command`、`dispatch_keyboard_command`、`filter_commands`、`matches_command` 不变；仅新增 `label_id()` 供显示，绝不把本地化文案加入匹配。`open_palette_shortcut`、`cancel_palette`、`close_palette_for_window`、`dismiss_palette_fields`、`palette_query_changed`、`move_palette_selection`、`activate_palette_submit`、`activate_palette_item`、`execute_palette_command`、`repair_palette_selection`、`restore_palette_focus`/`finish_palette_save_focus` 与 generation/after_render 判断不变；`palette_notice` 仅改类型与设置值，过期路径仍 `repair_palette_selection`、不执行、回焦输入；Close 仍只在 composing 禁用，Esc/背景/关闭按钮回调不变。
+  - `note_window.rs` 不修改：`mod+k`、`mod+shift+p`、Up/Down pass-through、Esc 优先级、窗口关闭先关浮层等绑定保持原样。
+  - 只读/零 IO：不触碰文件系统、storage/platform 端口、lease、历史、设置、索引或持久化；搜索仍只读当前打开 MD/MDX 标签内存快照。
+- **MessageId / key / 参数 / critical 表**（21 个新增 ID，全部 `critical=false`；`Close` 复用且保持 `critical=true`）：
+
+| ID | key | args（类型） | plural | 用途 |
+|---|---|---|---|---|
+| `NoteSearchLabel` | `note.search.label` | `[]` | 否 | 搜索 dialog label + 输入框可访问 label |
+| `NoteSearchPlaceholder` | `note.search.placeholder` | `[]` | 否 | 搜索输入框 placeholder |
+| `NoteSearchClear` | `note.search.clear` | `[]` | 否 | Clear 按钮文本/可访问名 |
+| `NoteSearchNoTabs` | `note.search.no_tabs` | `[]` | 否 | 无打开 Markdown 标签空态 |
+| `NoteSearchEmptyQuery` | `note.search.empty_query` | `[]` | 否 | 有标签但查询为空提示 |
+| `NoteSearchNoResults` | `note.search.no_results` | `[]` | 否 | 有标签且查询无匹配提示 |
+| `NoteSearchCount` | `note.search.count` | `["count"]`（`MessageArg::Count`） | 是 | 1..=`MAX_SEARCH_RESULTS` 计数 |
+| `NoteSearchTruncated` | `note.search.truncated` | `["limit","total"]`（Text） | 否 | 超过 `MAX_SEARCH_RESULTS` 截断提示 |
+| `NoteSearchPositionTitle` | `note.search.position.title` | `[]` | 否 | 结果位置 Title |
+| `NoteSearchPositionLine` | `note.search.position.line` | `["line"]`（Text） | 否 | 结果位置 Line |
+| `NoteSearchResultAccessible` | `note.search.result.accessible` | `["display","title","position","snippet"]`（Text） | 否 | 结果行可访问名组合 |
+| `NotePaletteLabel` | `note.palette.label` | `[]` | 否 | 命令面板 dialog label |
+| `NotePaletteInputLabel` | `note.palette.input_label` | `[]` | 否 | 命令输入可访问 label |
+| `NotePalettePlaceholder` | `note.palette.placeholder` | `[]` | 否 | 命令输入 placeholder |
+| `NotePaletteNoCommands` | `note.palette.no_commands` | `[]` | 否 | 无可用命令空态 |
+| `NotePaletteNoMatches` | `note.palette.no_matches` | `[]` | 否 | 查询无匹配提示 |
+| `NotePaletteStale` | `note.palette.stale` | `[]` | 否 | 命令过期通知 |
+| `NoteCommandNewMd` | `note.command.new_md` | `[]` | 否 | 命令 `NewMd` 显示标签 |
+| `NoteCommandSave` | `note.command.save` | `[]` | 否 | 命令 `Save` 显示标签 |
+| `NoteCommandCloseTab` | `note.command.close_tab` | `[]` | 否 | 命令 `CloseTab` 显示标签 |
+| `NoteCommandSearchTabs` | `note.command.search_tabs` | `[]` | 否 | 命令 `SearchTabs` 显示标签 |
+| `Close`（复用） | `action.close` | `[]` | 否 | 搜索/命令面板关闭按钮文本与可访问名；已有 critical，不改键/文案/critical |
+
+- **六语言精确 copy**（en / zh-CN / zh-TW / ja / ko / es；参数名与模板单引号内逐字符冻结）：
+
+  | ID / key | en | zh-CN | zh-TW | ja | ko | es |
+  |---|---|---|---|---|---|---|
+  | `NoteSearchLabel` `note.search.label` | `Search open Markdown tabs` | `搜索已打开的 Markdown 标签页` | `搜尋已開啟的 Markdown 分頁` | `開いている Markdown タブを検索` | `열린 Markdown 탭 검색` | `Buscar en pestañas de Markdown abiertas` |
+  | `NoteSearchPlaceholder` `note.search.placeholder` | `Search open Markdown tabs` | `搜索已打开的 Markdown 标签页` | `搜尋已開啟的 Markdown 分頁` | `開いている Markdown タブを検索` | `열린 Markdown 탭 검색` | `Buscar en pestañas de Markdown abiertas` |
+  | `NoteSearchClear` `note.search.clear` | `Clear` | `清除` | `清除` | `クリア` | `지우기` | `Limpiar` |
+  | `NoteSearchNoTabs` `note.search.no_tabs` | `No Markdown tabs are open.` | `没有打开的 Markdown 标签页。` | `沒有開啟的 Markdown 分頁。` | `開いている Markdown タブはありません。` | `열린 Markdown 탭이 없습니다.` | `No hay pestañas de Markdown abiertas.` |
+  | `NoteSearchEmptyQuery` `note.search.empty_query` | `Type to search open Markdown tabs.` | `输入内容以搜索已打开的 Markdown 标签页。` | `輸入內容以搜尋已開啟的 Markdown 分頁。` | `入力して開いている Markdown タブを検索します。` | `입력하여 열린 Markdown 탭을 검색하세요.` | `Escribe para buscar en las pestañas de Markdown abiertas.` |
+  | `NoteSearchNoResults` `note.search.no_results` | `No matches in open Markdown tabs.` | `已打开的 Markdown 标签页中没有匹配项。` | `已開啟的 Markdown 分頁中沒有符合項目。` | `開いている Markdown タブに一致する項目はありません。` | `열린 Markdown 탭에서 일치하는 항목이 없습니다.` | `No hay coincidencias en las pestañas de Markdown abiertas.` |
+  | `NoteSearchTruncated` `note.search.truncated` | `Showing first {limit} of {total} matches.` | `共 {total} 个匹配，仅显示前 {limit} 个。` | `共 {total} 個符合，僅顯示前 {limit} 個。` | `一致する {total} 件のうち、最初の {limit} 件を表示しています。` | `일치하는 항목 {total}개 중 처음 {limit}개만 표시합니다.` | `Mostrando las primeras {limit} de {total} coincidencias.` |
+  | `NoteSearchPositionTitle` `note.search.position.title` | `Title` | `标题` | `標題` | `タイトル` | `제목` | `Título` |
+  | `NoteSearchPositionLine` `note.search.position.line` | `Line {line}` | `第 {line} 行` | `第 {line} 行` | `{line} 行目` | `{line}번째 줄` | `Línea {line}` |
+  | `NoteSearchResultAccessible` `note.search.result.accessible` | `#{display} {title}; {position}; {snippet}` | `#{display} {title}；{position}；{snippet}` | `#{display} {title}；{position}；{snippet}` | `#{display} {title}；{position}；{snippet}` | `#{display} {title}; {position}; {snippet}` | `#{display} {title}; {position}; {snippet}` |
+  | `NotePaletteLabel` `note.palette.label` | `Command palette` | `命令面板` | `命令面板` | `コマンドパレット` | `명령 팔레트` | `Paleta de comandos` |
+  | `NotePaletteInputLabel` `note.palette.input_label` | `Type a command` | `输入命令` | `輸入命令` | `コマンドを入力` | `명령 입력` | `Escribe un comando` |
+  | `NotePalettePlaceholder` `note.palette.placeholder` | `Type a command` | `输入命令` | `輸入命令` | `コマンドを入力` | `명령 입력` | `Escribe un comando` |
+  | `NotePaletteNoCommands` `note.palette.no_commands` | `No commands are available right now.` | `当前没有可用的命令。` | `目前沒有可用的命令。` | `現在使用できるコマンドはありません。` | `지금 사용할 수 있는 명령이 없습니다.` | `No hay comandos disponibles en este momento.` |
+  | `NotePaletteNoMatches` `note.palette.no_matches` | `No matching commands.` | `没有匹配的命令。` | `沒有符合的命令。` | `一致するコマンドはありません。` | `일치하는 명령이 없습니다.` | `No hay comandos coincidentes.` |
+  | `NotePaletteStale` `note.palette.stale` | `That command is not available now.` | `该命令当前不可用。` | `該命令目前無法使用。` | `そのコマンドは現在使用できません。` | `해당 명령은 지금 사용할 수 없습니다.` | `Ese comando no está disponible ahora.` |
+  | `NoteCommandNewMd` `note.command.new_md` | `New Markdown (.md)` | `新建 Markdown（.md）` | `新建 Markdown（.md）` | `新しい Markdown（.md）` | `새 Markdown(.md)` | `Nuevo Markdown (.md)` |
+  | `NoteCommandSave` `note.command.save` | `Save` | `保存` | `儲存` | `保存` | `저장` | `Guardar` |
+  | `NoteCommandCloseTab` `note.command.close_tab` | `Close tab` | `关闭标签页` | `關閉分頁` | `タブを閉じる` | `탭 닫기` | `Cerrar pestaña` |
+  | `NoteCommandSearchTabs` `note.command.search_tabs` | `Search open Markdown tabs` | `搜索已打开的 Markdown 标签页` | `搜尋已開啟的 Markdown 分頁` | `開いている Markdown タブを検索` | `열린 Markdown 탭 검색` | `Buscar en pestañas de Markdown abiertas` |
+
+  - `NoteSearchCount`（`note.search.count`，**plural**，`Message::count(id, count)`，`MessageArg::Count`）：
+    - en：`One` = `{count} match`；`Other` = `{count} matches`
+    - zh-CN：`Other` = `{count} 个匹配`
+    - zh-TW：`Other` = `{count} 個符合`
+    - ja：`Other` = `{count} 件の一致`
+    - ko：`Other` = `{count}개 일치`
+    - es：`One` = `{count} coincidencia`；`Many` = `{count} coincidencias`；`Other` = `{count} coincidencias`（`Many` 与 `Other` 同文，覆盖 `plural_category` 的 `es` Many 分支；1..=100 实际只用到 One/Other）
+  - `Close` 复用现有六语言：`Close` / `关闭` / `關閉` / `閉じる` / `닫기` / `Cerrar`。
+  - 搜索计数分支：`total == 0` 不显示 `note-search-count`（无 Message）；`1..=MAX_SEARCH_RESULTS(100)` 用 `Message::count(NoteSearchCount, total as i64)`（该分支 total ≤100，转换安全，英文逐字输出 `1 match`/`N matches`）；`>100` 用 `Message::with_texts(NoteSearchTruncated, &[("limit", "100"), ("total", total_string)])`。空态优先级保持：`!tabs_open` → `NoteSearchNoTabs`；否则 `!query_active` → `NoteSearchEmptyQuery`；否则 `total == 0` → `NoteSearchNoResults`。标题命中位置为 `NoteSearchPositionTitle`，行命中为 `NoteSearchPositionLine`（`line` 十进制）。结果行可访问名参数 `position` 传入**已渲染的本地化位置文本**，`display` 十进制，`title`/`snippet` 为原文（不翻译、单次插值、不二次解析模板）；英文结果精确保留 `#1 alpha.md; Line 1; first needle`、`#1 UniqueTitle.md; Title; UniqueTitle.md` 等。
+
+- **精确类型 / API / 消息参数机制**：
+  - `apps/nekooffice/src/note/note_commands.rs`：`NoteCommandId::label()` 不变；新增 `pub(crate) const fn label_id(self) -> MessageId`，映射 `NewMd→NoteCommandNewMd`、`Save→NoteCommandSave`、`CloseTab→NoteCommandCloseTab`、`SearchTabs→NoteCommandSearchTabs`。`matcher.rs` 禁止改读 `label_id`。
+  - `apps/nekooffice/src/note/command_palette/copy.rs`：删除全部英文文案常量（`PALETTE_LABEL`/`INPUT_LABEL`/`CLOSE_LABEL`/`NO_COMMANDS`/`NO_MATCHES`/`STALE_NOTICE`），保留 `MAX_QUERY_SCALARS`；新增 `pub(crate) enum PaletteNotice { Stale }`（`Clone, Copy, Debug, PartialEq, Eq`）与 `impl PaletteNotice { pub(super) fn message(self) -> Message { Message::new(MessageId::NotePaletteStale) } }`。`command_palette.rs` 加 `pub(crate) use copy::PaletteNotice;` 供 `note_ui.rs` 使用。
+  - `NoteUi.palette_notice: Signal<Option<PaletteNotice>>`（`note_ui.rs` 字段与初始化改为 `signal(None)`，不保存 `String`/`&'static str`）；`execute_palette_command` 过期分支设置 `Some(PaletteNotice::Stale)`，清除路径仍 `None`。`command_palette/view.rs` 的 `notice_line` 在显示时执行 `text_for(&note.locale_snapshot.get(), notice.message())`。
+  - `apps/nekooffice/src/note/note_search/state.rs`：删除 `SEARCH_LABEL`/`SEARCH_PLACEHOLDER`/`SEARCH_CLEAR`/`SEARCH_CLOSE`/`NO_TABS`/`EMPTY_QUERY`/`NO_RESULTS` 与 `count_line`/`empty_line`；新增：
+    - `pub(crate) fn count_message(tabs_open: bool, query_active: bool, total: usize) -> Option<Message>`
+    - `pub(crate) fn empty_message(tabs_open: bool, query_active: bool) -> Option<Message>`
+    - `pub(crate) fn position_message(position: SearchPosition) -> Message`
+    - `pub(crate) fn result_accessible_message(hit: &SearchHit, position: &str) -> Message`
+    - `query_active`/`clear_visible`/`no_results`/`move_selection` 原样保留。
+  - 消息构造：搜索/面板静态文案与 Close 用 `Message::new(id)`；计数用 `Message::count(NoteSearchCount, i64)`；截断/位置/可访问名用 `Message::with_text`/`Message::with_texts`（均为 `Text` 参数）；`position` 参数先由 `text_for(snapshot, position_message(position))` 渲染。所有渲染经 `crate::selector::text_for(&snapshot, message)`（或 `static_text`），UI 不调用 `SearchPosition::label()`/`SearchHit::accessible_name()` 生产路径（这两个规范英文 helper 保留给模型/既有测试）。
+  - 本地化核心：`message_metadata.rs` 的 `argument_names` 增加 `NoteSearchCount→["count"]`、`NoteSearchTruncated→["limit","total"]`、`NoteSearchPositionLine→["line"]`、`NoteSearchResultAccessible→["display","title","position","snippet"]`；`plural()` 增加 `NoteSearchCount`；`critical()` 排除表加入全部 21 个新 ID（`Close` 保持不在排除表）；`catalog.rs` 的 `matches_arguments` 对 `MessageId::NoteSearchCount` 允许 `MessageArg::Count`（与 `SelectionCount` 相同），其余参数仍要求 Text；`MessageId::ALL` 追加上述 21 项，`key()` 与表一致。`builtin/` 六语言按现有 `startup_surfaces`/`tex_save` 模式拆出 `builtin/note_overlays/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs`，各语言 base `entries()` 末尾 `entries.extend(super::note_overlays::xx::entries());`；六语言都必须为 `NoteSearchCount` 提供 `RawMessage::plural`（含 `Other`），其余为 `RawMessage::plain`。
+  - **响应式 / 实时切换**：`NoteUi.locale_snapshot` 已由 `startup_migration/wiring.rs` 的 `.with_locale_snapshot(locale.snapshot_signal())` 接入，不改 wiring。`search_overlay`/`command_palette` 的 dialog `.label`、input `.label`/`.placeholder`、按钮 `.accessibility_label` 与文本、`count`/`empty`/`no_results`/`notice`/`item_row` 文本与行可访问名均须在响应式闭包内读取 `note.locale_snapshot.get()`（`text_for` / `static_text`），不得把渲染后的 `String` 存入 signal/字段；结果行用 `SearchHit` 数据 + 位置消息在渲染时组合；`when`/`dynamic` 的存在性判断只依赖状态（total、tabs_open、query_active、notice 是否存在、available 命令集合），不依赖 locale 渲染是否成功。语言切换时搜索查询/结果/选中行/编辑器内容/焦点、面板查询/选中/可用性/生成号均不得变化。
+  - 布局：给搜索 `note-search-count`/`note-search-empty`/`note-search-no-results` 与结果标题/位置/片段，以及面板 notice/empty/命令行文本添加 `whitespace_normal()`（必要时 `min_w(px(0.0))`/收缩以在 420 宽换行），保持 960 下原单行布局与选择器/顺序/回调不变。
+
+- **缺失 catalog 语义与安全**：新 21 个 ID 全部非 critical。活动语言目录缺键但英语链有条目时按既有解析链回退英语；活动语言与英语链都缺失时 `ResolvedCatalog::render` 返回 `Ok("[unavailable]")`；`text_for` 对 `RenderError::MissingCritical`/`Arguments` 也映射 `[unavailable]`。复用的 `Close` 仍 critical：两种目录都缺时返回 `Err(MissingCritical(Close))`，`text_for` 显示 `[unavailable]`，但**必须保持按钮启用且回调不变**（搜索/命令面板 Close 仍只由 composing 禁用；Esc、背景取消、on_cancel 不受文案影响）。缺失时安全行为：搜索仍可打开/输入/过滤/清空/激活、`note-search-count` 等元素存在性仍由状态决定而非渲染结果，位置缺失时嵌入 `[unavailable]`，结果可访问名缺失时整体 `[unavailable]` 但行仍为可点击 Button/保留选中与 active descendant；命令面板仍可打开/过滤/执行（按 `NoteCommandId`，非显示文本）、行 test_id/顺序/选择不变、stale 仍不执行并修复选择、空态/通知仍显示 `[unavailable]`；禁止 `.unwrap()`/因渲染失败禁用控件或吞掉状态。
+
+- **文件白名单与行预算**（业务 `<400` 目标、硬上限 `600`；测试 `<800`；当前行数以工作树为准；**不改 docs 或 `NekoWite_win`**）：
+
+  | 文件 | 当前行数 | 预期 | 说明 |
+  |---|---:|---:|---|
+  | `apps/nekooffice/src/note/note_search/state.rs` | 56 | ≤125 | 文案常量/计数改消息 helper；可吸收 |
+  | `apps/nekooffice/src/note/note_search/view.rs` | 267 | ≤335 | 响应式文案/位置/可访问名 + 换行；可吸收 |
+  | `apps/nekooffice/src/note/command_palette/copy.rs` | 9 | ≤35 | 仅保留上限常量 + `PaletteNotice` |
+  | `apps/nekooffice/src/note/command_palette/view.rs` | 241 | ≤295 | 响应式文案/通知/空态/行标签 + 换行 |
+  | `apps/nekooffice/src/note/command_palette.rs` | 365 | ≤370 | re-export、stale 赋值、测试模块声明；无生命周期改动 |
+  | `apps/nekooffice/src/note/note_commands.rs` | 167 | ≤182 | 仅新增 `label_id()`；`label()`/`keywords()` 不变 |
+  | `apps/nekooffice/src/note/note_ui.rs` | 397 | 397（≤399） | 仅 `palette_notice` 类型/导入（同一行 import）；不新增逻辑；接近 400 但不超 |
+  | `apps/nekooffice/src/note/note_search.rs` | 542 | 543 | 既有内联测试已高于 400、低于 600 硬上限；仅加 `#[cfg(test)] mod locale_tests;`，不新增业务逻辑 |
+  | `apps/nekooffice/src/note/command_palette/tests.rs` | 450 | 450 | 仅两处 `STALE_NOTICE` 断言改为 `PaletteNotice::Stale`；新 probe 放新文件 |
+  | `crates/nekooffice-localization/src/message_id.rs` | 289 | ≤312 | 追加 21 个 variant |
+  | `crates/nekooffice-localization/src/message_id_registry.rs` | 292 | ≤315 | `ALL` 追加 21 项 |
+  | `crates/nekooffice-localization/src/message_keys.rs` | 298 | ≤325 | 21 个 key |
+  | `crates/nekooffice-localization/src/message_metadata.rs` | 269 | ≤310 | args/plural/critical 排除表 |
+  | `crates/nekooffice-localization/src/catalog.rs` | 278 | ≤279 | `matches_arguments` 允许 `NoteSearchCount` 的 Count |
+  | `crates/nekooffice-localization/src/builtin/mod.rs` | 34 | 35 | 注册 `mod note_overlays;` |
+  | `crates/nekooffice-localization/src/builtin/en.rs` | 512 | 513 | 追加 extend；<600 |
+  | `.../es.rs` | 570 | 571 | 追加 extend；<600（故必须拆分，不能内联 21 条） |
+  | `.../ja.rs` | 536 | 537 | 追加 extend；<600 |
+  | `.../ko.rs` | 509 | 510 | 追加 extend；<600 |
+  | `.../zh_cn.rs` | 425 | 426 | 追加 extend；<600 |
+  | `.../zh_tw.rs` | 428 | 429 | 追加 extend；<600 |
+  | `crates/nekooffice-localization/src/builtin/note_overlays/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` | 新 | 每文件 ≤150 | 21 条本地化条目与 plural 分支 |
+  | `crates/nekooffice-localization/tests/note_overlays_contract.rs` | 新 | ≤400 | 新契约测试（现有 `contract.rs` 799 行不动） |
+  | `apps/nekooffice/src/note/note_search/locale_tests.rs` | 新 | ≤250 | 搜索缺失 catalog/`Close` 安全 probe |
+  | `apps/nekooffice/src/note/command_palette/locale_tests.rs` | 新 | ≤300 | 过期通知/空态实时切换、缺失 catalog probe |
+  | `apps/nekooffice/tests/note_session.rs` | 380 | ≤386 | 注册两个新测试模块 |
+  | `apps/nekooffice/tests/note_session/overlay_locale.rs` | 新 | ≤500 | 真主窗口 Headless 六语言/实时切换/回归 |
+  | `apps/nekooffice/tests/note_session/overlay_layout.rs` | 新 | ≤250 | 420/960 布局 |
+
+  不修改：`note_search/matcher.rs`、`note_window.rs`、`command_palette/matcher.rs`、既有 `tests/note_session/search/*`、`command_palette/{basic,guards,stale}.rs`、`contract.rs`、`formatting.rs`、`startup_migration/*`、`note.rs` 文档/说明、任何 docs 文件。
+
+- **测试**（先写可编译行为红，再实现）：
+  - 本地化契约（新 `note_overlays_contract.rs`）：21 个新 ID 全部在 `MessageId::ALL`、六语言 builtin 可解析、key/`argument_names` 精确；全部 `critical=false`，`Close` 仍 critical；逐语言精确校验 plain 文案、`NoteSearchCount` 的 One/Other（en/es 含 `Many`）分支（count 1/2/100 及 es 1_000_000 分支）、`NoteSearchTruncated`（limit=100,total=120）、`NoteSearchPositionLine`（line=2）、`NoteSearchResultAccessible` 四参数英文及六语言；错误参数类型（Count 传 Text、Text 传 Count）返回 `Arguments`；仅含 critical 条目的目录渲染全部新 ID 得 `[unavailable]` 且报告 `MissingMessage`；缺 `Close` 的目录返回 `MissingCritical(Close)`。
+  - 搜索单元/Headless probe（`note_search/locale_tests.rs`）：缺失 catalog 下 dialog/input label/placeholder、Clear/Close、空态/无结果、计数/截断、位置、结果行可访问名显示 `[unavailable]`；Close 按钮在非 composing 时仍可用、点击/Esc 关闭；Clear 仍可用；查询过滤/选中/激活/焦点不变；单独缺 critical `Close` 时同样安全。既有 `note_search.rs` 私有 probe（Up/Down、缺失目标、模态状态）不改断言并保持通过。
+  - 面板单元/Headless probe（`command_palette/locale_tests.rs`）：构造 stale 状态后渲染 `command_palette`，用可变 locale signal（en→ja→zh-CN）验证 `command-palette-notice` 实时更新、面板保持打开/选中修复/未执行/焦点仍在输入；缺失 catalog 下所有新文案 `[unavailable]`、行仍可按规范 id 过滤/执行、Close 仍可用、composing 禁用行为不变；无可用命令空态英文→ja/zh 实时更新；这些为 helper-only probe（stale/无命令/缺目录不能由公开主窗口自然构造），不冒充 app_root。
+  - 真主窗口 Headless（`overlay_locale.rs`，`app_root` + `start_with_props_locale`）：en 基线逐字回归所有搜索/面板英文（含 0 无计数、1/2/100 计数、>100 截断、Title/Line、可访问名、Clear/Close/空态/无匹配）；zh-CN、ja 下用 Ctrl+K / Ctrl+Shift+P 验证对应六语言表中精确文案与可访问名；搜索 0/1/多/>MAX 计数；标题/行位置；结果行可访问名；命令面板刷新后四行顺序/可用性/执行不变，过滤仍按英文 `label()`/`keywords()`（ja/zh 下输入 `save` 仍找到 Save；不新增本地化关键词）；Clear/Close disabled（composing）、IME pending、prompt/open/save pending/Home 面板阻挡、Esc/焦点回编辑器、激活后浮层/查询/焦点保持、stale generation/after_render 既有行为全部保持。用 `MutableLocale` + lifecycle background→active 在搜索/面板打开时实时切换 en→ja→zh-CN，断言文案/可访问名更新且查询、结果、选中、编辑器文本/修订、焦点、面板生成号不变；不宣称真窗 OS 实时 locale。既有 `search`、`command_palette` 集成测试全部原样通过。
+  - 布局（`overlay_layout.rs`）：420×640 的 ja 与 zh-CN 下，搜索（含 120 匹配截断、长标题/片段、Title/Line）和面板（四命令、空/无匹配、长标签）所有相关 selector（输入/Clear/Close/计数/空态/无结果/结果容器/行文本/标题/位置/片段；面板输入/Close/空态/行/容器）`!hidden && !clipped`、非零尺寸、边界在窗口内、无水平越界；输入行与结果/命令顺序保持；960×640 回归原布局。
+  - 精确定向命令（固定 `CARGO_TARGET_DIR=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target`，全部 `--locked --offline`）：
+    ```bash
+    export CARGO_TARGET_DIR=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target
+    cargo test --locked --offline -p nekooffice-localization --test note_overlays_contract
+    cargo test --locked --offline -p nekooffice-localization
+    cargo test --locked --offline -p nekooffice-app --lib note::note_search
+    cargo test --locked --offline -p nekooffice-app --lib note::command_palette
+    cargo test --locked --offline -p nekooffice-app --test note_session overlay_locale
+    cargo test --locked --offline -p nekooffice-app --test note_session overlay_layout
+    cargo test --locked --offline -p nekooffice-app --test note_session
+    LANG=zh_CN.UTF-8 LC_ALL=zh_CN.UTF-8 cargo test --locked --offline -p nekooffice-app --test note_session
+    cargo test --locked --offline --workspace --all-targets
+    cargo fmt --all -- --check
+    cargo clippy --locked --offline --workspace --all-targets -- -D warnings
+    RUSTDOCFLAGS='-D warnings' cargo doc --locked --offline --workspace --no-deps
+    cargo build --locked --offline --workspace
+    ```
+    提交前另跑根六门：`npx --yes pnpm typecheck`、`npx --yes pnpm lint`、`npx --yes pnpm test`、`npx --yes pnpm perf`、`npx --yes pnpm --filter @nekowite/desktop e2e`、`npx --yes pnpm build`（不得省略 `perf`）。
+- **真窗步骤（Wayland 主 / X11 核对；证据口径）**：
+  - 复用既有 `nko-*-runtime-prep` 真窗仪器：固定 `CARGO_TARGET_DIR`、`cargo build --locked --offline -p nekooffice-app --bin nekooffice`，生成只读 pin 并记录 SHA-256/stat、HEAD、sources/docs/旧证据 before==after；Wayland 使用 KWin virtual + test-only fake_input v6；X11 使用 Xvfb + bwrap + xdotool（不称物理 X11）。
+  - 场景 1 `overlay_locale`（每 locale 独立 `LANG/LC_ALL`：en、zh_CN、ja_JP；无 settings root，尽量零写入）：真实主窗口 Home → 新建 Markdown（内存）→ 输入 ASCII 夹具（如 `needle one\nneedle two`，及 120 个 `x` 的长夹具）→ Ctrl+K：AT-SPI 读取 dialog label、input name/placeholder、empty/no-results/count/position/row accessible name 与 Clear/Close 文案；输入 `needle`、`zzz`、`x` 并验证 1/多/截断（100 行）及 Title/Line；Esc 后键入 `x` 验证焦点回编辑器且内容追加。Ctrl+Shift+P：AT-SPI 验证 dialog/input/Close/四命令行 label 与 accessible name、过滤 `save`/`zzz`、Enter 执行 `new` 生成新标签（或 `search` 打开搜索浮层）、Esc/关闭回焦；验证顺序与可用性未变。
+  - 场景 2 `overlay_guards_exit`：脏标签打开关闭提示后 Ctrl+K/Ctrl+Shift+P 均不打开浮层；浮层背景点击/边界；正常 WM close exit 0；无文件/根/settings/marker 写入（记录 semantic_writes=0 或仅显式 locale 写入并如实分类）。
+  - 场景 3 `overlay_narrow_layout`：ja_JP/zh_CN、窗口缩到 420 宽；打开搜索（截断/长标题）和命令面板，经 AT-SPI Component extents 验证输入/按钮/状态/结果行/命令行在客户端区内不越界、不隐藏；记录 Wayland client box 420×604 与 X11 420×640 差异；截图只做尺寸/签名/画布检查。布局证明来自 AT-SPI bounds，不宣称 OCR 或逐字裁切视觉证明；真窗只做 ASCII fake-input/xdotool 与 AT-SPI EditableText 夹具输入，不宣称物理 IME/组合输入可测；组合输入守卫由 Headless `compose` 覆盖；实时语言切换由 Headless `app_root` + `MutableLocale` 证明，真窗以环境 `LANG` 会话证明初始本地化，不把它说成 OS 实时通知；stale 过期通知与缺 catalog 由 helper probe/unit 覆盖，不冒充真窗。
+  - 证据记录须单列失败/重跑 runroot、旧证据基线和所有 rc；不把 Headless 结果冒充实窗。
+- **回退与非目标**：单提交、无持久化/迁移/设置/schema/依赖变更；回退删除 21 个 ID/键/参数元数据、`builtin/note_overlays/*` 与六语言 base 的 extend 行、搜索/面板消息 helper 与 `PaletteNotice` 类型改动、视图渲染/换行改动及新增测试，恢复原英文常量；不回退/不删用户文件、历史证据或他人并行改动；共享文件仅撤本卡 hunk。非目标：搜索算法/关键词本地化/匹配变更、命令增删/顺序/可用性/执行变更、焦点/IME/prompt/模态/生成号语义变更、Save/Clear 等其它 Note 文案完整本地化、NKO-113 全界面本地化、搜索索引/替换/历史/持久化、OS 级实时 locale 通知、编译/预览/其它平台。
+
+
+#### Open questions / risks
+
+1. **本地化核心 plural 扩展**：`NoteSearchCount` 需要修改 `MessageId::plural()` 与 `catalog.rs::matches_arguments`（与现有 `SelectionCount` 并列），属于共享核心文件。若设计评审希望零核心改动，可退化为 `NoteSearchCountOne`/`NoteSearchCountMany` 两个 plain ID + `with_text`；本卡选择复用现有 `Message::count`/plural 分支，更符合既有机制但需接受这两处核心修改及合并冲突风险。
+2. **Close 复用**：复用 critical `Close`（`action.close`）可避免重复文案并保持既有六语言 copy，但缺键时走 `MissingCritical`→`[unavailable]`；本卡要求按钮仍启用、Esc/背景/回调不受影响。若评审更希望关闭按钮永不为 critical 错误，可改为非 critical `NoteSearchClose`/`NotePaletteClose`，代价是多两个 ID/文案。
+3. **命令标签是否复用既有 ID**：`NoteCommandNewMd` 的英文与 `HomeNewMd` 相同，`NoteCommandSearchTabs` 与 `NoteSearchLabel` 相同；本卡保留独立 ID 以解耦 palette 词汇与 Home/搜索标题，评审可决定合并以进一步减少 ID。
+4. **可访问名缺键粒度**：`NoteSearchResultAccessible` 缺键时整体显示 `[unavailable]`（行仍可用）；若仅位置键缺失则结果为 `#…; [unavailable]; …`。这是现有 `[unavailable]` 语义的直接延伸；需确认评审接受不保留局部原文的回退策略。
+5. **真窗未覆盖边界**：`stale` 通知、无可用命令空态、缺 catalog 无法通过公开主窗口自然构造，分别由 `command_palette/locale_tests.rs` helper probe 与 `note_search/locale_tests.rs` 覆盖；真窗实时切换受 Settings 模态与 Linux `ManualOnly` 限制，只在 Headless `app_root` + `MutableLocale` 验证，真窗仅按环境 `LANG` 会话验证；需在证据中保持该边界，不夸大。
+6. **420px 换行与 960 回归**：新增 `whitespace_normal()` 可能改变极端长文案在英文 960 下的行高；需用现有 960 布局断言和新增 420 测试共同验证不改变正常单行顺序/不裁剪。译文（尤其 ja/ko/es 的截断句与可访问名标点）建议实现前做一次人工母语复核。
+7. **共享工作树并发**：`message_*.rs`、六语言 builtin、`note_ui.rs`、`command_palette.rs` 是并行本地化切片的汇合点；“不修改 docs”承诺留给主审登记；实现/提交前须复核当前 HEAD 的行数与文件归属，避免把其他切片的半成品带入提交。
+
 ### NKO-127 · 引擎包 manifest 与稳定 API 契约基础纵切（纯契约，不完成 130/124/501）
 
 - **唯一目标与范围**：新建纯 std Rust leaf crate `nekooffice-engine-pack`，冻结 schema 1 的引擎包 manifest（构建身份、target、ABI、声明能力、文件资源清单）、严格有界 JSON 编解码、包内清单语义校验、发现/资源探测 ports 与兼容性查询。crate 不执行任何文件系统、网络、进程、安装、激活、签名验证或打包动作；不修改 app、platform、packaging、scripts、docs 或其他 crate。**不完成 NKO-127 产品消费**：NKO-130 启动自检、NKO-124 updater、NKO-501 packager 仍分别实现 adapter、界面与打包接线。
