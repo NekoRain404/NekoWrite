@@ -2,6 +2,7 @@
 //! read-only check and pending-migration review surfaces. No filesystem,
 //! marker or worker lease is touched; the only effect is the NSH clipboard.
 
+use nekooffice_localization::{Message, MessageId};
 use nsh_base::button;
 use nsh_core::element::{Signal, set_clipboard_text, spawn};
 use nsh_core::prelude::*;
@@ -22,6 +23,8 @@ use super::migration_intent_result::MigrationIntentView;
 use super::reconciliation::{ReconciliationOutcome, ReconciliationPaths, ReconciliationView};
 use super::root_creation_result::{CreationView, ObservationView};
 use super::{BORDER, MUTED, PANEL, TEXT};
+use crate::localization::LocaleService;
+use crate::selector::text_for;
 
 #[derive(Clone)]
 pub(super) struct DiagnosticCopyState {
@@ -247,6 +250,43 @@ pub(super) fn copy_action_button(
         .border_color(BORDER)
         .bg(PANEL)
         .child(text(label).text_size(px(13.0)).text_color(TEXT))
+}
+
+pub(super) fn copy_review_action_button(
+    ui: DiscoveryUi,
+    test_id: &'static str,
+    locale: LocaleService,
+) -> impl IntoElement {
+    let feedback = ui.diagnostic_copy.feedback;
+    button()
+        .test_id(test_id)
+        .flex_shrink(1.0)
+        .min_w(px(0.0))
+        .disabled(move || !copy_start_allowed(feedback.get()))
+        .accessibility_label(move || {
+            Some(SharedString::from(text_for(
+                &locale.snapshot_signal().get(),
+                Message::new(MessageId::ReconciliationCopyReview),
+            )))
+        })
+        .on_press(move || ui.copy_review_report())
+        .px(px(12.0))
+        .py(px(6.0))
+        .rounded(px(8.0))
+        .border_1()
+        .border_color(BORDER)
+        .bg(PANEL)
+        .child(
+            text(move || {
+                text_for(
+                    &locale.snapshot_signal().get(),
+                    Message::new(MessageId::ReconciliationCopyReview),
+                )
+            })
+            .whitespace_normal()
+            .text_size(px(13.0))
+            .text_color(TEXT),
+        )
 }
 
 pub(super) fn copy_feedback_section(ui: DiscoveryUi, surface: CopySurface) -> impl IntoElement {

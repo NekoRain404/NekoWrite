@@ -1,23 +1,10 @@
 //! Pure presentation state and frozen copy helpers for the pending migration
 //! intent confirmation flow. No IO, port call or marker write lives here.
 
+use nekooffice_localization::MessageId;
 use nekooffice_migration::migration_intent::{
     AttemptId, MIGRATION_INTENT_CONFIRMATION_VERSION, MigrationIntentOutcome, MigrationIntentRecord,
 };
-
-pub(super) const ACTION_TEXT: &str = "Record migration intent…";
-pub(super) const CONFIRM_TITLE_TEXT: &str = "Record migration intent";
-pub(super) const CONFIRM_NOTE_TEXT: &str = "This creates only a pending migration intent marker. No data is copied and no folder is verified, selected, or migrated.";
-pub(super) const SOURCE_LABEL_TEXT: &str = "Legacy folder (unverified)";
-pub(super) const TARGET_LABEL_TEXT: &str = "Proposed location (absent)";
-pub(super) const MARKER_LABEL_TEXT: &str =
-    "Pending migration intent marker (absent; to be created)";
-pub(super) const IMPACT_TEXT: &str = "Only the pending migration intent marker will be created. No migration data is copied; no folder is verified, selected, or changed; no settings, documents, or services are opened.";
-pub(super) const RUNNING_TITLE_TEXT: &str = "Recording migration intent";
-pub(super) const RUNNING_MESSAGE_TEXT: &str = "Creating the pending migration intent marker…";
-pub(super) const RUNNING_CANCEL_MESSAGE_TEXT: &str =
-    "Cancellation requested; waiting for the intent operation to stop…";
-pub(super) const RUNNING_NOTE_TEXT: &str = "Closing returns to Home; the write already in progress is not interrupted and its late result is discarded.";
 
 /// Escaped display strings bound into the confirmation surface; raw paths live
 /// only in the re-validated binding and encoded record.
@@ -50,6 +37,20 @@ pub(super) enum MigrationIntentView {
     Confirm(ConfirmView),
     Running,
     Outcome(MigrationIntentOutcome),
+}
+
+pub(super) fn outcome_title_message_id(outcome: MigrationIntentOutcome) -> MessageId {
+    match outcome {
+        MigrationIntentOutcome::Recorded => MessageId::MigrationIntentOutcomeRecorded,
+        MigrationIntentOutcome::ExistingMatching => {
+            MessageId::MigrationIntentOutcomeAlreadyRecorded
+        }
+        MigrationIntentOutcome::Unconfirmed
+        | MigrationIntentOutcome::UnconfirmedChanged
+        | MigrationIntentOutcome::WorkerFailed
+        | MigrationIntentOutcome::MalformedResult => MessageId::MigrationIntentOutcomeNotConfirmed,
+        _ => MessageId::MigrationIntentOutcomeNotRecorded,
+    }
 }
 
 /// The attempt id is derived from the same monotonic ticket counter as the UI
@@ -141,5 +142,94 @@ mod tests {
             attempt_id_for_ticket(u64::MAX),
             AttemptId(format!("nko129-migration-intent-{}", u64::MAX))
         );
+    }
+    #[cfg(test)]
+    mod title_mapping_tests {
+        use super::*;
+        use nekooffice_migration::migration_intent::MigrationIntentOutcome;
+
+        const ALL_OUTCOMES: [MigrationIntentOutcome; 22] = [
+            MigrationIntentOutcome::Recorded,
+            MigrationIntentOutcome::ExistingMatching,
+            MigrationIntentOutcome::ExistingDifferent,
+            MigrationIntentOutcome::ExistingInvalid,
+            MigrationIntentOutcome::NotPublishedCancelled,
+            MigrationIntentOutcome::NotPublishedOther,
+            MigrationIntentOutcome::SlotBaseMissing,
+            MigrationIntentOutcome::SlotBaseNotDirectory,
+            MigrationIntentOutcome::SlotUnsafePath,
+            MigrationIntentOutcome::SlotNotRegular,
+            MigrationIntentOutcome::SlotOversized,
+            MigrationIntentOutcome::SlotPermissionDenied,
+            MigrationIntentOutcome::SlotUnsupported,
+            MigrationIntentOutcome::SlotUnavailable,
+            MigrationIntentOutcome::Unconfirmed,
+            MigrationIntentOutcome::UnconfirmedChanged,
+            MigrationIntentOutcome::WorkerFailed,
+            MigrationIntentOutcome::MalformedResult,
+            MigrationIntentOutcome::Busy,
+            MigrationIntentOutcome::Stale,
+            MigrationIntentOutcome::TicketExhausted,
+            MigrationIntentOutcome::EpochExhausted,
+        ];
+
+        fn check(outcomes: &[MigrationIntentOutcome], id: MessageId) {
+            for outcome in outcomes {
+                assert_eq!(outcome_title_message_id(*outcome), id, "{outcome:?}");
+                assert!(!outcome.title().is_empty());
+            }
+        }
+
+        #[test]
+        fn every_outcome_maps_to_one_of_four_titles() {
+            assert_eq!(ALL_OUTCOMES.len(), 22);
+            for outcome in ALL_OUTCOMES {
+                assert!(matches!(
+                    outcome_title_message_id(outcome),
+                    MessageId::MigrationIntentOutcomeRecorded
+                        | MessageId::MigrationIntentOutcomeAlreadyRecorded
+                        | MessageId::MigrationIntentOutcomeNotConfirmed
+                        | MessageId::MigrationIntentOutcomeNotRecorded
+                ));
+            }
+            check(
+                &[MigrationIntentOutcome::Recorded],
+                MessageId::MigrationIntentOutcomeRecorded,
+            );
+            check(
+                &[MigrationIntentOutcome::ExistingMatching],
+                MessageId::MigrationIntentOutcomeAlreadyRecorded,
+            );
+            check(
+                &[
+                    MigrationIntentOutcome::Unconfirmed,
+                    MigrationIntentOutcome::UnconfirmedChanged,
+                    MigrationIntentOutcome::WorkerFailed,
+                    MigrationIntentOutcome::MalformedResult,
+                ],
+                MessageId::MigrationIntentOutcomeNotConfirmed,
+            );
+            check(
+                &[
+                    MigrationIntentOutcome::ExistingDifferent,
+                    MigrationIntentOutcome::ExistingInvalid,
+                    MigrationIntentOutcome::NotPublishedCancelled,
+                    MigrationIntentOutcome::NotPublishedOther,
+                    MigrationIntentOutcome::SlotBaseMissing,
+                    MigrationIntentOutcome::SlotBaseNotDirectory,
+                    MigrationIntentOutcome::SlotUnsafePath,
+                    MigrationIntentOutcome::SlotNotRegular,
+                    MigrationIntentOutcome::SlotOversized,
+                    MigrationIntentOutcome::SlotPermissionDenied,
+                    MigrationIntentOutcome::SlotUnsupported,
+                    MigrationIntentOutcome::SlotUnavailable,
+                    MigrationIntentOutcome::Busy,
+                    MigrationIntentOutcome::Stale,
+                    MigrationIntentOutcome::TicketExhausted,
+                    MigrationIntentOutcome::EpochExhausted,
+                ],
+                MessageId::MigrationIntentOutcomeNotRecorded,
+            );
+        }
     }
 }

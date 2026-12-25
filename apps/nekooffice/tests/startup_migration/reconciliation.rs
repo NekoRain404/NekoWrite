@@ -6,6 +6,8 @@
 
 use super::*;
 
+#[path = "reconciliation/locale.rs"]
+mod locale;
 #[path = "reconciliation/outcomes.rs"]
 mod outcomes;
 #[path = "reconciliation/regression.rs"]

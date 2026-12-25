@@ -12,6 +12,8 @@ mod errors;
 mod flow;
 #[path = "legacy_preview/layout.rs"]
 mod layout;
+#[path = "legacy_preview/locale.rs"]
+mod locale;
 #[path = "legacy_preview/regression.rs"]
 mod regression;
 #[path = "legacy_preview/retry.rs"]

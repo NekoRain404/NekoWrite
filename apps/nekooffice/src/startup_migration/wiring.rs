@@ -10,7 +10,9 @@ use super::*;
 mod fonts_wiring;
 #[path = "localization_wiring.rs"]
 mod localization_wiring;
-pub(super) use localization_wiring::localized_panel_button;
+pub(super) use localization_wiring::{
+    localized_panel_button, localized_panel_button_enabled_on_missing,
+};
 #[cfg(test)]
 #[path = "wiring_settings_focus_probe.rs"]
 mod wiring_settings_focus_probe;

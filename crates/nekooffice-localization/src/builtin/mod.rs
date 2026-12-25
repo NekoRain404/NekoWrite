@@ -8,6 +8,7 @@ mod en;
 mod es;
 mod ja;
 mod ko;
+mod startup_surfaces;
 mod zh_cn;
 mod zh_tw;
 

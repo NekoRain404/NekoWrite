@@ -4,7 +4,7 @@ use crate::plural::PluralCategory::*;
 const PLURAL: [PluralBranch; 1] = [PluralBranch::new(Other, "已选择 {count} 项")];
 
 pub(super) fn entries() -> Vec<RawMessage> {
-    vec![
+    let mut entries = vec![
         RawMessage::plain(SettingsTitle, "设置"),
         RawMessage::plain(ColorSchemeTitle, "配色方案"),
         RawMessage::plain(ColorSystem, "跟随系统"),
@@ -400,5 +400,7 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(StartupPendingNotKept, "待打开的请求在退出后不会保留。"),
         RawMessage::plain(StartupPendingCancelFirst, "取消首个待打开请求"),
         RawMessage::plural(SelectionCount, &PLURAL),
-    ]
+    ];
+    entries.extend(super::startup_surfaces::zh_cn::entries());
+    entries
 }

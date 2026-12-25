@@ -4,7 +4,7 @@ use crate::plural::PluralCategory::*;
 const PLURAL: [PluralBranch; 1] = [PluralBranch::new(Other, "{count} 件選択中")];
 
 pub(super) fn entries() -> Vec<RawMessage> {
-    vec![
+    let mut entries = vec![
         RawMessage::plain(SettingsTitle, "設定"),
         RawMessage::plain(ColorSchemeTitle, "配色"),
         RawMessage::plain(ColorSystem, "システム"),
@@ -499,5 +499,7 @@ pub(super) fn entries() -> Vec<RawMessage> {
             "最初の保留中のオープンをキャンセル",
         ),
         RawMessage::plural(SelectionCount, &PLURAL),
-    ]
+    ];
+    entries.extend(super::startup_surfaces::ja::entries());
+    entries
 }

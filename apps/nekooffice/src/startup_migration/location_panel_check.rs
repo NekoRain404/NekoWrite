@@ -11,11 +11,11 @@ use super::diagnostic_copy::{copy_action_button, copy_feedback_section};
 use super::diagnostic_report::CopySurface;
 use super::discovery::DiscoveryUi;
 use super::location_rows::location_rows_section;
-use super::migration_intent_result::{ACTION_TEXT, MigrationIntentView};
+use super::migration_intent_result::MigrationIntentView;
 use super::reconciliation::ReconciliationView;
 use super::verified_root_result::VerifiedRootView;
 use super::wiring::localized_panel_button;
-use super::{BORDER, MUTED, PANEL, TEXT, panel_button};
+use super::{BORDER, MUTED, PANEL, TEXT};
 use crate::localization::LocaleService;
 use crate::route::HOME_ROUTE_ID;
 use crate::selector::static_text;
@@ -223,10 +223,15 @@ pub(super) fn check_surface(
                     },
                     move || {
                         let intent = intent_action_ui.clone();
-                        panel_button("migration-intent-action", ACTION_TEXT, move || {
-                            intent.reset_diagnostic_copy();
-                            intent.begin_migration_intent_confirmation();
-                        })
+                        localized_panel_button(
+                            locale,
+                            "migration-intent-action",
+                            MessageId::MigrationIntentAction,
+                            move || {
+                                intent.reset_diagnostic_copy();
+                                intent.begin_migration_intent_confirmation();
+                            },
+                        )
                     },
                 ))
                 .child(when(

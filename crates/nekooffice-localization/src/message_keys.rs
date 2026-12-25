@@ -229,6 +229,47 @@ impl MessageId {
             Self::StartupPendingRootUnverified => "startup.pending.root_unverified",
             Self::StartupPendingNotKept => "startup.pending.not_kept",
             Self::StartupPendingCancelFirst => "startup.pending.cancel_first",
+            Self::MigrationIntentAction => "migration_intent.action.record",
+            Self::MigrationIntentConfirmTitle => "migration_intent.confirm.title",
+            Self::MigrationIntentConfirmNote => "migration_intent.confirm.note",
+            Self::MigrationIntentTargetLabel => "migration_intent.confirm.target_label",
+            Self::MigrationIntentMarkerLabel => "migration_intent.confirm.marker_label",
+            Self::MigrationIntentImpact => "migration_intent.confirm.impact",
+            Self::MigrationIntentConfirmAction => "migration_intent.action.record_intent",
+            Self::MigrationIntentRunningTitle => "migration_intent.running.title",
+            Self::MigrationIntentRunningMessage => "migration_intent.running.message",
+            Self::MigrationIntentRunningCancelRequested => {
+                "migration_intent.running.cancel_requested"
+            }
+            Self::MigrationIntentOutcomeRecorded => "migration_intent.outcome.recorded",
+            Self::MigrationIntentOutcomeAlreadyRecorded => {
+                "migration_intent.outcome.already_recorded"
+            }
+            Self::MigrationIntentOutcomeNotConfirmed => "migration_intent.outcome.not_confirmed",
+            Self::MigrationIntentOutcomeNotRecorded => "migration_intent.outcome.not_recorded",
+            Self::LegacyPreviewTitle => "legacy_preview.title",
+            Self::LegacyPreviewNote => "legacy_preview.note",
+            Self::LegacyPreviewBoundary => "legacy_preview.boundary",
+            Self::LegacyPreviewRunningMessage => "legacy_preview.running.message",
+            Self::LegacyPreviewEmpty => "legacy_preview.empty",
+            Self::LegacyPreviewTruncated => "legacy_preview.truncated",
+            Self::LegacyPreviewSymlinkNote => "legacy_preview.symlink_note",
+            Self::LegacyPreviewSpecialNote => "legacy_preview.special_note",
+            Self::LegacyPreviewSizeOverflow => "legacy_preview.size_overflow",
+            Self::ReconciliationTitle => "reconciliation.title",
+            Self::ReconciliationNote => "reconciliation.note",
+            Self::ReconciliationCurrentSourceLabel => "reconciliation.current_source_label",
+            Self::ReconciliationCurrentTargetLabel => "reconciliation.current_target_label",
+            Self::ReconciliationMarkerLabel => "reconciliation.marker_label",
+            Self::ReconciliationRunningMessage => "reconciliation.running.message",
+            Self::ReconciliationRecordSourceLabel => "reconciliation.record_source_label",
+            Self::ReconciliationRecordTargetLabel => "reconciliation.record_target_label",
+            Self::ReconciliationRecordFormat => "reconciliation.record_format",
+            Self::ReconciliationRecordConfirmation => "reconciliation.record_confirmation",
+            Self::ReconciliationCopyReview => "reconciliation.action.copy_report",
+            Self::StartupLegacyFolderUnverified => "startup.label.legacy_folder_unverified",
+            Self::StartupRunningNoteWrite => "startup.running_note.write",
+            Self::StartupRunningNoteRead => "startup.running_note.read",
         }
     }
 }

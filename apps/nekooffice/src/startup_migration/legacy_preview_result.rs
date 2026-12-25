@@ -6,24 +6,10 @@ use nekooffice_migration::{
     LegacyInventorySummary, RootInventoryEntryKind, RootInventoryFailure, RootInventorySizeTotal,
 };
 
-pub(super) const TITLE_TEXT: &str = "Legacy folder preview (read-only)";
-pub(super) const NOTE_TEXT: &str =
-    "Read-only list of top-level entries in the legacy folder. File contents are not read.";
-pub(super) const ROOT_LABEL_TEXT: &str = "Legacy folder (unverified)";
-pub(super) const BOUNDARY_TEXT: &str = "No entries or file contents are copied, created, modified, or migrated; filesystem access-time metadata may still be updated.";
-pub(super) const RUNNING_MESSAGE_TEXT: &str =
-    "Listing top-level entries (read-only). File contents are not read.";
-pub(super) const RUNNING_NOTE_TEXT: &str = "Closing returns to Home; the read already in progress is not interrupted and its late result is discarded.";
+#[cfg(test)]
+const BOUNDARY_TEXT: &str = "No entries or file contents are copied, created, modified, or migrated; filesystem access-time metadata may still be updated.";
 
 const NO_CHANGE_SUFFIX: &str = " No entries or file contents were created, modified, or migrated.";
-pub(super) const EMPTY_TEXT: &str = "No top-level entries were found.";
-pub(super) const TRUNCATED_TEXT: &str =
-    "Truncated: only a bounded prefix of top-level entries is shown. More entries may exist.";
-pub(super) const SYMLINK_NOTE_TEXT: &str = "Symlink entries are listed without following them.";
-pub(super) const SPECIAL_NOTE_TEXT: &str =
-    "Special entries are listed from metadata only; they are not opened or read.";
-pub(super) const SIZE_OVERFLOW_TEXT: &str =
-    "Listed regular-file size total is too large to display safely.";
 
 /// Finite preview error classes; each maps to one frozen English sentence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -199,6 +185,7 @@ pub(super) struct LegacyPreviewSummaryTexts {
     pub(super) show_truncated: bool,
     pub(super) show_symlink_note: bool,
     pub(super) show_special_note: bool,
+    pub(super) size_overflow: bool,
     pub(super) entries: Vec<LegacyPreviewEntryRow>,
 }
 
@@ -248,7 +235,9 @@ pub(super) fn summary_texts(summary: &LegacyInventorySummary) -> LegacyPreviewSu
         counts.unknown(),
     );
     let size = match summary.size_total() {
-        RootInventorySizeTotal::Overflow => SIZE_OVERFLOW_TEXT.to_owned(),
+        RootInventorySizeTotal::Overflow => {
+            "Listed regular-file size total is too large to display safely.".to_owned()
+        }
         RootInventorySizeTotal::Known(bytes) if truncated => format!(
             "Listed regular-file sizes (metadata only; contents not read; partial): {bytes} bytes"
         ),
@@ -279,6 +268,7 @@ pub(super) fn summary_texts(summary: &LegacyInventorySummary) -> LegacyPreviewSu
         count,
         types,
         size,
+        size_overflow: matches!(summary.size_total(), RootInventorySizeTotal::Overflow),
         show_empty,
         show_truncated: truncated,
         show_symlink_note,

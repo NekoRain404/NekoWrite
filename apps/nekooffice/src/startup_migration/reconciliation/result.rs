@@ -3,21 +3,6 @@
 
 use nekooffice_migration::reconciliation::{MigrationReviewOutcome, RecordedIntentSummary};
 
-pub(in crate::startup_migration) const TITLE_TEXT: &str = "Pending migration intent (read-only)";
-pub(in crate::startup_migration) const NOTE_TEXT: &str = "Read-only review of the pending migration intent marker. Nothing is migrated, verified, overwritten, or deleted.";
-pub(in crate::startup_migration) const CURRENT_SOURCE_LABEL_TEXT: &str =
-    "Current legacy location (unverified)";
-pub(in crate::startup_migration) const CURRENT_TARGET_LABEL_TEXT: &str =
-    "Current proposed location";
-pub(in crate::startup_migration) const MARKER_LABEL_TEXT: &str = "Pending migration intent marker";
-pub(in crate::startup_migration) const RUNNING_MESSAGE_TEXT: &str =
-    "Reading the pending migration intent marker (read-only)…";
-pub(in crate::startup_migration) const RUNNING_NOTE_TEXT: &str = "Closing returns to Home; the read already in progress is not interrupted and its late result is discarded.";
-pub(in crate::startup_migration) const RECORD_SOURCE_LABEL_TEXT: &str = "Recorded legacy source";
-pub(in crate::startup_migration) const RECORD_TARGET_LABEL_TEXT: &str = "Recorded proposed target";
-pub(in crate::startup_migration) const RECHECK_TEXT: &str = "Check data locations";
-pub(in crate::startup_migration) const CLOSE_TEXT: &str = "Close";
-
 pub(in crate::startup_migration) const MATCHES_CURRENT_TEXT: &str = "The pending migration intent record is well-formed and references the locations checked in this review. This read-only review does not verify either location, does not make either root migratable or verified, and does not authorize migration. No migration has been performed.";
 pub(in crate::startup_migration) const DIFFERENT_TEXT: &str = "The pending migration intent record is well-formed but references different locations than the current checked locations. This read-only review does not verify either location or authorize migration. Do not migrate from it; reconciliation is still required.";
 pub(in crate::startup_migration) const INVALID_RECORD_TEXT: &str = "The pending migration intent record is invalid, unsupported, or damaged. No migration is authorized.";

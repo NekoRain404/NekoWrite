@@ -164,21 +164,4 @@ pub(crate) const BORDER: AdaptiveColor = AdaptiveColor::rgb(0xe7e3db, 0x37362f);
 pub(crate) const TEXT: AdaptiveColor = AdaptiveColor::rgb(0x292a27, 0xf0eee8);
 pub(crate) const MUTED: AdaptiveColor = AdaptiveColor::rgb(0x706d68, 0xa5a198);
 
-fn panel_button(
-    test_id: &str,
-    label: &'static str,
-    on_press: impl Fn() + 'static,
-) -> impl IntoElement {
-    button()
-        .test_id(test_id)
-        .on_press(on_press)
-        .px(px(12.0))
-        .py(px(6.0))
-        .rounded(px(8.0))
-        .border_1()
-        .border_color(BORDER)
-        .bg(PANEL)
-        .child(text(label).text_size(px(13.0)).text_color(TEXT))
-}
-
 pub use wiring::app_view;

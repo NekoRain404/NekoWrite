@@ -1,20 +1,27 @@
 //! Rendering for the read-only legacy folder preview surface. Every action
 //! delegates to `DiscoveryUi` lifecycle methods; no IO lives here.
 
+use nekooffice_localization::{Message, MessageId};
 use nsh_core::prelude::*;
 
 use super::discovery::DiscoveryUi;
 use super::legacy_preview_result::{
-    BOUNDARY_TEXT, EMPTY_TEXT, LegacyPreviewEntryRow, LegacyPreviewResult,
-    LegacyPreviewSummaryTexts, LegacyPreviewView, NOTE_TEXT, ROOT_LABEL_TEXT, RUNNING_MESSAGE_TEXT,
-    RUNNING_NOTE_TEXT, SPECIAL_NOTE_TEXT, SYMLINK_NOTE_TEXT, TITLE_TEXT, TRUNCATED_TEXT,
+    LegacyPreviewEntryRow, LegacyPreviewResult, LegacyPreviewSummaryTexts, LegacyPreviewView,
     summary_texts,
 };
-use super::{BORDER, MUTED, PANEL, TEXT, panel_button};
+use super::wiring::{localized_panel_button, localized_panel_button_enabled_on_missing};
+use super::{BORDER, MUTED, PANEL, TEXT};
+use crate::localization::LocaleService;
 use crate::route::HOME_ROUTE_ID;
+use crate::selector::text_for;
+
+fn message_text(locale: LocaleService, id: MessageId) -> String {
+    text_for(&locale.snapshot_signal().get(), Message::new(id))
+}
 
 fn surface_text(test_id: &'static str, text_fn: impl Fn() -> String + 'static) -> impl IntoElement {
     text(text_fn)
+        .whitespace_normal()
         .text_size(px(13.0))
         .text_color(TEXT)
         .test_id(test_id)
@@ -70,7 +77,7 @@ fn entry_row(row: ReadSignal<LegacyPreviewEntryRow>) -> impl IntoElement {
         )
 }
 
-fn summary_content(state: Signal<LegacyPreviewView>) -> impl IntoElement {
+fn summary_content(state: Signal<LegacyPreviewView>, locale: LocaleService) -> impl IntoElement {
     let count_view = state;
     let types_view = state;
     let size_view = state;
@@ -89,6 +96,7 @@ fn summary_content(state: Signal<LegacyPreviewView>) -> impl IntoElement {
                     .map(|texts| texts.count)
                     .unwrap_or_default()
             })
+            .whitespace_normal()
             .text_size(px(13.0))
             .text_color(TEXT)
             .test_id("legacy-preview-count"),
@@ -99,37 +107,52 @@ fn summary_content(state: Signal<LegacyPreviewView>) -> impl IntoElement {
                     .map(|texts| texts.types)
                     .unwrap_or_default()
             })
+            .whitespace_normal()
             .text_size(px(12.0))
             .text_color(TEXT)
             .test_id("legacy-preview-types"),
         )
         .child(
             text(move || {
-                summary_texts_of(&size_view.get())
-                    .map(|texts| texts.size)
-                    .unwrap_or_default()
+                let Some(texts) = summary_texts_of(&size_view.get()) else {
+                    return String::new();
+                };
+                if texts.size_overflow {
+                    message_text(locale, MessageId::LegacyPreviewSizeOverflow)
+                } else {
+                    texts.size
+                }
             })
+            .whitespace_normal()
             .text_size(px(12.0))
             .text_color(TEXT)
             .test_id("legacy-preview-size"),
         )
         .child(when(
             move || summary_texts_of(&empty_view.get()).is_some_and(|texts| texts.show_empty),
-            move || surface_text("legacy-preview-empty", || EMPTY_TEXT.to_owned()),
+            move || {
+                surface_text("legacy-preview-empty", move || {
+                    message_text(locale, MessageId::LegacyPreviewEmpty)
+                })
+            },
         ))
         .child(when(
             move || {
                 summary_texts_of(&truncated_view.get()).is_some_and(|texts| texts.show_truncated)
             },
-            move || surface_text("legacy-preview-truncated", || TRUNCATED_TEXT.to_owned()),
+            move || {
+                surface_text("legacy-preview-truncated", move || {
+                    message_text(locale, MessageId::LegacyPreviewTruncated)
+                })
+            },
         ))
         .child(when(
             move || {
                 summary_texts_of(&symlink_view.get()).is_some_and(|texts| texts.show_symlink_note)
             },
             move || {
-                surface_text("legacy-preview-symlink-note", || {
-                    SYMLINK_NOTE_TEXT.to_owned()
+                surface_text("legacy-preview-symlink-note", move || {
+                    message_text(locale, MessageId::LegacyPreviewSymlinkNote)
                 })
             },
         ))
@@ -138,8 +161,8 @@ fn summary_content(state: Signal<LegacyPreviewView>) -> impl IntoElement {
                 summary_texts_of(&special_view.get()).is_some_and(|texts| texts.show_special_note)
             },
             move || {
-                surface_text("legacy-preview-special-note", || {
-                    SPECIAL_NOTE_TEXT.to_owned()
+                surface_text("legacy-preview-special-note", move || {
+                    message_text(locale, MessageId::LegacyPreviewSpecialNote)
                 })
             },
         ))
@@ -171,6 +194,7 @@ pub(super) fn legacy_preview_surface(
     ui: DiscoveryUi,
     panel_open: Signal<bool>,
     current_route: Signal<&'static str>,
+    locale: LocaleService,
 ) -> impl IntoElement {
     let view_signal = ui.legacy_preview_view();
     let root_view = view_signal;
@@ -194,14 +218,16 @@ pub(super) fn legacy_preview_surface(
         .border_color(BORDER)
         .bg(PANEL)
         .child(
-            text(TITLE_TEXT)
+            text(move || message_text(locale, MessageId::LegacyPreviewTitle))
+                .whitespace_normal()
                 .text_size(px(18.0))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(TEXT)
                 .test_id("legacy-preview-title"),
         )
         .child(
-            text(NOTE_TEXT)
+            text(move || message_text(locale, MessageId::LegacyPreviewNote))
+                .whitespace_normal()
                 .text_size(px(12.0))
                 .text_color(MUTED)
                 .test_id("legacy-preview-note"),
@@ -212,19 +238,24 @@ pub(super) fn legacy_preview_surface(
                     .flex_col()
                     .gap(px(10.0))
                     .child(
-                        text(ROOT_LABEL_TEXT)
-                            .text_size(px(12.0))
-                            .text_color(MUTED)
-                            .test_id("legacy-preview-root-label"),
+                        text(move || {
+                            message_text(locale, MessageId::StartupLegacyFolderUnverified)
+                        })
+                        .whitespace_normal()
+                        .text_size(px(12.0))
+                        .text_color(MUTED)
+                        .test_id("legacy-preview-root-label"),
                     )
                     .child(
                         text(move || root_view.get().root_display())
+                            .whitespace_normal()
                             .text_size(px(12.0))
                             .text_color(TEXT)
                             .test_id("legacy-preview-root"),
                     )
                     .child(
-                        text(BOUNDARY_TEXT)
+                        text(move || message_text(locale, MessageId::LegacyPreviewBoundary))
+                            .whitespace_normal()
                             .text_size(px(12.0))
                             .text_color(MUTED)
                             .test_id("legacy-preview-boundary"),
@@ -235,11 +266,11 @@ pub(super) fn legacy_preview_surface(
                             view()
                                 .flex_col()
                                 .gap(px(8.0))
-                                .child(surface_text("legacy-preview-running-message", || {
-                                    RUNNING_MESSAGE_TEXT.to_owned()
+                                .child(surface_text("legacy-preview-running-message", move || {
+                                    message_text(locale, MessageId::LegacyPreviewRunningMessage)
                                 }))
-                                .child(surface_text("legacy-preview-running-note", || {
-                                    RUNNING_NOTE_TEXT.to_owned()
+                                .child(surface_text("legacy-preview-running-note", move || {
+                                    message_text(locale, MessageId::StartupRunningNoteRead)
                                 }))
                         },
                     ))
@@ -259,7 +290,7 @@ pub(super) fn legacy_preview_surface(
                                 ))
                                 .child(when(
                                     move || summary_texts_of(&view_signal.get()).is_some(),
-                                    move || summary_content(view_signal),
+                                    move || summary_content(view_signal, locale),
                                 ))
                         },
                     )),
@@ -269,15 +300,18 @@ pub(super) fn legacy_preview_surface(
             move || matches!(footer_view.get(), LegacyPreviewView::Running { .. }),
             move || {
                 let close = running_close_ui.clone();
-                view().flex_row().gap(px(8.0)).child(panel_button(
-                    "legacy-preview-close",
-                    "Close",
-                    move || {
-                        close.invalidate();
-                        panel_open.set(false);
-                        current_route.set(HOME_ROUTE_ID);
-                    },
-                ))
+                view().flex_row().flex_wrap().gap(px(8.0)).child(
+                    localized_panel_button_enabled_on_missing(
+                        locale,
+                        "legacy-preview-close",
+                        MessageId::Close,
+                        move || {
+                            close.invalidate();
+                            panel_open.set(false);
+                            current_route.set(HOME_ROUTE_ID);
+                        },
+                    ),
+                )
             },
         ))
         .child(when(
@@ -289,26 +323,42 @@ pub(super) fn legacy_preview_surface(
                 let close = close_ui.clone();
                 view()
                     .flex_row()
+                    .flex_wrap()
                     .gap(px(8.0))
                     .child(when(
                         move || retry_check.legacy_preview_retry_available(),
                         move || {
                             let action = retry_action.clone();
-                            panel_button("legacy-preview-retry", "Retry", move || {
-                                action.retry_legacy_preview();
-                            })
+                            localized_panel_button(
+                                locale,
+                                "legacy-preview-retry",
+                                MessageId::DataLocationRetry,
+                                move || {
+                                    action.retry_legacy_preview();
+                                },
+                            )
                         },
                     ))
-                    .child(panel_button("legacy-preview-cancel", "Cancel", move || {
-                        cancel.invalidate();
-                        panel_open.set(false);
-                        current_route.set(HOME_ROUTE_ID);
-                    }))
-                    .child(panel_button("legacy-preview-close", "Close", move || {
-                        close.invalidate();
-                        panel_open.set(false);
-                        current_route.set(HOME_ROUTE_ID);
-                    }))
+                    .child(localized_panel_button(
+                        locale,
+                        "legacy-preview-cancel",
+                        MessageId::DataLocationCancel,
+                        move || {
+                            cancel.invalidate();
+                            panel_open.set(false);
+                            current_route.set(HOME_ROUTE_ID);
+                        },
+                    ))
+                    .child(localized_panel_button_enabled_on_missing(
+                        locale,
+                        "legacy-preview-close",
+                        MessageId::Close,
+                        move || {
+                            close.invalidate();
+                            panel_open.set(false);
+                            current_route.set(HOME_ROUTE_ID);
+                        },
+                    ))
             },
         ))
 }

@@ -8,7 +8,7 @@ const PLURAL: [PluralBranch; 3] = [
 ];
 
 pub(super) fn entries() -> Vec<RawMessage> {
-    vec![
+    let mut entries = vec![
         RawMessage::plain(SettingsTitle, "Configuración"),
         RawMessage::plain(ColorSchemeTitle, "Esquema de color"),
         RawMessage::plain(ColorSystem, "Sistema"),
@@ -533,5 +533,7 @@ pub(super) fn entries() -> Vec<RawMessage> {
             "Cancelar la primera apertura pendiente",
         ),
         RawMessage::plural(SelectionCount, &PLURAL),
-    ]
+    ];
+    entries.extend(super::startup_surfaces::es::entries());
+    entries
 }

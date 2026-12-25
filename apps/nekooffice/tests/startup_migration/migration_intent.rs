@@ -10,6 +10,8 @@ use super::*;
 mod flow;
 #[path = "migration_intent/layout.rs"]
 mod layout;
+#[path = "migration_intent/locale.rs"]
+mod locale;
 #[path = "migration_intent/outcomes.rs"]
 mod outcomes;
 #[path = "migration_intent/regression.rs"]

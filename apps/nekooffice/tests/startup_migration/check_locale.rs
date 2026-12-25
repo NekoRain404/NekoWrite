@@ -12,6 +12,8 @@ use nekooffice_platform::system_locale::{
     LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
 };
 
+#[path = "check_locale/migration_surfaces.rs"]
+mod migration_surfaces;
 #[path = "check_locale/verified.rs"]
 mod verified;
 #[path = "check_locale/warning.rs"]
@@ -597,7 +599,7 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
                 "创建并使用数据文件夹…",
             )
         };
-        // Preview surface body remains English; only its check-surface entry is localized.
+        // Preview surface body localization is covered by migration_surfaces.
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::Legacy)));
         let mut app = start_locale(
             AppProps::new(valid_plan(), probe_arc(&probe)),
@@ -618,16 +620,8 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         );
         app.press("id:legacy-preview-action")?;
         wait_present(&mut app, "id:legacy-preview-title")?;
-        assert_eq!(
-            view_text(&app, "id:legacy-preview-title"),
-            "Legacy folder preview (read-only)"
-        );
-        assert_eq!(
-            view_text(&app, "id:legacy-preview-note"),
-            "Read-only list of top-level entries in the legacy folder. File contents are not read."
-        );
 
-        // Migration-intent entry stays English and its confirmation rows stay English.
+        // Migration-intent fixed copy is covered by migration_surfaces; rows stay English.
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::Legacy)));
         let mut app = start_locale(
             AppProps::new(valid_plan(), probe_arc(&probe)),
@@ -636,25 +630,9 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         )?;
         app.wait_for("id:check-data-locations")?;
         open_panel(&mut app)?;
-        wait_text(
-            &mut app,
-            "id:migration-intent-action",
-            "Record migration intent…",
-        )?;
+        wait_present(&mut app, "id:migration-intent-action")?;
         app.press("id:migration-intent-action")?;
         wait_present(&mut app, "id:migration-intent-confirm-title")?;
-        assert_eq!(
-            view_text(&app, "id:migration-intent-confirm-title"),
-            "Record migration intent"
-        );
-        assert_eq!(
-            view_text(&app, "id:migration-intent-source-label"),
-            "Legacy folder (unverified)"
-        );
-        assert_eq!(
-            view_text(&app, "id:migration-intent-impact"),
-            "Only the pending migration intent marker will be created. No migration data is copied; no folder is verified, selected, or changed; no settings, documents, or services are opened."
-        );
 
         // Creation confirmation fixed copy is localized; shared rows stay English.
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::AllAbsent)));
@@ -692,7 +670,7 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         wait_present(&mut app, "id:observe-root-title")?;
         wait_text(&mut app, "id:observe-root-title", observe_title)?;
 
-        // Reconciliation entry is localized, but its own screen stays English.
+        // Reconciliation fixed copy is covered by migration_surfaces; dynamic status stays English.
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::Marker)));
         let mut app = start_locale(
             AppProps::new(valid_plan(), probe_arc(&probe)),
@@ -704,14 +682,6 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         wait_text(&mut app, "id:reconciliation-action", copy.review)?;
         app.press("id:reconciliation-action")?;
         wait_present(&mut app, "id:reconciliation-panel")?;
-        assert_eq!(
-            view_text(&app, "id:reconciliation-title"),
-            "Pending migration intent (read-only)"
-        );
-        assert_eq!(
-            view_text(&app, "id:reconciliation-note"),
-            "Read-only review of the pending migration intent marker. Nothing is migrated, verified, overwritten, or deleted."
-        );
     }
     Ok(())
 }

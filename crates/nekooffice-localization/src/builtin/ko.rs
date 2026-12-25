@@ -4,7 +4,7 @@ use crate::plural::PluralCategory::*;
 const PLURAL: [PluralBranch; 1] = [PluralBranch::new(Other, "{count}개 선택됨")];
 
 pub(super) fn entries() -> Vec<RawMessage> {
-    vec![
+    let mut entries = vec![
         RawMessage::plain(SettingsTitle, "설정"),
         RawMessage::plain(ColorSchemeTitle, "색 구성표"),
         RawMessage::plain(ColorSystem, "시스템"),
@@ -472,5 +472,7 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(StartupPendingCancelFirst, "첫 번째 대기 중인 열기 취소"),
         RawMessage::plural(SelectionCount, &PLURAL),
-    ]
+    ];
+    entries.extend(super::startup_surfaces::ko::entries());
+    entries
 }

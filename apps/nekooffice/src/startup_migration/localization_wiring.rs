@@ -93,6 +93,43 @@ pub(in crate::startup_migration) fn localized_panel_button(
         )
 }
 
+pub(in crate::startup_migration) fn localized_panel_button_enabled_on_missing(
+    locale: LocaleService,
+    test_id: &'static str,
+    label: MessageId,
+    on_press: impl Fn() + 'static,
+) -> impl IntoElement {
+    panel_button_enabled_on_missing(locale.snapshot_signal(), test_id, label, on_press)
+}
+
+fn panel_button_enabled_on_missing(
+    snapshot: Signal<LocaleSnapshot>,
+    test_id: &'static str,
+    label: MessageId,
+    on_press: impl Fn() + 'static,
+) -> impl IntoElement {
+    // Missing critical Close copy must not trap running/outcome panels that
+    // only offer Close; keep the original callback enabled like legacy buttons.
+    button()
+        .test_id(test_id)
+        .flex_shrink(1.0)
+        .min_w(px(0.0))
+        .accessibility_label(move || Some(SharedString::from(static_text(&snapshot.get(), label))))
+        .on_press(on_press)
+        .px(px(12.0))
+        .py(px(6.0))
+        .rounded(px(8.0))
+        .border_1()
+        .border_color(BORDER)
+        .bg(PANEL)
+        .child(
+            text(move || static_text(&snapshot.get(), label))
+                .whitespace_normal()
+                .text_size(px(13.0))
+                .text_color(TEXT),
+        )
+}
+
 pub(in crate::startup_migration) fn panel_button_disabled(
     snapshot: &LocaleSnapshot,
     label: MessageId,
@@ -114,63 +151,57 @@ mod tests {
     use nsh_engine::EngineConfig;
     use nsh_testing::Headless;
 
-    const STARTUP_IDS: [MessageId; 27] = [
-        MessageId::StartupCreateEmptyEntry,
-        MessageId::StartupObserveExistingEntry,
-        MessageId::StartupConfirm,
-        MessageId::StartupRetryCheck,
-        MessageId::StartupCancelCheck,
-        MessageId::StartupCreateTitle,
-        MessageId::StartupCreateNote,
-        MessageId::StartupCreateSingleTarget,
-        MessageId::StartupCreateImpact,
-        MessageId::StartupCreateBoundary,
-        MessageId::StartupCreateRunningTitle,
-        MessageId::StartupCreateRunningMessage,
-        MessageId::StartupCreateCancelRequested,
-        MessageId::StartupCreateResultBoundary,
-        MessageId::StartupObserveTitle,
-        MessageId::StartupObserveRunningMessage,
-        MessageId::StartupObserveBoundary,
-        MessageId::StartupKindSuccess,
-        MessageId::StartupKindNoChange,
-        MessageId::StartupKindAlreadyPresent,
-        MessageId::StartupKindMayHaveChanged,
-        MessageId::StartupKindUncertain,
-        MessageId::StartupKindFailed,
-        MessageId::StartupKindStale,
-        MessageId::StartupKindBusy,
-        MessageId::StartupKindRejected,
-        MessageId::StartupKindObserved,
-    ];
+    fn legacy_startup_ids() -> Vec<MessageId> {
+        MessageId::ALL
+            .iter()
+            .copied()
+            .filter(|id| {
+                let key = id.key();
+                key.starts_with("startup.")
+                    && !key.starts_with("startup.pending.")
+                    && !key.starts_with("startup.kind.authorized")
+                    && !key.starts_with("startup.kind.refused")
+                    && !key.starts_with("startup.kind.indeterminate")
+                    && !key.starts_with("startup.kind.cancelled")
+                    && !key.starts_with("startup.label.")
+                    && !key.starts_with("startup.running_note.")
+            })
+            .collect()
+    }
 
-    const VERIFIED_PENDING_IDS: [MessageId; 25] = [
-        MessageId::VerifiedCreateEntry,
-        MessageId::VerifiedVerifyEntry,
-        MessageId::VerifiedConfirmCreateTitle,
-        MessageId::VerifiedConfirmVerifyTitle,
-        MessageId::VerifiedConfirmCreateImpact,
-        MessageId::VerifiedConfirmVerifyImpact,
-        MessageId::VerifiedActionCreateAndUse,
-        MessageId::VerifiedActionVerifyAndUse,
-        MessageId::VerifiedRunningTitle,
-        MessageId::VerifiedRunningMessage,
-        MessageId::VerifiedRunningCancelRequested,
-        MessageId::VerifiedReadyStatus,
-        MessageId::VerifiedInvalidStatus,
-        MessageId::VerifiedRecheck,
-        MessageId::StartupKindAuthorized,
-        MessageId::StartupKindRefused,
-        MessageId::StartupKindIndeterminate,
-        MessageId::StartupKindCancelled,
-        MessageId::StartupPendingCount,
-        MessageId::StartupPendingRejectedCount,
-        MessageId::StartupPendingFirstId,
-        MessageId::StartupPendingNotOpened,
-        MessageId::StartupPendingRootUnverified,
-        MessageId::StartupPendingNotKept,
-        MessageId::StartupPendingCancelFirst,
-    ];
+    fn verified_pending_ids() -> Vec<MessageId> {
+        MessageId::ALL
+            .iter()
+            .copied()
+            .filter(|id| {
+                let key = id.key();
+                key.starts_with("verified.")
+                    || key.starts_with("startup.pending.")
+                    || matches!(
+                        id,
+                        MessageId::StartupKindAuthorized
+                            | MessageId::StartupKindRefused
+                            | MessageId::StartupKindIndeterminate
+                            | MessageId::StartupKindCancelled
+                    )
+            })
+            .collect()
+    }
+
+    fn startup_surface_ids() -> Vec<MessageId> {
+        MessageId::ALL
+            .iter()
+            .copied()
+            .filter(|id| {
+                let key = id.key();
+                key.starts_with("migration_intent.")
+                    || key.starts_with("legacy_preview.")
+                    || key.starts_with("reconciliation.")
+                    || key.starts_with("startup.label.")
+                    || key.starts_with("startup.running_note.")
+            })
+            .collect()
+    }
 
     fn snapshot_without_entries() -> LocaleSnapshot {
         let locale = LanguageTag::parse("en").expect("tag");
@@ -209,6 +240,8 @@ mod tests {
             [] => Message::new(id),
             ["count"] => Message::with_text(id, "count", "7"),
             ["id"] => Message::with_text(id, "id", "3"),
+            ["format"] => Message::with_text(id, "format", "x"),
+            ["version"] => Message::with_text(id, "version", "x"),
             _ => panic!("unexpected args for {id:?}"),
         }
     }
@@ -229,8 +262,9 @@ mod tests {
             MessageId::DataLocationCancel,
         ]
         .into_iter()
-        .chain(STARTUP_IDS)
-        .chain(VERIFIED_PENDING_IDS)
+        .chain(legacy_startup_ids())
+        .chain(verified_pending_ids())
+        .chain(startup_surface_ids())
         {
             assert_eq!(
                 snapshot.render(&sample_message(id)),
@@ -241,6 +275,7 @@ mod tests {
                 assert!(!panel_button_disabled(&snapshot, id), "{id:?}");
             }
         }
+        assert_eq!(startup_surface_ids().len(), 37);
         assert_eq!(static_text(&snapshot, MessageId::Close), "[unavailable]");
         assert!(panel_button_disabled(&snapshot, MessageId::Close));
         assert!(!panel_button_disabled(
@@ -279,8 +314,9 @@ mod tests {
                 MessageId::Close,
             ]
             .into_iter()
-            .chain(STARTUP_IDS)
-            .chain(VERIFIED_PENDING_IDS)
+            .chain(legacy_startup_ids())
+            .chain(verified_pending_ids())
+            .chain(startup_surface_ids())
             {
                 let message = sample_message(id);
                 assert!(snapshot.render(&message).is_ok(), "{locale} {id:?}");
@@ -305,6 +341,12 @@ mod tests {
                     "verified-root-close",
                     move || text_for(&snapshot.get(), Message::new(MessageId::Close)),
                     || false,
+                    move || presses.update(|count| *count += 1),
+                ))
+                .child(panel_button_enabled_on_missing(
+                    snapshot,
+                    "migration-intent-close",
+                    MessageId::Close,
                     move || presses.update(|count| *count += 1),
                 ))
                 .child(text(move || presses.get().to_string()).test_id("verified-close-presses"))
@@ -332,6 +374,13 @@ mod tests {
         assert!(app.screen().enabled("id:verified-root-close")?);
         app.press("id:verified-root-close")?;
         assert_eq!(node_name(&app, "id:verified-close-presses"), "1");
+        assert_eq!(
+            node_name(&app, "id:migration-intent-close"),
+            "[unavailable]"
+        );
+        assert!(app.screen().enabled("id:migration-intent-close")?);
+        app.press("id:migration-intent-close")?;
+        assert_eq!(node_name(&app, "id:verified-close-presses"), "2");
         Ok(())
     }
 }

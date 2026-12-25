@@ -227,14 +227,16 @@ pub(super) fn location_panel(
                     && matches!(intent_mode.get(), MigrationIntentView::Idle)
                     && !matches!(preview_mode.get(), LegacyPreviewView::Idle)
             },
-            move || legacy_preview_surface(preview_ui.clone(), panel_open, current_route),
+            move || legacy_preview_surface(preview_ui.clone(), panel_open, current_route, locale),
         ))
         .child(when(
             move || {
                 matches!(verified_mode.get(), VerifiedRootView::Idle)
                     && !matches!(reconciliation_mode.get(), ReconciliationView::Idle)
             },
-            move || reconciliation_surface(reconciliation_ui.clone(), panel_open, current_route),
+            move || {
+                reconciliation_surface(reconciliation_ui.clone(), panel_open, current_route, locale)
+            },
         ))
         .child(when(
             move || {
@@ -242,7 +244,7 @@ pub(super) fn location_panel(
                     && matches!(reconciliation_mode.get(), ReconciliationView::Idle)
                     && !matches!(intent_mode.get(), MigrationIntentView::Idle)
             },
-            move || migration_intent_surface(intent_ui.clone(), panel_open, current_route),
+            move || migration_intent_surface(intent_ui.clone(), panel_open, current_route, locale),
         ))
         .child(verified_persistent_panel(persistent_ui, locale))
 }
