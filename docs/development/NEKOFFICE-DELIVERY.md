@@ -4317,6 +4317,572 @@ npx --yes pnpm verify
 7. **420 布局**：最长 es/ja 文案必须真实 bounds 检查；不能以截断/缩字通过。
 8. **翻译准确性**：六语言由非作者 accuracy 复核；英文逐字保持，省略号/标点/路径变量不改。
 
+### NKO-101/113 · Legacy preview 动态计数/类型/大小标签六语言本地化（不完成 NKO-113）
+
+**基线 HEAD**：`55c21aa870eed2285e687608944cc5747829fcaa`（位于 `dc2c77f` 迁移 Check 动态本地化之后）  
+**性质**：只读设计提案；未修改任何文件、文档或测试，未运行测试。  
+**范围声明**：本片只本地化 legacy preview 结果区的动态计数、类型计数、大小与条目类型/大小标签；**不完成 NKO-113**；不改 Office、TeX、Settings；不改迁移、预览、对账、复制、重查、关闭行为；不改诊断报告字节。
+
+---
+
+#### 1. 结论先行：可做范围与审计结论
+
+#### 1.1 本片实际可做的 15 个新 ID
+
+只新增 `LegacyPreview*` 15 个 ID：
+
+- 汇总计数：`LegacyPreviewCount`、`LegacyPreviewCountTruncated`
+- 类型汇总：`LegacyPreviewTypes`
+- 大小汇总：`LegacyPreviewSize`、`LegacyPreviewSizePartial`
+- 条目类型：8 个 `LegacyPreviewEntryKind*`
+- 条目大小：`LegacyPreviewEntrySize`、`LegacyPreviewEntrySizeNotShown`
+
+**不新增任何 `DataLocation*` 或 `Reconciliation*` ID。**
+
+#### 1.2 Reconciliation 审计结论（重要，避免过度实现）
+
+当前 HEAD 的 `reconciliation/panel.rs`、`reconciliation/result.rs` 中剩余英文为：
+
+1. `reconciliation-status`：直接显示 `outcome.message()`（`reconciliation/panel.rs:102-110`；文本常量在 `reconciliation/result.rs:6-38,93-114`）。这是 **outcome message**，按本卡排除项不得本地化。
+2. 历史路径、当前路径、record source/target 值：`reconciliation/panel.rs:42-46,135-167,257-280`，均为动态路径/record values，**排除**。
+3. 已本地化的固定/半动态内容在上一片已完成并应复用，不改：
+   - `ReconciliationTitle`、`ReconciliationNote`
+   - `ReconciliationCurrentSourceLabel`、`ReconciliationCurrentTargetLabel`、`ReconciliationMarkerLabel`
+   - `ReconciliationRecordSourceLabel`、`ReconciliationRecordTargetLabel`
+   - `ReconciliationRecordFormat`（`Record format: {format}`，参数为原始 format 值）
+   - `ReconciliationRecordConfirmation`（`Confirmation version: {version}`，参数为原始 version 值）
+   - `ReconciliationCopyReview`、`Close`、`HomeCheckDataLocations` 等
+
+因此本片对 reconciliation **不修改生产代码、不新增 ID**，只增加/更新回归测试，证明：
+
+- 既有 provenance 标签、format/confirmation 模板仍随 locale 实时切换；
+- `reconciliation-status`、record values、当前路径保持英文/原始值；
+- 诊断 review report 字节不变。
+
+这是一个对任务标题的明确纠偏：当前 HEAD 下 reconciliation 没有符合排除条件的剩余动态标签；若强行本地化 `reconciliation-status` 就会违反“排除 outcome messages”。
+
+#### 1.3 其他审计事实 / 死代码 / 不可达 / 缺口
+
+- `legacy_preview_result.rs:170-278` 当前把所有动态文本预渲染为英文：
+  - `LegacyPreviewSummaryTexts.count/types/size`；
+  - `LegacyPreviewEntryRow.kind_text/size_text`；
+  - `kind_text()`、`entry_size_text()`、`summary_texts()`。
+- `legacy_preview_result.rs:237-240` 的 `size` 字符串包含 Overflow 英文分支，但 `legacy_preview_panel.rs:120-124` 从不使用该字符串，而是使用已本地化 ID `LegacyPreviewSizeOverflow`；该 Overflow 预渲染分支是死分支，重构时删除。
+- `legacy_preview_panel.rs:50-77` 的条目类型/大小当前直接显示 `kind_text`/`size_text`；需改为结构化 `kind` + `size_bytes`，渲染时查目录。
+- `legacy_preview_result.rs:10` 的 `BOUNDARY_TEXT` 仅 `#[cfg(test)]` 使用，不是生产文案。
+- `LegacyPreviewErrorKind::message()`（`legacy_preview_result.rs:30-58`）和 `NO_CHANGE_SUFFIX` 属错误消息，排除，不改。
+- `legacy-preview-root`、`legacy-preview-entry-name-*` 属路径/文件名，**不得本地化**，必须保持原转义值。
+- `reconciliation/panel.rs` 的 `record_field` 当前每次渲染都读取 `ReconciliationView` 与 live locale，因此已有 template 可实时切换；新增测试覆盖即可。
+- `location_panel.rs:178-301` 的面板优先级、locale 传递、离开/失效路径不包含新的 UI 文案；`wiring.rs:278` 只负责传递 `location_panel`。无需改生产代码；只需回归测试确认离开后动态模型被清空、重新打开用新 locale 渲染。
+- `location_panel_check.rs` 的 Check summary 仍走 `LocationSummary::report_text()` 英文报告路径，不受本片影响。
+- 缺失 catalog 没有 `app_root` 注入路径，属于 **helper/contract-only** 覆盖；不得写成 app_root/真窗覆盖。
+- stale 的 legacy preview 结果由内部守卫路径产生，当前没有稳定的 `app_root` 注入点；现有 `legacy_preview_result.rs:290-309` 单测覆盖英文 stale 文案，保留该覆盖，不虚构 app_root stale 本地化展示。
+- 现有 `legacy_preview/locale.rs` 多处跨六语言循环断言英文 count/type/kind/size，会因本片本地化而失败，必须在同一功能提交中更新；纯英文的 `flow.rs`、`layout.rs`、`errors.rs`、`retry.rs`、`visibility.rs` 仍应保持通过。
+
+---
+
+#### 2. 精确范围、排除项与行为保持
+
+#### 2.1 范围内
+
+1. legacy preview 成功结果的动态汇总：
+   - entry 计数及 truncated 计数句子；
+   - 8 类 entry 类型计数句子；
+   - 普通文件总大小及 partial 总大小句子；
+   - size 总量溢出继续使用既有 `LegacyPreviewSizeOverflow`（不新增 ID）。
+2. 每个 entry 行：
+   - 条目类型标签（8 种，覆盖 `RootInventoryEntryKind` 全部变体）；
+   - 普通文件条目大小标签（`bytes` 参数）；
+   - 非普通文件/无大小时显示 `Size: not shown` 的本地化标签。
+3. 用结构化 display model 替代预渲染英文 `LegacyPreviewSummaryTexts`。
+4. legacy preview 与 reconciliation 的本地化/英文回归测试与布局测试。
+
+#### 2.2 明确排除（不得做）
+
+- 不本地化动态文件名、目录名、root 路径、当前/记录路径。
+- 不本地化 `legacy-preview-error` 文本、`LegacyPreviewErrorKind` 错误消息、`NO_CHANGE_SUFFIX`。
+- 不本地化 reconciliation outcome message、`reconciliation-status`、record values。
+- 不本地化 `data-location-detail-*`、`data-location-warning`、Check 行 label 之外的数据。
+- 不改 `diagnostic_local_report.rs`、Check report / Review report 的格式、转义、16 KiB 截断与英文输出。
+- 不改 `CopySurface`、`copy_feedback_section`、复制 ticket/epoch、Check summary、recheck/close 语义。
+- 不改 `location_rows.rs`（`RowStatus::label()` 仍是报告英文 token；`message_id()` 已有本地化）。
+- 不改 `reconciliation/panel.rs`、`reconciliation/result.rs` 生产代码。
+- 不改 Office、TeX、Settings、root creation、verified root、migration intent、pending open。
+- 不改 schema、Cargo、lockfile、持久化、设置、依赖。
+- 不宣称 NKO-113 完成，不宣称启动迁移全量本地化。
+
+#### 2.3 行为保持
+
+- `begin_legacy_preview`、`retry_legacy_preview`、worker 单槽位、ticket/epoch/generation 守卫、snapshot 生命周期、invalidation、navigation/close 行为不变。
+- `LegacyInventorySummary` 的验证、排序、转义、条目限制、大小上限、truncation 语义不变。
+- `LegacyPreviewOutcomeView` 的 `can_retry`、错误分类、root 显示、成功/错误转换不变。
+- reconciliation 的 marker 读取、outcome、copy/recheck/close、`ReconciliationOutcome::summary()` 暴露条件不变。
+- 所有既有 `Close` critical、按钮禁用条件与 missing-catalog 行为不变。
+- 名字仍使用已验证的 `display_name()`（已一次转义）；不得二次转义或放进本地化模板。
+
+---
+
+#### 3. 结构化渲染设计
+
+#### 3.1 新增纯视图模块 `legacy_preview_locale.rs`
+
+新增 `apps/nekooffice/src/startup_migration/legacy_preview_locale.rs`，只做显示模型和消息组装，不放 IO、路径读取或状态机：
+
+```rust
+pub(super) struct LegacyPreviewEntryRow {
+    pub(super) index: usize,
+    pub(super) key: String,        // 保持 "{index}:{display_name}"，不本地化
+    pub(super) name: String,       // 已转义的 display_name，不本地化
+    pub(super) kind: RootInventoryEntryKind,
+    pub(super) size_bytes: Option<u64>,
+}
+
+pub(super) struct LegacyPreviewSummaryModel {
+    pub(super) entry_count: usize,
+    pub(super) truncated: bool,
+    pub(super) type_counts: LegacyInventoryTypeCounts,
+    pub(super) size_total: RootInventorySizeTotal,
+    pub(super) entries: Vec<LegacyPreviewEntryRow>,
+}
+```
+
+模型方法（均在 `legacy_preview_locale.rs` 内，纯函数）：
+
+- `LegacyPreviewSummaryModel::from_summary(&LegacyInventorySummary)`
+  - 直接读取已验证 summary 的 getter，不重新读盘、不重新转义；
+  - entries 只保存 `index/key/name/kind/size_bytes`；
+  - 保留 `show_empty`、`show_truncated`、`show_symlink_note`、`show_special_note` 的计算规则：
+    - empty：`!truncated && entry_count == 0`
+    - truncated：`truncated`
+    - symlink：`symlinks > 0`
+    - special：`fifos/sockets/block_devices/character_devices/unknown` 任一非零。
+- `count_message(&self) -> Message`
+  - truncated 使用 `LegacyPreviewCountTruncated`；否则 `LegacyPreviewCount`；
+  - 参数 `Message::with_text(..., "count", self.entry_count.to_string())`。
+- `types_message(&self) -> Message`
+  - 使用 `LegacyPreviewTypes`；
+  - 用 8 个字符串参数：`directories`、`regular_files`、`symlinks`、`fifos`、`sockets`、`block_devices`、`character_devices`、`unknown`；
+  - 每个计数均由 `usize.to_string()` 生成。
+- `size_message(&self) -> Message`
+  - `RootInventorySizeTotal::Overflow` → `Message::new(MessageId::LegacyPreviewSizeOverflow)`（复用既有 ID）；
+  - `Known(bytes)` 且 truncated → `LegacyPreviewSizePartial`，参数 `bytes`；
+  - `Known(bytes)` 未 truncated → `LegacyPreviewSize`，参数 `bytes`。
+- `kind_message(kind: RootInventoryEntryKind) -> Message`
+  - **穷举** 8 个 storage enum 变体映射到对应 ID，不使用通配符，新增 kind 时编译失败。
+- `entry_size_message(row: &LegacyPreviewEntryRow) -> Message`
+  - `(RegularFile, Some(bytes))` → `LegacyPreviewEntrySize`，参数 `bytes`；
+  - 其他 → `LegacyPreviewEntrySizeNotShown`。
+
+`LegacyPreviewEntryRow` 的方法或自由函数均可；关键是 **kind 和 size_bytes 保存为类型值，不能保存英文预渲染字符串**。
+
+#### 3.2 状态与渲染接线
+
+- `LegacyPreviewOutcomeView::summary` 在创建 outcome 时构造 `LegacyPreviewSummaryModel` 并放入：
+  ```rust
+  LegacyPreviewResult::Summary(LegacyPreviewSummaryModel)
+  ```
+  仍保持 `Clone, Debug, PartialEq, Eq`；不改变重试/重算行为。
+- `legacy_preview_panel.rs`：
+  - 删除旧 `summary_texts_of` / `LegacyPreviewSummaryTexts` 依赖；
+  - 通过 `summary_of(&view)` 读取 model；
+  - 每个文本闭包在渲染时取 `locale.snapshot_signal().get()`，调用 `text_for(&snapshot, model.count_message())` 等同操作；
+  - `entry_row` 接收 `locale`，类型文本用 `kind_message(row.kind)`，大小文本用 `entry_size_message(&row)`；
+  - `.whitespace_normal()` 保持；
+  - 所有 DOM 顺序、test-id、滚动容器、按钮顺序不变。
+- `legacy_preview_result.rs`：
+  - 删除 `LegacyPreviewSummaryTexts`、`LegacyPreviewEntryRow`、`kind_text`、`entry_size_text`、`summary_texts`；
+  - 保留错误类型、错误文案、outcome state、`BOUNDARY_TEXT` 测试常量；
+  - 保留错误文本英文不加后缀改动。
+- 不修改 `legacy_preview.rs` 生命周期；不修改 `discovery` 状态字段；不修改 `location_panel.rs`、`location_panel_check.rs`、`wiring.rs`、`reconciliation/*` 生产代码。
+
+#### 3.3 Reconciliation 保持方案
+
+- 不新增模型、不改既有 `ReconciliationRecordFormat`/`ReconciliationRecordConfirmation` 调用；
+- 继续通过 `Message::with_text` 把原始 `format`/`version` 作为单值参数插入，值不本地化；
+- 测试验证 locale 切换时标签/template 更新，`STATUS`、record source/target、marker/current paths 保持英文原始值；
+- 不改 `diagnostic_local_report.rs`，Review report 的英文 `Review status` 与原始 record 字段继续来自 `outcome.message()` / summary getter。
+
+#### 3.4 缺失 catalog 与报告
+
+- 15 个新 ID 全部 **non-critical**；缺失目录时 `ResolvedCatalog::render` 返回 `[unavailable]`，`selector::text_for` 也返回 `[unavailable]`。
+- `Close`、`DataLocation*`、`Reconciliation*` 既有 critical 属性不变。
+- 新 ID 不参与任何按钮标签，因此不会改变 `panel_button_disabled` / `enabled_on_missing` 逻辑。
+- 诊断报告：
+  - `diagnostic_local_report.rs` 不修改；
+  - Check report 继续用 `LocationSummary::report_text()` 与 raw row label/status；
+  - Review report 继续用英文 outcome message 与原始 record/path 值；
+  - legacy preview 没有诊断复制动作或报告；
+  - 现有 `check_locale/copy.rs` 与 `diagnostic_copy/review.rs` 英文 golden 必须逐字保持。
+
+---
+
+#### 4. 新 ID、key、参数、plural、critical 与六语言文案
+
+#### 4.1 元数据表
+
+全部 15 个 ID 满足：
+
+- `plural() == false`
+- `critical() == false`
+- 参数全部为 `MessageArg::Text`（十进制字符串），不使用 `MessageArg::Count`，不扩展复数引擎；
+- 英文模板不出现未定义占位符；数字保留无千分位、无单位换算。
+
+| ID | key | args | plural | critical |
+|---|---|---|---|---|
+| `LegacyPreviewCount` | `legacy_preview.count` | `["count"]` | false | false |
+| `LegacyPreviewCountTruncated` | `legacy_preview.count_truncated` | `["count"]` | false | false |
+| `LegacyPreviewTypes` | `legacy_preview.types` | `["directories","regular_files","symlinks","fifos","sockets","block_devices","character_devices","unknown"]` | false | false |
+| `LegacyPreviewSize` | `legacy_preview.size` | `["bytes"]` | false | false |
+| `LegacyPreviewSizePartial` | `legacy_preview.size_partial` | `["bytes"]` | false | false |
+| `LegacyPreviewEntryKindDirectory` | `legacy_preview.entry_kind.directory` | `[]` | false | false |
+| `LegacyPreviewEntryKindRegularFile` | `legacy_preview.entry_kind.regular_file` | `[]` | false | false |
+| `LegacyPreviewEntryKindSymlink` | `legacy_preview.entry_kind.symlink` | `[]` | false | false |
+| `LegacyPreviewEntryKindFifo` | `legacy_preview.entry_kind.fifo` | `[]` | false | false |
+| `LegacyPreviewEntryKindSocket` | `legacy_preview.entry_kind.socket` | `[]` | false | false |
+| `LegacyPreviewEntryKindBlockDevice` | `legacy_preview.entry_kind.block_device` | `[]` | false | false |
+| `LegacyPreviewEntryKindCharacterDevice` | `legacy_preview.entry_kind.character_device` | `[]` | false | false |
+| `LegacyPreviewEntryKindUnknown` | `legacy_preview.entry_kind.unknown` | `[]` | false | false |
+| `LegacyPreviewEntrySize` | `legacy_preview.entry_size` | `["bytes"]` | false | false |
+| `LegacyPreviewEntrySizeNotShown` | `legacy_preview.entry_size_not_shown` | `[]` | false | false |
+
+#### 4.2 六语言逐字文案
+
+顺序固定为 `en | zh-CN | zh-TW | ja | ko | es`。
+
+| ID | en | zh-CN | zh-TW | ja | ko | es |
+|---|---|---|---|---|---|---|
+| `LegacyPreviewCount` | `Top-level entries listed: {count}` | `列出的顶层条目：{count}` | `列出的頂層項目：{count}` | `一覧表示された最上位エントリ：{count}` | `나열된 최상위 항목: {count}` | `Entradas de nivel superior listadas: {count}` |
+| `LegacyPreviewCountTruncated` | `Top-level entries listed: {count} (truncated; more entries may exist)` | `列出的顶层条目：{count}（已截断；可能存在更多条目）` | `列出的頂層項目：{count}（已截斷；可能有更多項目）` | `一覧表示された最上位エントリ：{count}（切り詰め済み。さらにエントリが存在する可能性があります）` | `나열된 최상위 항목: {count}(잘림, 항목이 더 있을 수 있음)` | `Entradas de nivel superior listadas: {count} (truncado; pueden existir más entradas)` |
+| `LegacyPreviewTypes` | `Listed types: directories {directories}, regular files {regular_files}, symlinks {symlinks}, FIFOs {fifos}, sockets {sockets}, block devices {block_devices}, character devices {character_devices}, unknown {unknown}` | `列出的类型：目录 {directories}、普通文件 {regular_files}、符号链接 {symlinks}、FIFO {fifos}、套接字 {sockets}、块设备 {block_devices}、字符设备 {character_devices}、未知 {unknown}` | `列出的類型：目錄 {directories}、一般檔案 {regular_files}、符號連結 {symlinks}、FIFO {fifos}、通訊端 {sockets}、區塊裝置 {block_devices}、字元裝置 {character_devices}、未知 {unknown}` | `一覧表示された種類：ディレクトリ {directories}、通常ファイル {regular_files}、シンボリックリンク {symlinks}、FIFO {fifos}、ソケット {sockets}、ブロックデバイス {block_devices}、キャラクターデバイス {character_devices}、不明 {unknown}` | `나열된 유형: 디렉터리 {directories}, 일반 파일 {regular_files}, 심볼릭 링크 {symlinks}, FIFO {fifos}, 소켓 {sockets}, 블록 장치 {block_devices}, 문자 장치 {character_devices}, 알 수 없음 {unknown}` | `Tipos listados: directorios {directories}, archivos regulares {regular_files}, enlaces simbólicos {symlinks}, FIFO {fifos}, sockets {sockets}, dispositivos de bloque {block_devices}, dispositivos de carácter {character_devices}, desconocidos {unknown}` |
+| `LegacyPreviewSize` | `Listed regular-file sizes (metadata only; contents not read): {bytes} bytes` | `列出的普通文件大小（仅元数据；不读取内容）：{bytes} 字节` | `列出的一般檔案大小（僅中繼資料；不讀取內容）：{bytes} 位元組` | `一覧表示された通常ファイルのサイズ（メタデータのみ。内容は読み取りません）：{bytes} バイト` | `나열된 일반 파일 크기(메타데이터만, 내용 읽지 않음): {bytes} 바이트` | `Tamaños de archivos regulares listados (solo metadatos; no se leen contenidos): {bytes} bytes` |
+| `LegacyPreviewSizePartial` | `Listed regular-file sizes (metadata only; contents not read; partial): {bytes} bytes` | `列出的普通文件大小（仅元数据；不读取内容；部分）：{bytes} 字节` | `列出的一般檔案大小（僅中繼資料；不讀取內容；部分）：{bytes} 位元組` | `一覧表示された通常ファイルのサイズ（メタデータのみ。内容は読み取りません。一部）：{bytes} バイト` | `나열된 일반 파일 크기(메타데이터만, 내용 읽지 않음, 부분): {bytes} 바이트` | `Tamaños de archivos regulares listados (solo metadatos; no se leen contenidos; parcial): {bytes} bytes` |
+| `LegacyPreviewEntryKindDirectory` | `directory` | `目录` | `目錄` | `ディレクトリ` | `디렉터리` | `directorio` |
+| `LegacyPreviewEntryKindRegularFile` | `regular file` | `普通文件` | `一般檔案` | `通常ファイル` | `일반 파일` | `archivo regular` |
+| `LegacyPreviewEntryKindSymlink` | `symlink (not followed)` | `符号链接（未跟随）` | `符號連結（未跟隨）` | `シンボリックリンク（追跡しない）` | `심볼릭 링크(따르지 않음)` | `enlace simbólico (no seguido)` |
+| `LegacyPreviewEntryKindFifo` | `FIFO (not opened)` | `FIFO（未打开）` | `FIFO（未開啟）` | `FIFO（開かない）` | `FIFO(열지 않음)` | `FIFO (no abierto)` |
+| `LegacyPreviewEntryKindSocket` | `socket (not opened)` | `套接字（未打开）` | `通訊端（未開啟）` | `ソケット（開かない）` | `소켓(열지 않음)` | `socket (no abierto)` |
+| `LegacyPreviewEntryKindBlockDevice` | `block device (not opened)` | `块设备（未打开）` | `區塊裝置（未開啟）` | `ブロックデバイス（開かない）` | `블록 장치(열지 않음)` | `dispositivo de bloque (no abierto)` |
+| `LegacyPreviewEntryKindCharacterDevice` | `character device (not opened)` | `字符设备（未打开）` | `字元裝置（未開啟）` | `キャラクターデバイス（開かない）` | `문자 장치(열지 않음)` | `dispositivo de carácter (no abierto)` |
+| `LegacyPreviewEntryKindUnknown` | `unknown type (not opened)` | `未知类型（未打开）` | `未知類型（未開啟）` | `不明な種類（開かない）` | `알 수 없는 유형(열지 않음)` | `tipo desconocido (no abierto)` |
+| `LegacyPreviewEntrySize` | `Size: {bytes} bytes (metadata only; contents not read)` | `大小：{bytes} 字节（仅元数据；不读取内容）` | `大小：{bytes} 位元組（僅中繼資料；不讀取內容）` | `サイズ：{bytes} バイト（メタデータのみ。内容は読み取りません）` | `크기: {bytes} 바이트(메타데이터만, 내용 읽지 않음)` | `Tamaño: {bytes} bytes (solo metadatos; no se leen contenidos)` |
+| `LegacyPreviewEntrySizeNotShown` | `Size: not shown` | `大小：未显示` | `大小：未顯示` | `サイズ：表示なし` | `크기: 표시 안 함` | `Tamaño: no mostrado` |
+
+#### 4.3 英文逐字兼容
+
+上述英文模板必须严格等于当前旧格式化输出：
+
+- `Top-level entries listed: {count}` ↔ `format!("Top-level entries listed: {}", ...)`
+- `Top-level entries listed: {count} (truncated; more entries may exist)` ↔ 旧 truncated 分支
+- `Listed types: directories {directories}, regular files {regular_files}, symlinks {symlinks}, FIFOs {fifos}, sockets {sockets}, block devices {block_devices}, character devices {character_devices}, unknown {unknown}` ↔ 旧 `summary_texts`
+- `Listed regular-file sizes (metadata only; contents not read): {bytes} bytes` 与 partial 分支逐字保持
+- 8 个 kind 字符串逐字保持
+- `Size: {bytes} bytes (metadata only; contents not read)` 与 `Size: not shown` 逐字保持，包括 `1 bytes` 的既有英文语法不改
+
+**复用既有 ID（不改文案/键/critical）**：
+
+- `LegacyPreviewSizeOverflow`、`LegacyPreviewEmpty`、`LegacyPreviewTruncated`、`LegacyPreviewSymlinkNote`、`LegacyPreviewSpecialNote`
+- `LegacyPreviewTitle`、`LegacyPreviewNote`、`LegacyPreviewBoundary`、`LegacyPreviewRunningMessage`
+- `StartupLegacyFolderUnverified`、`StartupRunningNoteRead`
+- `DataLocationPreviewLegacy`、`DataLocationRetry`、`DataLocationCancel`、`HomeCheckDataLocations`、`Close`
+- 全部既有 `Reconciliation*` ID（包括 `ReconciliationRecordFormat`、`ReconciliationRecordConfirmation`）
+
+`Close` 仍为 `critical=true`、key `action.close`、六语不变。
+
+---
+
+#### 5. 本地化核心拆分计划、白名单与行数预算
+
+#### 5.1 必须先执行的机械拆分（独立前置提交）
+
+当前核心行数：`message_id.rs=528`、`message_id_registry.rs=531`、`message_keys.rs=555`、`message_metadata.rs=514`。前一卡片明确要求下一片触碰核心前先拆；本提案拆为：
+
+1. **`message_metadata.rs` 拆出 criticality**
+   - 新建 `message_criticality.rs`：`critical()` 组合两个半区：
+     - `is_non_critical_base()`（settings/trash/home/tex/startup/data location/legacy preview 等）
+     - 调用 `is_non_critical_note()`
+   - 新建 `message_criticality_note.rs`：`is_non_critical_note()` 只保留 `Note*` 排除项；
+   - `message_metadata.rs` 只保留 `argument_names()`、`argument_name()`、`plural()`；
+   - `lib.rs` 增加模块声明。
+   - 拆分是纯移动，不修改任何 ID/key/文案/分类；新 ID 的 15 个 critical 排除项加入 base 文件，6 个带参数 ID 的 schema 加入 `argument_names()`。
+   - 预计：`message_metadata.rs` 约 70 行；`message_criticality.rs` 约 250 行；`message_criticality_note.rs` 约 210 行，全部低于 400。
+
+2. **`message_keys.rs` 拆出 startup 键**
+   - 新建 `message_keys_startup.rs`，提供 `pub(super) fn startup_key(id: MessageId) -> Option<&'static str>`；
+   - 抽出现有 `startup.*`（41）、`data_location.*`（20）、`verified.*`（14）、`migration_intent.*`（12）、`reconciliation.*`（11）、`legacy_preview.*`（9）共 107 条；
+   - `message_keys.rs::key()` 先调用 `startup_key(self)`，未命中再进入原非 startup match；
+   - 增加合同测试断言 `MessageId::ALL` 每个 ID 的 key 非空且唯一，防止拆分漏项；
+   - 预计：`message_keys.rs` 约 450 行；`message_keys_startup.rs` 拆分后约 120 行，加新 15 条后约 140 行。
+
+3. **不拆 `message_id.rs` / `message_id_registry.rs` 的原因与约束**
+   - `message_id.rs` 是单一 `pub enum MessageId`，没有不改变公开 API 的机械跨文件拆法；新增 15 个变体后约 543 行，仍低于当前批准上限 600。
+   - `message_id_registry.rs::ALL` 需保持单一有序数组，新增后约 546 行，仍低于 600。
+   - 若 reviewer 坚持 500 行门槛，需另开 enum/ALL 生成器重构卡；本片不把枚举拆成多套公开类型，避免破坏既有调用方。
+   - `message_metadata.rs` 拆分后可在 400 内完成后续全部 schema 增长。
+
+**不采用的反方案**：保留 `LegacyPreviewSummaryTexts` 预渲染，仅在 result 里增加 `summary_text_for(locale)`。该方案会让预渲染英文/动态值进入结果状态，无法保证 live locale 切换，也会引诱把路径/文件名纳入本地化，故不采用。最终采用“类型化值模型 + 渲染时组 Message”的方案。
+
+#### 5.2 文件白名单（当前 HEAD 行数 → 预计）
+
+业务文件目标 `<400`；核心受控上限 `<600`；测试 `<800`。
+
+| 文件 | 当前 HEAD | 预计 / 说明 |
+|---|---:|---|
+| `crates/nekooffice-localization/src/lib.rs` | 19 | 约 24（新增 criticality、keys_startup 模块声明） |
+| `crates/nekooffice-localization/src/message_criticality.rs` | 新 | 约 250（base 非 critical 列表） |
+| `crates/nekooffice-localization/src/message_criticality_note.rs` | 新 | 约 210（仅 Note 排除表） |
+| `crates/nekooffice-localization/src/message_metadata.rs` | 514 | 约 70（只留参数 schema/plural） |
+| `crates/nekooffice-localization/src/message_keys.rs` | 555 | 约 450（移出 startup key） |
+| `crates/nekooffice-localization/src/message_keys_startup.rs` | 新 | 约 140（107 现有 + 15 新） |
+| `crates/nekooffice-localization/src/message_id.rs` | 528 | 约 543（+15；<600） |
+| `crates/nekooffice-localization/src/message_id_registry.rs` | 531 | 约 546（+15；<600） |
+| `crates/nekooffice-localization/src/builtin/startup_surfaces/en.rs` | 109 | 约 165 |
+| `crates/nekooffice-localization/src/builtin/startup_surfaces/zh_cn.rs` | 85 | 约 141 |
+| `crates/nekooffice-localization/src/builtin/startup_surfaces/zh_tw.rs` | 85 | 约 141 |
+| `crates/nekooffice-localization/src/builtin/startup_surfaces/ja.rs` | 109 | 约 165 |
+| `crates/nekooffice-localization/src/builtin/startup_surfaces/ko.rs` | 106 | 约 162 |
+| `crates/nekooffice-localization/src/builtin/startup_surfaces/es.rs` | 139 | 约 195 |
+| 根 `builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` | 见下 | **全部不变**；`es.rs` 保持 586，不占用 +1；新条目加入既有 `startup_surfaces` 模块，避免根 builtin 增长 |
+| `apps/nekooffice/src/startup_migration.rs` | 167 | 168（仅 `mod legacy_preview_locale;`） |
+| `apps/nekooffice/src/startup_migration/legacy_preview_locale.rs` | 新 | 约 260（模型、消息构造、单测） |
+| `apps/nekooffice/src/startup_migration/legacy_preview_result.rs` | 376 | 约 270（移出预渲染映射，保留错误/状态） |
+| `apps/nekooffice/src/startup_migration/legacy_preview_panel.rs` | 364 | 约 385（硬门 `<400`；如超则把更多纯 helper 放 locale 模块） |
+| `apps/nekooffice/src/startup_migration/legacy_preview.rs` | 316 | 不变 |
+| `apps/nekooffice/src/startup_migration/location_panel.rs` | 361 | 不变 |
+| `apps/nekooffice/src/startup_migration/location_panel_check.rs` | 306 | 不变 |
+| `apps/nekooffice/src/startup_migration/localization_wiring.rs` | 396 | **不变**（硬门 ≤399） |
+| `apps/nekooffice/src/startup_migration/reconciliation/panel.rs` | 358 | 不变 |
+| `apps/nekooffice/src/startup_migration/reconciliation/result.rs` | 201 | 不变 |
+| `apps/nekooffice/src/startup_migration/wiring.rs` | 378 | 不变 |
+| `crates/nekooffice-localization/tests/legacy_preview_dynamic_contract.rs` | 新 | 约 250 |
+| `apps/nekooffice/tests/startup_migration/legacy_preview/dynamic_locale.rs` | 新 | 约 260 |
+| `apps/nekooffice/tests/startup_migration/legacy_preview/dynamic_layout.rs` | 新 | 约 140 |
+| `apps/nekooffice/tests/startup_migration/legacy_preview/locale.rs` | 430 | 约 470（更新旧的跨语言英文断言） |
+| `apps/nekooffice/tests/startup_migration/legacy_preview.rs` | 56 | 约 60（仅加两个测试 mod） |
+| `apps/nekooffice/tests/startup_migration/reconciliation/locale.rs` | 398 | 约 450（仅增加 live switch/report 回归断言） |
+| `apps/nekooffice/tests/startup_migration/check_locale.rs` | 637 | 不变 |
+| `crates/nekooffice-localization/tests/contract.rs` | 799 | **不变（硬门 800）** |
+| `apps/nekooffice/tests/startup_migration/verified_root/locale.rs` | 798 | **不变（硬门 800）** |
+| `crates/nekooffice-localization/tests/startup_surfaces_contract.rs` | 331 | 不变（不把新 ID 塞进既有固定 37 条矩阵） |
+
+**明确不改**：`diagnostic_local_report.rs`、`diagnostic_report.rs`、`diagnostic_copy.rs`、`diagnostic_copy/*`、`location_rows.rs`、`root_creation*`、`verified_root*`、`migration_intent*`、`pending_*`、`legacy_preview.rs`、`reconciliation/panel.rs`、`reconciliation/result.rs`、`wiring.rs`、`localization_wiring.rs`、Office/TeX/Settings、`Cargo.toml`、lockfile、schema、docs。
+
+**根 `builtin/es.rs` 预算**：当前 586；本方案保持 586（+0，满足“最多 +1”）。若 reviewer 偏好新建 `builtin/legacy_preview_dynamic` 模块，则允许六根文件各 +1，其中 `es.rs` 变 587，且必须逐文件 `wc -l` 核对；本卡选择不新增根模块。
+
+#### 5.3 合并顺序
+
+1. **前置机械拆分提交**：`refactor: split localization keys and criticality metadata`
+   - 只移动 `message_metadata.rs` / `message_keys.rs` 内容并增加 key 唯一性测试；
+   - 不新增 ID、不改文案；在此提交上先跑 localization 全套测试。
+2. **本地化资源提交**：`feat: add legacy preview dynamic localization messages`
+   - 加 15 个 ID、key、schema、non-critical、六语言 `startup_surfaces` 条目；
+   - 新合同测试 `legacy_preview_dynamic_contract.rs`；
+   - 此时 app 仍使用旧英文预渲染，全仓应可绿。
+3. **app 结构化渲染与测试提交**：`feat: localize legacy preview dynamic labels`
+   - 新增 `legacy_preview_locale.rs`，修改 `legacy_preview_result.rs`、`legacy_preview_panel.rs`、`startup_migration.rs`；
+   - 更新 `legacy_preview/locale.rs`，新增 `dynamic_locale.rs`、`dynamic_layout.rs`，更新 `reconciliation/locale.rs`（仅测试）；
+   - 同一提交保持全部门禁绿。
+4. 文档/证据更新只由 primary agent 处理；实现子代理不得改 `AGENTS.md`、设计规范或 `docs/development/NEKOFFICE-DELIVERY.md`。
+5. 若共享工作树中 `message_id.rs`/`message_id_registry.rs`/`message_keys.rs` 有并发提交，先核对归属，不覆盖他人改动，不重写 HEAD。
+
+---
+
+#### 6. 测试矩阵
+
+#### 6.1 合同与纯 helper
+
+新增 `crates/nekooffice-localization/tests/legacy_preview_dynamic_contract.rs`：
+
+- 15 个新 ID 的 key、参数名、顺序集合、`plural()==false`、`critical()==false`；
+- 六语言逐字文案等于本卡表格；英文逐字等于旧格式；
+- `MessageId::ALL` 包含全部新 ID；六个内建目录均能解析；
+- 所有 args 均为 `MessageArg::Text`；带 `{count}`、`{bytes}`、RTL 等字符的值单次替换、不二次解析；
+- 全部 ID key 唯一且非空（保护 `message_keys` 拆分）；
+- 复用 ID 检查：`LegacyPreviewSizeOverflow`、`LegacyPreviewEmpty`、`LegacyPreviewTruncated`、`LegacyPreviewSymlinkNote`、`LegacyPreviewSpecialNote`、`Close.critical()==true` 等不变；
+- **missing catalog**：用只含 critical ID 的 catalog 构造 `CatalogSet`，对 15 个新 ID（含带参数 sample message）断言 render 为 `Ok("[unavailable]")`，且非 critical 不会变成 `MissingCritical`；
+- **helper-only 标记**：missing catalog 无 `app_root` 注入路径，不能写成 app_root 测试。
+
+`legacy_preview_locale.rs` 单测：
+
+- `kind_message` 覆盖全部 8 个 `RootInventoryEntryKind`；
+- `LegacyPreviewSummaryModel::from_summary` 的 count/types/size/entries 保留顺序、转义 name、key、kind、size；
+- empty/truncated/symlink/special 判定与原逻辑等值；
+- `size_message` 的 Known/Partial/Overflow 选择；
+- `entry_size_message` 的 RegularFile+Some 与其他分支；
+- 渲染英文旧串逐字一致。
+
+#### 6.2 Headless 真实主窗口 `app_root`（非真窗）可达状态
+
+使用 `app_root` + `Headless`，960×640 与 420×640：
+
+| 状态/选择器 | 路径 | 断言 |
+|---|---|---|
+| Running | `legacy-preview-panel`、`legacy-preview-running-message`、`legacy-preview-running-note` | 固定标题/运行文案按 locale；不出现 count/types/size/entries |
+| 成功空目录 | `legacy-preview-count`、`legacy-preview-types`、`legacy-preview-size`、`legacy-preview-empty` | count/types/size 全按 locale；0 值保留；empty note 本地化 |
+| 成功全部 8 种 kind | 条目 0..8 的 `-entry-type-*`、`-entry-size-*` | 8 种 kind 全部本地化；普通文件 size 本地化；非普通文件 `Size: not shown` 本地化；名字保持英文/转义原值 |
+| 截断 | `legacy-preview-count`、`legacy-preview-size`、`legacy-preview-truncated` | 使用 `LegacyPreviewCountTruncated`、`LegacyPreviewSizePartial`；partial 与 note 一致 |
+| 大小总量溢出 | `legacy-preview-size` | 继续使用既有 `LegacyPreviewSizeOverflow` 本地化；逐条目 size 仍本地化；count 正常 |
+| 权限/OS/worker/malformed 失败 | `legacy-preview-error` | 错误正文仍为英文旧串；无 summary 节点；取消/关闭/重试固定文案本地化；`can_retry` 可见性不变 |
+| 运行中 Close / 结果 Cancel/Close / 导航离开 | `panel_open`、route 切换 | 旧动态标签消失；重新进入用新快照重建；无迟到结果；行为与既有测试一致 |
+| `Close` missing catalog | 既有按钮 helper | 仍 critical 缺失禁用；新 15 个 ID 缺失不禁用任何新控件（它们不是按钮） |
+
+#### 6.3 en / zh / ja / es live switch（`MutableLocale`）
+
+新增 `legacy_preview/dynamic_locale.rs`，使用 `app_root` + `MutableLocale`：
+
+- 循环 `en → zh-CN → ja → es → en`，通过 `Lifecycle::Background/Active` 刷新 locale；
+- 先保持 Running，再释放 gate 进入结果；
+- 每次切换断言：
+  - `legacy-preview-count`、`legacy-preview-types`、`legacy-preview-size`；
+  - 全部 8 种 `legacy-preview-entry-type-*` 与普通/非普通 `legacy-preview-entry-size-*`；
+  - 固定文案（title/note/boundary/cancel/close/retry）；
+  都实时更新；
+- 断言：
+  - `port.calls()` 始终为 1，`probe.calls()` 不因 locale 切换增加；
+  - `legacy-preview-root`、`legacy-preview-entry-name-*` 字节不变；
+  - entries 顺序、key、DOM 顺序、按钮顺序不变；
+  - 切回 `en` 后所有英文逐字恢复；
+  - 无额外 Check 重新执行、无设置写入。
+- `reconciliation/locale.rs` 增加/扩展同循环测试：
+  - 现有 `Reconciliation*Label`、`ReconciliationRecordFormat`、`ReconciliationRecordConfirmation` 随 locale 更新；
+  - `reconciliation-status` 保持英文 outcome message；
+  - `reconciliation-record-source`、`-target`、当前路径保持原始路径；
+  - 无新 ID、无 report 变化。
+
+#### 6.4 失败 / 取消 / stale / disabled 不变
+
+- 既有 `legacy_preview/errors.rs` 六类失败、panic、malformed、ticket overflow、默认 unavailable port 测试保持并继续通过；新增本地化失败测试断言 error 正文仍为 `error_text(...)` 英文，而 title/close/cancel/retry 为当前 locale。
+- 既有 `legacy_preview/retry.rs` 的 running close、result cancel/close、navigation invalidation、epoch/generation exhaustion、duplicate click 测试保持；新增断言确认本地化结果在取消/离开后被清理，重新打开无旧 locale UI 残留。
+- **stale**：现有 `legacy_preview_result.rs::busy_and_stale_messages_and_boundary_use_revision_v2_copy` 继续断言英文 stale 文案与 no-change 后缀；不声称 app_root 可稳定触发 stale 展示。
+- **disabled**：不新增按钮；`localization_wiring.rs` 现有 `Close` missing-disabled 测试保持不变；15 个新 ID 全 non-critical，缺失时只显示 `[unavailable]`。
+- 既有 `legacy_preview/visibility.rs` 中非 legacy-only 不提供 Preview 行为不变。
+
+#### 6.5 诊断报告字节 golden
+
+- 保留 `diagnostic_copy/check`、`check_locale/copy.rs`、`diagnostic_copy/review.rs` 的全部英文 golden 断言；
+- 在 `reconciliation/locale.rs` 的本地化 live 后执行复制，断言剪贴板仍是英文 Review report golden（`Review status`、record 值与 `Record format`/`Confirmation version` 行保持英文）；
+- Check report 不在本片文案路径中，继续跑 `check_locale/copy.rs` 确认 `Summary:`、行 label/status/detail/warning 英文；
+- legacy preview 没有报告，不新增报告测试伪造项。
+
+#### 6.6 布局：420 / 960 最长 copy
+
+新增 `legacy_preview/dynamic_layout.rs`，locale `es`、`ja`（最长翻译）：
+
+- 构造全部 8 种 kind + truncated + 多普通文件（含大字节数和 `u64::MAX` 单条目大小）的 listing；
+- 420×640 与 960×640 各跑一次；
+- 断言：
+  - `legacy-preview-panel`、`legacy-preview-count/types/size`、`legacy-preview-entries` 可见且横向不溢出（`x >= 0`、`x + width <= viewport width`）；
+  - entry 类型/大小文本不横向溢出、不 hidden；
+  - footer 的 cancel/close/retry 全部未 clipped，顺序不变，在视口内可达；
+  - 长内容位于既有滚动容器中，滚动可达性按既有 headless/wayland 能力如实记录，不通过缩字/截断让测试假绿。
+
+#### 6.7 必须更新/不能触发的既有测试
+
+必须更新（因跨语言循环当前断言英文）：
+
+- `apps/nekooffice/tests/startup_migration/legacy_preview/locale.rs`
+  - `legacy_preview_fixed_copy_is_localized_in_six_locales`（约 93 行 count）
+  - `legacy_live_switch_updates_running_and_outcome_copy`（约 177/206 行 count 与 ja 期望）
+  - `es_ja_420px_legacy_running_and_outcome_stay_reachable`（约 274/297 行 count）
+  - `empty_truncated_symlink_and_special_branches_localize_in_six_locales`（约 332、380-381、354 等）
+  - `size_overflow_localizes_while_normal_size_stays_english_in_six_locales`（约 409、426 行；函数名需改为 normal size 现在也本地化）
+- 这些测试应改为通过 `ResolvedCatalog` 渲染期望文案；纯 `en` 断言保留为回归基线。
+
+不应触发（必须保持通过、不得修改）：
+
+- `legacy_preview/flow.rs`（默认英文，旧文案逐字保持）
+- `legacy_preview/layout.rs`、`errors.rs`、`retry.rs`、`visibility.rs`、`regression.rs`（默认英文）
+- `check_locale/migration_surfaces.rs`（仅 running/fixed）
+- `crates/nekooffice-localization/tests/contract.rs`（799 行，严禁追加）
+- `startup_surfaces_contract.rs`（不插入新条目到既有 37 条矩阵）
+- `verified_root/locale.rs`（798 行，严禁触碰）
+
+#### 6.8 真窗 Wayland / X11 诚实协议
+
+按仓库既有发布协议执行，但**本设计未执行这些命令，不能宣称结果**：
+
+- **Wayland 主路径**：私有 0700 `HOME/XDG_DATA_HOME/XDG_RUNTIME_DIR/TMPDIR`，私有 `dbus-run-session`，`kwin_wayland --virtual --socket w --width 1280 --height 800 --no-lockscreen --no-global-shortcuts --no-kactivities`，`GDK_BACKEND=wayland`，使用独立 `LANG=ja_JP.UTF-8`、`es_ES.UTF-8`、`zh_CN.UTF-8` 启动；从 Home 打开 Check → Legacy preview，核对 count/types/size/entry type/size 为当前语言，root/name/error 保持英文原值，关闭/取消返回 Home，目录与设置零写入。
+- **X11 辅路径**：独立 `bwrap` + `xvfb-run` + `GDK_BACKEND=x11` 复跑同一流程，单独记录实际 `DISPLAY`、退出码与截图；不得用 X11 冒充 Wayland。
+- **live switch**：真窗只由启动 `LANG` 注入；en/zh/ja/es 物理热切换不声称真窗通过，由 Headless `MutableLocale` 覆盖。
+- 没有真实 KWin virtual compositor / bwrap 时记为 `blocked/unrun`，不得伪造；AT-SPI 不含 test-id 时以截图/可访问文本记录，selector 级断言以 Headless 为准；不声称物理 IME、真实 Xorg、Windows/macOS、未稳定驱动的 420 滚动。
+
+---
+
+#### 7. 目标命令与门禁
+
+固定构建目录（项目内 target，避免缓存目录膨胀），全部 `--locked --offline`：
+
+```bash
+cd /home/nekorain/Documents/Software_Project/vibecoding/NekoWite
+export CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"
+
+# 1. 本地化合同与纯目录
+cargo test --locked --offline -p nekooffice-localization \
+  --test legacy_preview_dynamic_contract
+cargo test --locked --offline -p nekooffice-localization
+
+# 2. app 目标回归
+cargo test --locked --offline -p nekooffice-app --test startup_migration legacy_preview
+cargo test --locked --offline -p nekooffice-app --test startup_migration reconciliation::locale
+cargo test --locked --offline -p nekooffice-app --test startup_migration check_locale
+cargo test --locked --offline -p nekooffice-app --test startup_migration diagnostic_copy
+cargo test --locked --offline -p nekooffice-app --test startup_migration panel_states
+cargo test --locked --offline -p nekooffice-app --lib startup_migration
+
+# 3. 非英文进程环境回归
+LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8 cargo test --locked --offline \
+  -p nekooffice-app --test startup_migration legacy_preview
+```
+
+提交前全量门（必须 fresh 输出且 exit 0）：
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --locked --offline --workspace --all-targets -- -D warnings
+cargo test --locked --offline --workspace --all-targets
+cargo test --locked --offline --workspace --doc
+RUSTDOCFLAGS='-D warnings' cargo doc --locked --offline --workspace --no-deps
+cargo build --locked --offline --workspace
+npx --yes pnpm verify
+```
+
+任意门未执行或失败必须如实记录，不得以“未改动该层”替代。
+
+---
+
+#### 8. 风险、回退与验收
+
+#### 8.1 风险
+
+1. **核心行数风险**：`message_id.rs`/`message_id_registry.rs` 在 600 上限下仍接近 550；必须在前置拆分提交后核对 `wc -l`。`message_keys` 的 `startup_key` 分发用 `Option`，新增 ID 若遗漏会在 key 测试中失败；应保留唯一 key 合同测试。
+2. **把路径/名字带入本地化**：最大语义风险。模型只保存 `display_name` 字符串和 type/size 数值；绝不把 root/name/error/outcome/record value 作为本地化参数或模板片段。
+3. **英文回归风险**：必须逐字保持旧英文（尤其 `1 bytes`、`FIFO (not opened)`、truncated 括号、partial 顺序）；新增合同测试与既有 flow/layout 双重保护。
+4. **报告字节风险**：绝不把新 ID 接入 `diagnostic_local_report`；Check/Review golden 必须保持英文。
+5. **stale/missing catalog 诚实性**：两者均非稳定 app_root 可观测路径；只能 helper/unit 覆盖，不得升级为真窗声明。
+6. **Reconciliation 范围风险**：不要因为标题里有 reconciliation 就本地化 `reconciliation-status`；它是 outcome message，本卡明确排除。若 reviewer 改变排除条件，需要单独设计 ID/报告边界。
+7. **布局风险**：es/ja 的 types 句子显著变长，必须检查 420/960 的换行与横向溢出；不能缩小字号或裁剪蒙混。
+8. **并发/共享文件**：核心 `message_*.rs` 是共享汇合点；提交前核对文件归属，避免卷入他人未完成改动。
+
+#### 8.2 回退
+
+按提交逆序回退：
+
+- 回退 app 提交：删除 `legacy_preview_locale.rs`，恢复 `legacy_preview_result.rs` 的旧预渲染 `LegacyPreviewSummaryTexts` / `kind_text` / `entry_size_text` / `summary_texts`，恢复 panel 的旧显示闭包，恢复 locale 测试断言；保留前置 core 拆分除非整体回退。
+- 回退资源提交：删除 15 个 ID 及 key/schema/non-critical 条目、删除 `startup_surfaces` 六文件新增条目、删除新合同测试。
+- 回退前置拆分：恢复 `message_metadata.rs`/`message_keys.rs` 原文件、删除两个新 criticality 文件与 `message_keys_startup.rs`、恢复 `lib.rs` 模块声明。
+- 无数据库、持久化、schema、依赖、用户文件副作用；回退后旧英文 UI、报告字节、复制/重查/关闭/迁移/对账语义全部恢复。
+
+#### 8.3 验收条件
+
+- [ ] 前置拆分提交先落地，核心及测试行数经 `wc -l` 核对（`message_keys` 已拆、`metro` 拆分后 <400、根 `builtin/es.rs` 保持 586、`contract.rs` 799 与 `verified_root/locale.rs` 798 未触碰）。
+- [ ] 15 个新 ID 的 key/args/plural=false/critical=false 与六语言文案逐字通过合同。
+- [ ] 英文 legacy preview 旧文案在默认英文下逐字不变；`flow/layout/errors/retry/visibility/regression` 全绿。
+- [ ] Headless `app_root` live switch en/zh/ja/es 更新动态标签且不重跑 port/probe；名字/root/error/status/record values 保持英文/原始值。
+- [ ] 失败、取消、关闭、导航、stale、disabled、missing-catalog 语义不变且有对应层级测试。
+- [ ] Check/Review diagnostic report golden 字节不变。
+- [ ] 420/960 最长 es/ja copy 无横向裁切，footer 可达。
+- [ ] Wayland 主路径与 X11 辅路径按真实能力执行或诚实标 blocked；不把 Headless 当真实窗口。
+- [ ] 未修改 Office/TeX/Settings、诊断报告、reconciliation 生产代码、`NKO-113` 未宣称完成。
+
 ### NKO-127 · 引擎包 manifest 与稳定 API 契约基础纵切（纯契约，不完成 130/124/501）
 
 - **唯一目标与范围**：新建纯 std Rust leaf crate `nekooffice-engine-pack`，冻结 schema 1 的引擎包 manifest（构建身份、target、ABI、声明能力、文件资源清单）、严格有界 JSON 编解码、包内清单语义校验、发现/资源探测 ports 与兼容性查询。crate 不执行任何文件系统、网络、进程、安装、激活、签名验证或打包动作；不修改 app、platform、packaging、scripts、docs 或其他 crate。**不完成 NKO-127 产品消费**：NKO-130 启动自检、NKO-124 updater、NKO-501 packager 仍分别实现 adapter、界面与打包接线。
