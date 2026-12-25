@@ -1082,10 +1082,6 @@ done
   记录每个 case/profile 的通过数、退出码、`ldd "$out/fixture"` 精确 runtime 集合并对照 `runtime.rs` allowlist 核对、夹具/源码 SHA、NKO-019 before/after 哈希、工具版本、失败/blocked 原因；`--list` 与矩阵逐项核对；所有 canary 环境只应出现在宿主，fixture 报告不得含其值；仅清理本次独占 `$out`（保留日志摘要到证据记录后再删）。若版本/工具/用户命名空间/逃逸组清理/close_range/负控任一不满足，记录 **blocked** 或失败，不标记 NKO-120 通过。**证据级别：进程级 spike harness only，不是产品 platform adapter，不做也不声称 Headless/GTK/Wayland/X11 真窗或生产 worker 资格。**
 - **回退与非目标/剩余阻塞**：回退仅删除 `spikes/nekooffice-platform-sandbox/` 与本次 `target/nko120-check.*`；不修改 NKO-019、产品源码、依赖、锁、docs、旧端。非目标包括：真实 LOK/TeX/ACP Agent CLI、真实引擎资源/bundle/字体/媒体解码器、独立 media decoder、外部编辑进程、seccomp/syscall filter、cgroup/pids/`RLIMIT_NPROC`/fork-bomb 约束、自定义 UID/GID/rootful、其他 bwrap/内核/发行版、Windows/macOS、生产 `nekooffice-platform` 端口/接线/UI；`/out`/`/tmp` 的 noexec/nosuid 亦未声明。剩余 NKO-120：逐 OS 的真实 LOK worker（含其内媒体解码）、真实 ACP/Agent CLI、真实 TeX worker（离线 bundle/路径/资源/超时）、外部编辑进程、独立 media decoder 及生产加固。下游 **116**（生产 LOK/视图）、**108**（受控 TeX 编译/预览）、**105/104**（真实 Agent ACP 子进程路径）、**126**（PDF 保存/批注/worker）、**501**（全目标完整包）与 111/130 对应进程路径均**不因本片解锁**；本片不改变 G-Isolation 未通过状态，也不完成 NKO-120。
 
-以下为完整替换卡（未修改任何文件）。已按 P1-1～P1-8 修订，按 P2-2 拆分白名单与测试预算，并在末尾恢复 `2692297` 的 freeze 行（该行被 `ffa6816` 的标题修订误删）。P2-3 的“无新依赖、无新 `unsafe`”已写入约束。
-
----
-
 ### NKO-119 · 打印服务最小 seam（Linux `lp` 候选 adapter；无生产 caller，不完成 NKO-125/E-68）
 
 - **唯一 owner**：`C/platform`（非作者 reviewer 独立复查）。
@@ -1267,7 +1263,7 @@ pub enum LpRunOutcome {
 }
 // 自定义 Debug：stdout 只显示长度和 truncated，不输出字节。
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct SystemLpCommandRunner {
     #[cfg(test)]
     program: Option<PathBuf>,
@@ -1312,13 +1308,13 @@ impl<R: LpCommandRunner> PrintServicePort for LinuxLpPrintService<R> { /* ... */
 - `PrintServiceRequest`：`Clone + PartialEq + Eq`，自定义 `Debug`。
 - `PrintTempCleanup`、`PrintServiceStage`、`PrintUnknownReason`、`LpExitStatus`：`Clone + Copy + Debug + PartialEq + Eq`。
 - `PrintServiceOutcome`、`PrintJobId`、`LpInvocation`、`LpRunOutcome`：`Clone + PartialEq + Eq`，自定义/受控 `Debug`。
-- `SystemLpCommandRunner`：`Clone + Copy + Debug + Default`；生产程序路径为私有常量 `/usr/bin/lp`，不存在公开可注入路径 API。
+- `SystemLpCommandRunner`：`Clone + Debug + Default`（含测试 `Option<PathBuf>`，不得声明 `Copy`）；生产程序路径为私有常量 `/usr/bin/lp`，不存在公开可注入路径 API。
 - `LinuxLpPrintService<R>`：`Send + Sync`（当 `R: LpCommandRunner`），自定义 `Debug`；system runner 实现 `Default`。
 - 全部错误/结果/诊断实现不含源路径、文件名的 `Display`/`Debug`。
 - 控制字符定义（用于 `job_title`、`printer`）：`U+0000..=U+001F`（C0，含 NUL）、`U+007F`（DEL）、`U+0080..=U+009F`（C1）全部拒绝；`job_title`/`printer` 的 `Some("")` 拒绝；长度按 UTF-8 字节计，分别限 `MAX_PRINT_JOB_TITLE_BYTES`、`MAX_PRINT_PRINTER_NAME_BYTES`。
 - `exported_pdf`：必须绝对路径、非空路径、Unix 字节不含 NUL；不限制为 UTF-8；不拒绝其它控制字节；不解析 PDF 内容。零字节普通文件可进入打印阶段。
 
-#### 源文件读取（P1-1）
+#### 源文件读取
 
 适配器对 `exported_pdf` **只打开一次**：
 
@@ -1335,13 +1331,13 @@ open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | O_NOCTTY)
   - `ELOOP`（叶 symlink 被 `O_NOFOLLOW` 拒绝）、`EISDIR` → `SourceNotRegular`。
   - `EACCES`/`EPERM` 及其他打开/`fstat`/读取错误 → `SourceUnreadable`。
 - 复制循环从同一 fd 读取，累计 `copied` 字节：
-  - 任一块使 `copied > MAX_PRINT_PDF_BYTES` → `SourceTooLarge { actual: 饱和后的 coped, limit }`（`actual` 为首次观察到的超限总量，u64 饱和）。
+  - 任一块使 `copied > MAX_PRINT_PDF_BYTES` → `SourceTooLarge { actual: 饱和后的 copied, limit }`（`actual` 为首次观察到的超限总量，u64 饱和）。
   - 读取错误 → `SourceUnreadable`（阶段为 `CopyToPrivateTemp`，因为临时目录已开始）。
   - 读取到 EOF 后再用同一 fd `fstat`；若最终 `st_size > MAX`，仍返回 `SourceTooLarge`。
   - 不读取路径二次内容；文件增长只通过累计读取上限和最终同 fd `fstat` 处理。
 - 源读取失败、增长超限、取消或打印失败均不修改源文件；源文件 fd 在复制完成或失败后关闭，不传入子进程。
 
-#### 临时目录与清理（P1-2）
+#### 临时目录与清理
 
 **默认 base 选择**（在 `LinuxLpPrintService::new()` 构造时解析一次，`print_pdf` 不读任何环境变量）：
 
@@ -1349,7 +1345,7 @@ open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | O_NOCTTY)
 - 若 `XDG_RUNTIME_DIR` 未设置或不合格，选择 `std::env::temp_dir()`；作为 fallback 只要求绝对、存在且为目录、最终组件非 symlink；不要求 fallback base 自身为 `0700`，因为会在其下创建 `0700` 子目录。
 - 若两个候选都不可用，服务保存“不可用 base”，`print_pdf` 返回 `TempUnavailable`。
 - **XDG 存在且校验通过、但 `mkdirat` 失败**：**不回落 `temp_dir`**，直接返回 `TempUnavailable`。理由：已通过校验的私有 base 运行期失败不应静默切换到较低信任位置，也避免重新读取环境；这一行为由单测固定。
-- `with_runner_and_temp_base`：注入 base 在构造时即按严格条件验证；不满足返回 `TempBaseError`，不回落；每次打印再次打开并验证 base fd，若被替换为 symlink/目录/错误 owner/mode，返回 `TempUnavailable`。构造与打印调用均不读环境变量。
+- `with_runner_and_temp_base`：注入 base 在构造时即按严格条件验证；不满足返回 `TempBaseError`，不回落；每次打印再次打开并验证 base fd，若被替换为 symlink/非目录/错误 owner/mode，返回 `TempUnavailable`。构造与打印调用均不读环境变量。
 - 验证/创建全部通过 base fd 的 `open`/`openat`/`mkdirat`/`fstat`/`fchmod` 完成；不使用路径拼接临时文件名。
 - base 打开/验证失败、`mkdirat` 失败 → `TempUnavailable`。`mkdirat` 之后任何失败都尝试清理已创建路径。
 
@@ -1368,7 +1364,7 @@ open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | O_NOCTTY)
    - 清理期间不响应 `CancelFlag`，必须完成上述顺序；取消到达只可能在清理前改变顶层结果，清理本身不能中途放弃。
    - 若 base/目录 fd 打开失败、未创建任何路径 → `NotNeeded`。
 
-#### `lp` 调用契约（P1-3、P1-5）
+#### `lp` 调用契约
 
 - 生产 `SystemLpCommandRunner` 只使用私有常量 `/usr/bin/lp`；不存在生产环境变量/参数切换程序。仅 `#[cfg(test)]` 的 `with_program_for_test(PathBuf)` 可指定测试脚本/不存在路径，不进入生产 API。
 - `lp_arguments(invocation: &LpInvocation) -> Vec<OsString>` 为 `pub(crate)`，不公开 re-export；固定顺序：
@@ -1401,9 +1397,9 @@ open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | O_NOCTTY)
   - job id 为 1..=`MAX_PRINT_JOB_ID_BYTES` 字节，仅 `[A-Za-z0-9._-]`；空、截断、超长、非法字符、无效 UTF-8、多行、`(2 file(s))`、前后杂质均返回 `None`。
 - 源/临时 fd 均在 spawn 前关闭或 `O_CLOEXEC`；stdout/stderr 由 runner 读取并关闭；不把任何文件 fd 继承给 `lp`。
 
-#### 结果映射与清理值（P1-4）
+#### 结果映射与清理值
 
-所有分支先遵循取消门：入口/校验/复制前若取消，返回 `Cancelled`；复制中取消返回 `Cancelled` 并清理已建路径；启动前取消不调用 runner；启动后取消由 runner 返回 `CancelledAfterStart`，映射 `SubmissionUnknown`。重排后已知退出状态不被迟到的取消覆盖。清理失败只改变 `cleanup`，不改变顶层 `Submitted/Failed/Cancelled/SubmissionUnknown`（除顶层本无结果时才可能对应）。
+所有分支先遵循取消门：入口/校验/复制前若取消，返回 `Cancelled`；复制中取消返回 `Cancelled` 并清理已建路径；启动前取消不调用 runner；启动后取消由 runner 返回 `CancelledAfterStart`，映射 `SubmissionUnknown`。reap 后已知退出状态不被迟到的取消覆盖。清理失败只改变 `cleanup`，不改变顶层 `Submitted/Failed/Cancelled/SubmissionUnknown`（除顶层本无结果时才可能对应）。
 
 | 条件 | `PrintServiceOutcome` | `cleanup` |
 |---|---|---|
@@ -1417,6 +1413,8 @@ open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | O_NOCTTY)
 | 复制中源读取错误 | `Failed { stage: CopyToPrivateTemp, reason: SourceUnreadable }` | `Cleaned` 或 `Failed` |
 | 复制累计超限/最终 fstat 超限 | `Failed { stage: CopyToPrivateTemp, reason: SourceTooLarge { actual, limit } }` | `Cleaned` 或 `Failed` |
 | 临时文件 open/`fchmod`/write 失败 | `Failed { stage: CopyToPrivateTemp, reason: TempWriteFailed }` | `Cleaned` 或 `Failed` |
+| 临时目录创建后、尚未复制（复制前取消） | `Cancelled` | `Cleaned` 或 `Failed` |
+| 复制中取消 | `Cancelled` | `Cleaned` 或 `Failed` |
 | 复制完成、spawn 前取消 | `Cancelled` | `Cleaned` 或 `Failed` |
 | `spawn` 失败 `unavailable == true`（`NotFound`） | `Failed { stage: StartService, reason: ServiceUnavailable }` | `Cleaned` 或 `Failed` |
 | `spawn` 失败 `unavailable == false`（`EACCES` 等） | `Failed { stage: StartService, reason: ServiceLaunchFailed }` | `Cleaned` 或 `Failed` |
@@ -1432,7 +1430,11 @@ open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | O_NOCTTY)
 | 清理阶段任一失败/身份不匹配 | 顶层结果不变 | `Failed` |
 | 清理期间取消 | 顶层结果不变；清理继续完成 | `Cleaned` 或 `Failed` |
 
+服务层必须防御性检查外部 `LpCommandRunner` 返回的 `stdout`：若 `stdout.len() > MAX_LP_OUTPUT_BYTES` 或 `stdout_truncated=true`，按截断处理，`Exited(0)` 一律 `job_id: None`，不得解析超长前缀；测试 14 增加该自定义 runner 违约场景。
+
 `Submitted` 只表示 `lp` 成功接受/排队，不表示实际打印完成。`Cancelled` 仅表示启动前取消；启动后取消因 CUPS 可能已排队，只能是 `SubmissionUnknown`。
+
+- **线程与终止范围（不可夸大）**：`PrintServicePort` 是同步接口；NKO-125 后续必须在非 UI 线程调用，并在 UI 中显示 pending/cancel，不得在原生主线程阻塞等待 30 秒。本片只终止直接 `lp` 子进程，**不保证后代会话/进程树**；需要后代终止语义必须等 NKO-119/NKO-120 的监督 port，本片不宣称已满足。
 
 #### 导出/打印阶段边界
 
@@ -1443,7 +1445,7 @@ open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | O_NOCTTY)
 - 打印失败不删除、不覆盖已导出副本：适配器只读源 fd，临时文件全部在私有目录内 `O_EXCL` 创建；测试必须验证源文件字节/权限不变。
 - 无 UI、无 selector、无新增本地化 ID/文案；不允许出现“打印预览 UI 已存在”“E-68 已通过”或“CUPS 真实打印已验证”的声明。
 
-#### 测试矩阵（P1-8）
+#### 测试矩阵
 
 测试使用 `CARGO_TARGET_TMPDIR` 或注入的 `0700` 临时 base；生产不暴露测试入口。所有故障注入均位于 `#[cfg(test)]` 的 `test_hooks.rs`，生产构建不包含钩子、环境开关或测试路径。
 
@@ -1466,7 +1468,7 @@ open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | O_NOCTTY)
 17. **公共 API 集成**：`crates/nekooffice-platform/tests/print_service.rs` 通过公共 re-export 与 `with_runner_and_temp_base` 驱动 fake runner，验证 trait/getters/outcome 可用，不访问内部模块。
 18. **真实 Linux service**：本环境 `lpstat -p/-d` 无 CUPS 目标，不能作为 green evidence；后续 NKO-119/E-68 必须在受控 CUPS/测试 destination 下分别补 Wayland、X11 真实 runner 证据。本片 fake runner/脚本测试不冒充真实打印/CUPS 验证。
 
-#### 文件白名单与预算（P2-2）
+#### 文件白名单与预算
 
 原单一测试预算已按行为域拆分；所有业务文件 `<400` 行，所有测试文件 `<800` 行，正常 rustfmt、无 `#[rustfmt::skip]`。
 
