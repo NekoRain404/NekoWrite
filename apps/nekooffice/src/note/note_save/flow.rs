@@ -23,10 +23,11 @@ use super::state::{
 use crate::note::NoteUi;
 
 impl NoteUi {
-    /// Shared close-tab / window-close gate while a first save is pending.
-    /// A blocked request during the native dialog invalidates that dialog's
-    /// late answer so it becomes STATE_CHANGED with zero writes; a running
-    /// worker is never invalidated (its docs ticket must still settle).
+    /// Shared close-tab / window-close gate while a save-like operation is
+    /// pending (Note/TeX save or TeX copy). A blocked request during the native
+    /// dialog invalidates that dialog's late answer so it becomes STATE_CHANGED
+    /// with zero writes; a running worker is never invalidated (its ticket must
+    /// still settle).
     pub(crate) fn save_close_blocked(&self) -> bool {
         if self.trash_reservation_active() {
             self.set_trash_busy_status();
@@ -47,6 +48,7 @@ impl NoteUi {
                 }
             });
         }
+        self.invalidate_tex_copy_dialog();
         self.close_blocked.set(Some(CLOSE_SAVE_PENDING.to_owned()));
         true
     }

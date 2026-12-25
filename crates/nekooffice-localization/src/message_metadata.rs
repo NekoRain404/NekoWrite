@@ -172,6 +172,14 @@ impl MessageId {
                 | Self::TexSavePermission
                 | Self::TexSaveReplaceFailed
                 | Self::TexSaveTooLarge
+                | Self::TexCopyAction
+                | Self::TexCopyPending
+                | Self::TexCopyRunning
+                | Self::TexCopySaved
+                | Self::TexCopyCancelled
+                | Self::TexCopyNotCreated
+                | Self::TexCopyUnknown
+                | Self::TexCopyNotStarted
                 | Self::TexOutlineToggle
                 | Self::TexOutlineEmpty
                 | Self::TexOutlineTruncated

@@ -5,12 +5,13 @@ use super::*;
 use nekooffice_platform::SelectedFileWriteOutcome;
 use std::path::PathBuf;
 
-const TOOLBAR: [&str; 5] = [
+const TOOLBAR: [&str; 6] = [
     "id:tex-source-badge",
     "id:tex-dirty-status",
     "id:tex-undo",
     "id:tex-redo",
     "id:tex-save",
+    "id:tex-save-copy",
 ];
 
 fn assert_inside(
@@ -264,5 +265,50 @@ fn chinese_960_bound_clean_dirty_and_long_errors_fit() -> Result<(), String> {
         assert_inside(&app, selector, 960.0, 640.0)
             .map_err(|error| format!("zh 960 unknown {error}"))?;
     }
+    Ok(())
+}
+
+#[test]
+fn copy_status_and_unknown_error_fit_at_420_and_960() -> Result<(), String> {
+    const SAVED: &str = "この操作を開始した時点のソースのコピーを、選択した新しいファイルに保存しました。このタブと保存状態は変更されていません。";
+    const UNKNOWN: &str = "コピーの結果を確認できません。選択したファイルが存在するかどうかは不明です。再試行する前にパスを確認してください。このタブは変更されていません。";
+    for width in [420.0, 960.0] {
+        let fake = ScriptedSavePort::new(vec![PortStep::Immediate(created())]);
+        let mut app = start_japanese_sized_with_save_port(width, 640.0, Arc::new(fake))?;
+        wait_text(&mut app, "id:note-home-new-latex", "新しい LaTeX 文書")?;
+        new_tex(&mut app)?;
+        app.on_pick_save_path(Some(PathBuf::from("/tmp/layout-copy.tex")))?;
+        app.press("id:tex-save-copy")?;
+        wait_text(&mut app, "id:tex-save-copy-status", SAVED)?;
+        for selector in [
+            "id:tex-save",
+            "id:tex-save-copy",
+            "id:tex-save-copy-status",
+            "id:tex-dirty-status",
+            "id:tex-editor",
+        ] {
+            assert_inside(&app, selector, width, 640.0)
+                .map_err(|error| format!("ja copy {width} {error}"))?;
+        }
+    }
+
+    let fake = ScriptedSavePort::new(vec![PortStep::Immediate(not_created(
+        SelectedFileWriteOutcome::Unconfirmed,
+    ))]);
+    let mut app = start_japanese_sized_with_save_port(420.0, 640.0, Arc::new(fake))?;
+    wait_text(&mut app, "id:note-home-new-latex", "新しい LaTeX 文書")?;
+    new_tex(&mut app)?;
+    app.on_pick_save_path(Some(PathBuf::from("/tmp/layout-copy-unknown.tex")))?;
+    app.press("id:tex-save-copy")?;
+    wait_text(&mut app, "id:tex-save-copy-error", UNKNOWN)?;
+    for selector in [
+        "id:tex-save-copy",
+        "id:tex-save-copy-error",
+        "id:tex-dirty-status",
+    ] {
+        assert_inside(&app, selector, 420.0, 640.0)
+            .map_err(|error| format!("ja copy unknown {error}"))?;
+    }
+    assert!(!present(&app, "id:tex-save-copy-status")?);
     Ok(())
 }

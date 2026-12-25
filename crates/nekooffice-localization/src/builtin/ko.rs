@@ -508,6 +508,7 @@ pub(super) fn entries() -> Vec<RawMessage> {
     ];
     entries.extend(super::startup_surfaces::ko::entries());
     entries.extend(super::tex_save::ko::entries());
+    entries.extend(super::tex_copy::ko::entries());
     entries.extend(super::note_overlays::ko::entries());
     entries.extend(super::note_home::ko::entries());
     entries

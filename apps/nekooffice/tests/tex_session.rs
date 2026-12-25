@@ -19,6 +19,14 @@ use nekooffice_platform::system_locale::{
 use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
 use nsh_testing::Headless;
 
+#[path = "tex_session/copy.rs"]
+mod copy;
+#[path = "tex_session/copy_failures.rs"]
+mod copy_failures;
+#[path = "tex_session/copy_real.rs"]
+mod copy_real;
+#[path = "tex_session/copy_support.rs"]
+mod copy_support;
 #[path = "tex_session/create_edit.rs"]
 mod create_edit;
 #[path = "tex_session/ime.rs"]

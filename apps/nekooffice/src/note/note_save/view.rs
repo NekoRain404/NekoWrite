@@ -33,14 +33,14 @@ impl NoteUi {
         matches!(
             self.save_phase.get(),
             SavePhase::DialogPending | SavePhase::WorkerRunning
-        )
+        ) || self.tex_copy_pending()
     }
 
     pub(crate) fn save_pending_untracked(&self) -> bool {
         matches!(
             self.save_phase.get_untracked(),
             SavePhase::DialogPending | SavePhase::WorkerRunning
-        )
+        ) || self.tex_copy_pending_untracked()
     }
 
     pub(crate) fn file_lease_busy(&self) -> bool {
@@ -136,7 +136,8 @@ impl NoteUi {
             SaveReasonState {
                 prompt: self.prompt_live_untracked(),
                 open_pending: self.open_pending.get_untracked(),
-                copy_pending: self.save_copy_pending_untracked(),
+                copy_pending: self.save_copy_pending_untracked()
+                    || self.tex_copy_pending_untracked(),
                 save_pending: self.save_pending_untracked(),
                 restore_pending: self.history_restore_pending.get_untracked(),
                 lease_busy: self.file_lease_busy_untracked(),
@@ -151,7 +152,7 @@ impl NoteUi {
             SaveReasonState {
                 prompt: self.prompt_live(),
                 open_pending: self.open_pending.get(),
-                copy_pending: self.save_copy_pending(),
+                copy_pending: self.save_copy_pending() || self.tex_copy_pending(),
                 save_pending: self.save_pending(),
                 restore_pending: self.history_restore_pending.get(),
                 lease_busy: self.file_lease_busy(),
@@ -225,6 +226,7 @@ impl NoteUi {
         self.save_cancel.with(|slot| {
             let _ = slot.take();
         });
+        self.clear_tex_copy_result();
     }
 
     pub(crate) fn finish_save_result(&self, feedback: SaveFeedback) {

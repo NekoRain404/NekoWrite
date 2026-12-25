@@ -68,8 +68,9 @@ fn scripted_overwrite_saves_exact_bytes_without_dialog_and_updates_status() -> R
     assert!(!enabled(&app, "id:tex-save")?);
     assert_eq!(text(&app, "id:tex-save-reason"), NO_CHANGES);
     assert!(!present(&app, "id:tex-source-badge")?);
+    assert!(present(&app, "id:tex-save-copy")?);
+    assert!(enabled(&app, "id:tex-save-copy")?);
     for selector in [
-        "id:tex-save-copy",
         "id:tex-rename",
         "id:tex-history",
         "id:note-save",

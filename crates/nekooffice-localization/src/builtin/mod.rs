@@ -11,6 +11,7 @@ mod ko;
 mod note_home;
 mod note_overlays;
 mod startup_surfaces;
+mod tex_copy;
 mod tex_save;
 mod zh_cn;
 mod zh_tw;

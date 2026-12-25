@@ -9,7 +9,7 @@ use nsh_testing::Headless;
 
 use super::copy::{self, PromptChoice, PromptTitle};
 use super::escape;
-use crate::note::note_ui::{EscapeOwners, escape_higher_owner_active};
+use crate::note::note_escape::{EscapeOwners, escape_higher_owner_active};
 use crate::note::{
     NoteFilePorts, NoteKind, NoteSeed, NoteUi, SaveCopyPhase, SavePhase, TrashReservation,
     TrashTarget,

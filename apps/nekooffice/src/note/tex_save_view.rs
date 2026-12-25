@@ -69,12 +69,12 @@ impl NoteUi {
         if active.reconciling {
             return TexSaveControlState::Reconciling;
         }
-        let phase = if untracked {
-            self.save_phase.get_untracked()
+        let pending = if untracked {
+            self.save_pending_untracked()
         } else {
-            self.save_phase.get()
+            self.save_pending()
         };
-        if matches!(phase, SavePhase::DialogPending | SavePhase::WorkerRunning) {
+        if pending {
             return TexSaveControlState::Pending;
         }
         let blocked = if untracked {
