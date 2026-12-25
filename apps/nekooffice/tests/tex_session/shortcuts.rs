@@ -1,3 +1,4 @@
+use super::overwrite_support::*;
 use super::support::*;
 use super::*;
 
@@ -57,5 +58,42 @@ fn tex_undo_and_redo_shortcuts_move_exact_model_history_and_stay_dirty() -> Resu
     app.press_key("mod+shift+z")?;
     assert_eq!(editor(&app), "first");
     assert_eq!(text(&app, "id:tex-dirty-status"), DIRTY);
+    Ok(())
+}
+
+#[test]
+fn bound_ctrl_s_overwrites_without_dialog_or_path_picker() -> Result<(), String> {
+    let fixture = ReplaceFixture::new("shortcut-overwrite")?;
+    let target = fixture.path("doc.tex");
+    let baseline = fixture.baseline("next.tex")?;
+    let check = ScriptedCheckPort::new(vec![CheckStep::Immediate(
+        nekooffice_platform::ExistingFileCheckOutcome::MatchesBaseline,
+    )]);
+    let replace = ScriptedReplacePort::new(vec![ReplaceStep::Immediate(
+        nekooffice_platform::existing_file_replace::ExistingFileReplaceOutcome::Replaced {
+            baseline,
+        },
+    )]);
+    let mut app = start_english_with_ports(
+        Arc::new(nekooffice_platform::LinuxSelectedFilePort::new()),
+        Arc::new(check),
+        Arc::new(replace.clone()),
+    )?;
+    new_tex(&mut app)?;
+    paste(&mut app, "first")?;
+    app.on_pick_save_path(Some(target))?;
+    app.press("id:tex-save")?;
+    wait_text(
+        &mut app,
+        "id:tex-save-status",
+        "Saved to the selected file.",
+    )?;
+    paste(&mut app, "second")?;
+    let requests_before = app.screen().file_requests().len();
+    app.press_key("mod+s")?;
+    wait_text(&mut app, "id:tex-save-status", "Saved to the file.")?;
+    assert_eq!(app.screen().file_requests().len(), requests_before);
+    assert_eq!(replace.calls()[0].bytes, b"firstsecond");
+    assert_eq!(text(&app, "id:tex-save"), "Save");
     Ok(())
 }

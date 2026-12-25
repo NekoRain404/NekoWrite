@@ -197,7 +197,7 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
         .into_element()
 }
 
-fn status_message(
+pub(crate) fn status_message(
     input_pending: bool,
     reconciling: bool,
     target_bound: bool,

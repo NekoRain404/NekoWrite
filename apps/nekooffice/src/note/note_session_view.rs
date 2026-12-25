@@ -48,6 +48,11 @@ impl NoteSession {
     pub(super) fn tex_active_view(&self, open: OpenId) -> Option<ActiveTexView> {
         let tab = self.tex_tabs.get(&open)?;
         let snapshot = self.workspace.snapshot(open)?;
+        let baseline_available = snapshot.target.as_ref().is_some_and(|target_id| {
+            tab.bound_target
+                .as_ref()
+                .is_some_and(|bound| &bound.target_id == target_id && bound.baseline.is_some())
+        });
         Some(ActiveTexView {
             open,
             display: tab.display,
@@ -59,6 +64,7 @@ impl NoteSession {
             can_redo: tab.source.can_redo(),
             target_bound: snapshot.target.is_some(),
             reconciling: snapshot.reconciling,
+            baseline_available,
         })
     }
 }

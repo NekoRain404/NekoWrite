@@ -1,3 +1,4 @@
+use super::overwrite_support::*;
 use super::save_support::*;
 use super::support::*;
 use super::*;
@@ -167,9 +168,15 @@ fn saved_bound_status_and_long_reason_fit_at_420() -> Result<(), String> {
     }
     assert_eq!(
         text(&app, "id:tex-save-reason"),
-        "このファイルは作成済みです。このスライスでは再保存はできません。"
+        "未保存の変更はありません。"
     );
     assert!(!present(&app, "id:tex-source-badge")?);
+    paste(&mut app, "追加")?;
+    assert!(!present(&app, "id:tex-save-reason")?);
+    assert!(enabled(&app, "id:tex-save")?);
+    for selector in ["id:tex-save", "id:tex-dirty-status"] {
+        assert_feedback_fits(&app, selector).map_err(|error| format!("ja bound dirty {error}"))?;
+    }
     Ok(())
 }
 
@@ -192,5 +199,70 @@ fn unknown_error_and_blocked_reason_fit_at_420_in_chinese() -> Result<(), String
         .map_err(|error| format!("zh unknown {error}"))?;
     assert_feedback_fits(&app, "id:tex-save").map_err(|error| format!("zh save {error}"))?;
     assert!(!present(&app, "id:tex-save-reason")?);
+    Ok(())
+}
+
+#[test]
+fn chinese_960_bound_clean_dirty_and_long_errors_fit() -> Result<(), String> {
+    let fake = ScriptedSavePort::new(vec![PortStep::Immediate(created())]);
+    let check = ScriptedCheckPort::new(vec![
+        CheckStep::Immediate(nekooffice_platform::ExistingFileCheckOutcome::Changed),
+        CheckStep::Immediate(nekooffice_platform::ExistingFileCheckOutcome::MatchesBaseline),
+    ]);
+    let replace = ScriptedReplacePort::new(vec![ReplaceStep::Immediate(
+        nekooffice_platform::existing_file_replace::ExistingFileReplaceOutcome::Unknown,
+    )]);
+    let mut app = start_chinese_sized_with_ports(
+        960.0,
+        640.0,
+        Arc::new(fake),
+        Arc::new(check),
+        Arc::new(replace),
+    )?;
+    wait_text(&mut app, "id:note-home-new-latex", "新建 LaTeX 文档")?;
+    new_tex(&mut app)?;
+    paste(&mut app, "正文")?;
+    app.on_pick_save_path(Some(PathBuf::from("/tmp/layout-zh.tex")))?;
+    app.press("id:tex-save")?;
+    wait_text(&mut app, "id:tex-save-status", "已保存到所选文件。")?;
+    assert_eq!(text(&app, "id:tex-save-reason"), "没有未保存的更改。");
+    for selector in ["id:tex-save", "id:tex-save-reason", "id:tex-dirty-status"] {
+        assert_inside(&app, selector, 960.0, 640.0)
+            .map_err(|error| format!("zh 960 clean {error}"))?;
+    }
+
+    paste(&mut app, "更改")?;
+    assert!(!present(&app, "id:tex-save-reason")?);
+    assert!(enabled(&app, "id:tex-save")?);
+    for selector in ["id:tex-save", "id:tex-dirty-status"] {
+        assert_inside(&app, selector, 960.0, 640.0)
+            .map_err(|error| format!("zh 960 dirty {error}"))?;
+    }
+    app.press("id:tex-save")?;
+    wait_text(
+        &mut app,
+        "id:tex-save-error",
+        "文件自上次保存后已在磁盘上发生变化；未覆盖任何内容。你的编辑仍未保存。",
+    )?;
+    for selector in ["id:tex-save", "id:tex-save-error", "id:tex-dirty-status"] {
+        assert_inside(&app, selector, 960.0, 640.0)
+            .map_err(|error| format!("zh 960 changed {error}"))?;
+    }
+
+    app.press("id:tex-save")?;
+    wait_text(
+        &mut app,
+        "id:tex-save-error",
+        "无法确认保存结果；文件可能已被替换，也可能没有。由于结果未知，保存和关闭已被阻止。",
+    )?;
+    assert!(!enabled(&app, "id:tex-save")?);
+    assert_eq!(
+        text(&app, "id:tex-dirty-status"),
+        "保存结果未确认——保存和关闭已阻止。"
+    );
+    for selector in ["id:tex-save", "id:tex-save-error", "id:tex-dirty-status"] {
+        assert_inside(&app, selector, 960.0, 640.0)
+            .map_err(|error| format!("zh 960 unknown {error}"))?;
+    }
     Ok(())
 }

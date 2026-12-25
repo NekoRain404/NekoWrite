@@ -19,7 +19,7 @@ pub(crate) fn save_button(note: NoteUi) -> impl IntoElement {
         .accessibility_label(move || {
             Some(SharedString::from(text_for(
                 &note.locale_snapshot.get(),
-                Message::new(MessageId::TexSave),
+                Message::new(tex_save_action_id(note)),
             )))
         })
         .on_press(move || action.begin_tex_save())
@@ -33,13 +33,27 @@ pub(crate) fn save_button(note: NoteUi) -> impl IntoElement {
             text(move || {
                 text_for(
                     &note.locale_snapshot.get(),
-                    Message::new(MessageId::TexSave),
+                    Message::new(tex_save_action_id(note)),
                 )
             })
             .whitespace_normal()
             .text_size(px(12.0))
             .text_color(TEXT),
         )
+}
+
+fn tex_save_action_id(note: NoteUi) -> MessageId {
+    if note
+        .view
+        .get()
+        .active_tex
+        .as_ref()
+        .is_some_and(|active| active.target_bound)
+    {
+        MessageId::TexSaveBoundAction
+    } else {
+        MessageId::TexSave
+    }
 }
 
 impl NoteUi {
@@ -54,9 +68,6 @@ impl NoteUi {
         };
         if active.reconciling {
             return TexSaveControlState::Reconciling;
-        }
-        if active.target_bound {
-            return TexSaveControlState::Bound;
         }
         let phase = if untracked {
             self.save_phase.get_untracked()
@@ -84,10 +95,17 @@ impl NoteUi {
                 || active.input_pending
         };
         if blocked {
-            TexSaveControlState::Blocked
-        } else {
-            TexSaveControlState::Available
+            return TexSaveControlState::Blocked;
         }
+        if active.target_bound {
+            if !active.baseline_available {
+                return TexSaveControlState::NoBaseline;
+            }
+            if !active.dirty {
+                return TexSaveControlState::BoundClean;
+            }
+        }
+        TexSaveControlState::Available
     }
 
     pub(crate) fn tex_save_control_state(&self) -> TexSaveControlState {
@@ -100,7 +118,8 @@ impl NoteUi {
 
     pub(crate) fn tex_save_reason_text(&self) -> Option<String> {
         let id = match self.tex_save_control_state() {
-            TexSaveControlState::Bound => MessageId::TexSaveBound,
+            TexSaveControlState::BoundClean => MessageId::TexSaveBound,
+            TexSaveControlState::NoBaseline => MessageId::TexSaveNoBaseline,
             TexSaveControlState::Blocked => MessageId::TexSaveBlocked,
             _ => return None,
         };
@@ -109,15 +128,15 @@ impl NoteUi {
 
     pub(crate) fn tex_save_error_text(&self) -> Option<String> {
         let view = self.view.get();
-        if view
-            .active_tex
-            .as_ref()
-            .is_some_and(|active| active.reconciling)
+        if let Some(active) = view.active_tex.as_ref()
+            && active.reconciling
         {
-            return Some(text_for(
-                &self.locale_snapshot.get(),
-                Message::new(MessageId::TexSaveUnknown),
-            ));
+            let id = if active.baseline_available {
+                MessageId::TexSaveReplaceUnknown
+            } else {
+                MessageId::TexSaveUnknown
+            };
+            return Some(text_for(&self.locale_snapshot.get(), Message::new(id)));
         }
         if self.save_phase.get() != SavePhase::Result {
             return None;

@@ -86,11 +86,13 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
                 ))
                 .child(
                     text(move || {
-                        let id = if doc.get().0.dirty {
-                            MessageId::NoteStatusDirty
-                        } else {
-                            MessageId::NoteStatusClean
-                        };
+                        let doc = doc.get().0;
+                        let id = super::note_editor::status_message(
+                            doc.input_pending,
+                            doc.reconciling,
+                            doc.target_bound,
+                            doc.dirty,
+                        );
                         text_for(&note.locale_snapshot.get(), Message::new(id))
                     })
                     .flex_shrink(1.0)

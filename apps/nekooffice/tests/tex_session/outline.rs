@@ -269,15 +269,12 @@ fn outline_jump_moves_exact_utf16_caret_without_editing_or_undo_entry() -> Resul
     app.press(&item(1))?;
     assert!(present(&app, PANEL)?, "panel stays open after jumps");
     assert_eq!(editor(&app), body);
-    assert_eq!(text(&app, "id:tex-dirty-status"), CLEAN);
+    assert_eq!(text(&app, "id:tex-dirty-status"), CLEAN_SAVED);
     assert_eq!(
         text(&app, "id:tex-save-status"),
         "Saved to the selected file."
     );
-    assert_eq!(
-        text(&app, "id:tex-save-reason"),
-        "This file has already been created; further saves are not available in this slice."
-    );
+    assert_eq!(text(&app, "id:tex-save-reason"), "No unsaved changes.");
     assert!(enabled(&app, "id:tex-undo")?);
     assert!(!enabled(&app, "id:tex-redo")?);
 
@@ -286,7 +283,7 @@ fn outline_jump_moves_exact_utf16_caret_without_editing_or_undo_entry() -> Resul
     paste(&mut app, "|")?;
     let expected = "😀\\section{A}\n|\\subsection{B}\n\\input{chapters/missing}\n";
     assert_eq!(editor(&app), expected);
-    assert_eq!(text(&app, "id:tex-dirty-status"), DIRTY);
+    assert_eq!(text(&app, "id:tex-dirty-status"), DIRTY_SAVED);
 
     app.press("id:tex-undo")?;
     assert_eq!(editor(&app), body, "jump added no undo entry");

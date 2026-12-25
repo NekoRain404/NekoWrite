@@ -30,6 +30,16 @@ impl NoteUi {
         if self.tex_save_control_state_inner(true) != TexSaveControlState::Available {
             return;
         }
+        if self
+            .view
+            .get_untracked()
+            .active_tex
+            .as_ref()
+            .is_some_and(|active| active.target_bound)
+        {
+            self.begin_tex_bound_save();
+            return;
+        }
         self.invalidate_rename();
         self.clear_save_result();
         let captured = match self

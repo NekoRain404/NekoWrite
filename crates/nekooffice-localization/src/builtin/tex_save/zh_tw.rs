@@ -18,12 +18,56 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             TexSaveUnknown,
             "無法確認儲存結果；所選檔案可能已建立，也可能沒有。由於結果未知，儲存與關閉已被阻止。",
         ),
-        RawMessage::plain(TexSaveBound, "此檔案已建立；本切片不提供後續儲存。"),
+        RawMessage::plain(TexSaveBound, "沒有未儲存的變更。"),
         RawMessage::plain(TexSaveBlocked, "另一項作業正在進行時無法儲存。"),
         RawMessage::plain(TexSaveNotStarted, "無法開始儲存；未寫入檔案。"),
         RawMessage::plain(
             TexSaveStale,
             "分頁已變更，無法套用儲存結果；所選檔案可能已建立，也可能沒有。重試前請檢查。",
+        ),
+        RawMessage::plain(TexSaveBoundAction, "儲存"),
+        RawMessage::plain(TexSaveReplaced, "已儲存到檔案。"),
+        RawMessage::plain(TexSaveReplaceCancelled, "已取消儲存；未覆寫任何內容。"),
+        RawMessage::plain(
+            TexSaveReplaceUnknown,
+            "無法確認儲存結果；檔案可能已被替換，也可能沒有。由於結果未知，儲存與關閉已被阻止。",
+        ),
+        RawMessage::plain(TexSaveReplaceNotStarted, "無法開始儲存；未覆寫任何內容。"),
+        RawMessage::plain(
+            TexSaveReplaceStale,
+            "分頁已變更，無法套用儲存結果；檔案可能已被替換，也可能沒有。重試前請檢查。",
+        ),
+        RawMessage::plain(
+            TexSaveReplacedStale,
+            "檔案已被替換，但在套用儲存結果前分頁已變更；此分頁未標記為已儲存。",
+        ),
+        RawMessage::plain(
+            TexSaveNoBaseline,
+            "此檔案無法儲存，因為無法取得經過驗證的基準；未覆寫任何內容。",
+        ),
+        RawMessage::plain(
+            TexSaveChanged,
+            "檔案自上次儲存後已在磁碟上變更；未覆寫任何內容。你的編輯仍未儲存。",
+        ),
+        RawMessage::plain(
+            TexSaveMissing,
+            "已儲存的檔案或其資料夾已不存在；未覆寫任何內容。你的編輯仍未儲存。",
+        ),
+        RawMessage::plain(
+            TexSaveUnsafe,
+            "已儲存的檔案或其資料夾不適合安全替換；未覆寫任何內容。你的編輯仍未儲存。",
+        ),
+        RawMessage::plain(
+            TexSavePermission,
+            "無法覆寫檔案：權限遭拒；未覆寫任何內容。你的編輯仍未儲存。",
+        ),
+        RawMessage::plain(
+            TexSaveReplaceFailed,
+            "由於作業系統錯誤，無法覆寫檔案；未覆寫任何內容。你的編輯仍未儲存。",
+        ),
+        RawMessage::plain(
+            TexSaveTooLarge,
+            "文件超過 8 MiB 的儲存上限；未覆寫任何內容。",
         ),
     ]
 }

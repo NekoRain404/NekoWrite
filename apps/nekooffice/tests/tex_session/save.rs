@@ -7,9 +7,8 @@ use std::path::PathBuf;
 const SAVED: &str = "Saved to the selected file.";
 const STILL_DIRTY: &str = "Saved the captured version; newer edits are still unsaved.";
 const CANCELLED: &str = "Save cancelled; no file was written.";
-const BOUND: &str =
-    "This file has already been created; further saves are not available in this slice.";
-const BOUND_JA: &str = "このファイルは作成済みです。このスライスでは再保存はできません。";
+const BOUND: &str = "No unsaved changes.";
+const BOUND_JA: &str = "未保存の変更はありません。";
 
 #[test]
 fn real_port_first_save_writes_exact_bytes_binds_title_and_blocks_reentry() -> Result<(), String> {
@@ -29,7 +28,7 @@ fn real_port_first_save_writes_exact_bytes_binds_title_and_blocks_reentry() -> R
     );
     assert_eq!(text(&app, "id:note-tab-1"), "#1 new.tex");
     assert!(!present(&app, "id:tex-source-badge")?);
-    assert_eq!(text(&app, "id:tex-dirty-status"), CLEAN);
+    assert_eq!(text(&app, "id:tex-dirty-status"), CLEAN_SAVED);
     assert!(!enabled(&app, "id:tex-save")?);
     assert_eq!(text(&app, "id:tex-save-reason"), BOUND);
     assert_eq!(dir.entries()?, vec!["new.tex"]);
@@ -43,13 +42,10 @@ fn real_port_first_save_writes_exact_bytes_binds_title_and_blocks_reentry() -> R
     }
 
     paste(&mut app, "later")?;
-    assert_eq!(text(&app, "id:tex-dirty-status"), DIRTY);
-    assert!(!enabled(&app, "id:tex-save")?);
-    assert_eq!(text(&app, "id:tex-save-reason"), BOUND);
-    let requests_before = app.screen().file_requests().len();
-    app.on_pick_save_path(Some(dir.path("other.tex")))?;
-    app.press_key("mod+s")?;
-    assert_eq!(app.screen().file_requests().len(), requests_before);
+    assert_eq!(text(&app, "id:tex-dirty-status"), DIRTY_SAVED);
+    assert!(enabled(&app, "id:tex-save")?);
+    assert!(!present(&app, "id:tex-save-reason")?);
+    assert_eq!(text(&app, "id:tex-save"), "Save");
     assert_eq!(
         std::fs::read(&path).map_err(|e| e.to_string())?,
         body.as_bytes()
@@ -139,10 +135,10 @@ fn edit_during_worker_saves_captured_bytes_then_binds_still_dirty() -> Result<()
     assert_ne!(fake.calls()[0].attempt, 0);
     assert!(!fake.calls()[0].cancel.is_cancelled());
     assert_eq!(text(&app, "id:note-tab-1"), "#1 nko-still.tex •");
-    assert_eq!(text(&app, "id:tex-dirty-status"), DIRTY);
+    assert_eq!(text(&app, "id:tex-dirty-status"), DIRTY_SAVED);
     assert!(!present(&app, "id:tex-source-badge")?);
-    assert!(!enabled(&app, "id:tex-save")?);
-    assert_eq!(text(&app, "id:tex-save-reason"), BOUND);
+    assert!(enabled(&app, "id:tex-save")?);
+    assert!(!present(&app, "id:tex-save-reason")?);
     Ok(())
 }
 
@@ -310,10 +306,7 @@ fn chinese_save_button_pending_cancel_saved_and_bound_copy_are_localized() -> Re
     wait_text(&mut app, "id:tex-save-status", "已保存到所选文件。")?;
     assert_eq!(text(&app, "id:note-tab-1"), "#1 zh-result.tex");
     assert!(!present(&app, "id:tex-source-badge")?);
-    assert_eq!(
-        text(&app, "id:tex-save-reason"),
-        "此文件已创建；本切片不提供后续保存。"
-    );
+    assert_eq!(text(&app, "id:tex-save-reason"), "没有未保存的更改。");
     Ok(())
 }
 
@@ -407,11 +400,7 @@ fn saved_control_leaf_title_is_escaped_literal_and_survives_live_locale_switch()
     assert_eq!(text(&app, "id:tex-save-reason"), BOUND_JA);
 
     switch_locale(&tag, &mut app, "zh-CN")?;
-    wait_text(
-        &mut app,
-        "id:tex-save-reason",
-        "此文件已创建；本切片不提供后续保存。",
-    )?;
+    wait_text(&mut app, "id:tex-save-reason", "没有未保存的更改。")?;
     assert_eq!(text(&app, "id:note-tab-1"), literal);
     assert_eq!(text(&app, "id:note-tab-close-1"), format!("关闭 {literal}"));
 

@@ -36,6 +36,7 @@ mod note_session_restore_worker;
 mod note_session_save;
 mod note_session_search;
 mod note_session_tex;
+mod note_session_tex_bound_save;
 mod note_session_tex_open;
 mod note_session_tex_save;
 mod note_session_title;
@@ -52,6 +53,8 @@ mod open_disk;
 mod open_flow;
 mod save_copy;
 mod save_copy_prompt;
+mod tex_bound_save;
+mod tex_bound_save_flow;
 mod tex_editor;
 mod tex_home;
 mod tex_open;
@@ -189,6 +192,7 @@ pub struct ActiveTexView {
     pub can_redo: bool,
     pub target_bound: bool,
     pub reconciling: bool,
+    pub baseline_available: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

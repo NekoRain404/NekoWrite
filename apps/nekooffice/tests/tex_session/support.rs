@@ -1,11 +1,15 @@
 use super::*;
+use nekooffice_platform::ExistingFileCheckPort;
 use nekooffice_platform::SelectedFilePort;
+use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
 use nsh_core::ImageData;
 use nsh_core::PasteEvent;
 use nsh_core::picker::PickedFile;
 
 pub(super) const CLEAN: &str = "No unsaved changes (memory only; not saved)";
 pub(super) const DIRTY: &str = "Unsaved changes — memory only, not saved";
+pub(super) const CLEAN_SAVED: &str = "No unsaved changes (saved to file).";
+pub(super) const DIRTY_SAVED: &str = "Unsaved changes — not saved to file.";
 
 pub(super) fn start_english() -> Result<Headless, String> {
     start(Arc::new(FixedEnglish))
@@ -56,6 +60,42 @@ pub(super) fn start_english_with_save_port(
     port: Arc<dyn SelectedFilePort>,
 ) -> Result<Headless, String> {
     start_full(Arc::new(FixedEnglish), 960.0, 640.0, None, None, Some(port))
+}
+
+pub(super) fn start_english_with_ports(
+    selected: Arc<dyn SelectedFilePort>,
+    existing: Arc<dyn ExistingFileCheckPort>,
+    replace: Arc<dyn ExistingFileReplacePort>,
+) -> Result<Headless, String> {
+    start_ports_full(
+        Arc::new(FixedEnglish),
+        960.0,
+        640.0,
+        None,
+        None,
+        Some(selected),
+        Some(existing),
+        Some(replace),
+    )
+}
+
+pub(super) fn start_chinese_sized_with_ports(
+    width: f32,
+    height: f32,
+    selected: Arc<dyn SelectedFilePort>,
+    existing: Arc<dyn ExistingFileCheckPort>,
+    replace: Arc<dyn ExistingFileReplacePort>,
+) -> Result<Headless, String> {
+    start_ports_full(
+        Arc::new(FixedChinese),
+        width,
+        height,
+        None,
+        None,
+        Some(selected),
+        Some(existing),
+        Some(replace),
+    )
 }
 
 pub(super) fn start_chinese_with_save_port(

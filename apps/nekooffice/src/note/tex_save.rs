@@ -37,9 +37,10 @@ impl TexSaveFeedback {
 pub(crate) enum TexSaveControlState {
     Available,
     Pending,
-    Bound,
-    Reconciling,
     Blocked,
+    Reconciling,
+    BoundClean,
+    NoBaseline,
 }
 
 pub(crate) fn tex_save_dialog() -> SaveDialog {

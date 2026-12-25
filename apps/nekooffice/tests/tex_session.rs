@@ -9,7 +9,9 @@ use std::time::Duration;
 use nekooffice_app::AppProps;
 use nekooffice_app::startup_migration::app_root;
 use nekooffice_migration::{CandidateRoot, RootPresence, RootProbe, RootProbeError, StartupPlan};
+use nekooffice_platform::ExistingFileCheckPort;
 use nekooffice_platform::SelectedFilePort;
+use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
 use nekooffice_platform::settings::SettingsCancelFlag;
 use nekooffice_platform::system_locale::{
     LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
@@ -31,6 +33,12 @@ mod open_locale;
 mod open_stale;
 #[path = "tex_session/outline.rs"]
 mod outline;
+#[path = "tex_session/overwrite.rs"]
+mod overwrite;
+#[path = "tex_session/overwrite_failures.rs"]
+mod overwrite_failures;
+#[path = "tex_session/overwrite_support.rs"]
+mod overwrite_support;
 #[path = "tex_session/prompt.rs"]
 mod prompt;
 #[path = "tex_session/save.rs"]
@@ -160,6 +168,29 @@ fn start_full(
     sequence_seed: Option<(u64, u64)>,
     save_port: Option<Arc<dyn SelectedFilePort>>,
 ) -> Result<Headless, String> {
+    start_ports_full(
+        locale,
+        width,
+        height,
+        ticket_seed,
+        sequence_seed,
+        save_port,
+        None,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn start_ports_full(
+    locale: Arc<dyn SystemLocalePort>,
+    width: f32,
+    height: f32,
+    ticket_seed: Option<u64>,
+    sequence_seed: Option<(u64, u64)>,
+    save_port: Option<Arc<dyn SelectedFilePort>>,
+    existing_port: Option<Arc<dyn ExistingFileCheckPort>>,
+    replace_port: Option<Arc<dyn ExistingFileReplacePort>>,
+) -> Result<Headless, String> {
     let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(AbsentProbe);
     let mut props = AppProps::new(StartupPlan::empty(), probe).with_system_locale_port(locale);
     if let Some(seed) = ticket_seed {
@@ -170,6 +201,12 @@ fn start_full(
     }
     if let Some(port) = save_port {
         props = props.with_selected_file_port(port);
+    }
+    if let Some(port) = existing_port {
+        props = props.with_existing_file_port(port);
+    }
+    if let Some(port) = replace_port {
+        props = props.with_existing_file_replace_port(port);
     }
     let config = EngineConfig {
         viewport: Size::new(Points(width), Points(height)),
