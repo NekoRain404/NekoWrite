@@ -970,7 +970,7 @@ done
 - **文件白名单与量级**：
   - 根 `Cargo.toml` 仅加 workspace 成员 `crates/nekooffice-engine-pack`；`Cargo.lock` 仅加该本地包条目（无第三方新依赖/版本变化）。
   - 新 crate 仅以下文件：`Cargo.toml`；`src/lib.rs`（≤100）；`src/limits.rs`（≤50）；`src/id.rs`（≤220）；`src/path.rs`（≤240）；`src/digest.rs`（≤90）；`src/json/mod.rs`（≤80）；`src/json/parse.rs`（≤380）；`src/json/write.rs`（≤160）；`src/manifest/mod.rs`（≤320）；`src/manifest/validate.rs`（≤260）；`src/manifest/codec.rs`（≤320）；`src/compat.rs`（≤240）；`src/port.rs`（≤280）；`src/check.rs`（≤220）。业务文件均 <400（上限 600）；若 `json/parse.rs` 逼近 400 预授权拆 `json/string.rs` 并报告。测试：`tests/json_codec.rs`（≤550）、`tests/manifest_contract.rs`（≤700）、`tests/compatibility.rs`（≤350）、`tests/pack_check.rs`（≤600）、`tests/concurrency.rs`（≤350），均 <800；正常 rustfmt、无 `#[rustfmt::skip]`。
-  - 不改 `apps/**`、其他 `crates/nekooffice-*`、`packaging/**`、`scripts/**`、`docs/**`、`references/**`、`spikes/**`；不新增外部依赖/锁版本；不写任何 docs。
+  - 不改 `apps/**`（例外：集成新 workspace 成员时必须同步既有 `apps/nekooffice/tests/workspace_metadata.rs` 与 `workspace_metadata/fixture.rs` 的成员/布局夹具，只允许加入 `nekooffice-engine-pack` 成员，不改其他断言语义）、其他 `crates/nekooffice-*`、`packaging/**`、`scripts/**`、`docs/**`、`references/**`、`spikes/**`；不新增外部依赖/锁版本；不写任何 docs。
 - **实施顺序与验收命令**：先写 JSON/码表与失败回归 → 语义校验/边界 → 兼容查询 → ports/取消门 → 并发；命令均 fresh exit 0：
   ```bash
   cargo test --locked --offline -p nekooffice-engine-pack --test json_codec
