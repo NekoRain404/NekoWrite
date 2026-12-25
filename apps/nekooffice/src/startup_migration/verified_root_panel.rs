@@ -1,27 +1,31 @@
 //! Rendering for VerifiedRoot confirmation, running, outcome, persistent
 //! ready and invalid surfaces. All actions delegate to DiscoveryUi.
 
+use nekooffice_localization::{Message, MessageId};
 use nsh_base::button;
 use nsh_core::prelude::*;
 
 use super::discovery::DiscoveryUi;
 use super::location_rows::location_rows_from;
-use super::verified_root_result::{
-    CLOSE_LABEL, CONFIRM_CANCEL, INVALID_STATUS, READY_STATUS, RECHECK_LABEL, RETRY_LABEL,
-    RUNNING_CANCEL, RUNNING_CANCEL_REQUESTED, RUNNING_CLOSE, RUNNING_MESSAGE, RUNNING_TITLE,
-    VerifiedRootPresentation, VerifiedRootView,
-};
-use super::{BORDER, MUTED, PANEL, TEXT, panel_button};
+use super::verified_root_result::{VerifiedRootPresentation, VerifiedRootView};
+use super::{BORDER, MUTED, PANEL, TEXT};
+use crate::localization::LocaleService;
 use crate::route::HOME_ROUTE_ID;
+use crate::selector::text_for;
+
+fn message_text(locale: LocaleService, message: Message) -> String {
+    text_for(&locale.snapshot_signal().get(), message)
+}
 
 fn surface_text(test_id: &'static str, text_fn: impl Fn() -> String + 'static) -> impl IntoElement {
     text(text_fn)
+        .whitespace_normal()
         .text_size(px(13.0))
         .text_color(TEXT)
         .test_id(test_id)
 }
 
-fn action_button(
+pub(in crate::startup_migration) fn action_button(
     test_id: &'static str,
     label: impl Fn() -> String + 'static,
     disabled: impl Fn() -> bool + 'static,
@@ -29,6 +33,8 @@ fn action_button(
 ) -> impl IntoElement {
     button()
         .test_id(test_id)
+        .flex_shrink(1.0)
+        .min_w(px(0.0))
         .disabled(disabled)
         .on_press(on_press)
         .px(px(12.0))
@@ -37,10 +43,15 @@ fn action_button(
         .border_1()
         .border_color(BORDER)
         .bg(PANEL)
-        .child(text(label).text_size(px(13.0)).text_color(TEXT))
+        .child(
+            text(label)
+                .whitespace_normal()
+                .text_size(px(13.0))
+                .text_color(TEXT),
+        )
 }
 
-pub(super) fn confirm_surface(ui: DiscoveryUi) -> impl IntoElement {
+pub(super) fn confirm_surface(ui: DiscoveryUi, locale: LocaleService) -> impl IntoElement {
     let view_signal = ui.verified_root_view();
     let title_view = view_signal;
     let target_view = view_signal;
@@ -58,7 +69,9 @@ pub(super) fn confirm_surface(ui: DiscoveryUi) -> impl IntoElement {
         .child(surface_text(
             "verified-root-confirm-title",
             move || match title_view.get() {
-                VerifiedRootView::Confirm(confirm) => confirm.title().to_owned(),
+                VerifiedRootView::Confirm(confirm) => {
+                    message_text(locale, Message::new(confirm.title_id()))
+                }
                 _ => String::new(),
             },
         ))
@@ -85,26 +98,32 @@ pub(super) fn confirm_surface(ui: DiscoveryUi) -> impl IntoElement {
         .child(surface_text(
             "verified-root-confirm-impact",
             move || match impact_view.get() {
-                VerifiedRootView::Confirm(confirm) => confirm.impact().to_owned(),
+                VerifiedRootView::Confirm(confirm) => {
+                    message_text(locale, Message::new(confirm.impact_id()))
+                }
                 _ => String::new(),
             },
         ))
         .child(
             view()
                 .flex_row()
+                .flex_wrap()
                 .gap(px(8.0))
                 .child(action_button(
                     "verified-root-confirm",
                     move || match action_view.get() {
-                        VerifiedRootView::Confirm(confirm) => confirm.action().to_owned(),
+                        VerifiedRootView::Confirm(confirm) => {
+                            message_text(locale, Message::new(confirm.action_id()))
+                        }
                         _ => String::new(),
                     },
                     || false,
                     move || confirm_ui.confirm_verified_root_authorization(),
                 ))
-                .child(panel_button(
+                .child(action_button(
                     "verified-root-confirm-cancel",
-                    CONFIRM_CANCEL,
+                    move || message_text(locale, Message::new(MessageId::DataLocationCancel)),
+                    || false,
                     move || cancel_ui.cancel_verified_root_confirmation(),
                 )),
         )
@@ -114,6 +133,7 @@ pub(super) fn running_surface(
     ui: DiscoveryUi,
     panel_open: Signal<bool>,
     current_route: Signal<&'static str>,
+    locale: LocaleService,
 ) -> impl IntoElement {
     let cancel_ui = ui.clone();
     let close_ui = ui.clone();
@@ -126,36 +146,47 @@ pub(super) fn running_surface(
         .min_h(px(0.0))
         .gap(px(10.0))
         .child(
-            text(RUNNING_TITLE)
-                .text_size(px(18.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(TEXT)
-                .test_id("verified-root-running-title"),
-        )
-        .child(
-            text(move || {
-                if cancel_requested.get() {
-                    RUNNING_CANCEL_REQUESTED
-                } else {
-                    RUNNING_MESSAGE
-                }
-            })
-            .text_size(px(13.0))
-            .text_color(TEXT)
-            .test_id("verified-root-running-message"),
+            scroll().flex_1().min_h(px(0.0)).child(
+                view()
+                    .flex_col()
+                    .gap(px(10.0))
+                    .child(
+                        text(move || {
+                            message_text(locale, Message::new(MessageId::VerifiedRunningTitle))
+                        })
+                        .whitespace_normal()
+                        .text_size(px(18.0))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(TEXT)
+                        .test_id("verified-root-running-title"),
+                    )
+                    .child(surface_text("verified-root-running-message", move || {
+                        message_text(
+                            locale,
+                            Message::new(if cancel_requested.get() {
+                                MessageId::VerifiedRunningCancelRequested
+                            } else {
+                                MessageId::VerifiedRunningMessage
+                            }),
+                        )
+                    })),
+            ),
         )
         .child(
             view()
                 .flex_row()
+                .flex_wrap()
                 .gap(px(8.0))
-                .child(panel_button(
+                .child(action_button(
                     "verified-root-running-cancel",
-                    RUNNING_CANCEL,
+                    move || message_text(locale, Message::new(MessageId::DataLocationCancel)),
+                    || false,
                     move || cancel_ui.request_verified_root_cancel(),
                 ))
-                .child(panel_button(
+                .child(action_button(
                     "verified-root-running-close",
-                    RUNNING_CLOSE,
+                    move || message_text(locale, Message::new(MessageId::Close)),
+                    || false,
                     move || {
                         close_ui.invalidate();
                         panel_open.set(false);
@@ -169,6 +200,7 @@ pub(super) fn outcome_surface(
     ui: DiscoveryUi,
     panel_open: Signal<bool>,
     current_route: Signal<&'static str>,
+    locale: LocaleService,
 ) -> impl IntoElement {
     let kind_view = ui.verified_root_view();
     let message_view = kind_view;
@@ -182,23 +214,33 @@ pub(super) fn outcome_surface(
         .flex_1()
         .min_h(px(0.0))
         .gap(px(10.0))
-        .child(surface_text(
-            "verified-root-result-kind",
-            move || match kind_view.get() {
-                VerifiedRootView::Outcome(outcome) => outcome.kind.label().to_owned(),
-                _ => String::new(),
-            },
-        ))
-        .child(surface_text(
-            "verified-root-result-message",
-            move || match message_view.get() {
-                VerifiedRootView::Outcome(outcome) => outcome.message,
-                _ => String::new(),
-            },
-        ))
+        .child(
+            scroll().flex_1().min_h(px(0.0)).child(
+                view()
+                    .flex_col()
+                    .gap(px(10.0))
+                    .child(surface_text(
+                        "verified-root-result-kind",
+                        move || match kind_view.get() {
+                            VerifiedRootView::Outcome(outcome) => {
+                                message_text(locale, Message::new(outcome.kind.message_id()))
+                            }
+                            _ => String::new(),
+                        },
+                    ))
+                    .child(surface_text(
+                        "verified-root-result-message",
+                        move || match message_view.get() {
+                            VerifiedRootView::Outcome(outcome) => outcome.message,
+                            _ => String::new(),
+                        },
+                    )),
+            ),
+        )
         .child(
             view()
                 .flex_row()
+                .flex_wrap()
                 .gap(px(8.0))
                 .child(when(
                     move || {
@@ -212,15 +254,18 @@ pub(super) fn outcome_surface(
                         let action_ui = retry_action_ui.clone();
                         action_button(
                             "verified-root-retry",
-                            || RETRY_LABEL.to_owned(),
+                            move || {
+                                message_text(locale, Message::new(MessageId::DataLocationRetry))
+                            },
                             move || !disabled_ui.retry_verified_root_available(),
                             move || action_ui.retry_verified_root(),
                         )
                     },
                 ))
-                .child(panel_button(
+                .child(action_button(
                     "verified-root-close",
-                    CLOSE_LABEL,
+                    move || message_text(locale, Message::new(MessageId::Close)),
+                    || false,
                     move || {
                         close_ui.invalidate();
                         panel_open.set(false);
@@ -230,7 +275,7 @@ pub(super) fn outcome_surface(
         )
 }
 
-pub(super) fn persistent_panel(ui: DiscoveryUi) -> impl IntoElement {
+pub(super) fn persistent_panel(ui: DiscoveryUi, locale: LocaleService) -> impl IntoElement {
     let presentation = ui.verified_root_presentation();
     let ready_presentation = presentation;
     let target_presentation = presentation;
@@ -257,10 +302,13 @@ pub(super) fn persistent_panel(ui: DiscoveryUi) -> impl IntoElement {
                     .border_color(BORDER)
                     .bg(PANEL)
                     .child(
-                        text(READY_STATUS)
-                            .text_size(px(12.0))
-                            .text_color(TEXT)
-                            .test_id("root-ready-status"),
+                        text(move || {
+                            message_text(locale, Message::new(MessageId::VerifiedReadyStatus))
+                        })
+                        .whitespace_normal()
+                        .text_size(px(12.0))
+                        .text_color(TEXT)
+                        .test_id("root-ready-status"),
                     )
                     .child(surface_text(
                         "root-ready-target",
@@ -274,7 +322,7 @@ pub(super) fn persistent_panel(ui: DiscoveryUi) -> impl IntoElement {
                         let action_ui = recheck_action_ui.clone();
                         action_button(
                             "root-recheck",
-                            || RECHECK_LABEL.to_owned(),
+                            move || message_text(locale, Message::new(MessageId::VerifiedRecheck)),
                             move || !disabled_ui.can_recheck_verified_root(),
                             move || action_ui.recheck_verified_root(),
                         )
@@ -294,10 +342,13 @@ pub(super) fn persistent_panel(ui: DiscoveryUi) -> impl IntoElement {
                     .border_color(BORDER)
                     .bg(PANEL)
                     .child(
-                        text(INVALID_STATUS)
-                            .text_size(px(12.0))
-                            .text_color(MUTED)
-                            .test_id("root-invalid-status"),
+                        text(move || {
+                            message_text(locale, Message::new(MessageId::VerifiedInvalidStatus))
+                        })
+                        .whitespace_normal()
+                        .text_size(px(12.0))
+                        .text_color(MUTED)
+                        .test_id("root-invalid-status"),
                     )
             },
         ))

@@ -103,11 +103,16 @@ pub(in crate::startup_migration) fn panel_button_disabled(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::selector::text_for;
     use crate::snapshot::LocaleGeneration;
+    use crate::startup_migration::verified_root_panel::action_button;
     use nekooffice_localization::builtin::builtin_catalogs;
     use nekooffice_localization::{
         Catalog, CatalogSet, LanguageTag, LocalePreference, Message, RawMessage, RenderError,
     };
+    use nsh_core::element::{Component, NoEvent, Root, Scope};
+    use nsh_engine::EngineConfig;
+    use nsh_testing::Headless;
 
     const STARTUP_IDS: [MessageId; 27] = [
         MessageId::StartupCreateEmptyEntry,
@@ -137,6 +142,34 @@ mod tests {
         MessageId::StartupKindBusy,
         MessageId::StartupKindRejected,
         MessageId::StartupKindObserved,
+    ];
+
+    const VERIFIED_PENDING_IDS: [MessageId; 25] = [
+        MessageId::VerifiedCreateEntry,
+        MessageId::VerifiedVerifyEntry,
+        MessageId::VerifiedConfirmCreateTitle,
+        MessageId::VerifiedConfirmVerifyTitle,
+        MessageId::VerifiedConfirmCreateImpact,
+        MessageId::VerifiedConfirmVerifyImpact,
+        MessageId::VerifiedActionCreateAndUse,
+        MessageId::VerifiedActionVerifyAndUse,
+        MessageId::VerifiedRunningTitle,
+        MessageId::VerifiedRunningMessage,
+        MessageId::VerifiedRunningCancelRequested,
+        MessageId::VerifiedReadyStatus,
+        MessageId::VerifiedInvalidStatus,
+        MessageId::VerifiedRecheck,
+        MessageId::StartupKindAuthorized,
+        MessageId::StartupKindRefused,
+        MessageId::StartupKindIndeterminate,
+        MessageId::StartupKindCancelled,
+        MessageId::StartupPendingCount,
+        MessageId::StartupPendingRejectedCount,
+        MessageId::StartupPendingFirstId,
+        MessageId::StartupPendingNotOpened,
+        MessageId::StartupPendingRootUnverified,
+        MessageId::StartupPendingNotKept,
+        MessageId::StartupPendingCancelFirst,
     ];
 
     fn snapshot_without_entries() -> LocaleSnapshot {
@@ -171,6 +204,15 @@ mod tests {
         )
     }
 
+    fn sample_message(id: MessageId) -> Message {
+        match id.argument_names() {
+            [] => Message::new(id),
+            ["count"] => Message::with_text(id, "count", "7"),
+            ["id"] => Message::with_text(id, "id", "3"),
+            _ => panic!("unexpected args for {id:?}"),
+        }
+    }
+
     #[test]
     fn missing_noncritical_labels_placeholder_without_disabling_and_close_is_disabled() {
         let snapshot = snapshot_without_entries();
@@ -188,9 +230,16 @@ mod tests {
         ]
         .into_iter()
         .chain(STARTUP_IDS)
+        .chain(VERIFIED_PENDING_IDS)
         {
-            assert_eq!(static_text(&snapshot, id), "[unavailable]", "{id:?}");
-            assert!(!panel_button_disabled(&snapshot, id), "{id:?}");
+            assert_eq!(
+                snapshot.render(&sample_message(id)),
+                Ok("[unavailable]".to_owned()),
+                "{id:?}"
+            );
+            if id.argument_names().is_empty() {
+                assert!(!panel_button_disabled(&snapshot, id), "{id:?}");
+            }
         }
         assert_eq!(static_text(&snapshot, MessageId::Close), "[unavailable]");
         assert!(panel_button_disabled(&snapshot, MessageId::Close));
@@ -231,10 +280,58 @@ mod tests {
             ]
             .into_iter()
             .chain(STARTUP_IDS)
+            .chain(VERIFIED_PENDING_IDS)
             {
-                assert!(!static_text(&snapshot, id).is_empty(), "{locale} {id:?}");
-                assert!(!panel_button_disabled(&snapshot, id), "{locale} {id:?}");
+                let message = sample_message(id);
+                assert!(snapshot.render(&message).is_ok(), "{locale} {id:?}");
+                if id.argument_names().is_empty() {
+                    assert!(!panel_button_disabled(&snapshot, id), "{locale} {id:?}");
+                }
             }
         }
+    }
+    struct VerifiedCloseProbe;
+
+    impl Component for VerifiedCloseProbe {
+        type Props = ();
+        type Event = NoEvent;
+
+        fn view(_: (), _cx: Scope<NoEvent>) -> impl IntoElement {
+            let presses = signal(0usize);
+            let snapshot = signal(snapshot_without_entries());
+            view()
+                .flex_col()
+                .child(action_button(
+                    "verified-root-close",
+                    move || text_for(&snapshot.get(), Message::new(MessageId::Close)),
+                    || false,
+                    move || presses.update(|count| *count += 1),
+                ))
+                .child(text(move || presses.get().to_string()).test_id("verified-close-presses"))
+        }
+    }
+
+    fn node_name(app: &Headless, selector: &str) -> String {
+        app.screen()
+            .accessibility(Some(selector))
+            .expect("selector")
+            .map(|node| node.name)
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn missing_close_stays_placeholder_and_verified_action_button_keeps_callback()
+    -> Result<(), String> {
+        let snapshot = snapshot_without_entries();
+        assert_eq!(static_text(&snapshot, MessageId::Close), "[unavailable]");
+        assert!(panel_button_disabled(&snapshot, MessageId::Close));
+        let mut app = Headless::start(EngineConfig::new(Root::new::<VerifiedCloseProbe>(|| ())))
+            .map_err(|error| error.to_string())?;
+        app.wait_for("id:verified-root-close")?;
+        assert_eq!(node_name(&app, "id:verified-root-close"), "[unavailable]");
+        assert!(app.screen().enabled("id:verified-root-close")?);
+        app.press("id:verified-root-close")?;
+        assert_eq!(node_name(&app, "id:verified-close-presses"), "1");
+        Ok(())
     }
 }

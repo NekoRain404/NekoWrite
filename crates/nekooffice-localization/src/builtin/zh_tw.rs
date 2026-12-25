@@ -350,6 +350,58 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(StartupKindBusy, "忙碌"),
         RawMessage::plain(StartupKindRejected, "已拒絕"),
         RawMessage::plain(StartupKindObserved, "已觀察"),
+        RawMessage::plain(VerifiedCreateEntry, "建立並使用資料資料夾…"),
+        RawMessage::plain(VerifiedVerifyEntry, "驗證並使用資料資料夾…"),
+        RawMessage::plain(VerifiedConfirmCreateTitle, "建立並使用資料資料夾"),
+        RawMessage::plain(VerifiedConfirmVerifyTitle, "驗證並使用資料資料夾"),
+        RawMessage::plain(
+            VerifiedConfirmCreateImpact,
+            "此操作僅建立空的資料資料夾及其根記錄，然後為本次工作階段授權此資料資料夾。不會遷移或開啟任何檔案，也不會連線任何設定、文件或服務。",
+        ),
+        RawMessage::plain(
+            VerifiedConfirmVerifyImpact,
+            "此操作驗證現有資料資料夾記錄，並為本次工作階段授權此資料資料夾。不會建立、覆寫或刪除任何內容，也不會連線任何設定、文件或服務。",
+        ),
+        RawMessage::plain(VerifiedActionCreateAndUse, "建立並使用"),
+        RawMessage::plain(VerifiedActionVerifyAndUse, "驗證並使用"),
+        RawMessage::plain(VerifiedRunningTitle, "正在授權資料資料夾"),
+        RawMessage::plain(
+            VerifiedRunningMessage,
+            "正在為本次工作階段授權已檢查的資料資料夾…",
+        ),
+        RawMessage::plain(
+            VerifiedRunningCancelRequested,
+            "已要求取消；正在等待授權操作停止…",
+        ),
+        RawMessage::plain(
+            VerifiedReadyStatus,
+            "資料資料夾已為本次工作階段授權。設定、文件或服務尚未連線。",
+        ),
+        RawMessage::plain(
+            VerifiedInvalidStatus,
+            "資料資料夾授權已不再有效；設定、文件或服務尚未連線。",
+        ),
+        RawMessage::plain(VerifiedRecheck, "再次檢查資料資料夾"),
+        RawMessage::plain(StartupKindAuthorized, "已授權"),
+        RawMessage::plain(StartupKindRefused, "已拒絕"),
+        RawMessage::plain(StartupKindIndeterminate, "不確定"),
+        RawMessage::plain(StartupKindCancelled, "已取消"),
+        RawMessage::plain(StartupPendingCount, "待開啟的請求：{count}"),
+        RawMessage::plain(
+            StartupPendingRejectedCount,
+            "命令列已拒絕 {count} 個參數；未排入任何內容。",
+        ),
+        RawMessage::plain(StartupPendingFirstId, "首個請求 ID：{id}"),
+        RawMessage::plain(
+            StartupPendingNotOpened,
+            "尚未開啟 — 待開啟的請求正在等待已驗證的資料根。",
+        ),
+        RawMessage::plain(
+            StartupPendingRootUnverified,
+            "資料根尚未驗證；尚未讀取任何檔案。",
+        ),
+        RawMessage::plain(StartupPendingNotKept, "待開啟的請求在結束後不會保留。"),
+        RawMessage::plain(StartupPendingCancelFirst, "取消首個待開啟請求"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

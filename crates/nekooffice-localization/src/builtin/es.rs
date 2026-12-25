@@ -471,6 +471,67 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(StartupKindBusy, "ocupado"),
         RawMessage::plain(StartupKindRejected, "rechazado"),
         RawMessage::plain(StartupKindObserved, "observado"),
+        RawMessage::plain(VerifiedCreateEntry, "Crear y usar carpeta de datos…"),
+        RawMessage::plain(VerifiedVerifyEntry, "Verificar y usar carpeta de datos…"),
+        RawMessage::plain(VerifiedConfirmCreateTitle, "Crear y usar carpeta de datos"),
+        RawMessage::plain(
+            VerifiedConfirmVerifyTitle,
+            "Verificar y usar carpeta de datos",
+        ),
+        RawMessage::plain(
+            VerifiedConfirmCreateImpact,
+            "Esto solo crea la carpeta de datos vacía y su registro raíz, y luego autoriza la carpeta para esta sesión. No se migran ni abren archivos, y no se conectan configuración, documentos ni servicios.",
+        ),
+        RawMessage::plain(
+            VerifiedConfirmVerifyImpact,
+            "Esto verifica el registro de la carpeta de datos existente y autoriza la carpeta para esta sesión. No se crea, sobrescribe ni elimina nada, y no se conectan configuración, documentos ni servicios.",
+        ),
+        RawMessage::plain(VerifiedActionCreateAndUse, "Crear y usar"),
+        RawMessage::plain(VerifiedActionVerifyAndUse, "Verificar y usar"),
+        RawMessage::plain(VerifiedRunningTitle, "Autorizando carpeta de datos"),
+        RawMessage::plain(
+            VerifiedRunningMessage,
+            "Autorizando la carpeta de datos comprobada para esta sesión…",
+        ),
+        RawMessage::plain(
+            VerifiedRunningCancelRequested,
+            "Se solicitó la cancelación; esperando a que se detenga la operación de autorización…",
+        ),
+        RawMessage::plain(
+            VerifiedReadyStatus,
+            "Carpeta de datos autorizada para esta sesión. No se han conectado configuración, documentos ni servicios.",
+        ),
+        RawMessage::plain(
+            VerifiedInvalidStatus,
+            "La autorización de la carpeta de datos ya no está vigente; no se han conectado configuración, documentos ni servicios.",
+        ),
+        RawMessage::plain(VerifiedRecheck, "Comprobar carpeta de datos de nuevo"),
+        RawMessage::plain(StartupKindAuthorized, "autorizado"),
+        RawMessage::plain(StartupKindRefused, "rechazado"),
+        RawMessage::plain(StartupKindIndeterminate, "indeterminado"),
+        RawMessage::plain(StartupKindCancelled, "cancelado"),
+        RawMessage::plain(StartupPendingCount, "Aperturas pendientes: {count}"),
+        RawMessage::plain(
+            StartupPendingRejectedCount,
+            "Se rechazaron {count} argumento(s) de la línea de comandos; no se puso nada en cola.",
+        ),
+        RawMessage::plain(StartupPendingFirstId, "ID de la primera solicitud: {id}"),
+        RawMessage::plain(
+            StartupPendingNotOpened,
+            "Aún no se ha abierto: las aperturas pendientes esperan una raíz de datos verificada.",
+        ),
+        RawMessage::plain(
+            StartupPendingRootUnverified,
+            "La raíz de datos aún no está verificada; no se ha leído ningún archivo.",
+        ),
+        RawMessage::plain(
+            StartupPendingNotKept,
+            "Las aperturas pendientes no se conservan después de salir.",
+        ),
+        RawMessage::plain(
+            StartupPendingCancelFirst,
+            "Cancelar la primera apertura pendiente",
+        ),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

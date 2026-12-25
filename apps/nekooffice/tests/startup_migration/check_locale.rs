@@ -12,6 +12,8 @@ use nekooffice_platform::system_locale::{
     LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
 };
 
+#[path = "check_locale/verified.rs"]
+mod verified;
 #[path = "check_locale/warning.rs"]
 mod warning;
 
@@ -567,6 +569,7 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
             cancel_check,
             observe_entry,
             observe_title,
+            create_verified_entry,
         ) = if locale == "ja" {
             (
                 "空のデータフォルダーを作成…",
@@ -578,6 +581,7 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
                 "確認をキャンセル",
                 "既存のデータフォルダーを観察…",
                 "既存のデータフォルダーを観察（読み取り専用）",
+                "データフォルダーを作成して使用…",
             )
         } else {
             (
@@ -590,6 +594,7 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
                 "取消检查",
                 "观察现有数据文件夹…",
                 "观察现有数据文件夹（只读）",
+                "创建并使用数据文件夹…",
             )
         };
         // Preview surface body remains English; only its check-surface entry is localized.
@@ -661,11 +666,7 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         app.wait_for("id:check-data-locations")?;
         open_panel(&mut app)?;
         wait_text(&mut app, "id:create-empty-root", create_entry)?;
-        wait_text(
-            &mut app,
-            "id:create-verified-root",
-            "Create and use data folder…",
-        )?;
+        wait_text(&mut app, "id:create-verified-root", create_verified_entry)?;
         app.press("id:create-empty-root")?;
         wait_present(&mut app, "id:create-root-confirm-title")?;
         wait_text(&mut app, "id:create-root-confirm-title", create_title)?;
@@ -690,28 +691,6 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         app.press("id:observe-existing-root")?;
         wait_present(&mut app, "id:observe-root-title")?;
         wait_text(&mut app, "id:observe-root-title", observe_title)?;
-
-        // Verified-root confirmation rows/body stay English.
-        let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::AllAbsent)));
-        let mut app = start_locale(
-            AppProps::new(valid_plan(), probe_arc(&probe)),
-            Arc::new(FixedLocale(locale)),
-            960.0,
-        )?;
-        app.wait_for("id:check-data-locations")?;
-        open_panel(&mut app)?;
-        wait_text(
-            &mut app,
-            "id:create-verified-root",
-            "Create and use data folder…",
-        )?;
-        app.press("id:create-verified-root")?;
-        wait_present(&mut app, "id:verified-root-confirm-title")?;
-        assert_eq!(
-            view_text(&app, "id:verified-root-confirm-title"),
-            "Create and use data folder"
-        );
-        wait_text(&mut app, &status(NEW_ID), "absent")?;
 
         // Reconciliation entry is localized, but its own screen stays English.
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::Marker)));

@@ -125,9 +125,10 @@ pub(super) fn check_surface(
                     },
                     move || {
                         let create = verified_create_action_ui.clone();
-                        panel_button(
+                        localized_panel_button(
+                            locale,
                             "create-verified-root",
-                            "Create and use data folder…",
+                            MessageId::VerifiedCreateEntry,
                             move || {
                                 create.reset_diagnostic_copy();
                                 create.begin_verified_root_confirmation(RootUseMode::CreateFresh);
@@ -142,9 +143,10 @@ pub(super) fn check_surface(
                     },
                     move || {
                         let verify = verified_verify_action_ui.clone();
-                        panel_button(
+                        localized_panel_button(
+                            locale,
                             "verify-verified-root",
-                            "Verify and use data folder…",
+                            MessageId::VerifiedVerifyEntry,
                             move || {
                                 verify.reset_diagnostic_copy();
                                 verify

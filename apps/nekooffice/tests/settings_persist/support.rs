@@ -234,7 +234,7 @@ pub(super) fn authorize_existing_root(app: &mut Headless) -> Result<(), String> 
     app.wait_for("id:verified-root-confirm-panel")?;
     app.press("id:verified-root-confirm")?;
     app.wait_for("id:verified-root-result-panel")?;
-    wait_text(app, "id:verified-root-result-kind", "authorized")?;
+    app.wait_for("id:root-ready-status")?;
     app.press("id:verified-root-close")?;
     app.wait_for_gone("id:verified-root-result-panel", Duration::from_secs(2))?;
     app.wait_for("id:page-home")?;

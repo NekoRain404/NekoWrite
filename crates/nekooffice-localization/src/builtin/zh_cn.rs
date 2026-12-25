@@ -347,6 +347,58 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(StartupKindBusy, "繁忙"),
         RawMessage::plain(StartupKindRejected, "已拒绝"),
         RawMessage::plain(StartupKindObserved, "已观察"),
+        RawMessage::plain(VerifiedCreateEntry, "创建并使用数据文件夹…"),
+        RawMessage::plain(VerifiedVerifyEntry, "验证并使用数据文件夹…"),
+        RawMessage::plain(VerifiedConfirmCreateTitle, "创建并使用数据文件夹"),
+        RawMessage::plain(VerifiedConfirmVerifyTitle, "验证并使用数据文件夹"),
+        RawMessage::plain(
+            VerifiedConfirmCreateImpact,
+            "此操作仅创建空数据文件夹及其根记录，然后为本次会话授权该文件夹。不会迁移或打开任何文件，也不会连接任何设置、文档或服务。",
+        ),
+        RawMessage::plain(
+            VerifiedConfirmVerifyImpact,
+            "此操作验证现有数据文件夹记录，并为本次会话授权该文件夹。不会创建、覆盖或删除任何内容，也不会连接任何设置、文档或服务。",
+        ),
+        RawMessage::plain(VerifiedActionCreateAndUse, "创建并使用"),
+        RawMessage::plain(VerifiedActionVerifyAndUse, "验证并使用"),
+        RawMessage::plain(VerifiedRunningTitle, "正在授权数据文件夹"),
+        RawMessage::plain(
+            VerifiedRunningMessage,
+            "正在为本次会话授权已检查的数据文件夹…",
+        ),
+        RawMessage::plain(
+            VerifiedRunningCancelRequested,
+            "已请求取消；正在等待授权操作停止…",
+        ),
+        RawMessage::plain(
+            VerifiedReadyStatus,
+            "数据文件夹已为本次会话授权。设置、文档或服务尚未连接。",
+        ),
+        RawMessage::plain(
+            VerifiedInvalidStatus,
+            "数据文件夹授权已不再有效；设置、文档或服务尚未连接。",
+        ),
+        RawMessage::plain(VerifiedRecheck, "再次检查数据文件夹"),
+        RawMessage::plain(StartupKindAuthorized, "已授权"),
+        RawMessage::plain(StartupKindRefused, "已拒绝"),
+        RawMessage::plain(StartupKindIndeterminate, "不确定"),
+        RawMessage::plain(StartupKindCancelled, "已取消"),
+        RawMessage::plain(StartupPendingCount, "待打开的请求：{count}"),
+        RawMessage::plain(
+            StartupPendingRejectedCount,
+            "命令行已拒绝 {count} 个参数；未排队任何内容。",
+        ),
+        RawMessage::plain(StartupPendingFirstId, "首个请求 ID：{id}"),
+        RawMessage::plain(
+            StartupPendingNotOpened,
+            "尚未打开 — 待打开的请求正在等待已验证的数据根。",
+        ),
+        RawMessage::plain(
+            StartupPendingRootUnverified,
+            "数据根尚未验证；尚未读取任何文件。",
+        ),
+        RawMessage::plain(StartupPendingNotKept, "待打开的请求在退出后不会保留。"),
+        RawMessage::plain(StartupPendingCancelFirst, "取消首个待打开请求"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

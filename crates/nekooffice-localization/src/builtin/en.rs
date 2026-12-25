@@ -422,6 +422,61 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(StartupKindBusy, "busy"),
         RawMessage::plain(StartupKindRejected, "rejected"),
         RawMessage::plain(StartupKindObserved, "observed"),
+        RawMessage::plain(VerifiedCreateEntry, "Create and use data folder…"),
+        RawMessage::plain(VerifiedVerifyEntry, "Verify and use data folder…"),
+        RawMessage::plain(VerifiedConfirmCreateTitle, "Create and use data folder"),
+        RawMessage::plain(VerifiedConfirmVerifyTitle, "Verify and use data folder"),
+        RawMessage::plain(
+            VerifiedConfirmCreateImpact,
+            "This creates only the empty data folder and its root record, then authorizes the folder for this session. No files are migrated or opened, and no settings, documents or services are connected.",
+        ),
+        RawMessage::plain(
+            VerifiedConfirmVerifyImpact,
+            "This verifies the existing data folder record and authorizes it for this session. Nothing is created, overwritten or deleted, and no settings, documents or services are connected.",
+        ),
+        RawMessage::plain(VerifiedActionCreateAndUse, "Create and use"),
+        RawMessage::plain(VerifiedActionVerifyAndUse, "Verify and use"),
+        RawMessage::plain(VerifiedRunningTitle, "Authorizing data folder"),
+        RawMessage::plain(
+            VerifiedRunningMessage,
+            "Authorizing the checked data folder for this session…",
+        ),
+        RawMessage::plain(
+            VerifiedRunningCancelRequested,
+            "Cancellation requested; waiting for the authorization operation to stop…",
+        ),
+        RawMessage::plain(
+            VerifiedReadyStatus,
+            "Data folder authorized for this session. Settings, documents and services are not connected.",
+        ),
+        RawMessage::plain(
+            VerifiedInvalidStatus,
+            "The data folder authorization is no longer current; settings, documents and services are not connected.",
+        ),
+        RawMessage::plain(VerifiedRecheck, "Check data folder again"),
+        RawMessage::plain(StartupKindAuthorized, "authorized"),
+        RawMessage::plain(StartupKindRefused, "refused"),
+        RawMessage::plain(StartupKindIndeterminate, "indeterminate"),
+        RawMessage::plain(StartupKindCancelled, "cancelled"),
+        RawMessage::plain(StartupPendingCount, "Pending opens: {count}"),
+        RawMessage::plain(
+            StartupPendingRejectedCount,
+            "Command line rejected: {count} argument(s); nothing was queued.",
+        ),
+        RawMessage::plain(StartupPendingFirstId, "First request ID: {id}"),
+        RawMessage::plain(
+            StartupPendingNotOpened,
+            "Not opened yet — pending opens wait for a verified data root.",
+        ),
+        RawMessage::plain(
+            StartupPendingRootUnverified,
+            "Data root is not verified yet; no file has been read.",
+        ),
+        RawMessage::plain(
+            StartupPendingNotKept,
+            "Pending opens are not kept after exit.",
+        ),
+        RawMessage::plain(StartupPendingCancelFirst, "Cancel first pending open"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

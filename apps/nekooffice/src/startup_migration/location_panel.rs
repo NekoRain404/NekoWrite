@@ -134,18 +134,28 @@ pub(super) fn location_panel(
         .min_h(px(0.0))
         .child(when(
             move || matches!(verified_mode.get(), VerifiedRootView::Confirm(_)),
-            move || verified_confirm_surface(verified_confirm_ui.clone()),
+            move || verified_confirm_surface(verified_confirm_ui.clone(), locale),
         ))
         .child(when(
             move || matches!(verified_mode.get(), VerifiedRootView::Running),
             move || {
-                verified_running_surface(verified_running_ui.clone(), panel_open, current_route)
+                verified_running_surface(
+                    verified_running_ui.clone(),
+                    panel_open,
+                    current_route,
+                    locale,
+                )
             },
         ))
         .child(when(
             move || matches!(verified_mode.get(), VerifiedRootView::Outcome(_)),
             move || {
-                verified_outcome_surface(verified_outcome_ui.clone(), panel_open, current_route)
+                verified_outcome_surface(
+                    verified_outcome_ui.clone(),
+                    panel_open,
+                    current_route,
+                    locale,
+                )
             },
         ))
         .child(when(
@@ -234,5 +244,5 @@ pub(super) fn location_panel(
             },
             move || migration_intent_surface(intent_ui.clone(), panel_open, current_route),
         ))
-        .child(verified_persistent_panel(persistent_ui))
+        .child(verified_persistent_panel(persistent_ui, locale))
 }

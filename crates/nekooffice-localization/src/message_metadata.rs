@@ -30,6 +30,8 @@ impl MessageId {
             Self::TrashNeedsAttentionReason => &["reason"],
             Self::TrashRowBytes => &["size"],
             Self::TrashRowDeletedAt => &["time"],
+            Self::StartupPendingCount | Self::StartupPendingRejectedCount => &["count"],
+            Self::StartupPendingFirstId => &["id"],
             _ => &[],
         }
     }
@@ -175,6 +177,31 @@ impl MessageId {
                 | Self::StartupKindBusy
                 | Self::StartupKindRejected
                 | Self::StartupKindObserved
+                | Self::VerifiedCreateEntry
+                | Self::VerifiedVerifyEntry
+                | Self::VerifiedConfirmCreateTitle
+                | Self::VerifiedConfirmVerifyTitle
+                | Self::VerifiedConfirmCreateImpact
+                | Self::VerifiedConfirmVerifyImpact
+                | Self::VerifiedActionCreateAndUse
+                | Self::VerifiedActionVerifyAndUse
+                | Self::VerifiedRunningTitle
+                | Self::VerifiedRunningMessage
+                | Self::VerifiedRunningCancelRequested
+                | Self::VerifiedReadyStatus
+                | Self::VerifiedInvalidStatus
+                | Self::VerifiedRecheck
+                | Self::StartupKindAuthorized
+                | Self::StartupKindRefused
+                | Self::StartupKindIndeterminate
+                | Self::StartupKindCancelled
+                | Self::StartupPendingCount
+                | Self::StartupPendingRejectedCount
+                | Self::StartupPendingFirstId
+                | Self::StartupPendingNotOpened
+                | Self::StartupPendingRootUnverified
+                | Self::StartupPendingNotKept
+                | Self::StartupPendingCancelFirst
         )
     }
 }

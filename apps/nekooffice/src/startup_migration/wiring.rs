@@ -294,7 +294,7 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                     move || {
                         view()
                             .disabled(move || note.prompt_live())
-                            .child(pending_panel(pending))
+                            .child(pending_panel(pending, locale))
                     },
                 ))
                 .child(when(

@@ -1,18 +1,21 @@
 //! Bootstrap Home view for cold-start pending-open intents.
 
+use nekooffice_localization::{Message, MessageId};
 use nsh_core::prelude::*;
 
-use super::BORDER;
-use super::MUTED;
-use super::PANEL;
-use super::TEXT;
-use super::panel_button;
 use super::pending_open::{
     MAX_DISPLAY_PATH_CHARS, PendingCancelAction, PendingOpenRejection, PendingOpenState,
     bounded_display_path,
 };
+use super::wiring::localized_panel_button;
+use super::{BORDER, MUTED, PANEL, TEXT};
+use crate::localization::LocaleService;
+use crate::selector::text_for;
 
-pub(super) fn pending_panel(pending: Signal<PendingOpenState>) -> impl IntoElement {
+pub(super) fn pending_panel(
+    pending: Signal<PendingOpenState>,
+    locale: LocaleService,
+) -> impl IntoElement {
     view()
         .test_id("pending-open-panel")
         .flex_col()
@@ -23,11 +26,19 @@ pub(super) fn pending_panel(pending: Signal<PendingOpenState>) -> impl IntoEleme
         .border_color(BORDER)
         .bg(PANEL)
         .child(
-            text(move || pending.with(|state| format!("Pending opens: {}", state.count())))
-                .text_size(px(14.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(TEXT)
-                .test_id("pending-open-count"),
+            text(move || {
+                let count = pending.with(|state| state.count()).to_string();
+                let snapshot = locale.snapshot_signal().get();
+                text_for(
+                    &snapshot,
+                    Message::with_text(MessageId::StartupPendingCount, "count", count),
+                )
+            })
+            .whitespace_normal()
+            .text_size(px(14.0))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(TEXT)
+            .test_id("pending-open-count"),
         )
         .child(when(
             move || pending.with(|state| state.rejected_total() > 0),
@@ -38,13 +49,18 @@ pub(super) fn pending_panel(pending: Signal<PendingOpenState>) -> impl IntoEleme
                     .gap(px(2.0))
                     .child(
                         text(move || {
-                            pending.with(|state| {
-                                format!(
-                                    "Command line rejected: {} argument(s); nothing was queued.",
-                                    state.rejected_total()
-                                )
-                            })
+                            let count = pending.with(|state| state.rejected_total()).to_string();
+                            let snapshot = locale.snapshot_signal().get();
+                            text_for(
+                                &snapshot,
+                                Message::with_text(
+                                    MessageId::StartupPendingRejectedCount,
+                                    "count",
+                                    count,
+                                ),
+                            )
                         })
+                        .whitespace_normal()
                         .text_size(px(12.0))
                         .text_color(TEXT)
                         .test_id("pending-open-rejected-count"),
@@ -61,6 +77,7 @@ pub(super) fn pending_panel(pending: Signal<PendingOpenState>) -> impl IntoEleme
                                     rejection.kind().message()
                                 )
                             })
+                            .whitespace_normal()
                             .text_size(px(11.0))
                             .text_color(MUTED)
                             .test_id("pending-open-rejection")
@@ -77,13 +94,24 @@ pub(super) fn pending_panel(pending: Signal<PendingOpenState>) -> impl IntoEleme
                     .gap(px(4.0))
                     .child(
                         text(move || {
-                            pending.with(|state| match state.first() {
-                                Some(intent) => {
-                                    format!("First request ID: {}", intent.request_id())
-                                }
-                                None => String::new(),
-                            })
+                            let first = pending.with(|state| {
+                                state.first().map(|intent| intent.request_id().to_string())
+                            });
+                            let snapshot = locale.snapshot_signal().get();
+                            first
+                                .map(|id| {
+                                    text_for(
+                                        &snapshot,
+                                        Message::with_text(
+                                            MessageId::StartupPendingFirstId,
+                                            "id",
+                                            id,
+                                        ),
+                                    )
+                                })
+                                .unwrap_or_default()
                         })
+                        .whitespace_normal()
                         .text_size(px(12.0))
                         .text_color(TEXT)
                         .test_id("pending-open-first-id"),
@@ -97,27 +125,46 @@ pub(super) fn pending_panel(pending: Signal<PendingOpenState>) -> impl IntoEleme
                                 None => String::new(),
                             })
                         })
+                        .whitespace_normal()
                         .text_size(px(12.0))
                         .text_color(MUTED)
                         .test_id("pending-open-first-path"),
                     )
                     .child(
-                        text("Not opened yet — pending opens wait for a verified data root.")
-                            .text_size(px(11.0))
-                            .text_color(MUTED)
-                            .test_id("pending-open-not-opened"),
+                        text(move || {
+                            text_for(
+                                &locale.snapshot_signal().get(),
+                                Message::new(MessageId::StartupPendingNotOpened),
+                            )
+                        })
+                        .whitespace_normal()
+                        .text_size(px(11.0))
+                        .text_color(MUTED)
+                        .test_id("pending-open-not-opened"),
                     )
                     .child(
-                        text("Data root is not verified yet; no file has been read.")
-                            .text_size(px(11.0))
-                            .text_color(MUTED)
-                            .test_id("pending-open-root-unverified"),
+                        text(move || {
+                            text_for(
+                                &locale.snapshot_signal().get(),
+                                Message::new(MessageId::StartupPendingRootUnverified),
+                            )
+                        })
+                        .whitespace_normal()
+                        .text_size(px(11.0))
+                        .text_color(MUTED)
+                        .test_id("pending-open-root-unverified"),
                     )
                     .child(
-                        text("Pending opens are not kept after exit.")
-                            .text_size(px(11.0))
-                            .text_color(MUTED)
-                            .test_id("pending-open-not-kept"),
+                        text(move || {
+                            text_for(
+                                &locale.snapshot_signal().get(),
+                                Message::new(MessageId::StartupPendingNotKept),
+                            )
+                        })
+                        .whitespace_normal()
+                        .text_size(px(11.0))
+                        .text_color(MUTED)
+                        .test_id("pending-open-not-kept"),
                     )
                     .child(each(
                         move || {
@@ -134,9 +181,10 @@ pub(super) fn pending_panel(pending: Signal<PendingOpenState>) -> impl IntoEleme
                             // replaying it later must not remove a different
                             // request.
                             let rendered = action.get_untracked();
-                            panel_button(
+                            localized_panel_button(
+                                locale,
                                 "pending-open-cancel-first",
-                                "Cancel first pending open",
+                                MessageId::StartupPendingCancelFirst,
                                 move || {
                                     pending.update(|state| {
                                         rendered.apply(state);

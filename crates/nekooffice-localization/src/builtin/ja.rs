@@ -440,6 +440,64 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(StartupKindBusy, "ビジー"),
         RawMessage::plain(StartupKindRejected, "拒否"),
         RawMessage::plain(StartupKindObserved, "観察済み"),
+        RawMessage::plain(VerifiedCreateEntry, "データフォルダーを作成して使用…"),
+        RawMessage::plain(VerifiedVerifyEntry, "データフォルダーを検証して使用…"),
+        RawMessage::plain(VerifiedConfirmCreateTitle, "データフォルダーを作成して使用"),
+        RawMessage::plain(VerifiedConfirmVerifyTitle, "データフォルダーを検証して使用"),
+        RawMessage::plain(
+            VerifiedConfirmCreateImpact,
+            "空のデータフォルダーとそのルート記録のみを作成し、このセッション用にそのフォルダーを承認します。ファイルは移行も開かれもせず、設定、文書、サービスも接続しません。",
+        ),
+        RawMessage::plain(
+            VerifiedConfirmVerifyImpact,
+            "既存のデータフォルダー記録を検証し、このセッション用にそのフォルダーを承認します。何も作成、上書き、削除されず、設定、文書、サービスも接続しません。",
+        ),
+        RawMessage::plain(VerifiedActionCreateAndUse, "作成して使用"),
+        RawMessage::plain(VerifiedActionVerifyAndUse, "検証して使用"),
+        RawMessage::plain(VerifiedRunningTitle, "データフォルダーを承認中"),
+        RawMessage::plain(
+            VerifiedRunningMessage,
+            "確認済みのデータフォルダーをこのセッション用に承認しています…",
+        ),
+        RawMessage::plain(
+            VerifiedRunningCancelRequested,
+            "キャンセルが要求されました。承認操作の停止を待っています…",
+        ),
+        RawMessage::plain(
+            VerifiedReadyStatus,
+            "データフォルダーはこのセッション用に承認されました。設定、文書、サービスは接続されていません。",
+        ),
+        RawMessage::plain(
+            VerifiedInvalidStatus,
+            "データフォルダーの承認は現在無効です。設定、文書、サービスは接続されていません。",
+        ),
+        RawMessage::plain(VerifiedRecheck, "データフォルダーを再確認"),
+        RawMessage::plain(StartupKindAuthorized, "承認済み"),
+        RawMessage::plain(StartupKindRefused, "拒否"),
+        RawMessage::plain(StartupKindIndeterminate, "不確定"),
+        RawMessage::plain(StartupKindCancelled, "キャンセル済み"),
+        RawMessage::plain(StartupPendingCount, "保留中のオープン：{count}"),
+        RawMessage::plain(
+            StartupPendingRejectedCount,
+            "コマンドライン引数 {count} 件を拒否しました。何もキューに入れていません。",
+        ),
+        RawMessage::plain(StartupPendingFirstId, "最初のリクエスト ID：{id}"),
+        RawMessage::plain(
+            StartupPendingNotOpened,
+            "まだ開いていません — 保留中のオープンは検証済みデータルートを待っています。",
+        ),
+        RawMessage::plain(
+            StartupPendingRootUnverified,
+            "データルートはまだ検証されていません。ファイルは読み取られていません。",
+        ),
+        RawMessage::plain(
+            StartupPendingNotKept,
+            "保留中のオープンは終了後に保持されません。",
+        ),
+        RawMessage::plain(
+            StartupPendingCancelFirst,
+            "最初の保留中のオープンをキャンセル",
+        ),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

@@ -416,6 +416,61 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(StartupKindBusy, "사용 중"),
         RawMessage::plain(StartupKindRejected, "거부됨"),
         RawMessage::plain(StartupKindObserved, "관찰됨"),
+        RawMessage::plain(VerifiedCreateEntry, "데이터 폴더를 만들어 사용…"),
+        RawMessage::plain(VerifiedVerifyEntry, "데이터 폴더를 검증하고 사용…"),
+        RawMessage::plain(VerifiedConfirmCreateTitle, "데이터 폴더를 만들어 사용"),
+        RawMessage::plain(VerifiedConfirmVerifyTitle, "데이터 폴더를 검증하고 사용"),
+        RawMessage::plain(
+            VerifiedConfirmCreateImpact,
+            "빈 데이터 폴더와 루트 기록만 생성한 다음 이 세션에 대해 폴더를 승인합니다. 파일은 마이그레이션되거나 열리지 않으며, 설정, 문서 또는 서비스도 연결되지 않습니다.",
+        ),
+        RawMessage::plain(
+            VerifiedConfirmVerifyImpact,
+            "기존 데이터 폴더 기록을 검증하고 이 세션에 대해 폴더를 승인합니다. 아무것도 생성, 덮어쓰기 또는 삭제되지 않으며 설정, 문서 또는 서비스도 연결되지 않습니다.",
+        ),
+        RawMessage::plain(VerifiedActionCreateAndUse, "만들어 사용"),
+        RawMessage::plain(VerifiedActionVerifyAndUse, "검증하고 사용"),
+        RawMessage::plain(VerifiedRunningTitle, "데이터 폴더 승인 중"),
+        RawMessage::plain(
+            VerifiedRunningMessage,
+            "확인된 데이터 폴더를 이 세션에 대해 승인하는 중…",
+        ),
+        RawMessage::plain(
+            VerifiedRunningCancelRequested,
+            "취소가 요청되었습니다. 승인 작업이 중지되기를 기다리는 중…",
+        ),
+        RawMessage::plain(
+            VerifiedReadyStatus,
+            "데이터 폴더가 이 세션에 대해 승인되었습니다. 설정, 문서 또는 서비스는 연결되지 않았습니다.",
+        ),
+        RawMessage::plain(
+            VerifiedInvalidStatus,
+            "데이터 폴더 승인이 더 이상 최신이 아닙니다. 설정, 문서 또는 서비스는 연결되지 않았습니다.",
+        ),
+        RawMessage::plain(VerifiedRecheck, "데이터 폴더 다시 확인"),
+        RawMessage::plain(StartupKindAuthorized, "승인됨"),
+        RawMessage::plain(StartupKindRefused, "거부됨"),
+        RawMessage::plain(StartupKindIndeterminate, "불확실"),
+        RawMessage::plain(StartupKindCancelled, "취소됨"),
+        RawMessage::plain(StartupPendingCount, "대기 중인 열기: {count}"),
+        RawMessage::plain(
+            StartupPendingRejectedCount,
+            "명령줄 인수 {count}개가 거부되었습니다. 대기열에 추가된 항목이 없습니다.",
+        ),
+        RawMessage::plain(StartupPendingFirstId, "첫 번째 요청 ID: {id}"),
+        RawMessage::plain(
+            StartupPendingNotOpened,
+            "아직 열지 않음 — 대기 중인 열기는 검증된 데이터 루트를 기다립니다.",
+        ),
+        RawMessage::plain(
+            StartupPendingRootUnverified,
+            "데이터 루트가 아직 검증되지 않았습니다. 파일을 읽지 않았습니다.",
+        ),
+        RawMessage::plain(
+            StartupPendingNotKept,
+            "대기 중인 열기는 종료 후 유지되지 않습니다.",
+        ),
+        RawMessage::plain(StartupPendingCancelFirst, "첫 번째 대기 중인 열기 취소"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

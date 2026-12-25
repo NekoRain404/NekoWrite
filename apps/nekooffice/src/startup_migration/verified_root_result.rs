@@ -2,6 +2,7 @@
 //! authorization. Mapping is mode-aware: Create and Verify never share a
 //! misleading "nothing changed" claim.
 
+use nekooffice_localization::MessageId;
 use nekooffice_migration::RootUseMode;
 use nekooffice_platform::{VerifiedRootOutcome, VerifiedRootRefusal};
 
@@ -11,23 +12,6 @@ use super::location_rows::PanelRow;
 
 pub(super) const READY_STATUS: &str =
     "Data folder authorized for this session. Settings, documents and services are not connected.";
-pub(super) const INVALID_STATUS: &str = "The data folder authorization is no longer current; settings, documents and services are not connected.";
-pub(super) const CONFIRM_CREATE_TITLE: &str = "Create and use data folder";
-pub(super) const CONFIRM_VERIFY_TITLE: &str = "Verify and use data folder";
-pub(super) const CONFIRM_CREATE_IMPACT: &str = "This creates only the empty data folder and its root record, then authorizes the folder for this session. No files are migrated or opened, and no settings, documents or services are connected.";
-pub(super) const CONFIRM_VERIFY_IMPACT: &str = "This verifies the existing data folder record and authorizes it for this session. Nothing is created, overwritten or deleted, and no settings, documents or services are connected.";
-pub(super) const CONFIRM_CREATE_ACTION: &str = "Create and use";
-pub(super) const CONFIRM_VERIFY_ACTION: &str = "Verify and use";
-pub(super) const CONFIRM_CANCEL: &str = "Cancel";
-pub(super) const RUNNING_TITLE: &str = "Authorizing data folder";
-pub(super) const RUNNING_MESSAGE: &str = "Authorizing the checked data folder for this session…";
-pub(super) const RUNNING_CANCEL_REQUESTED: &str =
-    "Cancellation requested; waiting for the authorization operation to stop…";
-pub(super) const RUNNING_CANCEL: &str = "Cancel";
-pub(super) const RUNNING_CLOSE: &str = "Close";
-pub(super) const RETRY_LABEL: &str = "Retry";
-pub(super) const CLOSE_LABEL: &str = "Close";
-pub(super) const RECHECK_LABEL: &str = "Check data folder again";
 pub(super) const REFUSED_CREATE: &str =
     "The data folder was not authorized; nothing was created or changed.";
 pub(super) const REFUSED_VERIFY: &str = "The existing data folder was not authorized; nothing was created, overwritten or deleted, and no settings or services are connected.";
@@ -55,6 +39,7 @@ pub(super) enum VerifiedRootResultKind {
 }
 
 impl VerifiedRootResultKind {
+    #[cfg(test)]
     pub(super) fn label(self) -> &'static str {
         match self {
             Self::Authorized => "authorized",
@@ -65,6 +50,19 @@ impl VerifiedRootResultKind {
             Self::Stale => "stale",
             Self::Busy => "busy",
             Self::Rejected => "rejected",
+        }
+    }
+
+    pub(super) fn message_id(self) -> MessageId {
+        match self {
+            Self::Authorized => MessageId::StartupKindAuthorized,
+            Self::Refused => MessageId::StartupKindRefused,
+            Self::MayHaveChanged => MessageId::StartupKindMayHaveChanged,
+            Self::Indeterminate => MessageId::StartupKindIndeterminate,
+            Self::Cancelled => MessageId::StartupKindCancelled,
+            Self::Stale => MessageId::StartupKindStale,
+            Self::Busy => MessageId::StartupKindBusy,
+            Self::Rejected => MessageId::StartupKindRejected,
         }
     }
 }
@@ -149,24 +147,24 @@ pub(super) struct VerifiedRootConfirmView {
 }
 
 impl VerifiedRootConfirmView {
-    pub(super) fn title(&self) -> &'static str {
+    pub(super) fn title_id(&self) -> MessageId {
         match self.mode {
-            RootUseMode::CreateFresh => CONFIRM_CREATE_TITLE,
-            RootUseMode::VerifyExisting => CONFIRM_VERIFY_TITLE,
+            RootUseMode::CreateFresh => MessageId::VerifiedConfirmCreateTitle,
+            RootUseMode::VerifyExisting => MessageId::VerifiedConfirmVerifyTitle,
         }
     }
 
-    pub(super) fn impact(&self) -> &'static str {
+    pub(super) fn impact_id(&self) -> MessageId {
         match self.mode {
-            RootUseMode::CreateFresh => CONFIRM_CREATE_IMPACT,
-            RootUseMode::VerifyExisting => CONFIRM_VERIFY_IMPACT,
+            RootUseMode::CreateFresh => MessageId::VerifiedConfirmCreateImpact,
+            RootUseMode::VerifyExisting => MessageId::VerifiedConfirmVerifyImpact,
         }
     }
 
-    pub(super) fn action(&self) -> &'static str {
+    pub(super) fn action_id(&self) -> MessageId {
         match self.mode {
-            RootUseMode::CreateFresh => CONFIRM_CREATE_ACTION,
-            RootUseMode::VerifyExisting => CONFIRM_VERIFY_ACTION,
+            RootUseMode::CreateFresh => MessageId::VerifiedActionCreateAndUse,
+            RootUseMode::VerifyExisting => MessageId::VerifiedActionVerifyAndUse,
         }
     }
 }
@@ -267,5 +265,89 @@ mod tests {
             assert_eq!(outcome.kind, VerifiedRootResultKind::Authorized);
             assert_eq!(outcome.message, READY_STATUS);
         }
+    }
+    fn en(id: MessageId) -> String {
+        nekooffice_localization::builtin::builtin_catalogs()
+            .unwrap()
+            .resolve(&nekooffice_localization::LanguageTag::parse("en").unwrap())
+            .unwrap()
+            .render(&nekooffice_localization::Message::new(id))
+            .unwrap()
+    }
+
+    #[test]
+    fn result_kind_message_ids_cover_every_kind_and_keep_old_tokens() {
+        for (kind, token, id) in [
+            (
+                VerifiedRootResultKind::Authorized,
+                "authorized",
+                MessageId::StartupKindAuthorized,
+            ),
+            (
+                VerifiedRootResultKind::Refused,
+                "refused",
+                MessageId::StartupKindRefused,
+            ),
+            (
+                VerifiedRootResultKind::MayHaveChanged,
+                "may-have-changed",
+                MessageId::StartupKindMayHaveChanged,
+            ),
+            (
+                VerifiedRootResultKind::Indeterminate,
+                "indeterminate",
+                MessageId::StartupKindIndeterminate,
+            ),
+            (
+                VerifiedRootResultKind::Cancelled,
+                "cancelled",
+                MessageId::StartupKindCancelled,
+            ),
+            (
+                VerifiedRootResultKind::Stale,
+                "stale",
+                MessageId::StartupKindStale,
+            ),
+            (
+                VerifiedRootResultKind::Busy,
+                "busy",
+                MessageId::StartupKindBusy,
+            ),
+            (
+                VerifiedRootResultKind::Rejected,
+                "rejected",
+                MessageId::StartupKindRejected,
+            ),
+        ] {
+            assert_eq!(kind.label(), token);
+            assert_eq!(kind.message_id(), id);
+            assert_eq!(en(id), token);
+        }
+    }
+
+    #[test]
+    fn confirm_mode_ids_match_old_english_copy() {
+        let create = VerifiedRootConfirmView {
+            mode: RootUseMode::CreateFresh,
+            rows: Vec::new(),
+            target: String::new(),
+        };
+        let verify = VerifiedRootConfirmView {
+            mode: RootUseMode::VerifyExisting,
+            rows: Vec::new(),
+            target: String::new(),
+        };
+        assert_eq!(en(create.title_id()), "Create and use data folder");
+        assert_eq!(en(verify.title_id()), "Verify and use data folder");
+        assert_eq!(
+            en(create.impact_id()),
+            "This creates only the empty data folder and its root record, then authorizes the folder for this session. No files are migrated or opened, and no settings, documents or services are connected."
+        );
+        assert_eq!(
+            en(verify.impact_id()),
+            "This verifies the existing data folder record and authorizes it for this session. Nothing is created, overwritten or deleted, and no settings, documents or services are connected."
+        );
+        assert_eq!(en(create.action_id()), "Create and use");
+        assert_eq!(en(verify.action_id()), "Verify and use");
     }
 }
