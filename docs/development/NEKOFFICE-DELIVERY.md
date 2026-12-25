@@ -1690,7 +1690,7 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `apps/nekooffice/src/note/note_editor.rs` | 315 | ≤365（实测 352） | revision/提示/源码标题/编辑错误/label/placeholder |
 | `apps/nekooffice/src/note/tex_editor.rs` | 370 | ≤372 | 只把 `EDIT_ERROR` 引用改为 `TEX_EDIT_ERROR` |
 | `apps/nekooffice/src/note/note_session.rs` | 393 | ≤399 | `NoteTabState.title_kind`、`ActiveNoteView.title_kind`、view 取值 |
-| `apps/nekooffice/src/note/note_session_title.rs` | 357 | ≤390 | 新建/打开/重命名标题种类；断言更新 |
+| `apps/nekooffice/src/note/note_session_title.rs` | 357 | ≤430（review 补测试后 424） | 新建/打开/重命名标题种类；断言更新 |
 | `apps/nekooffice/src/note/note_session_view.rs` | 64 | ≤75（基线已 70） | Note `title_kind_for` 返回真实 kind |
 | `apps/nekooffice/src/note/note_session_disk.rs` | 216 | ≤218 | 磁盘打开初始化 `Literal` |
 | `apps/nekooffice/src/note/note_tabs_tex.rs` | 44 | ≤80 | `resolve_title` + Note 分支 |
@@ -1707,9 +1707,9 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `apps/nekooffice/src/note/note_home_missing_tests.rs` | 新（`cfg(test)` 内部宿主） | ≤650 | 合成 missing snapshot；Home/editor/tab/resolve_title/`[unavailable]`/控件可用 |
 | `apps/nekooffice/tests/note_session.rs` | 380 | ≤390 | 注册 3 个新模块；更新日语切换断言 |
 | `apps/nekooffice/tests/note_session/close_prompt_locale.rs` | 318 | ≤330 | 默认标题/revision 新译文 |
-| `apps/nekooffice/tests/note_session/home_locale.rs` | 新 | ≤650 | Home/editor/默认标题/内存错误/NoteNewFailed/IME 实时切换 |
+| `apps/nekooffice/tests/note_session/home_locale.rs` | 新 | ≤750（实测 696，<800） | Home/editor/默认标题/内存错误/NoteNewFailed/IME 实时切换 |
 | `apps/nekooffice/tests/note_session/home_disk_locale.rs` | 新 | ≤450 | 磁盘打开/reading/notice/磁盘错误实时切换 |
-| `apps/nekooffice/tests/note_session/home_layout.rs` | 新 | ≤300 | 420/960 × 六 locale |
+| `apps/nekooffice/tests/note_session/home_layout.rs` | 新 | ≤350（实测 310） | 420/960 × 六 locale |
 | `apps/nekooffice/tests/localization_surface.rs` | 670 | ≤675 | 日语切换后 revision 标签断言改本地化 |
 | `apps/nekooffice/tests/tex_session/open_locale.rs` | 109 | ≤190 | 新增 TeX open cancel/error live-locale 断言 |
 
