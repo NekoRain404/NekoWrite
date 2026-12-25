@@ -859,7 +859,7 @@ done
 | ID / key | en / zh-CN / zh-TW / ja / ko / es |
 |---|---|
 | `TexSave` `tex.save` | Save… / 保存… / 儲存… / 保存… / 저장… / Guardar… |
-| `TexSavePending` `tex.save.pending` | Waiting for a save location… / 等待选择保存位置… / 等待選取儲存位置… / 保存先を待っています… / 저장 위치를 선택하세요… / Esperando una ubicación para guardar… |
+| `TexSavePending` `tex.save.pending` | Waiting for a save location… / 等待选择保存位置… / 等待選取儲存位置… / 保存先を選択してください… / 저장 위치를 선택하세요… / Esperando una ubicación para guardar… |
 | `TexSaveRunning` `tex.save.running` | Saving… / 正在保存… / 正在儲存… / 保存しています… / 저장 중… / Guardando… |
 | `TexSaveSaved` `tex.save.saved` | Saved to the selected file. / 已保存到所选文件。 / 已儲存到所選檔案。 / 選択したファイルに保存しました。 / 선택한 파일에 저장했습니다. / Guardado en el archivo seleccionado. |
 | `TexSaveStillDirty` `tex.save.still_dirty` | Saved the captured version; newer edits are still unsaved. / 已保存捕获的版本；之后的新编辑仍未保存。 / 已儲存擷取的版本；之後的新編輯仍未儲存。 / 取得した時点の内容を保存しました。その後の編集はまだ保存されていません。 / 캡처한 버전을 저장했지만 이후 편집 내용은 아직 저장되지 않았습니다. / Se guardó la versión capturada; las ediciones posteriores siguen sin guardarse. |
@@ -2862,7 +2862,7 @@ npx --yes pnpm verify
 | 8 | `NoteSaveReasonReconciling` | `note.save.reason.reconciling` | Saving is blocked because a previous save result could not be confirmed. | 由于无法确认先前的保存结果，保存已被阻止。 | 由於無法確認先前的儲存結果，儲存已被阻止。 | 以前の保存結果を確認できないため、保存はブロックされています。 | 이전 저장 결과를 확인할 수 없어 저장이 차단되었습니다. | El guardado está bloqueado porque no se pudo confirmar un resultado de guardado anterior. |
 | 9 | `NoteSaveReasonClean` | `note.save.reason.clean` | No unsaved changes. | 没有未保存的更改。 | 沒有未儲存的變更。 | 未保存の変更はありません。 | 저장되지 않은 변경 사항이 없습니다. | No hay cambios sin guardar. |
 | 10 | `NoteSaveNoBaseline` | `note.save.no_baseline` | This file cannot be saved because its verified creation baseline is unavailable. Use Save a copy to a new file. | 此文件无法保存，因为其经过验证的创建基线不可用。请改用“将副本另存到新文件…”。 | 此檔案無法儲存，因為其經過驗證的建立基準不可用。請改用「將副本另存到新檔案…」。 | 検証済みの作成ベースラインが利用できないため、このファイルは保存できません。「コピーを新しいファイルに保存…」を使用してください。 | 검증된 생성 기준선을 사용할 수 없어 이 파일을 저장할 수 없습니다. '새 파일에 사본 저장…'을 사용하세요. | No se puede guardar este archivo porque su línea base de creación verificada no está disponible. Usa «Guardar una copia en un archivo nuevo…». |
-| 11 | `NoteSavePending` | `note.save.pending` | Waiting for a save location… | 等待选择保存位置… | 等待選取儲存位置… | 保存先を選択してください… | 저장 위치를 선택하세요… | Esperando una ubicación para guardar… |
+| 11 | `NoteSavePending` | `note.save.pending` | Waiting for a save location… | 等待选择保存位置… | 等待選取儲存位置… | 保存先を待っています… | 저장 위치를 선택하세요… | Esperando una ubicación para guardar… |
 | 12 | `NoteSaveRunning` | `note.save.running` | Saving… | 正在保存… | 正在儲存… | 保存しています… | 저장 중… | Guardando… |
 | 13 | `NoteSaveSaved` | `note.save.saved` | Saved to the selected file. | 已保存到所选文件。 | 已儲存到所選檔案。 | 選択したファイルに保存しました。 | 선택한 파일에 저장했습니다. | Guardado en el archivo seleccionado. |
 | 14 | `NoteSaveStillDirty` | `note.save.still_dirty` | Saved the captured version; newer edits are still unsaved. | 已保存捕获的版本；之后的新编辑仍未保存。 | 已儲存擷取的版本；之後的新編輯仍未儲存。 | 取得した時点の内容を保存しました。その後の編集はまだ保存されていません。 | 캡처한 버전을 저장했지만 이후 편집 내용은 아직 저장되지 않았습니다. | Se guardó la versión capturada; las ediciones posteriores siguen sin guardarse. |
@@ -2986,6 +2986,7 @@ npx --yes pnpm verify
 - `note-close-stale`：`note.rs:273-299` 渲染闭包取 `NoteCloseStale`。
 - 授权且仅授权的布局 attrs（为 420×640 折行；不改变 960 顺序/结构/间距）：
   - `note_save/view.rs` `save_controls` 行：`.flex_row()` + `.flex_wrap()`；`note-save-reason`、`note-save-pending/running/status/error` 文本：`.min_w(px(0.0))` + `.whitespace_normal()`（可按需给外层 `view()` 加 `.min_w(px(0.0))`，但不得改尺寸/排序）。
+  - **主审补充授权**：因实测 flex row 内仅靠上述 attrs 仍宽 539pt 不折行，允许 `note-save-reason` 文本额外加 `.flex_1()`；同时批准集成修复 `note_editor.rs` 编辑器 scroll `min_h(60)`（保证 420 可用高度）与 `tests/note_session/actions_locale.rs` 两处 `note-save` 本地化期望更新；`note_editor.rs ≤365`、`actions_locale.rs ≤560`。
   - `note_save_history_view.rs` `note-save-history-warning` 文本：`.min_w(px(0.0))` + `.whitespace_normal()`。
   - `note.rs` `close_feedback` 的 `note-close-stale` / `note-close-blocked` 文本：`.min_w(px(0.0))` + `.whitespace_normal()`。
   - `note_close_prompt.rs` `note-close-save-reason` 文本：`.min_w(px(0.0))` + `.whitespace_normal()`。
