@@ -2715,11 +2715,11 @@ npx --yes pnpm verify
 10. **真窗/Headless 边界**：原生 dialog 自动化与 pending 观测受限；实时切换由 Headless `MutableLocale` 证明，真窗以独立 LANG 会话证明初始本地化；不宣称物理 IME/OS 实时通知，不宣称 NKO-113 完成。
 
 ### NKO-101/113 · Note 普通 Save 与关闭保存反馈六语言本地化（不含保存历史面板/全局 bootstrap status）
-**冻结卡提案（只读设计，不改文件）**
+**冻结卡替换稿（设计评审 GO 条件 1–6 已并入；只读，不改 docs/source）**
 
-- 基线：`HEAD 97b6e5f`（`97b6e5f feat: localize Note edit actions and copy feedback`；工作树未修改）
-- 目标：在 Note actions 之后，推进下一个窄切片：**普通 Note Save 固定文案 + 结构化保存反馈 + close prompt 的 save reason / blocked / stale 本地化**
-- 本卡为提案，不声称 NKO-113 完成，不修改任何文档、`NekoWite_win`、计划或规范文件。
+- 基线：`HEAD fa9b4c6`（`docs: freeze Note Save localization card`；源码与 `97b6e5f` 相同）
+- 对象：普通 Note Save 固定文案、结构化保存反馈、close prompt save reason / blocked / stale 本地化
+- 本卡不声称 NKO-113 完成；不修改任何 docs/规范/计划文件。
 
 ---
 
@@ -2727,140 +2727,128 @@ npx --yes pnpm verify
 
 #### 1.1 唯一用户行为与范围
 
-把默认 Note 主窗口中仍为硬编码英文、且属于本片范围的固定文案改为按现有 `LocaleSnapshot` 六语言**渲染时本地化**，语言切换时实时更新，英文逐字节不变：
+把默认 Note 主窗口内本片范围的固定英文改为按 `LocaleSnapshot` 六语言**渲染时本地化**，语言切换实时更新，英文逐字节不变：
 
 1. **普通 Save 按钮与禁用原因**
-   - `note-save` 按钮文本与可访问名：可用 `Save…`、已绑定目标 `Save`、禁用 `Save (disabled)`。
-   - `note-save-reason`：prompt、open pending、copy pending、save pending、restore pending、lease busy、reconciling、clean bound、no baseline、IME pending；trash 仍显示现有 `TrashBusy`。
+   - `note-save` 文本/可访问名：`Save…`、已绑定 `Save`、禁用 `Save (disabled)`。
+   - `note-save-reason`：prompt、open pending、copy pending、save pending、restore pending、lease busy、reconciling、clean bound、no baseline、IME pending；trash 保持原有 `TrashBusy` 文案。
    - `note-save-pending`、`note-save-running`。
 2. **普通 Save 结果与错误**
-   - `note-save-status`、`note-save-error`：首次保存与已绑定目标替换、preflight、历史警告。
-   - `note-save-history-warning`（这是普通 Save 的**保存结果警告**，不是保存历史面板内容；纳入本片，理由见 §1.3）。
+   - `note-save-status`、`note-save-error`：首次保存、已绑定替换、preflight、历史警告。
+   - `note-save-history-warning`：普通 Save 的结果警告，不是保存历史面板；纳入本片（理由见 §1.3）。
 3. **结构化保存反馈**
-   - `NoteUi.save_status`、`save_error`、`save_history_warning` 从 `Signal<Option<String>>` 改为 `Signal<Option<MessageId>>`。
-   - `SaveFeedback` 从 `&'static str` 改为 `MessageId`。
-   - `save_disabled_reason` 从 `Option<&'static str>` 改为 `Option<SaveDisabledReason>`。
-   - 不再把英文句子预渲染并存入上述信号；所有可见文案在渲染闭包中通过 `text_for` 取当前 snapshot。
+   - `NoteUi.save_status`、`save_error`、`save_history_warning`：`Signal<Option<String>>` → `Signal<Option<MessageId>>`。
+   - `SaveFeedback`：`&'static str` → `MessageId`。
+   - `save_disabled_reason*`：`Option<&'static str>` → `Option<SaveDisabledReason>`。
+   - 以上信号不再缓存预渲染句子；可见文案在渲染闭包内用 `text_for` 读取当前 snapshot。
 4. **close prompt Save reason / blocked / stale**
-   - `note-close-save-reason`：targetless / bound 两种原因，按 `PromptView.target_bound` 而非活动标签决定。
-   - `note-close-blocked`：改为结构化 `CloseBlocked` 枚举；覆盖 `SaveInFlight`、`ReconcileLocked`、`InputPending`、`DocumentChanged`、`WindowRecheckFailed`、`NoSaveTarget`、`Other`，以及现有 save-history restore 的 close-block 文案。
-   - `note-close-stale`：保持 `close_stale: Signal<bool>`，但渲染时取 `MessageId::NoteCloseStale`，不再使用预渲染字符串。
-   - `CloseBlocked` 的显示通过 render-time `text_for`；close prompt 结构和按钮语义不变。
-5. **必要的共享信号适配**
-   - `save_status` / `save_error` 与 TeX 保存共享，改为 `Option<MessageId>` 后，`tex_save_view.rs` 必须改为存储 `MessageId` 并在显示时解析。只做类型适配，不新增 TeX 文案或行为；英文逐字节不变，既有 TeX 反馈由写时预渲染变为显示时解析。
-   - `close_blocked` 与 TeX save / copy、save-history restore 共享，改为 `CloseBlocked` 后只做等价的枚举比较与写入适配。
-   - 允许额外事实：本次改动不新增 TeX 的 MessageId、文案、快捷键、对话框或行为。
+   - `note-close-save-reason`：targetless / bound，按 `PromptView.target_bound`（不是活动标签）选择。
+   - `note-close-blocked`：结构化 `CloseBlocked` 枚举；`CloseBlock` 11 个变体全部映射，另有 `RestoreInFlight`。
+   - `note-close-stale`：保留 `Signal<bool>`，渲染时取 `MessageId::NoteCloseStale`。
+5. **必要共享信号适配**
+   - `save_status` / `save_error` 与 TeX 保存共享；类型改 `MessageId` 后，`tex_save_view.rs` 仅做共享适配。TeX 共享反馈语义：**English byte-identical; display-time resolution**（不再写时预渲染；不新增 TeX 文案/行为）。
+   - `close_blocked` 与 TeX save/copy、history restore 共享；改枚举后只做等价枚举比较/写入适配。
+6. **420 宽度所需布局适配（已批准）**
+   - 仅在指定反馈控件上增加 `.flex_wrap()`、`.min_w(px(0.0))`、`.whitespace_normal()`，让长译文在 420×640 折行而不是裁剪/溢出；不改变选择器、顺序、点击语义或既有 960 行为。允许修改的位置与预算见 §4.2、§5。
 
 #### 1.2 明确非目标
 
-- **保存历史面板与恢复功能整体不在本片**：`note-save-history` 按钮、面板标题/描述/空态/加载/错误/重试/行/恢复/状态/恢复错误、`note_save_history.rs`、`note_session_restore_copy.rs` 的 RESTORE 文案不改；除了 §1.3 说明的两个极小例外。
-- **全局 `status`（`bootstrap-status`）不在本片**：保持 `Signal<Option<String>>`，不改为结构化，不承诺 live switch；具体写入点与残留在 §4.5 明确列出。
-- **不**修改搜索、命令面板、TeX 文案、Office、迁移、回收站、设置、持久化、schema、依赖、Cargo/lock。
-- **不**修改 IME 组合、prompt/模态、ticket、generation、lease、pending/stale、禁用规则、焦点、快捷键、原生 SaveDialog、文件校验、安全边界、写入字节、close-prompt 决策、`PromptToken`、`CloseDecision::Save`（仍旧不接入 UI）、保存绑定、dirty/revision/undo 栈语义。
-- **不**把 `note-close-save` 从 disabled 改为可用；**不**新增 `CloseDecision::Save` 路径。
-- **不**修改 `AGENTS.md`、roadmap、`NEKOFFICE-DELIVERY.md`、设计文档；实现子代理不得写文档，文档由主代理统一处理。
-- **不宣称 NKO-113 完成后**；不把 Headless 结果说成真窗；不宣称物理 IME、OS 实时 locale 通知、原生对话框本地化、保存历史面板完成。
+- **保存历史面板与恢复流程**：`note-save-history` 按钮/面板、恢复/重试/错误/状态/`RESTORE_*` 文案不改；仅 §1.3 两个极小例外。`RESTORE_SUCCESS` 仍按 `status` 字符串写入，不新增 ID。
+- **全局 `status` / `bootstrap-status`**：保持 `Signal<Option<String>>`，不结构化、不承诺 live switch；残留见 §4.5。
+- **不**修改搜索、命令面板、TeX 文案/行为、Office、迁移、回收站、设置、持久化、schema、依赖、Cargo/lock。
+- **不**修改 IME 组合、prompt/模态、ticket、generation、lease、pending/stale、禁用规则、焦点、快捷键、原生 SaveDialog、文件校验、安全边界、写入字节、close 决策、`PromptToken`、`CloseDecision::Save`（仍不接入 UI）、保存绑定、dirty/revision/undo 栈语义。
+- **不**启用 `note-close-save`；**不**添加 close prompt 内 Save 路径。
+- **不**改变控件结构/选择器/顺序；布局改动仅限 §4.2 授权 attrs 与 420 折行；不再声称“无任何布局行为变化”，也不允许借此改 960 尺寸、间距、按钮布局。
+- **不**使用 `#[rustfmt::skip]`、压缩成超长单行、删除必要空行/注释来压预算；预算按 rustfmt 后计算。
+- 不改 `AGENTS.md`、roadmap、DELIVERY、设计文档；实现子代理不写文档。
+- 不宣称 NKO-113 完成；不把 Headless 说成真窗；不宣称物理 IME、OS 实时 locale 通知、原生对话框本地化、保存历史面板/恢复完成。
 
-#### 1.3 边界判断：保存历史 warning 与 restore close-block
+#### 1.3 两个极小历史边界
 
-- 纳入 `note-save-history-warning` 及 `REPLACE_SAVE_HISTORY_*`、`REPLACE_SAVE_PRUNE_DEFERRED_WARNING`：它们是**普通 Save 的结果错误/警告**，由 `note_save/replace.rs:217` 写入、由 `note_editor.rs:111` 挂载，不是保存历史面板/恢复流程。
-- 仅纳入 **1 个 close-block 文案** `NoteCloseBlockedRestore`（原 `RESTORE_CLOSE_BLOCKED`，`note_save_history_policy.rs:59`）：因为 `close_blocked` 是共享 `NoteUi` 信号，若不纳入就会在共享枚举里留下未本地化分支或改变现有文案。除该 close-block 外，restore 面板、restore 结果、restore 错误、restore 状态、`history_restore_error`、`save_history_status` 等全部保持英文/不改。
-- `RESTORE_SUCCESS` 仍作为 `status` 的字符串写入，不新增 MessageId；`note_session_restore_copy.rs:440` 的行为与文案不变。
+- `note-save-history-warning` 与 `REPLACE_SAVE_HISTORY_*` / `REPLACE_SAVE_PRUNE_DEFERRED_WARNING`：普通 Save 结果错误/警告，由 `note_save/replace.rs:217` 写入、`note_editor.rs:111` 挂载；不是面板/恢复内容。
+- 仅新增 1 个 restore 相关 close-block 文案 `NoteCloseBlockedRestore`（旧 `RESTORE_CLOSE_BLOCKED`，`note_save_history_policy.rs:59-60`）：共享 `close_blocked` 必须统一结构化；只改 close-block 映射与写入。restore 面板/结果/错误/状态全部不改。
 
 ---
 
-#### 2. HEAD `97b6e5f` 现状核对
+#### 2. HEAD `fa9b4c6` 现状核对（源码同 `97b6e5f`）
 
-#### 2.1 主要源码事实
+#### 2.1 精确源码位置与范围
 
 - `apps/nekooffice/src/note/note_save/state.rs`（204 行）
-  - `SaveFeedback`：`:34-38`，当前为 `Status(&'static str)` / `Error(&'static str)`。
-  - 普通 Save 文案常量：`:40-106`（pending/running、10 个 reason、label、bound busy/start、25 个结果/错误、close 文案）。
-  - 普通 Save 映射：`:116-177`，当前均返回 `&'static str` / `SaveFeedback`。
-  - close save 文案：`:108-114`。
+  - `SaveFeedback`：`:34-38`。
+  - 文案常量：`:40-114`（pending/running、reasons、labels、bound errors、结果错误、close 文案）。
+  - 映射：`save_target_error` `:132-137`；`save_extension_matches` `:139-148`；`save_request_error` `:150-155`；`save_bytes_within_limit` `:157-159`；`save_outcome_error` `:161-176`；**`save_worker_feedback` `:181-200`**。
 - `apps/nekooffice/src/note/note_save/replace_state.rs`（253 行）
-  - 替换结果/错误/警告文案：`:16-51`。
-  - `preflight_outcome_error`：`:161-177`；`replace_outcome_error`：`:178-198`；`replace_request_error`：`:200-205`；`history_capture_failure_text`：`:139-145`；`history_warning`：`:147-158`；`bound_worker_feedback`：`:219-253`。
+  - 文案：`:16-51`。
+  - `history_capture_failure_text` `:139-145`；`history_warning` `:147-159`；`preflight_outcome_error` `:161-177`；`replace_outcome_error` `:179-199`；`replace_request_error` `:201-206`；`bound_failure_copy` `:208-217`；`bound_worker_feedback` `:219-253`。
 - `apps/nekooffice/src/note/note_save/view.rs`（340 行）
-  - `save_reason_with`：`:48-92`；`save_disabled_reason`：`:97-106`；`save_disabled_reason_text`：`:170-179`；`save_button_label`：`:191-205`；`finish_save_result`：`:232-250`；`save_controls`：`:252-340`。
-  - 当前 `clear_save_feedback`：`:207-211`，`save_status` / `save_error` / `save_history_warning` 均为 `Option<String>`。
+  - **`save_reason_with` `:56-95`**；禁用 getter `:97-107`；`save_disabled_reason_inner` `:109-168`；`save_disabled_reason_text` `:170-179`；`save_button_label` `:191-205`；`clear_save_feedback` `:207-211`；`clear_save_result` `:215-230`；`finish_save_result` `:232-250`；`save_controls` `:253-340`。
 - `apps/nekooffice/src/note/note_save/flow.rs`（356 行）
-  - `save_close_blocked`：`:31-55`（`:52` 写入 `CLOSE_SAVE_PENDING`）。
-  - `save_shortcut`：`:56-65`（`:61` 写 `status`）；`begin_save_inner`：`:67-124`（`:93` 写 `status`）。
-  - 其余错误/状态写入：`:122,170,180,186,190,197,202,206,215,234,261,264,267`。
+  - `save_close_blocked` `:31-54`；`save_shortcut` `:56-69`；`begin_save` `:71-73`；**`begin_save_inner` `:75-150`**；`finish_first_save_dialog` `:152-270`；`finish_first_save_worker` `:272-356`。
+  - status 写入点：`:61`、`:93`。
 - `apps/nekooffice/src/note/note_save/existing.rs`（187 行）
-  - `bound_begin_failure`：`:47-55`；`begin_bound_save_inner`：`:63-180`（`:76,78,85,89,93,100,104,114,131`）。
+  - `bound_begin_failure` `:47-56`；`begin_bound_save` `:59-61`；`begin_bound_save_inner` `:63-182`。
+  - 结果写入：`:76,78,85,89,93,100,104,114,131`。
 - `apps/nekooffice/src/note/note_save/replace.rs`（220 行）
-  - `finish_bound_save_worker`：`:213-218`，`:217` 写入 `save_history_warning`。
+  - `finish_bound_save_worker` 尾部 `:213-218`，`:217` 写 `save_history_warning`。
 - `apps/nekooffice/src/note/note_close_prompt.rs`（367 行）
-  - `handle_progress`：`:25-87`（`:57` TAB_CLOSED，`:64` CLOSE_CANCELLED，`:69` close blocked，`:72` IME status，`:85` save reason status）。
-  - `prompt_box`：`:99-206`（`:110-114` 选择 save reason，`:199` 渲染 `note-close-save-reason`）。
-  - `close_blocked_text`：`:290-300`（返回 String 的旧映射）。
-  - `answer_prompt_effect`：`:331-340`（stale button 置 `close_stale`）。
+  - `handle_progress` `:25-87`；`close_prompt_panel` `:94-100`；**`prompt_box` `:102-206`**（reason 选择 `:110-114`，渲染 `:199`）；`close_blocked_text` `:290-300`；`answer_prompt_if_allowed` `:302-317`；**`answer_prompt_effect` `:322-343`**（stale `:338`）。
+  - status 写入：`:57,64,72,85`。
+- `apps/nekooffice/src/note/note_close_prompt_view.rs`（83 行，不改）：`prompt_copy_line` `:11-23` 已有 `.min_w(px(0.0)).whitespace_normal()`（`:17-18`）；其反馈文本不需追加 attrs。
 - `apps/nekooffice/src/note.rs`（317 行）
-  - `close_feedback`：`:273-299`（`:281` 静态 `CLOSE_STALE`，`:292` 直接显示 `close_blocked` String）。
-  - 当前 re-export：`:91-95`。
+  - `close_feedback` `:273-299`（stale `:281`，blocked `:292`）；re-export `:91-95`。
 - `apps/nekooffice/src/note/note_ui.rs`（356 行）
-  - 字段：`:36` history_error，`:38` close_blocked，`:39` close_stale，`:40` status，`:67-69` save 三个信号，`:75-77` save-history 三信号，`:156` 构造参数 `status: Signal<Option<String>>`。
-  - 初始化：`:178-179`、`:207-209`。
+  - 字段 `:36,38-40,67-69,75-77`；初始化 `:178-179,207-209`；构造参数 `status: Signal<Option<String>>` `:156`。
 - `apps/nekooffice/src/note/note_trash.rs`（549 行）
-  - `:283-286` 将 `save_disabled_reason_for_trash_untracked()` 的结果写入 `status`；`save_error.get_untracked().is_none()` 在 `:500`。
+  - `:283-286` 写 `status`（save reason）；`:500` 只读 `save_error.is_none()`。
 - `apps/nekooffice/src/note/note_window.rs`（322 行）
-  - `:293-294` 将 IME pending 同时写入 `close_blocked` 与 `status`。
+  - `:276` 调用 `save_close_blocked`；`:293-294` InputPending 同时写 `close_blocked` 与 `status`。
 - `apps/nekooffice/src/note/note_session_restore_copy.rs`（522 行）
-  - `history_close_blocked`：`:132-138`；`:384`、`:413` 比较 `RESTORE_CLOSE_BLOCKED`；`:440` `RESTORE_SUCCESS` status。
+  - `history_close_blocked` `:132-138`；比较 `:384`、`:413`；status `RESTORE_SUCCESS` `:440`。
 - `apps/nekooffice/src/note/note_save_history_view.rs`（313 行）
-  - `save_history_warning`：`:32-42`；面板其余部分 `:44-313` 不在本片。
+  - 仅 `save_history_warning` `:32-42`；面板 `:44-313` 不改。
 - `apps/nekooffice/src/note/note_save_history_policy.rs`（184 行）
-  - `RESTORE_CLOSE_BLOCKED`：`:59-60`，仅用于 restore close-block。
-- TeX 共享适配：
-  - `apps/nekooffice/src/note/tex_save_view.rs`（185 行）`:129-160` 读取 `save_error`/`save_status`，`:162-183` 写入预渲染 String，`:164-165` 比较 `CLOSE_SAVE_PENDING`。
-  - `apps/nekooffice/src/note/tex_copy_view.rs`（222 行）`:207-208` 比较 `CLOSE_SAVE_PENDING`。
-- 尚为英文且被本卡排除的项目：
-  - 全局 `status` / `bootstrap-status`：`note_ui.rs:40`、`startup_migration/wiring.rs:69,231,235,364` 及大量 `status.set(Some(...))` 写入点。
-  - 保存历史面板/恢复：见 §1.2。
-  - 原生 SaveDialog 的 `Save` / `Markdown` / `Untitled.md` / `Untitled.mdx`（`state.rs:116-125`）保持固定英文。
-  - `note-close-save` 的 disabled 语义与 `CloseDecision::Save` 不接入不变。
+  - `RESTORE_CLOSE_BLOCKED` `:59-60`，仅用于 restore close-block。
+- TeX 共享信号：
+  - `apps/nekooffice/src/note/tex_save_view.rs`（185 行）：`tex_save_error_text` `:129-145`、`tex_save_status_text` `:147-160`、`finish_tex_save_result` `:162-184`；close_blocked 比较 `:164-165`。
+  - `apps/nekooffice/src/note/tex_copy_view.rs`（222 行）：close_blocked 比较 `:207-208`。
+- 仍为英文且明确排除：
+  - 全局 `status` / `bootstrap-status`（`note_ui.rs:40`，`startup_migration/wiring.rs:69,231,235,364` 等）。
+  - 保存历史面板/恢复文案。
+  - `save_file_dialog`（`state.rs:116-125`：`Save`/`Markdown`/`Untitled.md`/`Untitled.mdx`）。
+  - `note-close-save` 的 disabled 语义与 `CloseDecision::Save` 不接入。
 
-#### 2.2 当前状态信号与写入审计
+#### 2.2 当前状态信号
 
-| 信号 | HEAD 类型 | 本片处理 |
+| 信号 | HEAD 类型 | 本片 |
 |---|---|---|
-| `history_error`、`save_copy_*`、`open_status`、`open_error`、`rename_error` | `Option<MessageId>` | 不改，复用现有模式 |
-| `save_status` | `Option<String>` | 改 `Option<MessageId>` |
-| `save_error` | `Option<String>` | 改 `Option<MessageId>` |
-| `save_history_warning` | `Option<String>` | 改 `Option<MessageId>` |
-| `SaveFeedback` | `Status(&str)` / `Error(&str)` | 改 `Status(MessageId)` / `Error(MessageId)` |
-| `save_disabled_reason*` | `Option<&'static str>` | 改 `Option<SaveDisabledReason>` |
-| `close_blocked` | `Option<String>` | 改 `Option<CloseBlocked>` |
-| `close_stale` | `bool` | 保持 `bool`；渲染改 `MessageId` |
-| `status` | `Option<String>` | **明确排除**，保持 `Option<String>` |
-| `save_history_load_error` / `save_history_status` / `history_restore_error` | `Option<String>` | 排除，不改 |
-| `trash_*` | `Option<TrashMessage>` | 不改 |
+| `save_status` | `Option<String>` | `Option<MessageId>` |
+| `save_error` | `Option<String>` | `Option<MessageId>` |
+| `save_history_warning` | `Option<String>` | `Option<MessageId>` |
+| `SaveFeedback` | `Status(&str)`/`Error(&str)` | `Status(MessageId)`/`Error(MessageId)` |
+| `save_disabled_reason*` | `Option<&'static str>` | `Option<SaveDisabledReason>` |
+| `close_blocked` | `Option<String>` | `Option<CloseBlocked>` |
+| `close_stale` | `bool` | 保持 `bool`，渲染用 `MessageId` |
+| `status` | `Option<String>` | **排除，不改类型** |
+| `save_history_load_error`/`save_history_status`/`history_restore_error` | `Option<String>` | 排除 |
+| `open_*` / `save_copy_*` / `history_error` / `rename_error` | 已 `Option<MessageId>` | 复用模式 |
 
 ---
 
-#### 3. 新增与复用的 MessageId
+#### 3. 新增与复用 MessageId
 
 #### 3.1 规则
 
-- 68 个新 ID：全部 `args=[]`、`plural=false`、`critical=false`，追加在 `MessageId::ALL` 末端（`NoteRenameTabMissing` 之后）。
-- 同步追加：
-  - `message_id.rs` 枚举
-  - `message_id_registry.rs` 的 `ALL`
-  - `message_keys.rs` 的 key 映射
-  - `message_metadata.rs` 的 non-critical `matches!` 排除表
-- 复用 14 个既有 ID（全部 `args=[]`、`plural=false`、`critical=false`）：
-  - `NoteCommandSave`（`Save`，用于已绑定目标的 `note-save`）
-  - `NoteCloseSaveDisabled`（`Save (disabled)`，用于普通 Save 禁用标签；继续用于 close prompt）
-  - `NoteInputPending`（IME pending reason / close blocked InputPending）
-  - `TrashBusy`（trash 占用 reason；保持旧 `TrashBusy` 显示）
-  - `NoteCopyDialogUnavailable`、`NoteCopyPathInvalid`、`NoteCopyExtension`、`NoteCopyTargetExists`、`NoteCopyTargetConflict`、`NoteCopyParentMissing`、`NoteCopyParentNotDirectory`、`NoteCopySymlink`、`NoteCopyPermission`、`NoteCopyUnsupported`（英文与语义和普通 Save 新文件校验完全一致）
-- **不新增**任何 critical ID。现有 critical `Close`、`NoteCloseTabTitle`、`NoteCloseWindowTitle` 不变。
-- 不新增 `NoteSaveCancel` / `NoteCloseCancel`；现有 `NoteCloseCancel` 不变。
-- 删除旧 `SAVE_REASON_TRASH` 的独立英文文案常量：旧显示路径本来就转为 `TrashBusy`（`view.rs:172-175`），本片继续用 `TrashBusy`，不改变用户可见文案。
+- **68 个新 ID**：全部 `args=[]`、`plural=false`、`critical=false`；追加于 `MessageId::ALL` 末尾（`NoteRenameTabMissing` 之后）。
+- 同步追加 `message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`message_metadata.rs`（non-critical `matches!` 排除表）。
+- **14 个复用 ID**（均 `args=[]`、`plural=false`、`critical=false`）：`NoteCommandSave`、`NoteCloseSaveDisabled`、`NoteInputPending`、`TrashBusy`，以及 `NoteCopyDialogUnavailable`、`NoteCopyPathInvalid`、`NoteCopyExtension`、`NoteCopyTargetExists`、`NoteCopyTargetConflict`、`NoteCopyParentMissing`、`NoteCopyParentNotDirectory`、`NoteCopySymlink`、`NoteCopyPermission`、`NoteCopyUnsupported`。
+- 不新增 critical ID。既有 critical `Close` / `NoteCloseTabTitle` / `NoteCloseWindowTitle` 不变。
+- 删除旧 `SAVE_REASON_TRASH` 独立显示常量；旧行为本就是转 `TrashBusy`（`view.rs:172-175`）。
+- **重要**：`close_blocked` 只有 `CloseBlocked` 枚举变体；没有 `NoteCloseBlockedNoSaveTarget` 这个 ID。`NoSaveTarget` 使用 `NoteCloseSaveReasonTargetless`。
 
-#### 3.2 新 ID 六语言 copy（68 条）
+#### 3.2 新 ID 六语言 copy（68 行；每行均含 es 列）
+
+翻译 review nits 已并入：韩语补全 may-or-may-not（`...수도 있고 아닐 수도 있습니다`）；close reason 的 Save a copy 对齐现有按钮译名（`另存为副本…`/`另存為副本…`/`コピーを保存…`/`사본 저장…`/`Guardar una copia…`）；其余六语言按既有 Note 术语评审。
 
 | # | ID | key | en | zh-CN | zh-TW | ja | ko | es |
 |---:|---|---|---|---|---|---|---|---|
@@ -2888,9 +2876,9 @@ npx --yes pnpm verify
 | 22 | `NoteSaveBusy` | `note.save.error.busy` | Another file operation is still finishing; no file was written. | 另一个文件操作仍在完成中；未写入文件。 | 另一個檔案操作仍在完成中；未寫入檔案。 | 別のファイル操作がまだ完了していません。ファイルは書き込まれていません。 | 다른 파일 작업이 아직 끝나지 않았습니다. 파일이 작성되지 않았습니다. | Otra operación de archivo aún se está terminando; no se escribió ningún archivo. |
 | 23 | `NoteSaveTicketExhausted` | `note.save.error.ticket_exhausted` | Could not start saving because the in-memory ticket is exhausted; no file was written. | 无法开始保存，因为内存票据已耗尽；未写入文件。 | 無法開始儲存，因為記憶體票券已耗盡；未寫入檔案。 | メモリ内のチケットを使い切ったため、保存を開始できませんでした。ファイルは書き込まれていません。 | 메모리 티켓을 모두 사용하여 저장을 시작할 수 없었습니다. 파일이 작성되지 않았습니다. | No se pudo iniciar el guardado porque el ticket en memoria está agotado; no se escribió ningún archivo. |
 | 24 | `NoteSaveStartFailed` | `note.save.error.start_failed` | The save could not be started; no file was written. | 无法开始保存；未写入文件。 | 無法開始儲存；未寫入檔案。 | 保存を開始できなかったため、ファイルは書き込まれていません。 | 저장을 시작할 수 없어 파일을 쓰지 않았습니다. | No se pudo iniciar el guardado; no se escribió ningún archivo. |
-| 25 | `NoteSaveUnknown` | `note.save.error.unknown` | The save could not be confirmed; the selected file may or may not have been created. Saving and closing are blocked because the result is unknown. | 无法确认保存结果；所选文件可能已创建，也可能没有。由于结果未知，保存和关闭已被阻止。 | 無法確認儲存結果；所選檔案可能已建立，也可能沒有。由於結果未知，儲存與關閉已被阻止。 | 保存結果を確認できません。選択したファイルが作成されたかどうかは不明です。結果が不明なため、保存と終了はブロックされています。 | 저장 결과를 확인할 수 없습니다. 선택한 파일이 생성되었을 수도 있습니다. 결과를 알 수 없어 저장과 닫기가 차단되었습니다. | No se pudo confirmar el guardado; es posible que el archivo se haya creado o no. Guardar y cerrar están bloqueados porque el resultado es desconocido. |
-| 26 | `NoteSaveWorkerPanic` | `note.save.error.worker_panic` | The save worker stopped unexpectedly. The file may or may not have been created; saving and closing are blocked because the result is unknown. | 保存工作线程意外停止。文件可能已创建，也可能没有；由于结果未知，保存和关闭已被阻止。 | 儲存工作執行緒意外停止。檔案可能已建立，也可能沒有；由於結果未知，儲存與關閉已被阻止。 | 保存ワーカーが予期せず停止しました。ファイルが作成されたかどうかは不明です。結果が不明なため、保存と終了はブロックされています。 | 저장 작업자가 예기치 않게 중지되었습니다. 파일이 생성되었을 수도 있습니다. 결과를 알 수 없어 저장과 닫기가 차단되었습니다. | El proceso de guardado se detuvo inesperadamente. Es posible que el archivo se haya creado o no; guardar y cerrar están bloqueados porque el resultado es desconocido. |
-| 27 | `NoteSaveStaleResult` | `note.save.error.stale` | The save result could not be applied because the tab state changed; the file may or may not have been created. Check it before retrying. | 由于标签页状态已更改，无法应用保存结果；文件可能已创建，也可能没有。重试前请检查。 | 由於分頁狀態已變更，無法套用儲存結果；檔案可能已建立，也可能沒有。重試前請檢查。 | タブの状態が変わったため保存結果を反映できませんでした。ファイルが作成されたかどうかは不明です。再試行する前に確認してください。 | 탭 상태가 바뀌어 저장 결과를 적용할 수 없습니다. 파일이 생성되었을 수도 있습니다. 다시 시도하기 전에 확인하세요. | No se pudo aplicar el resultado del guardado porque cambió el estado de la pestaña; es posible que el archivo se haya creado o no. Compruébalo antes de reintentar. |
+| 25 | `NoteSaveUnknown` | `note.save.error.unknown` | The save could not be confirmed; the selected file may or may not have been created. Saving and closing are blocked because the result is unknown. | 无法确认保存结果；所选文件可能已创建，也可能没有。由于结果未知，保存和关闭已被阻止。 | 無法確認儲存結果；所選檔案可能已建立，也可能沒有。由於結果未知，儲存與關閉已被阻止。 | 保存結果を確認できません。選択したファイルが作成されたかどうかは不明です。結果が不明なため、保存と終了はブロックされています。 | 저장 결과를 확인할 수 없습니다. 선택한 파일이 생성되었을 수도 있고 아닐 수도 있습니다. 결과를 알 수 없어 저장과 닫기가 차단되었습니다. | No se pudo confirmar el guardado; es posible que el archivo se haya creado o no. Guardar y cerrar están bloqueados porque el resultado es desconocido. |
+| 26 | `NoteSaveWorkerPanic` | `note.save.error.worker_panic` | The save worker stopped unexpectedly. The file may or may not have been created; saving and closing are blocked because the result is unknown. | 保存工作线程意外停止。文件可能已创建，也可能没有；由于结果未知，保存和关闭已被阻止。 | 儲存工作執行緒意外停止。檔案可能已建立，也可能沒有；由於結果未知，儲存與關閉已被阻止。 | 保存ワーカーが予期せず停止しました。ファイルが作成されたかどうかは不明です。結果が不明なため、保存と終了はブロックされています。 | 저장 작업자가 예기치 않게 중지되었습니다. 파일이 생성되었을 수도 있고 아닐 수도 있습니다. 결과를 알 수 없어 저장과 닫기가 차단되었습니다. | El proceso de guardado se detuvo inesperadamente. Es posible que el archivo se haya creado o no; guardar y cerrar están bloqueados porque el resultado es desconocido. |
+| 27 | `NoteSaveStaleResult` | `note.save.error.stale` | The save result could not be applied because the tab state changed; the file may or may not have been created. Check it before retrying. | 由于标签页状态已更改，无法应用保存结果；文件可能已创建，也可能没有。重试前请检查。 | 由於分頁狀態已變更，無法套用儲存結果；檔案可能已建立，也可能沒有。重試前請檢查。 | タブの状態が変わったため保存結果を反映できませんでした。ファイルが作成されたかどうかは不明です。再試行する前に確認してください。 | 탭 상태가 바뀌어 저장 결과를 적용할 수 없습니다. 파일이 생성되었을 수도 있고 아닐 수도 있습니다. 다시 시도하기 전에 확인하세요. | No se pudo aplicar el resultado del guardado porque cambió el estado de la pestaña; es posible que el archivo se haya creado o no. Compruébalo antes de reintentar. |
 | 28 | `NoteSaveBoundBusy` | `note.save.bound_busy` | Another file operation is still finishing; nothing was overwritten. | 另一个文件操作仍在完成中；未覆盖任何内容。 | 另一個檔案操作仍在完成中；未覆寫任何內容。 | 別のファイル操作がまだ完了していません。何も上書きされていません。 | 다른 파일 작업이 아직 끝나지 않았습니다. 아무것도 덮어쓰지 않았습니다. | Otra operación de archivo aún se está terminando; no se sobrescribió nada. |
 | 29 | `NoteSaveBoundStartFailed` | `note.save.bound_start_failed` | The file check could not be started; nothing was overwritten. | 无法开始文件检查；未覆盖任何内容。 | 無法開始檔案檢查；未覆寫任何內容。 | ファイル確認を開始できませんでした。何も上書きされていません。 | 파일 확인을 시작할 수 없었으며 아무것도 덮어쓰지 않았습니다. | No se pudo iniciar la comprobación del archivo; no se sobrescribió nada. |
 | 30 | `NoteReplaceSaved` | `note.save.replace.saved` | Saved to the file. | 已保存到文件。 | 已儲存到檔案。 | ファイルに保存しました。 | 파일에 저장했습니다. | Guardado en el archivo. |
@@ -2910,10 +2898,10 @@ npx --yes pnpm verify
 | 44 | `NoteReplaceTooLarge` | `note.save.replace.too_large` | The note is larger than the 8 MiB save limit; nothing was overwritten. Use Save a copy to a new file. | 笔记超过 8 MiB 的保存上限；未覆盖任何内容。请使用“将副本另存到新文件…”。 | 筆記超過 8 MiB 的儲存上限；未覆寫任何內容。請使用「將副本另存到新檔案…」。 | ノートが 8 MiB の保存上限を超えています。何も上書きされていません。新しいファイルに保存するには「コピーを新しいファイルに保存…」を使用してください。 | 노트가 8 MiB 저장 한도를 초과했습니다. 아무것도 덮어쓰지 않았습니다. 새 파일에 저장하려면 '새 파일에 사본 저장…'을 사용하세요. | La nota supera el límite de guardado de 8 MiB; no se sobrescribió nada. Usa «Guardar una copia en un archivo nuevo…». |
 | 45 | `NoteReplaceTicketExhausted` | `note.save.replace.ticket_exhausted` | Could not start saving because the in-memory ticket is exhausted; nothing was overwritten. Use Save a copy to a new file. | 无法开始保存，因为内存票据已耗尽；未覆盖任何内容。请使用“将副本另存到新文件…”。 | 無法開始儲存，因為記憶體票券已耗盡；未覆寫任何內容。請使用「將副本另存到新檔案…」。 | メモリ内のチケットを使い切ったため、保存を開始できませんでした。何も上書きされていません。新しいファイルに保存するには「コピーを新しいファイルに保存…」を使用してください。 | 메모리 티켓을 모두 사용하여 저장을 시작할 수 없었습니다. 아무것도 덮어쓰지 않았습니다. 새 파일에 저장하려면 '새 파일에 사본 저장…'을 사용하세요. | No se pudo iniciar el guardado porque el ticket en memoria está agotado; no se sobrescribió nada. Usa «Guardar una copia en un archivo nuevo…». |
 | 46 | `NoteReplaceCancelled` | `note.save.replace.cancelled` | Saving was cancelled before the file was replaced; nothing was overwritten. | 在替换文件前已取消保存；未覆盖任何内容。 | 在替換檔案前已取消儲存；未覆寫任何內容。 | ファイルが置き換えられる前に保存がキャンセルされました。何も上書きされていません。 | 파일이 바뀌기 전에 저장이 취소되었습니다. 아무것도 덮어쓰지 않았습니다. | Se canceló el guardado antes de reemplazar el archivo; no se sobrescribió nada. |
-| 47 | `NoteReplaceUnknown` | `note.save.replace.unknown` | The save could not be confirmed; the file may or may not have been replaced. Saving and closing are blocked because the result is unknown. The previous version is retained for reconciliation and is not shown as a confirmed backup. | 无法确认保存结果；文件可能已被替换，也可能没有。由于结果未知，保存和关闭已被阻止。先前版本已保留用于对账，不会显示为已确认备份。 | 無法確認儲存結果；檔案可能已被替換，也可能沒有。由於結果未知，儲存與關閉已被阻止。先前的版本已保留用於對帳，不會顯示為已確認備份。 | 保存結果を確認できません。ファイルが置き換えられたかどうかは不明です。結果が不明なため、保存と終了はブロックされています。以前のバージョンは照合のために保持されており、確認済みのバックアップとしては表示されません。 | 저장 결과를 확인할 수 없습니다. 파일이 바뀌었을 수도 있습니다. 결과를 알 수 없어 저장과 닫기가 차단되었습니다. 이전 버전은 조정을 위해 보존되며 확인된 백업으로 표시되지 않습니다. | No se pudo confirmar el guardado; es posible que el archivo se haya reemplazado o no. Guardar y cerrar están bloqueados porque el resultado es desconocido. La versión anterior se conserva para la reconciliación y no se muestra como una copia de seguridad confirmada. |
-| 48 | `NoteReplaceWorkerPanic` | `note.save.replace.worker_panic` | The save worker stopped unexpectedly. The file may or may not have been replaced; saving and closing are blocked because the result is unknown. | 保存工作线程意外停止。文件可能已被替换，也可能没有；由于结果未知，保存和关闭已被阻止。 | 儲存工作執行緒意外停止。檔案可能已被替換，也可能沒有；由於結果未知，儲存與關閉已被阻止。 | 保存ワーカーが予期せず停止しました。ファイルが置き換えられたかどうかは不明です。結果が不明なため、保存と終了はブロックされています。 | 저장 작업자가 예기치 않게 중지되었습니다. 파일이 바뀌었을 수도 있습니다. 결과를 알 수 없어 저장과 닫기가 차단되었습니다. | El proceso de guardado se detuvo inesperadamente. Es posible que el archivo se haya reemplazado o no; guardar y cerrar están bloqueados porque el resultado es desconocido. |
-| 49 | `NoteReplaceUnknownNoHistory` | `note.save.replace.unknown_no_history` | The save could not be confirmed; the file may or may not have been replaced. Saving and closing are blocked because the result is unknown. | 无法确认保存结果；文件可能已被替换，也可能没有。由于结果未知，保存和关闭已被阻止。 | 無法確認儲存結果；檔案可能已被替換，也可能沒有。由於結果未知，儲存與關閉已被阻止。 | 保存結果を確認できません。ファイルが置き換えられたかどうかは不明です。結果が不明なため、保存と終了はブロックされています。 | 저장 결과를 확인할 수 없습니다. 파일이 바뀌었을 수도 있습니다. 결과를 알 수 없어 저장과 닫기가 차단되었습니다. | No se pudo confirmar el guardado; es posible que el archivo se haya reemplazado o no. Guardar y cerrar están bloqueados porque el resultado es desconocido. |
-| 50 | `NoteReplaceStaleResult` | `note.save.replace.stale` | The save result could not be applied because the tab state changed; the file may or may not have been replaced. | 由于标签页状态已更改，无法应用保存结果；文件可能已被替换，也可能没有。 | 由於分頁狀態已變更，無法套用儲存結果；檔案可能已被替換，也可能沒有。 | タブの状態が変わったため保存結果を反映できませんでした。ファイルが置き換えられたかどうかは不明です。 | 탭 상태가 바뀌어 저장 결과를 적용할 수 없습니다. 파일이 바뀌었을 수도 있습니다. | No se pudo aplicar el resultado del guardado porque cambió el estado de la pestaña; es posible que el archivo se haya reemplazado o no. |
+| 47 | `NoteReplaceUnknown` | `note.save.replace.unknown` | The save could not be confirmed; the file may or may not have been replaced. Saving and closing are blocked because the result is unknown. The previous version is retained for reconciliation and is not shown as a confirmed backup. | 无法确认保存结果；文件可能已被替换，也可能没有。由于结果未知，保存和关闭已被阻止。先前版本已保留用于对账，不会显示为已确认备份。 | 無法確認儲存結果；檔案可能已被替換，也可能沒有。由於結果未知，儲存與關閉已被阻止。先前的版本已保留用於對帳，不會顯示為已確認備份。 | 保存結果を確認できません。ファイルが置き換えられたかどうかは不明です。結果が不明なため、保存と終了はブロックされています。以前のバージョンは照合のために保持されており、確認済みのバックアップとしては表示されません。 | 저장 결과를 확인할 수 없습니다. 파일이 바뀌었을 수도 있고 아닐 수도 있습니다. 결과를 알 수 없어 저장과 닫기가 차단되었습니다. 이전 버전은 조정을 위해 보존되며 확인된 백업으로 표시되지 않습니다. | No se pudo confirmar el guardado; es posible que el archivo se haya reemplazado o no. Guardar y cerrar están bloqueados porque el resultado es desconocido. La versión anterior se conserva para la reconciliación y no se muestra como una copia de seguridad confirmada. |
+| 48 | `NoteReplaceWorkerPanic` | `note.save.replace.worker_panic` | The save worker stopped unexpectedly. The file may or may not have been replaced; saving and closing are blocked because the result is unknown. | 保存工作线程意外停止。文件可能已被替换，也可能没有；由于结果未知，保存和关闭已被阻止。 | 儲存工作執行緒意外停止。檔案可能已被替換，也可能沒有；由於結果未知，儲存與關閉已被阻止。 | 保存ワーカーが予期せず停止しました。ファイルが置き換えられたかどうかは不明です。結果が不明なため、保存と終了はブロックされています。 | 저장 작업자가 예기치 않게 중지되었습니다. 파일이 바뀌었을 수도 있고 아닐 수도 있습니다. 결과를 알 수 없어 저장과 닫기가 차단되었습니다. | El proceso de guardado se detuvo inesperadamente. Es posible que el archivo se haya reemplazado o no; guardar y cerrar están bloqueados porque el resultado es desconocido. |
+| 49 | `NoteReplaceUnknownNoHistory` | `note.save.replace.unknown_no_history` | The save could not be confirmed; the file may or may not have been replaced. Saving and closing are blocked because the result is unknown. | 无法确认保存结果；文件可能已被替换，也可能没有。由于结果未知，保存和关闭已被阻止。 | 無法確認儲存結果；檔案可能已被替換，也可能沒有。由於結果未知，儲存與關閉已被阻止。 | 保存結果を確認できません。ファイルが置き換えられたかどうかは不明です。結果が不明なため、保存と終了はブロックされています。 | 저장 결과를 확인할 수 없습니다. 파일이 바뀌었을 수도 있고 아닐 수도 있습니다. 결과를 알 수 없어 저장과 닫기가 차단되었습니다. | No se pudo confirmar el guardado; es posible que el archivo se haya reemplazado o no. Guardar y cerrar están bloqueados porque el resultado es desconocido. |
+| 50 | `NoteReplaceStaleResult` | `note.save.replace.stale` | The save result could not be applied because the tab state changed; the file may or may not have been replaced. | 由于标签页状态已更改，无法应用保存结果；文件可能已被替换，也可能没有。 | 由於分頁狀態已變更，無法套用儲存結果；檔案可能已被替換，也可能沒有。 | タブの状態が変わったため保存結果を反映できませんでした。ファイルが置き換えられたかどうかは不明です。 | 탭 상태가 바뀌어 저장 결과를 적용할 수 없습니다. 파일이 바뀌었을 수도 있고 아닐 수도 있습니다. | No se pudo aplicar el resultado del guardado porque cambió el estado de la pestaña; es posible que el archivo se haya reemplazado o no. |
 | 51 | `NoteReplaceReplacedStale` | `note.save.replace.replaced_stale` | The file was replaced, but the tab changed before the save could be applied; this tab was not marked saved. | 文件已被替换，但在应用保存结果前标签页已变化；此标签页未标记为已保存。 | 檔案已被替換，但在套用儲存結果前分頁已變更；此分頁未標記為已儲存。 | ファイルは置き換えられましたが、保存結果を反映する前にタブが変わりました。このタブは保存済みとして記録されていません。 | 파일은 바뀌었지만 저장 결과를 적용하기 전에 탭이 변경되었습니다. 이 탭은 저장됨으로 표시되지 않았습니다. | El archivo se reemplazó, pero la pestaña cambió antes de aplicar el guardado; esta pestaña no se marcó como guardada. |
 | 52 | `NoteReplaceHistoryUnavailable` | `note.save.replace.history_unavailable` | The file was not overwritten because the previous version could not be saved to history. Nothing was changed. | 由于无法将先前版本保存到历史记录，文件未被覆盖。未更改任何内容。 | 由於無法將先前的版本儲存到歷史記錄，檔案未被覆寫。未變更任何內容。 | 以前のバージョンを履歴に保存できなかったため、ファイルは上書きされていません。何も変更されていません。 | 이전 버전을 기록에 저장할 수 없어 파일을 덮어쓰지 않았습니다. 아무것도 변경되지 않았습니다. | No se sobrescribió el archivo porque la versión anterior no se pudo guardar en el historial. No cambió nada. |
 | 53 | `NoteReplaceHistoryTooLarge` | `note.save.replace.history_too_large` | The previous version is larger than the 20 MB history limit, so the file was not overwritten. No history version was saved. | 先前版本超过 20 MB 的历史记录上限，因此文件未被覆盖。未保存任何历史版本。 | 先前的版本超過 20 MB 的歷史記錄上限，因此檔案未被覆寫。未儲存任何歷史版本。 | 以前のバージョンが履歴の 20 MB 上限を超えているため、ファイルは上書きされていません。履歴バージョンは保存されていません。 | 이전 버전이 기록의 20 MB 한도를 초과하여 파일을 덮어쓰지 않았습니다. 기록 버전을 저장하지 않았습니다. | La versión anterior supera el límite de 20 MB del historial, por lo que no se sobrescribió el archivo. No se guardó ninguna versión del historial. |
@@ -2923,8 +2911,8 @@ npx --yes pnpm verify
 | 57 | `NoteReplacePreflightPermission` | `note.save.replace.preflight.permission` | The saved file could not be checked: permission denied; nothing was overwritten. Use Save a copy to a new file. | 无法检查已保存的文件：权限被拒绝；未覆盖任何内容。请使用“将副本另存到新文件…”。 | 無法檢查已儲存的檔案：權限遭拒；未覆寫任何內容。請使用「將副本另存到新檔案…」。 | 保存されたファイルを確認できませんでした（アクセス許可が拒否されました）。何も上書きされていません。新しいファイルに保存するには「コピーを新しいファイルに保存…」を使用してください。 | 저장된 파일을 확인할 수 없었습니다(권한 거부). 아무것도 덮어쓰지 않았습니다. 새 파일에 저장하려면 '새 파일에 사본 저장…'을 사용하세요. | No se pudo comprobar el archivo guardado: permiso denegado; no se sobrescribió nada. Usa «Guardar una copia en un archivo nuevo…». |
 | 58 | `NoteReplacePreflightUnsupported` | `note.save.replace.preflight.unsupported` | Checking this file safely is not supported here; nothing was overwritten. Use Save a copy to a new file. | 此环境不支持安全检查文件；未覆盖任何内容。请使用“将副本另存到新文件…”。 | 此環境不支援安全檢查檔案；未覆寫任何內容。請使用「將副本另存到新檔案…」。 | このファイルを安全に確認することはここではサポートされていません。何も上書きされていません。新しいファイルに保存するには「コピーを新しいファイルに保存…」を使用してください。 | 여기에서는 이 파일을 안전하게 확인하는 것이 지원되지 않습니다. 아무것도 덮어쓰지 않았습니다. 새 파일에 저장하려면 '새 파일에 사본 저장…'을 사용하세요. | Comprobar este archivo de forma segura no es compatible aquí; no se sobrescribió nada. Usa «Guardar una copia en un archivo nuevo…». |
 | 59 | `NoteReplacePreflightOsError` | `note.save.replace.preflight.os_error` | The saved file could not be checked because of an operating-system error; nothing was overwritten. Use Save a copy to a new file. | 由于操作系统错误，无法检查已保存的文件；未覆盖任何内容。请使用“将副本另存到新文件…”。 | 由於作業系統錯誤，無法檢查已儲存的檔案；未覆寫任何內容。請使用「將副本另存到新檔案…」。 | オペレーティング システムのエラーのため、保存されたファイルを確認できませんでした。何も上書きされていません。新しいファイルに保存するには「コピーを新しいファイルに保存…」を使用してください。 | 운영 체제 오류로 저장된 파일을 확인할 수 없었습니다. 아무것도 덮어쓰지 않았습니다. 새 파일에 저장하려면 '새 파일에 사본 저장…'을 사용하세요. | No se pudo comprobar el archivo guardado por un error del sistema operativo; no se sobrescribió nada. Usa «Guardar una copia en un archivo nuevo…». |
-| 60 | `NoteCloseSaveReasonTargetless` | `note.close.save_reason.targetless` | Saving from the close prompt is not connected yet; cancel and use Save, or use Save a copy. | 从关闭提示保存尚未接通；请取消并使用保存，或使用另存副本。 | 從關閉提示儲存尚未接通；請取消並使用儲存，或使用另存副本。 | 閉じるプロンプトからの保存はまだ接続されていません。キャンセルして保存を使用するか、コピーを保存を使用してください。 | 닫기 프롬프트에서 저장하는 기능은 아직 연결되지 않았습니다. 취소하고 저장을 사용하거나 사본 저장을 사용하세요. | Guardar desde el diálogo de cierre aún no está conectado; cancela y usa Guardar, o usa Guardar una copia. |
-| 61 | `NoteCloseSaveReasonBound` | `note.close.save_reason.bound` | Saving changes to an existing file is not available from the close prompt; use Save a copy. | 无法从关闭提示保存对现有文件的更改；请使用另存副本。 | 無法從關閉提示儲存對現有檔案的變更；請使用另存副本。 | 閉じるプロンプトから既存ファイルへの変更を保存することはできません。コピーを保存を使用してください。 | 닫기 프롬프트에서 기존 파일에 대한 변경 사항을 저장할 수 없습니다. 사본 저장을 사용하세요. | No se pueden guardar cambios en un archivo existente desde el diálogo de cierre; usa Guardar una copia. |
+| 60 | `NoteCloseSaveReasonTargetless` | `note.close.save_reason.targetless` | Saving from the close prompt is not connected yet; cancel and use Save, or use Save a copy. | 从关闭提示保存尚未接通；请取消并使用“保存”，或使用“另存为副本…”。 | 從關閉提示儲存尚未接通；請取消並使用「儲存」，或使用「另存為副本…」。 | 閉じるプロンプトからの保存はまだ接続されていません。キャンセルして「保存」を使用するか、「コピーを保存…」を使用してください。 | 닫기 프롬프트에서 저장하는 기능은 아직 연결되지 않았습니다. 취소하고 '저장'을 사용하거나 '사본 저장…'을 사용하세요. | Guardar desde el diálogo de cierre aún no está conectado; cancela y usa «Guardar», o usa «Guardar una copia…». |
+| 61 | `NoteCloseSaveReasonBound` | `note.close.save_reason.bound` | Saving changes to an existing file is not available from the close prompt; use Save a copy. | 无法从关闭提示保存对现有文件的更改；请使用“另存为副本…”。 | 無法從關閉提示儲存對現有檔案的變更；請使用「另存為副本…」。 | 閉じるプロンプトから既存ファイルへの変更を保存することはできません。「コピーを保存…」を使用してください。 | 닫기 프롬프트에서 기존 파일에 대한 변경 사항을 저장할 수 없습니다. '사본 저장…'을 사용하세요. | No se pueden guardar cambios en un archivo existente desde el diálogo de cierre; usa «Guardar una copia…». |
 | 62 | `NoteCloseBlockedSaveInFlight` | `note.close.blocked.save_in_flight` | Close cannot complete while a save is in progress; wait for the save to finish. | 保存进行中时无法完成关闭；请等待保存完成。 | 儲存進行中時無法完成關閉；請等待儲存完成。 | 保存が進行中のため閉じられません。保存が完了するまで待ってください。 | 저장이 진행 중인 동안에는 닫기를 완료할 수 없습니다. 저장이 끝날 때까지 기다리세요. | No se puede cerrar mientras hay un guardado en curso; espera a que termine el guardado. |
 | 63 | `NoteCloseBlockedReconcile` | `note.close.blocked.reconcile` | Close cannot complete because a previous save result could not be confirmed; nothing was discarded. | 由于无法确认先前的保存结果，无法完成关闭；未丢弃任何内容。 | 由於無法確認先前的儲存結果，無法完成關閉；未捨棄任何內容。 | 以前の保存結果を確認できないため閉じられません。何も破棄されていません。 | 이전 저장 결과를 확인할 수 없어 닫기를 완료할 수 없습니다. 아무것도 버리지 않았습니다. | No se puede cerrar porque no se pudo confirmar un resultado de guardado anterior; no se descartó nada. |
 | 64 | `NoteCloseBlockedChanged` | `note.close.blocked.changed` | Close cannot complete: the document changed while the prompt was open. Nothing was discarded. | 无法完成关闭：提示打开期间文档已更改。未丢弃任何内容。 | 無法完成關閉：提示開啟期間文件已變更。未捨棄任何內容。 | 閉じられません。プロンプトが開いている間に文書が変更されました。何も破棄されていません。 | 닫기를 완료할 수 없습니다. 프롬프트가 열려 있는 동안 문서가 변경되었습니다. 아무것도 버리지 않았습니다. | No se puede cerrar: el documento cambió mientras el diálogo estaba abierto. No se descartó nada. |
@@ -2933,370 +2921,328 @@ npx --yes pnpm verify
 | 67 | `NoteCloseBlockedRestore` | `note.close.blocked.restore` | Close cannot complete while a history restore is in progress; wait for it to finish. | 历史记录恢复进行中时无法完成关闭；请等待恢复完成。 | 歷史記錄還原進行中時無法完成關閉；請等待還原完成。 | 履歴の復元が進行中のため閉じられません。復元が完了するまで待ってください。 | 기록 복원이 진행 중인 동안에는 닫기를 완료할 수 없습니다. 복원이 끝날 때까지 기다리세요. | No se puede cerrar mientras hay una restauración del historial en curso; espera a que termine. |
 | 68 | `NoteCloseStale` | `note.close.stale` | That close prompt is no longer current; the current prompt stays open. | 该关闭提示已不再是最新的；当前提示保持打开。 | 該關閉提示已不再是最新的；目前提示保持開啟。 | その閉じるプロンプトは現在のものではありません。現在のプロンプトは開いたままです。 | 해당 닫기 프롬프트는 더 이상 최신이 아닙니다. 현재 프롬프트는 열린 상태로 유지됩니다. | Ese diálogo de cierre ya no está vigente; el diálogo actual permanece abierto. |
 
-#### 3.3 复用的既有 ID（14 个）
+#### 3.3 复用 ID（14 个，六语言沿用既有冻结值）
 
-复用 ID 均保持原 key、原六语言 copy；新契约测试将断言其 key、copy、`args=[]`、`plural=false`、`critical=false`。
-
-| ID | key | en | 本片用途 |
+| ID | key | en | 用途 |
 |---|---|---|---|
-| `NoteCommandSave` | `note.command.save` | Save | 已绑定目标正常 `note-save` 标签 |
-| `NoteCloseSaveDisabled` | `note.close.save_disabled` | Save (disabled) | 普通 `note-save` 禁用标签；close prompt `note-close-save` 不变 |
+| `NoteCommandSave` | `note.command.save` | Save | 已绑定目标 `note-save` |
+| `NoteCloseSaveDisabled` | `note.close.save_disabled` | Save (disabled) | 普通 `note-save` 禁用标签；close prompt 不变 |
 | `NoteInputPending` | `note.input_pending` | Finish (Enter) or cancel (Esc) the input method composition first. | Save reason IME / `CloseBlocked::InputPending` |
-| `TrashBusy` | `trash.busy` | A recycle-bin operation is still finishing; try again. | Save reason Trash 的既有显示 |
-| `NoteCopyDialogUnavailable` | `note.save_copy.dialog_unavailable` | The save dialog is unavailable; no file was written. | 普通 Save 对话框不可用 |
-| `NoteCopyPathInvalid` | `note.save_copy.path_invalid` | The selected path cannot be used as a new file; no file was written. | 普通 Save 非法路径 |
-| `NoteCopyExtension` | `note.save_copy.extension` | The selected file name must end in .md or .mdx; no file was written. | 普通 Save 扩展名拒绝 |
-| `NoteCopyTargetExists` | `note.save_copy.exists` | The selected file already exists; nothing was overwritten. | 普通 Save 目标已存在 |
-| `NoteCopyTargetConflict` | `note.save_copy.conflict` | The selected path could not be safely used as a new file; nothing was overwritten or written. | 普通 Save 目标冲突 |
-| `NoteCopyParentMissing` | `note.save_copy.parent_missing` | The selected file's folder no longer exists; no file was written. | 普通 Save 父目录缺失 |
-| `NoteCopyParentNotDirectory` | `note.save_copy.parent_not_directory` | The selected file's parent is not a directory; no file was written. | 普通 Save 父级非目录 |
-| `NoteCopySymlink` | `note.save_copy.symlink` | The selected path is a symlink or contains a symlink; it was not followed and no file was written. | 普通 Save symlink |
-| `NoteCopyPermission` | `note.save_copy.permission` | The selected folder could not be written: permission denied; no file was written. | 普通 Save 权限拒绝 |
-| `NoteCopyUnsupported` | `note.save_copy.unsupported` | The required safe create-only open is not supported here; no fallback was attempted and no file was written. | 普通 Save 不支持 |
+| `TrashBusy` | `trash.busy` | A recycle-bin operation is still finishing; try again. | Save reason Trash（保持旧显示） |
+| `NoteCopyDialogUnavailable` | `note.save_copy.dialog_unavailable` | The save dialog is unavailable; no file was written. | Save 对话框不可用 |
+| `NoteCopyPathInvalid` | `note.save_copy.path_invalid` | The selected path cannot be used as a new file; no file was written. | Save 路径无效 |
+| `NoteCopyExtension` | `note.save_copy.extension` | The selected file name must end in .md or .mdx; no file was written. | Save 扩展名拒绝 |
+| `NoteCopyTargetExists` | `note.save_copy.exists` | The selected file already exists; nothing was overwritten. | Save 目标已存在 |
+| `NoteCopyTargetConflict` | `note.save_copy.conflict` | The selected path could not be safely used as a new file; nothing was overwritten or written. | Save 目标冲突 |
+| `NoteCopyParentMissing` | `note.save_copy.parent_missing` | The selected file's folder no longer exists; no file was written. | Save 父目录缺失 |
+| `NoteCopyParentNotDirectory` | `note.save_copy.parent_not_directory` | The selected file's parent is not a directory; no file was written. | Save 父级非目录 |
+| `NoteCopySymlink` | `note.save_copy.symlink` | The selected path is a symlink or contains a symlink; it was not followed and no file was written. | Save symlink |
+| `NoteCopyPermission` | `note.save_copy.permission` | The selected folder could not be written: permission denied; no file was written. | Save 权限拒绝 |
+| `NoteCopyUnsupported` | `note.save_copy.unsupported` | The required safe create-only open is not supported here; no fallback was attempted and no file was written. | Save 不支持 |
 
-复用 ID 的六语言文本沿用既有 catalog；不得在修改中改动其 key 或六语言值。
+#### 3.4 critical / missing catalog 规则
 
-#### 3.4 critical / missing catalog / Close 规则
-
-- 68 个新 ID 全部 non-critical；`args=[]`、`plural=false`。
-- 现有 critical ID：`Close`、`NoteCloseTabTitle`、`NoteCloseWindowTitle`，不改。
-  - `MessageId::Close` 仍为 critical；缺 catalog 时仍返回 `MissingCritical(Close)`。
-  - `NoteCloseTabTitle` / `NoteCloseWindowTitle` 缺失时仍显示 `[unavailable]`；close prompt 仍保持 Cancel 可用，Save a copy / Discard 仍被 title-critical 规则禁用（`note_close_prompt/copy.rs` 既有测试不改）。
-  - 所有新 ID 缺失时 `text_for` 返回 `[unavailable]`，不是空串、不 panic；不改变任何 disabled/按钮/决策谓词。
-- 普通 Save 标签缺失时按钮仍按 `save_disabled()` 决定 enabled/disabled；点击仍执行原流程；缺失标签不阻断保存。
-- `NoteCloseBlockedOther`、`NoteCloseStale` 等非关键反馈缺失时仅显示 `[unavailable]`，不改变 close prompt token、标签、dirty、窗口状态。
+- 68 个新 ID 全 non-critical；`args=[]`、`plural=false`。
+- `Close` / `NoteCloseTabTitle` / `NoteCloseWindowTitle` 保持 critical；缺 critical title 时 Cancel 仍可用，Save copy/Discard 仍被 title gate 禁用。`MessageId::Close` critical 不变。
+- 新 ID 缺失时 `text_for` → `[unavailable]`，不空串、不 panic、不改变 disabled/按钮/决策谓词。
+- 普通 Save 标签缺失时按钮仍按 `save_disabled()` 决定可按下性并仍可执行原流程。
+- `close_blocked`/`close_stale` 缺失仅显示 `[unavailable]`，不改变 prompt token/标签/dirty/窗口状态。
 
 ---
 
-#### 4. 渲染时本地化与结构化状态
+#### 4. 渲染时本地化、结构化状态与布局授权
 
 #### 4.1 结构类型与映射
 
-- `SaveFeedback`：
+- `SaveFeedback { Status(MessageId), Error(MessageId) }`。
+- `SaveDisabledReason`：`Prompt`、`OpenPending`、`CopyPending`、`SavePending`、`RestorePending`、`LeaseBusy`、`Trash`、`Reconciling`、`InputPending`、`BoundClean`、`NoBaseline`。
+  - 对应 `NoteSaveReason*` / `NoteInputPending` / `NoteSaveNoBaseline`；`Trash` 仍显示 `TrashBusy`。
+- `CloseBlocked`（新 `note_feedback.rs`；全部 `Copy, PartialEq, Eq`）：`SaveInFlight`、`ReconcileLocked`、`InputPending`、`DocumentChanged`、`WindowRecheckFailed`、`NoSaveTarget`、`Other`、`RestoreInFlight`。
+  - 消息映射：`NoteCloseBlockedSaveInFlight`、`NoteCloseBlockedReconcile`、`NoteInputPending`、`NoteCloseBlockedChanged`、`NoteCloseBlockedWindowChanged`、`NoteCloseSaveReasonTargetless`、`NoteCloseBlockedOther`、`NoteCloseBlockedRestore`。
+- `close_blocked_reason(&CloseBlock) -> CloseBlocked`：
+  - `Changed(_)`→`DocumentChanged`；`WindowRecheckFailed`→`WindowRecheckFailed`；`InputPending(_)`→`InputPending`；`NoSaveTarget(_)`→`NoSaveTarget`；`SaveInFlight(_)`→`SaveInFlight`；`ReconcileLocked(_)`→`ReconcileLocked`；
+  - `NoSuchTab`、`SaveFailed(_)`、`SaveCancelled(_)`、`StillDirty(_)`、`IdentityExhausted`→`Other`（旧 fallback 文案精确为 `NoteCloseBlockedOther`）。
+- `CloseBlocked::RestoreInFlight` 仅由 `history_close_blocked` 写入（不是 docs `CloseBlock` 变体）。
+- `save_disabled_reason_text` **必须在 Trash 分支之前读取 tracked `self.locale_snapshot.get()`**：
   ```rust
-  enum SaveFeedback { Status(MessageId), Error(MessageId) }
+  let snapshot = self.locale_snapshot.get();
+  let reason = self.save_disabled_reason()?;
+  if reason == SaveDisabledReason::Trash {
+      Some(TrashMessage::plain(MessageId::TrashBusy).render(&snapshot))
+  } else {
+      Some(text_for(&snapshot, Message::new(reason.message())))
+  }
   ```
-- `SaveDisabledReason`（`note_save/state.rs`）：
-  - `Prompt` -> `NoteSaveReasonPrompt`
-  - `OpenPending` -> `NoteSaveReasonOpenPending`
-  - `CopyPending` -> `NoteSaveReasonCopyPending`
-  - `SavePending` -> `NoteSaveReasonSavePending`
-  - `RestorePending` -> `NoteSaveReasonRestorePending`
-  - `LeaseBusy` -> `NoteSaveReasonLeaseBusy`
-  - `Trash` -> 既有 `TrashBusy`（显示经 `trash_text`，保持 `SAVE_REASON_TRASH` 的显示行为）
-  - `Reconciling` -> `NoteSaveReasonReconciling`
-  - `InputPending` -> `NoteInputPending`
-  - `BoundClean` -> `NoteSaveReasonClean`
-  - `NoBaseline` -> `NoteSaveNoBaseline`
-- `CloseBlocked`（新 `apps/nekooffice/src/note/note_feedback.rs`，`#[derive(Clone, Copy, Debug, PartialEq, Eq)]`）：
-  - `SaveInFlight` -> `NoteCloseBlockedSaveInFlight`
-  - `ReconcileLocked` -> `NoteCloseBlockedReconcile`
-  - `InputPending` -> `NoteInputPending`
-  - `DocumentChanged` -> `NoteCloseBlockedChanged`
-  - `WindowRecheckFailed` -> `NoteCloseBlockedWindowChanged`
-  - `NoSaveTarget` -> `NoteCloseSaveReasonTargetless`
-  - `Other` -> `NoteCloseBlockedOther`
-  - `RestoreInFlight` -> `NoteCloseBlockedRestore`
-- `CloseBlock`（docs）到 `CloseBlocked` 的映射：
-  - `Changed` -> `DocumentChanged`
-  - `WindowRecheckFailed` -> `WindowRecheckFailed`
-  - `InputPending` -> `InputPending`
-  - `NoSaveTarget` -> `NoSaveTarget`
-  - `SaveInFlight` -> `SaveInFlight`
-  - `ReconcileLocked` -> `ReconcileLocked`
-  - `_`（NoSuchTab、SaveFailed、SaveCancelled、StillDirty、IdentityExhausted） -> `Other`
-  - 旧 fallback 文案 `Close cannot complete: nothing was discarded.` 精确映射到 `NoteCloseBlockedOther`。
-- `SaveDisabledReason` 的 `message()` 仅返回 MessageId；`Trash` 可返回 `MessageId::TrashBusy`，但 `save_disabled_reason_text` 仍走现有 `self.trash_text(&TrashMessage::plain(TrashBusy))` 路径。
+  不能只在 else 分支读 snapshot，也不能依赖 `trash_text` 的 `get_untracked()`；否则 Trash reason 在语言切换时不会重渲染。
 
-#### 4.2 渲染时本地化（禁止预渲染）
+#### 4.2 渲染时本地化与 420 布局 attrs
 
-- `save_button_label()` 改为返回 `MessageId`；`save_controls` 的文本与 accessibility label 都在闭包内：
-  `text_for(&note.locale_snapshot.get(), Message::new(label))`。
-- `save_disabled_reason_text()` 仍在渲染闭包中调用；内部按当前 `locale_snapshot.get()` 解析 `reason.message()`，因此切换语言实时更新。`note-save-reason` selector 不变。
-- `note-save-pending` 渲染 `MessageId::NoteSavePending`，`note-save-running` 渲染 `NoteSaveRunning`，都从 snapshot 取。
-- `note-save-status` / `note-save-error` 的信号为 `Option<MessageId>`，渲染时 `text_for`；不存储已翻译字符串。
-- `note-save-history-warning` 的 `save_history_warning` 改为 `Option<MessageId>`，`note_save_history_view.rs:32-42` 渲染时 `text_for`；保存历史面板其余代码不变。
-- `note-close-save-reason`：`prompt_box` 内捕获 `target_bound` 计算 `MessageId`（`NoteCloseSaveReasonBound` / `Targetless`），文本节点闭包读取 snapshot；不预渲染。
-- `note-close-blocked`：`note.rs:288-297` 的渲染闭包读取 `Option<CloseBlocked>`，用 `text_for` 解析 `blocked.message()`。
-- `note-close-stale`：`close_stale` 仍为 `bool`；`note.rs:278-285` 的渲染闭包用 `text_for(..., NoteCloseStale)`。
-- 所有 68 个新 ID 与复用 ID 都走 `text_for`，缺失时统一 `[unavailable]`。
-- `NoteCloseSaveReason*` 在 `CloseProgress::Saving` 写入 `status` 时需预渲染为当前 locale 的 `String`（见 §4.5），但这不是 `note-close-save-reason` selector 的显示路径；后者仍是 render-time。
+- `save_button_label()` 返回 `MessageId`（`NoteCloseSaveDisabled` / `NoteCommandSave` / `NoteSaveAction`）；按钮文本与 accessibility 均在渲染闭包 `text_for(&note.locale_snapshot.get(), ...)`。
+- `save_disabled_reason_text()` 按 §4.1；`note-save-reason` 文本使用当前 snapshot。
+- `note-save-pending`/`running` 用 `NoteSavePending`/`NoteSaveRunning`；`note-save-status`/`error` 的 `Option<MessageId>` 映射 `text_for`。
+- `note-save-history-warning` 的 `save_history_warning: Signal<Option<MessageId>>`，`note_save_history_view.rs:32-42` 用 `text_for` 渲染。
+- `note-close-save-reason`：`prompt_box` 选 `NoteCloseSaveReasonBound` / `Targetless`，闭包读取 snapshot（`:110-114`, `:199`）。
+- `note-close-blocked`：`note.rs:273-299` 渲染闭包映射 `blocked.message()`。
+- `note-close-stale`：`note.rs:273-299` 渲染闭包取 `NoteCloseStale`。
+- 授权且仅授权的布局 attrs（为 420×640 折行；不改变 960 顺序/结构/间距）：
+  - `note_save/view.rs` `save_controls` 行：`.flex_row()` + `.flex_wrap()`；`note-save-reason`、`note-save-pending/running/status/error` 文本：`.min_w(px(0.0))` + `.whitespace_normal()`（可按需给外层 `view()` 加 `.min_w(px(0.0))`，但不得改尺寸/排序）。
+  - `note_save_history_view.rs` `note-save-history-warning` 文本：`.min_w(px(0.0))` + `.whitespace_normal()`。
+  - `note.rs` `close_feedback` 的 `note-close-stale` / `note-close-blocked` 文本：`.min_w(px(0.0))` + `.whitespace_normal()`。
+  - `note_close_prompt.rs` `note-close-save-reason` 文本：`.min_w(px(0.0))` + `.whitespace_normal()`。
+  - `note_close_prompt_view.rs` 不改：`prompt_copy_line` `:15-22` 已有 `.min_w(px(0.0)).whitespace_normal()`。
+- 措辞更正：本片**不是**“无布局行为变化”；授权的是上述 420 折行 attrs。960 布局、控件顺序、选择器、按钮行为不变；任何额外布局改动需重审。
 
-#### 4.3 所有保存信号写入点
+#### 4.3 保存信号所有写点
 
-| 信号/类型 | 写入/清空点 | 处理 |
+| 信号/类型 | 写/清点 | 处理 |
 |---|---|---|
-| `save_status: Signal<Option<MessageId>>` | 初始化 `note_ui.rs:207`；清空 `note_save/view.rs:208`；写入 `note_save/view.rs:247`、`tex_save_view.rs:181` | `SaveFeedback::Status(MessageId)` / `TexSaveFeedback::Status(MessageId)` 直接写入 |
-| `save_error: Signal<Option<MessageId>>` | 初始化 `:208`；清空 `view.rs:209`；写入 `view.rs:248`、`tex_save_view.rs:182`；读取 `note_trash.rs:500`（仅 `is_none`）、`tex_save_view.rs:129-145` | 同上；错误文案全部 ID |
-| `save_history_warning: Signal<Option<MessageId>>` | 初始化 `:209`；清空 `view.rs:210`；写入 `replace.rs:217`；渲染 `note_save_history_view.rs:32-42` | `history_warning` 返回 `Option<MessageId>` |
-| `SaveFeedback` 构造点 | `state.rs:181-200`、`flow.rs`、`existing.rs:47-55,100,104,114,131`、`replace_state.rs:219-253`、`replace.rs:213-217` | 全部映射为 `MessageId` |
-| `SaveDisabledReason` 读取点 | `view.rs:97-106,170-188`、`flow.rs:57,80`、`existing.rs:65`、`note_trash.rs:283`、相关测试 | 替换字符串比较为 enum variant |
-| `save_status` 旧预渲染 | `tex_save_view.rs:181-182`（旧写 String） | 改为写 `MessageId`，显示时 `tex_save_error_text` / `tex_save_status_text` 用 `text_for` |
-| `save_button_label` 旧 `&str` | `view.rs:191-205,268,278` | 改为 `MessageId` + render-time `text_for` |
+| `save_status: Option<MessageId>` | 初始化 `note_ui.rs:207`；清 `view.rs:208`；写 `view.rs:247`、`tex_save_view.rs:181` | `SaveFeedback::Status`/`TexSaveFeedback::Status(MessageId)` |
+| `save_error: Option<MessageId>` | 初始化 `:208`；清 `view.rs:209`；写 `view.rs:248`、`tex_save_view.rs:182`；读 `note_trash.rs:500`（仅 `is_none`）、`tex_save_view.rs:129-145` | 同上 |
+| `save_history_warning: Option<MessageId>` | 初始化 `:209`；清 `view.rs:210`；写 `replace.rs:217`；渲染 `note_save_history_view.rs:32-42` | `history_warning` 返回 `Option<MessageId>` |
+| `SaveFeedback` | `state.rs:181-200`、`flow.rs`、`existing.rs:47-56,100,104,114,131`、`replace_state.rs:219-253`、`replace.rs:213-217` | 全部 MessageId |
+| `SaveDisabledReason` | `view.rs:97-107,170-188`、`flow.rs:57,80`、`existing.rs:65`、`note_trash.rs:283`、测试 | enum variant 替换字符串比较 |
+| `save_button_label` | `view.rs:191-205,268,278` | 返回 MessageId + render-time |
 
-#### 4.4 `close_blocked` / `close_stale` / reason 的写入与清理
+#### 4.4 `close_blocked` / `close_stale` / reason 写点
 
 - `close_blocked: Signal<Option<CloseBlocked>>`：
-  - 初始化：`note_ui.rs:178`。
-  - 写入 `SaveInFlight`：`note_save/flow.rs:52`（`save_close_blocked`）。
-  - 写入 `InputPending`：`note_window.rs:293`（`NoteError::InputPending`）。
-  - 写入文档/窗口/IME/NoSaveTarget/Reconcile/Other 映射：`note_close_prompt.rs:68-69`，由 `CloseBlock` 映射。
-  - 写入 `RestoreInFlight`：`note_session_restore_copy.rs:136`（`history_close_blocked`）。
-  - 清空：`note_close_prompt.rs:37,49,62`、`note_tabs.rs:111`、`note_save/view.rs:234-235`、`tex_save_view.rs:164-165`、`tex_copy_view.rs:207-208`、`note_session_restore_copy.rs:384,413`；其余 `set(None)` 保持。
-  - 比较：所有旧 `as_deref() == Some(CLOSE_SAVE_*)` / `RESTORE_CLOSE_BLOCKED` 改为对应 `CloseBlocked` variant；`save_close_blocked` 的 `invalidated` 行为、running worker 不 invalidate、`finish_save_result` 只清 `SaveInFlight` 的语义不变。
-- `close_stale: Signal<bool>`：
-  - 保持 `bool`；置 true：`note_close_prompt.rs:338`；清 false：`note_close_prompt.rs:36,48,61,67`、`note_tabs.rs:112`；渲染 `note.rs:278-285` 改为 snapshot 解析 `NoteCloseStale`。
-  - Escape stale 保持 silent：`note_close_prompt/escape_tests.rs` 既有测试不改语义。
-- `note-close-save-reason`：
-  - `note_close_prompt.rs:110-114` 计算 `target_bound` 对应 ID；`:199` 改为 snapshot 闭包渲染。
-  - `note_close_prompt.rs:75-85` 的 `CloseProgress::Saving` 仍按 `prompt_target_bound(open)` 选同一 ID；写入 `status` 时一次性渲染当前 snapshot（见 §4.5）。
-- 旧 `close_blocked_text`（`note_close_prompt.rs:290-300`）移除/替换为 `close_blocked_reason(&CloseBlock) -> CloseBlocked`；不改变 docs `CloseBlock` 或 close 决策。
-- `note_save_history_policy.rs:59-60` 的 `RESTORE_CLOSE_BLOCKED` 常量删除；恢复流程的 close-block 通过 `CloseBlocked::RestoreInFlight` 呈现；restore 其他行为不变。
+  - 初始化 `note_ui.rs:178`。
+  - 写 `SaveInFlight`：`note_save/flow.rs:52`。
+  - 写 `InputPending`：`note_window.rs:293`。
+  - 写 CloseBlock 映射：`note_close_prompt.rs:68-69`。
+  - 写 `RestoreInFlight`：`note_session_restore_copy.rs:136`。
+  - 清 `note_close_prompt.rs:37,49,62`、`note_save/view.rs:234-235`、`tex_save_view.rs:164-165`、`tex_copy_view.rs:207-208`、`note_session_restore_copy.rs:384,413`；其余 `set(None)` 保持。
+  - `finish_save_result` 仅清 `SaveInFlight`；不误清 reconcile/restore；`save_close_blocked` 的 invalidated/running worker 语义不变。
+- `close_stale`：bool；置 true `note_close_prompt.rs:338`；清 `:36,48,61,67`；渲染 `note.rs:278-285` 用 `NoteCloseStale`。Escape stale silent 不变。
+- `note-close-save-reason`：`prompt_box` `:110-114` 选择 ID，`:199` snapshot 闭包；`handle_progress Saving` `:75-85` 同一 target_bound 语义。
+- `close_blocked_text`（`note_close_prompt.rs:290-300`）替换为 `close_blocked_reason` 映射；不改变 docs `CloseBlock`、token 或决策。
+- `note_save_history_policy.rs:59-60` 删除字符串常量；仅 restore close-block 使用 `CloseBlocked::RestoreInFlight`，restore 其他行为/文案不变。
 
-#### 4.5 共享全局 `status`：明确排除与诚实边界
+#### 4.5 共享全局 `status`（明确排除，诚实边界）
 
-**不将 `status` 改为结构化（`Signal<Option<String>>` 保持不变），`bootstrap-status` 不承诺 live switch。** 原因：写入点横跨 `note_search` / `command_palette` / `tex_home` / `note_tabs*` / `note_window` / `note_trash` / `note_close_prompt` / `note_save` / `note_new_shortcut` / `note_tab_cycle` / `note_session_restore_copy` / `wiring` / `tex` 等，超出本片；修改会触碰本片明确排除的搜索/面板/TeX/迁移文案。
+保持 `Signal<Option<String>>`，`bootstrap-status` 不承诺 live switch；不触碰搜索/面板/TeX 的既有 status 文案。原因：写点横跨排除面，改类型会扩大切片。
 
-本片会触及的新增/修改 reason 写入点（保持 `status` 为 String，但**在事件发生时用当前 snapshot 渲染一次**，避免非英语初始出现英文）：
+本片仅将新/变更的 reason 写点做**事件时**当前 snapshot 渲染：
 
-- `note_save/flow.rs:61`、`:93`：`note.status.set(Some(text_for(&self.locale_snapshot.get_untracked(), Message::new(reason.message()))))`；Trash 仍走 `set_trash_busy_status()`。
-- `note_close_prompt.rs:85`：`CloseProgress::Saving` 的 targetless/bound reason，用当前 snapshot 渲染后写入 `status`。
-- `note_trash.rs:285`：`save_and_move_now` 的 `SaveDisabledReason`，用当前 snapshot 渲染后写入 `status`。
+- `note_save/flow.rs:61`、`:93`：`self.status.set(Some(text_for(&self.locale_snapshot.get_untracked(), Message::new(reason.message()))))`；Trash 仍 `set_trash_busy_status()`。
+- `note_close_prompt.rs:85`：`CloseProgress::Saving` reason 写当前 snapshot 的 String。
+- `note_trash.rs:285`：`save_and_move_now` 的 `SaveDisabledReason` 写当前 snapshot 的 String（此改动计入 `note_trash.rs` rustfmt 预算，见 §5.2）。
 
-明确保留为既有英文/未改变的 `status` 写入包括：
+仍然保留为既有英文的 status 写入：`TAB_CLOSED`（`note_close_prompt.rs:57`）、`CLOSE_CANCELLED`（`:64`）、`IME_PENDING`（`:72`、`note_window.rs:294` 等）、`NEW_FAILED`（`note_new_shortcut.rs:54`）、`RESTORE_SUCCESS`（`note_session_restore_copy.rs:440`）、trash 既有 status、search/palette/TeX 的 IME status、`wiring.rs:231,235` 路由拒绝。
 
-- `TAB_CLOSED`（`note_close_prompt.rs:57`）、`CLOSE_CANCELLED`（`:64`）、`IME_PENDING`（`:72`、`note_window.rs:294` 等）、`NEW_FAILED`（`note_new_shortcut.rs:54`）、`RESTORE_SUCCESS`（`note_session_restore_copy.rs:440`）、trash 现有 status 消息、search/palette/TeX 的 `IME_PENDING` status、`wiring.rs:231,235` 的路由拒绝错误。
+测试只能断言 `bootstrap-status` 的英文回归与该写点的初始 locale；不得声称其 live switch。
 
-测试要求：
+#### 4.6 共享 TeX 信号适配
 
-- 现有 `bootstrap-status` 英文测试保持通过；不得把 `bootstrap-status` 的 live switch 写成已实现。
-- 若新增非英语状态断言，只能断言**写入时**的当前 locale 文案，不能声称切换语言后 `bootstrap-status` 自动更新。
-- `note-close-save-reason` / `note-close-blocked` / `note-close-stale` 与 `note-save*` 专用 selector 的 live switch 必须由 Headless 测试覆盖。
-
-#### 4.6 共享 TeX 信号的适配边界
-
-- 不新增、不修改 TeX 文案 ID 或行为；仅将共享字段从 String 改为 MessageId：
-  - `tex_save_view.rs:129-160`：`tex_save_error_text` / `tex_save_status_text` 从 `self.save_error` / `save_status` 取 `MessageId`，再 `text_for`；`tex_save_view.rs:162-183` 写入 `Some(feedback.message())`，不再预渲染。
-  - `tex_save_view.rs:164-165`、`tex_copy_view.rs:207-208`：`close_blocked` 比较改为 `Some(CloseBlocked::SaveInFlight)`。
-- 这是共享信号的必需适配，不构成 TeX 本地化切片；英文输出逐字节不变，TeX 自有 MessageId 不变。测试需跑既有 TeX save/copy 测试，确认英文与行为不变。
-- `tex_save_flow_guard.rs`、`tex_bound_save_flow_guard.rs`、`tex_copy_flow_guard.rs` 仅更新直接读取 `save_error` / `close_blocked` 的测试断言类型；其中 `tex_bound_save_flow_guard.rs` 当前 794 行，改动必须复用现有行结构，禁止越过 800 行（必要时用直接 `MessageId` 比较，不新增 helper 行）。
+- 不新增/修改 TeX 文案或行为；仅：
+  - `tex_save_view.rs:129-160` 从 `save_error`/`save_status` 取 `MessageId` 后 `text_for`；
+  - `tex_save_view.rs:162-184` 写 `Some(feedback.message())`，删除写时 `text_for` 预渲染；
+  - `tex_save_view.rs:164-165`、`tex_copy_view.rs:207-208` 改 `CloseBlocked::SaveInFlight` 比较。
+- TeX 共享反馈措辞统一为：**English byte-identical; display-time resolution**；不得说成 TeX 本地化切片。
+- `tex_save_flow_guard.rs`、`tex_bound_save_flow_guard.rs`、`tex_copy_flow_guard.rs` 仅类型适配；`tex_bound_save_flow_guard.rs` 当前 794 行，必须保持 ≤800。
 
 ---
 
-#### 5. 文件白名单、预算、合并顺序与被破坏测试
+#### 5. 文件白名单、受控预算、合并顺序
 
-#### 5.1 文件白名单（只允许这些文件）
+#### 5.1 文件白名单（仅允许下列文件）
 
-仓库根：`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite`
+仓库根：`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite`。下列为绝对路径；未列入文件不得修改。
 
-**本地化 crate 核心（续用既有 <600 例外，且新投影全部 <500）**
+**本地化核心（本卡受控 <600 例外；逐文件批准上限，禁止再增长）**
 
-| 文件（绝对路径） | HEAD 行数 | 预算/说明 | 预计 |
-|---|---:|---|---:|
-| `…/crates/nekooffice-localization/src/message_id.rs` | 410 | 既有 <600 例外；静态枚举表；+68 | ~478 |
-| `…/crates/nekooffice-localization/src/message_id_registry.rs` | 413 | 同上；+68 | ~481 |
-| `…/crates/nekooffice-localization/src/message_keys.rs` | 419 | 同上；+68 | ~487 |
-| `…/crates/nekooffice-localization/src/message_metadata.rs` | 395 | 同上；+68 | ~463 |
-| `…/crates/nekooffice-localization/src/builtin/mod.rs` | 38 | 业务 <400 | 39（+`mod note_save`） |
-| `…/crates/nekooffice-localization/src/builtin/en.rs` | 519 | 既有；不超 600 | 520（+1 extend） |
-| `…/crates/nekooffice-localization/src/builtin/zh_cn.rs` | 432 | 不超 600 | 433 |
-| `…/crates/nekooffice-localization/src/builtin/zh_tw.rs` | 435 | 不超 600 | 436 |
-| `…/crates/nekooffice-localization/src/builtin/ja.rs` | 546 | 不超 600 | 547 |
-| `…/crates/nekooffice-localization/src/builtin/ko.rs` | 516 | 不超 600 | 517 |
-| `…/crates/nekooffice-localization/src/builtin/es.rs` | 583 | 接近 600；不新增行数（仅 +1 extend） | 584 |
+| 文件（绝对路径） | HEAD | 本卡计划 | 批准上限 | 说明 |
+|---|---:|---:|---:|---|
+| `…/crates/nekooffice-localization/src/message_id.rs` | 410 | 478 | 478 | 既有 <600 例外；+68 变体，不压缩 |
+| `…/crates/nekooffice-localization/src/message_id_registry.rs` | 413 | 481 | 481 | 同上；+68 行 |
+| `…/crates/nekooffice-localization/src/message_keys.rs` | 419 | 487 | 487 | 同上；+68 行 |
+| `…/crates/nekooffice-localization/src/message_metadata.rs` | 395 | 463 | 463 | **本卡新明确纳入 <600 例外，不能说旧例外覆盖**；+68 行 |
 
-**新增本地化 builtin 模块（拆分原因：en/es/ja 等基础文件已接近 600 行；不得把 68 条直接加入语言主文件）**
+**Builtin（拆分 + 主文件只加 1 行；es 单独列出）**
 
-- `…/crates/nekooffice-localization/src/builtin/note_save/mod.rs`（new，6 行）
-- `…/crates/nekooffice-localization/src/builtin/note_save/en.rs`（new）
-- `…/crates/nekooffice-localization/src/builtin/note_save/zh_cn.rs`（new）
-- `…/crates/nekooffice-localization/src/builtin/note_save/zh_tw.rs`（new）
-- `…/crates/nekooffice-localization/src/builtin/note_save/ja.rs`（new）
-- `…/crates/nekooffice-localization/src/builtin/note_save/ko.rs`（new）
-- `…/crates/nekooffice-localization/src/builtin/note_save/es.rs`（new）
-- 每个语言模块实现 `pub(in crate::builtin) fn entries() -> Vec<RawMessage>`，由 `builtin/{lang}.rs` 末尾 `entries.extend(super::note_save::{lang}::entries());` 汇入；每个新文件 <600 行（预期 <160）。
+| 文件 | HEAD | 计划 | 上限 | 说明 |
+|---|---:|---:|---:|---|
+| `…/crates/nekooffice-localization/src/builtin/mod.rs` | 38 | 39 | 39 | +`mod note_save;` |
+| `…/crates/nekooffice-localization/src/builtin/en.rs` | 519 | 520 | 520 | +1 行 extend |
+| `…/crates/nekooffice-localization/src/builtin/zh_cn.rs` | 432 | 433 | 433 | +1 行 extend |
+| `…/crates/nekooffice-localization/src/builtin/zh_tw.rs` | 435 | 436 | 436 | +1 行 extend |
+| `…/crates/nekooffice-localization/src/builtin/ja.rs` | 546 | 547 | 547 | +1 行 extend |
+| `…/crates/nekooffice-localization/src/builtin/ko.rs` | 516 | 517 | 517 | +1 行 extend |
+| `…/crates/nekooffice-localization/src/builtin/es.rs` | 583 | 584 | 584 | **es +1 row（extend 一行）**；583→584，<600 |
 
-**App 业务文件**
+新增 builtin 模块（每文件 ≤220 行，均 <600）：
+- `…/crates/nekooffice-localization/src/builtin/note_save/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs`
 
-| 文件（绝对路径） | HEAD 行数 | 预算/说明 | 预计 |
-|---|---:|---|---:|
-| `…/apps/nekooffice/src/note.rs` | 317 | <400；仅 close_feedback、模块声明、re-export | ~322 |
-| `…/apps/nekooffice/src/note/note_constants.rs` | 28 | 小文件 | ~22 |
-| `…/apps/nekooffice/src/note/note_ui.rs` | 356 | <400；字段类型/初始化 | ~356 |
-| `…/apps/nekooffice/src/note/note_feedback.rs` | new | <400；`CloseBlocked` 枚举 | ~35 |
-| `…/apps/nekooffice/src/note/note_save.rs` | 22 | 小文件；re-export/模块 | ~22 |
-| `…/apps/nekooffice/src/note/note_save/state.rs` | 204 | <400；删除英文常量，返回 MessageId | ~220 |
-| `…/apps/nekooffice/src/note/note_save/view.rs` | 340 | <400；render-time 控件 | ~355 |
-| `…/apps/nekooffice/src/note/note_save/flow.rs` | 356 | <400；类型/枚举/状态 | ~360 |
-| `…/apps/nekooffice/src/note/note_save/existing.rs` | 187 | <400 | ~190 |
-| `…/apps/nekooffice/src/note/note_save/replace.rs` | 220 | <400 | ~222 |
-| `…/apps/nekooffice/src/note/note_save/replace_state.rs` | 253 | <400 | ~260 |
-| `…/apps/nekooffice/src/note/note_close_prompt.rs` | 367 | <400；prompt/copy/blocked/stale | ~380 |
-| `…/apps/nekooffice/src/note/note_save_history_view.rs` | 313 | <400；仅 `save_history_warning` | ~320 |
-| `…/apps/nekooffice/src/note/note_save_history_policy.rs` | 184 | 仅删除 `RESTORE_CLOSE_BLOCKED` 字符串常量 | ~182 |
-| `…/apps/nekooffice/src/note/note_session_restore_copy.rs` | 522 | 既有 <600；只做 CloseBlocked 类型适配，禁止新增文案/功能 | ~520 |
-| `…/apps/nekooffice/src/note/note_window.rs` | 322 | <400；CloseBlocked 写入 | 322 |
-| `…/apps/nekooffice/src/note/note_trash.rs` | 549 | 既有 <600；仅 `:285` status 渲染表达式 | ~550 |
-| `…/apps/nekooffice/src/note/tex_save_view.rs` | 185 | 仅共享 save_status/save_error/close_blocked 适配 | ~190 |
-| `…/apps/nekooffice/src/note/tex_copy_view.rs` | 222 | 仅 close_blocked 枚举比较 | 222 |
+**App 业务（受控上限；`note_trash` 为既有 >400 文件、允许本卡上限；无压缩/rustfmt skip）**
 
-**既有单元/守卫测试文件（仅类型/英文常量适配，不新增行为断言）**
+| 文件 | HEAD | 计划/上限 | 说明 |
+|---|---:|---:|---|
+| `…/apps/nekooffice/src/note/note_feedback.rs` | new | ≤150 | CloseBlocked + 11 变体映射单测 |
+| `…/apps/nekooffice/src/note/note_save/state.rs` | 204 | ≤230 | 枚举/MessageId 映射 |
+| `…/apps/nekooffice/src/note/note_save/view.rs` | 340 | ≤390 | render-time + 420 attrs；预计 ~375 |
+| `…/apps/nekooffice/src/note/note_save/flow.rs` | 356 | ≤375 | enum/MessageId/status 写点 |
+| `…/apps/nekooffice/src/note/note_save/existing.rs` | 187 | ≤198 | 类型/映射 |
+| `…/apps/nekooffice/src/note/note_save/replace.rs` | 220 | ≤228 | warning MessageId |
+| `…/apps/nekooffice/src/note/note_save/replace_state.rs` | 253 | ≤270 | 映射函数返回 MessageId |
+| `…/apps/nekooffice/src/note/note_save.rs` | 22 | ≤25 | re-export |
+| `…/apps/nekooffice/src/note/note_constants.rs` | 28 | ≤28 | 删除旧字符串/标签 MessageId |
+| `…/apps/nekooffice/src/note.rs` | 317 | ≤345 | module/re-export + close_feedback render + attrs |
+| `…/apps/nekooffice/src/note/note_ui.rs` | 356 | ≤360 | 字段类型；无额外增长 |
+| `…/apps/nekooffice/src/note/note_close_prompt.rs` | 367 | ≤390 | reason/blocked/status/attrs |
+| `…/apps/nekooffice/src/note/note_close_prompt_view.rs` | 83 | 83 | 不改；已有 min_w/whitespace `:17-18` |
+| `…/apps/nekooffice/src/note/note_save_history_view.rs` | 313 | ≤330 | 仅 warning + attrs |
+| `…/apps/nekooffice/src/note/note_save_history_policy.rs` | 184 | ≤184 | 删除 RESTORE_CLOSE_BLOCKED（预计 182） |
+| `…/apps/nekooffice/src/note/note_session_restore_copy.rs` | 522 | ≤524 | 既有 <600；仅 CloseBlocked 适配 |
+| `…/apps/nekooffice/src/note/note_window.rs` | 322 | ≤324 | CloseBlocked 写入 |
+| `…/apps/nekooffice/src/note/note_trash.rs` | 549 | ≤560 | **既有 >400；status 写点经 rustfmt 展开计入增长** |
+| `…/apps/nekooffice/src/note/tex_save_view.rs` | 185 | ≤198 | 共享信号显示时解析 |
+| `…/apps/nekooffice/src/note/tex_copy_view.rs` | 222 | ≤224 | CloseBlocked 比较 |
 
-| 文件（绝对路径） | HEAD 行数 | 预算 | 原因 |
-|---|---:|---|---|
-| `…/apps/nekooffice/src/note/note_save/state_tests.rs` | 329 | 测试 <800 | 常量改为 MessageId / 映射返回类型 |
-| `…/apps/nekooffice/src/note/note_save/flow_tests.rs` | 592 | <800 | save_error/save_status/close_blocked 类型 |
-| `…/apps/nekooffice/src/note/note_save/existing_tests.rs` | 332 | <800 | SaveDisabledReason/MessageId |
-| `…/apps/nekooffice/src/note/note_save/existing_tests/outcomes.rs` | 376 | <800 | save_error/save_status Option<MessageId> |
-| `…/apps/nekooffice/src/note/note_window_tests.rs` | 694 | <800 | close_blocked/save_error 类型 |
-| `…/apps/nekooffice/src/note/open_disk/flow_tests.rs` | 599 | <800 | `save_disabled_reason_untracked()` 返回类型 |
-| `…/apps/nekooffice/src/note/tex_save_flow_guard.rs` | 544 | <800 | save_error 直接读取/错误渲染 |
-| `…/apps/nekooffice/src/note/tex_bound_save_flow_guard.rs` | 794 | <800，**禁止越 800** | save_error / close_blocked 适配 |
-| `…/apps/nekooffice/src/note/tex_copy_flow_guard.rs` | 490 | <800 | close_blocked 枚举比较 |
-| `…/apps/nekooffice/src/trash/tests.rs` | 594 | <800 | `BOUND_SAVE_NO_BASELINE` 比较改为本地化/MessageId |
-| `…/apps/nekooffice/tests/note_session.rs` | 394 | 测试 <800 | 增加 1 个 path module（约 396） |
+**既有测试文件（类型适配；上限为卡内预算，不超过 800）**
+
+| 文件 | HEAD | 上限 | 原因 |
+|---|---:|---:|---|
+| `…/apps/nekooffice/src/note/note_save/state_tests.rs` | 329 | ≤420 | 常量/映射类型 |
+| `…/apps/nekooffice/src/note/note_save/flow_tests.rs` | 592 | ≤700 | save_error/status/close_blocked |
+| `…/apps/nekooffice/src/note/note_save/existing_tests.rs` | 332 | ≤420 | reason/error 类型 |
+| `…/apps/nekooffice/src/note/note_save/existing_tests/outcomes.rs` | 376 | ≤430 | save_error/status |
+| `…/apps/nekooffice/src/note/note_window_tests.rs` | 694 | ≤780 | close_blocked/save_error |
+| `…/apps/nekooffice/src/note/open_disk/flow_tests.rs` | 599 | ≤650 | save reason getter |
+| `…/apps/nekooffice/src/note/tex_save_flow_guard.rs` | 544 | ≤620 | save_error 读取 |
+| `…/apps/nekooffice/src/note/tex_bound_save_flow_guard.rs` | 794 | **≤800** | 禁止越 800；不新增行结构 |
+| `…/apps/nekooffice/src/note/tex_copy_flow_guard.rs` | 490 | ≤540 | close_blocked |
+| `…/apps/nekooffice/src/trash/tests.rs` | 594 | ≤650 | BOUND_SAVE_NO_BASELINE 比较 |
+| `…/apps/nekooffice/tests/note_session.rs` | 394 | ≤396 | 仅 +1 path module |
 
 **新增测试文件**
 
-- `…/crates/nekooffice-localization/tests/note_save_contract.rs`（new；<800）
-- `…/apps/nekooffice/src/note/note_save_missing_tests.rs`（new；`#[cfg(test)]`；<800）
-- `…/apps/nekooffice/tests/note_session/save_localization.rs`（new；根模块/helpers；<800）
-- `…/apps/nekooffice/tests/note_session/save_localization/live.rs`（new；<800）
-- `…/apps/nekooffice/tests/note_session/save_localization/layout.rs`（new；<800）
-- `…/apps/nekooffice/tests/note_session/save_localization/guards.rs`（new；<800）
+- `…/crates/nekooffice-localization/tests/note_save_contract.rs`（≤400）
+- `…/apps/nekooffice/src/note/note_save_missing_tests.rs`（≤750）
+- `…/apps/nekooffice/tests/note_session/save_localization.rs`（≤200）
+- `…/apps/nekooffice/tests/note_session/save_localization/live.rs`（≤780）
+- `…/apps/nekooffice/tests/note_session/save_localization/layout.rs`（≤500）
+- `…/apps/nekooffice/tests/note_session/save_localization/guards.rs`（≤500）
 
-**明确不修改**：`note_close_prompt/copy.rs`、`note_close_prompt_view.rs`、`note_save_history.rs`、`note_save_history_tests.rs`、`save_copy*`、`note_search*`、`command_palette*`、`tex_home.rs`、`tex_save.rs`、`tex_bound_save.rs`、`note_tabs*`（除 `note_tabs.rs` 无改动，仅 `close_blocked` clear 保持）、`note_actions_missing_tests.rs`、`note_home_missing_tests.rs`、`localization_surface.rs`、`startup_migration/wiring.rs`（status 类型不变）、`contract.rs`（799 行，禁止触发重写）。
+#### 5.2 预算裁定（回应条件 1–2）
 
-#### 5.2 预算/拆分说明
-
-- 本地化核心 4 文件在既有 **<600 例外**下追加静态枚举/key/metadata 行；本卡明确续用该例外，并说明预计分别约 478/481/487/463，全部仍 <500、无新增逻辑。除这些静态映射外不新增业务规则。
-- 新 `builtin/note_save/` 模块是强制拆分：`es.rs` 已 583 行，直接追加 68 条会超过 600；拆分后主语言文件仅 +1 行（es 584），新模块各自独立 <600。
-- App 业务文件均 <400，唯一接近的是 `note_close_prompt.rs`（367 -> 约 380）、`note_save/view.rs`（340 -> 约 355）；`note_session_restore_copy.rs`（522）和 `note_trash.rs`（549）为既有 >400 文件，只做类型适配，禁止扩大。
-- 测试文件均 <800；`tex_bound_save_flow_guard.rs`（794）是硬风险点，必须压缩改写、不得新增行；`note_session.rs`（394，测试预算 800）只增加 1 个 path module。
-- `note_save_missing_tests.rs` 与 app_root 测试分文件，避免单测试文件超 800。
+- **明确批准**：
+  - `message_id.rs` 478、`message_id_registry.rs` 481、`message_keys.rs` 487、`message_metadata.rs` 463：受控 <600 例外；`message_metadata.rs` 是**本卡新增纳入**，不再声称被旧例外覆盖。
+  - builtin 主文件各 **+1 行 extend**：en 520、zh_cn 433、zh_tw 436、ja 547、ko 517、**es 584（+1 row）**；新 `note_save` 子模块独立 <220。
+  - `note_trash.rs` 549→≤560（含 rustfmt 展开/导入）；`note_ui.rs` 356→≤360；save owner 文件（`state`/`view`/`flow`/`existing`/`replace`/`replace_state`/`note_save.rs`/`note_close_prompt.rs`/`note.rs`/`note_save_history_view.rs`）按上表上限。
+  - `note_session_restore_copy.rs` 522→≤524 既有 >400 文件，仅最小适配。
+- **禁止**：任何文件超过本表上限、用 `#[rustfmt::skip]`、压缩行/删除必要注释来伪装预算；若实现需要更多行，必须停工重审。预算按 `cargo fmt` 后计算。
+- 预计全部仍在 <600 hard cap；除 `note_trash.rs` 与既有 `note_session_restore_copy.rs` 外，App 业务预计 <400。若 `view.rs`/`note_close_prompt.rs` 实测触及 390 上限需在 review 记录，不得自行扩到 400+。
 
 #### 5.3 合并顺序
 
-1. **本地化 catalog 提交**：`message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`message_metadata.rs`、`builtin/mod.rs`、六语言主文件 +1 extend、`builtin/note_save/*`、`note_save_contract.rs`。此步先独立跑 localization crate，保证 catalog 完整且不破坏 app。
-2. **App 结构与渲染提交**：`note_feedback.rs`、`note_constants.rs`、`note_ui.rs`、`note.rs`、`note_save/*`、`note_close_prompt.rs`、`note_save_history_view.rs`（warning）、`note_save_history_policy.rs`（仅 RESTORE_CLOSE_BLOCKED）、`note_session_restore_copy.rs`（CloseBlocked 适配）、`note_window.rs`、`note_trash.rs`、`tex_save_view.rs`、`tex_copy_view.rs`，连同所有既有单元/守卫测试类型适配。此步必须保持可编译、英文测试通过。
-3. **新测试提交**：`note_save_missing_tests.rs`、`note_session/save_localization*`；不修改既有英文测试。
-4. **验证与记录**：主代理跑定向 + 完整门禁 + 真窗，记录证据；实现子代理不写文档。任何文档（含本卡归档）由主代理按仓库规则处理。
+1. **Catalog 提交**：四个核心 `message_*`、`builtin/mod.rs`、6 个 builtin 主文件 +1 extend、`builtin/note_save/*`、`note_save_contract.rs`。单独跑 localization crate。
+2. **App 结构/渲染/共享适配提交**：`note_feedback.rs`、`note_constants.rs`、`note_ui.rs`、`note.rs`、`note_save/*`、`note_close_prompt.rs`、`note_save_history_view.rs`、`note_save_history_policy.rs`、`note_session_restore_copy.rs`、`note_window.rs`、`note_trash.rs`、`tex_save_view.rs`、`tex_copy_view.rs`，加上既有测试类型适配。保持可编译、英文测试通过。
+3. **新测试提交**：`note_save_missing_tests.rs`、`note_session/save_localization*`。
+4. **验证/真窗/记录**：主代理执行并记录；实现子代理不写文档。
 
-#### 5.4 会被类型/常量变化直接破坏的测试
+#### 5.4 被类型/常量变化直接破坏的测试（需适配）
 
-以下为预期编译或断言类型失败，**必须更新**；不得为了通过测试更改英文文案或行为：
+- `note_save/state_tests.rs`：旧 `&str` 常量、`SaveFeedback` 字符串比较、`.contains`。
+- `note_save/flow_tests.rs`：`save_error` / `save_status` 变 `Option<MessageId>`；`close_blocked` 枚举；常量导入。
+- `note_save/existing_tests.rs`：reason getter 枚举、`save_error` MessageId、`bound_begin_failure` MessageId。
+- `note_save/existing_tests/outcomes.rs`：`save_error`/`save_status` 字符串比较。
+- `note_window_tests.rs`：`close_blocked` / `save_error` 类型。
+- `open_disk/flow_tests.rs`：`save_disabled_reason_untracked().unwrap_or("")`。
+- `tex_save_flow_guard.rs`、`tex_bound_save_flow_guard.rs`、`tex_copy_flow_guard.rs`：`save_error` 读取、close_blocked 比较；`tex_bound` 不允许增行越 800。
+- `trash/tests.rs`：`BOUND_SAVE_NO_BASELINE.to_owned()` 比较。
+- `note_session.rs`：仅新增 1 个 path module。
 
-| 测试文件 | 破坏原因 | 修法 |
-|---|---|---|
-| `note_save/state_tests.rs` | 导入 `SAVE_*_TEXT` 等 `&str`；`SaveFeedback` 比较字符串；`.contains` | 改为 `MessageId` 比较；用 builtin en 渲染检查禁止词/成功声明 |
-| `note_save/flow_tests.rs` | `save_error` / `save_status` 变 `Option<MessageId>`；`close_blocked` 变枚举；常量导入 | 改比较 MessageId / `CloseBlocked`；pending 测试值改 MessageId |
-| `note_save/existing_tests.rs` | `save_disabled_reason_untracked()` 变枚举；`save_error` MessageId；`bound_begin_failure` 返回 MessageId | 比较 `SaveDisabledReason::NoBaseline` / `LeaseBusy`；MessageId |
-| `note_save/existing_tests/outcomes.rs` | `save_error` / `save_status` String 比较 | 改 MessageId 比较 |
-| `note_window_tests.rs` | `save_error` / `close_blocked` 类型 | 改 MessageId / `CloseBlocked` |
-| `open_disk/flow_tests.rs` | `save_disabled_reason_untracked().unwrap_or("")` | 改 enum 匹配或渲染 `reason.message()` |
-| `tex_save_flow_guard.rs` | `save_error.get_untracked().unwrap_or_default()` / close_blocked | 改 `tex_save_error_text()` 或 MessageId；枚举比较 |
-| `tex_bound_save_flow_guard.rs` | 同上；文件 794 行 | 同结构改写，不增行，保持 ≤800 |
-| `tex_copy_flow_guard.rs` | `close_blocked` String 比较 | 枚举比较 |
-| `trash/tests.rs` | `status == Some(BOUND_SAVE_NO_BASELINE.to_owned())` | 按当前 locale 渲染或比较 `text_for` 英文 |
-| `note_session.rs`（仅新增 module 声明） | 无破坏；394 → 约 396 | 不修改既有测试 |
-
-以下测试**预期不改**并应继续通过：`contract.rs`（799 行）、`formatting.rs`、`font_contract.rs`、`note_actions_contract.rs`、`note_home_contract.rs`、`note_overlays_contract.rs`、`tex_*_contract.rs`、`localization_surface.rs`（仅检查既有 close 六语言精确表）、`localization_system.rs`、`localization_panel.rs`、`note_close_prompt/escape_tests.rs`（close_stale bool 与 status 字符串行为不变）、`note_save_history_tests.rs`、既有 `note_session/save_*`、`close*.rs`、`window.rs`、`tab_close_shortcut*`、`actions_locale.rs`、`home_locale.rs` 英文路径。
+预期不改：`contract.rs`（799 行）、`formatting.rs`、`font_contract.rs`、既有 `note_*_contract.rs`、`localization_surface.rs`、`localization_system.rs`、`localization_panel.rs`、`note_close_prompt/escape_tests.rs`、`note_save_history_tests.rs`、既有英文 `note_session` 测试。
 
 ---
 
-#### 6. 测试计划
+#### 6. 测试计划（含评审新增）
 
-#### 6.1 本地化契约（`note_save_contract.rs`，新）
+#### 6.1 本地化契约 + `CloseBlock` 全映射单测
 
-- 68 条 `TABLE` 逐字节断言 en/zh-CN/zh-TW/ja/ko/es；`count == 68`；key 唯一；`args=[]`、`plural=false`、`critical=false`。
-- 复用 14 个 ID：断言 key、`args=[]`、`plural=false`、`critical=false`；断言六语言值与既有 catalog 一致（尤其 `NoteCommandSave` = Save/保存/儲存/保存/저장/Guardar；`NoteCloseSaveDisabled`；`NoteInputPending`；`TrashBusy`；10 个 `NoteCopy*`）。
-- 错误参数/错误 ID 参数被拒绝（同 note_actions contract 模式）。
-- 缺失非关键 catalog：仅 critical 条目时，68 个新 ID 与 `NoteCloseCancel`/`NoteInputPending` 均渲染 `[unavailable]` 并产生 `Diagnostic::MissingMessage`。
-- 缺失英文回退：非英语缺某新 ID 时回退英文（可复用 note_actions contract 模式）。
-- 缺失 critical：`NoteCloseTabTitle` 仍返回 `MissingCritical`；`Close` 仍 critical；`NoteCloseTabTitle`/`NoteCloseWindowTitle` 行为不变。
-- 断言无新 critical ID、无新 plural。
+`note_save_contract.rs`（新）：
+- 68 行 `TABLE` 逐字节断言 en/zh-CN/zh-TW/ja/ko/es（每行含 es 列）；`count == 68`；key 唯一；`args=[]`、`plural=false`、`critical=false`。
+- 复用 14 个 ID：断言 key/args/plural/critical 与既有六语言值。
+- 错误参数/错误 ID 参数拒绝；缺失非关键显示 `[unavailable]`；缺失语言回退英文；`NoteCloseTabTitle`/`NoteCloseWindowTitle` 仍 critical → `MissingCritical`，`Close` critical 不变。
+- 断言不存在新 critical、无新 plural、`NoteCloseCancel`/`NoteInputPending` 缺失为 `[unavailable]`。
+
+`note_save_contract.rs` 末尾或 `note_close_prompt` 测试中增加 **`close_block` 11 变体全映射单测**（建议 `note_feedback.rs` 内 `#[cfg(test)]`，更贴近映射函数）：
+- 所有 11 个 docs `CloseBlock` 变体：
+  - `Changed(open)` → `DocumentChanged` → `NoteCloseBlockedChanged`
+  - `WindowRecheckFailed` → `WindowRecheckFailed` → `NoteCloseBlockedWindowChanged`
+  - `InputPending(open)` → `InputPending` → `NoteInputPending`
+  - `NoSaveTarget(open)` → `NoSaveTarget` → `NoteCloseSaveReasonTargetless`
+  - `SaveInFlight(open)` → `SaveInFlight` → `NoteCloseBlockedSaveInFlight`
+  - `ReconcileLocked(open)` → `ReconcileLocked` → `NoteCloseBlockedReconcile`
+  - `NoSuchTab` → `Other` → `NoteCloseBlockedOther`
+  - `SaveFailed(open)` → `Other` → `NoteCloseBlockedOther`
+  - `SaveCancelled(open)` → `Other` → `NoteCloseBlockedOther`
+  - `StillDirty(open)` → `Other` → `NoteCloseBlockedOther`
+  - `IdentityExhausted` → `Other` → `NoteCloseBlockedOther`
+- 额外断言 `CloseBlocked::RestoreInFlight.message() == MessageId::NoteCloseBlockedRestore`。
+- `open` 通过 `NoteSession::new(NoteSeed::default()).new_note(NoteKind::Md)` 构造（不使用不存在的 `OpenId` 直接构造/不存在的 `NoteCloseBlockedNoSaveTarget`）。
 
 #### 6.2 Headless 真实主窗口 `app_root`（`save_localization/live.rs`）
 
-复用 `apps/nekooffice/tests/note_session.rs` 的 `MutableLocale`、`FixedLocale`、`start_with_props_locale`、`switch_to`（background→active lifecycle）与现有 FakePort/Gate 模式。
+**helper 事实更正**：`MutableLocale`、`start_with_props_locale`、`AbsentProbe` 在 `note_session.rs`；`switch_to` **不是**共享函数，是各 locale 测试模块的 per-module 定义（`actions_locale.rs:89`、`actions_guards.rs:42`、`close_prompt_locale.rs:54`、`home_locale.rs:85`、`home_disk_locale.rs:46`、`overlay_locale.rs:20`）。新 `live.rs`、`guards.rs` 各自复制同一 8 行 `switch_to`（background→active lifecycle），不引用不存在的 `note_session::switch_to`。
 
-1. **en 基线 + 英文回归**
-   - 默认 `note-save` = `Save…`；绑定后 `Save`；禁用 `Save (disabled)`。
-   - `note-save-reason`、`note-save-pending/running/status/error`、`note-save-history-warning`、`note-close-save-reason`、`note-close-blocked`、`note-close-stale`（app_root 可构造者）英文逐字节与原常量一致。
-   - 既有 English app_root 测试全部不改并保持通过。
-2. **live switch（en→zh-CN→ja→es，至少覆盖）**
-   - 按钮三种状态、可用/禁用原因、running（Gate 阻塞）、result（成功、still dirty、TargetExists/未知/panic 等 scripted outcome）、close prompt targetless/bound reason。
-   - 每次切换验证文本与 accessibility name 精确更新；同时断言 body、`note-revision`、dirty、tab 数/顺序、`editor_text`、焦点/可按下状态、保存上下文/ticket/phase、prompt token/target、禁用矩阵不变。
-   - 关闭提示打开时切换：`note-close-save-reason` live 更新；prompt 标题/按钮既有本地化不回归。
-   - 绑定保存/close block 场景：`note-close-blocked` live 更新；`note-save-reason` live 更新。
-3. **Dialog / Worker / pending**
-   - `DialogPending`：仿 `note_session/save_new/flow.rs:141-152` 的 `on_pick_save_path(None)` + `observe()`，在 `FixedLocale("ja")` 或初始 `ja` 下捕获 `note-save-pending` 日文初始文本（非英文）；随后取消。
-   - **pending 实时切换**无法在 Headless 自动回答窗口内保持，由 §6.3 内部宿主覆盖；不宣称 app_root 实时 pending。
-   - `WorkerRunning`：Gate 阻塞 FakePort，app_root 捕获 `note-save-running`；切换 locale 实时更新；释放 gate 后结果正确。
-   - `Result`：脚本化 port 覆盖 Created、StillDirty、Cancelled、TargetExists、TargetConflict、Failed/OS error、ParentMissing、ParentNotDirectory、UnsafePath、PermissionDenied、Unsupported、Unavailable、Unconfirmed、worker panic、超 8 MiB、u64::MAX ticket、dialog cancel/failed、非法路径/扩展名/格式不匹配。
-4. **关闭提示单标签 / 窗口**
-   - 单标签与窗口 prompt 的 targetless/bound reason（现有 `save_new/guards.rs:207-241`、`close.rs`、`window.rs` 路径可复用）。
-   - blocked：save in flight（`save_new/guards.rs:38`/窗口 close）、reconcile locked（`save_new/guards.rs:401`）、document changed（`close.rs:126`）、window recheck（`window.rs:151`）、IME pending（`close.rs:274`）。切换语言时 `note-close-blocked` 更新，prompt/标签/dirty 不变。
-   - `NoteCloseBlockedRestore`：既有 `save_history/restore.rs:119` app_root 路径（只验证 close block，不扩展 restore 面板）。
-   - `note-close-stale`：helper-only，由 §6.3 内部宿主覆盖；不伪装 app_root。
-5. **守卫/Failure/Cancel/Unknown**
-   - IME：编辑器 compose 期间 `note-save-reason` = `NoteInputPending`；切 locale 更新；正文/revision 不变；`save` 保持 disabled；close block = `InputPending`。
-   - prompt/modal：prompt 打开时 `note-save-reason` = Prompt；`note-close-save` disabled、Cancel 可用、Save copy/Discard 仍受既有规则；搜索/面板/rename 既有关闭/禁用行为不改。
-   - ticket：`u64::MAX` seed → `NoteSaveTicketExhausted` 本地化，零 dialog/端口调用；`u64::MAX-1` 成功一次后耗尽（既有 `save_new/flow.rs:352-392` 路径）。
-   - lease：Gate 阻塞 worker → 切标签使上下文失效/取消 → 再点 Save 得到 `NoteSaveBusy`/`NoteSaveBoundBusy` 本地化；释放后恢复；零额外 request。既有 `save_new/guards.rs:254-278` / `save_existing` 路径扩展 locale 断言。
-   - stale：旧 ticket/worker 结果被丢弃，不重写反馈；duplicate close/worker 守卫不变；`close_stale` 仅内部宿主验证。
-   - disabled：`save_disabled`、按钮标签选择、close prompt 禁用矩阵、`Close` critical 标题规则不变；缺失 catalog 不改变 disabled。
-   - 失败/取消/未知：断言不出现成功声明；Unknown 仍保持 `dirty` 且置 reconcile 锁；后续 close 仍 blocked；取消/失败不创建目标、不绑定目标；英文回归同 §6.2.1。
+1. **en 回归基线**：按钮三态、reason、pending/running/status/error、`note-save-history-warning`、`note-close-save-reason`、`note-close-blocked` 英文逐字节 = 原常量；既有英文 app_root 测试不改。
+2. **live switch en→zh-CN→ja→es**：按钮状态/reason、running（Gate）、result（成功、still dirty、TargetExists、Unknown、panic 等）、close prompt 单/窗口 reason、blocked；同步断言 body、revision、dirty、tab 数/顺序、editor_text、焦点/可按下状态、ticket/phase/context、prompt token/target、禁用矩阵不变。
+3. **Dialog/Worker/pending**：
+   - `DialogPending` 非英语初始：仿 `save_new/flow.rs:141-152` `on_pick_save_path(None)` + `observe()` 捕获 `note-save-pending`；pending 实时切换仅内部宿主。
+   - `WorkerRunning`：Gate + locale 切换；释放后结果。
+   - 脚本结果覆盖 Cancelled/TargetExists/TargetConflict/Failed/OS error/ParentMissing/ParentNotDirectory/UnsafePath/PermissionDenied/Unsupported/Unavailable/Unconfirmed/panic/8 MiB+/u64::MAX/dialog cancel/failed/非法路径/扩展名/格式不匹配。
+4. **close prompt 单/窗口**：targetless/bound reason；blocked 的 SaveInFlight/Reconcile/DocumentChanged/WindowRecheck/IME；`NoteCloseBlockedRestore` 走既有 `save_history/restore.rs:119`（仅 close-block）；`NoteCloseStale` 为 helper-only，由内部宿主。
+5. **守卫**：IME compose → `NoteInputPending`、正文/revision 不变；prompt 打开 → Prompt reason 且按钮矩阵不变；ticket `u64::MAX` → `NoteSaveTicketExhausted` 零调用；lease busy 既有失效路径 → `NoteSaveBusy`/`NoteSaveBoundBusy`；stale 结果丢弃；disabled 谓词不变；失败/取消/未知不报成功、Unknown 保持 dirty + reconcile 锁。
 
-#### 6.3 内部宿主（`note_save_missing_tests.rs`，新）
+#### 6.3 内部宿主（`note_save_missing_tests.rs`）
 
-沿用 `note_home_missing_tests.rs:29` 的 `critical_only_snapshot()` 模式，直接设置 `NoteUi.locale_snapshot` 并挂 Headless probe：
+沿用 `note_home_missing_tests.rs:29` 的 `critical_only_snapshot()` 与 `note_actions_missing_tests.rs:360-476` 的 `LiveSwitchHostProbe`/`bind_locale_key` 模式：
 
-1. **缺失 catalog**
-   - 渲染 `save_controls`、`close_prompt_panel`、`close_feedback`，并设置 `save_history_warning = Some(NoteReplaceHistoryPendingWarning)`；对 68 个新 ID 的显示位置断言 `[unavailable]`、非空、无 panic。
-   - 断言 `note-save` 的可按下性仍仅由 `save_disabled()` 决定；`note-close-save` 仍 disabled；`note-close-cancel` 仍可用；Save a copy/Discard 仍按 title-critical 规则（既有 `note_close_prompt/copy.rs` 缺失 title 测试不变）。
-   - `close_blocked` 缺失显示 `[unavailable]`，不隐藏 prompt；`close_stale=true` 缺失显示 `[unavailable]`。
-   - `TrashBusy` 缺失显示 `[unavailable]`。
-2. **helper-only 状态 live switch**
-   - 合成 `SavePhase::DialogPending`、`WorkerRunning`、`Result`，切换 en→zh-CN→ja→es，断言 `note-save-pending/running/status/error` 实时更新、phase/model 不变（标注 helper-only；pending live 不由 app_root 覆盖）。
-   - 合成 `SaveDisabledReason::NoBaseline`、`RestorePending`、`CloseBlocked::NoSaveTarget`、`CloseBlocked::Other`、`CloseBlocked::RestoreInFlight`、`close_stale=true`；渲染并 live switch；标注 helper-only / 合成。
-   - 合成 `save_history_warning` 的 `NoteReplaceHistoryPendingWarning` / `NoteReplacePruneDeferredWarning`，验证 render-time 更新。
-3. **helper-only 420/960 布局**
-   - 对不能在 app_root 持久的 helper 状态（pending、NoBaseline、stale、NoSaveTarget、Other）在 420×640 与 960×640 下断言 `id:note-save-reason`、`note-save-pending`、`note-close-blocked`、`note-close-stale`、`note-save-history-warning` 等 `!hidden && !clipped`、非零尺寸、窗口内、无水平越界。明确标注合成宿主，不冒充 app_root。
+1. **缺失 catalog（代表性显示站点）**
+   - 渲染 `save_controls`、close prompt、`close_feedback`、**`save_history_warning(note)`**（新增！必须在 probe 中挂载该函数或 `document_panel(note)` 才能真正渲染 `note-save-history-warning`）；设置 `save_history_warning = Some(NoteReplaceHistoryPendingWarning)`。
+   - 断言 `note-save*`、`note-close-save-reason`、`note-close-blocked`、`note-close-stale`、`note-save-history-warning` 的**代表性展示位置**为 `[unavailable]`、无空串/无 panic；`note-save` 可按压性仍仅由 `save_disabled()`；`note-close-save` disabled；Cancel 可用；Save a copy/Discard title-critical gate 不变；`note-close-blocked` 占位不隐藏 prompt。
+   - **契约口径**：`note_save_contract.rs` 覆盖全部 68 个新 ID；此内部宿主只覆盖代表性显示站点，不宣称逐个 ID 都挂载可视 UI。
+2. **TrashBusy live-switch / missing（条件 3）**
+   - 构造带 `TrashReservation`（可用 session open）的 `NoteUi`，挂 `LiveSwitchHostProbe` 风格 locale signal：en→zh-CN→ja→es 逐次断言 `note-save-reason` 等于 `TrashBusy` 的当前 locale 文本，且按钮 disabled/语义不变；同时用 `critical_only_snapshot` 断言 `note-save-reason` 为 `[unavailable]`。
+   - 该测试必须能抓住“只在 else 分支读 snapshot/Trash 分支依赖 get_untracked”的 bug；因此 `save_disabled_reason_text` 实现按 §4.1。
+   - 另测普通 reason 的 `NoteSaveNoBaseline`/`NoteSaveReasonRestorePending`、pending、stale、`CloseBlocked::NoSaveTarget/Other` 的 helper-only live switch（明确标注合成，不称 app_root）。
+3. **helper-only 布局**：对 pending、NoBaseline、stale、NoSaveTarget、Other 在 420×640 / 960×640 断言 `!hidden && !clipped`、非零尺寸、窗口内、无水平越界；包含 `note-save-history-warning`（经 `save_history_warning(note)` 渲染）。
 
-#### 6.4 布局（`save_localization/layout.rs`）
+#### 6.4 420/960 布局（`save_localization/layout.rs`）
 
-- 420×640 与 960×640，覆盖 en、zh-CN、zh-TW、ja、ko、es。
-- app_root 可构造状态：默认保存控件、禁用原因、running、status/error、bound replace 长错误、close prompt reason/blocked、warning（history fixture）；选择最长文案（es、ja、zh-CN）。
-- 断言 selector 存在、`!hidden && !clipped`、非零尺寸、边界在窗口内、无水平越界；允许折行；960 下按钮/原因顺序不破坏。
-- 不依赖像素 OCR；缺失 catalog 布局由内部宿主验证。
+- 420×640 与 960×640；覆盖 en、zh-CN、zh-TW、ja、ko、es。
+- app_root 可构造：默认 Save 控件、reason、running、status/error、bound replace 长错误、close prompt reason/blocked、`note-save-history-warning`（FakeHistory）。
+- 断言 `note-save`、`note-save-reason`、`note-save-pending/running/status/error`、`note-close-save-reason`、`note-close-blocked`、`note-close-stale`、`note-save-history-warning` 在 420 折行后仍 `!hidden && !clipped`、非零尺寸、位于窗口内且无水平越界；960 下顺序/控件结构保持。
+- 不 OCR；helper-only 状态布局由 §6.3 内部宿主流。
 
 #### 6.5 守卫（`save_localization/guards.rs`）
 
-- IME、prompt/modal（含 close prompt 模态、`CloseDecision::Save` 不可达、`note-close-save` disabled）、ticket、lease、stale、disabled 的既有行为不变；只增加本地化文案/live switch 断言。
-- 重点覆盖：`save_pending` 与 `save_close_blocked` 的 `invalidated`/running worker 语义；`finish_save_result` 只清 `SaveInFlight` 不清 reconcile；`allow_trash` 的 reason 分流仍走 `TrashBusy`；`save_shortcut`/`begin_save_inner` 不改变状态机。
-- 不新增允许 `CloseDecision::Save` 或启用 `note-close-save` 的测试。
+- IME、prompt/modal、ticket、lease、stale、disabled、failure/cancel/unknown 既有语义不变；增加本地化/live switch 断言。
+- 保留 `save_pending`/`save_close_blocked` 的 invalidated/running worker、`finish_save_result` 只清 SaveInFlight、`allow_trash` 分流、`save_shortcut`/`begin_save_inner` 状态机不变。
+- 不测试也不实现 `CloseDecision::Save` 启用。
 
 #### 6.6 可达性分层（app_root vs helper-only）
 
-| 状态/文案 | app_root 可达？ | 证据/说明 |
+| 状态/文案 | app_root | 证据/说明 |
 |---|---|---|
-| 按钮可用/禁用/绑定标签、英文结果、失败/取消/未知、running、close prompt 单/窗口 reason | 是 | 现有 `save_new/*`、`save_existing/*`、`close.rs`、`window.rs` 路径 |
-| pending 非英语初始渲染 | **是** | `save_new/flow.rs:141-152` 的 observe 模式 |
+| 按钮三态、结果/失败/取消/未知、running、close prompt 单/窗口 reason | 是 | 既有 `save_new/*`、`save_existing/*`、`close.rs`、`window.rs` |
+| pending 非英语初始 | 是 | `save_new/flow.rs:141-152` observe 模式 |
 | pending 实时切换 | 否（内部宿主） | Headless 自动回答不能保持 DialogPending |
-| `NoteSaveNoBaseline`、`NoteSaveStateChanged`、`NoteSaveStartFailed`、`RestorePending` 实时 | 否/不承诺 | 无稳定 app_root 入口或依赖排除的 restore 路径；内部宿主合成 |
-| `NoteSaveReasonPrompt` | 是 | `close.rs:250`；live 断言若 selector 受 prompt 遮挡则转内部宿主，不冒充 |
-| `NoteSaveReasonOpenPending` | 是（open picker）或视遮挡转内部宿主 | 既有 `open_disk`/`open` 路径；不夸大 |
-| `NoteSaveReasonCopyPending` / `LeaseBusy` / `SavePending` / `Reconciling` / `Clean` / IME | 是 | `save_new/guards.rs:13-50,254-278,327`、`save_existing`、`close.rs` |
-| `NoteCopy*` 新文件错误、`NoteSaveTicketExhausted`、`NoteSaveBusy`、`NoteSaveUnknown`、`NoteSaveWorkerPanic` | 是 | 既有 `save_new/flow.rs`、`save_new/guards.rs`、`save_existing/*` |
-| 已绑定替换的 preflight/replace/history 错误与 warning | 是（scripted FakePort/History fixture） | 既有 `save_existing/*`、`save_history/worker.rs`；历史 restore 面除外 |
+| `NoteSaveNoBaseline`、`NoteSaveStateChanged`、`NoteSaveStartFailed`、`RestorePending` 实时 | 否/不承诺 | 无稳定 app_root 入口或依赖排除 restore；内部宿主 |
+| `NoteSaveReasonPrompt` | 是 | `close.rs:250`；若被 prompt 遮挡则内部宿主验证 live |
+| `NoteSaveReasonOpenPending` | 是（open picker）或视遮挡转内部 | 既有 open 路径；不夸大 |
+| `NoteSaveReasonCopyPending`/`LeaseBusy`/`SavePending`/`Reconciling`/`Clean`/IME | 是 | `save_new/guards.rs`、`save_existing`、`close.rs` |
+| `NoteCopy*`、`NoteSaveTicketExhausted`、`NoteSaveBusy`、`NoteSaveUnknown`、`WorkerPanic` | 是 | 既有 `save_new/flow.rs`、`save_new/guards.rs`、`save_existing/*` |
+| 已绑定替换 preflight/replace/history 错误与 warning | 是（scripted FakePort/FakeHistory） | 既有 `save_existing/*`、`save_history/worker.rs` |
 | `NoteCloseBlockedSaveInFlight` / `Reconcile` / `DocumentChanged` / `WindowRechecked` / `InputPending` | 是 | `save_new/guards.rs:38,401`、`close.rs:126,274`、`window.rs:151` |
-| `NoteCloseBlockedNoSaveTarget` / `Other` | 否（helper-only） | 需要直接构造 docs CloseBlock 或不可从当前 disabled Save 按钮触发；内部宿主覆盖 |
-| `NoteCloseBlockedRestore` | 是（既有 history fixture） | `save_history/restore.rs:119`；仅 close-block，不宣称 restore 面本地化 |
-| `NoteCloseStale` | 否（helper-only） | 旧 token 的 button stale 答案在自动 UI 中不可稳定构造；内部宿主设置 bool/注入旧 token；Escape stale 仍 silent |
-| 缺失 catalog 全部控件 | 否（内部宿主） | AppProps 无法注入缺键 catalog；`note_save_missing_tests.rs` |
-| `save_history_warning` | 是（既有 FakeHistory） | `save_history/worker.rs:33-60` |
-| `bootstrap-status` live switch | **否（明确排除）** | 保持 String；只在写入时按当前 locale 渲染新 reason |
+| `CloseBlocked::NoSaveTarget`（`NoteCloseSaveReasonTargetless`） / `CloseBlocked::Other` | 否（helper-only） | Save 按钮 disabled，docs CloseBlock 需直接构造；内部宿主 |
+| `NoteCloseBlockedRestore` | 是（既有 history fixture） | `save_history/restore.rs:119`；仅 close-block，不宣称 restore 面 |
+| `NoteCloseStale` | 否（helper-only） | 旧 token button 答案不能稳定从自动 UI 构造；内部宿主设置 bool/注入旧 token |
+| 缺失 catalog | 否（内部宿主） | `note_save_missing_tests.rs` |
+| `save_history_warning` | 是 | `save_history/worker.rs:33-60`；`note_save_history_warning` 由 `save_history_warning(note)` 渲染 |
+| `TrashBusy` live-switch | helper-host/内部宿主 | Trash reservation fixture；不称普通 app_root 路径 |
+| `bootstrap-status` live switch | **否（明确排除）** | 保持 String；仅写入时当前 locale |
 
 ---
 
@@ -3310,6 +3256,7 @@ cargo test --locked --offline -p nekooffice-localization --test note_save_contra
 cargo test --locked --offline -p nekooffice-localization
 cargo test --locked --offline -p nekooffice-app --lib note::note_save
 cargo test --locked --offline -p nekooffice-app --lib note::note_save_missing_tests
+cargo test --locked --offline -p nekooffice-app --lib note::note_feedback
 cargo test --locked --offline -p nekooffice-app --lib note::note_close_prompt
 cargo test --locked --offline -p nekooffice-app --lib note::note_window
 cargo test --locked --offline -p nekooffice-app --lib note::note_trash
@@ -3336,7 +3283,7 @@ cargo build --locked --offline --workspace
 LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8 cargo test --locked --offline -p nekooffice-app --test note_session
 ```
 
-完整 pnpm 门禁（不得只跑四门，`perf` 不可省）：
+完整 pnpm 门禁（不可省 `perf`）：
 
 ```bash
 npx --yes pnpm typecheck
@@ -3344,8 +3291,8 @@ npx --yes pnpm lint
 npx --yes pnpm test
 npx --yes pnpm perf
 npx --yes pnpm build
-npx --yes pnpm --filter @nekorain/desktop check:export-css
-# 或按 package.json 的聚合脚本
+npx --yes pnpm --filter @nekorowite/desktop check:export-css
+# 聚合
 npx --yes pnpm verify
 ```
 
@@ -3353,54 +3300,52 @@ npx --yes pnpm verify
 
 #### 8. 真窗步骤（Wayland 主 / X11 次）与证据诚实边界
 
-沿用既有私有真窗装置；不把 Headless 结果说成真窗。记录 HEAD、二进制 SHA-256/stat、私有 0700 `HOME`/`XDG_*`/`XDG_RUNTIME_DIR`、命令、环境、退出码、日志/截图；保留失败/重跑 runroot，不改写旧证据。
+沿用既有私有真窗装置；不把 Headless 冒充真窗。记录 HEAD、二进制 SHA-256/stat、私有 0700 `HOME`/`XDG_*`/`XDG_RUNTIME_DIR`、命令、环境、退出码、日志/截图；保留失败/重跑 runroot，不改写旧证据。
 
 #### 8.1 Wayland 主流程
 
-环境：私有 KWin virtual 会话；`WAYLAND_DISPLAY` 指向该会话且不设 `DISPLAY`；独立私有 0700 HOME/XDG；按场景使用 `LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8`、`zh_CN.UTF-8`、`es_ES.UTF-8` 独立会话；不创建 settings 根。
+私有 KWin virtual 会话；`WAYLAND_DISPLAY` 指向该会话且不设 `DISPLAY`；独立 0700 HOME/XDG；独立 `LANG=ja_JP.UTF-8`、`zh_CN.UTF-8`、`es_ES.UTF-8` 会话；不创建 settings 根。
 
-1. 启动主窗口，Home → New Markdown，输入 ASCII 夹具；AT-SPI 读取 `note-save` 文本/可访问名（`Save…`）、无 `note-save-reason`。
-2. 通过私有 fixture 路径点击 `note-save`：读取 `note-save-running`（若可稳定观测）和 `note-save-status`；SAIR 读本地化文本；核对新文件字节、无临时残留、标签绑定/禁用标签 `Save (disabled)` 与 `note-save-reason`（bound clean）本地化。
-3. 另测重试/失败路径：目标已存在、非法路径/扩展名、取消；无法由真窗驱动的错误如实记为 blocked，由 Headless 覆盖。
-4. 新建脏标签并打开关闭提示（单标签与窗口）：核对 `note-close-save-reason` 本地化；通过真实 close blocked 场景（running save、reconciling、document changed/window recheck、IME）核对 `note-close-blocked` 本地化；`note-close-stale` 若不能稳定构造则标 blocked，由内部宿主覆盖。
-5. 在 ja/zh/es 独立 LANG 会话重复 1-4；如使用 Settings 更改语言，仅用私有 settings fixture/root 并单独记录一次设置写入分类；无法驱动则 blocked。**不把 Settings 测试当作 OS 实时 locale 通知**。
+1. Home → New Markdown，输入 ASCII；AT-SPI 读 `note-save`（`Save…`）、无 reason。
+2. 私有 fixture 路径点击 `note-save`：读取 `note-save-running`（可观测时）与本地化 `note-save-status`；核对新文件字节、无 temp 残留、标签 `Save (disabled)` 与 bound clean `note-save-reason`。
+3. 另测目标已存在、非法路径/扩展名、取消；无法驱动时记录 blocked，由 Headless 覆盖。
+4. 新建脏标签，单标签/窗口 close prompt：核对 `note-close-save-reason`；用真实 close blocked（running save、reconciling、document changed、window recheck、IME）核对 `note-close-blocked`；`note-close-stale` 无法稳定构造则 blocked，由内部宿主覆盖。
+5. ja/zh/es 独立 LANG 会话重复；如用 Settings 切语言，仅私有 settings fixture/root 并记录写分类；不当作 OS 实时 locale 通知。
 6. 清理并核对无残留 app/驱动/AT-SPI 进程；工具噪声单列。
 
 #### 8.2 X11 次流程
 
-- 私有 `Xvfb`（960×640）+ `bwrap` 私有 HOME/XDG；`GDK_BACKEND=x11`、`DISPLAY=:NN`；AT-SPI + `xdotool`。
-- 重复新建保存、失败/取消、close prompt reason/blocked、ja/zh/es 独立会话文案、420 宽窗口。原生 Save 对话框由 AT-SPI 树/动作证明；明确是 `Xvfb + bwrap + xdotool`，不称物理 X11。
+私有 `Xvfb`（960×640）+ `bwrap` 私有 HOME/XDG；`GDK_BACKEND=x11`、`DISPLAY=:NN`；AT-SPI + `xdotool`。重复新建保存、失败/取消、close prompt reason/blocked、ja/zh/es 独立会话、420 宽布局；原生 Save 对话框由 AT-SPI 树/动作证明；明确 Xvfb/bwrap/xdotool，不称物理 X11。
 
 #### 8.3 诚实边界
 
-- Wayland 是私有 KWin virtual，不是物理显示/真实用户会话；X11 是 Xvfb/bwrap，不是物理 X11；截图仅尺寸/签名/画布检查，不做 OCR。
-- 原生 GTK/portal Save 对话框可能不可自动化；无法驱动时阻塞并记录。原生对话框标题/按钮/filter/默认文件名仍固定英文。
-- pending 实时切换、缺失 catalog、helper-only 状态（`NoteSaveNoBaseline`、`NoteSaveStateChanged`、`NoteCloseBlockedNoSaveTarget/Other`、`NoteCloseStale` 等）由内部宿主覆盖；不宣称 app_root/真窗可达。
-- 物理 IME/preedit、OS 实时 locale 通知、DPI/字体缩放、长时稳定性、多窗口、Windows/macOS 不在本片范围；不把 TeX 共享适配说成 TeX 本地化完成。
-- 不宣称 NKO-113 全界面本地化、保存历史面板/恢复完成或旧端回归。
+- Wayland 为私有 KWin virtual；X11 为 Xvfb/bwrap；截图仅尺寸/签名/画布，不做 OCR。
+- 原生 GTK/portal Save 对话框可能无法自动化；无法驱动时阻塞记录。原生标题/按钮/filter/默认文件名仍固定英文。
+- pending 实时切换、缺失 catalog、helper-only（NoBaseline、StateChanged、`CloseBlocked::NoSaveTarget/Other`、`NoteCloseStale`、TrashBusy live、RestoreInFlight 合成等）由内部宿主覆盖；不宣称 app_root/真窗可达。
+- 物理 IME/preedit、OS 实时 locale 通知、DPI/字体缩放、长时稳定性、多窗口、Windows/macOS 不在本片；不把 TeX 共享适配说成 TeX 本地化。
+- 不宣称 NKO-113 全界面、保存历史面板/恢复或旧端回归完成。
 
 ---
 
-#### 9. 回退、风险与未宣称事项
+#### 9. 回退、风险与未宣称
 
 #### 9.1 回退
 
-- 单目的回退：撤销 catalog 提交（68 ID/六语言/契约）、App 结构/渲染提交、测试提交即可；不涉及存储、平台、Cargo/lock、迁移、设置、schema 或持久化格式。
-- 回退顺序：先撤新测试 wiring，再撤 App 渲染/类型，再撤 localization catalog；恢复 `state.rs` / `replace_state.rs` 旧 string 常量与 `Option<String>` 信号；TeX/guard 适配随 App 提交一并回退。
-- 真窗/测试可能创建 fixture 文件与 target 目录产物；按仓库规则清理，不删除用户文件；不执行破坏性 git 操作。
+- 单目的回退：撤销先 catalog 提交（68 ID/六语言/契约）、再 App 结构/渲染/共享适配提交、再新测试提交。
+- 回退恢复旧 `state.rs` / `replace_state.rs` 字符串常量、`Option<String>` 信号、`close_blocked` String、TeX/guard 适配；测试 fixture 文件按仓库规则清理；不删用户文件、不做破坏性 git 操作。
+- 无存储、平台、Cargo/lock、迁移、设置、schema、持久化格式变更。
 
 #### 9.2 风险
 
-1. **68 条新 ID + 14 个复用**：catalog 体积大、翻译质量需 review；契约测试锁定精确六语言，任何 key/拼写/标点错误会在 contract 失败。
-2. **复用耦合**：普通 Save 使用 `NoteCopy*` 与 `NoteCloseSaveDisabled`；后续若改动这些既有 ID 文案会同时影响 copy 与普通 Save；本卡接受此耦合以避免重复翻译，但需在实现说明中保留记录。
-3. **共享 `save_status`/`save_error` 的 TeX 副作用**：Te× 保存反馈从写时本地化改为显示时本地化；英文不变但扩展了 live switch 行为；必须跑全量 TeX 测试。
-4. **共享 `close_blocked` 的类型迁移**：涉及 TeX save/copy 与 save-history restore 的守卫比较；任何漏改会改变 clear/invalidated 行为，需逐项测试。
-5. **全局 `status` 排除**：`bootstrap-status` 仍是预渲染 String，不 live switch；新 reason 写入只是写时当前 locale；不要在任何报告/测试中声称全局状态已本地化。`TAB_CLOSED`/`CLOSE_CANCELLED`/`IME_PENDING` 等既有 status 文本仍英文。
-6. **预算例外**：本地化核心续用 `<600` 例外；`es.rs` 583→584；`tex_bound_save_flow_guard.rs` 794 不得越 800；`note_close_prompt.rs` 接近 400；`note_session_restore_copy.rs` 522 与 `note_trash.rs` 549 不可再增长。需在实现提交中保持最小行数。
-7. **保存历史 warning 边界**：只本地化 `node-save-history-warning` 函数与普通 Save 的结果错误/警告；不得顺手改 `note-save-history` 面板或 restore 错误。`RESTORE_CLOSE_BLOCKED` 仅因共享 close-block 迁移，需确保 restore 其他行为不变。
-8. **缺失 catalog 与 critical**：新 ID 全部非 critical；须保证缺失时 `[unavailable]` 不改变按钮 enabled/disabled、Cancel 可用、Save copy/Discard critical-title gate 与 prompt token；`Close` critical 不变。
-9. **真窗限制**：原生 Save 对话框、pending 实时切换、helper-only stale/NoSaveTarget/Other、真实 IME/OS locale 通知无法稳定真窗驱动；须按 §8.3 诚实记录 blocked，不以 Headless 冒充。
-10. **并发合并冲突**：`message_id*`、`message_keys.rs`、`message_metadata.rs` 及六语言 `builtin/*.rs` 是共享汇合点；合并前核对 `git status --short`，保留他人未提交改动；遵守共享工作树提交纪律。`NekoWite_win` 不参与扫描/修改/构建/测试/发布。
+1. **翻译体积大**：68 新 ID + 14 复用；契约锁定精确六语言；翻译 nits 已改，但仍需 reviewer 逐项核对。复用 `NoteCopy*` 与 `NoteCloseSaveDisabled` 会耦合后续 copy/close 文案改动，本卡接受。
+2. **预算例外**：四核心 `message_*` 受控 <600（metadata 新纳入）；es 584；note_trash 549→≤560（含 rustfmt 增长）；`tex_bound_save_flow_guard.rs` 794→≤800；任何超上限即停工重审；禁止 rustfmt skip/压缩。
+3. **共享信号副作用**：`save_status`/`save_error` 改 MessageId 后 TeX 反馈变成 display-time resolution（English byte-identical）；`close_blocked` 枚举迁移触及 TeX save/copy 与 restore 比较；必须跑全量 TeX/close 测试。
+4. **全局 `status` 排除**：`bootstrap-status` 不 live switch；write-time reason 渲染非 live；既有 `TAB_CLOSED`/`CLOSE_CANCELLED`/`IME_PENDING` 等仍英文；不得宣称全局状态本地化。
+5. **TrashBusy 响应式**：实现必须按 §4.1 在分支前读 tracked snapshot；测试若只用直接函数调用可能漏掉订阅问题，故加 Headless live-switch host。
+6. **helper 覆盖口径**：契约覆盖 68 ID；内部宿主只覆盖代表性显示站点；必须实际挂载 `save_history_warning(note)`（或 `document_panel`）才能断言 `note-save-history-warning`。
+7. **布局改动**：授权 `flex_wrap`/`min_w(0)`/`whitespace_normal` 后，420 折行可能带来按钮行换行；不得改变顺序/选择器/960 布局；布局测试覆盖六语言长文本。
+8. **真窗限制**：原生 Save 对话框、pending live、helper-only、TrashBusy live、真实 IME/OS locale 通知可能不可驱动；按 §8.3 记录 blocked。
+9. **合并冲突**：`message_*`/builtin 主文件是共享汇合点；合并前 `git status --short`，保留他人未提交改动；遵守共享工作树提交纪律；不碰 `NekoWite_win`。
 
 **最终未宣称**：NKO-113 完成、保存历史面板/恢复本地化、全局 `bootstrap-status` 本地化、TeX 本地化切片、原生对话框本地化、物理 IME/OS 实时 locale 通知或 Windows/macOS 支持。
 
