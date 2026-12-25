@@ -1077,7 +1077,7 @@ done
 - **目标**：在 `nekooffice-platform` 冻结 OS-neutral `PrintServicePort` 的输入/结果语义，并提供可注入 `LpCommandRunner` 的 Linux `lp` 候选 adapter；证明私有临时副本、失败保留已导出文件、取消、超时、清理失败与并发隔离。
 - **明确不完成**：NKO-119 完整打印能力、NKO-125 产品接线、E-67、E-68、任何 UI/预览/确认流程。
 
-### 精确类型/API
+#### 精确类型/API
 
 ```rust
 // crates/nekooffice-platform/src/print_service.rs
@@ -1220,7 +1220,7 @@ impl<R: LpCommandRunner> LinuxLpPrintService<R> {
 impl<R: LpCommandRunner> PrintServicePort for LinuxLpPrintService<R> { /* ... */ }
 ```
 
-### Linux adapter 行为
+#### Linux adapter 行为
 
 - **源文件**：只以只读方式打开 `exported_pdf`，拒绝非绝对路径、NUL、空路径、非普通文件、叶 symlink 和超过 `MAX_PRINT_PDF_BYTES` 的文件；不做 PDF 内容解析或重建。
 - **私有临时副本**：在注入的临时 base（默认优先验证过的 `XDG_RUNTIME_DIR`，否则 `std::env::temp_dir()`）下以 `mkdirat` 创建唯一的 `0700` 目录，打开目录 `O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC`，以 `O_CREAT | O_EXCL | O_NOFOLLOW` 创建 `0600` 文件并强制 `fchmod`；复制过程中检查取消标志。源文件从不写入、重命名或删除。
@@ -1234,7 +1234,7 @@ impl<R: LpCommandRunner> PrintServicePort for LinuxLpPrintService<R> { /* ... */
 - **线程约束**：port 为同步接口；NKO-125 将来必须在非 UI 线程调用，并在 UI 中显示 pending/cancel，不得在原生主线程阻塞等待 30 秒。
 - **不保证进程树**：当前只终止直接 `lp` 子进程；如果需验证后代会话/进程树，必须等 NKO-119/NKO-120 的监督 port，不在本片冒充已满足。
 
-### 导出/打印阶段边界
+#### 导出/打印阶段边界
 
 本片只冻结**打印阶段**，不实现以下 NKO-125 语义：
 
@@ -1243,7 +1243,7 @@ impl<R: LpCommandRunner> PrintServicePort for LinuxLpPrintService<R> { /* ... */
 - 打印失败不删除也不覆盖已导出副本：adapter 只读源文件，所有临时文件使用 `O_EXCL`，测试必须验证源文件字节/权限不变且不出现目标覆盖。
 - 不允许在本片引入“打印预览 UI 已存在”或“E-68 已通过”的声明。
 
-### 测试矩阵
+#### 测试矩阵
 
 所有测试使用 `CARGO_TARGET_TMPDIR` 或注入的临时 base，不使用 `/tmp` 固定路径；fake runner 不执行真实 `lp`。
 
@@ -1260,7 +1260,7 @@ impl<R: LpCommandRunner> PrintServicePort for LinuxLpPrintService<R> { /* ... */
 11. **公共 API 集成测试**：`crates/nekooffice-platform/tests/print_service.rs` 通过公共 re-export 和 `with_runner_and_temp_base` 驱动 fake runner，证明该 seam 可由外部 crate 消费。
 12. **真实 Linux service**：本环境无 CUPS 目标，不能作为 green evidence；后续 NKO-119/E-68 必须在配置了受控 CUPS/测试 destination 的 Linux Wayland 和 X11 runner 上补测。Wayland/X11 对 `lp` 命令行本身无差异，但两者都要留真实证据；portal/原生 dialog 方案另行设计。
 
-### 文件白名单与预算
+#### 文件白名单与预算
 
 - `crates/nekooffice-platform/src/print_service.rs`（≤260）
 - `crates/nekooffice-platform/src/linux_print.rs`（≤180）
@@ -1273,22 +1273,21 @@ impl<R: LpCommandRunner> PrintServicePort for LinuxLpPrintService<R> { /* ... */
 
 不新增依赖、不改 `Cargo.lock`，不改 app/format/storage/docs/prototypes/spikes；业务文件均低于 400 行、测试低于 800 行、正常 rustfmt、无 `#[rustfmt::skip]`。
 
-### Wayland/X11/OS 证据要求
+#### Wayland/X11/OS 证据要求
 
 - **Linux Wayland/X11**：需要分别在真实 native runner 中确认 `/usr/bin/lp` 存在/缺失时的行为、CUPS service 可用/拒绝/离线、取消/超时、临时清理失败；Wayland 与 X11 的 `lp` 路径应一致，但不能只留一种会话证据。
 - **真实 service**：必须有受控 CUPS 队列或服务失败 fixture；不能以 fake runner 结果替代 `lp` 实际调用。当前环境 `lpstat -p/-d` 无目标，因此本片的真实打印证据应标为未验/阻塞。
 - **Windows/macOS**：本片没有 adapter，不实现、不推断、不宣称支持；NKO-119 后续分别实现并验打印对话框/测试 service。
 - **Portal 方案**：本片不选择 `org.freedesktop.portal.Print`；它需要 D-Bus/portal backend、窗口标识与 fd 生命周期，另立设计，不混入 `lp` 切片。
 
-### 回滚
+#### 回滚
 
 单 commit；删除新增模块、`lib.rs` 模块声明/re-export 和新增测试即可。没有运行时接线、没有持久化/迁移状态、不修改用户文件、不改依赖；回滚风险低。若主审不接受 reviewed seam 例外，则不实施本卡，直接保留上述 NKO-125/E-67/E-68 阻塞项。
 
-### 非目标
+#### 非目标
 
 不实现 NKO-125、不实现 export/preview/confirm、不生成或解析 PDF、不伪造 Word/Sheets/Slides/PDF 渲染、不接 NKO-126/201/301/401、不实现打印队列状态/取消已排队 job、不实现 portal 原生 dialog、不实现 TeXworks/Texpile/TeXWerk 预览 UX、不修改旧 `apps/desktop`（其为 workspace 外旧 NekoWite 代码，不是 NekoOffice consumer，且其 `/tmp` 临时文件、无取消/超时实现不能直接作为本卡实现）。
 
-_Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product caller yet._
 
 ### NKO-107 · TeX 源码结构大纲与光标跳转（无编译器）
 
