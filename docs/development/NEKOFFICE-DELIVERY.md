@@ -5016,188 +5016,526 @@ npx --yes pnpm verify
 - [ ] 未修改 Office/TeX/Settings、诊断报告、reconciliation 生产代码、`NKO-113` 未宣称完成。
 
 ### NKO-107/106/119 · TeX 只读项目文件夹基线（跨 crate 快照端口 + 主文件/文件树；无编译器/预览/执行）
-#### 结论
+#### 修订版说明
 
-**在现有 API 上不可构建；需先新增一个跨 crate 的只读项目目录快照端口。** 该端口不存在（详见证据），所以不能把它伪装成已有能力。最小安全纵切是：**storage 的纯 DTO/port + platform 的 Linux adapter + `nekooffice-tex` 配置解析 + app 的文件夹打开/确认/树面板**，唯一生产消费者是本卡的 TeX UI。
+本轮为设计复审 NO-GO 后的**完整替换卡**，不改文档或源码。逐条关闭如下：
 
-若主审要求单卡只能消费已合入端口，则本卡 **BLOCKED**，前置卡应为：`NKO-106/119 · Linux 只读 TeX 项目目录快照端口（storage DTO/port + Linux adapter，无 TeX UI）`；其验收即下面 Phase P。否则建议作为一个跨 crate 纵切落地（与 `open-disk`、配置持久化卡同模式），避免“建好了但够不到”。
-
-依据根：`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite`
-
----
-
-#### 1. 现有符号核对与硬证据
-
-#### 1.1 文件夹选择器存在，但只返回路径
-
-- `nsh_core::element::pick_paths(OpenDialog) -> Answer<Result<Option<Vec<PathBuf>>, String>>`：`.../nsh-core-0.10.1/src/element/ambient.rs:1007-1014`。
-- `OpenDialog::folders()`：`.../nsh-core-0.10.1/src/file_dialog.rs:132-134`；`multiple`：`:150`；`picks_folders()`：`:180`；`OpenDialogKind::Folders`：`:42`。
-- Linux 实现：`.../nsh-platform-linux-0.10.1/src/file_requests.rs:144-164`，`(true, false) => one(dialog.select_folder_future(window).await)`（`:160`）。即 GTK `GtkFileDialog` 选文件夹；**不是** fd 或授权能力。
-- 取消是 `Ok(None)`（`dismissed_is_none`）；错误是 `Err(String)`，不含可用业务信息。
-- `nsh_core::picker::FilePickRequest::folder`（`.../nsh-core-0.10.1/src/picker.rs:232`）可用，但它**读取文件字节**（`PickedFile.data`，最多 `MAX_PICKED=100`、`MAX_PICKED_FILE_BYTES=512 MiB`，`:55,:60`），没有目录项/深度/符号链接策略，也不能在读取前排除 `.nekooffice`。**本卡拒绝使用它作为项目树。**
-
-#### 1.2 没有安全的目录授权/目录读取端口
-
-- `nekooffice_storage::root_inventory::RootInventoryPort`（`crates/nekooffice-storage/src/root_inventory.rs:427`）只列**顶层**：`ROOT_INVENTORY_MAX_ENTRIES=32`、`TOTAL_NAME_BYTES=4096`（`:16-18`）；无递归、无内容读取、不保留 fd；请求是用于旧根预览的 `CandidateRoot`。不能扩成项目树。
-- `VerifiedRoot`（`crates/nekooffice-platform/src/linux_verified_root.rs:112`，port `:233`，`create_fresh` `:234`，`verify_existing` `:241`）只用于**数据根**：`FreshRootRequest`（`crates/nekooffice-storage/src/fresh_root.rs:98`）要求 `.nekooffice-root` 记录、两个 guard leaf、创建只接受空目标；`check_directory` 要求 owner==euid 且 `mode & 0o077 == 0`（`crates/nekooffice-platform/src/linux_fresh_root.rs:199-201`），`verify_existing` 还要求记录校验（`linux_verified_root/verify.rs:138-146`）。普通项目目录无法授权，也绝不能复用。
-- `SelectedFileReadPort`（`crates/nekooffice-storage/src/selected_file_read.rs:213`）只读**单个**文件；`SelectedFileTarget` 只接受 `.md`/`.mdx`（`selected_file.rs:89`）或 `.tex`（`:96`），没有 `.toml`、没有目录枚举；它按绝对 parent 路径 `raw_openat2` 打开（`linux_selected_file_read/inspect.rs:103-107`），不绑定某个已授权根 fd。
-- `ExistingFileCheckPort` 只比对单文件基线；`FreshRootPort` 只创建/观察空根；均无目录读取。
-- 现有 `openat2` 安全基元存在（`crates/nekooffice-platform/src/linux_file_open.rs:12-24`；`linux_root_inventory/open.rs:33-44`），可复用做新 adapter，但不是现成端口。
-
-#### 1.3 现有 TeX / 会话 / 持久化边界
-
-- `TexTabState` 位于 `apps/nekooffice/src/note/note_session_tex.rs:11-18`（`display, source, pending, generation, title_kind, bound_target`）；`ActiveTexView` 在 `apps/nekooffice/src/note.rs:213`；由 `note_session_view.rs:48-69` 构造。
-- 大纲是派生缓存、不持久化；当前 `note_session_tex.rs:295` 行、`note.rs:338` 行、`tex_editor.rs:374` 行、`note_ui.rs:354` 行、`open_flow_view.rs:230` 行、`app.rs:496` 行、`startup_migration/wiring.rs:378` 行。
-- **Persistence 现状**：`session.json`（计划 F-3）未实现；`settings` 持久化绑定 `VerifiedRoot` 且只有 settings；`note_session_disk.rs` 的 `disk_paths/disk_objects/disk_documents` 只服务 Markdown。TeX 没有项目/路径/会话持久化。本卡**不新增任何持久化、最近项目、恢复、设置键或迁移**。
+- **B1**：确认面板不再放在 `home_section` 的 `.disabled(home_actions_disabled)` 子树内；改为 `content_area` 中与 `home_section` 并列的独立节点（`note_tabs.rs:207-255`），按钮单独以 `tex_project_confirm_ready()` 控制 disabled。补 Headless：confirm/cancel `enabled==true` 且真实 `press` 生效（建标签/清准备），同时 Home 动作按钮仍被 `open_pending` 禁用。
+- **B2**：补全 `TexProjectNode::new`/getters、全部 `Result` 错误枚举/变体、Request 构造/返回/getters、`PreparedTexProject` 与 session 打开 API 的一致定义、`TexProjectBaseline/Row/EntryKind` derives 与 `Arc::ptr_eq` 包装；明确 `title_kind=Literal`、`AlreadyOpen`/`InputPending` 处理。
+- **S1**：白名单补 `tex_open_home.rs`（按钮 + pending 文案）、`note_ports.rs`（`tex_project` 字段/`with_tex_project_port`）、`startup_migration.rs`（`unavailable_tex_project_port` re-export）、`note_tabs.rs`、`note_ui_sync.rs`、`wiring.rs`；`TexTabState` 初始化点更正为 `note_session_tex.rs:32-39`（new_tex）与 `note_session_tex_open.rs:31-40`（open_tex_memory）。
+- **S2**：撤回“never writes project”绝对表述；明确**打开/确认流程零写、零项目绑定、零覆盖**，但项目标签仍是既有内存标签，Save/Save a Copy 仍保留且可经用户显式选择新路径（可在项目内）；不新增路径策略，声明为非目标并解释内存徽标。
+- **S3**：配置/主文件都做完整 `stat_signature` + `dev/ino/nlink/regular` 前后比较；主文件读后 re-fstat root；`openat2` 中间符号链接一律 `ELOOP→MainUnsafe`，明确 `ENOENT/ENOTDIR→MainMissing`、`EXDEV→MainUnsafe` 及测试；明确不使用 `RESOLVE_NO_XDEV`，记录挂载穿越接受边界。
+- **S4**：定义 `ConfirmProject` 的纯有效性谓词、`guard_tex_project_confirm()`、`invalidate_open` 只补 prepared 清理（取消旗标已由既有 `open_flow.rs:22-31` 处理）、`sync` + `wiring` effect + confirm/cancel 入口调用，并补状态变化清理/恢复测试。
+- **General**：补 es/ja 420 + en 960 布局；私有 0700 fixture/清理/atime；排除名精确为 4 个 raw 名称（`.github`/`targets`/`.git2`/`.NEKO` 必须列出）；默认 unavailable port 与平台 `Unsupported` 分别测试；树/面板本地化可访问名；根 `/`、尾随 `/`、`.`/`..`、根 symlink 的 Headless/平台/真窗尝试；`.latex` 明确不支持；`nekooffice-tex` 不再依赖 storage（仅 `toml`）；lock 门改 `cargo check`（不以 `metadata --no-deps` 为门）；消息 ID/registry 明确受控 `<600` 核心例外，`message_criticality` 拆新模块。
 
 ---
 
-#### 2. 冻结卡提案
+#### 0. 事实与行号更正（供主审核对）
 
-#### 2.1 标题与唯一用户行为
+- `OpenDialogKind` 枚举声明在 `nsh-core-0.10.1/src/file_dialog.rs:42`，**`Folders` 变体在 `:47`**；`folders()` `:132`；`multiple` `:150`；`picks_folders()` `:180`；`picks_files()` `:185`。
+- `nsh_core::element::pick_paths`：`.../nsh-core-0.10.1/src/element/ambient.rs:1007-1014`；Linux `select_folder_future`：`.../nsh-platform-linux-0.10.1/src/file_requests.rs:144-164`，其中 `(true,false)` 在 `:160`。
+- `nsh_core::picker::FilePickRequest::folder`：`.../nsh-core-0.10.1/src/picker.rs:232`；`MAX_PICKED=100` `:55`，`MAX_PICKED_FILE_BYTES=512 MiB` `:60`；它读文件字节，不用作项目树。
+- `raw_openat2` 在 `crates/nekooffice-platform/src/linux_file_open.rs:12-20`（不是 12-24）；使用 `RESOLVE_NO_SYMLINKS|NO_MAGICLINKS`，无 fallback。
+- `ActiveTexView` 定义 `apps/nekooffice/src/note.rs:212-225`；`NoteView` `:240`；`TexTabState` `note_session_tex.rs:11-18`；`ActiveTexView` 构造 `note_session_view.rs:48-69`。
+- `TexTabState` 初始化：`new_tex` 在 `note_session_tex.rs:32-39`；`open_tex_memory` 在 `note_session_tex_open.rs:31-40`。
+- `invalidate_open` 在 `note/open_flow.rs:22-32`，**已经**取走并 cancel `disk_open_cancel` 并复位 `open_pending/open_phase/open_kind/open_status/open_error`；本卡只追加清 prepared。现有调用点：`tex_home.rs:49`、`wiring.rs:354`、`note_tabs.rs:102,129,163`、`note_tabs_chip.rs:84`、`note_new_shortcut.rs:43`、`note_window.rs:283`。
+- `tex-source-badge` 在 `tex_editor.rs:67-86`，条件 `!target_bound && !reconciling`，文案 `TexSourceBadge = "LaTeX source — memory only"`。
+- `.latex` 明确不在本卡范围：现有 TeX 单文件选择器也只接受 `.tex`（`tex_open.rs:45-53`）；项目 `main` 只接受 `.tex`，`.latex` 报 `InvalidMain→TexProjectConfigInvalid`，树中列出的 `.latex` 文件不被打开。
+- 现有 `VerifiedRoot`/`FreshRootRequest`/`RootInventoryPort`/`SelectedFileReadPort` 的证据同前：`root_inventory.rs:16-18,327,399,427`；`fresh_root.rs:98,288`；`linux_fresh_root.rs:199-201`；`linux_verified_root/verify.rs:138-146`；`selected_file.rs:89,96`；`selected_file_read.rs:187,213`；`linux_selected_file_read/inspect.rs:103-107`。
 
-**`NKO-107`（前置 `NKO-106/119` 端口）· 打开文件夹作为只读 TeX 项目基线（主文件 + 文件树；无编译/预览/执行）**
+---
 
-- Home 的 TeX 打开行新增 `note-home-open-latex-folder`（`HomeOpenLatexFolder` = `Open LaTeX folder…`，与 `note-home-open-latex` 并列；仅 `Page::Home && !panel_open` 显示，受 `home_actions_disabled` 禁用）。
-- 点击走 `pick_paths(OpenDialog::folders().multiple(false))`（不传 title/button/filter，原生 chrome 保持英文）。
-- 选择文件夹后，在 worker 中只读打开该根：验证路径、`openat2` 安全打开、读取 `nekooffice.toml`、枚举有界文件树、解析配置、校验主文件并读取主文件字节。任何一步失败/取消/状态改变 → 本地化错误，零标签、零绑定、零写入。
-- 成功后在 Home 内联显示 `tex-project-confirm-panel`：标题、主文件路径、只读文件树、截断提示、`tex-project-confirm`（`Open main file`）与 `tex-project-cancel`（复用 `NoteCloseCancel` = `Cancel`）。确认后创建现有内存 TeX 标签（`WriterFormat::Tex`），正文为主文件字节，附只读项目树；取消则丢弃已读快照。**主文件由配置 `main` 选定；不提供树内另选主文档（非目标）。**
-- 项目标签仍是现有内存 TeX 标签：可编辑/撤销/重做/切签/关闭提示；`bound_target=None`，不建立 `SaveTargetId`、不写 `disk_*` 映射、不写历史、不保存项目路径。既有 `Save`/`Save a copy` 行为不变，只能经用户显式选择新文件创建，**绝不写入项目**。
-- 不做：编译、预览、PDF、日志、watcher、自动重载、重新读取、BibTeX/`\input` 展开/宏执行、树节点打开、项目持久化、最近列表、根句柄保留。
-- `nekooffice.toml` **必须存在**（TeX 设计 §10.1“项目根含 nekooffice.toml 时按项目打开”；单文件已由既有 `note-home-open-latex` 处理）。无配置文件夹报 `TexProjectConfigMissing`。
+#### 1. 结论
 
-#### 2.2 Phase P：storage DTO / port（新 `crates/nekooffice-storage/src/tex_project.rs`）
+现有 API 上 **BLOCKED**（无安全目录授权/目录读取端口）；解决方案是新增跨 crate 的只读项目目录快照端口。最小安全纵切 = 本卡：
 
-常量（全部 `pub const`）：
+- **Phase P（前置 seam）**：`nekooffice-storage::tex_project` 纯 DTO/port + `nekooffice-platform::LinuxTexProjectPort`。
+- **Phase D**：`nekooffice-tex::project` 配置解析（不依赖 storage）。
+- **Phase A**：app 的 Home 文件夹入口、确认面板、工作树、项目标签与只读树面板。
+
+若主审坚持单卡不能引入新 platform seam，则前置卡为 `NKO-106/119 · Linux 只读 TeX 项目目录快照端口`（内容即 §2；无 TeX UI，为 reviewed seam，后继卡必须立即消费，避免不可达）。否则按本卡作为一个跨 crate 纵切落地。
+
+**范围不变**：无持久化、无最近项目/恢复、无 watcher、无编译/预览/PDF/日志/BibTeX/`\input` 展开/执行、无项目写、无隐藏 active root。
+
+---
+
+#### 2. Phase P：storage DTO/port（`crates/nekooffice-storage/src/tex_project.rs` + `tex_project/tree.rs`）
+
+所有错误类型都实现 `Clone, Copy, Debug, PartialEq, Eq, Display, std::error::Error`（`Display`/`Error` 输出仅为穷举 Debug 名，不含路径/内容）。请求/快照/字节 DTO 的 `Debug` 只打印长度与 attempt，不打印 raw path/bytes。
+
+#### 2.1 常量
+
 ```rust
 pub const TEX_PROJECT_CONFIG_LEAF: &str = "nekooffice.toml";
 pub const TEX_PROJECT_EXCLUDED_NAMES: &[&str] =
-    &[".nekooffice", ".git", "node_modules", "target"]; // 任意深度按 raw 字节精确排除
-pub const TEX_PROJECT_MAX_DEPTH: usize = 8;            // 根 0；条目深度 1..=8；深度 8 的目录列出但不进入
-pub const TEX_PROJECT_MAX_ENTRIES: usize = 512;        // 列出条目总数
-pub const TEX_PROJECT_MAX_SCANNED_ENTRIES: usize = 4096; // 扫描过的非 . / .. raw 条目总数
+    &[".nekooffice", ".git", "node_modules", "target"];
+pub const TEX_PROJECT_MAX_DEPTH: usize = 8;              // 根 0；条目深度 1..=8
+pub const TEX_PROJECT_MAX_ENTRIES: usize = 512;
+pub const TEX_PROJECT_MAX_SCANNED_ENTRIES: usize = 4096;
 pub const TEX_PROJECT_MAX_ENTRY_NAME_BYTES: usize = 255;
 pub const TEX_PROJECT_MAX_TOTAL_NAME_BYTES: usize = 65_536;
 pub const TEX_PROJECT_MAX_CONFIG_BYTES: usize = 65_536;
-pub const TEX_PROJECT_MAX_MAIN_BYTES: usize = 8_388_608; // 与 MAX_SOURCE_BYTES 同值
+pub const TEX_PROJECT_MAX_MAIN_BYTES: usize = 8_388_608;
 pub const TEX_PROJECT_MAX_RELATIVE_PATH_BYTES: usize = 4096;
 ```
 
-类型与不变量（业务文件 <400 行，可拆 `tex_project/tree.rs`）：
-- `TexProjectRootPath::new(impl Into<OsString>) -> Result<Self, TexProjectRootPathError>`：raw 绝对字节；拒绝 Empty/NulByte/Relative/RootDirectory(`/`)/TrailingSeparator/EmptySegment/CurrentDirectory/ParentDirectory；**不调用 canonicalize**；`as_os_str()`；Debug 仅长度。
-- `TexProjectRelativePath::new(&str)` / `new_tex(&str)`：非空、无 NUL、非绝对、无空段、拒绝 `.`/`..`，单段 ≤255 字节、总长 ≤4096，`new_tex` 还要求末段 `.tex`（ASCII 忽略大小写且 stem 非空）；`as_str()/segments()/is_tex()`；Debug 长度。
-- `TexProjectRootIdentity { dev, ino, uid, mode }`（getters，`new`）；Debug 可显示数值；无路径/fd。
-- `TexProjectEntryName`：同 `RootInventoryName` 规则（非空、无 NUL、无 `/`、非 `.`/`..`、≤255 字节）；`as_os_str`、`escaped_display`（复用 `escape_inventory_display`）、Debug 长度。
-- `TexProjectEntryKind { Directory, RegularFile, Symlink, Fifo, Socket, BlockDevice, CharacterDevice, Unknown }`。
-- `TexProjectNode`：私有字段 `name, kind, size_bytes: Option<u64>（仅 RegularFile 为 Some）, children: Vec<TexProjectNode>`；`size` 形状不合法 → `KindSizeMismatch`；非 Directory 的 `children` 必须为空；同级按 raw name 字节严格升序且唯一。
-- `TexProjectTruncation { EntryLimit, ScannedEntryLimit, EntryNameTooLong, TotalNameBytes, DepthLimit }`。
-- `TexProjectTree::new(entries, truncated) -> Result<Self, TexProjectTreeError>`：校验总条目 ≤512、总 name 字节 ≤65536、深度 ≤8、排序、唯一、kind/size、children 形状；`lookup(&TexProjectRelativePath) -> Option<&TexProjectNode>`（按 UTF-8 段字节匹配）；`entries()/truncated()/entry_count()/total_name_bytes()/max_depth()`。
-- `TexProjectConfigRead { Absent, Present(TexProjectConfigBytes) }`；`TexProjectConfigBytes::new(Vec<u8>)` 上限 65536，`bytes()`，Debug 长度。
-- `TexProjectSnapshot { root: TexProjectRootIdentity, tree: TexProjectTree, config: TexProjectConfigRead }`（getters）。
-- `TexProjectSnapshotRequest::new(root, attempt)`（attempt==0 拒绝；Debug 长度+attempt）。
-- `TexProjectMainRequest::new(root, expected_root, relative, attempt)`（attempt==0 或 `!relative.is_tex()` 拒绝；Debug 长度）。
-- `TexProjectMainBytes::new(Vec<u8>)`（≤8 MiB，`bytes()`，Debug 长度）。
-- `TexProjectSnapshotRefusal { RootMissing, RootNotDirectory, UnsafePath, PermissionDenied, Unsupported, ConfigTooLarge, Cancelled, Unavailable, Unsafe, Changed }`
-- `TexProjectSnapshotOutcome::{Snapshot(TexProjectSnapshot), Refused(TexProjectSnapshotRefusal)}`
-- `TexProjectMainRefusal { RootChanged, MainMissing, MainNotRegular, MainUnsafe, MainTooLarge, Changed, PermissionDenied, Unsupported, Unavailable, Cancelled }`
-- `TexProjectMainOutcome::{Main(TexProjectMainBytes), Refused(TexProjectMainRefusal)}`
-- `pub trait TexProjectPort: Send + Sync { fn read_snapshot(&self, req: &TexProjectSnapshotRequest, cancel: &CancelFlag) -> TexProjectSnapshotOutcome; fn read_main(&self, req: &TexProjectMainRequest, cancel: &CancelFlag) -> TexProjectMainOutcome; }`
-  - 无写/创建/临时/重命名/fsync/时间/随机/全局状态方法；复用 `fresh_root::CancelFlag`。
+排除规则：**仅**这 4 个名称在任意深度按 raw 字节精确匹配时跳过（不 stat、不列、不递归；计入 scanned，不计 entries/name bytes）。`.github`、`targets`、`.git2`、`.NEKO` 必须列出（测试）。
 
-#### 2.3 Phase P：Linux adapter（新 `crates/nekooffice-platform/src/linux_tex_project.rs` + 子模块）
+#### 2.2 路径/身份/名称
 
-`LinuxTexProjectPort` 实现 `TexProjectPort`；`linux_tex_project/{open,tree,main,mapping}.rs`，复用 `linux_file_open::raw_openat2`、`linux_file_observation::stat_signature`。`nekooffice-platform/src/lib.rs` 注册并 re-export storage 类型（同 `selected_file_read` 模式 `:100-101`）。
-
-**`read_snapshot` 顺序与失败映射**：
-1. 取消检查；用 `openat2(CWD, root, O_RDONLY|O_DIRECTORY|O_CLOEXEC, Mode::empty(), RESOLVE_NO_SYMLINKS|RESOLVE_NO_MAGICLINKS)` 打开一次；**无回退**（`openat2` 不可用即 `Unsupported`）。errno：`ENOENT→RootMissing`、`ENOTDIR→RootNotDirectory`、`ELOOP→UnsafePath`（绝对路径任何 symlink/magiclink）、`EACCES/EPERM→PermissionDenied`、`ENOSYS/EINVAL/EOPNOTSUPP→Unsupported`、其余 `Unavailable`。
-2. `fstat` 记录 `TexProjectRootIdentity`（dev/ino/uid/mode）；不要求 owner/mode（只读、非数据根；与 root inventory 一致）。
-3. **读取配置固定叶**（先于树，快速失败）：`statat(root_fd, "nekooffice.toml", SYMLINK_NOFOLLOW)`：`ENOENT→Absent`；非 regular→`Unsafe`；初始 size<0 或 >65536→`ConfigTooLarge`；`openat(root_fd, leaf, O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_NOCTTY|O_CLOEXEC)` → `fstat` dev/ino 复核 → 有界读取 ≤65536；读中增长/截断/身份或 `stat_signature`/nlink 变化→`Changed`；取消→`Cancelled`；权限→`PermissionDenied`。`ConfigBytes::new` 再校验上限。
-4. **枚举树**（fd-相对，`Dir::read_from`；绝不 `read_dir(path)`/绝不跟随 symlink）：
-   - 跳过 `.`/`..`（不计数）；对其余 raw 条目先计 scanned；名字在 `TEX_PROJECT_EXCLUDED_NAMES` → 不 stat、不列、不递归（但计 scanned）。
-   - 每次 readdir/打开子目录/条目处理前检查取消。
-   - `statat(dir_fd, name, SYMLINK_NOFOLLOW)`；`ENOENT→Changed`、权限→`PermissionDenied`、其它→`Unavailable`。
-   - kind 来自 mode；RegularFile 取非负 `st_size`（负→`Unavailable`）；Symlink/Fifo/Socket/Device/Unknown 不带 size，**不递归、不打开**。
-   - Directory 且深度 <8：`openat(dir_fd, name, O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC)`；`ELOOP→Unsafe`、`ENOTDIR/ENOENT→Changed`、权限→`PermissionDenied`；`fstat` dev/ino 与 statat 比对不一致→`Changed`；递归后 drop fd。
-   - Directory 且深度 ==8：列出该节点、不进入；设置 `DepthLimit`（保守，不探测是否为空）。
-   - 每目录子项按 raw name 升序输出。
-   - 上限与截断优先级（同一条目多条件时取高优先）：`EntryLimit`（遇到第 513 个可列条目时停止且不保存该条）> `ScannedEntryLimit`（第 4097 个非点 raw 条目）> `EntryNameTooLong`（name>255，停止且不保存）> `TotalNameBytes`（加入将 >65536，停止且不保存）> `DepthLimit`（不停止，只在无更高截断时保留，后续更高原因可替换）。排除名计入 scanned，不计 entries/name bytes。路径/条目顺序在截断时可能依赖 OS readdir 顺序；测试只断言计数/原因，不断言被截断的具体子集。
-5. 结束前再次 `fstat(root_fd)`；dev/ino/uid/mode 与初始不同→`Changed`。
-6. 返回 `Snapshot { root, tree, config }`。全程零写入、零 temp/mkdir/rename/fsync/chmod/unlink。
-
-**`read_main`**：
-1. 取消检查；再次 `openat2` 打开 root；任何 open/身份不匹配→`RootChanged`（权限→`PermissionDenied`，不支持→`Unsupported`）。
-2. 相对路径解析：`openat2(root_fd, rel.as_str(), O_RDONLY|O_CLOEXEC|O_NONBLOCK|O_NOCTTY|O_NOFOLLOW, Mode::empty(), RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS|RESOLVE_NO_MAGICLINKS)`。`ENOENT→MainMissing`、`ELOOP→MainUnsafe`、`EISDIR→MainNotRegular`、`EXDEV`（beneath 逃逸）→`MainUnsafe`、权限→`PermissionDenied`、不支持→`Unsupported`。
-3. `fstat`：非 regular→`MainNotRegular`；size<0→`Changed`；初始 >8 MiB→`MainTooLarge`。
-4. 有界读取至 ≤8 MiB（多读 1 字节判越界），每块查取消；读中增长/截断/`stat_signature`/nlink 变化→`Changed`；读错→`Unavailable`；取消→`Cancelled`。
-5. 返回字节。**不创建 baseline、不写回读、不碰 atime 以外的 stat**（atime 可能改变，测试排除）。
-
-**成功映射/错误优先级**：root 打开→config→tree→main；每步失败立即返回对应 refusal；`Changed`/`Unsafe` fail-closed；任何 `openat2` 不支持都返回 `Unsupported`，绝不回退普通 `open`/`read_dir`。
-
-#### 2.4 Phase D：配置解析与主文件解析（新 `crates/nekooffice-tex/src/project.rs`）
-
-- 依赖变更（需显式授权）：`nekooffice-tex/Cargo.toml` 加 `nekooffice-storage = { path = "../nekooffice-storage" }`、`toml = "=0.8.23"`（均已在锁/缓存；只新增本地依赖边与 `nekooffice-tex` 对既有 `toml 0.8.23` 的边，版本不变）。先无 `--locked` 离线更新 lock，再 `cargo metadata --locked --offline --no-deps --format-version 1`；若离线无法一致更新 → BLOCKED，不手写 lock。
-- 类型：
 ```rust
-pub enum ProjectProvider { EmbeddedTectonic, SystemTectonic, SystemLatexmk }
-pub struct ProjectConfig { /* private: main, provider, output: Option<_>, shell_escape: bool */ }
-impl ProjectConfig {
-    pub fn main(&self) -> &TexProjectRelativePath;
-    pub fn provider(&self) -> ProjectProvider;
-    pub fn output(&self) -> Option<&TexProjectRelativePath>;
-    pub fn shell_escape(&self) -> bool; // 恒 false
+#[derive(Clone, PartialEq, Eq)]
+pub struct TexProjectRootPath { /* private raw: OsString */ }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectRootPathError {
+    Empty, NulByte, Relative, RootDirectory, TrailingSeparator,
+    EmptySegment, CurrentDirectory, ParentDirectory,
 }
+impl TexProjectRootPath {
+    pub fn new(raw: impl Into<OsString>) -> Result<Self, TexProjectRootPathError>;
+    pub fn as_os_str(&self) -> &OsStr;
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct TexProjectRelativePath { /* raw: String, segments: Vec<String> */ }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectRelativePathError {
+    Empty, NulByte, Absolute, EmptySegment, CurrentDirectory,
+    ParentDirectory, SegmentTooLong, PathTooLong, NotTex,
+}
+impl TexProjectRelativePath {
+    pub fn new(raw: &str) -> Result<Self, TexProjectRelativePathError>;
+    pub fn new_tex(raw: &str) -> Result<Self, TexProjectRelativePathError>;
+    pub fn as_str(&self) -> &str;
+    pub fn segments(&self) -> &[String];
+    pub fn is_tex(&self) -> bool;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TexProjectRootIdentity { dev: u64, ino: u64, uid: u32, mode: u32 }
+impl TexProjectRootIdentity {
+    pub fn new(dev: u64, ino: u64, uid: u32, mode: u32) -> Self;
+    pub fn dev(self) -> u64; pub fn ino(self) -> u64;
+    pub fn uid(self) -> u32; pub fn mode(self) -> u32;
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub struct TexProjectEntryName(OsString);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectEntryNameError {
+    Empty, NulByte, Separator, CurrentDirectory, ParentDirectory, EntryNameTooLong,
+}
+impl TexProjectEntryName {
+    pub fn new(raw: impl Into<OsString>) -> Result<Self, TexProjectEntryNameError>;
+    pub fn as_os_str(&self) -> &OsStr;
+    pub fn escaped_display(&self) -> String; // escape_inventory_display
+}
+```
+
+`TexProjectRootPath` 不做 canonicalize；规则与 `CandidateRoot`（`root_probe.rs:13-95`）一致但独立类型。`TexProjectRelativePath` 规则：非空、无 NUL、非绝对、无空段、无 `.`/`..`、单段 ≤255 字节、总长 ≤4096；`new_tex` 额外要求末段 `.tex`（ASCII 忽略大小写、stem 非空）。
+
+#### 2.3 树与节点（完整 API）
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TexProjectEntryKind {
+    Directory, RegularFile, Symlink, Fifo, Socket, BlockDevice, CharacterDevice, Unknown,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TexProjectNode { /* private: name, kind, size_bytes, children */ }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectNodeError { MissingSize, UnexpectedSize, ChildrenOnNonDirectory }
+impl TexProjectNode {
+    pub fn new(
+        name: TexProjectEntryName,
+        kind: TexProjectEntryKind,
+        size_bytes: Option<u64>,
+        children: Vec<TexProjectNode>,
+    ) -> Result<Self, TexProjectNodeError>;
+    pub fn name(&self) -> &TexProjectEntryName;
+    pub fn kind(&self) -> TexProjectEntryKind;
+    pub fn size_bytes(&self) -> Option<u64>;
+    pub fn children(&self) -> &[TexProjectNode];
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectTruncation {
+    EntryLimit, ScannedEntryLimit, EntryNameTooLong, TotalNameBytes, DepthLimit,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TexProjectTree { /* private: entries, truncated */ }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectTreeError {
+    TooManyEntries, TooManyNameBytes, DepthExceeded, DuplicateName,
+    Unsorted, EntryLimitMismatch,
+}
+impl TexProjectTree {
+    pub fn new(
+        entries: Vec<TexProjectNode>,
+        truncated: Option<TexProjectTruncation>,
+    ) -> Result<Self, TexProjectTreeError>;
+    pub fn entries(&self) -> &[TexProjectNode];
+    pub fn truncated(&self) -> Option<TexProjectTruncation>;
+    pub fn lookup(&self, relative: &TexProjectRelativePath) -> Option<&TexProjectNode>;
+    pub fn entry_count(&self) -> usize;
+    pub fn total_name_bytes(&self) -> usize;
+    pub fn max_depth(&self) -> u8;
+}
+```
+
+不变量：仅 `RegularFile` 有 `Some(size)`；非 `Directory` 的 `children` 必须空；同级 raw name 严格升序且唯一；总条目 ≤512、总 name 字节 ≤65536、深度 ≤8；`truncated == Some(EntryLimit)` 时 `entry_count == 512`。
+
+#### 2.4 快照/主文件/请求/结果与 port
+
+```rust
+#[derive(Clone, PartialEq, Eq)]
+pub struct TexProjectConfigBytes(Vec<u8>);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectConfigBytesError { TooLong }
+impl TexProjectConfigBytes {
+    pub fn new(bytes: impl Into<Vec<u8>>) -> Result<Self, TexProjectConfigBytesError>;
+    pub fn bytes(&self) -> &[u8];
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TexProjectConfigRead { Absent, Present(TexProjectConfigBytes) }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TexProjectSnapshot { /* private: root, tree, config */ }
+impl TexProjectSnapshot {
+    pub fn root_identity(&self) -> TexProjectRootIdentity;
+    pub fn tree(&self) -> &TexProjectTree;
+    pub fn config(&self) -> &TexProjectConfigRead;
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct TexProjectSnapshotRequest { /* root: TexProjectRootPath, attempt: u64 */ }
+#[derive(Clone, PartialEq, Eq)]
+pub struct TexProjectMainRequest {
+    /* root: TexProjectRootPath, expected_root: TexProjectRootIdentity,
+       relative: TexProjectRelativePath, attempt: u64 */
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectRequestError { ZeroAttempt, InvalidMainPath }
+
+impl TexProjectSnapshotRequest {
+    pub fn new(root: TexProjectRootPath, attempt: u64)
+        -> Result<Self, TexProjectRequestError>; // attempt == 0 -> ZeroAttempt
+    pub fn root(&self) -> &TexProjectRootPath;
+    pub fn attempt(&self) -> u64;
+}
+impl TexProjectMainRequest {
+    pub fn new(
+        root: TexProjectRootPath,
+        expected_root: TexProjectRootIdentity,
+        relative: TexProjectRelativePath,
+        attempt: u64,
+    ) -> Result<Self, TexProjectRequestError>; // attempt==0 | !relative.is_tex() -> 对应 Err
+    pub fn root(&self) -> &TexProjectRootPath;
+    pub fn expected_root(&self) -> TexProjectRootIdentity;
+    pub fn relative(&self) -> &TexProjectRelativePath;
+    pub fn attempt(&self) -> u64;
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct TexProjectMainBytes(Vec<u8>);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectMainBytesError { TooLong }
+impl TexProjectMainBytes {
+    pub fn new(bytes: impl Into<Vec<u8>>) -> Result<Self, TexProjectMainBytesError>;
+    pub fn bytes(&self) -> &[u8];
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectSnapshotRefusal {
+    RootMissing, RootNotDirectory, UnsafePath, PermissionDenied, Unsupported,
+    ConfigTooLarge, Cancelled, Unavailable, Unsafe, Changed, UnsupportedConfig? /* 见下 */
+}
+```
+> 冻结：上面枚举**不含** `UnsupportedConfig`；配置问题只通过 `ConfigTooLarge` 或 `Unsafe`/`Changed` 表达；请按下列最终版实现（替换上一行草图）：
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectSnapshotRefusal {
+    RootMissing, RootNotDirectory, UnsafePath, PermissionDenied, Unsupported,
+    ConfigTooLarge, Cancelled, Unavailable, Unsafe, Changed,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TexProjectSnapshotOutcome {
+    Snapshot(TexProjectSnapshot),
+    Refused(TexProjectSnapshotRefusal),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TexProjectMainRefusal {
+    RootChanged, MainMissing, MainNotRegular, MainUnsafe, MainTooLarge,
+    Changed, PermissionDenied, Unsupported, Unavailable, Cancelled,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TexProjectMainOutcome {
+    Main(TexProjectMainBytes),
+    Refused(TexProjectMainRefusal),
+}
+
+pub trait TexProjectPort: Send + Sync {
+    fn read_snapshot(
+        &self,
+        request: &TexProjectSnapshotRequest,
+        cancel: &CancelFlag,
+    ) -> TexProjectSnapshotOutcome;
+    fn read_main(
+        &self,
+        request: &TexProjectMainRequest,
+        cancel: &CancelFlag,
+    ) -> TexProjectMainOutcome;
+}
+```
+
+#### 2.5 Linux adapter `LinuxTexProjectPort`（`nekooffice-platform`）
+
+复用 `linux_file_open.rs:12-20` 的 `raw_openat2` 与 `linux_file_observation.rs:28-40` 的 `stat_signature`；`lib.rs` 注册 + re-export storage 类型（同 `selected_file_read` 模式 `lib.rs:100-101`）；无新依赖。
+
+**`read_snapshot`（顺序冻结）**：
+
+1. 取消检查；`openat2(CWD, root, O_RDONLY|O_DIRECTORY|O_CLOEXEC, Mode::empty(), RESOLVE_NO_SYMLINKS|RESOLVE_NO_MAGICLINKS)`；无 fallback。errno：`ENOENT→RootMissing`、`ENOTDIR→RootNotDirectory`、`ELOOP→UnsafePath`、`EACCES/EPERM→PermissionDenied`、`ENOSYS/EINVAL/EOPNOTSUPP→Unsupported`、其余→`Unavailable`。
+2. `fstat(root_fd)` 记录 `TexProjectRootIdentity`（dev/ino/uid/mode）；**不设置 `RESOLVE_NO_XDEV`**：允许根及子目录的挂载穿越（用户项目可能位于独立/绑定挂载）；显式接受：仅拒绝路径中的 symlink/magiclink；每层子目录仍做 statat/fstat 的 dev/ino 身份比对；无设备白名单。
+3. **Config 读取**（固定叶 `nekooffice.toml`）：
+   - `statat(root_fd, leaf, SYMLINK_NOFOLLOW)`：`ENOENT→Absent`；`EACCES/EPERM→PermissionDenied`；非 `RegularFile`→`Unsafe`（symlink 目录项也在此拒绝）。
+   - 初始 `st_size < 0` 或 >65536 → `ConfigTooLarge`。
+   - `openat(root_fd, leaf, O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_NOCTTY|O_CLOEXEC)`；`fstat` 必须 `RegularFile`，`dev/ino` 等于 statat，记录 `start_sig = stat_signature(&opened)` 与 `start_nlink`。
+   - 有界读 ≤65536；每块查取消；读中跨越上限/截断/`stat_signature`/nlink/`dev/ino` 变化→`Changed`；读错→`Unavailable`。
+   - 读后 `fstat` 再验 `RegularFile` + 完整 `stat_signature` + nlink 等于 start；再 `statat(root_fd, leaf, SYMLINK_NOFOLLOW)` 再验 `RegularFile` + 同 `stat_signature` + nlink + dev/ino；任一不符→`Changed`（symlink 出现→`Unsafe`）。
+4. **树枚举**（fd-相对，`Dir::read_from`，绝不 `read_dir(path)`）：
+   - 跳过 `.`/`..`；其余 raw 条目计数 scanned；在 `TEX_PROJECT_EXCLUDED_NAMES` 精确 raw 匹配的条目不 stat/不列/不递归。
+   - `statat(dir_fd, name, SYMLINK_NOFOLLOW)`：`ENOENT→Changed`、权限→`PermissionDenied`、其它→`Unavailable`。
+   - kind 由 mode；RegularFile 取非负 `st_size`（负→`Unavailable`）；Symlink/Fifo/Socket/Device/Unknown 只列出，不进入、不打开。
+   - Directory 深度 <8：`openat(dir_fd, name, O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC)`；`ELOOP→Unsafe`、`ENOTDIR/ENOENT→Changed`、权限→`PermissionDenied`；`fstat` dev/ino 与 statat 不一致→`Changed`；递归后 drop fd。
+   - Directory 深度 ==8：列出节点、不进入、置 `DepthLimit`（保守，即使为空）。
+   - 每目录 children 按 raw name 升序。
+   - 上限/截断优先级：`EntryLimit`（遇到第 513 个可列条目，不保存该项并停止）> `ScannedEntryLimit`（第 4097 个非点 raw 条目）> `EntryNameTooLong`（可列名 >255 字节，不保存并停止）> `TotalNameBytes`（加入将 >65536，不保存并停止）> `DepthLimit`（不停止，仅在无更高级截断时保留，后遇到更高级原因时替换）。排除名计 scanned；不计 entries/name bytes。截断时具体子集可依赖 readdir 顺序，测试只断言计数/原因。
+5. 结束前 `fstat(root_fd)`；`dev/ino/uid/mode` 与初始不同→`Changed`。
+6. 返回 `Snapshot { root, tree, config }`。零写、零 temp/mkdir/rename/fsync/chmod/unlink。
+
+**`read_main`（完整比较冻结）**：
+
+1. 取消检查；`openat2` 打开 root；open 失败或 `fstat(root_fd)` 的 `dev/ino/uid/mode` 不等于 `expected_root` → `RootChanged`（权限→`PermissionDenied`，不支持→`Unsupported`，其余→`Unavailable`）。
+2. 相对路径：`openat2(root_fd, rel.as_str(), O_RDONLY|O_CLOEXEC|O_NONBLOCK|O_NOCTTY|O_NOFOLLOW, Mode::empty(), RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS|RESOLVE_NO_MAGICLINKS)`。
+   - `ELOOP`（**任意中间或末尾 symlink，包括悬空 symlink**）→ `MainUnsafe`
+   - `EXDEV`（beneath 逃逸）→ `MainUnsafe`
+   - `ENOENT`/`ENOTDIR` → `MainMissing`
+   - `EISDIR` → `MainNotRegular`
+   - `EACCES/EPERM` → `PermissionDenied`
+   - `ENOSYS/EINVAL/EOPNOTSUPP` → `Unsupported`
+   - 其它 → `Unavailable`
+3. `fstat(fd)`：非 `RegularFile`→`MainNotRegular`；`st_size<0`→`Changed`；初始 >8 MiB→`MainTooLarge`；记录 `start_sig=stat_signature`、`start_nlink`、`dev/ino`。
+4. 有界读 ≤8 MiB（多读 1 字节判越界），每块查取消；增长/截断/`stat_signature`/nlink/`dev/ino` 变化→`Changed`；读错→`Unavailable`；取消→`Cancelled`。
+5. 读后 `fstat(fd)` 再验 `RegularFile` + 完整 `stat_signature` + nlink 等于 start；再以同 flags 的 `openat2(root_fd, rel, O_PATH|O_CLOEXEC|O_NOFOLLOW, ..., BENEATH|NO_SYMLINKS|NO_MAGICLINKS)` re-resolve 并 `fstat`：`ELOOP/EXDEV→MainUnsafe`、`ENOENT/ENOTDIR→Changed`、非 regular→`MainUnsafe`、`dev/ino`/`stat_signature`/nlink 不等→`Changed`。
+6. **re-fstat root**：`fstat(root_fd)` 的 `dev/ino/uid/mode` 仍等于 `expected_root`；否则 `Changed`。
+7. 返回 `TexProjectMainBytes`。不建 baseline、不写回读。
+
+**默认不可用 port**：`unavailable_tex_project_port()` 返回 `Refused(Unavailable)`（与 `note_file_ports.rs:74-89` 的 selected read 默认一致）；app 映射为 `TexProjectFailed`。平台 `openat2` 不可用 seam 返回 `Unsupported`，app 映射 `TexProjectUnsupported`；两者各有测试。
+
+---
+
+#### 3. Phase D：配置解析（`crates/nekooffice-tex/src/project.rs`）
+
+**依赖**：`nekooffice-tex/Cargo.toml` **仅**加 `toml = "=0.8.23"`；**不**依赖 `nekooffice-storage`（保持 tex 纯域，不把 storage/serde 带入）。路径校验在 tex 与 storage wire 类型各有一处独立实现（两处都是安全边界：配置数据校验 + 请求输入校验），规则完全相同并共用同一测试向量。
+
+```rust
+#[derive(Clone, PartialEq, Eq)]
+pub struct ProjectRelativePath { /* raw: String, segments: Vec<String> */ }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProjectRelativePathError {
+    Empty, NulByte, Absolute, EmptySegment, CurrentDirectory,
+    ParentDirectory, SegmentTooLong, PathTooLong, NotTex,
+}
+impl ProjectRelativePath {
+    pub fn new(raw: &str) -> Result<Self, ProjectRelativePathError>;
+    pub fn new_tex(raw: &str) -> Result<Self, ProjectRelativePathError>;
+    pub fn as_str(&self) -> &str;
+    pub fn segments(&self) -> &[String];
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProjectProvider { EmbeddedTectonic, SystemTectonic, SystemLatexmk }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProjectConfig { /* private: main, provider, output, shell_escape */ }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProjectConfigError {
     TooLarge, InvalidUtf8, InvalidToml, UnknownKey, MissingKey,
     InvalidSchema, UnsupportedSchema, InvalidProvider,
     ShellEscapeForbidden, InvalidShellEscape, InvalidMain, InvalidOutput,
 }
+impl ProjectConfig {
+    pub fn main(&self) -> &ProjectRelativePath;
+    pub fn provider(&self) -> ProjectProvider;
+    pub fn output(&self) -> Option<&ProjectRelativePath>;
+    pub fn shell_escape(&self) -> bool; // 恒 false
+}
 pub fn parse_project_config(bytes: &[u8]) -> Result<ProjectConfig, ProjectConfigError>;
-pub enum ProjectMainError { Missing, NotRegular, Unsafe }
-pub struct ResolvedProjectMain { /* private: relative, size_bytes */ }
-impl ResolvedProjectMain { pub fn relative(&self) -> &TexProjectRelativePath; pub fn size_bytes(&self) -> u64; }
-pub fn resolve_project_main(tree: &TexProjectTree, config: &ProjectConfig)
-    -> Result<ResolvedProjectMain, ProjectMainError>;
 ```
-- **schema 1 冻结**：允许且仅允许顶层键 `schema, main, provider, output, shell_escape`；`schema/main/provider` 必需；`shell_escape` 缺省 false（存在必须 Boolean(false)，true 拒绝）；`output` 可选。未知键、嵌套表、duplicate key、非 UTF-8、NUL、BOM、尾随垃圾均拒绝。`provider` 仅 `embedded-tectonic | system-tectonic | system-latexmk`；拒绝 `auto`/大小写变体/未知；**不探测 executable、不执行、不回退**。
-- **校验顺序**：长度 >65536→`TooLarge`；UTF-8/NUL→`InvalidUtf8`；`toml::Table` 解析失败→`InvalidToml`；缺 `schema`→`MissingKey`；`schema` 非整数/≤0→`InvalidSchema`，>1→`UnsupportedSchema`（未来版本在未知键检查前优先报告）；未知顶层键→`UnknownKey`；缺 `main`/`provider`→`MissingKey`；`provider` 非字符串或不在 allowlist→`InvalidProvider`；`shell_escape` 非 bool→`InvalidShellEscape`，true→`ShellEscapeForbidden`；`main` 非字符串或 `TexProjectRelativePath::new_tex` 失败→`InvalidMain`；`output` 非字符串或 `TexProjectRelativePath::new` 失败→`InvalidOutput`。错误 Debug/Display 不含原文/值。
-- `resolve_project_main`：`tree.lookup(main)`；`None→Missing`；`RegularFile` + `size_bytes Some` → Ok；`Symlink→Unsafe`；其余→`NotRegular`。配置 `main` 若位于被排除目录/被截断树中同样 `Missing`。
-- `ProjectConfig` 解析后主文件字节由 app worker 读取并验证；`main` 是唯一主文件来源。**不实现树内另选主文件**（若未来需要，另卡，需二次安全读）。
 
-#### 2.5 Phase A：App 流程、状态、陈旧/并发
+**Schema 1 冻结**：仅允许顶层键 `schema/main/provider/output/shell_escape`；`schema/main/provider` 必需；`shell_escape` 缺省 false（存在必须 Boolean(false)）；`output` 可选。未知键、嵌套表/数组/日期/浮点类型、duplicate key、BOM、尾随、非 UTF-8、NUL 全部拒绝。`provider` 仅上述三值，**不探测/不执行/不回退**。
 
-新增端口注入：
-- `NoteFilePorts`（`apps/nekooffice/src/note/note_ports.rs`）加 `pub(crate) tex_project: Arc<dyn TexProjectPort>`；`new` 默认 `unavailable_tex_project_port()`，加 `with_tex_project_port(...)`（不改变所有旧 `new` 调用点）。
-- `AppProps`（`app.rs`）：加字段、`with_tex_project_port`、默认共享不可用 port、`PartialEq` `Arc::ptr_eq`；`identity.rs` 注入 `LinuxTexProjectPort`；`startup_migration/note_file_ports.rs` 加共享默认 `Refused(Unavailable)` 实现；`wiring.rs` 传入 `NoteFilePorts`。
-- **预算处理**：`app.rs` 496 行，先把既有 `#[cfg(test)] mod tests` 原样移到 `app/tests.rs`（纯移动，行为不变）再加字段，保证 <400。
+**校验顺序**：长度>65536→`TooLarge`；UTF-8/NUL→`InvalidUtf8`；`toml::Table` 解析失败→`InvalidToml`；缺 `schema`→`MissingKey`；`schema` 非整数或 ≤0→`InvalidSchema`；>1→`UnsupportedSchema`（**先于**未知键检查，未来版本报 unsupported）；未知顶层键→`UnknownKey`；缺 `main/main`→`MissingKey`；`provider` 非字符串/不在 allowlist→`InvalidProvider`；`shell_escape` 非 bool→`InvalidShellEscape`、true→`ShellEscapeForbidden`；`main` 非字符串或 `ProjectRelativePath::new_tex` 失败→`InvalidMain`；`output` 非字符串或 `ProjectRelativePath::new` 失败→`InvalidOutput`。`.latex` 主文件→`InvalidMain→TexProjectConfigInvalid`（明确不支持）。`ProjectConfig` 错误不携带原文/值。
 
-状态机复用既有打开槽（避免新全局状态）：
-- `OpenKind`（`open_disk/state.rs:5`）加 `TexFolder`；`OpenPhase` 加 `ReadingProject`、`ConfirmProject`。
-- 复用 `open_pending/open_ticket/open_kind/open_phase/disk_open_cancel/open_status/open_error` 与共享 `FileWorkerLease`，因此既有 `home_actions_disabled`、`modal_open_block_untracked`（`note_commands.rs`）、rename/save/open 门自动阻断并阻塞并发操作。
-- `NoteUi` 加一个 `Stored<TexProjectUi>`（`TexProjectUi { prepared: Stored<Option<PreparedTexProject>> }`，`NoteUi` 仍 `Copy`）；`PreparedTexProject { baseline: Arc<TexProjectBaseline>, main_bytes: Vec<u8> }`。**不保存根路径/身份/fd**，worker 返回后路径只在请求内，彻底满足“no hidden active root”。
-- 流程（新 `tex_project_flow.rs`，镜像 `tex_open_flow.rs`/`open_disk/flow.rs`）：
-  1. `begin_open_tex_folder`：守卫同 `begin_open_tex_pick`（trash/prompt/history/open/save/save-copy/IME 等）；清 prepared；ticket 递增（溢出→`TexOpenExhausted`）；设 kind=`TexFolder`、phase=`DialogPending`、pending=true；`pick_paths(OpenDialog::folders().multiple(false))`。
-  2. `finish_tex_project_pick`：校验 ticket+kind+phase+state；`Ok(None)`→`TexProjectCancelled`；`Err`→`NoteDiskDialogUnavailable`；`Ok(Some(paths))` 要求恰好 1 个（否则 `TexProjectPathInvalid`）；`TexProjectRootPath::new` 失败→`TexProjectPathInvalid`；取 `FileWorkerLease`（busy→`NoteDiskBusy`）；phase=`ReadingProject`；取消旗标存入槽。
-  3. worker（`blocking`）：检查取消；`read_snapshot` → 映射 refusal；`ConfigRead::Absent`→ConfigMissing；`parse_project_config` → 映射；`resolve_project_main` → 映射；`read_main`（expected root identity、main relative、同 ticket 作 attempt）→ 映射；`bytes.len() == resolved.size_bytes()` 否则 `Changed`；调用 `TexSource::from_bytes(&bytes)` 做 UTF-8/NUL/大小预检（错误映射 `TexOpenInvalidText`/`TexOpenTooLarge`）；构建 `TexProjectBaseline` 行（见下）；返回 `PreparedTexProject`。
-  4. `finish_tex_project_read`：ticket/kind/phase 校验；状态改变（prompt、panel_open、非 Home、输入 pending、`session.can_begin_open().is_err()`、trash 预留/忙、save/save-copy/history restore pending）→`TexProjectStateChanged`；worker panic→`NoteDiskWorkerPanic`；成功则存 `prepared`，phase=`ConfirmProject`（保持 `open_pending=true`，Home 动作禁用，显示确认面板）。
-  5. `confirm_tex_project`：复核 phase/kind/current ticket/无 prompt/无 panel/仍 Home/无输入 pending/trash 不忙/save 不 pending；取 prepared；`session.open_tex_project(title, source, baseline)`（新 `note_session_tex_project.rs`，走 `next_identity("tex")` + `open_document(WriterFormat::Tex)`；`TexTabState.project=Some(Arc<TexProjectBaseline>)`，`bound_target=None`）；失败映射 `TexProjectStateChanged`/`TexOpenExhausted`；成功清 state/prepared，状态/错误清空，`sync`。
-  6. `cancel_tex_project`：清 prepared/state，status=`TexProjectCancelled`，不建标签。
-- **Stale/cancel 并发**：
-  - 对话/worker/确认各阶段都复核 ticket+kind+phase+状态；旧票回调静默忽略，不触碰新 pending/cancel/prepared。
-  - `invalidate_open`（`open_flow.rs:33`）扩展为也取消 worker、清 `prepared`；既有导航/切签/关签/新建/关窗路径均已调用它（`note_tabs.rs:102,129,163`、`note_tabs_chip.rs:84`、`note_new_shortcut.rs:43`、`note_window.rs:283`）。`request_window_close` 也走 `invalidate_open`。
-  - `CancelFlag` 在 adapter 每个边界/每条目/每读块检查；取消结果只在仍为当前票时显示 `TexProjectCancelled`；worker 结束 lease drop（panic 也 drop）。
-  - 任何失败/取消/状态改变均零标签、零绑定、零写入、零历史。
-- **树/基线视图**：`TexProjectRow { depth: u8（根条目 0，逐目录 +1）, name: String（预转义 escape_inventory_display，不存 raw/绝对路径）, kind: TexProjectEntryKind, is_main: bool }`；`TexProjectBaseline { rows: Arc<[TexProjectRow]>, main_display: String（转义后的相对路径）, title: String（转义后的 main leaf，用于标签标题）, truncated: bool }`；`ActiveTexView.project: Option<Arc<TexProjectBaseline>>`（`note.rs:213`、`note_session_view.rs:48`）。行由纯 helper 从 tree + main 生成（DFS 前序，子项已排序；`is_main` 按 main 段路径匹配），worker 内构建，UI 只读 `Arc` 克隆。不持久化、不缓存、不跨标签。
-- 标签行为：新项目标签每次新建（不去重、不查 `disk_paths/objects`）；切 Note/切 Tab/关闭后基线随 `TexTabState` 消失；项目树只读，不提供打开节点/重命名/新建/删除。已有 TeX 首次保存/另存副本/重命名/大纲/关闭提示逻辑不改；保存绑定不会指向项目；不建立项目写通路。
+`project.rs` 不做树查询；app 用 storage `TexProjectTree` 解析：`TexProjectRelativePath::new_tex(config.main().as_str())` 再校验（防御）→ `tree.lookup(&rel)`：`None→MainMissing`；`RegularFile`(size Some)→`Resolved { rel, size }`；`Symlink→MainUnsafe`；其它→`MainNotRegular`（app 映射 `MainMissing`/`MainNotRegular`/`MainUnsafe` 见 §4）。`TexProjectNode` 大小与读取字节长度不一致→`Changed`。
 
-#### 2.6 UI / selector / 本地化
+---
 
-- Home `open_flow_view.rs`：TeX 打开行加文件夹按钮；`note-open-reading` 条件扩展为 `ReadingDisk|ReadingProject`，文案按下表；`note-open-pending` 仅在 `DialogPending` 显示；`ConfirmProject` 显示确认面板且不显示 pending 文案。
-- 确认面板（新 `tex_project_view.rs`，Home 内联，受 `home_actions_disabled` 保护；不占用 `panel_open` 槽，不干扰 Settings/location/trash）：
-  - `tex-project-confirm-panel`、`tex-project-confirm-title`、`tex-project-main-label`、`tex-project-main`（值）、`tex-project-tree`（可访问名 `Project files`）、`tex-project-truncated`、`tex-project-row-<index>`（可访问名为转义后的 name）、`tex-project-confirm`、`tex-project-cancel`。
-  - 树区固定最大高度约 160px + 内部滚动，行按 depth 缩进；长名换行；`max_entries=512`；不渲染编译/预览/日志/供应商控件。
-- 项目标签面板（`tex_editor.rs` 调用 `tex_project_view::tab_panel`，`tex_editor.rs` 374→约 380 行）：项目标签时显示 `tex-project-panel`（`tex-project-panel-label` 可访问名 `Project files`、`tex-project-panel-main` 显示主文件相对路径、`tex-project-panel-truncated`、行 `tex-project-panel-row-<index>`）；非项目 TeX/Note 不显示；不持久化展开状态（始终展示，受高度限制滚动）；420px 下保持 `tex-editor` 可见（min-height 与 flex-shrink 按既有 420 修复经验）。
-- 复用消息（不新增）：`NoteCloseCancel`（Cancel）、`NoteDiskDialogUnavailable`、`NoteDiskBusy`、`NoteDiskWorkerPanic`、`TexOpenExhausted`、`TexOpenTooLarge`、`TexOpenInvalidText`、`NoteInputPending`。
-- 新增 24 个 ID（全部 `args=[]`、`plural=false`、`critical=false`，加入 ALL/registry/keys/非 critical 分类；缺键显示 `[unavailable]`，控件仍可用）：
+#### 4. Phase A：App 流程、状态与 UI
+
+#### 4.1 端口注入与白名单
+
+- `note/note_ports.rs`：`NoteFilePorts` 加 `pub(crate) tex_project: Arc<dyn TexProjectPort>`；`new(...)` 默认 `unavailable_tex_project_port()`；新 `with_tex_project_port(mut self, port)`。
+- `startup_migration/note_file_ports.rs`：新 `SharedTexProjectPort`、`UnavailableTexProjectPort`（`read_snapshot`/`read_main` 均 `Refused(Unavailable)`）、`unavailable_tex_project_port()`（`OnceLock` 单指针）。
+- `startup_migration.rs`：在 `pub(crate) use note_file_ports::{...}` 中 re-export `unavailable_tex_project_port`（现有 `:59-61`）。
+- `AppProps`（`app.rs`）：加 `tex_project: Arc<dyn TexProjectPort>`；两个构造器默认 unavailable；`with_tex_project_port`；`PartialEq` 加 `Arc::ptr_eq(&self.tex_project, &other.tex_project)`。`identity.rs` 注入 `LinuxTexProjectPort`。`wiring.rs` 传入 `NoteFilePorts::new(...).with_tex_project_port(props.tex_project)`。
+- 预算：`app.rs` 496 行，**先将既有 `#[cfg(test)] mod tests`（`:358` 起）原样移到 `app/tests.rs`**（纯移动），再加字段/方法/PartialEq，保持 <400。
+
+#### 4.2 状态机（复用既有 open 槽）
+
+- `OpenKind` 加 `TexFolder`；`OpenPhase` 加 `ReadingProject`、`ConfirmProject`。
+- 复用 `open_pending/open_ticket/open_kind/open_phase/disk_open_cancel/open_status/open_error` 与共享 `FileWorkerLease`；因此既有 `home_actions_disabled`、`modal_open_block_untracked` 等自动阻断。
+- `NoteUi` 加 `Stored< TexProjectUi >`，`TexProjectUi { prepared: Stored<Option<PreparedTexProject>> }`；`NoteUi` 保持 `Copy`。`PreparedTexProject` 不持有 root path/identity/fd。
+- 流程：
+  1. `begin_open_tex_folder`：守卫同 `begin_open_tex_pick`（trash/prompt/history/open/save/save-copy）；清 prepared；ticket 递增（溢出→`TexOpenExhausted`）；kind=`TexFolder`、phase=`DialogPending`、pending=true；`pick_paths(OpenDialog::folders().multiple(false))`。
+  2. `finish_tex_project_pick`：ticket+kind+phase+state 校验；`Ok(None)`→`TexProjectCancelled`；`Err`→`NoteDiskDialogUnavailable`；`Ok(Some(paths))` 恰 1 个否则 `TexProjectPathInvalid`；`TexProjectRootPath::new` 失败→`TexProjectPathInvalid`；取 `FileWorkerLease`（busy→`NoteDiskBusy`）；phase=`ReadingProject`；取消旗标存入槽。
+  3. worker（`blocking`）：查取消；`read_snapshot`；`ConfigRead::Absent`→ConfigMissing；`parse_project_config`；构造 storage `TexProjectRelativePath::new_tex`；树 lookup + 类型判断 + size；`read_main`（`expected_root`、relative、同 ticket attempt）；`bytes.len() == size`；`TexSource::from_bytes`（UTF-8/NUL/大小预检）；构建 `TexProjectRow`/`TexProjectBaseline`（raw row 预转义；title=转义 main leaf；`is_main` 按 main 段路径匹配；DFS 前序、children 已排序）；返回 `PreparedTexProject { baseline: TexProjectBaselineView::new(baseline), source }`。`TexSource` 是 `Send+Sync`（仅 `Arc<[u8]>`/`Arc<str>`/`Arc<OnceLock<String>>`），测试加 `assert_send::<PreparedTexProject>()`。
+  4. `finish_tex_project_read`：ticket/kind/phase 校验；状态改变→`TexProjectStateChanged`；worker panic→`NoteDiskWorkerPanic`；成功存 prepared，phase=`ConfirmProject`（保持 `open_pending=true`，Home 动作禁用；确认面板独立渲染）。
+  5. `confirm_tex_project`：先 `guard_tex_project_confirm()`；不 ready → `TexProjectStateChanged`；取走 prepared；调 `session.open_tex_project(baseline, source)`；成功清 state/prepared、清 status/error、`sync`；失败按 §4.4。
+  6. `cancel_tex_project`：先 guard；有效则取走 prepared、cancel flag、清 pending/phase/kind、status=`TexProjectCancelled`、error=None、`sync`。
+
+#### 4.3 B1：确认面板渲染位置与启用语义
+
+- `note_tabs.rs::content_area`（`:207-255`）在 Home 分支的滚动内容中，**`home_section` 之后作为兄弟节点**渲染：
+  ```rust
+  .child(when(
+      move || note.tex_project_confirm_visible(),
+      move || crate::note::tex_project_confirm_panel(note),
+  ))
+  ```
+  `tex_project_confirm_panel` 由 `note.rs` re-export；它不在 `home_section` 的 `.disabled(move || note.home_actions_disabled())` 子树内。
+- `NoteUi::tex_project_confirm_visible()` = `confirm_context_current() && prepared.is_some()`；`visible` 不要求 `home_pending` 之外；`confirm_context_current()` 见 §4.5。
+- 按钮各自 `disabled`：`tex-project-confirm` 与 `tex-project-cancel` 用 `!note.tex_project_confirm_ready()`（`ready = confirm_context_current && prepared Some`），在确认态为 `false`（可操作）；不继承 Home 动作的 disabled。
+- Headless 断言：调用 `app.screen().enabled("id:tex-project-confirm")? == true`、`app.press("id:tex-project-confirm")?` 后新增项目标签；独立用例 `tex-project-cancel` enabled + press 后 prepared 清空、无标签、Home 动作恢复；同时断言 `note-home-open-latex-folder` 等 Home 动作按钮仍 disabled（`open_pending`）。另测 `confirm`/`cancel` 的 accessibility label 为本地化文案。
+
+#### 4.4 标签 API 与 B2 一致性
+
+```rust
+// app: note/tex_project.rs
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct TexProjectRow {
+    depth: u8, name: String, kind: TexProjectEntryKind, is_main: bool,
+}
+impl TexProjectRow {
+    pub(crate) fn new(depth: u8, name: String, kind: TexProjectEntryKind, is_main: bool) -> Self;
+    pub(crate) fn depth(&self) -> u8;
+    pub(crate) fn name(&self) -> &str;
+    pub(crate) fn kind(&self) -> TexProjectEntryKind;
+    pub(crate) fn is_main(&self) -> bool;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct TexProjectBaseline {
+    rows: Arc<[TexProjectRow]>, title: String, main_display: String, truncated: bool,
+}
+impl TexProjectBaseline {
+    pub(crate) fn new(rows: Vec<TexProjectRow>, title: String, main_display: String, truncated: bool) -> Self;
+    pub(crate) fn rows(&self) -> &[TexProjectRow];
+    pub(crate) fn title(&self) -> &str;
+    pub(crate) fn main_display(&self) -> &str;
+    pub(crate) fn truncated(&self) -> bool;
+}
+
+#[derive(Clone)]
+pub(crate) struct TexProjectBaselineView(Arc<TexProjectBaseline>);
+impl TexProjectBaselineView {
+    pub(crate) fn new(baseline: TexProjectBaseline) -> Self;
+    pub(crate) fn rows(&self) -> &[TexProjectRow];
+    pub(crate) fn title(&self) -> &str;
+    pub(crate) fn main_display(&self) -> &str;
+    pub(crate) fn truncated(&self) -> bool;
+}
+impl core::fmt::Debug for TexProjectBaselineView { /* inner Debug */ }
+impl PartialEq for TexProjectBaselineView {
+    fn eq(&self, other: &Self) -> bool { Arc::ptr_eq(&self.0, &other.0) }
+}
+impl Eq for TexProjectBaselineView {}
+```
+
+- `TexProjectEntryKind`（storage）derive `Clone, Copy, Debug, PartialEq, Eq, Hash`，app 经 `nekooffice_platform` re-export 使用。
+- `ActiveTexView`（`note.rs:212-225`）加 `pub project: Option<TexProjectBaselineView>`；其原有 `Clone, Debug, PartialEq, Eq` 保持，靠 `ptr_eq` 避免每次 sync 深比较 512 行。
+- `TexTabState`（`note_session_tex.rs:11-18`）加 `pub(super) project: Option<TexProjectBaselineView>`；`new_tex`（`note_session_tex.rs:32-39`）与 `open_tex_memory`（`note_session_tex_open.rs:31-40`）初始化 `project: None`。
+- `PreparedTexProject`（app，crate-private）：
+  ```rust
+  pub(crate) struct PreparedTexProject {
+      baseline: TexProjectBaselineView,
+      source: TexSource,
+  }
+  ```
+  **单一事实源**：标题只来自 `baseline.title()`（转义后的 main leaf）；显示路径只来自 `baseline.main_display()`；主文件字节只在 `source`（`source.bytes()` 即读取字节）。无独立 `title`/`main_bytes` 字段副本，不存在不一致。
+- `NoteSession::open_tex_project(&mut self, baseline: TexProjectBaselineView, source: TexSource) -> Result<OpenId, NoteError>`（新 `note_session_tex_project.rs`）：
+  1. `self.can_begin_open()?` → `PromptActive` / `InputPending(open)`；
+  2. `next_identity("tex")?`（失败→`SequenceExhausted`；成功前不 `accept_identity`）；
+  3. 若 `workspace.tabs()` 已存在相同 `document_id` → `Err(NoteError::OpenRejected(OpenResult::AlreadyOpen(existing.open)))`（不修改任何已有标签/title/target/baseline）；
+  4. `workspace.open_document(document_id, baseline.title().to_owned(), WriterFormat::Tex)`：
+     - `Opened(open)`：`accept_identity`，`tex_tabs.insert(open, TexTabState { display, source, pending: None, generation: 0, title_kind: TabTitleKind::Literal, bound_target: None, project: Some(baseline) })`；返回 `Ok(open)`；
+     - `InputPending(open)`：`Err(NoteError::InputPending(open))`（不建 tab、不接受身份）；
+     - `IdentityExhausted`：`Err(NoteError::SequenceExhausted)`；
+     - 其它：`Err(NoteError::OpenRejected(other))`。
+  - **不**插入 `disk_paths/disk_objects/disk_documents`；`bound_target=None`；无 baseline/history。
+  - 确认阶段错误映射：`PromptActive/InputPending/OpenRejected` → `TexProjectStateChanged`；`SequenceExhausted` → `TexOpenExhausted`。
+
+#### 4.5 S4：ConfirmProject 失效/清理/恢复
+
+```rust
+fn confirm_context_current(&self) -> bool {
+    self.open_pending.get_untracked()
+        && self.open_kind.get_untracked() == Some(OpenKind::TexFolder)
+        && self.open_phase.get_untracked() == OpenPhase::ConfirmProject
+        && self.tex_project.with(|ui| ui.prepared.get_untracked().is_some())
+        && !self.prompt_live_untracked()
+        && !self.panel_open.get_untracked()
+        && self.view.get_untracked().active == ActiveView::Page(Page::Home)
+        && self.session.with(|session| session.can_begin_open().is_ok())
+        && !self.trash_reservation_active()
+        && !self.trash_panel_busy_untracked()
+        && !self.save_pending_untracked()
+        && !self.save_copy_pending_untracked()
+        && !self.history_restore_pending.get_untracked()
+        && self.rename_open.get_untracked().is_none()
+        && !self.rename_composing.get_untracked()
+}
+```
+
+- `NoteUi::guard_tex_project_confirm()`：若 `kind==TexFolder && phase==ConfirmProject && !confirm_context_current()` → `clear_tex_project_confirm()`。
+- `clear_tex_project_confirm()`：取走并 drop `prepared`（若在途取消旗标一并 take+cancel）；`open_pending=false`、`open_phase=Idle`、`open_kind=None`、`open_status=None`、`open_error=None`；不建标签、不改任何标签/文件；**恢复 Home 动作可用**；旧 ticket 回调因 pending=false/phase 不匹配被忽略。
+- 调用点（全部覆盖，无仅靠渲染判断）：
+  1. `invalidate_open()`（`open_flow.rs:22-32`）追加 `clear_tex_project_confirm()`；既有取消 `disk_open_cancel` 与状态复位保持不动。既有调用点 `tex_home.rs:49`、`wiring.rs:354`、`note_tabs.rs:102,129,163`、`note_tabs_chip.rs:84`、`note_new_shortcut.rs:43`、`note_window.rs:283` 全部生效。
+  2. `note_ui_sync::sync()`（`note_ui_sync.rs:7-25`）开头调用 `guard_tex_project_confirm()`；`sync` 由 view/prompt/编辑/切换/候选表更新触发。
+  3. `wiring.rs` 新 effect（或 `tex_project_flow::bind_confirm_guard(note)`）跟踪 `panel_open`、`open_pending`、`open_phase`、`view`、`save_phase`、`save_copy_phase`、`trash_reservations`、`history_restore_pending`、`rename_open`、`rename_composing` 并调用 guard；仅在 `ConfirmProject` 且失效时写入一次，避免循环。
+  4. `confirm_tex_project` / `cancel_tex_project` 入口先调用 guard/ready 检查。
+- 语义：导航/切签/关签/开面板/窗口关闭提示/IME pending/trash/save/save-copy/rename 等任何导致 `confirm_context_current()==false` 的变化立即清 prepared、取消在途、隐藏面板、恢复 Home 动作、零标签；直接按 confirm 时若已失效报 `TexProjectStateChanged`；cancel 有效时状态 `TexProjectCancelled`。
+- Headless 测试：确认态分别注入 `panel_open=true`、prompt（关脏签）、导航/切签、input pending、trash reservation、save/save-copy pending、rename open，调用 sync/effect，断言 prepared=None、open_pending=false、phase=Idle、kind=None、Home 按钮重新 enabled、无新标签、旧 confirm 回调被忽略；panel 关闭后仍无残留 prepared。
+
+#### 4.6 S2：写边界精确表述
+
+- **打开/确认流程**：只调用 `TexProjectPort::read_snapshot/read_main`；无写、无 temp、无 rename/fsync/mkdir/chmod/unlink；不创建 `.nekooffice`；不绑定 `SaveTargetId`；不调用 `SelectedFilePort/ExistingFileCheckPort/ExistingFileReplacePort`；不写 `disk_*` 映射/历史/settings；项目文件/目录除 atime 外不变（真窗另列 GTK recent 等工具噪声）。
+- **项目标签是既有内存 TeX 标签**：`bound_target=None`，因此 `tex-source-badge`（`tex_editor.rs:67-86`）仍显示 `TexSourceBadge = "LaTeX source — memory only"`，状态为 clean（`No unsaved changes (memory only; not saved)`）。既有首存/另存副本/重命名/大纲/关闭提示不改。
+- **用户显式保存**：项目标签仍可显示既有 Save / Save a copy；首存经既有 create-only 路径创建用户选择的新文件（若选择现有主文件会因 `Exists` 拒绝，不会覆盖）；另存副本同样 create-only；用户可在保存对话框中选择项目目录内的新路径——这属于**用户显式保存到新路径**，不是自动/项目绑定写入。保存后该标签的绑定是该新文件，既有受保护覆盖只作用于该新绑定，不针对项目主文件。本卡**不新增路径策略**（禁止保存进项目需要保留 root 路径或路径策略，与“no hidden active root”冲突；列为后续独立卡）。
+- 测试/证据措辞：只宣称“打开/确认零写、零项目绑定、零自动覆盖”；不写“项目永远不可能被写入”。Headless 验证：打开项目零写/零绑定/badge 存在；显式首存到新路径后绑定新目标且项目基线仍只读；显式选择项目内新路径可创建（现有行为），主文件不覆盖；不执行任何自动保存。
+
+#### 4.7 UI / selector / 本地化
+
+- Home 按钮：`tex_open_home.rs` 新增 `open_latex_folder_button(note)`（`note-home-open-latex-folder`，`HomeOpenLatexFolder`）；`pending_text` 增加 `OpenKind::TexFolder → TexProjectPending`（现有 `tex_open_home.rs:35-42`）。`open_flow_view.rs` TeX 行同时渲染两个按钮；`open_flow_view` 条件：`note-open-reading` 显示于 `ReadingDisk|ReadingProject`（文案按 kind），`note-open-pending` 仅在 `DialogPending` 显示，`ConfirmProject` 由 `content_area` 兄弟面板显示；`home_actions_disabled` 不改。
+- 确认面板（`tex_project_view.rs`）：`tex-project-confirm-panel`、`tex-project-confirm-title`、`tex-project-main-label`、`tex-project-main`、`tex-project-tree`（`accessibility_label` = 本地化 `TexProjectTreeLabel`）、`tex-project-truncated`、`tex-project-row-<index>`（accessibility = 转义 name）、`tex-project-confirm`、`tex-project-cancel`。布局：固定最大高约 160px + 滚动；深度缩进；长名换行；不占用 `panel_open`。
+- 项目标签面板（`tex_editor.rs` 调 `tex_project_view::tab_panel`，`tex_editor.rs` 374→约 382）：`tex-project-panel`（accessibility = `TexProjectTreeLabel`）、`tex-project-panel-label`、`tex-project-panel-main`（`main_display`）、`tex-project-panel-truncated`、`tex-project-panel-row-<index>`（accessibility = 转义 name）；仅项目标签显示；不持久化；420/960 布局测试。
+- 复用消息：`NoteCloseCancel`、`NoteDiskDialogUnavailable`、`NoteDiskBusy`、`NoteDiskWorkerPanic`、`TexOpenExhausted`、`TexOpenTooLarge`、`TexOpenInvalidText`、`NoteInputPending`。
+- 新增 24 个 ID（`args=[]`、`plural=false`、`critical=false`；均加入 `is_non_critical` 新模块 `message_criticality_tex_project.rs`，`critical()` 检查 base/note/tex_project；缺键→`[unavailable]`，面板/按钮仍工作）：
 
 | ID / key | en |
 |---|---|
@@ -5226,70 +5564,75 @@ pub fn resolve_project_main(tree: &TexProjectTree, config: &ProjectConfig)
 | `TexProjectMainMissing` `tex.project.main_missing` | The configured main file is not present in the project file tree; no project tab was opened. |
 | `TexProjectMainUnsafe` `tex.project.main_unsafe` | The configured main file is not a safe regular file inside the project; no project tab was opened. |
 
-六语言精确文案写入新 `crates/nekooffice-localization/src/builtin/tex_project/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs`，在六个 builtin `entries()` 各加一行 `entries.extend(...)`；`builtin/mod.rs` 加 `mod tex_project;`。新增 `tests/tex_project_contract.rs` 断言六语言精确、key 唯一、非 critical、空参数、缺键 `[unavailable]`，并冻结枚举计数。已有 `TexOpen*`/`NoteDisk*` 文案不改。
+六语言精确文案（含 es）写入新 `builtin/tex_project/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs`，六个 builtin `entries()` 各加一行 `entries.extend(...)`；`builtin/mod.rs` 加 `mod tex_project;`。新 `tests/tex_project_contract.rs` 断言六语言精确、key 唯一、非 critical、空参数、缺键 `[unavailable]`、计数 24。
 
-**错误映射表（冻结）**：
-- Picker cancel → `TexProjectCancelled`；picker err → `NoteDiskDialogUnavailable`；path 不合法/多路径 → `TexProjectPathInvalid`；lease busy → `NoteDiskBusy`；worker panic → `NoteDiskWorkerPanic`；ticket/序列耗尽 → `TexOpenExhausted`；状态改变 → `TexProjectStateChanged`。
-- `SnapshotRefusal`：RootMissing→`TexProjectRootMissing`；RootNotDirectory→`TexProjectRootNotDirectory`；UnsafePath/Unsafe→`TexProjectUnsafe`；PermissionDenied→`TexProjectPermission`；Unsupported→`TexProjectUnsupported`；ConfigTooLarge→`TexProjectConfigTooLarge`；Cancelled→`TexProjectCancelled`；Unavailable→`TexProjectFailed`；Changed→`TexProjectChanged`。
-- config：Absent→`TexProjectConfigMissing`；TooLarge→`TexProjectConfigTooLarge`；UnsupportedSchema→`TexProjectConfigUnsupported`；其它 `ProjectConfigError`→`TexProjectConfigInvalid`。
-- main resolve：Missing→`TexProjectMainMissing`；NotRegular/Unsafe→`TexProjectMainUnsafe`。
-- `MainRefusal`：RootChanged/Changed→`TexProjectChanged`；MainMissing→`TexProjectMainMissing`；MainNotRegular/MainUnsafe→`TexProjectMainUnsafe`；MainTooLarge→`TexOpenTooLarge`；PermissionDenied→`TexProjectPermission`；Unsupported→`TexProjectUnsupported`；Unavailable→`TexProjectFailed`；Cancelled→`TexProjectCancelled`。
-- 大小与树不符→`TexProjectChanged`；`TexSource::from_bytes` InvalidUtf8/Nul→`TexOpenInvalidText`，SourceTooLarge/ViewTooLarge→`TexOpenTooLarge`。
-
-#### 2.7 文件白名单与预算
-
-业务文件 <400（AGENTS 500 上限；本卡按 400 规划），测试 <800/文件。
-
-- **storage**：`Cargo.toml` 不改；`src/lib.rs` +1 `pub mod tex_project;`；新 `src/tex_project.rs`（路径/请求/身份/配置字节/结果/port ≤380）、`src/tex_project/tree.rs`（节点/名称/kind/截断/校验/lookup ≤380）；新 `tests/tex_project.rs` + `tests/tex_project/tree.rs`（各 ≤800）。
-- **platform**：`src/lib.rs` 加 `mod linux_tex_project;` + export/re-export（≤20 行增量）；新 `src/linux_tex_project.rs` ≤100，`src/linux_tex_project/{open.rs≤80,tree.rs≤380,main.rs≤320,mapping.rs≤150,tests.rs}` 与 `tests/{filesystem,refusals,caps,races,cancel}.rs`（各≤800）；新 `tests/linux_tex_project.rs` ≤700。无 Cargo 依赖变更。
-- **tex**：`Cargo.toml` 加 `nekooffice-storage` 路径依赖与 `toml = "=0.8.23"`；`src/lib.rs` 加 mod/export；新 `src/project.rs` ≤380（超 400 拆 `project/config.rs`/`project/resolve.rs`）；新 `tests/project.rs` 或 `tests/project/{config,resolve}.rs`（各≤800）。
-- **app**：`src/note.rs` 注册 4 个新 mod + `ActiveTexView.project`（338→约 345）；`note_ui.rs` 加 `tex_project` 字段/初始化（354→约 364）；`note_session_tex.rs` 加 `project` 字段与两个初始化（295→约 300，若触 400 才拆；300 需计划）；`note_session_tex_open.rs` +1；新 `note_session_tex_project.rs` ≤150；`note_session_view.rs` +project 传递（70→75）；`tex_editor.rs` 接入面板调用（374→约 382）；`open_disk/state.rs` 加两枚举变体（106→约 110）；`open_flow_view.rs` 按钮/条件/确认面板调用（230→约 260）；`open_flow.rs` 扩展 `invalidate_open`（183→约 190）；`note_file_ports.rs` +unavailable port（89→约 125）；`startup_migration/wiring.rs` 传 port（378→约 385）；`identity.rs` 注入 Linux port（61→约 68）；`app.rs` 先移出 `#[cfg(test)] mod tests` 到 `app/tests.rs`（纯移动），再加 port 字段/方法/PartialEq（≤380）。新 `note/tex_project.rs`（纯 row/prepared/baseline 构建 ≤300）、`tex_project_flow.rs` ≤350、`tex_project_view.rs` ≤300；新 `tests/tex_project.rs` + 子模块 `support/flow/errors/stale/confirm/layout/locale.rs`（各≤800）。
-- **localization**：`message_id.rs` +24、`message_id_registry.rs` +24、`message_keys.rs` +24、`message_criticality.rs` +24（277→约 301，可计划拆分，不改既有；预存 >500 的 id/registry 文件按 600 纪要，仅追加）；`builtin/mod.rs` +1；六语言各 +1 extend 行；新 `builtin/tex_project/*`（每文件 ≤60）；新 `tests/tex_project_contract.rs`。
-- **Cargo.lock**：仅 `nekooffice-tex` 新增 `nekooffice-storage` 与 `toml 0.8.23` 依赖边；不得出现其它 package/版本/source/checksum 变化。
-- 不修改：`NekoWite_win`、旧 `apps/desktop`、`references`、`spikes`、docs（实现子代理）、AGENTS/计划/设计文档。
-
-#### 2.8 测试矩阵（oracle）
-
-**storage 纯测试**：RootPath 全部错误、raw 字节保留、不 canonicalize、Debug 无路径；RelativePath 嵌套/中文/空格/`\` 字面、空/绝对/NUL/`.`/`..`/空段/超长/非 `.tex`、`TEX` 大小写；Tree 排序/唯一/kind-size/children/depth/entry/name-byte/截断一致性/lookup（含缺失、非 UTF-8 不匹配）；ConfigBytes 65536/65537；请求 attempt 0/非法 main；MainBytes 8 MiB 边界；outcome/enum 穷举无成功写入变体；Debug 脱敏。
-
-**platform 真盘测试**（镜像 `linux_selected_file_read` 的 hook/errno 方式）：根 missing/notdir/权限/绝对路径 symlink 祖先/根 symlink→UnsafePath；`openat2` 不支持 seam→Unsupported 且无回退（断言调用次数）；config 缺失→Absent、空文件、65536 精确、65537→ConfigTooLarge、读中增长/截断/替换→Changed、symlink/FIFO/dir→Unsafe、权限、取消各阶段；树正常/空/嵌套/排序、排除四名（含深层）、symlink 条目列出不递归、FIFO/socket/device/unknown、非 UTF-8 名原样保留、深度 8/9、512/513 EntryLimit、4096/4097 Scanned、name>255、total name bytes 边界、readdir 错误、stat ENOENT 竞态→Changed、子目录 stat 后换 symlink→Unsafe、dev/ino 变化→Changed、取消每条目；main：根身份缺失/换/模式变→RootChanged、相对路径 `..` 不可能（类型已拒）、中间/末尾 symlink→MainUnsafe、缺失→MainMissing、目录→MainNotRegular、FIFO/device→MainNotRegular、初始 8 MiB+1→MainTooLarge、精确 8 MiB、读中增长/截断/identity/nlink/stat_signature→Changed、权限、取消各边界；所有失败/取消后原文件、目录项、哨兵不变（除 atime）；无 temp/mkdir/rename/fsync/unlink 调用；旧 selected/root inventory/existing/fresh 全回归。
-
-**tex 解析测试**：合法最小/完整/注释/空白；BOM/非法 UTF-8/NUL/语法错/重复键/非表根/未知顶层键/嵌套表/数组/日期/浮点；缺 schema/main/provider；schema 0/2/浮点/字符串；future schema 优先于未知键；provider 三允许值/大小写/`auto`/未知/非字符串；shell_escape 缺省（false）/`false`/`true`/非布尔；main 绝对/`..`/空段/NUL/无扩展名/`.tex.`/末尾大写/嵌套/超长；output 省略/合法/绝对/`..`/非字符串；`resolve_project_main` 正常/缺失/目录/符号链接/被排除/.nekooffice 路径/截断树；错误 Debug 无原文。
-
-**app Headless**：Home 按钮位置/本地化/禁用门；`OpenDialog` shape（`kind==Folders`、`!multiple`、`picks_folders()`、`!picks_files()`、filters 空）；cancel/err/多路径/非法路径；全部 refusal/config error/main error 精确本地化与零标签；成功确认面板显示树/主文件/截断；确认后标签标题转义、clean rev0、`bound_target=None`、正文精确字节（BOM/CRLF/孤立 CR/未知命令/UTF-8）、树行顺序/深度/排除 `.nekooffice`/主行标记、无编译/预览/日志控件；编辑/dirty/undo/redo 不改树；Note↔TeX 切换、多 TeX 标签、关闭后基线不串；确认取消/导航/切签/关签/关窗清理 prepared 且无标签；prompt/panel/IME/trash/save/save-copy/rename 状态改变各阶段→StateChanged；旧 ticket 迟到不触碰新 pending（含 TexFile/TexFolder 交错）；lease busy；worker panic；序列/票据耗尽；取消旗标各阶段；超大/非法文本/大小不符→对应错误；既有 TeX 首存/副本/覆盖保存不写项目且绑定不受影响；`document source`/关闭提示/保存历史行为回归；`TexProjectBaseline` Arc 不跨标签；缺键 `[unavailable]` 下按钮/确认仍工作；420×640 ja/zh 布局树/确认面板滚动、按钮可达、编辑器可见；960 顺序；无任何 `compile/preview/success` 文案。
-
-**localization**：24 个新 ID 六语言精确、非 critical、无参数、缺键占位、key 唯一、既有契约不回归。
-
-#### 2.9 真窗证据（诚实边界）
-
-- 装置沿用 Wayland（KWin 虚拟会话 + fake_input v6）与 X11（`Xvfb + bwrap + xdotool`），不称物理显示/IME/物理 X11。
-- **必须新增 AT-SPI 驱动 GTK 文件夹选择器**（`GtkFileDialog::select_folder_future`，原生按钮/对话框 chrome 固定英文）。现有 TeX 打开证据驱动的是文件选择器；本卡不得用 Headless `on_pick_paths` 冒充真窗选择器。若无法稳定驱动，记录 blocked，不伪造。
-- 场景：合法项目（`nekooffice.toml`、`main.tex`、`chapters/`、`figures/`、`refs.bib`、`.nekooffice/` 标记）→ 确认面板（树不含 `.nekooffice`、主文件、无编译/预览/日志控件）→ 确认后标签正文精确、树面板可见、编辑/Undo/切签/关闭；取消选择器/取消确认无标签；无效配置（未知键/`shell_escape=true`/`provider="auto"`/schema 2/缺失 main/越界 main）精确错误且零标签；符号链接拒绝（若 chooser 可稳定选择）；大目录/截断 fixture 的提示（若不可稳定构造，如实标 blocked，headless 覆盖）；ja/zh 420×640 与 en 960 布局滚动/优先级；操作前后项目文件哈希/stat（排除 atime）与目录项不变、无新文件/temp、`.nekooffice` 不改；GTK `recently-used.xbel`、atime 等工具噪声单列，不写“全程零写入”。权限/不支持/worker panic/竞态等只在平台/Headless 覆盖，不称真窗已验。
-- 证据记录装置、版本、pin/SHA、命令与退出码、截图与 `verify/postcheck` 结果；失败迭代保留，不改写旧证据。
-
-#### 2.10 验收命令/门禁
-
-固定 `CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"`，全部 `--locked --offline`（首次离线更新 tex 依赖边时按配置卡方式先无 `--locked`，再 `cargo metadata --locked --offline --no-deps --format-version 1`，检查 lock diff 仅 `nekooffice-tex` 依赖边）：
-- `cargo test -p nekooffice-storage --test tex_project`
-- `cargo test -p nekooffice-platform --test linux_tex_project`
-- `cargo test -p nekooffice-tex --test project`
-- `cargo test -p nekooffice-localization --test tex_project_contract`
-- `cargo test -p nekooffice-app --test tex_project`
-- 各 crate `--all-targets`、`cargo fmt --all -- --check`、strict `clippy`、`--doc`、workspace `--all-targets`/`--doc`/`build`，以及仓库要求的既有旧端 pnpm 门禁（typecheck/lint/test/perf/e2e/build）与主计划 §9.2。
-
-#### 2.11 回退与非目标
-
-- **回退顺序**：撤 app Home 按钮/流程/确认面板/树面板/本地化 ID → 撤 `nekooffice-tex` 项目解析与依赖 → 撤 platform adapter/导出/tests → 撤 storage DTO/port/tests；撤销 `nekooffice-tex` 的 Cargo 依赖边（用 Cargo 离线操作，不手写 lock、不 git reset）。无用户数据/持久化/迁移；已打开项目原文件不变；恢复既有 Home 布局/所有 TeX 打开/保存/大纲测试。
-- **非目标**：编译/预览/PDF/日志/错误跳转、watcher/自动重载/重新读取、BibTeX、`\input` 展开/宏、树内打开/另选主文件/无配置文件夹项目、项目写/保存绑定/历史/最近/恢复/设置/迁移、窗口多开、Windows/macOS、Agent 工具。**NKO-107 其余项与 NKO-108 全部保留**。
-- **风险**：新目录遍历 port 的 symlink/挂载/TOCTOU/截断语义；`openat2` 不可用或路径含 symlink 的 fail-closed 体验；非 UTF-8/控制字符名展示；大目录扫描性能与 512 行渲染；确认阶段占用 `open_pending` 阻塞其它命令；`toml` 依赖边与离线 lock；GTK 文件夹 chooser 自动化；420px 布局；不得把 Headless 或平台单测当真实窗口/物理 IME 证据。
+**错误映射（冻结）**：
+- picker cancel→`TexProjectCancelled`；picker err→`NoteDiskDialogUnavailable`；路径非法/多路径→`TexProjectPathInvalid`；lease busy→`NoteDiskBusy`；worker panic→`NoteDiskWorkerPanic`；ticket/序列耗尽→`TexOpenExhausted`；状态改变→`TexProjectStateChanged`。
+- SnapshotRefusal：RootMissing→`TexProjectRootMissing`；RootNotDirectory→`TexProjectRootNotDirectory`；UnsafePath/Unsafe→`TexProjectUnsafe`；PermissionDenied→`TexProjectPermission`；Unsupported→`TexProjectUnsupported`；ConfigTooLarge→`TexProjectConfigTooLarge`；Cancelled→`TexProjectCancelled`；Unavailable→`TexProjectFailed`；Changed→`TexProjectChanged`。
+- Config：Absent→`TexProjectConfigMissing`；TooLarge→`TexProjectConfigTooLarge`；UnsupportedSchema→`TexProjectConfigUnsupported`；其它→`TexProjectConfigInvalid`。
+- Main resolve：Missing→`TexProjectMainMissing`；NotRegular/Unsafe→`TexProjectMainUnsafe`。
+- MainRefusal：RootChanged/Changed→`TexProjectChanged`；MainMissing→`TexProjectMainMissing`；MainNotRegular/MainUnsafe→`TexProjectMainUnsafe`；MainTooLarge→`TexOpenTooLarge`；PermissionDenied→`TexProjectPermission`；Unsupported→`TexProjectUnsupported`；Unavailable→`TexProjectFailed`；Cancelled→`TexProjectCancelled`。
+- size 与树不符→`TexProjectChanged`；`TexSource::from_bytes` InvalidUtf8/Nul→`TexOpenInvalidText`，SourceTooLarge/ViewTooLarge→`TexOpenTooLarge`。
 
 ---
 
-#### 3. 若必须拆卡：所需前置卡
+#### 5. 白名单、预算与依赖门
 
-若主审不接受在 TeX 卡中包含新 platform 端口，前置卡应为：
+业务 <400（AGENTS 500；如确有需要，仅下列核心例外按主审批准的受控 <600 执行）；测试 <800/文件。
 
-**`NKO-106/119 · Linux 只读 TeX 项目目录快照端口`**：仅实现本提案 §2.2–2.3（storage `tex_project` DTO/port + platform `LinuxTexProjectPort` + 真盘/hook/errno/竞态/取消测试），不改 app、不建 TeX UI、不需 `nekooffice-tex` 依赖；为 reviewed platform seam（类似 `lp` 例外，但注意“有测试无调用者”风险，须下一次紧接 TeX 卡作为唯一生产 caller）。其验收即上述 platform 测试与旧 adapter 回归；不完成 NKO-106/119/107。随后 TeX 卡仅保留 §2.4–2.11，使用该冻结端口，不另行发明 API。
+- **storage**：`src/lib.rs` +1 `pub mod tex_project;`；新 `src/tex_project.rs` ≤380、`src/tex_project/tree.rs` ≤380；新 `tests/tex_project.rs`、`tests/tex_project/tree.rs`（各≤800）。`Cargo.toml` 不改。
+- **platform**：`src/lib.rs` +mod/export（≤20 行）；新 `src/linux_tex_project.rs` ≤100、`linux_tex_project/{open.rs≤80,tree.rs≤380,main.rs≤320,mapping.rs≤150,tests.rs}` 与 `tests/{filesystem,refusals,caps,races,cancel}.rs`（各≤800）；新 `tests/linux_tex_project.rs` ≤700。无依赖变更。
+- **tex**：`Cargo.toml` **仅**加 `toml = "=0.8.23"`（不加 `nekooffice-storage`）；`src/lib.rs` 加 mod/export；新 `src/project.rs` ≤380；新 `tests/project.rs` 或 `tests/project/{config,paths}.rs`（各≤800）。
+- **app**：`note.rs`（注册 4 新 mod + `ActiveTexView.project`，338→约 345）；`note_ui.rs`（`tex_project` 字段/初始化，354→约 364）；`note_session_tex.rs`（`project` 字段与 `new_tex` 初始化，295→约 300；触 300 时仅计划，超出需拆）；`note_session_tex_open.rs`（`project: None`，148→约 150）；新 `note_session_tex_project.rs` ≤150；`note_session_view.rs`（project 传递，70→75）；`tex_editor.rs`（面板调用，374→约 382）；`open_disk/state.rs`（2 变体，106→约 110）；`open_flow.rs`（`invalidate_open` 加清理，183→约 188）；`open_flow_view.rs`（按钮/条件，230→约 260）；`tex_open_home.rs`（按钮 + pending_text，42→约 75）；`note_tabs.rs`（确认面板兄弟节点，255→约 265）；`note_ui_sync.rs`（guard 调用，144→约 150）；`note_ports.rs`（字段/method，55→约 80）；`startup_migration/note_file_ports.rs`（unavailable port，89→约 125）；`startup_migration.rs`（re-export，168→约 170）；`startup_migration/wiring.rs`（port/effect，378→约 390）；`identity.rs`（Linux port，61→68）；`app.rs`（移出 tests 到 `app/tests.rs` 后加 port，≤380）；新 `note/tex_project.rs` ≤300、`tex_project_flow.rs` ≤350、`tex_project_view.rs` ≤300；新 `tests/tex_project.rs` + 子模块 `support/flow/errors/stale/confirm/layout/locale.rs`（各≤800）。
+- **localization**：`message_id.rs` 543→约 567、`message_id_registry.rs` 546→约 570（**受控 <600 核心例外，已显式说明；不做无谓拆分，新增 registry 唯一性/计数测试**）；`message_keys.rs` 427→约 452；新增 `message_criticality_tex_project.rs`（≤50）并为 `message_criticality.rs` +1 接入（277→278，避免 >300）；`builtin/mod.rs` +1；六语言 `entries()` 各 +1 行（en 522/es 586/ja 549/ko 519/zh_cn 435/zh_tw 438，均为既有 >500 核心文件的受控 <600 例外，仅追加）；新 `builtin/tex_project/*`（≤60/文件）；新 `tests/tex_project_contract.rs`（≤250）。
+- **Cargo.lock / 门**：改 `nekooffice-tex/Cargo.toml` 后运行 `cargo check --offline -p nekooffice-tex --lib`（**不用 `cargo metadata --no-deps` 作锁门**）更新依赖边；用 `git diff -- Cargo.lock` 确认唯一变化是 `nekooffice-tex` 的 dependencies 增加 `"toml"`（无版本/source/checksum/其它包变化）；随后 `cargo check --locked --offline -p nekooffice-tex --lib`、`cargo test --locked --offline -p nekooffice-tex --test project`、`cargo check --locked --offline --workspace --all-targets`、workspace tests/doc/build、fmt、strict clippy。离线无法解析 `toml`/锁无法一致更新 → BLOCKED，不手写 lock。
+- 不触碰 `NekoWite_win`、旧 `apps/desktop`、`spikes`、`references`、docs（实现子代理）。
+
+---
+
+#### 6. 测试矩阵（补充本轮要求）
+
+- **storage 纯**：所有路径/树/节点/请求/结果/错误穷举；`TexProjectNode::new` 三错误；树排序/唯一/depth/entries/name bytes/EntryLimit 一致性/lookup；ConfigBytes 边界；Debug 无 raw 路径/内容；所有错误 Display/Error 可编译。
+- **platform 真盘**（私有 0700 fixture 位于项目 target 下独占目录，Drop 清理；比较快照排除 atime）：
+  - 根：missing/notdir/权限/祖先 symlink/根 symlink→UnsafePath；`openat2` 不支持 seam（调用计数）→Unsupported 且无回退；挂载穿越（如可构造 bind/tmpfs）按“允许”验证并记录。
+  - Config：Absent、空、65536 精确、65537→ConfigTooLarge、读中增长/截断/替换/`stat_signature`/nlink/dev/ino 变→Changed、读后 statat/fstat 不一致→Changed、symlink/FIFO/dir→Unsafe、权限、取消；验证 `RegularFile` 与完整 `stat_signature` 前后比较。
+  - 树：正常/空/嵌套/排序/非 UTF-8 名保留；精确排除 4 名（任意深度）且 `.github`/`targets`/`.git2`/`.NEKO` 列出；symlink 列出不递归；特殊类型；深度 8/9；512/513；4096/4097；name 256；total name bytes 边界；readdir/stat/子目录 openat 错误映射；stat→open symlink 竞态→Unsafe；dev/ino 变→Changed；取消每条目；无写入/临时（hook 计数）。
+  - Main：根缺失/身份/模式/uid 变→RootChanged；**中间悬空 symlink→MainUnsafe（非 Missing）**；中间指向目录的 symlink→MainUnsafe；`a/b.tex` 其中 `a` 非目录→MainMissing；末尾 symlink→MainUnsafe；目录→MainNotRegular；FIFO/device→MainNotRegular；8 MiB/8 MiB+1；读中增长/截断/identity/stat_signature/nlink 变→Changed；读后 re-open 发现 symlink→MainUnsafe、删除→Changed；root 读后 chmod/mode 变→Changed；权限、取消各边界；原文件/目录项/哨兵不变（除 atime）；无 temp/写。
+- **tex 解析**：全部配置错误/顺序/未来 schema 优先/重复键/未知键/嵌套表/数组/BOM/非法 UTF-8/NUL/`.latex`/路径边界；与 storage 路径测试共用同一边界向量（两处独立实现）。
+- **app Headless**：
+  - 入口 request shape（`OpenDialogKind::Folders`、`!multiple`、`picks_folders`、`!picks_files`、filters empty）、cancel/err/多路径/路径非法（`/`、尾随 `/`、`.`、`..`、祖先 symlink via fake port）。
+  - **B1**：确认态 confirm/cancel `enabled==true` 且 `app.press` ACT（confirm 建标签；cancel 清空）；Home 动作按钮仍 disabled。
+  - **S4**：Confirm 态触发 panel/prompt/nav/切签/input pending/trash/save/save-copy/rename → prepared 清空、状态复位、Home 恢复、零标签；旧票忽略。
+  - **S2**：打开/确认零写/零绑定；`tex-source-badge` 为 memory-only；首存到新路径绑定新目标；显式保存到项目内新路径的既有行为与主文件不覆盖；无自动写。
+  - 标签 API：`title_kind=Literal`；`AlreadyOpen` 不改原标签；`InputPending` 不建 tab/不接受身份；序列/票据耗尽；`Prepared` 字段一致性（`baseline.title()`/`source.bytes()`）。
+  - 错误映射全部本地化；缺键 `[unavailable]` 下 confirm/cancel/树仍工作；树面板/确认面板可访问名本地化；切签/关闭不串；`ActiveTexView` ptr_eq 不深比较；编辑/撤销/save 不改变基线；树行排除/主行标记/截断文案。
+  - 420×640 **ja 与 es** 以及 960×640 en：确认面板与树面板滚动、按钮可达、编辑器最小可见高度、无水平溢出；`es`/`ja` 长文案换行。
+- **localization**：24 新 ID 六语言精确、非 critical、空参数、缺键、key 唯一；registry 唯一性与计数；既有契约回归。
+- **真窗**：见 §7。
+
+---
+
+#### 7. 真窗证据（诚实边界）
+
+- 装置：Wayland（KWin 虚拟 + fake_input v6）与 X11（Xvfb+bwrap+xdotool）；不称物理显示/IME/物理 X11。GTK 文件夹选择器必须由 AT-SPI 真驱动（不得用 Headless `on_pick_paths` 冒充）；不能稳定驱动则记录 blocked。
+- 场景：合法项目（`nekooffice.toml`/`main.tex`/`chapters/`/`figures/`/`refs.bib`/`.nekooffice/` 标记/`README.md`）→ 确认面板（树不含 `.nekooffice`，含 `.github`、`targets` 等；主文件；无编译/预览/日志/供应商控件）→ confirm/cancel 真按；标签正文精确、树面板可见、编辑/Undo/切签/关闭；取消选择器/取消确认；无效配置（未知键、`shell_escape=true`、`provider="auto"`、schema 2、`main` 越界/缺失/`.latex`）精确错误且零标签；根 `/`、尾随 `/`、`.`/`..`、根 symlink 尽量经 GTK 位置栏驱动，不能则标 blocked 并以 Headless/平台真盘覆盖；截断树大 fixture 若不可稳定构造则如实 blocked，Headless 覆盖。
+- 布局：en 960、ja 420、es 420 确认面板/树面板/编辑器；操作前后文件哈希/stat（排除 atime）与目录项不变；无新文件/temp、`.nekooffice` 不改；GTK `recently-used.xbel`/atime 等工具噪声单列，不写“全程零写入”。权限/不支持/panic/竞态/worker 只在平台/Headless 覆盖，不称真窗已验。
+- 记录装置、版本、pin/SHA、命令/退出码、截图、verify/postcheck；保留失败迭代。
+
+---
+
+#### 8. 验收命令、回退与残风险
+
+**验收**（固定 `CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"`）：
+1. `cargo check --offline -p nekooffice-tex --lib`（仅更新 lock 边）→ 检查 `git diff -- Cargo.lock` 仅 `nekooffice-tex` 增加 `toml`。
+2. `cargo check --locked --offline -p nekooffice-tex --lib`；`cargo test --locked --offline -p nekooffice-tex --test project`。
+3. `cargo test --locked --offline -p nekooffice-storage --test tex_project`、`-p nekooffice-platform --test linux_tex_project`、`-p nekooffice-localization --test tex_project_contract`、`-p nekooffice-app --test tex_project`。
+4. 各 crate `--all-targets`、`cargo fmt --all -- --check`、strict clippy、doc、workspace `--all-targets`/`--doc`/`build`、旧端 §9.2 六门。
+5. 真窗 Wayland/X11 证据。
+
+**回退顺序**：撤 app 入口/流程/确认面板/树面板/localization ID/guard effect → 撤 `nekooffice-tex::project` 与 `toml` 依赖/lock 边 → 撤 platform adapter/export/tests → 撤 storage DTO/port/tests；不删用户文件、不改 marker/历史证据、不 git reset；无迁移/持久化需要清理。既有 TeX 打开/保存/大纲/关闭测试须恢复通过。
+
+**剩余风险**：新目录 port 的 symlink/挂载/竞态/截断语义；路径含 symlink 的 fail-closed 体验；非 UTF-8/控制字符名展示；大目录扫描与 512 行渲染；Confirm 无效化 effect 的信号跟踪遗漏；`toml` 依赖边离线更新；GTK 文件夹选择器/根路径边缘真窗自动化；es/ja 420 布局；**受控 <600 核心例外**（`message_id.rs`/registry/六语言 base）须在主审记录中显式登记。
 
 ### NKO-127 · 引擎包 manifest 与稳定 API 契约基础纵切（纯契约，不完成 130/124/501）
 
