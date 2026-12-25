@@ -910,6 +910,8 @@ done
 
 #### 依赖、事实与阻塞（已核验）
 
+> 行号以设计冻结时的已核对工作树为近似锚点；后续并行切片（如 TeX outline）并入后允许偏移，实现前须按当前 HEAD 复核符号与路径。
+
 **不阻塞；所需端口与 adapter 均存在，不新增 port。**
 
 - `ExistingFileCheckPort`：`crates/nekooffice-storage/src/existing_file.rs:108`；结果含 `MatchesBaseline`：`same:82-107`；请求：`same:30-80`。Linux adapter：`crates/nekooffice-platform/src/linux_existing_file.rs:19-39`；实现入口 `crates/nekooffice-platform/src/linux_existing_file/inspect.rs:77`、`same:224`。
@@ -1203,7 +1205,7 @@ pub(crate) enum TexBoundWorkerOutcome {
 |---|---|---|
 | 捕获 >8 MiB `TooLarge` | 会话单测 + 纯映射 | `TexSource::from_bytes` 已在 `MAX_SOURCE_BYTES`（8 MiB）拒绝，正常 capture 不可产生 >8 MiB；单测在模块内构造超大 `TexBoundSaveCapture` 调 `begin_tex_bound_save` → `TooLarge`，并测 feedback `TexSaveTooLarge`；不声称 app_root 可达 |
 | `ReplaceRequest::AttemptZero` | 纯映射单测 | `Workspace::new seq=0`、`allocate()` 先 +1（`workspace.rs:74-83`），首个票据为 1；`ExistingFileReplaceRequest::new` 检查零 attempt；`TexBoundWorkerOutcome::ReplaceRequest(AttemptZero)` → `TexSaveReplaceNotStarted`；app_root 不可达 |
-| `ReplaceRequest::TooLarge`（纯映射对称项） | 纯映射单测 | worker 已在 capture/请求构造前限制 8 MiB；手动构造 `TexBoundWorkerOutcome::ReplaceRequest(TooLarge)` 验证 → `TexSaveReplaceNotStarted`，非成功；app_root 不可达 |
+| `ReplaceRequest::TooLarge`（纯映射对称项） | 纯映射单测 | worker 已在 capture/请求构造前限制 8 MiB；手动构造 `TexBoundWorkerOutcome::ReplaceRequest(TooLarge)` 验证 → `TexSaveTooLarge`，非成功；app_root 不可达 |
 | `Replaced` + stale / 旧 attempt | guard + 会话单测 | `save_pending` 阻止 app_root 切签/关闭；guard 直接调用 `finish_tex_bound_save_worker`/`complete_tex_bound_save`，构造旧 attempt、上下文失效、`Replaced` + docs Stale，断言 `TexSaveReplacedStale`、无 baseline 更新、旧 attempt 忽略 |
 | 缺目录 `[unavailable]` | 本地化 contract + guard 直接 `NoteUi` | app_root 始终加载内置 catalog；`tex_save_contract.rs` 用构造缺失 catalog 验证所有 28 个 ID；guard 用 `MissingCatalog` probe（非 app_root）验证按钮/状态不因 `[unavailable]` 改变 |
 | `NoBaseline` 防御状态 | 会话单测 + view/纯状态断言 | 正常首次保存 Saved 有 baseline、Unknown 设 reconciling；非 reconciling 且 bound baseline=None 是防御状态。会话单测可构造 bound target baseline None（`record_tex_bound_target(..., None)` 在未 reconciling 的测试状态）验证 `capture_active_tex_bound_save` 返回 `NoBaseline`、`baseline_available=false`、控制状态 `NoBaseline`；不冒称 app_root 常规路径 |
