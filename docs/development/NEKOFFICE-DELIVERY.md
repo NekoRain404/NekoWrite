@@ -2703,7 +2703,7 @@ npx --yes pnpm verify
 
 #### 12. 风险与诚实边界
 
-1. **预算例外（已批准）**：`message_id.rs` 375→410、`message_id_registry.rs` 378→413、`message_keys.rs` 384→419（35 个新 ID；原估 36 时 410/413/419），均 `<600` 硬上限、超 400 目标；主审已批准受控例外；**本卡内不得再增长，新增 ID 须另拆分卡；不得压行、合并长行或 `#[rustfmt::skip]` 绕过 rustfmt**。`message_metadata.rs` 360→395 <400。
+1. **预算例外（已批准）**：`message_id.rs` 375→410、`message_id_registry.rs` 378→413、`message_keys.rs` 384→419（35 个新 ID；原估 36 时 411/414/420），均 `<600` 硬上限、超 400 目标；主审已批准受控例外；**本卡内不得再增长，新增 ID 须另拆分卡；不得压行、合并长行或 `#[rustfmt::skip]` 绕过 rustfmt**。`message_metadata.rs` 360→395 <400。
 2. **`note_session_copy.rs` 399 行临界**：删 23 常量后应降至 ≤390；若实际 ≥400 必须暂停并拆映射（如新 `note_session_copy_state.rs`），不得压行。`save_copy.rs` 预约拆 `save_copy_view.rs`（391→≤330 + 新 ≤170）以防 391→>400。
 3. **`save_copy_view.rs` 拆分**：纯迁移控件 + render-time 文案，必须保持 selector/顺序/disabled/条件/回调不变；review 逐项对照 `save_copy.rs:38-116`。
 4. **Rename Cancel 复用**：使用 `NoteCloseCancel`（非 critical），缺失显示 `[unavailable]` 但仍取消；不新增 `NoteRenameCancel`。若评审希望独立 key 可另开卡，本卡不混用两种方案。
