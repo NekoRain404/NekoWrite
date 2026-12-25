@@ -3,6 +3,7 @@ use super::*;
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
+use std::time::Duration;
 
 #[test]
 fn create_fresh_real_root_shows_ready_panel_and_persists_after_close() -> Result<(), String> {
@@ -11,8 +12,13 @@ fn create_fresh_real_root_shows_ready_panel_and_persists_after_close() -> Result
     let mut script = all_absent_script();
     script.extend(all_absent_script());
     let probe = Arc::new(ScriptedProbe::new(script));
+    let gate = VerifiedGate::new();
+    let _release = VerifiedReleaseOnDrop(gate.clone());
     let port = FakeVerifiedRootPort::new(
-        vec![CallStep::Immediate(Reply::Real)],
+        vec![CallStep::Blocked {
+            gate: gate.clone(),
+            reply: Reply::Real,
+        }],
         Vec::new(),
         vec![CheckStep::Immediate(CheckReply::Current)],
     );
@@ -59,9 +65,12 @@ fn create_fresh_real_root_shows_ready_panel_and_persists_after_close() -> Result
     assert!(!app.screen().matches("id:create-empty-root")?);
 
     app.press(CONFIRM_ACTION)?;
+    assert!(port.wait_creates(1, Duration::from_secs(5)));
+    assert!(gate.wait_entered(Duration::from_secs(5)));
     wait_present(&mut app, RUNNING_PANEL)?;
     wait_text(&mut app, RUNNING_TITLE, "Authorizing data folder")?;
     wait_text(&mut app, RUNNING_MESSAGE, RUNNING_TEXT)?;
+    gate.release();
     wait_present(&mut app, RESULT_PANEL)?;
     wait_text(&mut app, RESULT_KIND, "authorized")?;
     wait_text(&mut app, RESULT_MESSAGE, READY_TEXT)?;
