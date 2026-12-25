@@ -2478,7 +2478,7 @@ npx --yes pnpm verify
 
 #### 6. 文件白名单与行预算（HEAD `d492c08`）
 
-业务目标 `<400`、硬上限 `600`；测试 `<800`。**主审批准的受控预算例外**：仅 `message_id.rs`（375→411）、`message_id_registry.rs`（378→414）、`message_keys.rs`（384→420）允许超过 400 目标但必须 `<600` 硬上限；本卡内不得再增长，任何新增 ID 须另拆分卡；**禁止通过压行、合并长行、`#[rustfmt::skip]` 或绕过 rustfmt 来规避**。其余业务文件仍须 ≤400（或预授权拆分）；测试 <800。不修改任何 docs、Cargo.toml/lock、storage/platform/docs 域。
+业务目标 `<400`、硬上限 `600`；测试 `<800`。**主审批准的受控预算例外**：仅 `message_id.rs`（375→410）、`message_id_registry.rs`（378→413）、`message_keys.rs`（384→419）允许超过 400 目标但必须 `<600` 硬上限；本卡内不得再增长，任何新增 ID 须另拆分卡；**禁止通过压行、合并长行、`#[rustfmt::skip]` 或绕过 rustfmt 来规避**。其余业务文件仍须 ≤400（或预授权拆分）；测试 <800。不修改任何 docs、Cargo.toml/lock、storage/platform/docs 域。
 
 | 文件（绝对路径） | 动作 | HEAD 行数 | 目标/预算 |
 |---|---|---:|---:|
