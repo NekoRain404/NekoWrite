@@ -298,6 +298,7 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
                     move || {
                         text(move || note.save_disabled_reason_text().unwrap_or_default())
                             .flex_1()
+                            .basis(px(160.0))
                             .min_w(px(0.0))
                             .whitespace_normal()
                             .text_size(px(11.0))

@@ -482,6 +482,42 @@ impl MessageId {
             Self::NoteCloseBlockedOther => "note.close.blocked.other",
             Self::NoteCloseBlockedRestore => "note.close.blocked.restore",
             Self::NoteCloseStale => "note.close.stale",
+            Self::NoteSaveHistoryAction => "note.save_history.action",
+            Self::NoteSaveHistoryTitle => "note.save_history.title",
+            Self::NoteSaveHistoryDescription => "note.save_history.description",
+            Self::NoteSaveHistoryEmpty => "note.save_history.empty",
+            Self::NoteSaveHistoryLoading => "note.save_history.loading",
+            Self::NoteSaveHistoryUnavailable => "note.save_history.unavailable",
+            Self::NoteSaveHistoryLoadFailed => "note.save_history.load_failed",
+            Self::NoteSaveHistoryEarlierPath => "note.save_history.earlier_path",
+            Self::NoteSaveHistoryConfirm => "note.save_history.confirm",
+            Self::NoteSaveHistoryUnreconciled => "note.save_history.unreconciled",
+            Self::NoteSaveHistoryProtected => "note.save_history.protected",
+            Self::NoteSaveHistoryRestore => "note.save_history.restore",
+            Self::NoteSaveHistoryRestoreConfirm => "note.save_history.restore_confirm",
+            Self::NoteSaveHistoryRestoring => "note.save_history.restoring",
+            Self::NoteSaveHistoryRetry => "note.save_history.retry",
+            Self::NoteSaveHistoryTicketExhausted => "note.save_history.ticket_exhausted",
+            Self::NoteSaveHistoryVersionRow => "note.save_history.row.version",
+            Self::NoteSaveHistoryCurrentDocument => "note.save_history.row.current_document",
+            Self::NoteSaveHistoryRestoreTargetExists => "note.save_history.restore.target_exists",
+            Self::NoteSaveHistoryRestoreExpired => "note.save_history.restore.expired",
+            Self::NoteSaveHistoryRestoreIntegrity => "note.save_history.restore.integrity",
+            Self::NoteSaveHistoryRestoreCancelled => "note.save_history.restore.cancelled",
+            Self::NoteSaveHistoryRestoreStale => "note.save_history.restore.stale",
+            Self::NoteSaveHistoryRestoreCreateFailed => "note.save_history.restore.create_failed",
+            Self::NoteSaveHistoryRestoreTooLarge => "note.save_history.restore.too_large",
+            Self::NoteSaveHistoryRestoreDialogFailed => "note.save_history.restore.dialog_failed",
+            Self::NoteSaveHistoryRestoreExtension => "note.save_history.restore.extension",
+            Self::NoteSaveHistoryRestorePathInvalid => "note.save_history.restore.path_invalid",
+            Self::NoteSaveHistoryRestoreReadbackMismatch => {
+                "note.save_history.restore.readback_mismatch"
+            }
+            Self::NoteSaveHistoryRestoreReadbackUnverified => {
+                "note.save_history.restore.readback_unverified"
+            }
+            Self::NoteSaveHistoryRestoreOpenFailed => "note.save_history.restore.open_failed",
+            Self::NoteSaveHistoryRestoreBusy => "note.save_history.restore.busy",
         }
     }
 }

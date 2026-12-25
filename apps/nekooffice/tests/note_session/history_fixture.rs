@@ -25,7 +25,10 @@ struct State {
     discard_calls: usize,
     list_calls: usize,
     read_calls: usize,
+    reconcile_calls: usize,
     read_gate: Option<Arc<HistoryGate>>,
+    reconcile_gate: Option<Arc<HistoryGate>>,
+    list_gate: Option<Arc<HistoryGate>>,
 }
 
 pub(super) struct HistoryGate {
@@ -118,6 +121,10 @@ impl FakeHistory {
         self.state.lock().expect("history lock").read_calls
     }
 
+    pub(super) fn reconcile_calls(&self) -> usize {
+        self.state.lock().expect("history lock").reconcile_calls
+    }
+
     pub(super) fn push_list(&self, outcome: HistoryListOutcome) {
         self.state
             .lock()
@@ -144,6 +151,14 @@ impl FakeHistory {
 
     pub(super) fn block_next_read(&self, gate: Arc<HistoryGate>) {
         self.state.lock().expect("history lock").read_gate = Some(gate);
+    }
+
+    pub(super) fn block_next_list(&self, gate: Arc<HistoryGate>) {
+        self.state.lock().expect("history lock").list_gate = Some(gate);
+    }
+
+    pub(super) fn block_next_reconcile(&self, gate: Arc<HistoryGate>) {
+        self.state.lock().expect("history lock").reconcile_gate = Some(gate);
     }
 }
 
@@ -217,21 +232,37 @@ impl SaveHistoryPort for FakeHistory {
         _request: &HistoryReconcileRequest,
         _cancel: &CancelFlag,
     ) -> HistoryReconcileOutcome {
-        self.state
-            .lock()
-            .expect("history lock")
-            .reconciles
-            .pop_front()
-            .unwrap_or(HistoryReconcileOutcome::Reconciled)
+        let (gate, outcome) = {
+            let mut state = self.state.lock().expect("history lock");
+            state.reconcile_calls += 1;
+            let gate = state.reconcile_gate.take();
+            let outcome = state
+                .reconciles
+                .pop_front()
+                .unwrap_or(HistoryReconcileOutcome::Reconciled);
+            (gate, outcome)
+        };
+        if let Some(gate) = gate {
+            gate.enter_and_wait();
+        }
+        outcome
     }
 
     fn list(&self, _request: &HistoryListRequest, _cancel: &CancelFlag) -> HistoryListOutcome {
-        let mut state = self.state.lock().expect("history lock");
-        state.list_calls += 1;
-        state
-            .lists
-            .pop_front()
-            .unwrap_or_else(|| HistoryListOutcome::Listed(Vec::<HistoryVersionSummary>::new()))
+        let (gate, outcome) = {
+            let mut state = self.state.lock().expect("history lock");
+            state.list_calls += 1;
+            let gate = state.list_gate.take();
+            let outcome = state
+                .lists
+                .pop_front()
+                .unwrap_or_else(|| HistoryListOutcome::Listed(Vec::<HistoryVersionSummary>::new()));
+            (gate, outcome)
+        };
+        if let Some(gate) = gate {
+            gate.enter_and_wait();
+        }
+        outcome
     }
 
     fn read_version(

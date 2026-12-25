@@ -39,6 +39,7 @@ impl MessageId {
             Self::NoteSearchPositionLine => &["line"],
             Self::NoteSearchResultAccessible => &["display", "title", "position", "snippet"],
             Self::NoteRevision => &["revision"],
+            Self::NoteSaveHistoryVersionRow => &["sequence", "bytes", "captured_at_ms"],
             _ => &[],
         }
     }
@@ -458,6 +459,38 @@ impl MessageId {
                 | Self::NoteCloseBlockedOther
                 | Self::NoteCloseBlockedRestore
                 | Self::NoteCloseStale
+                | Self::NoteSaveHistoryAction
+                | Self::NoteSaveHistoryTitle
+                | Self::NoteSaveHistoryDescription
+                | Self::NoteSaveHistoryEmpty
+                | Self::NoteSaveHistoryLoading
+                | Self::NoteSaveHistoryUnavailable
+                | Self::NoteSaveHistoryLoadFailed
+                | Self::NoteSaveHistoryEarlierPath
+                | Self::NoteSaveHistoryConfirm
+                | Self::NoteSaveHistoryUnreconciled
+                | Self::NoteSaveHistoryProtected
+                | Self::NoteSaveHistoryRestore
+                | Self::NoteSaveHistoryRestoreConfirm
+                | Self::NoteSaveHistoryRestoring
+                | Self::NoteSaveHistoryRetry
+                | Self::NoteSaveHistoryTicketExhausted
+                | Self::NoteSaveHistoryVersionRow
+                | Self::NoteSaveHistoryCurrentDocument
+                | Self::NoteSaveHistoryRestoreTargetExists
+                | Self::NoteSaveHistoryRestoreExpired
+                | Self::NoteSaveHistoryRestoreIntegrity
+                | Self::NoteSaveHistoryRestoreCancelled
+                | Self::NoteSaveHistoryRestoreStale
+                | Self::NoteSaveHistoryRestoreCreateFailed
+                | Self::NoteSaveHistoryRestoreTooLarge
+                | Self::NoteSaveHistoryRestoreDialogFailed
+                | Self::NoteSaveHistoryRestoreExtension
+                | Self::NoteSaveHistoryRestorePathInvalid
+                | Self::NoteSaveHistoryRestoreReadbackMismatch
+                | Self::NoteSaveHistoryRestoreReadbackUnverified
+                | Self::NoteSaveHistoryRestoreOpenFailed
+                | Self::NoteSaveHistoryRestoreBusy
         )
     }
 }

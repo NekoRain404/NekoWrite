@@ -39,8 +39,7 @@ fn StaleProbe() -> impl IntoElement {
     let gate = gates.try_acquire("doc").expect("gate");
     restore_cleanup_error(note, 1, lease, guard, gate, RESTORE_CANCELLED);
     let pending = note.history_restore_pending.get_untracked();
-    let error =
-        note.history_restore_error.get_untracked().as_deref() == Some(RESTORE_STALE_SELECTION);
+    let error = note.history_restore_error.get_untracked() == Some(RESTORE_STALE_SELECTION);
     let lease_free = !lease_busy(&note.file_lease.get());
     let gate_free = gates.try_acquire("doc").is_some();
     let summary = format!("{pending}|{error}|{lease_free}|{gate_free}");

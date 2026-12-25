@@ -25,6 +25,10 @@ mod note_ports;
 mod note_rename;
 mod note_save;
 mod note_save_history;
+#[cfg(test)]
+mod note_save_history_boundary_tests;
+#[cfg(test)]
+mod note_save_history_missing_tests;
 mod note_save_history_policy;
 #[cfg(test)]
 mod note_save_history_tests;
@@ -40,6 +44,7 @@ mod note_session_history;
 mod note_session_identity;
 mod note_session_replace;
 mod note_session_restore_copy;
+mod note_session_restore_feedback;
 mod note_session_restore_worker;
 mod note_session_save;
 mod note_session_search;

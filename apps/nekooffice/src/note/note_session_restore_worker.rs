@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use nsh_core::file_dialog::{FileFilter, SaveDialog};
 
+use nekooffice_localization::MessageId;
 use nekooffice_platform::save_history::{HistoryReadOutcome, HistoryReadRequest, SaveHistoryPort};
 use nekooffice_platform::{
     CancelFlag, MAX_SELECTED_FILE_BYTES, SelectedFilePort, SelectedFileReadOutcome,
@@ -158,7 +159,7 @@ pub(super) fn restore_cleanup_error(
     lease: FileWorkerLease,
     guard: Box<dyn HistoryGuard>,
     gate: super::note_save_history_policy::HistoryDocumentGate,
-    message: &str,
+    message: MessageId,
 ) {
     drop(gate);
     drop(guard);

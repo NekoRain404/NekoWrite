@@ -4,80 +4,64 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use nekooffice_docs::OpenId;
+use nekooffice_localization::MessageId;
 use nekooffice_platform::save_history::{HistoryDocumentKey, HistoryVersionId};
 use nekooffice_platform::{CreatedFileBaseline, SelectedFileTarget};
 
 use super::NoteKind;
 
-pub(crate) const SAVE_HISTORY_LABEL: &str = "Save history…";
-pub(crate) const HISTORY_PANEL_TITLE: &str = "Save history";
-pub(crate) const HISTORY_PANEL_DESCRIPTION: &str = "Versions saved before this file was overwritten. Restoring creates a new copy; it does not change the current file or this tab.";
-pub(crate) const HISTORY_EMPTY_TEXT: &str = "No saved versions for this file yet.";
-pub(crate) const HISTORY_LOADING_TEXT: &str = "Loading save history…";
-pub(crate) const HISTORY_UNAVAILABLE_TEXT: &str =
-    "Save history is unavailable for the current data folder. No file was changed.";
-pub(crate) const HISTORY_LOAD_FAILED_TEXT: &str = "Save history could not be loaded. Try again.";
-pub(crate) const HISTORY_EARLIER_NOTICE: &str = "Earlier path history — confirm before restoring";
-pub(crate) const HISTORY_CONFIRM_TEXT: &str =
-    "These versions may belong to another file at this path. Restore as copy anyway…";
-pub(crate) const HISTORY_UNRECONCILED_LABEL: &str = "Unreconciled — kept for safety";
-pub(crate) const HISTORY_PROTECTED_LABEL: &str = "Protected";
-pub(crate) const HISTORY_RESTORE_LABEL: &str = "Restore as copy…";
-pub(crate) const HISTORY_CLOSE_LABEL: &str = "Close";
-pub(crate) const HISTORY_CONFIRM_ACTION: &str = "Restore as copy anyway…";
-pub(crate) const HISTORY_RETRY_LABEL: &str = "Retry";
-pub(crate) const HISTORY_RESTORING_TEXT: &str = "Restoring history version…";
+pub(crate) const SAVE_HISTORY_LABEL: MessageId = MessageId::NoteSaveHistoryAction;
+pub(crate) const HISTORY_PANEL_TITLE: MessageId = MessageId::NoteSaveHistoryTitle;
+pub(crate) const HISTORY_PANEL_DESCRIPTION: MessageId = MessageId::NoteSaveHistoryDescription;
+pub(crate) const HISTORY_EMPTY_TEXT: MessageId = MessageId::NoteSaveHistoryEmpty;
+pub(crate) const HISTORY_LOADING_TEXT: MessageId = MessageId::NoteSaveHistoryLoading;
+pub(crate) const HISTORY_UNAVAILABLE_TEXT: MessageId = MessageId::NoteSaveHistoryUnavailable;
+pub(crate) const HISTORY_LOAD_FAILED_TEXT: MessageId = MessageId::NoteSaveHistoryLoadFailed;
+pub(crate) const HISTORY_EARLIER_NOTICE: MessageId = MessageId::NoteSaveHistoryEarlierPath;
+pub(crate) const HISTORY_CONFIRM_TEXT: MessageId = MessageId::NoteSaveHistoryConfirm;
+pub(crate) const HISTORY_UNRECONCILED_LABEL: MessageId = MessageId::NoteSaveHistoryUnreconciled;
+pub(crate) const HISTORY_PROTECTED_LABEL: MessageId = MessageId::NoteSaveHistoryProtected;
+pub(crate) const HISTORY_RESTORE_LABEL: MessageId = MessageId::NoteSaveHistoryRestore;
+pub(crate) const HISTORY_CLOSE_LABEL: MessageId = MessageId::Close;
+pub(crate) const HISTORY_CONFIRM_ACTION: MessageId = MessageId::NoteSaveHistoryRestoreConfirm;
+pub(crate) const HISTORY_RETRY_LABEL: MessageId = MessageId::NoteSaveHistoryRetry;
+pub(crate) const HISTORY_RESTORING_TEXT: MessageId = MessageId::NoteSaveHistoryRestoring;
+pub(crate) const HISTORY_TICKET_EXHAUSTED: MessageId = MessageId::NoteSaveHistoryTicketExhausted;
 
 pub(crate) const RESTORE_SUCCESS: &str =
     "History version restored as a new copy and opened in a new tab.";
-pub(crate) const RESTORE_TARGET_EXISTS: &str =
-    "A file already exists at that location. Choose a new name; nothing was overwritten.";
-pub(crate) const RESTORE_EXPIRED: &str =
-    "This history version is no longer available; reopen Save history.";
-pub(crate) const RESTORE_INTEGRITY: &str =
-    "This history version failed its integrity check and was not restored.";
-pub(crate) const RESTORE_CANCELLED: &str = "Restore cancelled; no copy was created.";
-pub(crate) const RESTORE_STALE_SELECTION: &str =
-    "The selected history version or document changed; no copy was created.";
-pub(crate) const RESTORE_CREATE_FAILED: &str =
-    "The copy could not be created. The current file and tab were not changed.";
-pub(crate) const RESTORE_TOO_LARGE: &str =
-    "This history version is larger than the current 8 MB copy limit and was not restored.";
-pub(crate) const RESTORE_DIALOG_FAILED: &str =
-    "The restore dialog is unavailable; no copy was created.";
-pub(crate) const RESTORE_EXTENSION_TEXT: &str =
-    "The selected file name must end in .md or .mdx; no copy was created.";
-pub(crate) const RESTORE_PATH_INVALID: &str =
-    "The selected path cannot be used as a new file; no copy was created.";
-pub(crate) const RESTORE_BINDING_CHANGED: &str =
-    "The selected history version or document changed; no copy was created.";
-pub(crate) const RESTORE_READBACK_MISMATCH: &str = "The copy was created at the selected location, but its contents did not match the selected history version; it was not opened. The copy was kept.";
-pub(crate) const RESTORE_READBACK_UNVERIFIED: &str = "The copy was created at the selected location, but it could not be verified; it was not opened. The copy was kept.";
-pub(crate) const RESTORE_OPEN_FAILED: &str = "The copy was created at the selected location, but it could not be opened in a new tab. The copy was kept. The current file and tab were not changed.";
-pub(crate) const RESTORE_BUSY: &str =
-    "Another file operation is still finishing; no copy was created.";
+pub(crate) const RESTORE_TARGET_EXISTS: MessageId = MessageId::NoteSaveHistoryRestoreTargetExists;
+pub(crate) const RESTORE_EXPIRED: MessageId = MessageId::NoteSaveHistoryRestoreExpired;
+pub(crate) const RESTORE_INTEGRITY: MessageId = MessageId::NoteSaveHistoryRestoreIntegrity;
+pub(crate) const RESTORE_CANCELLED: MessageId = MessageId::NoteSaveHistoryRestoreCancelled;
+pub(crate) const RESTORE_STALE_SELECTION: MessageId = MessageId::NoteSaveHistoryRestoreStale;
+pub(crate) const RESTORE_CREATE_FAILED: MessageId = MessageId::NoteSaveHistoryRestoreCreateFailed;
+pub(crate) const RESTORE_TOO_LARGE: MessageId = MessageId::NoteSaveHistoryRestoreTooLarge;
+pub(crate) const RESTORE_DIALOG_FAILED: MessageId = MessageId::NoteSaveHistoryRestoreDialogFailed;
+pub(crate) const RESTORE_EXTENSION_TEXT: MessageId = MessageId::NoteSaveHistoryRestoreExtension;
+pub(crate) const RESTORE_PATH_INVALID: MessageId = MessageId::NoteSaveHistoryRestorePathInvalid;
+pub(crate) const RESTORE_READBACK_MISMATCH: MessageId =
+    MessageId::NoteSaveHistoryRestoreReadbackMismatch;
+pub(crate) const RESTORE_READBACK_UNVERIFIED: MessageId =
+    MessageId::NoteSaveHistoryRestoreReadbackUnverified;
+pub(crate) const RESTORE_OPEN_FAILED: MessageId = MessageId::NoteSaveHistoryRestoreOpenFailed;
+pub(crate) const RESTORE_BUSY: MessageId = MessageId::NoteSaveHistoryRestoreBusy;
 
-pub(crate) const HISTORY_REASON_PROMPT: &str =
-    "Save history is unavailable while a close prompt is open.";
-pub(crate) const HISTORY_REASON_SAVE_PENDING: &str =
-    "Save history is unavailable while a save is in progress.";
-pub(crate) const HISTORY_REASON_OPEN_PENDING: &str =
-    "Save history is unavailable while a file selection is in progress.";
-pub(crate) const HISTORY_REASON_COPY_PENDING: &str =
-    "Save history is unavailable while another file operation is in progress.";
-pub(crate) const HISTORY_REASON_RESTORE_PENDING: &str =
-    "Save history is unavailable while a restore is in progress.";
-pub(crate) const HISTORY_REASON_LOADING: &str = "Save history is already loading.";
-pub(crate) const HISTORY_REASON_LEASE_BUSY: &str =
-    "Another file operation is still finishing; try again after it returns.";
-pub(crate) const HISTORY_REASON_IME: &str =
-    "Finish (Enter) or cancel (Esc) the input method composition first.";
-pub(crate) const HISTORY_REASON_RENAME: &str = "Save history is unavailable while renaming a tab.";
-pub(crate) const HISTORY_REASON_OVERLAY: &str =
-    "Close the search or command palette before opening save history.";
-pub(crate) const HISTORY_REASON_PAGE: &str = "Save history is unavailable outside a document.";
-pub(crate) const HISTORY_REASON_NO_BINDING: &str =
-    "Save history is unavailable until this document has a bound saved file.";
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum HistoryUnavailableReason {
+    Prompt,
+    SavePending,
+    OpenPending,
+    CopyPending,
+    RestorePending,
+    Loading,
+    LeaseBusy,
+    InputPending,
+    Rename,
+    Overlay,
+    Page,
+    NoBinding,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct HistorySelection {
@@ -157,7 +141,7 @@ impl Drop for HistoryDocumentGate {
     }
 }
 
-pub(crate) fn restore_button_label(requires_confirmation: bool, confirmed: bool) -> &'static str {
+pub(crate) fn restore_button_label(requires_confirmation: bool, confirmed: bool) -> MessageId {
     if requires_confirmation && confirmed {
         HISTORY_CONFIRM_ACTION
     } else {

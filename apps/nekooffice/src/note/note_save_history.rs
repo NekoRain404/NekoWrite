@@ -1,5 +1,6 @@
 //! Save-history panel loading, selection, explicit confirmation and restore.
 
+use nekooffice_localization::MessageId;
 use nsh_core::element::{blocking, spawn};
 
 use nekooffice_platform::CancelFlag;
@@ -12,49 +13,46 @@ use super::NoteUi;
 use super::note_file_lease::FileWorkerLease;
 use super::note_save_history_policy::*;
 
-const HISTORY_TICKET_EXHAUSTED: &str =
-    "Could not start history operation because the in-memory ticket is exhausted.";
-
 impl NoteUi {
-    pub(crate) fn save_history_disabled_reason(&self) -> Option<&'static str> {
+    pub(crate) fn save_history_disabled_reason(&self) -> Option<HistoryUnavailableReason> {
         if self.prompt_live() {
-            return Some(HISTORY_REASON_PROMPT);
+            return Some(HistoryUnavailableReason::Prompt);
         }
         if self.save_pending() {
-            return Some(HISTORY_REASON_SAVE_PENDING);
+            return Some(HistoryUnavailableReason::SavePending);
         }
         if self.open_pending.get() {
-            return Some(HISTORY_REASON_OPEN_PENDING);
+            return Some(HistoryUnavailableReason::OpenPending);
         }
         if self.save_copy_pending() {
-            return Some(HISTORY_REASON_COPY_PENDING);
+            return Some(HistoryUnavailableReason::CopyPending);
         }
         if self.history_restore_pending.get() {
-            return Some(HISTORY_REASON_RESTORE_PENDING);
+            return Some(HistoryUnavailableReason::RestorePending);
         }
         if self.history_phase.get() == HistoryLoadPhase::Loading {
-            return Some(HISTORY_REASON_LOADING);
+            return Some(HistoryUnavailableReason::Loading);
         }
         if self.file_lease_busy() {
-            return Some(HISTORY_REASON_LEASE_BUSY);
+            return Some(HistoryUnavailableReason::LeaseBusy);
         }
         let Some(doc) = self.view.get().active_doc else {
-            return Some(HISTORY_REASON_PAGE);
+            return Some(HistoryUnavailableReason::Page);
         };
         if !doc.target_bound || !doc.baseline_available {
-            return Some(HISTORY_REASON_NO_BINDING);
+            return Some(HistoryUnavailableReason::NoBinding);
         }
         if doc.input_pending {
-            return Some(HISTORY_REASON_IME);
+            return Some(HistoryUnavailableReason::InputPending);
         }
         if self.rename_open.get().is_some() || self.rename_composing.get() {
-            return Some(HISTORY_REASON_RENAME);
+            return Some(HistoryUnavailableReason::Rename);
         }
         if self.search_open.get() || self.palette_open.get() {
-            return Some(HISTORY_REASON_OVERLAY);
+            return Some(HistoryUnavailableReason::Overlay);
         }
         if self.panel_open.get() || self.is_page(nekooffice_docs::Page::Home) {
-            return Some(HISTORY_REASON_PAGE);
+            return Some(HistoryUnavailableReason::Page);
         }
         None
     }
@@ -88,7 +86,7 @@ impl NoteUi {
             self.history_open.set(true);
             self.history_phase.set(HistoryLoadPhase::Error);
             self.save_history_load_error
-                .set(Some(HISTORY_TICKET_EXHAUSTED.to_owned()));
+                .set(Some(HISTORY_TICKET_EXHAUSTED));
             return;
         };
         self.open_ticket.set(ticket);
@@ -101,21 +99,20 @@ impl NoteUi {
         self.history_selected.set(None);
         self.history_confirm.set(false);
         self.save_history_load_error.set(None);
-        self.save_history_status.set(None);
         self.history_restore_error.set(None);
         self.history_binding
             .with(|slot| *slot = Some(binding.clone()));
         let Some(lease) = FileWorkerLease::acquire(self.file_lease.get()) else {
             self.history_phase.set(HistoryLoadPhase::Error);
             self.save_history_load_error
-                .set(Some(HISTORY_REASON_LEASE_BUSY.to_owned()));
+                .set(Some(MessageId::NoteSaveReasonLeaseBusy));
             return;
         };
         let Some(guard) = self.history_access.get().acquire() else {
             drop(lease);
             self.history_phase.set(HistoryLoadPhase::Unavailable);
             self.save_history_load_error
-                .set(Some(HISTORY_UNAVAILABLE_TEXT.to_owned()));
+                .set(Some(HISTORY_UNAVAILABLE_TEXT));
             return;
         };
         let cancel = CancelFlag::new();
@@ -178,7 +175,7 @@ impl NoteUi {
             _ => {
                 self.history_phase.set(HistoryLoadPhase::Error);
                 self.save_history_load_error
-                    .set(Some(HISTORY_LOAD_FAILED_TEXT.to_owned()));
+                    .set(Some(HISTORY_LOAD_FAILED_TEXT));
                 return;
             }
         };
@@ -188,19 +185,19 @@ impl NoteUi {
             HistoryReconcileOutcome::Unavailable => {
                 self.history_phase.set(HistoryLoadPhase::Unavailable);
                 self.save_history_load_error
-                    .set(Some(HISTORY_UNAVAILABLE_TEXT.to_owned()));
+                    .set(Some(HISTORY_UNAVAILABLE_TEXT));
                 return;
             }
             HistoryReconcileOutcome::StaleRoot => {
                 self.history_phase.set(HistoryLoadPhase::Unavailable);
                 self.save_history_load_error
-                    .set(Some(HISTORY_UNAVAILABLE_TEXT.to_owned()));
+                    .set(Some(HISTORY_UNAVAILABLE_TEXT));
                 return;
             }
             HistoryReconcileOutcome::Failed => {
                 self.history_phase.set(HistoryLoadPhase::Error);
                 self.save_history_load_error
-                    .set(Some(HISTORY_LOAD_FAILED_TEXT.to_owned()));
+                    .set(Some(HISTORY_LOAD_FAILED_TEXT));
                 return;
             }
         }
@@ -216,17 +213,17 @@ impl NoteUi {
             Some(HistoryListOutcome::Unavailable) => {
                 self.history_phase.set(HistoryLoadPhase::Unavailable);
                 self.save_history_load_error
-                    .set(Some(HISTORY_UNAVAILABLE_TEXT.to_owned()));
+                    .set(Some(HISTORY_UNAVAILABLE_TEXT));
             }
             Some(HistoryListOutcome::StaleRoot) => {
                 self.history_phase.set(HistoryLoadPhase::Unavailable);
                 self.save_history_load_error
-                    .set(Some(HISTORY_UNAVAILABLE_TEXT.to_owned()));
+                    .set(Some(HISTORY_UNAVAILABLE_TEXT));
             }
             Some(HistoryListOutcome::Failed) | None => {
                 self.history_phase.set(HistoryLoadPhase::Error);
                 self.save_history_load_error
-                    .set(Some(HISTORY_LOAD_FAILED_TEXT.to_owned()));
+                    .set(Some(HISTORY_LOAD_FAILED_TEXT));
             }
         }
     }
@@ -246,7 +243,7 @@ impl NoteUi {
                 != Some(&binding)
         {
             self.save_history_load_error
-                .set(Some(RESTORE_STALE_SELECTION.to_owned()));
+                .set(Some(RESTORE_STALE_SELECTION));
             return;
         }
         self.start_save_history_load(binding);
@@ -266,7 +263,6 @@ impl NoteUi {
         }));
         self.history_confirm.set(false);
         self.history_restore_error.set(None);
-        self.save_history_status.set(None);
     }
 
     pub(crate) fn selected_history_entry(&self) -> Option<HistoryVersionSummary> {
@@ -294,7 +290,6 @@ impl NoteUi {
         self.history_selected.set(None);
         self.history_confirm.set(false);
         self.save_history_load_error.set(None);
-        self.save_history_status.set(None);
         self.history_restore_error.set(None);
         self.history_binding.with(|slot| *slot = None);
         let focus_note = *self;
