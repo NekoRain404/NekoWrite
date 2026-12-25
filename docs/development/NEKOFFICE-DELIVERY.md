@@ -2084,6 +2084,8 @@ HEAD 计数来自 `git show HEAD:`；工作树 WIP 的 Home/Note 改动不计入
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note.rs` | 5 个 `mod` 声明 + re-export | 296（实测 314） | ≤320（<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_escape.rs` | 主审授权从 note_ui 原样拆分 `EscapeOwners`/`escape_higher_owner_active` | N/A | ≤60（实测 45） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_ui.rs` | 先按 `79492c2` 拆出 note_escape，再加 `tex_copy` 字段/初始化 | 397（实测 356） | 拆分后 ≤370（授权 79492c2） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_editor.rs`（仅 min_h(60)） | 集成修复 | 360 | ≤365 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/actions_locale.rs` | 集成修复两处期望 | 543 | ≤560 |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/view.rs` | pending includes copy；copy reason；clear | 338 | ≤345（实测 340，<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/flow.rs` | close 作废 copy dialog | 354 | ≤360（实测 356，<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_save_view.rs` | pending 读 `save_pending` | 185 | ≤190（实测 185，<400） |
@@ -2984,7 +2986,7 @@ npx --yes pnpm verify
 - `note-close-save-reason`：`prompt_box` 选 `NoteCloseSaveReasonBound` / `Targetless`，闭包读取 snapshot（`:110-114`, `:199`）。
 - `note-close-blocked`：`note.rs:273-299` 渲染闭包映射 `blocked.message()`。
 - `note-close-stale`：`note.rs:273-299` 渲染闭包取 `NoteCloseStale`。
-- 授权且仅授权的布局 attrs（为 420×640 折行；不改变 960 顺序/结构/间距）：
+- 授权的布局 attrs（为 420×640 折行；不改变 960 顺序/结构/间距；主审补充授权 `note-save-reason` `.flex_1()`、`note_editor.rs` `min_h(60)` 与 `actions_locale.rs` 两处本地化期望更新，见下）：
   - `note_save/view.rs` `save_controls` 行：`.flex_row()` + `.flex_wrap()`；`note-save-reason`、`note-save-pending/running/status/error` 文本：`.min_w(px(0.0))` + `.whitespace_normal()`（可按需给外层 `view()` 加 `.min_w(px(0.0))`，但不得改尺寸/排序）。
   - **主审补充授权**：因实测 flex row 内仅靠上述 attrs 仍宽 539pt 不折行，允许 `note-save-reason` 文本额外加 `.flex_1()`；同时批准集成修复 `note_editor.rs` 编辑器 scroll `min_h(60)`（保证 420 可用高度）与 `tests/note_session/actions_locale.rs` 两处 `note-save` 本地化期望更新；`note_editor.rs ≤365`、`actions_locale.rs ≤560`。
   - `note_save_history_view.rs` `note-save-history-warning` 文本：`.min_w(px(0.0))` + `.whitespace_normal()`。
