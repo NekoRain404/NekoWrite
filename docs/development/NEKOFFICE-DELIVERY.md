@@ -5016,7 +5016,7 @@ npx --yes pnpm verify
 - [ ] 未修改 Office/TeX/Settings、诊断报告、reconciliation 生产代码、`NKO-113` 未宣称完成。
 
 ### NKO-107/106/119 · TeX 只读项目文件夹基线（跨 crate 快照端口 + 主文件/文件树；无编译器/预览/执行）
-# 结论
+#### 结论
 
 **在现有 API 上不可构建；需先新增一个跨 crate 的只读项目目录快照端口。** 该端口不存在（详见证据），所以不能把它伪装成已有能力。最小安全纵切是：**storage 的纯 DTO/port + platform 的 Linux adapter + `nekooffice-tex` 配置解析 + app 的文件夹打开/确认/树面板**，唯一生产消费者是本卡的 TeX UI。
 
@@ -5026,7 +5026,7 @@ npx --yes pnpm verify
 
 ---
 
-# 1. 现有符号核对与硬证据
+#### 1. 现有符号核对与硬证据
 
 #### 1.1 文件夹选择器存在，但只返回路径
 
@@ -5052,7 +5052,7 @@ npx --yes pnpm verify
 
 ---
 
-# 2. 冻结卡提案
+#### 2. 冻结卡提案
 
 #### 2.1 标题与唯一用户行为
 
@@ -5285,7 +5285,7 @@ pub fn resolve_project_main(tree: &TexProjectTree, config: &ProjectConfig)
 
 ---
 
-# 3. 若必须拆卡：所需前置卡
+#### 3. 若必须拆卡：所需前置卡
 
 若主审不接受在 TeX 卡中包含新 platform 端口，前置卡应为：
 
