@@ -833,8 +833,8 @@ done
 - **保存按钮与状态**：TeX 工具栏新增 `tex-save`，顺序位于 `tex-redo` 之后；标签文案由 `TexSave` 本地化提供，可访问名相同。仅目标未绑定、保存状态空闲或上一结果已结束、且没有阻断条件时可用；**即使内容仍干净，未绑定标签也允许创建空 `.tex` 文件**。按钮不可用时显示 `tex-save-reason`：
   - 未绑定且被 prompt、open、save-copy、历史恢复、回收站出租、IME 输入或当前文件 worker 占用时：`TexSaveBlocked`；pending/running 时不重复显示原因。
   - 已绑定且非 reconciling：`TexSaveBound`；`tex-save` 始终禁用，绝不重新写该文件。
-  - reconciling：由 `tex-save-error` 持续显示 `TexSaveUnknown`，不再显示 Bound 原因。
-  - `tex-save-pending` / `tex-save-running` 在对应阶段显示。`tex-save-status` 与 `tex-save-error` 仅在结果为 `Result` 且存在对应反馈时显示。所有状态位于工具栏下方并支持窄宽度换行；420px 下不得裁剪。
+  - reconciling：`tex-save-error` 必须由 `ActiveTexView.reconciling`/目标快照派生持续显示 `TexSaveUnknown`（不依赖 `save_phase` 或共享 `save_error` 是否存活）；切到 Note 再切回、期间在 Note 保存一次后仍持续可见；reconciling 时 badge 隐藏，`tex-save-reason` 不显示 Bound/Blocked。
+  - `tex-save-pending` / `tex-save-running` 在对应阶段显示。`tex-save-status`/非 reconciling 的 `tex-save-error` 仅在结果为 `Result` 且存在对应反馈时显示。所有状态位于工具栏下方并支持窄宽度换行；420px 下不得裁剪。
 - **保存对话框**：复用 `nsh_core::element::pick_save_path`。请求固定为 `SaveDialog::new().title("Save").button_label("Save").file_name("Untitled.tex").filter(FileFilter::new("LaTeX", ["tex"]))`，与现有 Note 首存的系统对话框约定一致。对话框返回路径后，使用新增的 `SelectedFileTarget::new_tex(raw)` 做与 Note 目标相同的结构校验，但只接受最终扩展名 ASCII 大小写不敏感的 `.tex`；`SelectedFileTarget::new` 对 `.md/.mdx` 的既有策略不变。拒绝相对路径、`..`、NUL、尾部斜线、过长叶、非 UTF-8 叶及非 `.tex` 叶，不修改/规范化原始路径。
 - **写入、回读与授权边界**：应用不直接调用文件系统，不调用 `ExistingFileCheckPort`、`ExistingFileReplacePort` 或任何覆盖接口。仅把校验后的 `SelectedFileTarget`、捕获的精确字节和非零尝试号交给 `SelectedFilePort::write_new_file_with_baseline`；复用现有 Linux 适配器：不创建父目录、不跟随符号链接、父目录只读打开，已存在叶直接 `TargetExists`。成功**只**由 `SelectedFileCreation::created_baseline()` 的 `CreatedFileBaseline` 证明；该基线是端口写入后确认的身份及内容指纹。保留基线与 `SelectedFileTarget` 作为未来覆盖保存的绑定事实，本切片不消费它们重写。`Unconfirmed`、缺少基线、worker panic 或其他非 `Saved` 结果一律不得报告成功。捕获字节必须来自 `TexSource::bytes()`，保留 BOM、CRLF、孤立 CR、混合行尾、未知命令和空文件，不得写规范 LF 视图。`PATH` 不写入日志或界面，界面只显示经 `escape_inventory_display` 转义的叶文件名。
 - **会话捕获、绑定与标题**：新增 `NoteSession::capture_active_tex_save() -> Result<CapturedTexSave, NoteError>`（`open/revision/bytes`）、`tex_save_dialog_current`、`begin_tex_first_save`、`complete_tex_first_save`、`record_tex_bound_target`：
@@ -842,7 +842,7 @@ done
   - 使用 `SaveTargetId::new(format!("tex-first-save:{ticket}"))` 调用既有 `Workspace::begin_save_to_new_target`；只有 `Saved`/`Unknown` 接收会让 docs 绑定目标，`Failed`/`Cancelled` 保持未绑定，允许重试。`Unknown` 同时进入 docs reconciling 锁。
   - `Saved`（含 `StillDirty`）且基线存在：记录 target/baseline，使用目标叶转义后的文件名和 `TabTitleKind::Literal` 更新标签标题；`StillDirty` 仍为 dirty，`Clean` 为 clean，均由 Workspace `revision > saved_revision` 决定。`Unknown` 仅记录 target 与空基线，不改标题，不报告成功。失败、取消、已存在、格式错误、stale 均不绑定、不改标题、不推进保存修订。
   - 成功后隐藏 `tex-source-badge`（“memory only”不再成立，不新增替换徽章）；未绑定且未 reconciling 时保持原徽章。标题、关闭提示、标签可访问名继续通过 `TabTitleKind` 工作：未命名标题随 locale 快照本地化，成功保存后变成本地不随语言改变的字面文件名。打开的内存副本保存到新文件后只改绑新目标并显示新文件名，原文件完全不变。
-- **共享保存状态与并发**：复用共享 `save_phase`、`save_ticket`、`save_docs_ticket`、`save_cancel`、`open_ticket`、`file_lease`、`save_status`、`save_error`，新增 `tex_save_context: Stored<Option<TexSaveContext>>`；`TexSaveContext { ticket, display, captured, target, invalidated }`。Note 与 TeX 的 context 互斥，任一时刻最多一个保存操作。`clear_save_result`、成功/失败收尾都会清空两个 context；`save_close_blocked` 在 `DialogPending` 时同时标记 Note/TeX context 的 `invalidated`。因此现有切签、切页、新建、打开、关闭、窗口关闭、回收站/IME/prompt 前置条件自动把 TeX 保存视为进行中，不允许并行操作。对话框 pending/running 期间关闭请求被共享逻辑阻止；作用于对话框后，其迟到结果走 `TexSaveNotStarted` 且零写入。worker 运行中编辑允许，写入成功后 `StillDirty` 绑定并保留新编辑；运行中关闭继续等待 worker 结算。旧 ticket、过期 context 或已失效请求的迟到结果必须忽略，不得清掉新上下文、写文件或改状态。`
+- **共享保存状态与并发**：复用共享 `save_phase`、`save_ticket`、`save_docs_ticket`、`save_cancel`、`open_ticket`、`file_lease`、`save_status`、`save_error`，新增 `tex_save_context: Stored<Option<TexSaveContext>>`；`TexSaveContext { ticket, display, captured, target, invalidated }`。Note 与 TeX 的 context 互斥，任一时刻最多一个保存操作。`clear_save_result`、成功/失败收尾都会清空两个 context；`save_close_blocked` 在 `DialogPending` 时同时标记 Note/TeX context 的 `invalidated`。因此现有切签、切页、新建、打开、关闭、窗口关闭、回收站/IME/prompt 前置条件自动把 TeX 保存视为进行中，不允许并行操作。对话框 pending/running 期间关闭请求被共享逻辑阻止；worker 运行中编辑允许，写入成功后 `StillDirty` 绑定并保留新编辑；运行中关闭继续等待 worker 结算。迟到/失效结果处理顺序固定并测试：① ticket/phase/context 已不匹配当前保存（旧 ticket 或 context 已被新保存替换）→ 静默忽略，绝不触碰新上下文/清状态/写文件；② 当前上下文匹配但 `invalidated` → 结束为 `TexSaveNotStarted`，清理 pending/context/close block，且绝不取路径、不建 docs ticket、不调用端口（零写入）；③ 当前上下文匹配、未 invalidated 但 session revision/状态已变 → `TexSaveNotStarted`。`
 - **`Ctrl+S` 矩阵**：活动 TeX 时 `Ctrl+S` 进入同一 `tex_save_shortcut`（等价于按可用状态下的 `tex-save`；不可用时不打开对话框、不写文件）；活动 Note 的 `Ctrl+S` 行为完全不变。`Ctrl+N`、`Ctrl+K`、`Ctrl+Shift+P` 在活动 TeX 仍无操作；`Ctrl+W` 仍关闭；`Ctrl+Tab` 仍循环全部标签；`Ctrl+Z/Ctrl+Shift+Z` 仍走 TeX 模型撤销/重做。保存 pending 时上述切签/新建/打开/关闭守卫生效。
 - **结果映射**：
   - `Created`+`CreatedFileBaseline` + docs `Clean` → `TexSaveSaved`，绑定、标题更新、干净。
@@ -852,7 +852,7 @@ done
   - 目标冲突/父目录缺失/非目录/不可写/权限/不安全路径/不支持/Unavailable/Failed → `TexSaveNotCreated`，无绑定、可重试。
   - `Unconfirmed`、缺少基线、worker panic → docs `Unknown` → reconciling，`TexSaveUnknown`，不报告成功、不更新标题、保存与关闭均被阻止；本切片不提供解决/重试入口。
   - docs `Stale` → `TexSaveStale`，不报告成功、不绑定；提示用户检查文件后再决定，不允许静默宣称未写或成功。
-  - 路径无效或非 `.tex` → `TexSaveNotTex`/`TexSaveNotCreated`；对话框不可用、状态变化、ticket 耗尽、worker 启动失败 → `TexSaveNotStarted`。所有错误均保留标签内存内容与修订。
+  - `SelectedFileTargetError::UnsupportedExtension` → `TexSaveNotTex`；`SelectedFileTargetError::{Empty,NulByte,Relative,RootPath,TrailingSeparator,EmptySegment,CurrentDirectory,ParentDirectory,LeafTooLong,InvalidLeafEncoding}` → `TexSaveNotCreated`；任何路径校验失败都在 mint docs ticket / 调用端口前结束；对话框不可用、状态变化、ticket 耗尽、worker 启动失败 → `TexSaveNotStarted`。所有错误均保留标签内存内容与修订。
 - **关闭行为**：TeX 关闭提示保持现有共享 `note-close-prompt`、标题及 `note-close-cancel` / `note-close-discard`，**不加入 Save 或 Save a copy**。保存 pending 或 reconciling 时由现有 `save_close_blocked`/docs 关闭轮次阻止关闭并显示既有阻止反馈；保存成功后 clean 直接关闭；失败/取消/绑定后再次编辑的脏标签由 Cancel/Discard 处理。关闭不删除已创建文件、不恢复内存副本。
 - **本地化**：新增 14 个 `args=[]`、`critical=false` 的 ID，进入 key/registry/critical 排除表；缺键显示 `[unavailable]` 不改状态。`tex-save-*` 选择器与共享 `note-close-*` 不变；系统保存对话框标题/按钮沿用既有 `"Save"` 字面量，文件过滤器名 `LaTeX`。`TexSave`、`TexSavePending`、`TexSaveRunning`、`TexSaveSaved`、`TexSaveStillDirty`、`TexSaveCancelled`、`TexSaveExists`、`TexSaveNotCreated`、`TexSaveNotTex`、`TexSaveUnknown`、`TexSaveBound`、`TexSaveBlocked`、`TexSaveNotStarted`、`TexSaveStale` 六语言精确文案：
 
@@ -876,7 +876,7 @@ done
 - **白名单与拆分（业务 <400、计划 600 上限；测试 <800）**：
   - 新 `apps/nekooffice/src/note/tex_save.rs`（类型、对话框、错误/结果映射、单测）≤260。
   - 新 `note_session_tex_save.rs`（捕获、dialog current、begin/complete、绑定/标题/字节修订单测）≤240。
-  - 新 `tex_save_flow.rs`（UI 入口、dialog/worker 结果、disabled reason、上下文失效；≤300，若逼近则预授权拆 `tex_save_flow_guard.rs`）。
+  - 新 `tex_save_flow.rs`（UI 入口、dialog/worker 结果、disabled reason、上下文失效；≤300，预授权拆 `tex_save_flow_guard.rs` 作为测试/守卫模块，承载旧 ticket/Stale/上下文失效单测）。
   - 新 `tex_save_view.rs`（保存按钮/规则/状态反馈）≤170。
   - 修改 `crates/nekooffice-storage/src/selected_file.rs` 增 `new_tex`（保留 `new` 的 md/mdx 策略），`tests/selected_file/path.rs` 增用例；不改 platform 实现。
   - 修改 `note.rs`（`ActiveTexView.target_bound/reconciling`、模块/字段）、`note_session_tex.rs`（`TexTabState.bound_target`）、`note_session_view.rs`、`note_session_tex_open.rs`（初始化）、`note_ui.rs`（新增共享之外的 `tex_save_context`）、`note_save/flow.rs`（关闭时使两种 context 失效）、`note_save/view.rs`（清理两种 context）、`note_commands.rs`（活动 TeX 的 `Ctrl+S` 路由）、`tex_editor.rs`（接入保存控件与 badge 条件）。
@@ -885,6 +885,7 @@ done
 - **测试**：
   - 存储：`new_tex` 接受绝对 `.tex/.TEX` 与安全叶，拒绝 `.md`、`.tex.md`、`.tex.`、相对/`..`/NUL/超长叶；`new` 不接受 `.tex`；请求/基线构造规则不变。
   - 会话：精确字节捕获（BOM/CRLF/CR/混合/未知命令/空）；目标未绑定、revision 变化、prompt、IME、reconciling、已绑定时拒绝；`Saved` 的 Clean/StillDirty 绑定与修订；`Unknown` 绑定但无基线、reconciling 且无标题/成功；`Failed`/`Cancelled` 不绑定、可重试；`Stale` 不成功不绑定；标题转义仅成功更新；既有 Note 保存会话测试全通过。
+  - Headless/单元范围：旧 ticket 替换、docs `Stale`、失效当前上下文迟到结果等不可由公开 UI 自然构造的路径由预授权 `tex_save_flow_guard.rs` 或 `note_session_tex_save` 单测覆盖（区分“旧 ticket 静默忽略”与“当前 invalidated 上下文→NotStarted 清理”），不冒充 Headless app root。缺键 `TexSave*` 除 catalog `[unavailable]` 外须有动作/状态测试证明按钮可用性、pending、reconciling 与关闭阻塞不变。
   - Headless 生产路径（FixedEnglish，脚本化 `SelectedFilePort`）：新建/打开内存副本的 `tex-save` 与 `Ctrl+S`；请求过滤器 `LaTeX`/`tex`、默认名 `Untitled.tex`、pending/running 文案；成功写出的字节与捕获源逐字节相同；状态、目标绑定、标题、badge 隐藏、按钮禁用/reason；成功后再次编辑不触发覆盖，关闭 Cancel/Discard；对话框取消、非 `.tex`、路径无效、已存在、各端口失败、`Unconfirmed`/panic/Unknown、stale、ticket/状态变化/初始 IME/prompt/open/save-copy/trash/lease 阻断；编辑发生在对话框导致不写、发生在 worker 导致 `StillDirty`；关闭在对话框被阻止并使迟到结果零写，worker 中等待结算；旧 ticket/迟到结果不清新状态；混合 Note+TeX 与共享保存互斥；`Ctrl+S` Note 路由不变。
   - 真实 Linux `LinuxSelectedFilePort` 集成用例：在测试临时目录用 `new_tex` 创建 `.tex`，确认字节回读与 baseline；真实端口拒绝已存在文件且保持原内容。
   - 本地化：14 个 ID 六语言精确文案、非 critical、无参数、缺失目录 `[unavailable]`；`zh_CN` 检查按钮/原因/pending/错误与未命名/保存后字面标题；现有本地化与 startup 契约全通过。
