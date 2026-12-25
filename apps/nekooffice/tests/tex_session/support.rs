@@ -1,4 +1,5 @@
 use super::*;
+use nekooffice_platform::SelectedFilePort;
 use nsh_core::ImageData;
 use nsh_core::PasteEvent;
 use nsh_core::picker::PickedFile;
@@ -33,6 +34,63 @@ pub(super) fn start_english_sequence(documents: u64, displays: u64) -> Result<He
         640.0,
         None,
         Some((documents, displays)),
+    )
+}
+
+pub(super) fn start_mutable_with_save_port(
+    tag: Arc<Mutex<String>>,
+    calls: Arc<AtomicUsize>,
+    port: Arc<dyn SelectedFilePort>,
+) -> Result<Headless, String> {
+    start_full(
+        Arc::new(MutableLocale { tag, calls }),
+        960.0,
+        640.0,
+        None,
+        None,
+        Some(port),
+    )
+}
+
+pub(super) fn start_english_with_save_port(
+    port: Arc<dyn SelectedFilePort>,
+) -> Result<Headless, String> {
+    start_full(Arc::new(FixedEnglish), 960.0, 640.0, None, None, Some(port))
+}
+
+pub(super) fn start_chinese_with_save_port(
+    port: Arc<dyn SelectedFilePort>,
+) -> Result<Headless, String> {
+    start_full(Arc::new(FixedChinese), 960.0, 640.0, None, None, Some(port))
+}
+
+pub(super) fn start_chinese_sized_with_save_port(
+    width: f32,
+    height: f32,
+    port: Arc<dyn SelectedFilePort>,
+) -> Result<Headless, String> {
+    start_full(
+        Arc::new(FixedChinese),
+        width,
+        height,
+        None,
+        None,
+        Some(port),
+    )
+}
+
+pub(super) fn start_japanese_sized_with_save_port(
+    width: f32,
+    height: f32,
+    port: Arc<dyn SelectedFilePort>,
+) -> Result<Headless, String> {
+    start_full(
+        Arc::new(FixedJapanese),
+        width,
+        height,
+        None,
+        None,
+        Some(port),
     )
 }
 

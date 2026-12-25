@@ -9,6 +9,7 @@ use std::time::Duration;
 use nekooffice_app::AppProps;
 use nekooffice_app::startup_migration::app_root;
 use nekooffice_migration::{CandidateRoot, RootPresence, RootProbe, RootProbeError, StartupPlan};
+use nekooffice_platform::SelectedFilePort;
 use nekooffice_platform::settings::SettingsCancelFlag;
 use nekooffice_platform::system_locale::{
     LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
@@ -30,6 +31,12 @@ mod open_locale;
 mod open_stale;
 #[path = "tex_session/prompt.rs"]
 mod prompt;
+#[path = "tex_session/save.rs"]
+mod save;
+#[path = "tex_session/save_failures.rs"]
+mod save_failures;
+#[path = "tex_session/save_support.rs"]
+mod save_support;
 #[path = "tex_session/shortcuts.rs"]
 mod shortcuts;
 #[path = "tex_session/support.rs"]
@@ -115,7 +122,7 @@ fn start_sized(
     width: f32,
     height: f32,
 ) -> Result<Headless, String> {
-    start_configured(locale, width, height, None, None)
+    start_full(locale, width, height, None, None, None)
 }
 
 fn start_mutable(tag: Arc<Mutex<String>>, calls: Arc<AtomicUsize>) -> Result<Headless, String> {
@@ -140,6 +147,17 @@ fn start_configured(
     ticket_seed: Option<u64>,
     sequence_seed: Option<(u64, u64)>,
 ) -> Result<Headless, String> {
+    start_full(locale, width, height, ticket_seed, sequence_seed, None)
+}
+
+fn start_full(
+    locale: Arc<dyn SystemLocalePort>,
+    width: f32,
+    height: f32,
+    ticket_seed: Option<u64>,
+    sequence_seed: Option<(u64, u64)>,
+    save_port: Option<Arc<dyn SelectedFilePort>>,
+) -> Result<Headless, String> {
     let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(AbsentProbe);
     let mut props = AppProps::new(StartupPlan::empty(), probe).with_system_locale_port(locale);
     if let Some(seed) = ticket_seed {
@@ -147,6 +165,9 @@ fn start_configured(
     }
     if let Some((documents, displays)) = sequence_seed {
         props = props.with_note_sequence_seed(documents, displays);
+    }
+    if let Some(port) = save_port {
+        props = props.with_selected_file_port(port);
     }
     let config = EngineConfig {
         viewport: Size::new(Points(width), Points(height)),

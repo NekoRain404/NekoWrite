@@ -161,3 +161,44 @@ fn leaf_encoding_and_final_extension_rejections_are_exhaustive() {
     let text = format!("{error:?} {error}");
     assert!(!text.contains("private-sentinel"));
 }
+
+#[test]
+fn new_tex_accepts_only_tex_while_note_constructor_keeps_md_policy() {
+    for raw in ["/note.tex", "/dir/Chapters.TEX", "/Mixed.TeX"] {
+        let target = SelectedFileTarget::new_tex(raw).expect("valid tex target");
+        assert_eq!(target.as_os_str(), OsStr::new(raw));
+        assert_eq!(target.leaf_str(), raw.rsplit('/').next().unwrap());
+        assert_eq!(SelectedFileTarget::new(raw), Err(E::UnsupportedExtension));
+    }
+    for raw in ["/note.md", "/note.mdx", "/note.tex.md", "/note.tex."] {
+        assert_eq!(
+            SelectedFileTarget::new_tex(raw),
+            Err(E::UnsupportedExtension),
+            "{raw}"
+        );
+    }
+    for (raw, error) in [
+        ("relative.tex", E::Relative),
+        ("/dir/../x.tex", E::ParentDirectory),
+        ("/dir/./x.tex", E::CurrentDirectory),
+        ("/dir/x.tex/", E::TrailingSeparator),
+        ("/", E::RootPath),
+        ("/dir", E::UnsupportedExtension),
+    ] {
+        assert_eq!(SelectedFileTarget::new_tex(raw), Err(error), "{raw}");
+    }
+    assert_eq!(
+        SelectedFileTarget::new_tex(os_bytes(b"/dir/a\0.tex")),
+        Err(E::NulByte)
+    );
+    assert_eq!(
+        SelectedFileTarget::new_tex(os_bytes(b"/dir/\xFF.tex")),
+        Err(E::InvalidLeafEncoding)
+    );
+    let leaf_256 = format!("{}.tex", "a".repeat(252));
+    assert_eq!(leaf_256.len(), 256);
+    assert_eq!(
+        SelectedFileTarget::new_tex(format!("/dir/{leaf_256}")),
+        Err(E::LeafTooLong)
+    );
+}

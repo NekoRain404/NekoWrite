@@ -64,20 +64,26 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
                 .gap(px(8.0))
                 .w_full()
                 .min_w(px(0.0))
-                .child(
-                    text(move || {
-                        text_for(
-                            &note.locale_snapshot.get(),
-                            Message::new(MessageId::TexSourceBadge),
-                        )
-                    })
-                    .flex_shrink(1.0)
-                    .min_w(px(0.0))
-                    .whitespace_normal()
-                    .text_size(px(12.0))
-                    .text_color(TEXT)
-                    .test_id("tex-source-badge"),
-                )
+                .child(when(
+                    move || {
+                        let doc = doc.get().0;
+                        !doc.target_bound && !doc.reconciling
+                    },
+                    move || {
+                        text(move || {
+                            text_for(
+                                &note.locale_snapshot.get(),
+                                Message::new(MessageId::TexSourceBadge),
+                            )
+                        })
+                        .flex_shrink(1.0)
+                        .min_w(px(0.0))
+                        .whitespace_normal()
+                        .text_size(px(12.0))
+                        .text_color(TEXT)
+                        .test_id("tex-source-badge")
+                    },
+                ))
                 .child(
                     text(move || {
                         let id = if doc.get().0.dirty {
@@ -153,8 +159,10 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
                             .text_size(px(12.0))
                             .text_color(TEXT),
                         ),
-                ),
+                )
+                .child(super::tex_save_view::save_button(note)),
         )
+        .child(save_feedback(note))
         .child(when(
             move || note.edit_error.get(),
             move || {
@@ -205,6 +213,7 @@ fn tex_editor_changed(note: NoteUi, open: OpenId, generation: u64, text: &str) {
         .with(|session| session.tex_edit(open, generation, token, text));
     match result {
         Ok(EditOutcome::Applied { .. }) => {
+            note.clear_save_result();
             note.edit_error.set(false);
             note.sync();
         }
@@ -283,7 +292,78 @@ impl NoteUi {
             }
         });
         if matches!(outcome, HistoryOutcome::Applied { .. }) {
+            self.clear_save_result();
             self.sync();
         }
     }
+}
+
+fn feedback_line(
+    id: &'static str,
+    value: impl Fn() -> Option<String> + Copy + 'static,
+) -> impl IntoElement {
+    when(
+        move || value().is_some(),
+        move || {
+            view().w_full().min_w(px(0.0)).child(
+                text(move || value().unwrap_or_default())
+                    .w_full()
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id(id),
+            )
+        },
+    )
+}
+
+fn save_feedback(note: NoteUi) -> impl IntoElement {
+    let snapshot = note.locale_snapshot;
+    view()
+        .flex_col()
+        .gap(px(4.0))
+        .w_full()
+        .min_w(px(0.0))
+        .child(when(
+            move || note.save_phase.get() == super::SavePhase::DialogPending,
+            move || {
+                view().w_full().min_w(px(0.0)).child(
+                    text(move || {
+                        text_for(&snapshot.get(), Message::new(MessageId::TexSavePending))
+                    })
+                    .w_full()
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("tex-save-pending"),
+                )
+            },
+        ))
+        .child(when(
+            move || note.save_phase.get() == super::SavePhase::WorkerRunning,
+            move || {
+                view().w_full().min_w(px(0.0)).child(
+                    text(move || {
+                        text_for(&snapshot.get(), Message::new(MessageId::TexSaveRunning))
+                    })
+                    .w_full()
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("tex-save-running"),
+                )
+            },
+        ))
+        .child(feedback_line("tex-save-error", move || {
+            note.tex_save_error_text()
+        }))
+        .child(feedback_line("tex-save-status", move || {
+            note.tex_save_status_text()
+        }))
+        .child(feedback_line("tex-save-reason", move || {
+            note.tex_save_reason_text()
+        }))
 }

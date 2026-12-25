@@ -41,6 +41,11 @@ impl NoteUi {
                     context.invalidated = true;
                 }
             });
+            self.tex_save_context.with(|slot| {
+                if let Some(context) = slot.as_mut() {
+                    context.invalidated = true;
+                }
+            });
         }
         self.close_blocked.set(Some(CLOSE_SAVE_PENDING.to_owned()));
         true

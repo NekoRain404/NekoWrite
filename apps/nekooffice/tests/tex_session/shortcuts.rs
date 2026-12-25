@@ -11,7 +11,13 @@ fn tex_context_blocks_note_shortcuts_and_palette_but_closes_and_cycles() -> Resu
     assert_eq!(text(&app, "id:note-tab-1"), "#1 Untitled LaTeX •");
     assert!(!present(&app, "id:note-tab-2")?);
 
+    app.on_pick_save_path(None)?;
     app.press_key("mod+s")?;
+    wait_text(
+        &mut app,
+        "id:tex-save-status",
+        "Save cancelled; no file was written.",
+    )?;
     assert!(!present(&app, "id:note-save")?);
     assert!(!present(&app, "id:note-save-status")?);
 

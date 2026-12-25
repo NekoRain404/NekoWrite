@@ -37,6 +37,7 @@ mod note_session_save;
 mod note_session_search;
 mod note_session_tex;
 mod note_session_tex_open;
+mod note_session_tex_save;
 mod note_session_title;
 mod note_session_view;
 mod note_tab_cycle;
@@ -56,6 +57,9 @@ mod tex_home;
 mod tex_open;
 mod tex_open_flow;
 mod tex_open_home;
+mod tex_save;
+mod tex_save_flow;
+mod tex_save_view;
 
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Refusal, Revision};
 use nsh_core::prelude::*;
@@ -92,6 +96,7 @@ pub(crate) use note_ui::NoteUi;
 pub(crate) use save_copy::SaveCopyPhase;
 
 pub(crate) use crate::startup_migration::{BORDER, MUTED, PANEL, TEXT};
+pub(crate) use tex_save::TexSaveContext;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NoteKind {
@@ -180,6 +185,8 @@ pub struct ActiveTexView {
     pub input_pending: bool,
     pub can_undo: bool,
     pub can_redo: bool,
+    pub target_bound: bool,
+    pub reconciling: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

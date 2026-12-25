@@ -139,6 +139,20 @@ impl MessageId {
                 | Self::TexOpenUnreadable
                 | Self::TexOpenStateChanged
                 | Self::TexOpenExhausted
+                | Self::TexSave
+                | Self::TexSavePending
+                | Self::TexSaveRunning
+                | Self::TexSaveSaved
+                | Self::TexSaveStillDirty
+                | Self::TexSaveCancelled
+                | Self::TexSaveExists
+                | Self::TexSaveNotCreated
+                | Self::TexSaveNotTex
+                | Self::TexSaveUnknown
+                | Self::TexSaveBound
+                | Self::TexSaveBlocked
+                | Self::TexSaveNotStarted
+                | Self::TexSaveStale
                 | Self::HomeOpenDiskFile
                 | Self::NoteStatusClean
                 | Self::NoteStatusDirty

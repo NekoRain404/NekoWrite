@@ -1,11 +1,15 @@
+use super::save_support::*;
 use super::support::*;
 use super::*;
+use nekooffice_platform::SelectedFileWriteOutcome;
+use std::path::PathBuf;
 
-const TOOLBAR: [&str; 4] = [
+const TOOLBAR: [&str; 5] = [
     "id:tex-source-badge",
     "id:tex-dirty-status",
     "id:tex-undo",
     "id:tex-redo",
+    "id:tex-save",
 ];
 
 fn assert_inside(
@@ -129,5 +133,64 @@ fn localized_tex_toolbar_keeps_order_and_fits_at_960() -> Result<(), String> {
     for locale in ["ja", "zh-CN"] {
         assert_locale_fits(locale, 960.0)?;
     }
+    Ok(())
+}
+
+fn assert_feedback_fits(app: &Headless, selector: &str) -> Result<(), String> {
+    assert_inside(app, selector, 420.0, 640.0)?;
+    Ok(())
+}
+
+#[test]
+fn saved_bound_status_and_long_reason_fit_at_420() -> Result<(), String> {
+    let fake = ScriptedSavePort::new(vec![PortStep::Immediate(created())]);
+    let mut app = start_japanese_sized_with_save_port(420.0, 640.0, Arc::new(fake.clone()))?;
+    wait_text(&mut app, "id:note-home-new-latex", "新しい LaTeX 文書")?;
+    new_tex(&mut app)?;
+    paste(&mut app, "body")?;
+    app.on_pick_save_path(Some(PathBuf::from("/tmp/layout-save.tex")))?;
+    app.press("id:tex-save")?;
+    wait_text(
+        &mut app,
+        "id:tex-save-status",
+        "選択したファイルに保存しました。",
+    )?;
+    for selector in [
+        "id:tex-save",
+        "id:tex-save-status",
+        "id:tex-save-reason",
+        "id:tex-dirty-status",
+        "id:tex-undo",
+        "id:tex-redo",
+    ] {
+        assert_feedback_fits(&app, selector).map_err(|error| format!("ja bound {error}"))?;
+    }
+    assert_eq!(
+        text(&app, "id:tex-save-reason"),
+        "このファイルは作成済みです。このスライスでは再保存はできません。"
+    );
+    assert!(!present(&app, "id:tex-source-badge")?);
+    Ok(())
+}
+
+#[test]
+fn unknown_error_and_blocked_reason_fit_at_420_in_chinese() -> Result<(), String> {
+    let fake = ScriptedSavePort::new(vec![PortStep::Immediate(not_created(
+        SelectedFileWriteOutcome::Unconfirmed,
+    ))]);
+    let mut app = start_chinese_sized_with_save_port(420.0, 640.0, Arc::new(fake))?;
+    wait_text(&mut app, "id:note-home-new-latex", "新建 LaTeX 文档")?;
+    new_tex(&mut app)?;
+    app.on_pick_save_path(Some(PathBuf::from("/tmp/layout-unknown.tex")))?;
+    app.press("id:tex-save")?;
+    wait_text(
+        &mut app,
+        "id:tex-save-error",
+        "无法确认保存结果；所选文件可能已创建，也可能没有。由于结果未知，保存和关闭已被阻止。",
+    )?;
+    assert_feedback_fits(&app, "id:tex-save-error")
+        .map_err(|error| format!("zh unknown {error}"))?;
+    assert_feedback_fits(&app, "id:tex-save").map_err(|error| format!("zh save {error}"))?;
+    assert!(!present(&app, "id:tex-save-reason")?);
     Ok(())
 }

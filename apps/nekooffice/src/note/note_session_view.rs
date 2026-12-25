@@ -40,8 +40,8 @@ impl NoteSession {
             dirty: snapshot.dirty,
             input_pending: snapshot.input_pending,
             revision: snapshot.revision,
-            target_bound: false,
-            reconciling: false,
+            target_bound: snapshot.target.is_some(),
+            reconciling: snapshot.reconciling,
         })
     }
 
@@ -57,6 +57,8 @@ impl NoteSession {
             input_pending: snapshot.input_pending,
             can_undo: tab.source.can_undo(),
             can_redo: tab.source.can_redo(),
+            target_bound: snapshot.target.is_some(),
+            reconciling: snapshot.reconciling,
         })
     }
 }

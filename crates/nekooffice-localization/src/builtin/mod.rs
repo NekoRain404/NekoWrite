@@ -9,6 +9,7 @@ mod es;
 mod ja;
 mod ko;
 mod startup_surfaces;
+mod tex_save;
 mod zh_cn;
 mod zh_tw;
 

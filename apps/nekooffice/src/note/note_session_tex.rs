@@ -4,6 +4,7 @@
 use nekooffice_docs::{ActiveView, InputToken, OpenId, OpenResult, Refusal, WriterFormat};
 use nekooffice_tex::TexSource;
 
+use super::note_session::BoundTarget;
 use super::note_session::NoteSession;
 use super::{CompositionOutcome, EditOutcome, HistoryOutcome, NoteError, TabTitleKind};
 
@@ -13,6 +14,7 @@ pub(super) struct TexTabState {
     pub(super) pending: Option<InputToken>,
     pub(super) generation: u64,
     pub(super) title_kind: TabTitleKind,
+    pub(super) bound_target: Option<BoundTarget>,
 }
 
 impl NoteSession {
@@ -33,6 +35,7 @@ impl NoteSession {
                         pending: None,
                         generation: 0,
                         title_kind: TabTitleKind::TexUntitled,
+                        bound_target: None,
                     },
                 );
                 Ok(open)

@@ -36,6 +36,7 @@ impl NoteSession {
                         pending: None,
                         generation: 0,
                         title_kind: TabTitleKind::Literal,
+                        bound_target: None,
                     },
                 );
                 Ok(open)

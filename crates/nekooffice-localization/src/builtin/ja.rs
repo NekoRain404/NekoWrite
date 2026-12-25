@@ -531,5 +531,6 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plural(SelectionCount, &PLURAL),
     ];
     entries.extend(super::startup_surfaces::ja::entries());
+    entries.extend(super::tex_save::ja::entries());
     entries
 }

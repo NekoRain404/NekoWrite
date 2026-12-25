@@ -218,6 +218,7 @@ impl NoteUi {
         self.save_phase.set(SavePhase::Idle);
         self.clear_save_feedback();
         self.save_context.with(|slot| *slot = None);
+        self.tex_save_context.with(|slot| *slot = None);
         self.save_ticket.set(None);
         self.save_docs_ticket.with(|slot| *slot = None);
         self.bound_save_context.with(|slot| *slot = None);
@@ -233,6 +234,7 @@ impl NoteUi {
         }
         self.clear_save_feedback();
         self.save_context.with(|slot| *slot = None);
+        self.tex_save_context.with(|slot| *slot = None);
         self.save_ticket.set(None);
         self.save_docs_ticket.with(|slot| *slot = None);
         self.bound_save_context.with(|slot| *slot = None);

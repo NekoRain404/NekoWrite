@@ -423,5 +423,6 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plural(SelectionCount, &PLURAL),
     ];
     entries.extend(super::startup_surfaces::zh_tw::entries());
+    entries.extend(super::tex_save::zh_tw::entries());
     entries
 }

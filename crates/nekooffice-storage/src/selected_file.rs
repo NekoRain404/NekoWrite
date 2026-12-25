@@ -42,13 +42,25 @@ impl fmt::Display for SelectedFileTargetError {
 impl std::error::Error for SelectedFileTargetError {}
 
 fn supported_extension(leaf: &str) -> bool {
+    supported_extension_in(leaf, &["md", "mdx"])
+}
+
+fn supported_tex_extension(leaf: &str) -> bool {
+    supported_extension_in(leaf, &["tex"])
+}
+
+fn supported_extension_in(leaf: &str, allowed: &[&str]) -> bool {
     let Some((_, extension)) = leaf.rsplit_once('.') else {
         return false;
     };
-    extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("mdx")
+    allowed
+        .iter()
+        .any(|allowed| extension.eq_ignore_ascii_case(allowed))
 }
 
-/// Validated raw absolute single-file path with a UTF-8 `.md`/`.mdx` leaf.
+/// Validated raw absolute single-file path with a UTF-8 `.md`/`.mdx` or `.tex`
+/// leaf depending on the explicit constructor. `new` preserves the Note
+/// policy; `new_tex` accepts only `.tex`.
 /// Debug reports only lengths and never the raw path bytes.
 #[derive(Clone, PartialEq, Eq)]
 pub struct SelectedFileTarget {
@@ -75,7 +87,20 @@ impl SelectedFileTarget {
     /// UTF-8 leaf of at most 255 bytes, and a `.md`/`.mdx` final extension
     /// (ASCII case-insensitive).
     pub fn new(raw: impl Into<OsString>) -> Result<Self, SelectedFileTargetError> {
-        let raw = raw.into();
+        Self::validate(raw.into(), supported_extension)
+    }
+
+    /// Validate a raw absolute single-file path for a new `.tex` target.
+    /// Structural rules and errors are identical to [`Self::new`]; only the
+    /// final extension policy differs.
+    pub fn new_tex(raw: impl Into<OsString>) -> Result<Self, SelectedFileTargetError> {
+        Self::validate(raw.into(), supported_tex_extension)
+    }
+
+    fn validate(
+        raw: OsString,
+        extension_allowed: fn(&str) -> bool,
+    ) -> Result<Self, SelectedFileTargetError> {
         let bytes = raw.as_bytes();
         if bytes.is_empty() {
             return Err(SelectedFileTargetError::Empty);
@@ -111,7 +136,7 @@ impl SelectedFileTarget {
         let leaf = std::str::from_utf8(leaf_bytes)
             .map_err(|_| SelectedFileTargetError::InvalidLeafEncoding)?
             .to_owned();
-        if !supported_extension(&leaf) {
+        if !extension_allowed(&leaf) {
             return Err(SelectedFileTargetError::UnsupportedExtension);
         }
         let parent = if slash == 0 {
