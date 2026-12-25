@@ -182,17 +182,19 @@ fn handle_escape(note: NoteUi, settings: Option<SettingsUi>) {
     });
 }
 
-/// Search, palette and every active composition own Escape before history;
-/// history keeps its established branch before Settings so its close contract
-/// does not change while a document tab remains under the Home Settings panel.
+/// Search, palette and every active composition own Escape first. A live close
+/// prompt may cancel before history or Settings, but only when no higher owner
+/// is active; without a prompt, history keeps its branch before Settings.
 fn dispatch_escape(note: NoteUi, settings_visible: bool, close_settings: impl FnOnce()) {
     if note.search_open.get_untracked()
         || note.search_composing.get_untracked()
         || note.palette_open.get_untracked()
         || note.palette_composing.get_untracked()
         || note.rename_composing.get_untracked()
-        || note.prompt_live_untracked()
     {
+        return;
+    }
+    if note_close_prompt::handle_escape(note) {
         return;
     }
     if note.history_open.get_untracked() {

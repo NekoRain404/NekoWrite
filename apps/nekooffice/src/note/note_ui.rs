@@ -142,6 +142,50 @@ fn route_for_active(active: ActiveView) -> &'static str {
     }
 }
 
+/// Higher-layer owners that consume Escape before Settings or a close prompt.
+/// Deliberately excludes Home, the prompt itself and focus policy: those stay
+/// with each caller so the shared list has one meaning.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct EscapeOwners {
+    pub(crate) search_open: bool,
+    pub(crate) search_composing: bool,
+    pub(crate) palette_open: bool,
+    pub(crate) palette_composing: bool,
+    pub(crate) rename_open: bool,
+    pub(crate) rename_composing: bool,
+    pub(crate) any_tab_input_pending: bool,
+    pub(crate) save_pending: bool,
+    pub(crate) save_copy_pending: bool,
+    pub(crate) open_pending: bool,
+    pub(crate) history_open: bool,
+    pub(crate) history_restore_pending: bool,
+    pub(crate) trash_confirm_move: bool,
+    pub(crate) trash_confirm_delete: bool,
+    pub(crate) trash_dirty: bool,
+    pub(crate) trash_reservation_active: bool,
+    pub(crate) trash_panel_busy: bool,
+}
+
+pub(crate) fn escape_higher_owner_active(owners: EscapeOwners) -> bool {
+    owners.search_open
+        || owners.search_composing
+        || owners.palette_open
+        || owners.palette_composing
+        || owners.rename_open
+        || owners.rename_composing
+        || owners.any_tab_input_pending
+        || owners.save_pending
+        || owners.save_copy_pending
+        || owners.open_pending
+        || owners.history_open
+        || owners.history_restore_pending
+        || owners.trash_confirm_move
+        || owners.trash_confirm_delete
+        || owners.trash_dirty
+        || owners.trash_reservation_active
+        || owners.trash_panel_busy
+}
+
 impl NoteUi {
     pub(crate) fn new(
         seed: NoteSeed,
@@ -326,46 +370,48 @@ impl NoteUi {
     }
 
     /// Guards both Settings Escape dismissal and the deferred focus return:
-    /// every higher layer and in-flight document transaction keeps the key.
+    /// Home, no prompt and no higher owner keep the key available.
     pub(crate) fn settings_escape_ready(&self) -> bool {
         let view = self.view.get_untracked();
-        if view.active != ActiveView::Page(Page::Home) || view.prompt.is_some() {
-            return false;
+        view.active == ActiveView::Page(Page::Home)
+            && view.prompt.is_none()
+            && !self.escape_higher_owner_active()
+    }
+
+    /// Snapshot every Escape owner without subscribing the key callback; the
+    /// shared predicate below is also the single source for Settings and the
+    /// close prompt so the two lists cannot drift.
+    pub(crate) fn escape_owners(&self) -> EscapeOwners {
+        let view = self.view.get_untracked();
+        EscapeOwners {
+            search_open: self.search_open.get_untracked(),
+            search_composing: self.search_composing.get_untracked(),
+            palette_open: self.palette_open.get_untracked(),
+            palette_composing: self.palette_composing.get_untracked(),
+            rename_open: self.rename_open.get_untracked().is_some(),
+            rename_composing: self.rename_composing.get_untracked(),
+            // Any open tab may own IME input, including a background or
+            // window-round target while Home has no active document.
+            any_tab_input_pending: view.tabs.iter().any(|tab| tab.input_pending)
+                || view
+                    .active_doc
+                    .as_ref()
+                    .is_some_and(|doc| doc.input_pending),
+            save_pending: self.save_pending_untracked(),
+            save_copy_pending: self.save_copy_pending_untracked(),
+            open_pending: self.open_pending.get_untracked(),
+            history_open: self.history_open.get_untracked(),
+            history_restore_pending: self.history_restore_pending.get_untracked(),
+            trash_confirm_move: self.trash_confirm_move.get_untracked().is_some(),
+            trash_confirm_delete: self.trash_confirm_delete.get_untracked().is_some(),
+            trash_dirty: self.trash_dirty.get_untracked().is_some(),
+            trash_reservation_active: self.trash_reservation_active(),
+            trash_panel_busy: self.trash_panel_busy_untracked(),
         }
-        if self.search_open.get_untracked()
-            || self.search_composing.get_untracked()
-            || self.palette_open.get_untracked()
-            || self.palette_composing.get_untracked()
-        {
-            return false;
-        }
-        if self.rename_open.get_untracked().is_some() || self.rename_composing.get_untracked() {
-            return false;
-        }
-        if view
-            .active_doc
-            .as_ref()
-            .is_some_and(|doc| doc.input_pending)
-        {
-            return false;
-        }
-        if self.save_pending_untracked()
-            || self.save_copy_pending_untracked()
-            || self.open_pending.get_untracked()
-            || self.history_open.get_untracked()
-            || self.history_restore_pending.get_untracked()
-        {
-            return false;
-        }
-        if self.trash_confirm_move.get_untracked().is_some()
-            || self.trash_confirm_delete.get_untracked().is_some()
-            || self.trash_dirty.get_untracked().is_some()
-            || self.trash_reservation_active()
-            || self.trash_panel_busy_untracked()
-        {
-            return false;
-        }
-        true
+    }
+
+    pub(crate) fn escape_higher_owner_active(&self) -> bool {
+        escape_higher_owner_active(self.escape_owners())
     }
 
     pub(crate) fn is_page(&self, page: Page) -> bool {

@@ -1,6 +1,9 @@
 //! Modal close prompt rendering and close-progress feedback for memory notes.
 
 mod copy;
+mod escape;
+#[cfg(test)]
+mod escape_tests;
 
 use nekooffice_docs::{
     ActiveView, CloseAnswer, CloseBlock, CloseDecision, CloseProgress, OpenId, PromptToken,
@@ -82,6 +85,10 @@ pub(crate) fn handle_progress(
             note.status.set(Some(reason.to_owned()));
         }
     }
+}
+
+pub(crate) fn handle_escape(note: NoteUi) -> bool {
+    escape::handle_escape(note)
 }
 
 pub(crate) fn close_prompt_panel(note: NoteUi, win: WindowRef) -> impl IntoElement {
@@ -359,6 +366,32 @@ impl NoteUi {
         )
     }
 
+    /// Shared Cancel/answer path. Escape injects no WindowRef because its only
+    /// decision is Cancel, which never closes the window; stale button answers
+    /// keep their existing feedback while Escape stale answers stay silent.
+    pub(crate) fn answer_prompt_effect(
+        &self,
+        token: PromptToken,
+        decision: CloseDecision,
+        window: bool,
+        win: Option<&WindowRef>,
+        stale_feedback: bool,
+    ) {
+        let active_before = self.session.with(|session| session.active());
+        let Some(result) = self.answer_prompt_if_allowed(token, decision) else {
+            return;
+        };
+        match result {
+            Ok(progress) => handle_progress(*self, progress, window, win, active_before),
+            Err(NoteError::StaleAnswer) => {
+                if stale_feedback {
+                    self.close_stale.set(true);
+                }
+            }
+            Err(_) => {}
+        }
+    }
+
     pub(crate) fn answer_prompt(
         &self,
         token: PromptToken,
@@ -366,17 +399,7 @@ impl NoteUi {
         window: bool,
         win: &WindowRef,
     ) {
-        let active_before = self.session.with(|session| session.active());
-        let Some(result) = self.answer_prompt_if_allowed(token, decision) else {
-            return;
-        };
-        match result {
-            Ok(progress) => handle_progress(*self, progress, window, Some(win), active_before),
-            Err(NoteError::StaleAnswer) => {
-                self.close_stale.set(true);
-            }
-            Err(_) => {}
-        }
+        self.answer_prompt_effect(token, decision, window, Some(win), true);
     }
 }
 

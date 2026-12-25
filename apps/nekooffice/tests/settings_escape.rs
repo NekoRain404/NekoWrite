@@ -120,7 +120,8 @@ fn held_escape_closes_once_without_reopen_or_repeat_dispatch() -> Result<(), Str
 }
 
 #[test]
-fn close_prompt_keeps_escape_cancel_returns_settings_then_esc_closes() -> Result<(), String> {
+fn close_prompt_escape_cancels_prompt_settings_next_escape_closes_and_restores_focus()
+-> Result<(), String> {
     let (mut app, fake, _lease) =
         authorized_fake_app("esc-close-prompt", vec![initial_system()], vec![])?;
     app.wait_for("id:page-home")?;
@@ -134,14 +135,25 @@ fn close_prompt_keeps_escape_cancel_returns_settings_then_esc_closes() -> Result
     // Closing the dirty background tab raises the close prompt over Settings.
     app.press("id:note-tab-close-1")?;
     app.wait_for("id:note-close-prompt")?;
-    // The prompt owns the content slot while live; Escape must leave the
-    // hidden Settings panel open rather than dismissing it underneath.
-    app.press_key("escape")?;
-    app.wait_for("id:note-close-prompt")?;
-    app.press("id:note-close-cancel")?;
+    // Hold Escape long enough to deliver repeat frames: the first cancels the
+    // prompt, later frames must not reach Settings underneath it.
+    app.hold_key("escape", 5)?;
     wait_gone(&mut app, "id:note-close-prompt")?;
-    assert!(present(&app, "id:settings-panel")?);
+    app.wait_for("id:settings-panel")?;
+    for _ in 0..2 {
+        app.next_change(Duration::from_millis(20))?;
+        assert!(
+            present(&app, "id:settings-panel")?,
+            "repeat Escape must not close Settings after cancelling the prompt"
+        );
+    }
+    assert!(present(&app, "id:note-tab-1")?);
+    assert_eq!(fake.write_count(), 0);
 
+    // The next separate Escape closes Settings and returns focus to its opener.
+    app.press_key("escape")?;
+    wait_gone(&mut app, "id:settings-panel")?;
+    reopen_with_focus(&mut app)?;
     app.press_key("escape")?;
     wait_gone(&mut app, "id:settings-panel")?;
     assert_eq!(fake.write_count(), 0);
