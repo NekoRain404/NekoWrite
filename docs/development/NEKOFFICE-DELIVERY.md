@@ -1198,6 +1198,8 @@ pub(crate) enum TexBoundWorkerOutcome {
 - `apps/nekooffice/tests/tex_session/shortcuts.rs` 61 → ≤110（Ctrl+S 首存/覆盖/clean no-op 路由）。
 - `apps/nekooffice/tests/tex_session/save_support.rs` 212 → 仅必要时扩展（若复用脚本端口辅助）。
 
+- **额外白名单**：`apps/nekooffice/tests/note_session/overlay_locale.rs` 仅因本卡本地化 `note-revision` 更新断言，列入额外白名单（无生产行为变化）。
+
 #### 测试矩阵与不可达分支的诚实分层
 
 **层表（明确哪些分支不在 app_root 伪装）**：
@@ -1664,9 +1666,9 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | 文件 | 当前行数 | 预算/预期 | 说明 |
 |---|---:|---:|---|
 | `crates/nekooffice-localization/src/message_id.rs` | 292 | 332（≤335） | 末尾追加 40 variant |
-| `.../message_id_registry.rs` | 295 | 335（≤338） | `ALL` 末尾追加 40 |
-| `.../message_keys.rs` | 301 | 341（≤345） | 40 key；距 400 仍余 59 行 |
-| `.../message_metadata.rs` | 272 | 313（≤320） | `NoteRevision` args + 40 排除项 |
+| `.../message_id_registry.rs` | 295 | 380（实测 370） | `ALL` 末尾追加 40 |
+| `.../message_keys.rs` | 301 | 385（实测 376） | 40 key；距 400 仍余 59 行 |
+| `.../message_metadata.rs` | 272 | 360（实测 352） | `NoteRevision` args + 40 排除项 |
 | `.../catalog.rs` | 278 | 278（不改） | 无 plural/Count 新规则 |
 | `.../builtin/mod.rs` | 34 | 35 | `mod note_home;` |
 | `.../builtin/en.rs` | 515 | 516 | 末尾加 extend |
@@ -1680,29 +1682,29 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `apps/nekooffice/src/note.rs` | 292 | ≤315 | `TabTitleKind`、`ActiveNoteView.title_kind`、单映射、`#[cfg(test)] mod note_home_missing_tests;`、条件 `mod open_flow_view;` |
 | `apps/nekooffice/src/note/note_ui.rs` | 397 | 398（≤399） | 仅 `open_status/open_error` 类型与 import |
 | `apps/nekooffice/src/note/open_flow.rs` | 363 | ≤399；若 ≥400 预授权拆分 | 删除常量、ID 渲染、`templates_notice(note)` |
-| `apps/nekooffice/src/note/open_flow_view.rs` | 条件新 | ≤220 | **当** `open_flow.rs` 达到 400 时：拆出 `home_section`/`templates_notice`/局部渲染；不得混其它逻辑 |
+| `apps/nekooffice/src/note/open_flow_view.rs` | 条件新 | ≤230（review 补折行后 224） | **当** `open_flow.rs` 达到 400 时：拆出 `home_section`/`templates_notice`/局部渲染；不得混其它逻辑 |
 | `apps/nekooffice/src/note/note_constants.rs` | 33 | ≤36 | 保留 `TEX_EDIT_ERROR`；其余改 ID 别名/移除 |
 | `apps/nekooffice/src/note/note_open.rs` | 351 | ≤330 | `message_id()`；测试改映射 |
 | `apps/nekooffice/src/note/open_disk/state.rs` | 187 | ≤170 | `message_id()`；测试改映射 |
 | `apps/nekooffice/src/note/open_disk/flow.rs` | 323 | ≤330 | 写 ID；guard/worker 顺序不变 |
-| `apps/nekooffice/src/note/note_editor.rs` | 315 | ≤350 | revision/提示/源码标题/编辑错误/label/placeholder |
+| `apps/nekooffice/src/note/note_editor.rs` | 315 | ≤365（实测 352） | revision/提示/源码标题/编辑错误/label/placeholder |
 | `apps/nekooffice/src/note/tex_editor.rs` | 370 | ≤372 | 只把 `EDIT_ERROR` 引用改为 `TEX_EDIT_ERROR` |
 | `apps/nekooffice/src/note/note_session.rs` | 393 | ≤399 | `NoteTabState.title_kind`、`ActiveNoteView.title_kind`、view 取值 |
 | `apps/nekooffice/src/note/note_session_title.rs` | 357 | ≤390 | 新建/打开/重命名标题种类；断言更新 |
-| `apps/nekooffice/src/note/note_session_view.rs` | 64 | ≤67 | Note `title_kind_for` 返回真实 kind |
+| `apps/nekooffice/src/note/note_session_view.rs` | 64 | ≤75（基线已 70） | Note `title_kind_for` 返回真实 kind |
 | `apps/nekooffice/src/note/note_session_disk.rs` | 216 | ≤218 | 磁盘打开初始化 `Literal` |
 | `apps/nekooffice/src/note/note_tabs_tex.rs` | 44 | ≤80 | `resolve_title` + Note 分支 |
 | `apps/nekooffice/src/note/note_tabs.rs` | 255 | ≤258 | `templates_notice(note)` |
 | `apps/nekooffice/src/note/note_rename.rs` | 311 | ≤345 | 当前标题解析、打开时预填捕获、取消/重开测试 |
 | `apps/nekooffice/src/note/note_close_prompt.rs` | 366 | ≤369 | `PromptTitle` 传 `title_kind` |
-| `apps/nekooffice/src/note/note_close_prompt/copy.rs` | 197 | ≤235 | 标题解析；测试补 `title_kind`；缺默认标题仍可用 |
+| `apps/nekooffice/src/note/note_close_prompt/copy.rs` | 197 | ≤245（实测 238） | 标题解析；测试补 `title_kind`；缺默认标题仍可用 |
 | `apps/nekooffice/src/note/note_close_prompt_tex.rs` | 242 | ≤245 | 仅穷尽/helper 调用 |
 | `apps/nekooffice/src/note/note_close_prompt/escape_tests.rs` | 624 | ≤632 | `PromptTitle{title_kind: Literal}`；<800 |
 | `apps/nekooffice/src/note/tex_open_flow.rs` | 132 | ≤125 | 共享信号存 ID，删除预渲染 |
 | `apps/nekooffice/src/note/tex_open_home.rs` | 45 | ≤48 | Note pending 分支用 `NoteOpenPending` |
 | `apps/nekooffice/src/note/open_disk/flow_tests.rs` | 596 | ≤610 | `Option<MessageId>` 渲染/比较 |
 | `apps/nekooffice/src/note/tex_open_flow_guard.rs` | 305 | ≤325 | `Option<MessageId>` 渲染；保留 `[unavailable]` 断言 |
-| `apps/nekooffice/src/note/note_home_missing_tests.rs` | 新（`cfg(test)` 内部宿主） | ≤550 | 合成 missing snapshot；Home/editor/tab/resolve_title/`[unavailable]`/控件可用 |
+| `apps/nekooffice/src/note/note_home_missing_tests.rs` | 新（`cfg(test)` 内部宿主） | ≤650 | 合成 missing snapshot；Home/editor/tab/resolve_title/`[unavailable]`/控件可用 |
 | `apps/nekooffice/tests/note_session.rs` | 380 | ≤390 | 注册 3 个新模块；更新日语切换断言 |
 | `apps/nekooffice/tests/note_session/close_prompt_locale.rs` | 318 | ≤330 | 默认标题/revision 新译文 |
 | `apps/nekooffice/tests/note_session/home_locale.rs` | 新 | ≤650 | Home/editor/默认标题/内存错误/NoteNewFailed/IME 实时切换 |
