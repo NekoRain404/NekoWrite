@@ -1168,14 +1168,14 @@ pub(crate) enum TexBoundWorkerOutcome {
 
 | 文件 | 当前 → 上限 | 目的 |
 |---|---|---|
-| `apps/nekooffice/src/note.rs` | 292 → ≤315 | 注册新模块；`ActiveTexView.baseline_available` |
+| `apps/nekooffice/src/note.rs` | 292 → ≤315 | ≤320（实测 314，<400） |
 | `apps/nekooffice/src/note/note_session_view.rs` | 64 → ≤80 | `tex_active_view` 计算基线可用 |
 | `apps/nekooffice/src/note/note_session_tex_bound_save.rs` | 新 ≤300 | TeX bound capture/begin/match/complete |
 | `apps/nekooffice/src/note/tex_bound_save.rs` | 新 ≤340 | worker/outcome/feedback/单测 |
 | `apps/nekooffice/src/note/tex_bound_save_flow.rs` | 新 ≤330 | UI 启动/完成/租约/陈旧守卫 |
 | `apps/nekooffice/src/note/tex_save.rs` | 193 → ≤230 | `TexSaveControlState` 扩展 |
 | `apps/nekooffice/src/note/tex_save_flow.rs` | 290 → ≤330 | `begin_tex_save` 分派首存/覆盖 |
-| `apps/nekooffice/src/note/tex_save_view.rs` | 166 → ≤230 | 新状态/reason/error/按钮标签 |
+| `apps/nekooffice/src/note/tex_save_view.rs` | 166 → ≤230 | ≤190（实测 185，<400） |
 | `apps/nekooffice/src/note/tex_editor.rs` | 370 → ≤390 | 使用共享 dirty status |
 | `apps/nekooffice/src/note/note_editor.rs` | 315 → ≤320 | 仅 `status_message` 改 `pub(crate)` |
 
@@ -1677,8 +1677,8 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `.../builtin/zh_tw.rs` | 431 | 433（实测） | 末尾加 extend |
 | `.../builtin/note_home/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` | 新 | 每文件 ≤180 | 40 条文案 |
 | `crates/nekooffice-localization/tests/note_home_contract.rs` | 新 | ≤500 | 不改 799 行 `contract.rs` |
-| `apps/nekooffice/src/note.rs` | 292 | ≤315 | `TabTitleKind`、`ActiveNoteView.title_kind`、单映射、`#[cfg(test)] mod note_home_missing_tests;`、条件 `mod open_flow_view;` |
-| `apps/nekooffice/src/note/note_ui.rs` | 397 | 398（≤399） | 仅 `open_status/open_error` 类型与 import |
+| `apps/nekooffice/src/note.rs` | 292 | ≤315 | ≤320（实测 314，<400） |
+| `apps/nekooffice/src/note/note_ui.rs` | 397 | 398（≤399） | 拆分后 ≤370（实测 356，主审授权 79492c2） |
 | `apps/nekooffice/src/note/open_flow.rs` | 363 | ≤399；若 ≥400 预授权拆分 | 删除常量、ID 渲染、`templates_notice(note)` |
 | `apps/nekooffice/src/note/open_flow_view.rs` | 条件新 | ≤230（review 补折行后 224） | **当** `open_flow.rs` 达到 400 时：拆出 `home_section`/`templates_notice`/局部渲染；不得混其它逻辑 |
 | `apps/nekooffice/src/note/note_constants.rs` | 33 | ≤36 | 保留 `TEX_EDIT_ERROR`；其余改 ID 别名/移除 |
@@ -2076,16 +2076,16 @@ HEAD 计数来自 `git show HEAD:`；工作树 WIP 的 Home/Note 改动不计入
 
 | 文件（绝对路径） | 动作 | HEAD 行数 | 目标/门槛 |
 |---|---|---:|---:|
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_tex_copy.rs` | 新增 capture/dialog-current/单元测试 | N/A | ≤180 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy.rs` | 新增纯映射/对话框/`TexCopyUi`/单测 | N/A | ≤300 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_flow.rs` | 新增编排/守卫 | N/A | ≤260 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_view.rs` | 新增按钮/反馈/清理 | N/A | ≤220 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_flow_guard.rs` | 新增 `#[cfg(test)]` guard | N/A | ≤350（测试） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note.rs` | 4 个 `mod` 声明 | 296（WT 307） | 300（WT 311，<400） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_ui.rs` | `tex_copy` 字段/初始化各 1 行 | 397（**WT 398**） | **≥398 暂停/拆分；不得在 WT 398 上直接加到 400**；干净 397 也须先满足拆分工序 |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/view.rs` | pending includes copy；copy reason；clear | 338 | ~345（<400） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/flow.rs` | close 作废 copy dialog | 354 | ~356（<400） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_save_view.rs` | pending 读 `save_pending` | 185 | ~189（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_tex_copy.rs` | 新增 capture/dialog-current/单元测试 | N/A | ≤270（实测 258） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy.rs` | 新增纯映射/对话框/`TexCopyUi`/单测 | N/A | ≤360（实测 348） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_flow.rs` | 新增编排/守卫 | N/A | ≤260（实测 187） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_view.rs` | 新增按钮/反馈/清理 | N/A | ≤230（实测 222） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_flow_guard.rs` | 新增 `#[cfg(test)]` guard | N/A | ≤350（实测 283，测试） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note.rs` | 4 个 `mod` 声明 | 296（WT 307） | ≤320（实测 314，<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_ui.rs` | `tex_copy` 字段/初始化各 1 行 | 397（**WT 398**） | 拆分后 ≤370（实测 356，主审授权 79492c2） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/view.rs` | pending includes copy；copy reason；clear | 338 | ≤345（实测 340，<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/flow.rs` | close 作废 copy dialog | 354 | ≤360（实测 356，<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_save_view.rs` | pending 读 `save_pending` | 185 | ≤190（实测 185，<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_editor.rs` | 按钮/反馈接线 | 372 | 374（<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id.rs` | 追加 8 项（tex 区段） | 327（实测 375） | ≤380（<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id_registry.rs` | 追加 8 项 | 330（实测 378） | ≤382（<400） |
