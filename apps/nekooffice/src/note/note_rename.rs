@@ -8,7 +8,8 @@ use nekooffice_docs::OpenId;
 use nsh_core::element::input;
 use nsh_core::prelude::*;
 
-use super::{BORDER, IME_PENDING, NoteTitleError, NoteUi, TEXT, action_button};
+use super::note_tabs_tex::resolve_title;
+use super::{BORDER, IME_PENDING, NoteTitleError, NoteUi, TEXT, TabTitleKind, action_button};
 
 pub(crate) const RENAME_LABEL: &str = "Rename…";
 pub(crate) const RENAME_INPUT_LABEL: &str = "Document title";
@@ -39,7 +40,13 @@ pub(crate) fn rename_title_slot(note: NoteUi, open: OpenId) -> impl IntoElement 
                                 .get()
                                 .active_doc
                                 .filter(|doc| doc.open == open)
-                                .map(|doc| doc.title)
+                                .map(|doc| {
+                                    resolve_title(
+                                        &note.locale_snapshot.get(),
+                                        doc.title_kind,
+                                        &doc.title,
+                                    )
+                                })
                                 .unwrap_or_default()
                         })
                         .text_size(px(18.0))
@@ -165,7 +172,16 @@ impl NoteUi {
         if doc.input_pending {
             return;
         }
-        let Some(raw_title) = self.session.with(|session| session.active_raw_title()) else {
+        let raw_title = if doc.title_kind == TabTitleKind::Literal {
+            self.session.with(|session| session.active_raw_title())
+        } else {
+            Some(resolve_title(
+                &self.locale_snapshot.get_untracked(),
+                doc.title_kind,
+                &doc.title,
+            ))
+        };
+        let Some(raw_title) = raw_title else {
             return;
         };
         let Some(next_generation) = self.rename_generation.get_untracked().checked_add(1) else {

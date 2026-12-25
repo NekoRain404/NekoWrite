@@ -7,7 +7,6 @@ use nsh_core::prelude::*;
 use crate::selector::text_for;
 
 use super::open_disk::OpenKind;
-use super::open_flow::OPEN_PENDING_TEXT;
 use super::{BORDER, NoteUi, PANEL, TEXT};
 
 pub(crate) fn open_latex_button(note: NoteUi) -> impl IntoElement {
@@ -34,12 +33,10 @@ pub(crate) fn open_latex_button(note: NoteUi) -> impl IntoElement {
 }
 
 pub(crate) fn pending_text(note: NoteUi) -> String {
-    if note.open_kind.get() == Some(OpenKind::TexFile) {
-        text_for(
-            &note.locale_snapshot.get(),
-            Message::new(MessageId::TexOpenPending),
-        )
+    let id = if note.open_kind.get() == Some(OpenKind::TexFile) {
+        MessageId::TexOpenPending
     } else {
-        OPEN_PENDING_TEXT.to_owned()
-    }
+        MessageId::NoteOpenPending
+    };
+    text_for(&note.locale_snapshot.get(), Message::new(id))
 }

@@ -3,15 +3,13 @@
 //! isolated by `OpenKind`.
 
 use nekooffice_docs::{ActiveView, Page};
-use nekooffice_localization::{Message, MessageId};
+use nekooffice_localization::MessageId;
 use nsh_core::picker::PickedFile;
 use nsh_core::prelude::*;
 
-use crate::selector::text_for;
-
 use super::open_disk::{OpenKind, OpenPhase};
 use super::tex_open::{open_tex_pick_request, parse_picked_tex};
-use super::{IME_PENDING, NoteError, NoteUi};
+use super::{NoteError, NoteUi};
 
 impl NoteUi {
     fn tex_dialog_current(&self, ticket: u64) -> bool {
@@ -29,13 +27,9 @@ impl NoteUi {
             || input_pending
     }
 
-    fn tex_open_message(&self, id: MessageId) -> String {
-        text_for(&self.locale_snapshot.get_untracked(), Message::new(id))
-    }
-
     fn finish_tex_error(&self, id: MessageId) {
         self.open_status.set(None);
-        self.open_error.set(Some(self.tex_open_message(id)));
+        self.open_error.set(Some(id));
     }
 
     pub(crate) fn begin_open_tex_pick(&self) {
@@ -60,7 +54,7 @@ impl NoteUi {
             Ok(()) => {}
             Err(NoteError::PromptActive) => return,
             Err(NoteError::InputPending(_)) => {
-                self.open_error.set(Some(IME_PENDING.to_owned()));
+                self.open_error.set(Some(MessageId::NoteInputPending));
                 return;
             }
             Err(_) => return,
@@ -99,8 +93,7 @@ impl NoteUi {
         }
         let Some(file) = files.first() else {
             self.open_error.set(None);
-            self.open_status
-                .set(Some(self.tex_open_message(MessageId::TexOpenCancelled)));
+            self.open_status.set(Some(MessageId::TexOpenCancelled));
             return;
         };
         let opened = match parse_picked_tex(file) {

@@ -117,6 +117,7 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> A
         window,
         display: captured.display,
         title: captured.title,
+        title_kind: captured.title_kind,
     };
     let title_label = title_copy.clone();
     let title_text = title_copy.clone();

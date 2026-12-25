@@ -1,193 +1,13 @@
 //! Home open-file actions, picker lifecycle state and exact open feedback.
 
 use nekooffice_docs::{ActiveView, Page};
-use nekooffice_localization::{Message, MessageId};
-use nsh_base::button;
+use nekooffice_localization::MessageId;
 use nsh_core::picker::PickedFile;
 use nsh_core::prelude::*;
 
 use super::note_open::{OpenError, open_pick_request, parse_picked_file};
 use super::open_disk::{OpenKind, OpenPhase};
-use super::{
-    BORDER, HOME_MARKDOWN_NOTICE, MUTED, NEW_FAILED, NoteError, NoteKind, NoteUi,
-    OPEN_READING_TEXT, PANEL, TEXT, action_button,
-};
-use crate::selector::text_for;
-
-pub(crate) const TEMPLATES_NOTICE: &str = "Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home.";
-pub(crate) const OPEN_FILE_LABEL: &str = "Open Markdown file (memory only)…";
-pub(crate) const OPEN_PENDING_TEXT: &str = "Waiting for a file selection…";
-pub(crate) const OPEN_CANCELLED_TEXT: &str = "No file was selected; no tab was added.";
-pub(crate) const OPEN_COPY_NOTICE: &str = "Opened as a memory copy only; the original file is not modified. Saving writes a new file and never overwrites the original.";
-
-fn localized_action_button(
-    note: NoteUi,
-    test_id: &'static str,
-    label: MessageId,
-    on_press: impl Fn() + 'static,
-) -> impl IntoElement {
-    button()
-        .test_id(test_id)
-        .on_press(on_press)
-        .px(px(10.0))
-        .py(px(6.0))
-        .rounded(px(8.0))
-        .border_1()
-        .border_color(BORDER)
-        .bg(PANEL)
-        .child(
-            text(move || text_for(&note.locale_snapshot.get(), Message::new(label)))
-                .text_size(px(13.0))
-                .text_color(TEXT),
-        )
-}
-
-pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
-    let md = note;
-    let mdx = note;
-    let open_disk = note;
-    view()
-        .flex_col()
-        .gap(px(8.0))
-        .disabled(move || note.home_actions_disabled())
-        .child(
-            text(HOME_MARKDOWN_NOTICE)
-                .text_size(px(13.0))
-                .text_color(TEXT)
-                .test_id("note-home-notice"),
-        )
-        .child(
-            view()
-                .flex_row()
-                .gap(px(8.0))
-                .child(
-                    button()
-                        .test_id("note-home-new-md")
-                        .element_ref(&note.home_new_md_ref)
-                        .on_press(move || md.new_note(NoteKind::Md))
-                        .px(px(10.0))
-                        .py(px(6.0))
-                        .rounded(px(8.0))
-                        .border_1()
-                        .border_color(BORDER)
-                        .bg(PANEL)
-                        .child(
-                            text(move || {
-                                text_for(
-                                    &md.locale_snapshot.get(),
-                                    Message::new(MessageId::HomeNewMd),
-                                )
-                            })
-                            .text_size(px(13.0))
-                            .text_color(TEXT),
-                        ),
-                )
-                .child(localized_action_button(
-                    note,
-                    "note-home-new-mdx",
-                    MessageId::HomeNewMdx,
-                    move || {
-                        mdx.new_note(NoteKind::Mdx);
-                    },
-                ))
-                .child(super::tex_home::new_latex_button(note)),
-        )
-        .child(crate::trash::trash_button(note))
-        .child(when(
-            move || note.trash_open.get(),
-            move || crate::trash::trash_panel(note),
-        ))
-        .child(
-            view()
-                .flex_row()
-                .gap(px(8.0))
-                .child(localized_action_button(
-                    note,
-                    "note-home-open-disk-file",
-                    MessageId::HomeOpenDiskFile,
-                    move || {
-                        open_disk.begin_open_disk_pick();
-                    },
-                ))
-                .child(action_button(
-                    "note-home-open-file",
-                    OPEN_FILE_LABEL,
-                    move || {
-                        note.begin_open_pick();
-                    },
-                )),
-        )
-        .child(
-            view()
-                .flex_row()
-                .gap(px(8.0))
-                .child(super::tex_open_home::open_latex_button(note)),
-        )
-        .child(when(
-            move || note.open_pending.get() && note.open_phase.get() == OpenPhase::ReadingDisk,
-            move || {
-                view().child(
-                    text(OPEN_READING_TEXT)
-                        .text_size(px(12.0))
-                        .text_color(MUTED)
-                        .test_id("note-open-reading"),
-                )
-            },
-        ))
-        .child(when(
-            move || note.open_pending.get() && note.open_phase.get() != OpenPhase::ReadingDisk,
-            move || {
-                view().child(
-                    text(move || super::tex_open_home::pending_text(note))
-                        .text_size(px(12.0))
-                        .text_color(MUTED)
-                        .test_id("note-open-pending"),
-                )
-            },
-        ))
-        .child(when(
-            move || note.open_status.get().is_some(),
-            move || {
-                view().child(
-                    text(move || note.open_status.get().unwrap_or_default())
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-open-status"),
-                )
-            },
-        ))
-        .child(when(
-            move || note.open_error.get().is_some(),
-            move || {
-                view().child(
-                    text(move || note.open_error.get().unwrap_or_default())
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-open-error"),
-                )
-            },
-        ))
-        .child(when(
-            move || note.new_failed.get(),
-            move || {
-                view().child(
-                    text(NEW_FAILED)
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-new-failed"),
-                )
-            },
-        ))
-}
-
-pub(crate) fn templates_notice() -> impl IntoElement {
-    view().child(
-        text(TEMPLATES_NOTICE)
-            .text_size(px(13.0))
-            .text_color(MUTED)
-            .test_id("note-templates-notice"),
-    )
-}
+use super::{NoteError, NoteUi};
 
 impl NoteUi {
     pub(crate) fn home_actions_disabled(&self) -> bool {
@@ -240,14 +60,14 @@ impl NoteUi {
             Err(NoteError::PromptActive) => return,
             Err(NoteError::InputPending(_)) => {
                 self.open_error
-                    .set(Some(OpenError::InputPending.message().to_owned()));
+                    .set(Some(OpenError::InputPending.message_id()));
                 return;
             }
             Err(_) => return,
         }
         let Some(ticket) = self.open_ticket.get_untracked().checked_add(1) else {
             self.open_error
-                .set(Some(OpenError::TicketExhausted.message().to_owned()));
+                .set(Some(OpenError::TicketExhausted.message_id()));
             return;
         };
         self.open_ticket.set(ticket);
@@ -278,7 +98,7 @@ impl NoteUi {
         if self.trash_reservation_active() {
             self.open_status.set(None);
             self.open_error
-                .set(Some(OpenError::StatusChanged.message().to_owned()));
+                .set(Some(OpenError::StatusChanged.message_id()));
             return;
         }
         let input_pending = self
@@ -292,19 +112,19 @@ impl NoteUi {
         ) {
             self.open_status.set(None);
             self.open_error
-                .set(Some(OpenError::StatusChanged.message().to_owned()));
+                .set(Some(OpenError::StatusChanged.message_id()));
             return;
         }
         let Some(file) = files.first() else {
             self.open_error.set(None);
-            self.open_status.set(Some(OPEN_CANCELLED_TEXT.to_owned()));
+            self.open_status.set(Some(MessageId::NoteOpenCancelled));
             return;
         };
         let opened = match parse_picked_file(file) {
             Ok(opened) => opened,
             Err(error) => {
                 self.open_status.set(None);
-                self.open_error.set(Some(error.message().to_owned()));
+                self.open_error.set(Some(error.message_id()));
                 return;
             }
         };
@@ -328,12 +148,12 @@ impl NoteUi {
             Err(NoteError::SequenceExhausted) => {
                 self.open_status.set(None);
                 self.open_error
-                    .set(Some(OpenError::SequenceExhausted.message().to_owned()));
+                    .set(Some(OpenError::SequenceExhausted.message_id()));
             }
             Err(_) => {
                 self.open_status.set(None);
                 self.open_error
-                    .set(Some(OpenError::StatusChanged.message().to_owned()));
+                    .set(Some(OpenError::StatusChanged.message_id()));
             }
         }
     }

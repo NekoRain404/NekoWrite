@@ -32,6 +32,12 @@ mod close_prompt_locale;
 mod command_palette;
 #[path = "note_session/history_fixture.rs"]
 mod history_fixture;
+#[path = "note_session/home_disk_locale.rs"]
+mod home_disk_locale;
+#[path = "note_session/home_layout.rs"]
+mod home_layout;
+#[path = "note_session/home_locale.rs"]
+mod home_locale;
 #[path = "note_session/new_shortcut.rs"]
 mod new_shortcut;
 #[path = "note_session/open.rs"]
@@ -345,8 +351,6 @@ fn foreground_locale_reread_during_composition_keeps_preedit_body_and_revision()
     let mut app = start_with_props_locale(props, Arc::new(port))?;
     new_note(&mut app, false)?;
     app.compose("id:note-editor", "ni")?;
-    let revision = view_text(&app, "id:note-revision");
-    let tab = view_text(&app, "id:note-tab-1");
     assert_eq!(
         view_text(&app, "id:note-dirty-status"),
         "Composition pending (preedit is not document text)"
@@ -370,8 +374,8 @@ fn foreground_locale_reread_during_composition_keeps_preedit_body_and_revision()
     // the preedit is still pending (only explicit cancel ends it), the body and
     // revision are untouched, and the tab chip keeps its composing suffix.
     assert_eq!(editor_text(&app), "");
-    assert_eq!(view_text(&app, "id:note-revision"), revision);
-    assert_eq!(view_text(&app, "id:note-tab-1"), tab);
+    assert_eq!(view_text(&app, "id:note-revision"), "リビジョン 0");
+    assert_eq!(view_text(&app, "id:note-tab-1"), "#1 無題の MD…");
     app.compose("id:note-editor", "")?;
     wait_text(
         &mut app,
@@ -379,6 +383,6 @@ fn foreground_locale_reread_during_composition_keeps_preedit_body_and_revision()
         "未保存の変更はありません（メモリ内のみ。保存されていません）",
     )?;
     assert_eq!(editor_text(&app), "");
-    assert_eq!(view_text(&app, "id:note-revision"), revision);
+    assert_eq!(view_text(&app, "id:note-revision"), "リビジョン 0");
     Ok(())
 }

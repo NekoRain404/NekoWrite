@@ -549,6 +549,7 @@ fn missing_title_summary() -> String {
         window: false,
         display: 1,
         title: "draft".to_owned(),
+        title_kind: crate::note::TabTitleKind::Literal,
     };
     let title_unavailable = !copy::title_available(&snapshot, &title)
         && copy::title_text(&snapshot, &title) == "[unavailable]";

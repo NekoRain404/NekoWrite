@@ -38,6 +38,7 @@ impl MessageId {
             Self::NoteSearchTruncated => &["limit", "total"],
             Self::NoteSearchPositionLine => &["line"],
             Self::NoteSearchResultAccessible => &["display", "title", "position", "snippet"],
+            Self::NoteRevision => &["revision"],
             _ => &[],
         }
     }
@@ -306,6 +307,46 @@ impl MessageId {
                 | Self::NoteCommandSave
                 | Self::NoteCommandCloseTab
                 | Self::NoteCommandSearchTabs
+                | Self::NoteHomeMarkdownNotice
+                | Self::NoteTemplatesNotice
+                | Self::NoteOpenMemoryLabel
+                | Self::NoteOpenPending
+                | Self::NoteOpenCancelled
+                | Self::NoteOpenReading
+                | Self::NoteNewFailed
+                | Self::NoteOpenedCopyNotice
+                | Self::NoteOpenedDiskNotice
+                | Self::NoteEditorLabel
+                | Self::NoteEditorPlaceholder
+                | Self::NoteMemorySourceTitle
+                | Self::NoteDocumentSourceTitle
+                | Self::NoteEditRejected
+                | Self::NoteRevision
+                | Self::NoteUntitledMd
+                | Self::NoteUntitledMdx
+                | Self::NoteInputPending
+                | Self::NoteOpenTooLargeMemory
+                | Self::NoteOpenNotMarkdown
+                | Self::NoteOpenInvalidText
+                | Self::NoteOpenUnreadable
+                | Self::NoteOpenStateChanged
+                | Self::NoteOpenTicketExhausted
+                | Self::NoteOpenSequenceExhausted
+                | Self::NoteDiskDialogUnavailable
+                | Self::NoteDiskPathInvalid
+                | Self::NoteDiskTooLarge
+                | Self::NoteDiskMissing
+                | Self::NoteDiskUnsafe
+                | Self::NoteDiskUnsafePath
+                | Self::NoteDiskParentMissing
+                | Self::NoteDiskParentNotDirectory
+                | Self::NoteDiskPermission
+                | Self::NoteDiskUnsupported
+                | Self::NoteDiskChanged
+                | Self::NoteDiskSequenceExhausted
+                | Self::NoteDiskBusy
+                | Self::NoteDiskFormatConflict
+                | Self::NoteDiskWorkerPanic
         )
     }
 }

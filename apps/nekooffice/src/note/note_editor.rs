@@ -7,12 +7,10 @@ use nsh_core::{element::input, prelude::*};
 
 use crate::selector::text_for;
 
-use super::open_flow::OPEN_COPY_NOTICE;
 use super::{
     ActiveNoteView, BORDER, CLEAN_BOUND_STATUS, CLEAN_STATUS, COMPOSING_STATUS, CompositionOutcome,
-    DIRTY_BOUND_STATUS, DIRTY_STATUS, DOCUMENT_SOURCE_TITLE, EDIT_ERROR, EDITOR_LABEL,
-    EDITOR_PLACEHOLDER, EditOutcome, MEMORY_SOURCE_TITLE, NoteError, NoteUi, OPEN_DISK_NOTICE,
-    PANEL, RECONCILING_STATUS, TEXT,
+    DIRTY_BOUND_STATUS, DIRTY_STATUS, EditOutcome, NoteError, NoteUi, PANEL, RECONCILING_STATUS,
+    TEXT,
 };
 
 pub(crate) fn document_panel(note: NoteUi) -> impl IntoElement {
@@ -73,6 +71,9 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
         .child(
             view()
                 .flex_row()
+                .flex_wrap()
+                .w_full()
+                .min_w(px(0.0))
                 .items_center()
                 .gap(px(8.0))
                 .child(super::note_rename::rename_title_slot(note, open))
@@ -88,12 +89,22 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                     .test_id("note-dirty-status"),
                 )
                 .child(
-                    text(move || format!("Revision {}", doc.get().0.revision.get()))
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-revision"),
+                    text(move || {
+                        let revision = doc.get().0.revision.get().to_string();
+                        let message =
+                            Message::with_text(MessageId::NoteRevision, "revision", revision);
+                        text_for(&note.locale_snapshot.get(), message)
+                    })
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-revision"),
                 )
-                .child(super::note_trash_button(note)),
+                .child(
+                    view()
+                        .max_w(px(320.0))
+                        .min_w(px(0.0))
+                        .child(super::note_trash_button(note)),
+                ),
         )
         .child(super::save_controls(note))
         .child(super::save_copy::save_copy_controls(note))
@@ -109,10 +120,17 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
             },
             move || {
                 view().child(
-                    text(OPEN_COPY_NOTICE)
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-open-copy-notice"),
+                    text(move || {
+                        text_for(
+                            &note.locale_snapshot.get(),
+                            Message::new(MessageId::NoteOpenedCopyNotice),
+                        )
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-open-copy-notice"),
                 )
             },
         ))
@@ -120,10 +138,17 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
             move || doc.get().0.opened_disk,
             move || {
                 view().child(
-                    text(OPEN_DISK_NOTICE)
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-open-disk-notice"),
+                    text(move || {
+                        text_for(
+                            &note.locale_snapshot.get(),
+                            Message::new(MessageId::NoteOpenedDiskNotice),
+                        )
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-open-disk-notice"),
                 )
             },
         ))
@@ -136,10 +161,17 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                         move || note.edit_error.get(),
                         move || {
                             view().child(
-                                text(EDIT_ERROR)
-                                    .text_size(px(12.0))
-                                    .text_color(TEXT)
-                                    .test_id("note-edit-error"),
+                                text(move || {
+                                    text_for(
+                                        &note.locale_snapshot.get(),
+                                        Message::new(MessageId::NoteEditRejected),
+                                    )
+                                })
+                                .min_w(px(0.0))
+                                .whitespace_normal()
+                                .text_size(px(12.0))
+                                .text_color(TEXT)
+                                .test_id("note-edit-error"),
                             )
                         },
                     ))
@@ -147,8 +179,18 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                         input()
                             .test_id("note-editor")
                             .element_ref(&note.editor_ref)
-                            .label(EDITOR_LABEL)
-                            .placeholder(EDITOR_PLACEHOLDER)
+                            .label(move || {
+                                SharedString::from(text_for(
+                                    &note.locale_snapshot.get(),
+                                    Message::new(MessageId::NoteEditorLabel),
+                                ))
+                            })
+                            .placeholder(move || {
+                                text_for(
+                                    &note.locale_snapshot.get(),
+                                    Message::new(MessageId::NoteEditorPlaceholder),
+                                )
+                            })
                             .multiline(true)
                             .value(move || note.editor_text.get())
                             .p(px(10.0))
@@ -174,12 +216,15 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
                             .gap(px(4.0))
                             .child(
                                 text(move || {
-                                    if doc.get().0.target_bound {
-                                        DOCUMENT_SOURCE_TITLE
+                                    let id = if doc.get().0.target_bound {
+                                        MessageId::NoteDocumentSourceTitle
                                     } else {
-                                        MEMORY_SOURCE_TITLE
-                                    }
+                                        MessageId::NoteMemorySourceTitle
+                                    };
+                                    text_for(&note.locale_snapshot.get(), Message::new(id))
                                 })
+                                .min_w(px(0.0))
+                                .whitespace_normal()
                                 .text_size(px(12.0))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(TEXT)

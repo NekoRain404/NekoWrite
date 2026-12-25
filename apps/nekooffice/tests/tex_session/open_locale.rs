@@ -107,3 +107,48 @@ fn live_locale_switch_updates_pending_and_untitled_but_not_literal_filename() ->
     assert_eq!(text(&app, "id:note-tab-1"), "#1 Untitled LaTeX.tex •");
     Ok(())
 }
+
+#[test]
+fn live_locale_switch_updates_tex_cancel_and_error_feedback() -> Result<(), String> {
+    let tag = Arc::new(Mutex::new("ja".to_owned()));
+    let calls = Arc::new(AtomicUsize::new(0));
+    let mut app = start_mutable(tag.clone(), calls.clone())?;
+    wait_text(
+        &mut app,
+        "id:note-home-open-latex",
+        "LaTeX ファイルを開く（メモリのみ）…",
+    )?;
+    begin_open_latex(&mut app)?;
+    app.wait_for("id:note-open-pending")?;
+    app.answer_pick(Vec::new())?;
+    wait_text(
+        &mut app,
+        "id:note-open-status",
+        "ファイルが選択されなかったため、タブは追加されませんでした。",
+    )?;
+    switch_locale(&tag, &mut app, "zh-CN")?;
+    wait_text(
+        &mut app,
+        "id:note-open-status",
+        "未选择文件；未添加标签页。",
+    )?;
+    assert!(!present(&app, "id:note-tab-1")?);
+
+    begin_open_latex(&mut app)?;
+    app.wait_for("id:note-open-pending")?;
+    app.answer_pick(vec![picked_tex("bad.md", b"x")])?;
+    wait_text(
+        &mut app,
+        "id:note-open-error",
+        "所选文件不是 .tex 文件；未打开标签页。",
+    )?;
+    switch_locale(&tag, &mut app, "ja")?;
+    wait_text(
+        &mut app,
+        "id:note-open-error",
+        "選択したファイルは .tex ファイルではないため、タブを開きませんでした。",
+    )?;
+    assert!(!present(&app, "id:note-tab-1")?);
+    assert!(app.screen().enabled("id:note-home-open-latex")?);
+    Ok(())
+}

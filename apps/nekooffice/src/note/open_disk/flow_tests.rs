@@ -1,11 +1,18 @@
 use super::*;
 use crate::note::{NoteFilePorts, NoteKind, NoteSeed};
 use crate::route::HOME_ROUTE_ID;
+use crate::selector::text_for;
 use nekooffice_docs::Page;
+use nekooffice_localization::{Message, MessageId};
 use nsh_core::element::Root;
 use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
 use nsh_testing::Headless;
 use std::path::PathBuf;
+
+fn rendered(note: &NoteUi, id: Option<MessageId>) -> String {
+    id.map(|id| text_for(&note.locale_snapshot.get_untracked(), Message::new(id)))
+        .unwrap_or_default()
+}
 
 #[component]
 fn GuardProbe() -> impl IntoElement {
@@ -66,7 +73,7 @@ fn GuardProbe() -> impl IntoElement {
         2,
         Ok(Some(vec![PathBuf::from("/tmp/nko-disk-probe/state.md")])),
     );
-    let panel_error = note.open_error.get_untracked().unwrap_or_default();
+    let panel_error = rendered(&note, note.open_error.get_untracked());
     let panel_pending = note.open_pending.get_untracked();
     let panel_phase_idle = note.open_phase.get_untracked() == OpenPhase::Idle;
     note.panel_open.set(false);
@@ -86,7 +93,7 @@ fn GuardProbe() -> impl IntoElement {
     note.sync();
     note.open_error.set(None);
     note.begin_open_disk_pick();
-    let ime_error = note.open_error.get_untracked().unwrap_or_default();
+    let ime_error = rendered(&note, note.open_error.get_untracked());
     let ime_pending = note.open_pending.get_untracked();
     let ime_phase_idle = note.open_phase.get_untracked() == OpenPhase::Idle;
 
@@ -118,11 +125,13 @@ fn open_pending_guards_and_modal_state_changes_are_fail_closed() -> Result<(), S
         .accessibility(Some("id:disk-guard-probe"))?
         .expect("probe node")
         .name;
+    let snapshot = crate::snapshot::LocaleSnapshot::bootstrap();
+    let render = |id| text_for(&snapshot, Message::new(id));
     let expected = format!(
         "true|false|false|false|true|true|{}|true|false|false|true|{}|false|true|{}|false|true",
         "Save is unavailable while a file selection is in progress.",
-        OpenDiskError::StateChanged.message(),
-        crate::note::IME_PENDING,
+        render(OpenDiskError::StateChanged.message_id()),
+        render(MessageId::NoteInputPending),
     );
     assert_eq!(name, expected);
     Ok(())
@@ -191,13 +200,13 @@ fn TicketCleanupProbe() -> impl IntoElement {
     note.open_kind.set(Some(OpenKind::DiskFile));
     note.open_ticket.set(1);
     note.finish_open_disk_read(1, Ok((2, target.clone(), SelectedFileReadOutcome::Missing)));
-    let inner = note.open_error.get_untracked().unwrap_or_default();
+    let inner = note.open_error.get_untracked() == Some(OpenDiskError::WorkerPanic.message_id());
     let inner_clean = !note.open_pending.get_untracked()
         && note.open_phase.get_untracked() == OpenPhase::Idle
         && note.open_kind.get_untracked().is_none()
         && note.view.get_untracked().tabs.is_empty()
         && lease_free(note);
-    assert_eq!(inner, OpenDiskError::WorkerPanic.message());
+    assert!(inner);
 
     // Guard mismatch with the same ticket also clears pending instead of
     // leaving ReadingDisk behind.
@@ -207,12 +216,12 @@ fn TicketCleanupProbe() -> impl IntoElement {
     note.open_kind.set(Some(OpenKind::DiskFile));
     note.open_ticket.set(4);
     note.finish_open_disk_read(4, Ok((4, target.clone(), SelectedFileReadOutcome::Missing)));
-    let guard = note.open_error.get_untracked().unwrap_or_default();
+    let guard = note.open_error.get_untracked() == Some(OpenDiskError::StateChanged.message_id());
     let guard_clean = !note.open_pending.get_untracked()
         && note.open_phase.get_untracked() == OpenPhase::Idle
         && note.open_kind.get_untracked().is_none()
         && lease_free(note);
-    assert_eq!(guard, OpenDiskError::StateChanged.message());
+    assert!(guard);
 
     // DialogPending navigation cancels the open; the late dialog answer is
     // dropped with zero worker and no feedback left behind.
@@ -397,12 +406,7 @@ fn worker_ticket_and_dialog_cancellation_cleanup_are_fail_closed() -> Result<(),
         .accessibility(Some("id:disk-cleanup-probe"))?
         .expect("probe node")
         .name;
-    let expected = format!(
-        "{}|true|{}|true|true|true|true|true|true",
-        OpenDiskError::WorkerPanic.message(),
-        OpenDiskError::StateChanged.message(),
-    );
-    assert_eq!(name, expected);
+    assert_eq!(name, "true|true|true|true|true|true|true|true|true");
     Ok(())
 }
 
@@ -509,8 +513,7 @@ fn OldTicketInterleaveProbe() -> impl IntoElement {
     let b_completed = !note_b.open_pending.get_untracked()
         && note_b.open_phase.get_untracked() == OpenPhase::Idle
         && note_b.open_kind.get_untracked().is_none()
-        && note_b.open_error.get_untracked().as_deref()
-            == Some(OpenDiskError::PathInvalid.message())
+        && note_b.open_error.get_untracked() == Some(OpenDiskError::PathInvalid.message_id())
         && note_b.open_status.get_untracked().is_none()
         && note_b.disk_open_cancel.with(|slot| slot.is_none())
         && note_b.view.get_untracked().tabs.is_empty();

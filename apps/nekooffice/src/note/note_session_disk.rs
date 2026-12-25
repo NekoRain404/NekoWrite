@@ -8,6 +8,7 @@ use nekooffice_docs::{
 use nekooffice_note::{NoteSource, TextHistory};
 use nekooffice_platform::{SelectedFileReadSnapshot, SelectedFileTarget};
 
+use super::TabTitleKind;
 use super::note_open::{MAX_OPEN_BYTES, OpenedNote};
 use super::note_session::{BoundTarget, NoteSession, NoteTabState};
 
@@ -171,6 +172,7 @@ impl NoteSession {
                         source: NoteSource::from_source(&source),
                         pending: None,
                         generation: 0,
+                        title_kind: TabTitleKind::Literal,
                         opened_copy: false,
                         opened_disk: true,
                         raw_title,

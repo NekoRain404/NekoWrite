@@ -9,8 +9,8 @@ use nsh_core::PasteEvent;
 use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
 use nsh_testing::Headless;
 
-const JA_TAB: &str = "#1 Untitled MD を閉じますか？このタブを閉じると、未保存の変更は失われます。";
-const JA_WINDOW: &str = "#1 Untitled MD に未保存の変更があります。ウィンドウを閉じますか？";
+const JA_TAB: &str = "#1 無題の MD を閉じますか？このタブを閉じると、未保存の変更は失われます。";
+const JA_WINDOW: &str = "#1 無題の MD に未保存の変更があります。ウィンドウを閉じますか？";
 const JA_SAVE: &str = "保存（使用不可）";
 const JA_COPY: &str = "コピーを保存…";
 const JA_DISCARD: &str = "変更を破棄";
@@ -161,8 +161,6 @@ fn prompt_open_live_switch_updates_tab_prompt_labels_and_accessibility_without_s
     let (tag, calls) = mutable_locale();
     let mut app = start_mutable(Arc::clone(&tag), Arc::clone(&calls))?;
     open_dirty_prompt(&mut app, "body")?;
-    let revision = view_text(&app, "id:note-revision");
-    let tab = view_text(&app, "id:note-tab-1");
     assert_eq!(calls.load(Ordering::SeqCst), 1);
     switch_to(&tag, &mut app, "ja")?;
     wait_text(&mut app, "id:note-close-prompt-title", JA_TAB)?;
@@ -175,12 +173,12 @@ fn prompt_open_live_switch_updates_tab_prompt_labels_and_accessibility_without_s
     assert!(app.screen().enabled("id:note-close-cancel")?);
     assert_button_order(&app)?;
     assert_eq!(editor_text(&app), "body");
-    assert_eq!(view_text(&app, "id:note-revision"), revision);
+    assert_eq!(view_text(&app, "id:note-revision"), "リビジョン 1");
     assert_eq!(
         view_text(&app, "id:note-dirty-status"),
         "未保存の変更があります — メモリ内のみで、保存されていません"
     );
-    assert_eq!(view_text(&app, "id:note-tab-1"), tab);
+    assert_eq!(view_text(&app, "id:note-tab-1"), "#1 無題の MD •");
     app.press("id:note-close-discard")?;
     app.wait_for_gone("id:note-close-prompt", Duration::from_secs(2))?;
     app.wait_for("id:page-home")?;
@@ -213,11 +211,11 @@ fn window_prompt_live_switch_keeps_token_target_sequence_and_cancel_path() -> Re
     wait_text(
         &mut app,
         "id:note-close-prompt-title",
-        "#2 Untitled MDX に未保存の変更があります。ウィンドウを閉じますか？",
+        "#2 無題の MDX に未保存の変更があります。ウィンドウを閉じますか？",
     )?;
     app.press("id:note-close-cancel")?;
     app.wait_for_gone("id:note-close-prompt", Duration::from_secs(2))?;
-    assert_eq!(view_text(&app, "id:note-doc-title"), "Untitled MDX");
+    assert_eq!(view_text(&app, "id:note-doc-title"), "無題の MDX");
     assert_eq!(editor_text(&app), "two");
     Ok(())
 }
@@ -228,7 +226,6 @@ fn prompt_open_then_composition_then_locale_switch_preserves_preedit_body_and_re
     let (tag, calls) = mutable_locale();
     let mut app = start_mutable(Arc::clone(&tag), Arc::clone(&calls))?;
     open_dirty_prompt(&mut app, "base")?;
-    let revision = view_text(&app, "id:note-revision");
     app.compose("id:note-editor", "ni")?;
     let composing = "未保存の変更があります — メモリ内のみで、保存されていません";
     assert!(!view_text(&app, "id:note-dirty-status").is_empty());
@@ -242,11 +239,11 @@ fn prompt_open_then_composition_then_locale_switch_preserves_preedit_body_and_re
     )?;
     assert!(present(&app, "id:note-close-prompt")?);
     assert_eq!(editor_text(&app), "base");
-    assert_eq!(view_text(&app, "id:note-revision"), revision);
+    assert_eq!(view_text(&app, "id:note-revision"), "リビジョン 1");
     app.compose("id:note-editor", "")?;
     wait_text(&mut app, "id:note-dirty-status", composing)?;
     assert_eq!(editor_text(&app), "base");
-    assert_eq!(view_text(&app, "id:note-revision"), revision);
+    assert_eq!(view_text(&app, "id:note-revision"), "リビジョン 1");
     app.press("id:note-close-cancel")?;
     app.wait_for_gone("id:note-close-prompt", Duration::from_secs(2))?;
     Ok(())

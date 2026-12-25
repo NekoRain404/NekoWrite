@@ -3,8 +3,9 @@
 use super::*;
 use crate::note::{NoteFilePorts, NoteSeed};
 use crate::route::HOME_ROUTE_ID;
+use crate::selector::text_for;
 use crate::snapshot::{LocaleGeneration, LocaleSnapshot};
-use nekooffice_localization::{Catalog, CatalogSet, LanguageTag, RawMessage};
+use nekooffice_localization::{Catalog, CatalogSet, LanguageTag, Message, MessageId, RawMessage};
 use nsh_core::ImageData;
 use nsh_core::element::Root;
 use nsh_core::picker::PickedFile;
@@ -13,6 +14,11 @@ use nsh_testing::Headless;
 
 fn late_tex() -> PickedFile {
     PickedFile::new("late.tex", "text/x-tex", ImageData::new(b"late".to_vec()))
+}
+
+fn rendered(note: &NoteUi, id: Option<MessageId>) -> String {
+    id.map(|id| text_for(&note.locale_snapshot.get_untracked(), Message::new(id)))
+        .unwrap_or_default()
 }
 
 #[component]
@@ -57,7 +63,7 @@ fn FlowProbe() -> impl IntoElement {
     note.open_phase.set(OpenPhase::DialogPending);
     note.panel_open.set(true);
     note.finish_open_tex_pick(7, vec![late_tex()]);
-    let state_error = note.open_error.get_untracked().unwrap_or_default();
+    let state_error = rendered(&note, note.open_error.get_untracked());
     let state_tabs = note.session.with(|session| session.view().tabs.len());
     let state_pending = note.open_pending.get_untracked();
 
@@ -70,8 +76,8 @@ fn FlowProbe() -> impl IntoElement {
     note.open_phase.set(OpenPhase::DialogPending);
     note.finish_open_tex_pick(7, vec![late_tex()]);
     let stale_ticket = note.open_ticket.get_untracked();
-    let stale_error = note.open_error.get_untracked().unwrap_or_default();
-    let stale_status = note.open_status.get_untracked().unwrap_or_default();
+    let stale_error = rendered(&note, note.open_error.get_untracked());
+    let stale_status = rendered(&note, note.open_status.get_untracked());
     let stale_pending = note.open_pending.get_untracked();
     let stale_tabs = note.session.with(|session| session.view().tabs.len());
     let revision_after = note.session.with(|session| {
@@ -178,7 +184,7 @@ fn BeginGuardProbe() -> impl IntoElement {
     note.open_error.set(None);
     note.begin_open_tex_pick();
     let ime_blocked = !note.open_pending.get_untracked()
-        && note.open_error.get_untracked().as_deref() == Some(IME_PENDING);
+        && note.open_error.get_untracked() == Some(MessageId::NoteInputPending);
     let summary = format!(
         "{save_blocked}|{copy_blocked}|{busy_blocked}|{reservation_blocked}|{started}|{ime_blocked}"
     );
@@ -270,7 +276,7 @@ fn MissingCatalogProbe() -> impl IntoElement {
     note.open_ticket.set(3);
     note.open_phase.set(OpenPhase::DialogPending);
     note.finish_open_tex_pick(3, vec![late_tex()]);
-    let error = note.open_error.get_untracked().unwrap_or_default();
+    let error = rendered(&note, note.open_error.get_untracked());
     let pending_after = note.open_pending.get_untracked();
     let tabs = note.session.with(|session| session.view().tabs.len());
     let summary = format!("{pending}|{pending_kept}|{error}|{pending_after}|{tabs}");

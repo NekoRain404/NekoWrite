@@ -10,8 +10,8 @@ use nsh_core::{element::input, prelude::*};
 use crate::selector::text_for;
 
 use super::{
-    ActiveTexView, BORDER, CompositionOutcome, EDIT_ERROR, EditOutcome, HistoryOutcome, NoteError,
-    NoteUi, PANEL, TEXT,
+    ActiveTexView, BORDER, CompositionOutcome, EditOutcome, HistoryOutcome, NoteError, NoteUi,
+    PANEL, TEX_EDIT_ERROR, TEXT,
 };
 
 pub(crate) fn document_panel(note: NoteUi) -> impl IntoElement {
@@ -170,7 +170,7 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
             move || note.edit_error.get(),
             move || {
                 view().w_full().min_w(px(0.0)).child(
-                    text(EDIT_ERROR)
+                    text(TEX_EDIT_ERROR)
                         .w_full()
                         .min_w(px(0.0))
                         .whitespace_normal()

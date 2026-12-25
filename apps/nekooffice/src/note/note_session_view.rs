@@ -20,8 +20,8 @@ impl NoteSession {
     }
 
     pub(super) fn title_kind_for(&self, open: OpenId) -> Option<TabTitleKind> {
-        if self.tabs.contains_key(&open) {
-            return Some(TabTitleKind::Literal);
+        if let Some(tab) = self.tabs.get(&open) {
+            return Some(tab.title_kind);
         }
         self.tex_tabs.get(&open).map(|tab| tab.title_kind)
     }

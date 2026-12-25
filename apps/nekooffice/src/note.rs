@@ -13,6 +13,8 @@ mod note_constants;
 mod note_editor;
 mod note_file_lease;
 mod note_history;
+#[cfg(test)]
+mod note_home_missing_tests;
 mod note_new_shortcut;
 mod note_open;
 mod note_ports;
@@ -51,6 +53,7 @@ mod note_ui_sync;
 mod note_window;
 mod open_disk;
 mod open_flow;
+mod open_flow_view;
 mod save_copy;
 mod save_copy_prompt;
 mod tex_bound_save;
@@ -124,6 +127,13 @@ impl NoteKind {
         }
     }
 
+    pub(crate) const fn title_kind(self) -> TabTitleKind {
+        match self {
+            Self::Md => TabTitleKind::NoteUntitledMd,
+            Self::Mdx => TabTitleKind::NoteUntitledMdx,
+        }
+    }
+
     pub(crate) fn document_format(self) -> nekooffice_docs::DocumentFormat {
         nekooffice_docs::DocumentFormat::Writer(self.format())
     }
@@ -145,6 +155,8 @@ pub enum TabKind {
 pub enum TabTitleKind {
     Literal,
     TexUntitled,
+    NoteUntitledMd,
+    NoteUntitledMdx,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -166,6 +178,7 @@ pub struct ActiveNoteView {
     pub open: OpenId,
     pub display: u64,
     pub title: String,
+    pub title_kind: TabTitleKind,
     pub body: String,
     pub assembled: String,
     pub dirty: bool,
@@ -282,12 +295,11 @@ pub(crate) use note_tabs::{content_area, tab_strip};
 #[cfg(test)]
 pub(crate) use note_window::bind_window;
 pub(crate) use note_window::bind_window_with_settings;
-pub(crate) use open_flow::{home_section, templates_notice};
+pub(crate) use open_flow_view::{home_section, templates_notice};
 
 #[cfg(test)]
 mod tests {
     use super::NoteUi;
-
     #[test]
     fn note_ui_handle_stays_copy() {
         fn assert_copy<T: Copy>() {}

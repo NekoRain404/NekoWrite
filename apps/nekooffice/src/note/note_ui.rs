@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use nekooffice_docs::{ActiveView, OpenId, Page, SaveTicket};
+use nekooffice_localization::MessageId;
 use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
 use nekooffice_platform::save_history::HistoryVersionSummary;
 use nekooffice_platform::{
@@ -44,8 +45,8 @@ pub(crate) struct NoteUi {
     pub(crate) open_kind: Signal<Option<open_disk::OpenKind>>,
     pub(crate) open_phase: Signal<open_disk::OpenPhase>,
     pub(crate) disk_open_cancel: Stored<Option<CancelFlag>>,
-    pub(crate) open_status: Signal<Option<String>>,
-    pub(crate) open_error: Signal<Option<String>>,
+    pub(crate) open_status: Signal<Option<MessageId>>,
+    pub(crate) open_error: Signal<Option<MessageId>>,
     pub(crate) panel_open: Signal<bool>,
     pub(crate) task_owner: Owner,
     pub(crate) selected_file: Stored<Arc<dyn SelectedFilePort>>,
@@ -227,8 +228,8 @@ impl NoteUi {
             open_kind: signal(None::<open_disk::OpenKind>),
             open_phase: signal(open_disk::OpenPhase::Idle),
             disk_open_cancel: stored(None::<CancelFlag>),
-            open_status: signal(None::<String>),
-            open_error: signal(None::<String>),
+            open_status: signal(None::<MessageId>),
+            open_error: signal(None::<MessageId>),
             panel_open,
             task_owner: Owner::current(),
             selected_file: stored(ports.selected),

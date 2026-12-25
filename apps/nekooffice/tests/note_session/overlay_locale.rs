@@ -373,7 +373,6 @@ fn live_locale_switch_preserves_search_and_palette_state() -> Result<(), String>
     new_note(&mut app, false)?;
     app.paste("id:note-editor", &PasteEvent::new("needle one\nneedle two"))?;
     let editor = editor_text(&app);
-    let revision = view_text(&app, "id:note-revision");
     open_search(&mut app)?;
     app.type_text("id:note-search-input", "Untitled")?;
     assert_eq!(view_text(&app, "id:note-search-count"), "1 match");
@@ -396,7 +395,7 @@ fn live_locale_switch_preserves_search_and_palette_state() -> Result<(), String>
     assert_eq!(acc_name(&app, "id:note-search-result-1")?, JA[9]);
     assert_eq!(search_input(&app), "needle");
     assert_eq!(editor_text(&app), editor);
-    assert_eq!(view_text(&app, "id:note-revision"), revision);
+    assert_eq!(view_text(&app, "id:note-revision"), "リビジョン 1");
     assert_eq!(
         app.screen().active_descendant("id:note-search-input")?,
         selected

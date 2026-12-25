@@ -34,28 +34,17 @@ pub(crate) enum OpenError {
 }
 
 impl OpenError {
-    pub(crate) const fn message(self) -> &'static str {
+    pub(crate) const fn message_id(self) -> nekooffice_localization::MessageId {
+        use nekooffice_localization::MessageId::*;
         match self {
-            Self::TooLarge => {
-                "The selected file is larger than the 8 MiB memory-only limit; no tab was opened."
-            }
-            Self::UnsupportedExtension => {
-                "The selected file is not a .md or .mdx file; no tab was opened."
-            }
-            Self::InvalidText => "The selected file is not valid UTF-8 text; no tab was opened.",
-            Self::Unreadable => "The selected file could not be read; no tab was opened.",
-            Self::StatusChanged => {
-                "The file was not opened because the window state changed; no tab was added."
-            }
-            Self::TicketExhausted => {
-                "Could not start the file selection because the in-memory ticket is exhausted; no tab was opened."
-            }
-            Self::SequenceExhausted => {
-                "Could not open a new memory tab: the in-memory document sequence is exhausted."
-            }
-            Self::InputPending => {
-                "Finish (Enter) or cancel (Esc) the input method composition first."
-            }
+            Self::TooLarge => NoteOpenTooLargeMemory,
+            Self::UnsupportedExtension => NoteOpenNotMarkdown,
+            Self::InvalidText => NoteOpenInvalidText,
+            Self::Unreadable => NoteOpenUnreadable,
+            Self::StatusChanged => NoteOpenStateChanged,
+            Self::TicketExhausted => NoteOpenTicketExhausted,
+            Self::SequenceExhausted => NoteOpenSequenceExhausted,
+            Self::InputPending => NoteInputPending,
         }
     }
 }
@@ -297,42 +286,19 @@ mod tests {
     }
 
     #[test]
-    fn every_open_error_message_is_exact() {
+    fn every_open_error_maps_to_the_frozen_message_id() {
+        use nekooffice_localization::MessageId::*;
         for (error, expected) in [
-            (
-                OpenError::TooLarge,
-                "The selected file is larger than the 8 MiB memory-only limit; no tab was opened.",
-            ),
-            (
-                OpenError::UnsupportedExtension,
-                "The selected file is not a .md or .mdx file; no tab was opened.",
-            ),
-            (
-                OpenError::InvalidText,
-                "The selected file is not valid UTF-8 text; no tab was opened.",
-            ),
-            (
-                OpenError::Unreadable,
-                "The selected file could not be read; no tab was opened.",
-            ),
-            (
-                OpenError::StatusChanged,
-                "The file was not opened because the window state changed; no tab was added.",
-            ),
-            (
-                OpenError::TicketExhausted,
-                "Could not start the file selection because the in-memory ticket is exhausted; no tab was opened.",
-            ),
-            (
-                OpenError::SequenceExhausted,
-                "Could not open a new memory tab: the in-memory document sequence is exhausted.",
-            ),
-            (
-                OpenError::InputPending,
-                "Finish (Enter) or cancel (Esc) the input method composition first.",
-            ),
+            (OpenError::TooLarge, NoteOpenTooLargeMemory),
+            (OpenError::UnsupportedExtension, NoteOpenNotMarkdown),
+            (OpenError::InvalidText, NoteOpenInvalidText),
+            (OpenError::Unreadable, NoteOpenUnreadable),
+            (OpenError::StatusChanged, NoteOpenStateChanged),
+            (OpenError::TicketExhausted, NoteOpenTicketExhausted),
+            (OpenError::SequenceExhausted, NoteOpenSequenceExhausted),
+            (OpenError::InputPending, NoteInputPending),
         ] {
-            assert_eq!(error.message(), expected);
+            assert_eq!(error.message_id(), expected);
         }
     }
 

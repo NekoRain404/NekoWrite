@@ -245,7 +245,7 @@ pub(crate) fn content_area(
                             ))
                             .child(when(
                                 move || note.is_page(Page::Templates),
-                                crate::note::templates_notice,
+                                move || crate::note::templates_notice(note),
                             )),
                     ),
                 )

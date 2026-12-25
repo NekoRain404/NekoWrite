@@ -441,7 +441,6 @@ fn japanese_switch_updates_home_status_and_live_tab_close_without_document_chang
     )?;
     app.press("id:note-rename-confirm")?;
     app.wait_for("id:note-editor")?;
-    let revision = view_text(&app, "id:note-revision");
     let body = editor_text(&app);
     let undo_enabled = app.screen().enabled("id:note-undo")?;
     assert_eq!(editor_text(&app), "body");
@@ -487,7 +486,7 @@ fn japanese_switch_updates_home_status_and_live_tab_close_without_document_chang
         "#1 note {x} \\u{202E} を閉じる"
     );
     assert_eq!(editor_text(&app), body);
-    assert_eq!(view_text(&app, "id:note-revision"), revision);
+    assert_eq!(view_text(&app, "id:note-revision"), "リビジョン 1");
     assert_eq!(view_text(&app, "id:note-tab-1"), "#1 note {x} \\u{202E} •");
     assert_eq!(app.screen().count("id:note-tab-1")?, 1);
     assert_eq!(app.screen().enabled("id:note-undo")?, undo_enabled);

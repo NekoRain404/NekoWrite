@@ -15,9 +15,9 @@ use nsh_core::prelude::*;
 use super::super::note_file_lease::FileWorkerLease;
 use super::super::note_open::{OpenError, parse_disk_markdown};
 use super::super::note_session_disk::DiskOpenFailure;
-use super::super::open_flow::OPEN_CANCELLED_TEXT;
-use super::super::{IME_PENDING, NoteError, NoteUi};
+use super::super::{NoteError, NoteUi};
 use super::{OpenDiskError, OpenKind, OpenPhase};
+use nekooffice_localization::MessageId;
 
 pub(crate) fn open_disk_pick_request() -> OpenDialog {
     OpenDialog::files()
@@ -64,13 +64,13 @@ impl NoteUi {
     fn finish_disk_error(&self, error: OpenDiskError) {
         self.reset_disk_open_state();
         self.open_status.set(None);
-        self.open_error.set(Some(error.message().to_owned()));
+        self.open_error.set(Some(error.message_id()));
     }
 
     fn finish_disk_cancelled(&self) {
         self.reset_disk_open_state();
         self.open_error.set(None);
-        self.open_status.set(Some(OPEN_CANCELLED_TEXT.to_owned()));
+        self.open_status.set(Some(MessageId::NoteOpenCancelled));
     }
 
     fn finish_disk_success(&self) {
@@ -109,14 +109,14 @@ impl NoteUi {
             Ok(()) => {}
             Err(NoteError::PromptActive) => return,
             Err(NoteError::InputPending(_)) => {
-                self.open_error.set(Some(IME_PENDING.to_owned()));
+                self.open_error.set(Some(MessageId::NoteInputPending));
                 return;
             }
             Err(_) => return,
         }
         let Some(ticket) = self.open_ticket.get_untracked().checked_add(1) else {
             self.open_error
-                .set(Some(OpenDiskError::TicketExhausted.message().to_owned()));
+                .set(Some(OpenDiskError::TicketExhausted.message_id()));
             return;
         };
         self.open_ticket.set(ticket);

@@ -8,6 +8,7 @@ use nsh_core::{element::desktop::WindowRef, prelude::*};
 
 use crate::selector::text_for;
 
+use super::note_tabs_tex::resolve_title;
 use super::{BORDER, NoteUi, PANEL, PromptView, TEXT, TabTitleKind};
 
 type Snapshot = crate::snapshot::LocaleSnapshot;
@@ -20,10 +21,7 @@ fn title_message(
     literal_title: &str,
 ) -> Message {
     let display = display_number.to_string();
-    let title = match title_kind {
-        TabTitleKind::TexUntitled => text_for(snapshot, Message::new(MessageId::TexTabTitle)),
-        TabTitleKind::Literal => literal_title.to_owned(),
-    };
+    let title = resolve_title(snapshot, title_kind, literal_title);
     let id = if window {
         MessageId::NoteCloseWindowTitle
     } else {

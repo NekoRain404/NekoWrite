@@ -11,7 +11,7 @@ use nekooffice_migration::escape_inventory_display;
 use nekooffice_note::{NoteSource, TextHistory};
 
 use super::note_session::{NoteSession, NoteTabState};
-use super::{NoteError, NoteKind};
+use super::{NoteError, NoteKind, TabTitleKind};
 
 pub const MAX_NOTE_TITLE_BYTES: usize = 255;
 
@@ -40,7 +40,7 @@ impl NoteSession {
     pub fn new_note(&mut self, kind: NoteKind) -> Result<OpenId, NoteError> {
         let title = kind.title().to_owned();
         let raw_title = title.clone();
-        self.create_note(kind, title, raw_title, None, false)
+        self.create_note(kind, title, raw_title, None, false, kind.title_kind())
     }
 
     /// Legacy three-argument open: the passed title is used verbatim as both
@@ -53,7 +53,14 @@ impl NoteSession {
     ) -> Result<OpenId, NoteError> {
         let title = title.into();
         let raw_title = title.clone();
-        self.create_note(kind, title, raw_title, Some(source), true)
+        self.create_note(
+            kind,
+            title,
+            raw_title,
+            Some(source),
+            true,
+            TabTitleKind::Literal,
+        )
     }
 
     /// Open with an already-escaped display title and a separate raw basename
@@ -65,7 +72,14 @@ impl NoteSession {
         raw_title: String,
         source: &str,
     ) -> Result<OpenId, NoteError> {
-        self.create_note(kind, display_title, raw_title, Some(source), true)
+        self.create_note(
+            kind,
+            display_title,
+            raw_title,
+            Some(source),
+            true,
+            TabTitleKind::Literal,
+        )
     }
 
     fn create_note(
@@ -75,6 +89,7 @@ impl NoteSession {
         raw_title: String,
         source: Option<&str>,
         opened_copy: bool,
+        title_kind: TabTitleKind,
     ) -> Result<OpenId, NoteError> {
         self.can_begin_open()?;
         let (document_id, next_document, next_display) = self.next_identity("note")?;
@@ -95,6 +110,7 @@ impl NoteSession {
                         source,
                         pending: None,
                         generation: 0,
+                        title_kind,
                         opened_copy,
                         opened_disk: false,
                         raw_title,
@@ -139,6 +155,7 @@ impl NoteSession {
         apply_renamed_display(&mut self.workspace, &snapshot.doc_id, display)?;
         if let Some(tab) = self.tabs.get_mut(&open) {
             tab.raw_title = raw_title;
+            tab.title_kind = TabTitleKind::Literal;
         }
         Ok(())
     }
@@ -234,6 +251,7 @@ mod tests {
         );
         assert_eq!(session.view().tabs[0].title, original_title);
         assert_eq!(session.active_raw_title(), original_raw);
+        assert_eq!(session.tabs[&open].title_kind, TabTitleKind::NoteUntitledMd);
         assert_eq!(session.rename(open, "a".repeat(255)), Ok(()));
         assert_eq!(session.rename(open, "汉".repeat(85)), Ok(()));
         assert_eq!(session.view().tabs[0].title, "汉".repeat(85));
@@ -280,6 +298,10 @@ mod tests {
 
         let dirty = dirty_md(&mut session);
         session.activate(dirty).expect("activate dirty");
+        assert_eq!(
+            session.title_kind_for(dirty),
+            Some(TabTitleKind::NoteUntitledMd)
+        );
         let prompt = match session.begin_close_tab(dirty).expect("prompt") {
             CloseProgress::Prompt(prompt) => prompt,
             other => panic!("unexpected progress: {other:?}"),
@@ -298,7 +320,7 @@ mod tests {
                 target: dirty,
                 display: session.tabs[&dirty].display,
                 kind: TabKind::Note,
-                title_kind: TabTitleKind::Literal,
+                title_kind: TabTitleKind::NoteUntitledMd,
                 title: "Untitled MD".to_owned(),
                 window: false,
                 target_bound: false,
@@ -330,6 +352,7 @@ mod tests {
             .open_source(NoteKind::Mdx, "A\\u{202E}.mdx", "body")
             .expect("legacy");
         assert_eq!(session.view().tabs[0].title, "A\\u{202E}.mdx");
+        assert_eq!(session.view().tabs[0].title_kind, TabTitleKind::Literal);
         assert_eq!(
             session.active_raw_title().as_deref(),
             Some("A\\u{202E}.mdx")
@@ -340,6 +363,10 @@ mod tests {
             .open_source_with_raw(NoteKind::Md, display.clone(), raw.to_owned(), "source")
             .expect("with raw");
         assert_eq!(session.view().active_doc.as_ref().unwrap().title, display);
+        assert_eq!(
+            session.view().active_doc.as_ref().unwrap().title_kind,
+            TabTitleKind::Literal
+        );
         assert_eq!(session.active_raw_title().as_deref(), Some(raw));
         assert!(session.view().active_doc.as_ref().unwrap().opened_copy);
         assert_eq!(session.rename(opened, raw.to_owned()), Ok(()));
@@ -353,5 +380,45 @@ mod tests {
             "new\\u{202E}"
         );
         assert!(session.view().active_doc.unwrap().opened_copy);
+    }
+    #[test]
+    fn disk_open_keeps_literal_title_kind() {
+        use crate::note::note_open::OpenedNote;
+        use crate::note::note_session_disk::DiskOpenOutcome;
+        use nekooffice_docs::SaveTargetId;
+        use nekooffice_platform::{
+            CancelFlag, LinuxSelectedFileReadPort, SelectedFileReadOutcome, SelectedFileReadPort,
+            SelectedFileReadRequest, SelectedFileTarget,
+        };
+        let dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../apps/desktop/src-tauri/target");
+        let dir = std::fs::canonicalize(dir).expect("target dir");
+        let path = dir.join("nko-title-disk.md");
+        std::fs::write(&path, b"disk").expect("write fixture");
+        let target = SelectedFileTarget::new(path.to_str().expect("path")).expect("target");
+        let request = SelectedFileReadRequest::new(target.clone(), 1).expect("request");
+        let snapshot = match LinuxSelectedFileReadPort::new()
+            .read_existing_file(&request, &CancelFlag::new())
+        {
+            SelectedFileReadOutcome::Read(snapshot) => snapshot,
+            other => panic!("unexpected read: {other:?}"),
+        };
+        let mut session = NoteSession::new(NoteSeed::default());
+        let opened = OpenedNote {
+            kind: NoteKind::Md,
+            title: "d.md".into(),
+            raw_title: "d.md".into(),
+            source: "d".into(),
+        };
+        assert_eq!(
+            session.open_disk_file(opened, target, SaveTargetId::new("d:1"), snapshot),
+            Ok(DiskOpenOutcome::Opened)
+        );
+        let open = session.workspace.active_document().expect("active");
+        assert_eq!(session.title_kind_for(open), Some(TabTitleKind::Literal));
+        assert_eq!(
+            session.view().active_doc.unwrap().title_kind,
+            TabTitleKind::Literal
+        );
     }
 }
