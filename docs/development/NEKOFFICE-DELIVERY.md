@@ -1184,7 +1184,7 @@ pub(crate) enum TexBoundWorkerOutcome {
 
 **测试（均 <800）**
 
-- 新 `apps/nekooffice/src/note/tex_bound_save_flow_guard.rs` ≤650（Headless probe + 陈旧/租约/未知持久单测）。
+- 新 `apps/nekooffice/src/note/tex_bound_save_flow_guard.rs` ≤800（Headless probe + 陈旧/租约/未知持久/负向矩阵单测；review 补齐后 794，硬上限 800）。
 - `apps/nekooffice/src/note/tex_save_flow_guard.rs` 544 → ≤600（更新 `TexSaveBound` 文案与首存后续保护）。
 - 新 `apps/nekooffice/tests/tex_session/overwrite_support.rs` ≤340（CARGO_TARGET_TMPDIR 0700 fixture、真实检查辅助、ScriptedCheck/Replace、CountingReplace、Gate）。
 - 新 `apps/nekooffice/tests/tex_session/overwrite.rs` ≤500（成功、精确字节、StillDirty、真实 Linux port、布局/选择器/无假支持）。
