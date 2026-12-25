@@ -1168,7 +1168,7 @@ pub(crate) enum TexBoundWorkerOutcome {
 
 | 文件 | 当前 → 上限 | 目的 |
 |---|---|---|
-| `apps/nekooffice/src/note.rs` | 292 → ≤315 | ≤320（实测 314，<400） |
+| `apps/nekooffice/src/note.rs` | 292 → ≤315 | 注册新模块；`ActiveTexView.baseline_available` |
 | `apps/nekooffice/src/note/note_session_view.rs` | 64 → ≤80 | `tex_active_view` 计算基线可用 |
 | `apps/nekooffice/src/note/note_session_tex_bound_save.rs` | 新 ≤300 | TeX bound capture/begin/match/complete |
 | `apps/nekooffice/src/note/tex_bound_save.rs` | 新 ≤340 | worker/outcome/feedback/单测 |
@@ -1677,8 +1677,8 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `.../builtin/zh_tw.rs` | 431 | 433（实测） | 末尾加 extend |
 | `.../builtin/note_home/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` | 新 | 每文件 ≤180 | 40 条文案 |
 | `crates/nekooffice-localization/tests/note_home_contract.rs` | 新 | ≤500 | 不改 799 行 `contract.rs` |
-| `apps/nekooffice/src/note.rs` | 292 | ≤315 | ≤320（实测 314，<400） |
-| `apps/nekooffice/src/note/note_ui.rs` | 397 | 398（≤399） | 拆分后 ≤370（实测 356，主审授权 79492c2） |
+| `apps/nekooffice/src/note.rs` | 292 | ≤315 | `TabTitleKind`、`ActiveNoteView.title_kind`、单映射、`#[cfg(test)] mod note_home_missing_tests;`、条件 `mod open_flow_view;` |
+| `apps/nekooffice/src/note/note_ui.rs` | 397 | 398（≤399） | 仅 `open_status/open_error` 类型与 import |
 | `apps/nekooffice/src/note/open_flow.rs` | 363 | ≤399；若 ≥400 预授权拆分 | 删除常量、ID 渲染、`templates_notice(note)` |
 | `apps/nekooffice/src/note/open_flow_view.rs` | 条件新 | ≤230（review 补折行后 224） | **当** `open_flow.rs` 达到 400 时：拆出 `home_section`/`templates_notice`/局部渲染；不得混其它逻辑 |
 | `apps/nekooffice/src/note/note_constants.rs` | 33 | ≤36 | 保留 `TEX_EDIT_ERROR`；其余改 ID 别名/移除 |
