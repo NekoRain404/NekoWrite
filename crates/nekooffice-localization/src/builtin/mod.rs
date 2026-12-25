@@ -1,9 +1,10 @@
-//! Built-in six-language catalog data for the Settings slice only.
+//! Built-in six-language catalog data grouped by feature slice.
 
 use crate::catalog::{Catalog, CatalogError};
 use crate::fallback::CatalogSet;
 use crate::language_tag::LanguageTag;
 
+mod data_location_check;
 mod en;
 mod es;
 mod ja;

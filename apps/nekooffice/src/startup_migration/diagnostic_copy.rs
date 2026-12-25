@@ -12,9 +12,8 @@ use super::diagnostic_local_state::{
     visible_feedback,
 };
 use super::diagnostic_report::{
-    COPY_CHECK_ACTION_TEXT, COPY_PENDING_TEXT, COPY_REVIEW_ACTION_TEXT, CheckReportContext,
-    CopyError, CopyFeedback, CopySurface, capture_check_report, capture_review_report,
-    format_check_report, format_review_report,
+    CheckReportContext, CopyError, CopyFeedback, CopySurface, capture_check_report,
+    capture_review_report, format_check_report, format_review_report,
 };
 use super::discovery::DiscoveryUi;
 use super::legacy_preview_result::LegacyPreviewView;
@@ -24,7 +23,7 @@ use super::reconciliation::{ReconciliationOutcome, ReconciliationPaths, Reconcil
 use super::root_creation_result::{CreationView, ObservationView};
 use super::{BORDER, MUTED, PANEL, TEXT};
 use crate::localization::LocaleService;
-use crate::selector::text_for;
+use crate::selector::{static_text, text_for};
 
 #[derive(Clone)]
 pub(super) struct DiagnosticCopyState {
@@ -160,7 +159,7 @@ impl DiscoveryUi {
                 capture_check_report(
                     &self.diagnostic_copy.context,
                     self.check_completed(),
-                    &summary,
+                    summary.report_text(),
                     &rows,
                 )
                 .map(|snapshot| (format_check_report(&snapshot), self.check_surface_capture()))
@@ -233,12 +232,20 @@ pub(super) fn copy_action_button(
     ui: DiscoveryUi,
     test_id: &'static str,
     surface: CopySurface,
+    locale: LocaleService,
 ) -> impl IntoElement {
     let feedback = ui.diagnostic_copy.feedback;
-    let label = copy_action_label(surface);
     button()
         .test_id(test_id)
+        .flex_shrink(1.0)
+        .min_w(px(0.0))
         .disabled(move || !copy_start_allowed(feedback.get()))
+        .accessibility_label(move || {
+            Some(SharedString::from(static_text(
+                &locale.snapshot_signal().get(),
+                surface.message_id(),
+            )))
+        })
         .on_press(move || match surface {
             CopySurface::Check => ui.copy_check_report(),
             CopySurface::ReconciliationReview => ui.copy_review_report(),
@@ -249,7 +256,12 @@ pub(super) fn copy_action_button(
         .border_1()
         .border_color(BORDER)
         .bg(PANEL)
-        .child(text(label).text_size(px(13.0)).text_color(TEXT))
+        .child(
+            text(move || static_text(&locale.snapshot_signal().get(), surface.message_id()))
+                .whitespace_normal()
+                .text_size(px(13.0))
+                .text_color(TEXT),
+        )
 }
 
 pub(super) fn copy_review_action_button(
@@ -289,7 +301,11 @@ pub(super) fn copy_review_action_button(
         )
 }
 
-pub(super) fn copy_feedback_section(ui: DiscoveryUi, surface: CopySurface) -> impl IntoElement {
+pub(super) fn copy_feedback_section(
+    ui: DiscoveryUi,
+    surface: CopySurface,
+    locale: LocaleService,
+) -> impl IntoElement {
     let feedback = ui.diagnostic_copy.feedback;
     let current_surface = ui.diagnostic_copy.surface;
     view()
@@ -303,10 +319,17 @@ pub(super) fn copy_feedback_section(ui: DiscoveryUi, surface: CopySurface) -> im
                 )
             },
             move || {
-                text(COPY_PENDING_TEXT)
-                    .text_size(px(12.0))
-                    .text_color(MUTED)
-                    .test_id("diagnostic-copy-pending")
+                text(move || {
+                    visible_feedback(feedback.get(), current_surface.get(), surface)
+                        .message_id()
+                        .map_or_else(String::new, |id| {
+                            static_text(&locale.snapshot_signal().get(), id)
+                        })
+                })
+                .whitespace_normal()
+                .text_size(px(12.0))
+                .text_color(MUTED)
+                .test_id("diagnostic-copy-pending")
             },
         ))
         .child(when(
@@ -319,10 +342,13 @@ pub(super) fn copy_feedback_section(ui: DiscoveryUi, surface: CopySurface) -> im
             move || {
                 text(move || {
                     match visible_feedback(feedback.get(), current_surface.get(), surface) {
-                        CopyFeedback::Status(status) => status.text().to_owned(),
+                        CopyFeedback::Status(status) => {
+                            static_text(&locale.snapshot_signal().get(), status.message_id())
+                        }
                         _ => String::new(),
                     }
                 })
+                .whitespace_normal()
                 .text_size(px(12.0))
                 .text_color(TEXT)
                 .test_id("diagnostic-copy-status")
@@ -338,10 +364,13 @@ pub(super) fn copy_feedback_section(ui: DiscoveryUi, surface: CopySurface) -> im
             move || {
                 text(move || {
                     match visible_feedback(feedback.get(), current_surface.get(), surface) {
-                        CopyFeedback::Error(error) => error.text().to_owned(),
+                        CopyFeedback::Error(error) => {
+                            static_text(&locale.snapshot_signal().get(), error.message_id())
+                        }
                         _ => String::new(),
                     }
                 })
+                .whitespace_normal()
                 .text_size(px(12.0))
                 .text_color(TEXT)
                 .test_id("diagnostic-copy-error")
@@ -349,23 +378,19 @@ pub(super) fn copy_feedback_section(ui: DiscoveryUi, surface: CopySurface) -> im
         ))
 }
 
-pub(super) fn copy_action_label(surface: CopySurface) -> &'static str {
-    match surface {
-        CopySurface::Check => COPY_CHECK_ACTION_TEXT,
-        CopySurface::ReconciliationReview => COPY_REVIEW_ACTION_TEXT,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn feedback_is_scoped_to_the_surface_that_started_the_copy() {
-        assert_eq!(copy_action_label(CopySurface::Check), "Copy check report");
+    fn copy_surface_message_ids_map_to_existing_ids() {
         assert_eq!(
-            copy_action_label(CopySurface::ReconciliationReview),
-            "Copy review report"
+            CopySurface::Check.message_id(),
+            MessageId::DataLocationCopyReport
+        );
+        assert_eq!(
+            CopySurface::ReconciliationReview.message_id(),
+            MessageId::ReconciliationCopyReview
         );
     }
 }

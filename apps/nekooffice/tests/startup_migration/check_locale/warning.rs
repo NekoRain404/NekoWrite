@@ -1,7 +1,9 @@
 use super::*;
+use nekooffice_localization::MessageId;
 
 #[test]
-fn check_summary_paths_warnings_and_details_stay_english_in_ja_and_zh_cn() -> Result<(), String> {
+fn check_config_summary_and_row_label_localize_while_warning_path_and_detail_stay_english()
+-> Result<(), String> {
     for locale in ["ja", "zh-CN"] {
         let copy = expected(locale);
         let plan = plan_from_environment(StartupEnvironment {
@@ -20,7 +22,7 @@ fn check_summary_paths_warnings_and_details_stay_english_in_ja_and_zh_cn() -> Re
         wait_text(&mut app, &status("config"), copy.failed)?;
         assert_eq!(
             view_text(&app, "id:data-location-summary"),
-            INDETERMINATE_SUMMARY
+            translated(locale, MessageId::DataLocationSummaryIndeterminate)
         );
         assert!(
             view_text(&app, "id:data-location-warning").contains("Ignored relative XDG_DATA_HOME")
@@ -28,7 +30,7 @@ fn check_summary_paths_warnings_and_details_stay_english_in_ja_and_zh_cn() -> Re
         assert!(view_text(&app, "id:data-location-detail-config").contains("HOME"));
         assert!(
             view_text(&app, "id:data-location-config-failed")
-                .contains("Data location configuration")
+                .contains(&translated(locale, MessageId::DataLocationRowConfiguration))
         );
     }
     Ok(())

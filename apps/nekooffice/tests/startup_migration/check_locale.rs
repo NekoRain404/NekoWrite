@@ -6,14 +6,23 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use nekooffice_localization::LanguageTag;
+use nekooffice_localization::builtin::builtin_catalogs;
+use nekooffice_localization::{LanguageTag, Message, MessageId, ResolvedCatalog};
 use nekooffice_platform::settings::SettingsCancelFlag;
 use nekooffice_platform::system_locale::{
     LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
 };
 
+#[path = "check_locale/copy.rs"]
+mod copy;
+#[path = "check_locale/layout.rs"]
+mod layout;
+#[path = "check_locale/live.rs"]
+mod live;
 #[path = "check_locale/migration_surfaces.rs"]
 mod migration_surfaces;
+#[path = "check_locale/state.rs"]
+mod state;
 #[path = "check_locale/verified.rs"]
 mod verified;
 #[path = "check_locale/warning.rs"]
@@ -23,6 +32,19 @@ const NEW_ID: &str = "nekooffice";
 const LEGACY_ID: &str = "dev.nekowite.app";
 const MARKER_ID: &str = "nekooffice.migration";
 const LEGACY_BASE: &str = "/tmp/nko129-app-xdg";
+
+fn resolved(locale: &str) -> ResolvedCatalog {
+    builtin_catalogs()
+        .expect("builtins")
+        .resolve(&LanguageTag::parse(locale).expect("locale tag"))
+        .expect("resolve locale")
+}
+
+fn translated(locale: &str, id: MessageId) -> String {
+    resolved(locale)
+        .render(&Message::new(id))
+        .expect("render message")
+}
 
 struct FixedLocale(&'static str);
 
@@ -282,17 +304,30 @@ fn check_panel_localizes_all_six_locales_and_keeps_raw_fields() -> Result<(), St
         assert_footer(&app, &copy)?;
         assert_eq!(
             view_text(&app, "id:data-location-summary"),
-            LEGACY_MIGRATION_SUMMARY
+            translated(
+                locale,
+                MessageId::DataLocationSummaryLegacyLocationNeedsMigrationReview
+            )
         );
         assert_eq!(
             view_text(&app, &format!("id:data-location-path-{NEW_ID}")),
             format!("{LEGACY_BASE}/{NEW_ID}")
         );
-        let marker_row = view_text(&app, &format!("id:data-location-row-{MARKER_ID}"));
-        assert!(
-            marker_row.contains("Pending migration intent marker"),
-            "{marker_row}"
-        );
+        for (row, label_id) in [
+            (NEW_ID, MessageId::DataLocationRowNekoOffice),
+            (LEGACY_ID, MessageId::DataLocationRowLegacy),
+            (MARKER_ID, MessageId::DataLocationRowMigrationMarker),
+        ] {
+            let row_text = view_text(&app, &format!("id:data-location-row-{row}"));
+            assert!(
+                row_text.contains(&translated(locale, label_id)),
+                "{locale} {row}: {row_text}"
+            );
+        }
+        wait_present(&mut app, "id:data-location-copy-report")?;
+        let copy_label = translated(locale, MessageId::DataLocationCopyReport);
+        assert_eq!(view_text(&app, "id:data-location-copy-report"), copy_label);
+        assert_eq!(acc_name(&app, "id:data-location-copy-report")?, copy_label);
 
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::Marker)));
         let mut app = start_locale(
@@ -309,7 +344,7 @@ fn check_panel_localizes_all_six_locales_and_keeps_raw_fields() -> Result<(), St
         assert_footer(&app, &copy)?;
         assert_eq!(
             view_text(&app, "id:data-location-summary"),
-            RECONCILIATION_SUMMARY
+            translated(locale, MessageId::DataLocationSummaryReconciliationRequired)
         );
     }
     Ok(())
@@ -337,7 +372,7 @@ fn checking_and_failed_status_words_localize_while_detail_stays_english() -> Res
     wait_text(&mut app, &status(NEW_ID), ja.checking)?;
     assert_eq!(
         view_text(&app, "id:data-location-summary"),
-        CHECKING_SUMMARY
+        translated("ja", MessageId::DataLocationSummaryChecking)
     );
     gate.release();
     wait_text(&mut app, &status(NEW_ID), ja.present)?;
@@ -363,7 +398,7 @@ fn checking_and_failed_status_words_localize_while_detail_stays_english() -> Res
     );
     assert_eq!(
         view_text(&app, "id:data-location-summary"),
-        INDETERMINATE_SUMMARY
+        translated("zh-CN", MessageId::DataLocationSummaryIndeterminate)
     );
     Ok(())
 }
@@ -430,133 +465,6 @@ fn assert_visual_order(app: &Headless, order: &[&str]) -> Result<(), String> {
 }
 
 #[test]
-fn live_switch_while_panel_open_updates_text_without_changing_state_or_callbacks()
--> Result<(), String> {
-    let en = expected("en");
-    let ja = expected("ja");
-    let tag = Arc::new(Mutex::new("en".to_owned()));
-    let calls = Arc::new(AtomicUsize::new(0));
-    let port = Arc::new(MutableLocale {
-        tag: Arc::clone(&tag),
-        calls: Arc::clone(&calls),
-    });
-    let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::Legacy)));
-    let mut app = start_locale(AppProps::new(valid_plan(), probe_arc(&probe)), port, 960.0)?;
-    app.wait_for("id:check-data-locations")?;
-    open_panel(&mut app)?;
-    wait_text(&mut app, "id:data-location-panel-title", en.title)?;
-    wait_text(&mut app, "id:legacy-preview-action", en.preview)?;
-    let summary = view_text(&app, "id:data-location-summary");
-    let path = view_text(&app, &format!("id:data-location-path-{NEW_ID}"));
-    let order_before = visible_footer(&app)?;
-    assert_eq!(probe.calls(), 3);
-    let calls_before = calls.load(Ordering::SeqCst);
-
-    switch_to(&tag, &mut app, "ja")?;
-    wait_text(&mut app, "id:data-location-panel-title", ja.title)?;
-    wait_text(&mut app, "id:data-location-panel-note", ja.note)?;
-    wait_text(&mut app, "id:legacy-preview-action", ja.preview)?;
-    wait_text(&mut app, &status(LEGACY_ID), ja.present)?;
-    assert_footer(&app, &ja)?;
-    assert!(calls.load(Ordering::SeqCst) > calls_before);
-    assert_eq!(probe.calls(), 3);
-    assert_eq!(view_text(&app, "id:data-location-summary"), summary);
-    assert_eq!(
-        view_text(&app, &format!("id:data-location-path-{NEW_ID}")),
-        path
-    );
-    assert_eq!(visible_footer(&app)?, order_before);
-    assert_visual_order(
-        &app,
-        &[
-            "id:legacy-preview-action",
-            "id:data-location-retry",
-            "id:data-location-close",
-            "id:data-location-cancel",
-        ],
-    )?;
-
-    app.press("id:data-location-close")?;
-    app.wait_for("id:page-home")?;
-    wait_text(&mut app, "id:check-data-locations", ja.title)?;
-    Ok(())
-}
-
-#[test]
-fn legacy_and_reconciliation_420px_visible_footer_sets_fit_and_keep_order() -> Result<(), String> {
-    for (fixture, visible) in [
-        (
-            Fixture::Legacy,
-            vec![
-                "id:legacy-preview-action",
-                "id:migration-intent-action",
-                "id:data-location-copy-report",
-                "id:data-location-retry",
-                "id:data-location-close",
-                "id:data-location-cancel",
-            ],
-        ),
-        (
-            Fixture::Marker,
-            vec![
-                "id:reconciliation-action",
-                "id:data-location-copy-report",
-                "id:data-location-retry",
-                "id:data-location-close",
-                "id:data-location-cancel",
-            ],
-        ),
-    ] {
-        for locale in ["ja", "es"] {
-            let probe = Arc::new(ScriptedProbe::new(fixture_script(fixture)));
-            let mut app = start_locale(
-                AppProps::new(valid_plan(), probe_arc(&probe)),
-                Arc::new(FixedLocale(locale)),
-                420.0,
-            )?;
-            app.wait_for("id:check-data-locations")?;
-            open_panel(&mut app)?;
-            wait_present(&mut app, "id:data-location-copy-report")?;
-            assert_eq!(visible_footer(&app)?, visible, "{locale}");
-            let panel = app
-                .screen()
-                .layout("id:data-location-panel")?
-                .ok_or("missing panel layout")?;
-            assert!(
-                !panel.hidden && !panel.clipped,
-                "{locale} panel hidden/clipped"
-            );
-            let bounds = panel.bounds;
-            assert!(bounds.origin.x.0 >= 0.0 && bounds.origin.y.0 >= 0.0);
-            assert!(bounds.origin.x.0 + bounds.size.width.0 <= 420.0);
-            assert!(bounds.origin.y.0 + bounds.size.height.0 <= 640.0);
-            for selector in &visible {
-                let layout = app
-                    .screen()
-                    .layout(selector)?
-                    .ok_or_else(|| format!("missing {selector}"))?;
-                assert!(!layout.hidden && !layout.clipped, "{locale} {selector}");
-                let b = layout.bounds;
-                assert!(
-                    b.origin.x.0 >= 0.0 && b.origin.y.0 >= 0.0,
-                    "{locale} {selector}: {b:?}"
-                );
-                assert!(
-                    b.origin.x.0 + b.size.width.0 <= 420.0,
-                    "{locale} {selector}: {b:?}"
-                );
-                assert!(
-                    b.origin.y.0 + b.size.height.0 <= 640.0,
-                    "{locale} {selector}: {b:?}"
-                );
-            }
-            assert_visual_order(&app, &visible)?;
-        }
-    }
-    Ok(())
-}
-
-#[test]
 fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() -> Result<(), String>
 {
     for locale in ["ja", "zh-CN"] {
@@ -612,7 +520,10 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         wait_text(&mut app, &status(LEGACY_ID), copy.present)?;
         assert_eq!(
             view_text(&app, "id:data-location-summary"),
-            LEGACY_MIGRATION_SUMMARY
+            translated(
+                locale,
+                MessageId::DataLocationSummaryLegacyLocationNeedsMigrationReview
+            )
         );
         assert_eq!(
             view_text(&app, &format!("id:data-location-path-{NEW_ID}")),
@@ -715,10 +626,10 @@ fn copy_report_via(locale: Option<&'static str>) -> Result<String, String> {
 }
 
 #[test]
-fn clipboard_check_report_bytes_stay_english_in_ja_and_zh_cn() -> Result<(), String> {
+fn clipboard_check_report_bytes_stay_english_in_localized_ui() -> Result<(), String> {
     let english = copy_report_via(None)?;
     assert!(english.contains("Status: present-unverified"), "{english}");
-    for locale in ["ja", "zh-CN"] {
+    for locale in ["ja", "zh-CN", "es"] {
         let localized = copy_report_via(Some(locale))?;
         assert_eq!(localized, english, "{locale}");
     }

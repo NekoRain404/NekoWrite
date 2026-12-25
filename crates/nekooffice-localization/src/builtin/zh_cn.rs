@@ -423,6 +423,7 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(TexOutlineTruncated, "已省略更多结构条目。"),
     ];
     entries.extend(super::startup_surfaces::zh_cn::entries());
+    entries.extend(super::data_location_check::zh_cn::entries());
     entries.extend(super::tex_save::zh_cn::entries());
     entries.extend(super::tex_copy::zh_cn::entries());
     entries.extend(super::note_overlays::zh_cn::entries());

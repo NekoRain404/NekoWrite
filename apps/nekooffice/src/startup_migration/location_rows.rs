@@ -6,7 +6,7 @@ use nsh_core::prelude::*;
 
 use super::{BORDER, CANVAS, MUTED, TEXT};
 use crate::localization::LocaleService;
-use crate::selector::text_for;
+use crate::selector::{static_text, text_for};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum RowStatus {
@@ -40,6 +40,7 @@ impl RowStatus {
 pub(super) struct PanelRow {
     pub(super) id: String,
     pub(super) label: String,
+    pub(super) label_message_id: Option<MessageId>,
     pub(super) path: String,
     pub(super) status: RowStatus,
 }
@@ -112,10 +113,17 @@ fn localized_location_row(row: ReadSignal<PanelRow>, locale: LocaleService) -> i
         .border_color(BORDER)
         .bg(CANVAS)
         .child(
-            text(move || row.get().label.clone())
-                .text_size(px(13.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(TEXT),
+            text(move || {
+                let row = row.get();
+                match row.label_message_id {
+                    Some(id) => static_text(&locale.snapshot_signal().get(), id),
+                    None => row.label,
+                }
+            })
+            .whitespace_normal()
+            .text_size(px(13.0))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(TEXT),
         )
         .child(
             text(move || row.get().path.clone())

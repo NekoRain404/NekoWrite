@@ -574,6 +574,7 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
     ];
     entries.extend(super::startup_surfaces::es::entries());
+    entries.extend(super::data_location_check::es::entries());
     entries.extend(super::tex_save::es::entries());
     entries.extend(super::tex_copy::es::entries());
     entries.extend(super::note_overlays::es::entries());

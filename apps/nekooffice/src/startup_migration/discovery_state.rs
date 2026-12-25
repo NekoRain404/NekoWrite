@@ -9,9 +9,9 @@ use nsh_core::prelude::*;
 
 use super::diagnostic_copy::DiagnosticCopyState;
 use super::diagnostic_report::check_report_context;
-use super::discovery::{CHECKING_SUMMARY, DiscoveryUi};
+use super::discovery::DiscoveryUi;
 use super::legacy_preview::LegacyPreviewState;
-use super::location_panel::{configuration_row, preflight_rows, summary_text};
+use super::location_panel::{LocationSummary, configuration_row, preflight_rows};
 use super::migration_intent::MigrationIntentState;
 use super::reconciliation::ReconciliationState;
 use super::root_creation::{CheckedAbsentSnapshot, ObservationSnapshot};
@@ -60,9 +60,9 @@ impl DiscoveryUi {
             None => signal(initial_rows.clone()),
         };
         let summary = if config_row.is_some() {
-            summary_text(PreflightSummary::Indeterminate)
+            LocationSummary::from_preflight(PreflightSummary::Indeterminate)
         } else {
-            CHECKING_SUMMARY
+            LocationSummary::Checking
         };
         let snapshot: Signal<Option<CheckedAbsentSnapshot>> = signal(None);
         let observation_snapshot: Signal<Option<ObservationSnapshot>> = signal(None);
@@ -85,7 +85,7 @@ impl DiscoveryUi {
             ),
             diagnostic_copy,
             rows,
-            summary: signal(summary.to_owned()),
+            summary: signal(summary),
             generation: signal(initial_generation),
             epoch: signal(initial_generation),
             epoch_overflow: signal(false),

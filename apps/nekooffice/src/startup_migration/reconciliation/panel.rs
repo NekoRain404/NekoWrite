@@ -351,6 +351,7 @@ pub(in crate::startup_migration) fn reconciliation_surface(
                     .child(copy_feedback_section(
                         feedback_ui,
                         CopySurface::ReconciliationReview,
+                        locale,
                     ))
             },
         ))

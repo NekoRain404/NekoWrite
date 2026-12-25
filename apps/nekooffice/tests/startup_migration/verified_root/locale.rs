@@ -118,7 +118,11 @@ fn confirm_copy_is_localized_for_both_modes_in_all_six_locales() -> Result<(), S
                 &copy(&res, id),
             )?;
         }
-        wait_text(&mut app, "id:data-location-summary", CHECKED_ABSENT_SUMMARY)?;
+        wait_text(
+            &mut app,
+            "id:data-location-summary",
+            &copy(&res, MessageId::DataLocationSummaryCheckedTargetsAbsent),
+        )?;
         wait_text(
             &mut app,
             CREATE_ACTION,
@@ -171,7 +175,14 @@ fn confirm_copy_is_localized_for_both_modes_in_all_six_locales() -> Result<(), S
             "id:data-location-status-nekooffice",
             &copy(&res, MessageId::DataLocationStatusPresentUnverified),
         )?;
-        wait_text(&mut app, "id:data-location-summary", NEW_LOCATION_SUMMARY)?;
+        wait_text(
+            &mut app,
+            "id:data-location-summary",
+            &copy(
+                &res,
+                MessageId::DataLocationSummaryNewLocationNeedsVerification,
+            ),
+        )?;
         wait_text(
             &mut app,
             VERIFY_ACTION,

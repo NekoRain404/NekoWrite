@@ -2,6 +2,7 @@
 //! read-only diagnostic copy slice. Formatting and escaping live in the
 //! `diagnostic_local_report` pure helper; no IO or clipboard call lives here.
 
+use nekooffice_localization::MessageId;
 use nsh_core::element::ClipboardWrite;
 
 pub(super) use super::diagnostic_local_report::{
@@ -9,22 +10,19 @@ pub(super) use super::diagnostic_local_report::{
     format_check_report, format_review_report,
 };
 
-pub(super) const COPY_CHECK_ACTION_TEXT: &str = "Copy check report";
-pub(super) const COPY_REVIEW_ACTION_TEXT: &str = "Copy review report";
-pub(super) const COPY_PENDING_TEXT: &str = "Requesting the clipboard copy…";
-pub(super) const COPY_WRITTEN_STATUS_TEXT: &str = "Report copied to the clipboard.";
-pub(super) const COPY_REQUESTED_STATUS_TEXT: &str =
-    "Clipboard copy requested; the platform does not confirm whether the clipboard accepted it.";
-pub(super) const COPY_FAILED_ERROR_TEXT: &str =
-    "The clipboard refused the copy; no report was copied.";
-pub(super) const COPY_TICKET_EXHAUSTED_ERROR_TEXT: &str =
-    "Could not copy the report because the in-memory ticket is exhausted.";
-pub(super) const COPY_NO_REPORT_ERROR_TEXT: &str = "No completed report is available to copy.";
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum CopySurface {
     Check,
     ReconciliationReview,
+}
+
+impl CopySurface {
+    pub(super) fn message_id(self) -> MessageId {
+        match self {
+            Self::Check => MessageId::DataLocationCopyReport,
+            Self::ReconciliationReview => MessageId::ReconciliationCopyReview,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,10 +32,10 @@ pub(super) enum CopyStatus {
 }
 
 impl CopyStatus {
-    pub(super) fn text(self) -> &'static str {
+    pub(super) fn message_id(self) -> MessageId {
         match self {
-            Self::Written => COPY_WRITTEN_STATUS_TEXT,
-            Self::Requested => COPY_REQUESTED_STATUS_TEXT,
+            Self::Written => MessageId::DataLocationCopyStatusWritten,
+            Self::Requested => MessageId::DataLocationCopyStatusRequested,
         }
     }
 }
@@ -50,11 +48,11 @@ pub(super) enum CopyError {
 }
 
 impl CopyError {
-    pub(super) fn text(self) -> &'static str {
+    pub(super) fn message_id(self) -> MessageId {
         match self {
-            Self::ClipboardRefused => COPY_FAILED_ERROR_TEXT,
-            Self::TicketExhausted => COPY_TICKET_EXHAUSTED_ERROR_TEXT,
-            Self::NoReport => COPY_NO_REPORT_ERROR_TEXT,
+            Self::ClipboardRefused => MessageId::DataLocationCopyErrorClipboardRefused,
+            Self::TicketExhausted => MessageId::DataLocationCopyErrorTicketExhausted,
+            Self::NoReport => MessageId::DataLocationCopyErrorNoReport,
         }
     }
 }
@@ -71,6 +69,15 @@ pub(super) enum CopyFeedback {
 impl CopyFeedback {
     pub(super) fn is_pending(self) -> bool {
         matches!(self, Self::Pending)
+    }
+
+    pub(super) fn message_id(self) -> Option<MessageId> {
+        match self {
+            Self::None => None,
+            Self::Pending => Some(MessageId::DataLocationCopyPending),
+            Self::Status(status) => Some(status.message_id()),
+            Self::Error(error) => Some(error.message_id()),
+        }
     }
 }
 
@@ -127,6 +134,7 @@ mod tests {
             .map(|target| PanelRow {
                 id: target.id.to_owned(),
                 label: "Row".to_owned(),
+                label_message_id: None,
                 path: target.root.escaped_display(),
                 status: RowStatus::Failed("bad\nReport boundary: injected".to_owned()),
             })
@@ -151,6 +159,7 @@ mod tests {
         let config_rows = vec![PanelRow {
             id: "config".to_owned(),
             label: "Data location configuration".to_owned(),
+            label_message_id: None,
             path: "HOME".to_owned(),
             status: RowStatus::Failed("HOME is not set".to_owned()),
         }];
@@ -164,8 +173,14 @@ mod tests {
         assert!(report.contains(
             "- Data location configuration\n  Path: \n  Status: failed\n  Detail: HOME is not set\n"
         ));
-        assert!(capture_check_report(&context, false, "s", &config_rows).is_err());
-        assert!(capture_check_report(&context, true, "s", &[]).is_err());
+        assert_eq!(
+            capture_check_report(&context, false, "s", &config_rows),
+            Err(CopyError::NoReport)
+        );
+        assert_eq!(
+            capture_check_report(&context, true, "s", &[]),
+            Err(CopyError::NoReport)
+        );
     }
 
     #[test]
@@ -180,6 +195,7 @@ mod tests {
             .map(|target| PanelRow {
                 id: target.id.to_owned(),
                 label: "Row".to_owned(),
+                label_message_id: None,
                 path: target.root.escaped_display(),
                 status: RowStatus::Absent,
             })
@@ -249,8 +265,14 @@ mod tests {
             assert!(report.contains("Record format: not shown\n"));
             assert!(report.contains("Confirmation version: not shown\n"));
         }
-        assert!(capture_review_report(&ReconciliationView::Idle).is_err());
-        assert!(capture_review_report(&ReconciliationView::Running(paths)).is_err());
+        assert_eq!(
+            capture_review_report(&ReconciliationView::Idle),
+            Err(CopyError::NoReport)
+        );
+        assert_eq!(
+            capture_review_report(&ReconciliationView::Running(paths)),
+            Err(CopyError::NoReport)
+        );
     }
 
     #[test]
@@ -297,7 +319,16 @@ mod tests {
     }
 
     #[test]
-    fn clipboard_write_maps_to_honest_feedback_copy() {
+    fn clipboard_write_maps_to_exact_message_ids_and_english_copy() {
+        use nekooffice_localization::builtin::builtin_catalogs;
+        use nekooffice_localization::{LanguageTag, Message};
+
+        let set = builtin_catalogs().expect("builtins");
+        let en = set
+            .resolve(&LanguageTag::parse("en").expect("tag"))
+            .expect("resolve");
+        let text = |id: MessageId| en.render(&Message::new(id)).expect("render");
+
         assert_eq!(
             feedback_from_clipboard_write(ClipboardWrite::Written),
             CopyFeedback::Status(CopyStatus::Written)
@@ -310,15 +341,35 @@ mod tests {
             feedback_from_clipboard_write(ClipboardWrite::Failed),
             CopyFeedback::Error(CopyError::ClipboardRefused)
         );
-        assert_eq!(CopyStatus::Written.text(), COPY_WRITTEN_STATUS_TEXT);
-        assert_eq!(CopyStatus::Requested.text(), COPY_REQUESTED_STATUS_TEXT);
-        assert!(CopyStatus::Requested.text().contains("does not confirm"));
-        assert_eq!(CopyError::ClipboardRefused.text(), COPY_FAILED_ERROR_TEXT);
         assert_eq!(
-            CopyError::TicketExhausted.text(),
-            COPY_TICKET_EXHAUSTED_ERROR_TEXT
+            text(CopyStatus::Written.message_id()),
+            "Report copied to the clipboard."
         );
-        assert_eq!(CopyError::NoReport.text(), COPY_NO_REPORT_ERROR_TEXT);
+        assert_eq!(
+            text(CopyStatus::Requested.message_id()),
+            "Clipboard copy requested; the platform does not confirm whether the clipboard accepted it."
+        );
+        assert_eq!(
+            text(CopyError::ClipboardRefused.message_id()),
+            "The clipboard refused the copy; no report was copied."
+        );
+        assert_eq!(
+            text(CopyError::TicketExhausted.message_id()),
+            "Could not copy the report because the in-memory ticket is exhausted."
+        );
+        assert_eq!(
+            text(CopyError::NoReport.message_id()),
+            "No completed report is available to copy."
+        );
+        assert_eq!(text(CopySurface::Check.message_id()), "Copy check report");
+        assert_eq!(
+            text(CopySurface::ReconciliationReview.message_id()),
+            "Copy review report"
+        );
+        assert_eq!(
+            CopyFeedback::Pending.message_id(),
+            Some(MessageId::DataLocationCopyPending)
+        );
         assert!(CopyFeedback::Pending.is_pending());
     }
 }

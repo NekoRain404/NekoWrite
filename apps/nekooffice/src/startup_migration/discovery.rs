@@ -14,7 +14,7 @@ use nsh_core::{
 use super::diagnostic_copy::DiagnosticCopyState;
 pub(super) use super::discovery_state::DiscoveryUiInputs;
 use super::legacy_preview::LegacyPreviewState;
-use super::location_panel::{failed_rows, summary_text};
+use super::location_panel::{LocationSummary, failed_rows};
 use super::location_rows::{PanelRow, RowStatus};
 use super::migration_intent::MigrationIntentState;
 use super::reconciliation::ReconciliationState;
@@ -26,7 +26,6 @@ use super::verified_root::VerifiedRootState;
 use super::worker_slot::WorkerLease;
 use super::{SharedFreshRootPort, SharedProbe};
 
-pub(super) const CHECKING_SUMMARY: &str = "Checking data locations…";
 const BUSY_DETAIL: &str = "previous read-only check still finishing";
 const GENERATION_OVERFLOW_DETAIL: &str = "ticket generation overflow";
 const EPOCH_OVERFLOW_DETAIL: &str = "invalidation epoch overflow";
@@ -47,7 +46,7 @@ pub(super) struct DiscoveryUi {
     pub(super) verified_root: VerifiedRootState,
     pub(super) diagnostic_copy: DiagnosticCopyState,
     pub(super) rows: Signal<Vec<PanelRow>>,
-    pub(super) summary: Signal<String>,
+    pub(super) summary: Signal<LocationSummary>,
     pub(super) generation: Signal<u64>,
     pub(super) epoch: Signal<u64>,
     pub(super) epoch_overflow: Signal<bool>,
@@ -74,7 +73,7 @@ impl DiscoveryUi {
         self.rows
     }
 
-    pub(super) fn summary(&self) -> Signal<String> {
+    pub(super) fn summary(&self) -> Signal<LocationSummary> {
         self.summary
     }
 
@@ -98,7 +97,7 @@ impl DiscoveryUi {
             return;
         }
         self.rows.set(self.initial_rows.clone());
-        self.summary.set(CHECKING_SUMMARY.to_owned());
+        self.summary.set(LocationSummary::Checking);
         self.launch(false);
     }
 
@@ -153,7 +152,7 @@ impl DiscoveryUi {
                 self.rows
                     .set(failed_rows(&self.initial_rows, EPOCH_OVERFLOW_DETAIL));
                 self.summary
-                    .set(summary_text(PreflightSummary::Indeterminate).to_owned());
+                    .set(LocationSummary::Preflight(PreflightSummary::Indeterminate));
             }
         }
     }
@@ -163,7 +162,7 @@ impl DiscoveryUi {
             self.rows.set(vec![row.clone()]);
         }
         self.summary
-            .set(summary_text(PreflightSummary::Indeterminate).to_owned());
+            .set(LocationSummary::Preflight(PreflightSummary::Indeterminate));
     }
 
     fn launch(&self, is_retry: bool) {
@@ -180,7 +179,7 @@ impl DiscoveryUi {
             self.rows
                 .set(failed_rows(&self.initial_rows, GENERATION_OVERFLOW_DETAIL));
             self.summary
-                .set(summary_text(PreflightSummary::Indeterminate).to_owned());
+                .set(LocationSummary::Preflight(PreflightSummary::Indeterminate));
             return;
         };
         if self.epoch_overflow.get() {
@@ -191,7 +190,7 @@ impl DiscoveryUi {
             self.rows
                 .set(failed_rows(&self.initial_rows, EPOCH_OVERFLOW_DETAIL));
             self.summary
-                .set(summary_text(PreflightSummary::Indeterminate).to_owned());
+                .set(LocationSummary::Preflight(PreflightSummary::Indeterminate));
             return;
         }
         let Some(lease) = WorkerLease::try_acquire(&self.worker_occupied) else {
@@ -199,7 +198,7 @@ impl DiscoveryUi {
             self.invalidate();
             self.rows.set(failed_rows(&self.initial_rows, BUSY_DETAIL));
             self.summary
-                .set(summary_text(PreflightSummary::Indeterminate).to_owned());
+                .set(LocationSummary::Preflight(PreflightSummary::Indeterminate));
             return;
         };
         let check_epoch = self.epoch.get();
@@ -209,14 +208,14 @@ impl DiscoveryUi {
             self.rows
                 .set(failed_rows(&self.initial_rows, EPOCH_OVERFLOW_DETAIL));
             self.summary
-                .set(summary_text(PreflightSummary::Indeterminate).to_owned());
+                .set(LocationSummary::Preflight(PreflightSummary::Indeterminate));
             return;
         }
         self.generation.set(next);
         self.active_ticket.set(Some(next));
         self.retry_active.set(is_retry);
         self.rows.set(self.initial_rows.clone());
-        self.summary.set(CHECKING_SUMMARY.to_owned());
+        self.summary.set(LocationSummary::Checking);
 
         let targets = preflight.targets();
         let preflight = preflight.clone();
@@ -281,7 +280,7 @@ impl DiscoveryUi {
                             .collect();
                         let summary_value = preflight.summary(&outcomes);
                         rows.set(updated.clone());
-                        summary.set(summary_text(summary_value).to_owned());
+                        summary.set(LocationSummary::from_preflight(summary_value));
                         let snapshot = build_checked_snapshot(
                             &preflight,
                             &outcomes,
@@ -328,7 +327,7 @@ impl DiscoveryUi {
                             })
                             .collect();
                         rows.set(updated);
-                        summary.set(summary_text(PreflightSummary::Indeterminate).to_owned());
+                        summary.set(LocationSummary::Preflight(PreflightSummary::Indeterminate));
                         snapshot_signal.set(None);
                         observation_snapshot_signal.set(None);
                         legacy_preview.snapshot.set(None);

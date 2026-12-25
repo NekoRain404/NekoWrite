@@ -318,6 +318,38 @@ impl MessageId {
             Self::StartupLegacyFolderUnverified => "startup.label.legacy_folder_unverified",
             Self::StartupRunningNoteWrite => "startup.running_note.write",
             Self::StartupRunningNoteRead => "startup.running_note.read",
+            Self::DataLocationSummaryChecking => "data_location.summary.checking",
+            Self::DataLocationSummaryIndeterminate => "data_location.summary.indeterminate",
+            Self::DataLocationSummaryReconciliationRequired => {
+                "data_location.summary.reconciliation_required"
+            }
+            Self::DataLocationSummaryConflictCheckRequired => {
+                "data_location.summary.conflict_check_required"
+            }
+            Self::DataLocationSummaryNewLocationNeedsVerification => {
+                "data_location.summary.new_location_needs_verification"
+            }
+            Self::DataLocationSummaryLegacyLocationNeedsMigrationReview => {
+                "data_location.summary.legacy_location_needs_migration_review"
+            }
+            Self::DataLocationSummaryCheckedTargetsAbsent => {
+                "data_location.summary.checked_targets_absent"
+            }
+            Self::DataLocationRowConfiguration => "data_location.row.configuration",
+            Self::DataLocationRowNekoOffice => "data_location.row.nekooffice",
+            Self::DataLocationRowLegacy => "data_location.row.legacy",
+            Self::DataLocationRowMigrationMarker => "data_location.row.migration_marker",
+            Self::DataLocationCopyReport => "data_location.action.copy_report",
+            Self::DataLocationCopyPending => "data_location.copy.pending",
+            Self::DataLocationCopyStatusWritten => "data_location.copy.status.written",
+            Self::DataLocationCopyStatusRequested => "data_location.copy.status.requested",
+            Self::DataLocationCopyErrorClipboardRefused => {
+                "data_location.copy.error.clipboard_refused"
+            }
+            Self::DataLocationCopyErrorTicketExhausted => {
+                "data_location.copy.error.ticket_exhausted"
+            }
+            Self::DataLocationCopyErrorNoReport => "data_location.copy.error.no_report",
             Self::NoteSearchLabel => "note.search.label",
             Self::NoteSearchPlaceholder => "note.search.placeholder",
             Self::NoteSearchClear => "note.search.clear",

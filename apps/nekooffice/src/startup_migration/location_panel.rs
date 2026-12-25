@@ -1,10 +1,11 @@
 //! Read-only startup data-location diagnostic panel rendering, shared check
 //! helpers and bounded surface switching.
 
-use nekooffice_migration::StartupPlan;
+use nekooffice_localization::MessageId;
 use nekooffice_migration::preflight::{
     MIGRATION_MARKER_ID, MIGRATION_MARKER_LABEL, Preflight, PreflightError, PreflightSummary,
 };
+use nekooffice_migration::{LEGACY_CANDIDATE_ID, NEKOFFICE_CANDIDATE_ID, StartupPlan};
 use nsh_core::prelude::*;
 
 use super::discovery::DiscoveryUi;
@@ -25,26 +26,75 @@ use super::verified_root_panel::{
 };
 use super::verified_root_result::VerifiedRootView;
 
-pub(super) fn summary_text(summary: PreflightSummary) -> &'static str {
-    match summary {
-        PreflightSummary::Indeterminate => {
-            "Cannot determine migration status. Nothing was changed."
+/// Finite Check summary state. Display text comes from the live catalog while
+/// `report_text` preserves the stable English bytes copied into diagnostics.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LocationSummary {
+    Checking,
+    Preflight(PreflightSummary),
+}
+
+impl LocationSummary {
+    pub(super) fn from_preflight(summary: PreflightSummary) -> Self {
+        Self::Preflight(summary)
+    }
+
+    pub(super) fn message_id(self) -> MessageId {
+        match self {
+            Self::Checking => MessageId::DataLocationSummaryChecking,
+            Self::Preflight(PreflightSummary::Indeterminate) => {
+                MessageId::DataLocationSummaryIndeterminate
+            }
+            Self::Preflight(PreflightSummary::ReconciliationRequired) => {
+                MessageId::DataLocationSummaryReconciliationRequired
+            }
+            Self::Preflight(PreflightSummary::ConflictCheckRequired) => {
+                MessageId::DataLocationSummaryConflictCheckRequired
+            }
+            Self::Preflight(PreflightSummary::NewLocationNeedsVerification) => {
+                MessageId::DataLocationSummaryNewLocationNeedsVerification
+            }
+            Self::Preflight(PreflightSummary::LegacyLocationNeedsMigrationReview) => {
+                MessageId::DataLocationSummaryLegacyLocationNeedsMigrationReview
+            }
+            Self::Preflight(PreflightSummary::CheckedTargetsAbsent) => {
+                MessageId::DataLocationSummaryCheckedTargetsAbsent
+            }
         }
-        PreflightSummary::ReconciliationRequired => {
-            "A migration may be unfinished. Reconcile before proceeding."
+    }
+
+    pub(super) fn report_text(self) -> &'static str {
+        match self {
+            Self::Checking => "Checking data locations…",
+            Self::Preflight(PreflightSummary::Indeterminate) => {
+                "Cannot determine migration status. Nothing was changed."
+            }
+            Self::Preflight(PreflightSummary::ReconciliationRequired) => {
+                "A migration may be unfinished. Reconcile before proceeding."
+            }
+            Self::Preflight(PreflightSummary::ConflictCheckRequired) => {
+                "Both locations exist. Verify them before any migration."
+            }
+            Self::Preflight(PreflightSummary::NewLocationNeedsVerification) => {
+                "The proposed location exists and still needs verification."
+            }
+            Self::Preflight(PreflightSummary::LegacyLocationNeedsMigrationReview) => {
+                "Review migration from the legacy location to the proposed location. Nothing will be copied now."
+            }
+            Self::Preflight(PreflightSummary::CheckedTargetsAbsent) => {
+                "None of the checked entries were found. Other data may still exist."
+            }
         }
-        PreflightSummary::ConflictCheckRequired => {
-            "Both locations exist. Verify them before any migration."
-        }
-        PreflightSummary::NewLocationNeedsVerification => {
-            "The proposed location exists and still needs verification."
-        }
-        PreflightSummary::LegacyLocationNeedsMigrationReview => {
-            "Review migration from the legacy location to the proposed location. Nothing will be copied now."
-        }
-        PreflightSummary::CheckedTargetsAbsent => {
-            "None of the checked entries were found. Other data may still exist."
-        }
+    }
+}
+
+pub(super) fn row_label_message_id(id: &str) -> Option<MessageId> {
+    match id {
+        "config" => Some(MessageId::DataLocationRowConfiguration),
+        NEKOFFICE_CANDIDATE_ID => Some(MessageId::DataLocationRowNekoOffice),
+        LEGACY_CANDIDATE_ID => Some(MessageId::DataLocationRowLegacy),
+        MIGRATION_MARKER_ID => Some(MessageId::DataLocationRowMigrationMarker),
+        _ => None,
     }
 }
 
@@ -58,6 +108,7 @@ pub(super) fn configuration_row(plan: &StartupPlan, error: &PreflightError) -> P
     PanelRow {
         id: "config".to_owned(),
         label: "Data location configuration".to_owned(),
+        label_message_id: row_label_message_id("config"),
         path,
         status: RowStatus::Failed(detail),
     }
@@ -82,6 +133,7 @@ pub(super) fn preflight_rows(plan: &StartupPlan, preflight: &Preflight) -> Vec<P
             PanelRow {
                 id: target.id.to_owned(),
                 label,
+                label_message_id: row_label_message_id(target.id),
                 path: target.root.escaped_display(),
                 status: RowStatus::Checking,
             }
@@ -247,4 +299,63 @@ pub(super) fn location_panel(
             move || migration_intent_surface(intent_ui.clone(), panel_open, current_route, locale),
         ))
         .child(verified_persistent_panel(persistent_ui, locale))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nekooffice_localization::builtin::builtin_catalogs;
+    use nekooffice_localization::{LanguageTag, Message};
+
+    fn en(id: MessageId) -> String {
+        builtin_catalogs()
+            .expect("builtins")
+            .resolve(&LanguageTag::parse("en").expect("tag"))
+            .expect("resolve")
+            .render(&Message::new(id))
+            .expect("render")
+    }
+
+    #[test]
+    fn summary_ids_and_report_text_stay_aligned() {
+        let checking = LocationSummary::Checking;
+        assert_eq!(
+            checking.message_id(),
+            MessageId::DataLocationSummaryChecking
+        );
+        assert_eq!(checking.report_text(), en(checking.message_id()));
+        for summary in [
+            PreflightSummary::Indeterminate,
+            PreflightSummary::ReconciliationRequired,
+            PreflightSummary::ConflictCheckRequired,
+            PreflightSummary::NewLocationNeedsVerification,
+            PreflightSummary::LegacyLocationNeedsMigrationReview,
+            PreflightSummary::CheckedTargetsAbsent,
+        ] {
+            let view = LocationSummary::from_preflight(summary);
+            assert_eq!(view.report_text(), en(view.message_id()));
+        }
+    }
+
+    #[test]
+    fn row_label_message_ids_use_migration_constants_and_fall_back_to_none() {
+        assert_eq!(
+            row_label_message_id("config"),
+            Some(MessageId::DataLocationRowConfiguration)
+        );
+        assert_eq!(
+            row_label_message_id(NEKOFFICE_CANDIDATE_ID),
+            Some(MessageId::DataLocationRowNekoOffice)
+        );
+        assert_eq!(
+            row_label_message_id(LEGACY_CANDIDATE_ID),
+            Some(MessageId::DataLocationRowLegacy)
+        );
+        assert_eq!(
+            row_label_message_id(MIGRATION_MARKER_ID),
+            Some(MessageId::DataLocationRowMigrationMarker)
+        );
+        assert_eq!(row_label_message_id("future-candidate"), None);
+        assert_eq!(row_label_message_id(""), None);
+    }
 }

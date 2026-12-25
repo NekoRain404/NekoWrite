@@ -510,6 +510,7 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(TexOutlineTruncated, "More structure entries were omitted."),
     ];
     entries.extend(super::startup_surfaces::en::entries());
+    entries.extend(super::data_location_check::en::entries());
     entries.extend(super::tex_save::en::entries());
     entries.extend(super::tex_copy::en::entries());
     entries.extend(super::note_overlays::en::entries());

@@ -203,6 +203,14 @@ mod tests {
             .collect()
     }
 
+    fn data_location_ids() -> Vec<MessageId> {
+        MessageId::ALL
+            .iter()
+            .copied()
+            .filter(|id| id.key().starts_with("data_location."))
+            .collect()
+    }
+
     fn snapshot_without_entries() -> LocaleSnapshot {
         let locale = LanguageTag::parse("en").expect("tag");
         let entries: Vec<RawMessage> = MessageId::ALL
@@ -265,6 +273,7 @@ mod tests {
         .chain(legacy_startup_ids())
         .chain(verified_pending_ids())
         .chain(startup_surface_ids())
+        .chain(data_location_ids())
         {
             assert_eq!(
                 snapshot.render(&sample_message(id)),
@@ -317,6 +326,7 @@ mod tests {
             .chain(legacy_startup_ids())
             .chain(verified_pending_ids())
             .chain(startup_surface_ids())
+            .chain(data_location_ids())
             {
                 let message = sample_message(id);
                 assert!(snapshot.render(&message).is_ok(), "{locale} {id:?}");

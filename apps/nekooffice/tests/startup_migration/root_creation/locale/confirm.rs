@@ -15,7 +15,7 @@ fn confirm_copy_is_localized_in_all_six_locales() -> Result<(), String> {
         )?;
         assert_eq!(
             view_text(&app, "id:data-location-summary"),
-            CHECKED_ABSENT_SUMMARY
+            copy(&res, MessageId::DataLocationSummaryCheckedTargetsAbsent)
         );
         assert_eq!(
             view_text(&app, &format!("id:data-location-path-{NEW_ID}")),
@@ -77,7 +77,7 @@ fn confirm_copy_is_localized_in_all_six_locales() -> Result<(), String> {
         assert_eq!(port.creates(), 0, "{locale}: cancel must not create");
         assert_eq!(
             view_text(&app, "id:data-location-summary"),
-            CHECKED_ABSENT_SUMMARY
+            copy(&res, MessageId::DataLocationSummaryCheckedTargetsAbsent)
         );
     }
     Ok(())

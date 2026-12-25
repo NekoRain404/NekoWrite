@@ -21,7 +21,10 @@ fn observation_running_and_outcome_copy_localize_in_all_six_locales() -> Result<
         )?;
         assert_eq!(
             view_text(&app, "id:data-location-summary"),
-            NEW_LOCATION_SUMMARY
+            copy(
+                &res,
+                MessageId::DataLocationSummaryNewLocationNeedsVerification
+            )
         );
         wait_id(
             &mut app,

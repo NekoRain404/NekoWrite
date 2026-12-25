@@ -537,6 +537,7 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(TexOutlineTruncated, "一部の構成項目を省略しました。"),
     ];
     entries.extend(super::startup_surfaces::ja::entries());
+    entries.extend(super::data_location_check::ja::entries());
     entries.extend(super::tex_save::ja::entries());
     entries.extend(super::tex_copy::ja::entries());
     entries.extend(super::note_overlays::ja::entries());

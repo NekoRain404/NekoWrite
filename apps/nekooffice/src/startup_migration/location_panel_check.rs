@@ -90,7 +90,8 @@ pub(super) fn check_surface(
             .test_id("data-location-panel-note"),
         )
         .child(
-            text(move || summary.get())
+            text(move || static_text(&locale.snapshot_signal().get(), summary.get().message_id()))
+                .whitespace_normal()
                 .text_size(px(12.0))
                 .text_color(TEXT)
                 .test_id("data-location-summary"),
@@ -257,7 +258,12 @@ pub(super) fn check_surface(
                     move || copy_condition_ui.check_completed(),
                     move || {
                         let copy_ui = copy_action_ui.clone();
-                        copy_action_button(copy_ui, "data-location-copy-report", CopySurface::Check)
+                        copy_action_button(
+                            copy_ui,
+                            "data-location-copy-report",
+                            CopySurface::Check,
+                            locale,
+                        )
                     },
                 ))
                 .child(localized_panel_button(
@@ -292,5 +298,9 @@ pub(super) fn check_surface(
                     },
                 )),
         )
-        .child(copy_feedback_section(copy_feedback_ui, CopySurface::Check))
+        .child(copy_feedback_section(
+            copy_feedback_ui,
+            CopySurface::Check,
+            locale,
+        ))
 }
