@@ -318,11 +318,38 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(HomeNewMd, "New Markdown (.md)"),
         RawMessage::plain(HomeNewMdx, "New Markdown (.mdx)"),
         RawMessage::plain(HomeNewLatex, "New LaTeX document"),
+        RawMessage::plain(HomeOpenLatex, "Open LaTeX file (memory only)…"),
         RawMessage::plain(TexTabTitle, "Untitled LaTeX"),
         RawMessage::plain(TexEditorLabel, "LaTeX source"),
         RawMessage::plain(TexSourceBadge, "LaTeX source — memory only"),
         RawMessage::plain(TexUndo, "Undo LaTeX edit"),
         RawMessage::plain(TexRedo, "Redo LaTeX edit"),
+        RawMessage::plain(TexOpenPending, "Waiting for a file selection…"),
+        RawMessage::plain(TexOpenCancelled, "No file was selected; no tab was added."),
+        RawMessage::plain(
+            TexOpenNotTex,
+            "The selected file is not a .tex file; no tab was opened.",
+        ),
+        RawMessage::plain(
+            TexOpenTooLarge,
+            "The selected file exceeds the memory-only open limit; no tab was opened.",
+        ),
+        RawMessage::plain(
+            TexOpenInvalidText,
+            "The selected file is not plain UTF-8 text without NUL characters; no tab was opened.",
+        ),
+        RawMessage::plain(
+            TexOpenUnreadable,
+            "The selected file could not be read; no tab was opened.",
+        ),
+        RawMessage::plain(
+            TexOpenStateChanged,
+            "The file was not opened because the window state changed; no tab was added.",
+        ),
+        RawMessage::plain(
+            TexOpenExhausted,
+            "The in-memory open sequence is exhausted; no tab was opened.",
+        ),
         RawMessage::plain(HomeOpenDiskFile, "Open Markdown file…"),
         RawMessage::plain(
             NoteStatusClean,

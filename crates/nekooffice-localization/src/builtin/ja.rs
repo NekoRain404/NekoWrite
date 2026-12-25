@@ -324,11 +324,41 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(HomeNewMd, "新しい Markdown（.md）"),
         RawMessage::plain(HomeNewMdx, "新しい Markdown（.mdx）"),
         RawMessage::plain(HomeNewLatex, "新しい LaTeX 文書"),
+        RawMessage::plain(HomeOpenLatex, "LaTeX ファイルを開く（メモリのみ）…"),
         RawMessage::plain(TexTabTitle, "無題の LaTeX"),
         RawMessage::plain(TexEditorLabel, "LaTeX ソース"),
         RawMessage::plain(TexSourceBadge, "LaTeX ソース — メモリのみ"),
         RawMessage::plain(TexUndo, "LaTeX の編集を元に戻す"),
         RawMessage::plain(TexRedo, "LaTeX の編集をやり直す"),
+        RawMessage::plain(TexOpenPending, "ファイルの選択を待っています…"),
+        RawMessage::plain(
+            TexOpenCancelled,
+            "ファイルが選択されなかったため、タブは追加されませんでした。",
+        ),
+        RawMessage::plain(
+            TexOpenNotTex,
+            "選択したファイルは .tex ファイルではないため、タブを開きませんでした。",
+        ),
+        RawMessage::plain(
+            TexOpenTooLarge,
+            "選択したファイルはメモリのみの読み込み上限を超えているため、タブを開きませんでした。",
+        ),
+        RawMessage::plain(
+            TexOpenInvalidText,
+            "選択したファイルは NUL 文字を含まないプレーンな UTF-8 テキストではないため、タブを開きませんでした。",
+        ),
+        RawMessage::plain(
+            TexOpenUnreadable,
+            "選択したファイルを読み取れなかったため、タブを開きませんでした。",
+        ),
+        RawMessage::plain(
+            TexOpenStateChanged,
+            "ウィンドウの状態が変わったためファイルを開かず、タブも追加しませんでした。",
+        ),
+        RawMessage::plain(
+            TexOpenExhausted,
+            "メモリ内のオープン通し番号を使い切ったため、タブを開きませんでした。",
+        ),
         RawMessage::plain(HomeOpenDiskFile, "Markdown ファイルを開く…"),
         RawMessage::plain(
             NoteStatusClean,

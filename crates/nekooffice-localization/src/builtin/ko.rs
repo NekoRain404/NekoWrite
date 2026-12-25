@@ -303,11 +303,41 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(HomeNewMd, "새 Markdown(.md)"),
         RawMessage::plain(HomeNewMdx, "새 Markdown(.mdx)"),
         RawMessage::plain(HomeNewLatex, "새 LaTeX 문서"),
+        RawMessage::plain(HomeOpenLatex, "LaTeX 파일 열기(메모리 전용)…"),
         RawMessage::plain(TexTabTitle, "제목 없는 LaTeX"),
         RawMessage::plain(TexEditorLabel, "LaTeX 소스"),
         RawMessage::plain(TexSourceBadge, "LaTeX 소스 — 메모리 전용"),
         RawMessage::plain(TexUndo, "LaTeX 편집 실행 취소"),
         RawMessage::plain(TexRedo, "LaTeX 편집 다시 실행"),
+        RawMessage::plain(TexOpenPending, "파일 선택을 기다리는 중…"),
+        RawMessage::plain(
+            TexOpenCancelled,
+            "파일을 선택하지 않아 탭을 추가하지 않았습니다.",
+        ),
+        RawMessage::plain(
+            TexOpenNotTex,
+            "선택한 파일이 .tex 파일이 아니어서 탭을 열지 않았습니다.",
+        ),
+        RawMessage::plain(
+            TexOpenTooLarge,
+            "선택한 파일이 메모리 전용 열기 한도를 초과하여 탭을 열지 않았습니다.",
+        ),
+        RawMessage::plain(
+            TexOpenInvalidText,
+            "선택한 파일이 NUL 문자를 포함하지 않는 일반 UTF-8 텍스트가 아니어서 탭을 열지 않았습니다.",
+        ),
+        RawMessage::plain(
+            TexOpenUnreadable,
+            "선택한 파일을 읽을 수 없어 탭을 열지 않았습니다.",
+        ),
+        RawMessage::plain(
+            TexOpenStateChanged,
+            "창 상태가 바뀌어 파일을 열지 않았고 탭도 추가하지 않았습니다.",
+        ),
+        RawMessage::plain(
+            TexOpenExhausted,
+            "메모리 열기 순번을 모두 사용하여 탭을 열지 않았습니다.",
+        ),
         RawMessage::plain(HomeOpenDiskFile, "Markdown 파일 열기…"),
         RawMessage::plain(
             NoteStatusClean,

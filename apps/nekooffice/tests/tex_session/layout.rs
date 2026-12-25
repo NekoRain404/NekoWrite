@@ -85,6 +85,10 @@ fn assert_locale_fits(locale: &str, width: f32) -> Result<(), String> {
         "新建 LaTeX 文档"
     };
     wait_text(&mut app, "id:note-home-new-latex", new_label)?;
+    if width >= 960.0 {
+        assert_inside(&app, "id:note-home-open-latex", width, 640.0)
+            .map_err(|error| format!("{locale} home open {error}"))?;
+    }
     new_tex(&mut app)?;
 
     for (phase, dirty) in [("clean", false), ("dirty", true)] {

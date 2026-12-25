@@ -349,11 +349,41 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(HomeNewMd, "Nuevo Markdown (.md)"),
         RawMessage::plain(HomeNewMdx, "Nuevo Markdown (.mdx)"),
         RawMessage::plain(HomeNewLatex, "Nuevo documento LaTeX"),
+        RawMessage::plain(HomeOpenLatex, "Abrir archivo LaTeX (solo en memoria)…"),
         RawMessage::plain(TexTabTitle, "LaTeX sin título"),
         RawMessage::plain(TexEditorLabel, "Código fuente de LaTeX"),
         RawMessage::plain(TexSourceBadge, "Código fuente de LaTeX — solo en memoria"),
         RawMessage::plain(TexUndo, "Deshacer edición de LaTeX"),
         RawMessage::plain(TexRedo, "Rehacer edición de LaTeX"),
+        RawMessage::plain(TexOpenPending, "Esperando la selección de un archivo…"),
+        RawMessage::plain(
+            TexOpenCancelled,
+            "No se seleccionó ningún archivo; no se añadió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexOpenNotTex,
+            "El archivo seleccionado no es un archivo .tex; no se abrió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexOpenTooLarge,
+            "El archivo seleccionado supera el límite de apertura solo en memoria; no se abrió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexOpenInvalidText,
+            "El archivo seleccionado no es texto UTF-8 sin caracteres NUL; no se abrió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexOpenUnreadable,
+            "No se pudo leer el archivo seleccionado; no se abrió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexOpenStateChanged,
+            "No se abrió el archivo porque cambió el estado de la ventana; no se añadió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexOpenExhausted,
+            "La secuencia de apertura en memoria está agotada; no se abrió ninguna pestaña.",
+        ),
         RawMessage::plain(HomeOpenDiskFile, "Abrir archivo Markdown…"),
         RawMessage::plain(
             NoteStatusClean,

@@ -8,13 +8,22 @@ use nsh_core::{element::desktop::WindowRef, prelude::*};
 
 use crate::selector::text_for;
 
-use super::{BORDER, NoteUi, PANEL, PromptView, TEXT};
+use super::{BORDER, NoteUi, PANEL, PromptView, TEXT, TabTitleKind};
 
 type Snapshot = crate::snapshot::LocaleSnapshot;
 
-fn title_message(snapshot: &Snapshot, window: bool, display_number: u64) -> Message {
+fn title_message(
+    snapshot: &Snapshot,
+    window: bool,
+    display_number: u64,
+    title_kind: TabTitleKind,
+    literal_title: &str,
+) -> Message {
     let display = display_number.to_string();
-    let title = text_for(snapshot, Message::new(MessageId::TexTabTitle));
+    let title = match title_kind {
+        TabTitleKind::TexUntitled => text_for(snapshot, Message::new(MessageId::TexTabTitle)),
+        TabTitleKind::Literal => literal_title.to_owned(),
+    };
     let id = if window {
         MessageId::NoteCloseWindowTitle
     } else {
@@ -29,13 +38,32 @@ fn title_message(snapshot: &Snapshot, window: bool, display_number: u64) -> Mess
 fn title_text(snapshot: &Snapshot, prompt: &PromptView) -> String {
     text_for(
         snapshot,
-        title_message(snapshot, prompt.window, prompt.display),
+        title_message(
+            snapshot,
+            prompt.window,
+            prompt.display,
+            prompt.title_kind,
+            &prompt.title,
+        ),
     )
 }
 
-fn discard_disabled(snapshot: &Snapshot, window: bool, display: u64, busy: bool) -> bool {
+fn discard_disabled(
+    snapshot: &Snapshot,
+    window: bool,
+    display: u64,
+    title_kind: TabTitleKind,
+    literal_title: &str,
+    busy: bool,
+) -> bool {
     snapshot
-        .render(&title_message(snapshot, window, display))
+        .render(&title_message(
+            snapshot,
+            window,
+            display,
+            title_kind,
+            literal_title,
+        ))
         .is_err()
         || busy
 }
@@ -122,6 +150,8 @@ pub(super) fn prompt_box(
                             &ready_snapshot.get(),
                             ready_prompt.window,
                             ready_prompt.display,
+                            ready_prompt.title_kind,
+                            &ready_prompt.title,
                             note.prompt_copy_buttons_disabled(),
                         )
                     },
@@ -192,10 +222,20 @@ mod tests {
     fn missing_tex_close_title_keeps_only_cancel_safe_and_enabled() {
         let snapshot = missing_close_title_snapshot();
         assert_eq!(
-            text_for(&snapshot, title_message(&snapshot, false, 1)),
+            text_for(
+                &snapshot,
+                title_message(&snapshot, false, 1, TabTitleKind::TexUntitled, "")
+            ),
             "[unavailable]"
         );
-        assert!(discard_disabled(&snapshot, false, 1, false));
+        assert!(discard_disabled(
+            &snapshot,
+            false,
+            1,
+            TabTitleKind::TexUntitled,
+            "",
+            false
+        ));
         assert!(!cancel_disabled(false));
         assert!(cancel_disabled(true));
     }

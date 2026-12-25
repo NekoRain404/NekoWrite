@@ -36,6 +36,7 @@ mod note_session_restore_worker;
 mod note_session_save;
 mod note_session_search;
 mod note_session_tex;
+mod note_session_tex_open;
 mod note_session_title;
 mod note_session_view;
 mod note_tab_cycle;
@@ -52,6 +53,9 @@ mod save_copy;
 mod save_copy_prompt;
 mod tex_editor;
 mod tex_home;
+mod tex_open;
+mod tex_open_flow;
+mod tex_open_home;
 
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Refusal, Revision};
 use nsh_core::prelude::*;
@@ -127,11 +131,18 @@ pub enum TabKind {
     Tex,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TabTitleKind {
+    Literal,
+    TexUntitled,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TabView {
     pub open: OpenId,
     pub display: u64,
     pub kind: TabKind,
+    pub title_kind: TabTitleKind,
     pub title: String,
     pub dirty: bool,
     pub input_pending: bool,
@@ -177,6 +188,7 @@ pub struct PromptView {
     pub target: OpenId,
     pub display: u64,
     pub kind: TabKind,
+    pub title_kind: TabTitleKind,
     pub title: String,
     pub window: bool,
     pub target_bound: bool,

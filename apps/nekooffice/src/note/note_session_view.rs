@@ -1,7 +1,7 @@
 //! Shared view assembly for Note and TeX tabs.
 
 use super::note_session::NoteSession;
-use super::{ActiveTexView, TabKind, TabView};
+use super::{ActiveTexView, TabKind, TabTitleKind, TabView};
 use nekooffice_docs::{OpenId, WriterFormat};
 
 impl NoteSession {
@@ -19,6 +19,13 @@ impl NoteSession {
         self.tex_tabs.contains_key(&open).then_some(TabKind::Tex)
     }
 
+    pub(super) fn title_kind_for(&self, open: OpenId) -> Option<TabTitleKind> {
+        if self.tabs.contains_key(&open) {
+            return Some(TabTitleKind::Literal);
+        }
+        self.tex_tabs.get(&open).map(|tab| tab.title_kind)
+    }
+
     pub(super) fn tex_tab_view(&self, snapshot: &nekooffice_docs::TabSnapshot) -> Option<TabView> {
         if snapshot.format != WriterFormat::Tex {
             return None;
@@ -28,6 +35,7 @@ impl NoteSession {
             open: snapshot.open,
             display: tab.display,
             kind: TabKind::Tex,
+            title_kind: tab.title_kind,
             title: snapshot.title.clone(),
             dirty: snapshot.dirty,
             input_pending: snapshot.input_pending,

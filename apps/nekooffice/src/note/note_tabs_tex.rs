@@ -6,12 +6,14 @@ use nekooffice_localization::{Message, MessageId};
 use crate::selector::text_for;
 use crate::snapshot::LocaleSnapshot;
 
-use super::{TabKind, TabView};
+use super::{TabKind, TabTitleKind, TabView};
 
 pub(super) fn title(snapshot: &LocaleSnapshot, tab: &TabView) -> String {
-    match tab.kind {
-        TabKind::Note => tab.title.clone(),
-        TabKind::Tex => text_for(snapshot, Message::new(MessageId::TexTabTitle)),
+    match (tab.kind, tab.title_kind) {
+        (TabKind::Tex, TabTitleKind::TexUntitled) => {
+            text_for(snapshot, Message::new(MessageId::TexTabTitle))
+        }
+        _ => tab.title.clone(),
     }
 }
 

@@ -718,3 +718,82 @@ fn startup_panels_are_exact_in_six_locales() {
     assert!(!MessageId::DataLocationRetry.critical());
     assert!(!MessageId::DataLocationCancel.critical());
 }
+
+#[test]
+fn tex_open_copy_is_exact_for_nine_ids_in_six_locales() {
+    let set = builtin_catalogs().expect("builtins validate");
+    let locales = ["en", "zh-CN", "zh-TW", "ja", "ko", "es"];
+    let table = "\
+home.open_latex|Open LaTeX file (memory only)…|打开 LaTeX 文件（仅内存）…|開啟 LaTeX 檔案（僅記憶體）…|LaTeX ファイルを開く（メモリのみ）…|LaTeX 파일 열기(메모리 전용)…|Abrir archivo LaTeX (solo en memoria)…\n\
+tex.open.pending|Waiting for a file selection…|等待选择文件…|等待選取檔案…|ファイルの選択を待っています…|파일 선택을 기다리는 중…|Esperando la selección de un archivo…\n\
+tex.open.cancelled|No file was selected; no tab was added.|未选择文件；未添加标签页。|未選取檔案；未新增分頁。|ファイルが選択されなかったため、タブは追加されませんでした。|파일을 선택하지 않아 탭을 추가하지 않았습니다.|No se seleccionó ningún archivo; no se añadió ninguna pestaña.\n\
+tex.open.not_tex|The selected file is not a .tex file; no tab was opened.|所选文件不是 .tex 文件；未打开标签页。|所選檔案不是 .tex 檔案；未開啟分頁。|選択したファイルは .tex ファイルではないため、タブを開きませんでした。|선택한 파일이 .tex 파일이 아니어서 탭을 열지 않았습니다.|El archivo seleccionado no es un archivo .tex; no se abrió ninguna pestaña.\n\
+tex.open.too_large|The selected file exceeds the memory-only open limit; no tab was opened.|所选文件超出仅内存打开限制；未打开标签页。|所選檔案超出僅記憶體開啟限制；未開啟分頁。|選択したファイルはメモリのみの読み込み上限を超えているため、タブを開きませんでした。|선택한 파일이 메모리 전용 열기 한도를 초과하여 탭을 열지 않았습니다.|El archivo seleccionado supera el límite de apertura solo en memoria; no se abrió ninguna pestaña.\n\
+tex.open.invalid_text|The selected file is not plain UTF-8 text without NUL characters; no tab was opened.|所选文件不是不含 NUL 字符的纯 UTF-8 文本；未打开标签页。|所選檔案不是不含 NUL 字元的純 UTF-8 文字；未開啟分頁。|選択したファイルは NUL 文字を含まないプレーンな UTF-8 テキストではないため、タブを開きませんでした。|선택한 파일이 NUL 문자를 포함하지 않는 일반 UTF-8 텍스트가 아니어서 탭을 열지 않았습니다.|El archivo seleccionado no es texto UTF-8 sin caracteres NUL; no se abrió ninguna pestaña.\n\
+tex.open.unreadable|The selected file could not be read; no tab was opened.|无法读取所选文件；未打开标签页。|無法讀取所選檔案；未開啟分頁。|選択したファイルを読み取れなかったため、タブを開きませんでした。|선택한 파일을 읽을 수 없어 탭을 열지 않았습니다.|No se pudo leer el archivo seleccionado; no se abrió ninguna pestaña.\n\
+tex.open.state_changed|The file was not opened because the window state changed; no tab was added.|窗口状态已改变，因此未打开文件；未添加标签页。|視窗狀態已改變，因此未開啟檔案；未新增分頁。|ウィンドウの状態が変わったためファイルを開かず、タブも追加しませんでした。|창 상태가 바뀌어 파일을 열지 않았고 탭도 추가하지 않았습니다.|No se abrió el archivo porque cambió el estado de la ventana; no se añadió ninguna pestaña.\n\
+tex.open.exhausted|The in-memory open sequence is exhausted; no tab was opened.|内存打开序列已耗尽；未打开标签页。|記憶體開啟序列已耗盡；未開啟分頁。|メモリ内のオープン通し番号を使い切ったため、タブを開きませんでした。|메모리 열기 순번을 모두 사용하여 탭을 열지 않았습니다.|La secuencia de apertura en memoria está agotada; no se abrió ninguna pestaña.";
+    let mut count = 0;
+    for row in table.lines() {
+        let cells: Vec<&str> = row.split('|').collect();
+        assert_eq!(cells.len(), 7, "row shape: {row}");
+        let id = MessageId::ALL
+            .iter()
+            .copied()
+            .find(|id| id.key() == cells[0])
+            .unwrap_or_else(|| panic!("missing key {}", cells[0]));
+        assert!(!id.critical(), "{id:?} must be non-critical");
+        assert!(id.argument_names().is_empty(), "{id:?} takes no arguments");
+        for (locale, copy) in locales.iter().zip(&cells[1..]) {
+            let resolved = set
+                .resolve(&LanguageTag::parse(locale).unwrap())
+                .expect("resolve locale");
+            assert_eq!(
+                resolved.render(&Message::new(id)).expect("render copy"),
+                *copy,
+                "{} in {locale}",
+                cells[0]
+            );
+        }
+        count += 1;
+    }
+    assert_eq!(count, 9);
+}
+
+#[test]
+fn missing_catalog_tex_open_ids_show_unavailable_without_becoming_critical() {
+    let locale = LanguageTag::parse("en").unwrap();
+    let entries: Vec<RawMessage> = MessageId::ALL
+        .iter()
+        .copied()
+        .filter(|id| id.critical())
+        .map(|id| {
+            let text = if id.argument_names().is_empty() {
+                "x".to_owned()
+            } else {
+                id.argument_names()
+                    .iter()
+                    .map(|name| format!("{{{name}}}"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            };
+            RawMessage::plain(id, Box::leak(text.into_boxed_str()))
+        })
+        .collect();
+    let set = CatalogSet::from_catalogs(vec![Catalog::new(locale, 1, &entries).unwrap()]).unwrap();
+    let resolved = set
+        .resolve_system_candidates(&[LanguageTag::parse("en").unwrap()])
+        .unwrap();
+    for id in MessageId::ALL
+        .iter()
+        .copied()
+        .filter(|id| *id == MessageId::HomeOpenLatex || id.key().starts_with("tex.open."))
+    {
+        assert!(!id.critical() && id.argument_names().is_empty(), "{id:?}");
+        assert_eq!(
+            resolved.render(&Message::new(id)),
+            Ok("[unavailable]".to_owned()),
+            "{id:?}"
+        );
+    }
+}

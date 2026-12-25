@@ -4,6 +4,7 @@
 pub(crate) enum OpenKind {
     MemoryCopy,
     DiskFile,
+    TexFile,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

@@ -1,5 +1,7 @@
 use super::*;
+use nsh_core::ImageData;
 use nsh_core::PasteEvent;
+use nsh_core::picker::PickedFile;
 
 pub(super) const CLEAN: &str = "No unsaved changes (memory only; not saved)";
 pub(super) const DIRTY: &str = "Unsaved changes — memory only, not saved";
@@ -18,6 +20,30 @@ pub(super) fn start_chinese_sized(width: f32, height: f32) -> Result<Headless, S
 
 pub(super) fn start_japanese_sized(width: f32, height: f32) -> Result<Headless, String> {
     start_sized(Arc::new(FixedJapanese), width, height)
+}
+
+pub(super) fn start_english_ticket(seed: u64) -> Result<Headless, String> {
+    start_configured(Arc::new(FixedEnglish), 960.0, 640.0, Some(seed), None)
+}
+
+pub(super) fn start_english_sequence(documents: u64, displays: u64) -> Result<Headless, String> {
+    start_configured(
+        Arc::new(FixedEnglish),
+        960.0,
+        640.0,
+        None,
+        Some((documents, displays)),
+    )
+}
+
+pub(super) fn picked_tex(name: &str, bytes: &[u8]) -> PickedFile {
+    PickedFile::new(name, "text/x-tex", ImageData::new(bytes.to_vec()))
+}
+
+pub(super) fn begin_open_latex(app: &mut Headless) -> Result<(), String> {
+    app.wait_for("id:page-home")?;
+    app.press("id:note-home-open-latex")?;
+    Ok(())
 }
 
 pub(super) fn new_tex(app: &mut Headless) -> Result<(), String> {

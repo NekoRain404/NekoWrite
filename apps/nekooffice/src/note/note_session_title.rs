@@ -155,7 +155,7 @@ impl NoteSession {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::note::{CompositionOutcome, NoteSeed, PromptView, TabKind};
+    use crate::note::{CompositionOutcome, NoteSeed, PromptView, TabKind, TabTitleKind};
     use nekooffice_docs::{CloseDecision, CloseProgress};
 
     fn dirty_md(session: &mut NoteSession) -> OpenId {
@@ -298,6 +298,7 @@ mod tests {
                 target: dirty,
                 display: session.tabs[&dirty].display,
                 kind: TabKind::Note,
+                title_kind: TabTitleKind::Literal,
                 title: "Untitled MD".to_owned(),
                 window: false,
                 target_bound: false,

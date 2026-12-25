@@ -117,6 +117,12 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                     },
                 )),
         )
+        .child(
+            view()
+                .flex_row()
+                .gap(px(8.0))
+                .child(super::tex_open_home::open_latex_button(note)),
+        )
         .child(when(
             move || note.open_pending.get() && note.open_phase.get() == OpenPhase::ReadingDisk,
             move || {
@@ -132,7 +138,7 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
             move || note.open_pending.get() && note.open_phase.get() != OpenPhase::ReadingDisk,
             move || {
                 view().child(
-                    text(OPEN_PENDING_TEXT)
+                    text(move || super::tex_open_home::pending_text(note))
                         .text_size(px(12.0))
                         .text_color(MUTED)
                         .test_id("note-open-pending"),
