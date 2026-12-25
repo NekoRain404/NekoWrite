@@ -5,11 +5,14 @@
 //! before closing, and delayed UI callbacks are rejected by generation.
 
 mod copy;
+#[cfg(test)]
+mod locale_tests;
 mod matcher;
 #[cfg(test)]
 mod tests;
 mod view;
 
+pub(crate) use copy::PaletteNotice;
 pub(crate) use view::command_palette;
 
 use nekooffice_docs::{ActiveView, Page};
@@ -205,7 +208,7 @@ impl NoteUi {
                 self.palette_selected.set(None);
             }
             self.repair_palette_selection();
-            self.palette_notice.set(Some(copy::STALE_NOTICE));
+            self.palette_notice.set(Some(copy::PaletteNotice::Stale));
             self.palette_input_ref.focus();
             return;
         }

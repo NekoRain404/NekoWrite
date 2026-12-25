@@ -324,7 +324,7 @@ fn frozen_trash_copy_is_exact_in_english_and_complete_in_all_six_locales() {
             .expect(locale);
         for id in MessageId::ALL {
             if !id.argument_names().is_empty() {
-                let message = if *id == MessageId::SelectionCount {
+                let message = if id.plural() {
                     Message::count(*id, 1)
                 } else {
                     Message {

@@ -1,5 +1,7 @@
 //! Open-tab Markdown search: pure matcher, state helpers and modal view.
 
+#[cfg(test)]
+mod locale_tests;
 pub mod matcher;
 mod state;
 mod view;

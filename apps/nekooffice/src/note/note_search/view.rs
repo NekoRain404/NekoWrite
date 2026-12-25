@@ -1,21 +1,28 @@
 //! Modal search overlay: input, status line, result rows and focus targets.
 
+use nekooffice_localization::{Message, MessageId};
 use nsh_base::{button, dialog};
 use nsh_core::element::input;
 use nsh_core::prelude::*;
 
 use super::matcher::{MAX_SEARCH_QUERY_SCALARS, SearchHit};
 use super::state::{
-    EMPTY_QUERY, NO_RESULTS, SEARCH_CLEAR, SEARCH_CLOSE, SEARCH_LABEL, SEARCH_PLACEHOLDER,
-    clear_visible, count_line, empty_line, no_results, query_active,
+    clear_visible, count_message, empty_message, no_results, position_message, query_active,
+    result_accessible_message,
 };
 use crate::note::NoteUi;
+use crate::selector::text_for;
 use crate::startup_migration::{BORDER, MUTED, PANEL, SELECTED, TEXT};
 
 pub(crate) fn search_overlay(note: NoteUi) -> impl IntoElement {
     dialog()
         .test_id("note-search-overlay")
-        .label(SEARCH_LABEL)
+        .label(move || {
+            SharedString::from(text_for(
+                &note.locale_snapshot.get(),
+                Message::new(MessageId::NoteSearchLabel),
+            ))
+        })
         .animation(ModalAnimation::None)
         .close_on_escape(false)
         .close_on_backdrop_press(false)
@@ -74,8 +81,18 @@ fn input_row(note: NoteUi) -> impl IntoElement {
             input()
                 .test_id("note-search-input")
                 .element_ref(&note.search_input_ref)
-                .label(SEARCH_LABEL)
-                .placeholder(SEARCH_PLACEHOLDER)
+                .label(move || {
+                    SharedString::from(text_for(
+                        &note.locale_snapshot.get(),
+                        Message::new(MessageId::NoteSearchLabel),
+                    ))
+                })
+                .placeholder(move || {
+                    text_for(
+                        &note.locale_snapshot.get(),
+                        Message::new(MessageId::NoteSearchPlaceholder),
+                    )
+                })
                 .value(move || note.search_query.get())
                 .auto_focus(move || note.search_open.get())
                 .max_length(MAX_SEARCH_QUERY_SCALARS as u32)
@@ -102,7 +119,12 @@ fn input_row(note: NoteUi) -> impl IntoElement {
             move || {
                 button()
                     .test_id("note-search-clear")
-                    .accessibility_label(SEARCH_CLEAR)
+                    .accessibility_label(move || {
+                        Some(SharedString::from(text_for(
+                            &note.locale_snapshot.get(),
+                            Message::new(MessageId::NoteSearchClear),
+                        )))
+                    })
                     .disabled(move || note.search_composing.get())
                     .on_press(move || clear_note.clear_search_query())
                     .px(px(8.0))
@@ -111,13 +133,27 @@ fn input_row(note: NoteUi) -> impl IntoElement {
                     .border_1()
                     .border_color(BORDER)
                     .bg(PANEL)
-                    .child(text(SEARCH_CLEAR).text_size(px(12.0)).text_color(TEXT))
+                    .child(
+                        text(move || {
+                            text_for(
+                                &note.locale_snapshot.get(),
+                                Message::new(MessageId::NoteSearchClear),
+                            )
+                        })
+                        .text_size(px(12.0))
+                        .text_color(TEXT),
+                    )
             },
         ))
         .child(
             button()
                 .test_id("note-search-close")
-                .accessibility_label(SEARCH_CLOSE)
+                .accessibility_label(move || {
+                    Some(SharedString::from(text_for(
+                        &note.locale_snapshot.get(),
+                        Message::new(MessageId::Close),
+                    )))
+                })
                 .disabled(move || note.search_composing.get())
                 .on_press(move || close_note.cancel_search())
                 .px(px(8.0))
@@ -126,7 +162,13 @@ fn input_row(note: NoteUi) -> impl IntoElement {
                 .border_1()
                 .border_color(BORDER)
                 .bg(PANEL)
-                .child(text(SEARCH_CLOSE).text_size(px(12.0)).text_color(TEXT)),
+                .child(
+                    text(move || {
+                        text_for(&note.locale_snapshot.get(), Message::new(MessageId::Close))
+                    })
+                    .text_size(px(12.0))
+                    .text_color(TEXT),
+                ),
         )
 }
 
@@ -141,14 +183,17 @@ fn status_line(note: NoteUi) -> impl IntoElement {
             move || {
                 let results = count_note.search_results.get();
                 let active = query_active(&count_note.search_query.get());
-                count_line(results.tabs_open, active, results.total).is_some()
+                count_message(results.tabs_open, active, results.total).is_some()
             },
             move || {
                 text(move || {
                     let results = count_note.search_results.get();
                     let active = query_active(&count_note.search_query.get());
-                    count_line(results.tabs_open, active, results.total).unwrap_or_default()
+                    count_message(results.tabs_open, active, results.total)
+                        .map(|message| text_for(&count_note.locale_snapshot.get(), message))
+                        .unwrap_or_default()
                 })
+                .whitespace_normal()
                 .text_size(px(11.0))
                 .text_color(MUTED)
                 .test_id("note-search-count")
@@ -158,14 +203,17 @@ fn status_line(note: NoteUi) -> impl IntoElement {
             move || {
                 let results = empty_note.search_results.get();
                 let active = query_active(&empty_note.search_query.get());
-                empty_line(results.tabs_open, active).is_some()
+                empty_message(results.tabs_open, active).is_some()
             },
             move || {
                 text(move || {
                     let results = empty_note.search_results.get();
                     let active = query_active(&empty_note.search_query.get());
-                    empty_line(results.tabs_open, active).unwrap_or(EMPTY_QUERY)
+                    empty_message(results.tabs_open, active)
+                        .map(|message| text_for(&empty_note.locale_snapshot.get(), message))
+                        .unwrap_or_default()
                 })
+                .whitespace_normal()
                 .text_size(px(12.0))
                 .text_color(MUTED)
                 .test_id("note-search-empty")
@@ -178,10 +226,16 @@ fn status_line(note: NoteUi) -> impl IntoElement {
                 no_results(results.tabs_open, active, results.total)
             },
             move || {
-                text(NO_RESULTS)
-                    .text_size(px(12.0))
-                    .text_color(MUTED)
-                    .test_id("note-search-no-results")
+                text(move || {
+                    text_for(
+                        &no_results_note.locale_snapshot.get(),
+                        Message::new(MessageId::NoteSearchNoResults),
+                    )
+                })
+                .whitespace_normal()
+                .text_size(px(12.0))
+                .text_color(MUTED)
+                .test_id("note-search-no-results")
             },
         ))
 }
@@ -216,8 +270,8 @@ fn result_row(note: NoteUi, index: usize, hit: SearchHit) -> impl IntoElement {
     let position_id = format!("note-search-result-position-{number}");
     let snippet_id = format!("note-search-result-snippet-{number}");
     let heading = hit.heading();
-    let position = hit.position.label();
-    let accessible = hit.accessible_name();
+    let position = hit.position;
+    let accessible_hit = hit.clone();
     let snippet = hit.snippet;
     let row_ref = note.search_row_refs[index];
     let row_note = note;
@@ -225,7 +279,14 @@ fn result_row(note: NoteUi, index: usize, hit: SearchHit) -> impl IntoElement {
         .test_id(&row_id)
         .element_ref(&row_ref)
         .focusable(false)
-        .accessibility_label(accessible)
+        .accessibility_label(move || {
+            let snapshot = note.locale_snapshot.get();
+            let position_text = text_for(&snapshot, position_message(position));
+            Some(SharedString::from(text_for(
+                &snapshot,
+                result_accessible_message(&accessible_hit, &position_text),
+            )))
+        })
         .accessibility_state(move || AccessibilityState {
             selected: note.search_selected.get() == Some(index),
             ..AccessibilityState::default()
@@ -248,18 +309,21 @@ fn result_row(note: NoteUi, index: usize, hit: SearchHit) -> impl IntoElement {
         .border_color(BORDER)
         .child(
             text(heading)
+                .whitespace_normal()
                 .text_size(px(12.0))
                 .text_color(TEXT)
                 .test_id(&heading_id),
         )
         .child(
-            text(position)
+            text(move || text_for(&note.locale_snapshot.get(), position_message(position)))
+                .whitespace_normal()
                 .text_size(px(11.0))
                 .text_color(MUTED)
                 .test_id(&position_id),
         )
         .child(
             text(snippet)
+                .whitespace_normal()
                 .text_size(px(11.0))
                 .text_color(TEXT)
                 .test_id(&snippet_id),

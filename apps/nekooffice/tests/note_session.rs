@@ -38,6 +38,10 @@ mod new_shortcut;
 mod open;
 #[path = "note_session/open_disk.rs"]
 mod open_disk;
+#[path = "note_session/overlay_layout.rs"]
+mod overlay_layout;
+#[path = "note_session/overlay_locale.rs"]
+mod overlay_locale;
 #[path = "note_session/pure.rs"]
 mod pure;
 #[path = "note_session/regression.rs"]

@@ -34,6 +34,10 @@ impl MessageId {
             Self::StartupPendingFirstId => &["id"],
             Self::ReconciliationRecordFormat => &["format"],
             Self::ReconciliationRecordConfirmation => &["version"],
+            Self::NoteSearchCount => &["count"],
+            Self::NoteSearchTruncated => &["limit", "total"],
+            Self::NoteSearchPositionLine => &["line"],
+            Self::NoteSearchResultAccessible => &["display", "title", "position", "snippet"],
             _ => &[],
         }
     }
@@ -43,7 +47,7 @@ impl MessageId {
     }
 
     pub fn plural(self) -> bool {
-        self == Self::SelectionCount
+        self == Self::SelectionCount || self == Self::NoteSearchCount
     }
 
     pub fn critical(self) -> bool {
@@ -281,6 +285,27 @@ impl MessageId {
                 | Self::StartupLegacyFolderUnverified
                 | Self::StartupRunningNoteWrite
                 | Self::StartupRunningNoteRead
+                | Self::NoteSearchLabel
+                | Self::NoteSearchPlaceholder
+                | Self::NoteSearchClear
+                | Self::NoteSearchNoTabs
+                | Self::NoteSearchEmptyQuery
+                | Self::NoteSearchNoResults
+                | Self::NoteSearchCount
+                | Self::NoteSearchTruncated
+                | Self::NoteSearchPositionTitle
+                | Self::NoteSearchPositionLine
+                | Self::NoteSearchResultAccessible
+                | Self::NotePaletteLabel
+                | Self::NotePaletteInputLabel
+                | Self::NotePalettePlaceholder
+                | Self::NotePaletteNoCommands
+                | Self::NotePaletteNoMatches
+                | Self::NotePaletteStale
+                | Self::NoteCommandNewMd
+                | Self::NoteCommandSave
+                | Self::NoteCommandCloseTab
+                | Self::NoteCommandSearchTabs
         )
     }
 }

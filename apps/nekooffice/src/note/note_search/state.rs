@@ -1,14 +1,8 @@
-//! Search copy and pure display-state helpers shared by the modal view.
+//! Search display messages and pure display-state helpers shared by the modal view.
 
-use super::matcher::{MAX_SEARCH_RESULTS, normalized_query};
+use nekooffice_localization::{Message, MessageId};
 
-pub(crate) const SEARCH_LABEL: &str = "Search open Markdown tabs";
-pub(crate) const SEARCH_PLACEHOLDER: &str = "Search open Markdown tabs";
-pub(crate) const SEARCH_CLEAR: &str = "Clear";
-pub(crate) const SEARCH_CLOSE: &str = "Close";
-pub(crate) const NO_TABS: &str = "No Markdown tabs are open.";
-pub(crate) const EMPTY_QUERY: &str = "Type to search open Markdown tabs.";
-pub(crate) const NO_RESULTS: &str = "No matches in open Markdown tabs.";
+use super::matcher::{MAX_SEARCH_RESULTS, SearchHit, SearchPosition, normalized_query};
 
 pub(crate) fn query_active(raw: &str) -> bool {
     normalized_query(raw).is_some()
@@ -18,22 +12,26 @@ pub(crate) fn clear_visible(raw: &str) -> bool {
     !raw.trim().is_empty()
 }
 
-pub(crate) fn count_line(tabs_open: bool, query_active: bool, total: usize) -> Option<String> {
+pub(crate) fn count_message(tabs_open: bool, query_active: bool, total: usize) -> Option<Message> {
     if !tabs_open || !query_active || total == 0 {
         return None;
     }
-    Some(match total {
-        1 => "1 match".to_owned(),
-        2..=MAX_SEARCH_RESULTS => format!("{total} matches"),
-        _ => format!("Showing first {MAX_SEARCH_RESULTS} of {total} matches."),
-    })
+    if total <= MAX_SEARCH_RESULTS {
+        return Some(Message::count(MessageId::NoteSearchCount, total as i64));
+    }
+    let limit = MAX_SEARCH_RESULTS.to_string();
+    let total = total.to_string();
+    Some(Message::with_texts(
+        MessageId::NoteSearchTruncated,
+        &[("limit", limit.as_str()), ("total", total.as_str())],
+    ))
 }
 
-pub(crate) fn empty_line(tabs_open: bool, query_active: bool) -> Option<&'static str> {
+pub(crate) fn empty_message(tabs_open: bool, query_active: bool) -> Option<Message> {
     if !tabs_open {
-        Some(NO_TABS)
+        Some(Message::new(MessageId::NoteSearchNoTabs))
     } else if !query_active {
-        Some(EMPTY_QUERY)
+        Some(Message::new(MessageId::NoteSearchEmptyQuery))
     } else {
         None
     }
@@ -41,6 +39,28 @@ pub(crate) fn empty_line(tabs_open: bool, query_active: bool) -> Option<&'static
 
 pub(crate) fn no_results(tabs_open: bool, query_active: bool, total: usize) -> bool {
     tabs_open && query_active && total == 0
+}
+
+pub(crate) fn position_message(position: SearchPosition) -> Message {
+    match position {
+        SearchPosition::Title => Message::new(MessageId::NoteSearchPositionTitle),
+        SearchPosition::Line(line) => {
+            Message::with_text(MessageId::NoteSearchPositionLine, "line", line.to_string())
+        }
+    }
+}
+
+pub(crate) fn result_accessible_message(hit: &SearchHit, position: &str) -> Message {
+    let display = hit.display.to_string();
+    Message::with_texts(
+        MessageId::NoteSearchResultAccessible,
+        &[
+            ("display", display.as_str()),
+            ("title", hit.title.as_str()),
+            ("position", position),
+            ("snippet", hit.snippet.as_str()),
+        ],
+    )
 }
 
 pub(crate) fn move_selection(current: Option<usize>, len: usize, delta: i32) -> Option<usize> {

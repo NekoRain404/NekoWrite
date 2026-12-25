@@ -1,14 +1,14 @@
 //! Modal command palette: input, status, stable rows and focus containment.
 
+use nekooffice_localization::{Message, MessageId};
 use nsh_base::{button, dialog};
 use nsh_core::element::input;
 use nsh_core::prelude::*;
 
-use super::copy::{
-    CLOSE_LABEL, INPUT_LABEL, MAX_QUERY_SCALARS, NO_COMMANDS, NO_MATCHES, PALETTE_LABEL,
-};
+use super::copy::MAX_QUERY_SCALARS;
 use crate::note::NoteCommandId;
 use crate::note::NoteUi;
+use crate::selector::text_for;
 use crate::startup_migration::{BORDER, MUTED, PANEL, SELECTED, TEXT};
 
 fn touch_palette_state(note: &NoteUi) {
@@ -54,7 +54,12 @@ pub(crate) fn command_palette(note: NoteUi) -> impl IntoElement {
     let cancel = note;
     dialog()
         .test_id("command-palette")
-        .label(PALETTE_LABEL)
+        .label(move || {
+            SharedString::from(text_for(
+                &note.locale_snapshot.get(),
+                Message::new(MessageId::NotePaletteLabel),
+            ))
+        })
         .animation(ModalAnimation::None)
         .close_on_escape(false)
         .close_on_backdrop_press(false)
@@ -113,8 +118,18 @@ fn input_row(note: NoteUi) -> impl IntoElement {
             input()
                 .test_id("command-palette-input")
                 .element_ref(&note.palette_input_ref)
-                .label(INPUT_LABEL)
-                .placeholder(INPUT_LABEL)
+                .label(move || {
+                    SharedString::from(text_for(
+                        &note.locale_snapshot.get(),
+                        Message::new(MessageId::NotePaletteInputLabel),
+                    ))
+                })
+                .placeholder(move || {
+                    text_for(
+                        &note.locale_snapshot.get(),
+                        Message::new(MessageId::NotePalettePlaceholder),
+                    )
+                })
                 .value(move || note.palette_query.get())
                 .auto_focus(move || note.palette_open.get())
                 .max_length(MAX_QUERY_SCALARS as u32)
@@ -140,7 +155,12 @@ fn input_row(note: NoteUi) -> impl IntoElement {
         .child(
             button()
                 .test_id("command-palette-close")
-                .accessibility_label(CLOSE_LABEL)
+                .accessibility_label(move || {
+                    Some(SharedString::from(text_for(
+                        &note.locale_snapshot.get(),
+                        Message::new(MessageId::Close),
+                    )))
+                })
                 .disabled(move || note.palette_composing.get())
                 .on_press(move || close_note.cancel_palette())
                 .px(px(8.0))
@@ -149,14 +169,21 @@ fn input_row(note: NoteUi) -> impl IntoElement {
                 .border_1()
                 .border_color(BORDER)
                 .bg(PANEL)
-                .child(text(CLOSE_LABEL).text_size(px(12.0)).text_color(TEXT)),
+                .child(
+                    text(move || {
+                        text_for(&note.locale_snapshot.get(), Message::new(MessageId::Close))
+                    })
+                    .text_size(px(12.0))
+                    .text_color(TEXT),
+                ),
         )
 }
 
 fn notice_line(note: NoteUi) -> impl IntoElement {
     dynamic(move || -> Option<AnyElement> {
         note.palette_notice.get().map(|notice| {
-            text(notice)
+            text(move || text_for(&note.locale_snapshot.get(), notice.message()))
+                .whitespace_normal()
                 .text_size(px(12.0))
                 .text_color(TEXT)
                 .test_id("command-palette-notice")
@@ -171,12 +198,13 @@ fn empty_line(note: NoteUi) -> impl IntoElement {
             return None;
         }
         let copy = if available_for_view(&note).is_empty() {
-            NO_COMMANDS
+            MessageId::NotePaletteNoCommands
         } else {
-            NO_MATCHES
+            MessageId::NotePaletteNoMatches
         };
         Some(
-            text(copy)
+            text(move || text_for(&note.locale_snapshot.get(), Message::new(copy)))
+                .whitespace_normal()
                 .text_size(px(12.0))
                 .text_color(MUTED)
                 .test_id("command-palette-empty")
@@ -216,7 +244,12 @@ fn item_row(note: NoteUi, index: usize, id: NoteCommandId) -> impl IntoElement {
         .test_id(&row_id)
         .element_ref(&row_ref)
         .focusable(false)
-        .accessibility_label(id.label())
+        .accessibility_label(move || {
+            Some(SharedString::from(text_for(
+                &note.locale_snapshot.get(),
+                Message::new(id.label_id()),
+            )))
+        })
         .accessibility_state(move || AccessibilityState {
             selected: note.palette_selected.get() == Some(id),
             ..AccessibilityState::default()
@@ -237,5 +270,10 @@ fn item_row(note: NoteUi, index: usize, id: NoteCommandId) -> impl IntoElement {
         .rounded(px(6.0))
         .border_1()
         .border_color(BORDER)
-        .child(text(id.label()).text_size(px(12.0)).text_color(TEXT))
+        .child(
+            text(move || text_for(&note.locale_snapshot.get(), Message::new(id.label_id())))
+                .whitespace_normal()
+                .text_size(px(12.0))
+                .text_color(TEXT),
+        )
 }

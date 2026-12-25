@@ -148,7 +148,9 @@ fn matches_arguments(template: &Template, message: &Message) -> bool {
     message.args.iter().all(|(key, value)| {
         schema.contains(key)
             && match message.id {
-                MessageId::SelectionCount => matches!(value, MessageArg::Count(_)),
+                MessageId::SelectionCount | MessageId::NoteSearchCount => {
+                    matches!(value, MessageArg::Count(_))
+                }
                 _ => matches!(value, MessageArg::Text(_)),
             }
     })

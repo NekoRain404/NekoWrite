@@ -12,7 +12,7 @@ use nekooffice_platform::{
 };
 use nsh_core::prelude::*;
 
-use super::command_palette::PaletteFocusSource;
+use super::command_palette::{PaletteFocusSource, PaletteNotice};
 use super::note_commands::NoteCommandId;
 use super::note_save_history_policy::{
     HistoryDocumentGates, HistoryLoadPhase, HistorySelection, HistorySourceBinding,
@@ -121,7 +121,7 @@ pub(crate) struct NoteUi {
     pub(crate) palette_query: Signal<String>,
     pub(crate) palette_composing: Signal<bool>,
     pub(crate) palette_selected: Signal<Option<NoteCommandId>>,
-    pub(crate) palette_notice: Signal<Option<&'static str>>,
+    pub(crate) palette_notice: Signal<Option<PaletteNotice>>,
     pub(crate) palette_generation: Signal<u64>,
     pub(crate) palette_executing: Signal<bool>,
     pub(crate) palette_execute_generation: Stored<u64>,
@@ -304,7 +304,7 @@ impl NoteUi {
             palette_query: signal(String::new()),
             palette_composing: signal(false),
             palette_selected: signal(None::<NoteCommandId>),
-            palette_notice: signal(None::<&'static str>),
+            palette_notice: signal(None),
             palette_generation: signal(0u64),
             palette_executing: signal(false),
             palette_execute_generation: stored(0u64),

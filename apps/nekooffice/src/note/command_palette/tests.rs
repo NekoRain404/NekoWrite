@@ -45,7 +45,7 @@ fn StaleSelectionProbe() -> impl IntoElement {
         "{}|{}|{}|{}|{}",
         before == Some(NoteCommandId::CloseTab),
         note.palette_open.get_untracked(),
-        note.palette_notice.get_untracked() == Some(super::copy::STALE_NOTICE),
+        note.palette_notice.get_untracked() == Some(PaletteNotice::Stale),
         note.palette_selected.get_untracked() == Some(NoteCommandId::SearchTabs),
         note.view.get_untracked().active == ActiveView::Page(Page::Home)
             && note.view.get_untracked().tabs.len() == 1
@@ -75,7 +75,7 @@ fn StaleSaveProbe() -> impl IntoElement {
         selected_save,
         !available_save,
         note.palette_open.get_untracked(),
-        note.palette_notice.get_untracked() == Some(super::copy::STALE_NOTICE),
+        note.palette_notice.get_untracked() == Some(PaletteNotice::Stale),
         note.palette_selected.get_untracked() == Some(NoteCommandId::CloseTab),
         note.save_ticket.get_untracked() == Some(99)
             && note.save_phase.get_untracked() == SavePhase::DialogPending

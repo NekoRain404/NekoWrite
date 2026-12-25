@@ -5,6 +5,7 @@
 //! drift into a second save, close, search or new-note implementation.
 
 use nekooffice_docs::{ActiveView, Page};
+use nekooffice_localization::MessageId;
 
 use super::NoteUi;
 
@@ -35,6 +36,15 @@ impl NoteCommandId {
             Self::Save => "Save",
             Self::CloseTab => "Close tab",
             Self::SearchTabs => "Search open Markdown tabs",
+        }
+    }
+
+    pub(crate) const fn label_id(self) -> MessageId {
+        match self {
+            Self::NewMd => MessageId::NoteCommandNewMd,
+            Self::Save => MessageId::NoteCommandSave,
+            Self::CloseTab => MessageId::NoteCommandCloseTab,
+            Self::SearchTabs => MessageId::NoteCommandSearchTabs,
         }
     }
 
