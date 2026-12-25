@@ -4,9 +4,13 @@
 //! interpret Markdown, touch storage or own document revisions.
 
 mod history;
+mod outline;
 mod pieces;
 mod source;
 
+pub use outline::{
+    MAX_OUTLINE_ENTRIES, MAX_OUTLINE_LABEL_SCALARS, OutlineEntry, OutlineKind, TexOutline, outline,
+};
 pub use source::{
     EditOutcome, EditRefusal, MAX_SOURCE_BYTES, MAX_UNDO_BYTES, MAX_UNDO_ENTRIES, MAX_VIEW_SCALARS,
     TexOpenError, TexSource,

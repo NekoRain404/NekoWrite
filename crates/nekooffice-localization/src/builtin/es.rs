@@ -563,6 +563,15 @@ pub(super) fn entries() -> Vec<RawMessage> {
             "Cancelar la primera apertura pendiente",
         ),
         RawMessage::plural(SelectionCount, &PLURAL),
+        RawMessage::plain(TexOutlineToggle, "Esquema"),
+        RawMessage::plain(
+            TexOutlineEmpty,
+            "No se encontraron comandos de sección o inclusión.",
+        ),
+        RawMessage::plain(
+            TexOutlineTruncated,
+            "Se omitieron más entradas de estructura.",
+        ),
     ];
     entries.extend(super::startup_surfaces::es::entries());
     entries.extend(super::tex_save::es::entries());

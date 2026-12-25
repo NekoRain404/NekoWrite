@@ -153,6 +153,9 @@ impl MessageId {
                 | Self::TexSaveBlocked
                 | Self::TexSaveNotStarted
                 | Self::TexSaveStale
+                | Self::TexOutlineToggle
+                | Self::TexOutlineEmpty
+                | Self::TexOutlineTruncated
                 | Self::HomeOpenDiskFile
                 | Self::NoteStatusClean
                 | Self::NoteStatusDirty

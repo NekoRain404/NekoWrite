@@ -502,6 +502,9 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(StartupPendingCancelFirst, "첫 번째 대기 중인 열기 취소"),
         RawMessage::plural(SelectionCount, &PLURAL),
+        RawMessage::plain(TexOutlineToggle, "개요"),
+        RawMessage::plain(TexOutlineEmpty, "섹션 또는 포함 명령을 찾을 수 없습니다."),
+        RawMessage::plain(TexOutlineTruncated, "일부 구조 항목을 생략했습니다."),
     ];
     entries.extend(super::startup_surfaces::ko::entries());
     entries.extend(super::tex_save::ko::entries());

@@ -29,6 +29,8 @@ mod open;
 mod open_locale;
 #[path = "tex_session/open_stale.rs"]
 mod open_stale;
+#[path = "tex_session/outline.rs"]
+mod outline;
 #[path = "tex_session/prompt.rs"]
 mod prompt;
 #[path = "tex_session/save.rs"]

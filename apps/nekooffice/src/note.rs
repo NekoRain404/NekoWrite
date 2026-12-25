@@ -57,6 +57,8 @@ mod tex_home;
 mod tex_open;
 mod tex_open_flow;
 mod tex_open_home;
+mod tex_outline;
+mod tex_outline_view;
 mod tex_save;
 mod tex_save_flow;
 mod tex_save_view;

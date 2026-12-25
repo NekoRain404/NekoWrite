@@ -421,6 +421,9 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(StartupPendingNotKept, "待開啟的請求在結束後不會保留。"),
         RawMessage::plain(StartupPendingCancelFirst, "取消首個待開啟請求"),
         RawMessage::plural(SelectionCount, &PLURAL),
+        RawMessage::plain(TexOutlineToggle, "大綱"),
+        RawMessage::plain(TexOutlineEmpty, "找不到章節或包含命令。"),
+        RawMessage::plain(TexOutlineTruncated, "已省略更多結構項目。"),
     ];
     entries.extend(super::startup_surfaces::zh_tw::entries());
     entries.extend(super::tex_save::zh_tw::entries());

@@ -505,6 +505,9 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(StartupPendingCancelFirst, "Cancel first pending open"),
         RawMessage::plural(SelectionCount, &PLURAL),
+        RawMessage::plain(TexOutlineToggle, "Outline"),
+        RawMessage::plain(TexOutlineEmpty, "No section or include commands found."),
+        RawMessage::plain(TexOutlineTruncated, "More structure entries were omitted."),
     ];
     entries.extend(super::startup_surfaces::en::entries());
     entries.extend(super::tex_save::en::entries());

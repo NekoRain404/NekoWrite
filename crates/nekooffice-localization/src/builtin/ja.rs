@@ -529,6 +529,12 @@ pub(super) fn entries() -> Vec<RawMessage> {
             "最初の保留中のオープンをキャンセル",
         ),
         RawMessage::plural(SelectionCount, &PLURAL),
+        RawMessage::plain(TexOutlineToggle, "アウトライン"),
+        RawMessage::plain(
+            TexOutlineEmpty,
+            "セクションまたはインクルードのコマンドが見つかりません。",
+        ),
+        RawMessage::plain(TexOutlineTruncated, "一部の構成項目を省略しました。"),
     ];
     entries.extend(super::startup_surfaces::ja::entries());
     entries.extend(super::tex_save::ja::entries());
