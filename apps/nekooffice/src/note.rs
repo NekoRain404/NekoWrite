@@ -5,6 +5,8 @@
 //! No filesystem, renderer, vault or save path is connected here.
 
 mod command_palette;
+#[cfg(test)]
+mod note_actions_missing_tests;
 mod note_close_prompt;
 mod note_close_prompt_tex;
 mod note_close_prompt_view;
@@ -58,6 +60,7 @@ mod open_flow;
 mod open_flow_view;
 mod save_copy;
 mod save_copy_prompt;
+mod save_copy_view;
 mod tex_bound_save;
 mod tex_bound_save_flow;
 mod tex_copy;

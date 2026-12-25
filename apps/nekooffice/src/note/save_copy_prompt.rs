@@ -5,17 +5,14 @@
 //! worker, and never advances or discards the prompt on success.
 
 use nekooffice_docs::{OpenId, PromptToken};
+use nekooffice_localization::MessageId;
 use nekooffice_platform::SelectedFileWriteOutcome;
 use nsh_core::element::pick_save_path;
 use nsh_core::prelude::*;
 
-use super::note_session::NoteSession;
-use super::note_session_copy::{
-    BUSY_TEXT, CopyContext, CopyFeedback, TICKET_EXHAUSTED_TEXT, WORKER_PANIC_TEXT,
-    copy_feedback_for, save_dialog,
-};
+use super::note_session_copy::{CopyContext, CopyFeedback, copy_feedback_for, save_dialog};
 use super::save_copy::SaveCopyPhase;
-use super::{IME_PENDING, NoteUi};
+use super::{NoteUi, note_session::NoteSession};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PromptCopyTarget {
@@ -87,7 +84,7 @@ pub(crate) fn worker_feedback(
 ) -> CopyFeedback {
     match result {
         Ok(outcome) => copy_feedback_for(context, prompt_window, outcome),
-        Err(()) => CopyFeedback::Error(WORKER_PANIC_TEXT),
+        Err(()) => CopyFeedback::Error(MessageId::NoteCopyWorkerPanic),
     }
 }
 
@@ -157,7 +154,7 @@ impl NoteUi {
             PromptCopyTarget::InputPending { .. } => {
                 self.save_copy_ticket.set(None);
                 self.set_copy_context(context);
-                self.set_copy_error(context, IME_PENDING);
+                self.set_copy_error(context, MessageId::NoteInputPending);
                 return;
             }
             PromptCopyTarget::Current { .. } => {}
@@ -166,7 +163,7 @@ impl NoteUi {
         self.set_copy_context(context);
         self.clear_save_copy_feedback();
         if self.open_pending.get_untracked() || self.save_copy_lease_busy_untracked() {
-            self.set_copy_error(context, BUSY_TEXT);
+            self.set_copy_error(context, MessageId::NoteCopyBusy);
             return;
         }
         let captured = match self.session.with(|session| session.capture_copy(open)) {
@@ -177,7 +174,7 @@ impl NoteUi {
             }
         };
         let Some(ticket) = self.open_ticket.get_untracked().checked_add(1) else {
-            self.set_copy_error(context, TICKET_EXHAUSTED_TEXT);
+            self.set_copy_error(context, MessageId::NoteCopyTicketExhausted);
             return;
         };
         self.open_ticket.set(ticket);
@@ -247,9 +244,6 @@ impl NoteUi {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::note::note_session_copy::{
-        PROMPT_SINGLE_SUCCESS_TEXT, PROMPT_WINDOW_SUCCESS_TEXT, TARGET_EXISTS_TEXT,
-    };
     use crate::note::{NoteKind, NoteSeed};
     use nekooffice_docs::{CloseDecision, CloseProgress};
 
@@ -348,19 +342,19 @@ mod tests {
         let prompt = CopyContext::ClosePrompt { token, open };
         assert_eq!(
             worker_feedback(prompt, false, Ok(SelectedFileWriteOutcome::Created)),
-            CopyFeedback::Status(PROMPT_SINGLE_SUCCESS_TEXT)
+            CopyFeedback::Status(MessageId::NoteCopySavedPromptSingle)
         );
         assert_eq!(
             worker_feedback(prompt, true, Ok(SelectedFileWriteOutcome::Created)),
-            CopyFeedback::Status(PROMPT_WINDOW_SUCCESS_TEXT)
+            CopyFeedback::Status(MessageId::NoteCopySavedPromptWindow)
         );
         assert_eq!(
             worker_feedback(prompt, false, Ok(SelectedFileWriteOutcome::TargetExists)),
-            CopyFeedback::Error(TARGET_EXISTS_TEXT)
+            CopyFeedback::Error(MessageId::NoteCopyTargetExists)
         );
         assert_eq!(
             worker_feedback(prompt, false, Err(())),
-            CopyFeedback::Error(WORKER_PANIC_TEXT)
+            CopyFeedback::Error(MessageId::NoteCopyWorkerPanic)
         );
     }
 }

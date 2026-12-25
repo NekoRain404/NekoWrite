@@ -427,5 +427,6 @@ pub(super) fn entries() -> Vec<RawMessage> {
     entries.extend(super::tex_copy::zh_cn::entries());
     entries.extend(super::note_overlays::zh_cn::entries());
     entries.extend(super::note_home::zh_cn::entries());
+    entries.extend(super::note_actions::zh_cn::entries());
     entries
 }

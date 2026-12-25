@@ -5,23 +5,18 @@
 //! a cancelled/re-entered form are dropped by the open+generation guard.
 
 use nekooffice_docs::OpenId;
+use nekooffice_localization::{Message, MessageId};
 use nsh_core::element::input;
 use nsh_core::prelude::*;
 
 use super::note_tabs_tex::resolve_title;
-use super::{BORDER, IME_PENDING, NoteTitleError, NoteUi, TEXT, TabTitleKind, action_button};
-
-pub(crate) const RENAME_LABEL: &str = "Rename…";
-pub(crate) const RENAME_INPUT_LABEL: &str = "Document title";
-pub(crate) const RENAME_CONFIRM_LABEL: &str = "Save title";
-pub(crate) const RENAME_CANCEL_LABEL: &str = "Cancel";
-pub(crate) const RENAME_EMPTY: &str = "Enter a title; the title was not changed.";
-pub(crate) const RENAME_TOO_LONG: &str = "The title is too long; the title was not changed.";
-pub(crate) const RENAME_NO_TAB: &str = "The tab is no longer open; the title was not changed.";
+use super::{BORDER, NoteTitleError, NoteUi, TEXT, TabTitleKind, action_button};
+use crate::selector::text_for;
 
 pub(crate) fn rename_title_slot(note: NoteUi, open: OpenId) -> impl IntoElement {
     view()
         .flex_col()
+        .min_w(px(0.0))
         .gap(px(4.0))
         .child(when(
             move || note.rename_is_open(open),
@@ -57,9 +52,14 @@ pub(crate) fn rename_title_slot(note: NoteUi, open: OpenId) -> impl IntoElement 
                     .child(when(
                         move || note.rename_button_visible(open),
                         move || {
-                            action_button("note-rename", RENAME_LABEL, move || {
-                                note.begin_rename();
-                            })
+                            action_button(
+                                note,
+                                "note-rename",
+                                MessageId::NoteRenameAction,
+                                move || {
+                                    note.begin_rename();
+                                },
+                            )
                         },
                     ))
             },
@@ -74,16 +74,25 @@ fn rename_form(note: NoteUi, open: OpenId) -> impl IntoElement {
     let cancel_note = note;
     view()
         .flex_col()
+        .max_w(px(320.0))
+        .min_w(px(0.0))
         .gap(px(4.0))
         .child(
             view()
                 .flex_row()
+                .flex_wrap()
+                .min_w(px(0.0))
                 .items_center()
                 .gap(px(8.0))
                 .child(
                     input()
                         .test_id("note-rename-input")
-                        .label(RENAME_INPUT_LABEL)
+                        .label(move || {
+                            SharedString::from(text_for(
+                                &note.locale_snapshot.get(),
+                                Message::new(MessageId::NoteRenameInputLabel),
+                            ))
+                        })
                         .value(move || note.rename_text.get())
                         .px(px(8.0))
                         .py(px(6.0))
@@ -102,15 +111,17 @@ fn rename_form(note: NoteUi, open: OpenId) -> impl IntoElement {
                         }),
                 )
                 .child(action_button(
+                    note,
                     "note-rename-confirm",
-                    RENAME_CONFIRM_LABEL,
+                    MessageId::NoteRenameConfirm,
                     move || {
                         confirm_note.confirm_rename(open, generation);
                     },
                 ))
                 .child(action_button(
+                    note,
                     "note-rename-cancel",
-                    RENAME_CANCEL_LABEL,
+                    MessageId::NoteCloseCancel,
                     move || {
                         cancel_note.cancel_rename(open, generation);
                     },
@@ -120,10 +131,17 @@ fn rename_form(note: NoteUi, open: OpenId) -> impl IntoElement {
             move || note.rename_error.get().is_some(),
             move || {
                 view().child(
-                    text(move || note.rename_error.get().unwrap_or_default())
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-rename-error"),
+                    text(move || {
+                        note.rename_error
+                            .get()
+                            .map(|id| text_for(&note.locale_snapshot.get(), Message::new(id)))
+                            .unwrap_or_default()
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-rename-error"),
                 )
             },
         ))
@@ -254,7 +272,7 @@ impl NoteUi {
                 .with(|session| session.tab_input_pending(open))
                 .unwrap_or(false)
         {
-            self.rename_error.set(Some(IME_PENDING.to_owned()));
+            self.rename_error.set(Some(MessageId::NoteInputPending));
             return;
         }
         let raw_title = self.rename_text.get_untracked();
@@ -264,9 +282,7 @@ impl NoteUi {
                 self.sync_rename_view();
             }
             Err(NoteTitleError::PromptActive) => {}
-            Err(error) => self
-                .rename_error
-                .set(Some(rename_error_text(error).to_owned())),
+            Err(error) => self.rename_error.set(Some(rename_error_text(error))),
         }
     }
 
@@ -285,30 +301,29 @@ fn rename_callback_matches(
     current_open == Some(open) && current_generation == generation
 }
 
-fn rename_error_text(error: NoteTitleError) -> &'static str {
+fn rename_error_text(error: NoteTitleError) -> MessageId {
     match error {
-        NoteTitleError::Empty => RENAME_EMPTY,
-        NoteTitleError::TooLong => RENAME_TOO_LONG,
-        NoteTitleError::NoSuchTab => RENAME_NO_TAB,
-        NoteTitleError::InputPending | NoteTitleError::PromptActive => IME_PENDING,
+        NoteTitleError::Empty => MessageId::NoteRenameEmpty,
+        NoteTitleError::TooLong => MessageId::NoteRenameTooLong,
+        NoteTitleError::NoSuchTab => MessageId::NoteRenameTabMissing,
+        NoteTitleError::InputPending | NoteTitleError::PromptActive => MessageId::NoteInputPending,
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        RENAME_EMPTY, RENAME_NO_TAB, RENAME_TOO_LONG, rename_callback_matches, rename_error_text,
-    };
-    use crate::note::{IME_PENDING, NoteKind, NoteSeed, NoteSession, NoteTitleError};
+    use super::{rename_callback_matches, rename_error_text};
+    use crate::note::{NoteKind, NoteSeed, NoteSession, NoteTitleError};
+    use nekooffice_localization::MessageId;
 
     #[test]
     fn rename_error_copy_is_exact() {
         for (error, expected) in [
-            (NoteTitleError::Empty, RENAME_EMPTY),
-            (NoteTitleError::TooLong, RENAME_TOO_LONG),
-            (NoteTitleError::NoSuchTab, RENAME_NO_TAB),
-            (NoteTitleError::InputPending, IME_PENDING),
-            (NoteTitleError::PromptActive, IME_PENDING),
+            (NoteTitleError::Empty, MessageId::NoteRenameEmpty),
+            (NoteTitleError::TooLong, MessageId::NoteRenameTooLong),
+            (NoteTitleError::NoSuchTab, MessageId::NoteRenameTabMissing),
+            (NoteTitleError::InputPending, MessageId::NoteInputPending),
+            (NoteTitleError::PromptActive, MessageId::NoteInputPending),
         ] {
             assert_eq!(rename_error_text(error), expected);
         }

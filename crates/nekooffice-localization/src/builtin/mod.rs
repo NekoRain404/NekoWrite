@@ -8,6 +8,7 @@ mod en;
 mod es;
 mod ja;
 mod ko;
+mod note_actions;
 mod note_home;
 mod note_overlays;
 mod startup_surfaces;

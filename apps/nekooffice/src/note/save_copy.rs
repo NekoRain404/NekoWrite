@@ -7,21 +7,20 @@
 use std::sync::Arc;
 
 use nekooffice_docs::ActiveView;
+use nekooffice_localization::MessageId;
 use nekooffice_platform::{
     CancelFlag, SelectedFilePort, SelectedFileTarget, SelectedFileWriteRequest,
 };
-use nsh_base::button;
 use nsh_core::element::{blocking, pick_save_path};
 use nsh_core::prelude::*;
 
 use super::note_file_lease::FileWorkerLease;
 use super::note_session_copy::{
-    BUSY_TEXT, CopyContext, CopyFeedback, DIALOG_CANCELLED_TEXT, DIALOG_FAILED_TEXT,
-    STATE_CHANGED_TEXT, TICKET_EXHAUSTED_TEXT, copy_state_changed, request_error_message,
-    save_dialog, target_error_message,
+    CopyContext, CopyFeedback, copy_state_changed, request_error_message, save_dialog,
+    target_error_message,
 };
 use super::save_copy_prompt::{CopyResultGate, PromptCopyTarget, copy_result_gate};
-use super::{CapturedCopy, IME_PENDING, NoteError, NoteUi, TEXT};
+use super::{CapturedCopy, NoteError, NoteUi};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SaveCopyPhase {
@@ -31,89 +30,7 @@ pub(crate) enum SaveCopyPhase {
     Result,
 }
 
-pub(crate) const SAVE_COPY_LABEL: &str = "Save a copy to a new file…";
-pub(crate) const SAVE_COPY_PENDING_TEXT: &str = "Waiting for a new file path…";
-pub(crate) const SAVE_COPY_RUNNING_TEXT: &str = "Saving a copy…";
-
-pub(crate) fn save_copy_controls(note: NoteUi) -> impl IntoElement {
-    when(
-        move || !note.prompt_live(),
-        move || active_save_copy_controls(note),
-    )
-}
-
-fn active_save_copy_controls(note: NoteUi) -> impl IntoElement {
-    let action = note;
-    view()
-        .flex_col()
-        .gap(px(4.0))
-        .child(
-            view().flex_row().items_center().gap(px(8.0)).child(
-                button()
-                    .test_id("note-save-copy")
-                    .disabled(move || note.save_copy_button_disabled())
-                    .accessibility_label(SAVE_COPY_LABEL)
-                    .on_press(move || action.begin_save_copy())
-                    .px(px(10.0))
-                    .py(px(6.0))
-                    .rounded(px(8.0))
-                    .border_1()
-                    .border_color(super::BORDER)
-                    .bg(super::PANEL)
-                    .child(text(SAVE_COPY_LABEL).text_size(px(12.0)).text_color(TEXT)),
-            ),
-        )
-        .child(when(
-            move || note.save_copy_phase.get() == SaveCopyPhase::DialogPending,
-            move || {
-                view().child(
-                    text(SAVE_COPY_PENDING_TEXT)
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-save-copy-pending"),
-                )
-            },
-        ))
-        .child(when(
-            move || note.save_copy_phase.get() == SaveCopyPhase::WorkerRunning,
-            move || {
-                view().child(
-                    text(SAVE_COPY_RUNNING_TEXT)
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-save-copy-running"),
-                )
-            },
-        ))
-        .child(when(
-            move || {
-                note.save_copy_phase.get() == SaveCopyPhase::Result
-                    && note.save_copy_status.get().is_some()
-            },
-            move || {
-                view().child(
-                    text(move || note.save_copy_status.get().unwrap_or_default())
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-save-copy-status"),
-                )
-            },
-        ))
-        .child(when(
-            move || {
-                note.save_copy_phase.get() == SaveCopyPhase::Result
-                    && note.save_copy_error.get().is_some()
-            },
-            move || {
-                view().child(
-                    text(move || note.save_copy_error.get().unwrap_or_default())
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-save-copy-error"),
-                )
-            },
-        ))
-}
+pub(crate) use super::save_copy_view::save_copy_controls;
 
 impl NoteUi {
     pub(crate) fn save_copy_pending(&self) -> bool {
@@ -155,32 +72,32 @@ impl NoteUi {
         self.clear_save_copy_feedback();
         match (context, feedback) {
             (CopyContext::Active(_), CopyFeedback::Status(message)) => {
-                self.save_copy_status.set(Some(message.to_owned()));
+                self.save_copy_status.set(Some(message));
             }
             (CopyContext::Active(_), CopyFeedback::Error(message)) => {
-                self.save_copy_error.set(Some(message.to_owned()));
+                self.save_copy_error.set(Some(message));
             }
             (CopyContext::ClosePrompt { .. }, CopyFeedback::Status(message)) => {
-                self.save_copy_prompt_status.set(Some(message.to_owned()));
+                self.save_copy_prompt_status.set(Some(message));
             }
             (CopyContext::ClosePrompt { .. }, CopyFeedback::Error(message)) => {
-                self.save_copy_prompt_error.set(Some(message.to_owned()));
+                self.save_copy_prompt_error.set(Some(message));
             }
         }
     }
 
-    pub(crate) fn set_copy_status(&self, context: CopyContext, message: &'static str) {
+    pub(crate) fn set_copy_status(&self, context: CopyContext, message: MessageId) {
         self.apply_copy_feedback(context, CopyFeedback::Status(message));
     }
 
-    pub(crate) fn set_copy_error(&self, context: CopyContext, message: &'static str) {
+    pub(crate) fn set_copy_error(&self, context: CopyContext, message: MessageId) {
         self.apply_copy_feedback(context, CopyFeedback::Error(message));
     }
 
-    fn set_active_copy_error(&self, message: &'static str) {
+    fn set_active_copy_error(&self, message: MessageId) {
         self.save_copy_phase.set(SaveCopyPhase::Result);
         self.clear_save_copy_feedback();
-        self.save_copy_error.set(Some(message.to_owned()));
+        self.save_copy_error.set(Some(message));
     }
 
     pub(crate) fn copy_context(&self) -> Option<CopyContext> {
@@ -238,13 +155,13 @@ impl NoteUi {
             Ok(()) => {}
             Err(NoteError::PromptActive) => return,
             Err(NoteError::InputPending(_)) => {
-                self.set_active_copy_error(IME_PENDING);
+                self.set_active_copy_error(MessageId::NoteInputPending);
                 return;
             }
             Err(_) => return,
         }
         if self.save_copy_lease_busy_untracked() {
-            self.set_active_copy_error(BUSY_TEXT);
+            self.set_active_copy_error(MessageId::NoteCopyBusy);
             return;
         }
         let captured = match self.session.with(|session| session.capture_active_copy()) {
@@ -253,7 +170,7 @@ impl NoteUi {
         };
         self.set_copy_context(CopyContext::Active(captured.open));
         let Some(ticket) = self.open_ticket.get_untracked().checked_add(1) else {
-            self.set_active_copy_error(TICKET_EXHAUSTED_TEXT);
+            self.set_active_copy_error(MessageId::NoteCopyTicketExhausted);
             return;
         };
         self.open_ticket.set(ticket);
@@ -311,11 +228,11 @@ impl NoteUi {
         let path = match result {
             Ok(Some(path)) => path,
             Ok(None) => {
-                self.set_copy_status(context, DIALOG_CANCELLED_TEXT);
+                self.set_copy_status(context, MessageId::NoteCopyCancelled);
                 return;
             }
             Err(_) => {
-                self.set_copy_error(context, DIALOG_FAILED_TEXT);
+                self.set_copy_error(context, MessageId::NoteCopyDialogUnavailable);
                 return;
             }
         };
@@ -337,7 +254,7 @@ impl NoteUi {
         match context {
             CopyContext::Active(open) => {
                 if !self.copy_target_current(open) {
-                    self.set_copy_error(context, STATE_CHANGED_TEXT);
+                    self.set_copy_error(context, MessageId::NoteCopyStateChanged);
                     return;
                 }
             }
@@ -351,11 +268,11 @@ impl NoteUi {
                         return;
                     }
                     PromptCopyTarget::TabMissing { .. } => {
-                        self.set_copy_error(context, STATE_CHANGED_TEXT);
+                        self.set_copy_error(context, MessageId::NoteCopyStateChanged);
                         return;
                     }
                     PromptCopyTarget::InputPending { .. } => {
-                        self.set_copy_error(context, IME_PENDING);
+                        self.set_copy_error(context, MessageId::NoteInputPending);
                         return;
                     }
                     PromptCopyTarget::Current { .. } => {}
@@ -363,7 +280,7 @@ impl NoteUi {
             }
         }
         let Some(lease) = FileWorkerLease::acquire(self.file_lease.get()) else {
-            self.set_copy_error(context, BUSY_TEXT);
+            self.set_copy_error(context, MessageId::NoteCopyBusy);
             return;
         };
         let cancel = CancelFlag::new();

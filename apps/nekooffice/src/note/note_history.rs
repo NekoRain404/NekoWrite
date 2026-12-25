@@ -4,17 +4,18 @@
 //! open+generation, while session guards own cross-tab and modal rejection.
 
 use nekooffice_docs::OpenId;
+use nekooffice_localization::{Message, MessageId};
 use nsh_base::button;
 use nsh_core::prelude::*;
 
 use super::note_session_history::HistoryOutcome;
-use super::{BORDER, IME_PENDING, NoteUi, PANEL, TEXT};
-
-pub(crate) const HISTORY_REVISION_EXHAUSTED_TEXT: &str = "Could not change the text because the revision sequence is exhausted; the history was not changed.";
+use super::{BORDER, NoteUi, PANEL, TEXT};
+use crate::selector::text_for;
 
 pub(crate) fn action_button(
+    note: NoteUi,
     test_id: &'static str,
-    label: &'static str,
+    label: MessageId,
     on_press: impl Fn() + 'static,
 ) -> impl IntoElement {
     button()
@@ -26,12 +27,17 @@ pub(crate) fn action_button(
         .border_1()
         .border_color(BORDER)
         .bg(PANEL)
-        .child(text(label).text_size(px(13.0)).text_color(TEXT))
+        .child(
+            text(move || text_for(&note.locale_snapshot.get(), Message::new(label)))
+                .text_size(px(13.0))
+                .text_color(TEXT),
+        )
 }
 
 pub(crate) fn action_button_disabled(
+    note: NoteUi,
     test_id: &'static str,
-    label: &'static str,
+    label: MessageId,
     disabled: impl Fn() -> bool + 'static,
     on_press: impl Fn() + 'static,
 ) -> impl IntoElement {
@@ -45,13 +51,17 @@ pub(crate) fn action_button_disabled(
         .border_1()
         .border_color(BORDER)
         .bg(PANEL)
-        .child(text(label).text_size(px(13.0)).text_color(TEXT))
+        .child(
+            text(move || text_for(&note.locale_snapshot.get(), Message::new(label)))
+                .text_size(px(13.0))
+                .text_color(TEXT),
+        )
 }
 
-pub(crate) fn history_error_text(outcome: HistoryOutcome) -> Option<&'static str> {
+pub(crate) fn history_error_text(outcome: HistoryOutcome) -> Option<MessageId> {
     match outcome {
-        HistoryOutcome::InputPending => Some(IME_PENDING),
-        HistoryOutcome::RevisionExhausted => Some(HISTORY_REVISION_EXHAUSTED_TEXT),
+        HistoryOutcome::InputPending => Some(MessageId::NoteInputPending),
+        HistoryOutcome::RevisionExhausted => Some(MessageId::NoteHistoryRevisionExhausted),
         HistoryOutcome::Applied { .. }
         | HistoryOutcome::NoOp
         | HistoryOutcome::StaleIgnored
@@ -75,14 +85,16 @@ pub(crate) fn history_controls(note: NoteUi, open: OpenId, generation: u64) -> i
                 .items_center()
                 .gap(px(8.0))
                 .child(action_button_disabled(
+                    note,
                     "note-undo",
-                    "Undo",
+                    MessageId::NoteUndo,
                     move || undo_disabled.history_disabled(open, false),
                     move || undo_action.undo_history(open, generation),
                 ))
                 .child(action_button_disabled(
+                    note,
                     "note-redo",
-                    "Redo",
+                    MessageId::NoteRedo,
                     move || redo_disabled.history_disabled(open, true),
                     move || redo_action.redo_history(open, generation),
                 )),
@@ -91,10 +103,17 @@ pub(crate) fn history_controls(note: NoteUi, open: OpenId, generation: u64) -> i
             move || note.history_error.get().is_some(),
             move || {
                 view().child(
-                    text(move || note.history_error.get().unwrap_or_default())
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-history-error"),
+                    text(move || {
+                        note.history_error
+                            .get()
+                            .map(|id| text_for(&note.locale_snapshot.get(), Message::new(id)))
+                            .unwrap_or_default()
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-history-error"),
                 )
             },
         ))
@@ -156,7 +175,7 @@ impl NoteUi {
             }
             other => {
                 if let Some(message) = history_error_text(other) {
-                    self.history_error.set(Some(message.to_owned()));
+                    self.history_error.set(Some(message));
                 }
             }
         }
@@ -175,13 +194,11 @@ mod tests {
     fn history_outcome_error_mapping_is_exact_and_other_outcomes_are_silent() {
         assert_eq!(
             history_error_text(HistoryOutcome::InputPending),
-            Some("Finish (Enter) or cancel (Esc) the input method composition first.")
+            Some(MessageId::NoteInputPending)
         );
         assert_eq!(
             history_error_text(HistoryOutcome::RevisionExhausted),
-            Some(
-                "Could not change the text because the revision sequence is exhausted; the history was not changed."
-            )
+            Some(MessageId::NoteHistoryRevisionExhausted)
         );
         for outcome in [
             HistoryOutcome::NoOp,
@@ -221,7 +238,8 @@ mod tests {
             .with(|session| session.edit_from_editor(open, generation, None, "body"))
             .expect("edit");
         note.sync();
-        note.history_error.set(Some("stale error".to_owned()));
+        note.history_error
+            .set(Some(MessageId::NoteHistoryRevisionExhausted));
         let before = note.history_error.get_untracked().is_some();
         note.sync();
         let after = note.history_error.get_untracked().is_some();

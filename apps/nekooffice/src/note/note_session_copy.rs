@@ -5,6 +5,7 @@
 //! source snapshot taken at click time.
 
 use nekooffice_docs::{OpenId, PromptToken, WriterFormat};
+use nekooffice_localization::MessageId;
 use nekooffice_platform::{
     SelectedFileTargetError, SelectedFileWriteOutcome, SelectedFileWriteRequestError,
 };
@@ -58,57 +59,17 @@ impl NoteSession {
     }
 }
 
-pub(crate) const SUCCESS_TEXT: &str =
-    "A copy was saved to the selected new file. This document and its save state were not changed.";
-pub(crate) const PROMPT_SINGLE_SUCCESS_TEXT: &str = "A copy was saved to the selected new file. This tab still has unsaved changes; choose Discard to close or Cancel to keep it.";
-pub(crate) const PROMPT_WINDOW_SUCCESS_TEXT: &str = "A copy was saved to the selected new file. This tab still has unsaved changes; choose Discard to continue closing or Cancel to keep it.";
-pub(crate) const DIALOG_CANCELLED_TEXT: &str = "Save copy cancelled; no file was written.";
-pub(crate) const DIALOG_FAILED_TEXT: &str = "The save dialog is unavailable; no file was written.";
-pub(crate) const PATH_INVALID_TEXT: &str =
-    "The selected path cannot be used as a new file; no file was written.";
-pub(crate) const EXTENSION_TEXT: &str =
-    "The selected file name must end in .md or .mdx; no file was written.";
-pub(crate) const TOO_LARGE_TEXT: &str =
-    "The note is larger than the 8 MiB copy limit; no file was written.";
-pub(crate) const TARGET_EXISTS_TEXT: &str =
-    "The selected file already exists; nothing was overwritten.";
-pub(crate) const TARGET_CONFLICT_TEXT: &str =
-    "The selected path could not be safely used as a new file; nothing was overwritten or written.";
-pub(crate) const PARENT_MISSING_TEXT: &str =
-    "The selected file's folder no longer exists; no file was written.";
-pub(crate) const PARENT_NOT_DIRECTORY_TEXT: &str =
-    "The selected file's parent is not a directory; no file was written.";
-pub(crate) const SYMLINK_TEXT: &str = "The selected path is a symlink or contains a symlink; it was not followed and no file was written.";
-pub(crate) const PERMISSION_TEXT: &str =
-    "The selected folder could not be written: permission denied; no file was written.";
-pub(crate) const UNSUPPORTED_TEXT: &str = "The required safe create-only open is not supported here; no fallback was attempted and no file was written.";
-pub(crate) const OS_ERROR_TEXT: &str =
-    "The copy could not be written because of an operating-system error; no file was created.";
-pub(crate) const CANCELLED_PREPUBLISH_TEXT: &str =
-    "Saving the copy was cancelled before the file was published; no new file was created.";
-pub(crate) const NOT_PUBLISHED_TEXT: &str =
-    "The copy could not be written; no new file was created.";
-pub(crate) const UNCONFIRMED_TEXT: &str = "The copy could not be confirmed; the selected file may or may not exist. Check the path before retrying.";
-pub(crate) const STATE_CHANGED_TEXT: &str =
-    "The copy was not started because the window state changed; no file was written.";
-pub(crate) const BUSY_TEXT: &str =
-    "Another copy operation is still finishing; no file was written.";
-pub(crate) const TICKET_EXHAUSTED_TEXT: &str =
-    "Could not start saving a copy because the in-memory ticket is exhausted; no file was written.";
-pub(crate) const WORKER_PANIC_TEXT: &str =
-    "The copy worker stopped unexpectedly. The selected file may or may not exist; check the path.";
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum CopyFeedback {
-    Status(&'static str),
-    Error(&'static str),
+    Status(MessageId),
+    Error(MessageId),
 }
 
-pub(crate) fn prompt_success_text(window: bool) -> &'static str {
+pub(crate) fn prompt_success_text(window: bool) -> MessageId {
     if window {
-        PROMPT_WINDOW_SUCCESS_TEXT
+        MessageId::NoteCopySavedPromptWindow
     } else {
-        PROMPT_SINGLE_SUCCESS_TEXT
+        MessageId::NoteCopySavedPromptSingle
     }
 }
 
@@ -127,34 +88,48 @@ pub(crate) fn copy_feedback_for(
 
 pub(crate) fn outcome_feedback(outcome: SelectedFileWriteOutcome) -> CopyFeedback {
     match outcome {
-        SelectedFileWriteOutcome::Created => CopyFeedback::Status(SUCCESS_TEXT),
-        SelectedFileWriteOutcome::Cancelled => CopyFeedback::Error(CANCELLED_PREPUBLISH_TEXT),
-        SelectedFileWriteOutcome::TargetExists => CopyFeedback::Error(TARGET_EXISTS_TEXT),
-        SelectedFileWriteOutcome::TargetConflict => CopyFeedback::Error(TARGET_CONFLICT_TEXT),
-        SelectedFileWriteOutcome::Failed => CopyFeedback::Error(NOT_PUBLISHED_TEXT),
-        SelectedFileWriteOutcome::Unconfirmed => CopyFeedback::Error(UNCONFIRMED_TEXT),
-        SelectedFileWriteOutcome::ParentMissing => CopyFeedback::Error(PARENT_MISSING_TEXT),
-        SelectedFileWriteOutcome::ParentNotDirectory => {
-            CopyFeedback::Error(PARENT_NOT_DIRECTORY_TEXT)
+        SelectedFileWriteOutcome::Created => CopyFeedback::Status(MessageId::NoteCopySaved),
+        SelectedFileWriteOutcome::Cancelled => {
+            CopyFeedback::Error(MessageId::NoteCopyCancelledPrePublish)
         }
-        SelectedFileWriteOutcome::UnsafePath => CopyFeedback::Error(SYMLINK_TEXT),
-        SelectedFileWriteOutcome::PermissionDenied => CopyFeedback::Error(PERMISSION_TEXT),
-        SelectedFileWriteOutcome::Unsupported => CopyFeedback::Error(UNSUPPORTED_TEXT),
-        SelectedFileWriteOutcome::Unavailable => CopyFeedback::Error(OS_ERROR_TEXT),
+        SelectedFileWriteOutcome::TargetExists => {
+            CopyFeedback::Error(MessageId::NoteCopyTargetExists)
+        }
+        SelectedFileWriteOutcome::TargetConflict => {
+            CopyFeedback::Error(MessageId::NoteCopyTargetConflict)
+        }
+        SelectedFileWriteOutcome::Failed => CopyFeedback::Error(MessageId::NoteCopyNotPublished),
+        SelectedFileWriteOutcome::Unconfirmed => {
+            CopyFeedback::Error(MessageId::NoteCopyUnconfirmed)
+        }
+        SelectedFileWriteOutcome::ParentMissing => {
+            CopyFeedback::Error(MessageId::NoteCopyParentMissing)
+        }
+        SelectedFileWriteOutcome::ParentNotDirectory => {
+            CopyFeedback::Error(MessageId::NoteCopyParentNotDirectory)
+        }
+        SelectedFileWriteOutcome::UnsafePath => CopyFeedback::Error(MessageId::NoteCopySymlink),
+        SelectedFileWriteOutcome::PermissionDenied => {
+            CopyFeedback::Error(MessageId::NoteCopyPermission)
+        }
+        SelectedFileWriteOutcome::Unsupported => {
+            CopyFeedback::Error(MessageId::NoteCopyUnsupported)
+        }
+        SelectedFileWriteOutcome::Unavailable => CopyFeedback::Error(MessageId::NoteCopyOsError),
     }
 }
 
-pub(crate) fn target_error_message(error: SelectedFileTargetError) -> &'static str {
+pub(crate) fn target_error_message(error: SelectedFileTargetError) -> MessageId {
     match error {
-        SelectedFileTargetError::UnsupportedExtension => EXTENSION_TEXT,
-        _ => PATH_INVALID_TEXT,
+        SelectedFileTargetError::UnsupportedExtension => MessageId::NoteCopyExtension,
+        _ => MessageId::NoteCopyPathInvalid,
     }
 }
 
-pub(crate) fn request_error_message(error: SelectedFileWriteRequestError) -> &'static str {
+pub(crate) fn request_error_message(error: SelectedFileWriteRequestError) -> MessageId {
     match error {
-        SelectedFileWriteRequestError::BytesTooLong => TOO_LARGE_TEXT,
-        SelectedFileWriteRequestError::ZeroAttempt => STATE_CHANGED_TEXT,
+        SelectedFileWriteRequestError::BytesTooLong => MessageId::NoteCopyTooLarge,
+        SelectedFileWriteRequestError::ZeroAttempt => MessageId::NoteCopyStateChanged,
     }
 }
 
@@ -185,50 +160,66 @@ mod tests {
     #[test]
     fn every_outcome_maps_to_the_frozen_message() {
         for (outcome, expected, is_status) in [
-            (SelectedFileWriteOutcome::Created, SUCCESS_TEXT, true),
+            (
+                SelectedFileWriteOutcome::Created,
+                MessageId::NoteCopySaved,
+                true,
+            ),
             (
                 SelectedFileWriteOutcome::Cancelled,
-                CANCELLED_PREPUBLISH_TEXT,
+                MessageId::NoteCopyCancelledPrePublish,
                 false,
             ),
             (
                 SelectedFileWriteOutcome::TargetExists,
-                TARGET_EXISTS_TEXT,
+                MessageId::NoteCopyTargetExists,
                 false,
             ),
             (
                 SelectedFileWriteOutcome::TargetConflict,
-                TARGET_CONFLICT_TEXT,
+                MessageId::NoteCopyTargetConflict,
                 false,
             ),
-            (SelectedFileWriteOutcome::Failed, NOT_PUBLISHED_TEXT, false),
+            (
+                SelectedFileWriteOutcome::Failed,
+                MessageId::NoteCopyNotPublished,
+                false,
+            ),
             (
                 SelectedFileWriteOutcome::Unconfirmed,
-                UNCONFIRMED_TEXT,
+                MessageId::NoteCopyUnconfirmed,
                 false,
             ),
             (
                 SelectedFileWriteOutcome::ParentMissing,
-                PARENT_MISSING_TEXT,
+                MessageId::NoteCopyParentMissing,
                 false,
             ),
             (
                 SelectedFileWriteOutcome::ParentNotDirectory,
-                PARENT_NOT_DIRECTORY_TEXT,
+                MessageId::NoteCopyParentNotDirectory,
                 false,
             ),
-            (SelectedFileWriteOutcome::UnsafePath, SYMLINK_TEXT, false),
+            (
+                SelectedFileWriteOutcome::UnsafePath,
+                MessageId::NoteCopySymlink,
+                false,
+            ),
             (
                 SelectedFileWriteOutcome::PermissionDenied,
-                PERMISSION_TEXT,
+                MessageId::NoteCopyPermission,
                 false,
             ),
             (
                 SelectedFileWriteOutcome::Unsupported,
-                UNSUPPORTED_TEXT,
+                MessageId::NoteCopyUnsupported,
                 false,
             ),
-            (SelectedFileWriteOutcome::Unavailable, OS_ERROR_TEXT, false),
+            (
+                SelectedFileWriteOutcome::Unavailable,
+                MessageId::NoteCopyOsError,
+                false,
+            ),
         ] {
             match outcome_feedback(outcome) {
                 CopyFeedback::Status(message) if is_status => assert_eq!(message, expected),
@@ -236,14 +227,12 @@ mod tests {
                 other => panic!("unexpected feedback for {outcome:?}: {other:?}"),
             }
         }
-        assert!(!UNCONFIRMED_TEXT.contains("no file"));
-        assert!(!WORKER_PANIC_TEXT.contains("no file"));
     }
     #[test]
     fn target_request_and_state_helpers_map_fail_closed() {
         assert_eq!(
             target_error_message(SelectedFileTargetError::UnsupportedExtension),
-            EXTENSION_TEXT
+            MessageId::NoteCopyExtension
         );
         for error in [
             SelectedFileTargetError::Empty,
@@ -257,15 +246,15 @@ mod tests {
             SelectedFileTargetError::LeafTooLong,
             SelectedFileTargetError::InvalidLeafEncoding,
         ] {
-            assert_eq!(target_error_message(error), PATH_INVALID_TEXT);
+            assert_eq!(target_error_message(error), MessageId::NoteCopyPathInvalid);
         }
         assert_eq!(
             request_error_message(SelectedFileWriteRequestError::BytesTooLong),
-            TOO_LARGE_TEXT
+            MessageId::NoteCopyTooLarge
         );
         assert_eq!(
             request_error_message(SelectedFileWriteRequestError::ZeroAttempt),
-            STATE_CHANGED_TEXT
+            MessageId::NoteCopyStateChanged
         );
         assert!(!copy_state_changed(false, false, true, false));
         assert!(copy_state_changed(true, false, true, false));
@@ -278,15 +267,13 @@ mod tests {
     fn state_changed_copy_is_prepublish_only_while_worker_outcomes_map_truthfully() {
         // The pre-worker dialog guard still rejects a pending composition.
         assert!(copy_state_changed(false, false, true, true));
-        assert!(STATE_CHANGED_TEXT.contains("not started"));
-        assert!(STATE_CHANGED_TEXT.contains("no file was written"));
         // The worker guard has already attempted the write, so even a Created
         // outcome maps to success and never the pre-publish "not started" copy.
         assert_eq!(
             outcome_feedback(SelectedFileWriteOutcome::Created),
-            CopyFeedback::Status(SUCCESS_TEXT)
+            CopyFeedback::Status(MessageId::NoteCopySaved)
         );
-        assert_ne!(SUCCESS_TEXT, STATE_CHANGED_TEXT);
+        assert_ne!(MessageId::NoteCopySaved, MessageId::NoteCopyStateChanged);
     }
 
     #[test]
@@ -337,13 +324,17 @@ mod tests {
     fn prompt_success_copy_is_context_and_window_specific() {
         use crate::note::{NoteKind, NoteSeed};
         use nekooffice_docs::CloseProgress;
-        assert_eq!(prompt_success_text(false), PROMPT_SINGLE_SUCCESS_TEXT);
-        assert_eq!(prompt_success_text(true), PROMPT_WINDOW_SUCCESS_TEXT);
-        assert!(PROMPT_SINGLE_SUCCESS_TEXT.contains("Discard to close or Cancel"));
-        assert!(PROMPT_WINDOW_SUCCESS_TEXT.contains("Discard to continue closing"));
+        assert_eq!(
+            prompt_success_text(false),
+            MessageId::NoteCopySavedPromptSingle
+        );
+        assert_eq!(
+            prompt_success_text(true),
+            MessageId::NoteCopySavedPromptWindow
+        );
         assert_ne!(prompt_success_text(false), prompt_success_text(true));
-        assert_ne!(prompt_success_text(false), SUCCESS_TEXT);
-        assert_ne!(prompt_success_text(true), SUCCESS_TEXT);
+        assert_ne!(prompt_success_text(false), MessageId::NoteCopySaved);
+        assert_ne!(prompt_success_text(true), MessageId::NoteCopySaved);
         let mut session = NoteSession::new(NoteSeed::default());
         let open = session.new_note(NoteKind::Md).expect("md");
         let generation = session.mount_editor(open).expect("mount");
@@ -358,15 +349,15 @@ mod tests {
         let active = CopyContext::Active(open);
         assert_eq!(
             copy_feedback_for(active, false, SelectedFileWriteOutcome::Created),
-            CopyFeedback::Status(SUCCESS_TEXT)
+            CopyFeedback::Status(MessageId::NoteCopySaved)
         );
         assert_eq!(
             copy_feedback_for(prompt, false, SelectedFileWriteOutcome::Created),
-            CopyFeedback::Status(PROMPT_SINGLE_SUCCESS_TEXT)
+            CopyFeedback::Status(MessageId::NoteCopySavedPromptSingle)
         );
         assert_eq!(
             copy_feedback_for(prompt, true, SelectedFileWriteOutcome::Created),
-            CopyFeedback::Status(PROMPT_WINDOW_SUCCESS_TEXT)
+            CopyFeedback::Status(MessageId::NoteCopySavedPromptWindow)
         );
         for outcome in [
             SelectedFileWriteOutcome::TargetExists,

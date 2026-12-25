@@ -18,6 +18,12 @@ use nekooffice_platform::system_locale::{
 use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
 use nsh_testing::Headless;
 
+#[path = "note_session/actions_guards.rs"]
+mod actions_guards;
+#[path = "note_session/actions_layout.rs"]
+mod actions_layout;
+#[path = "note_session/actions_locale.rs"]
+mod actions_locale;
 #[path = "note_session/basic.rs"]
 mod basic;
 #[path = "note_session/close.rs"]

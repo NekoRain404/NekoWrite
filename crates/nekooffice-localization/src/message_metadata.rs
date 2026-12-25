@@ -355,6 +355,41 @@ impl MessageId {
                 | Self::NoteDiskBusy
                 | Self::NoteDiskFormatConflict
                 | Self::NoteDiskWorkerPanic
+                | Self::NoteSaveCopyAction
+                | Self::NoteSaveCopyPending
+                | Self::NoteSaveCopyRunning
+                | Self::NoteCopySaved
+                | Self::NoteCopySavedPromptSingle
+                | Self::NoteCopySavedPromptWindow
+                | Self::NoteCopyCancelled
+                | Self::NoteCopyDialogUnavailable
+                | Self::NoteCopyPathInvalid
+                | Self::NoteCopyExtension
+                | Self::NoteCopyTooLarge
+                | Self::NoteCopyTargetExists
+                | Self::NoteCopyTargetConflict
+                | Self::NoteCopyParentMissing
+                | Self::NoteCopyParentNotDirectory
+                | Self::NoteCopySymlink
+                | Self::NoteCopyPermission
+                | Self::NoteCopyUnsupported
+                | Self::NoteCopyOsError
+                | Self::NoteCopyCancelledPrePublish
+                | Self::NoteCopyNotPublished
+                | Self::NoteCopyUnconfirmed
+                | Self::NoteCopyStateChanged
+                | Self::NoteCopyBusy
+                | Self::NoteCopyTicketExhausted
+                | Self::NoteCopyWorkerPanic
+                | Self::NoteUndo
+                | Self::NoteRedo
+                | Self::NoteHistoryRevisionExhausted
+                | Self::NoteRenameAction
+                | Self::NoteRenameInputLabel
+                | Self::NoteRenameConfirm
+                | Self::NoteRenameEmpty
+                | Self::NoteRenameTooLong
+                | Self::NoteRenameTabMissing
         )
     }
 }
