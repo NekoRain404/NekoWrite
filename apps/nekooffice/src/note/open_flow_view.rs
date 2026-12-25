@@ -124,28 +124,30 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                 .w_full()
                 .min_w(px(0.0))
                 .gap(px(8.0))
-                .child(super::tex_open_home::open_latex_button(note)),
+                .child(super::tex_open_home::open_latex_button(note))
+                .child(super::tex_open_home::open_latex_folder_button(note)),
         )
         .child(when(
-            move || note.open_pending.get() && note.open_phase.get() == OpenPhase::ReadingDisk,
+            move || {
+                note.open_pending.get()
+                    && matches!(
+                        note.open_phase.get(),
+                        OpenPhase::ReadingDisk | OpenPhase::ReadingProject
+                    )
+            },
             move || {
                 view().child(
-                    text(move || {
-                        text_for(
-                            &note.locale_snapshot.get(),
-                            Message::new(MessageId::NoteOpenReading),
-                        )
-                    })
-                    .min_w(px(0.0))
-                    .whitespace_normal()
-                    .text_size(px(12.0))
-                    .text_color(MUTED)
-                    .test_id("note-open-reading"),
+                    text(move || super::tex_open_home::reading_text(note))
+                        .min_w(px(0.0))
+                        .whitespace_normal()
+                        .text_size(px(12.0))
+                        .text_color(MUTED)
+                        .test_id("note-open-reading"),
                 )
             },
         ))
         .child(when(
-            move || note.open_pending.get() && note.open_phase.get() != OpenPhase::ReadingDisk,
+            move || note.open_pending.get() && note.open_phase.get() == OpenPhase::DialogPending,
             move || {
                 view().child(
                     text(move || super::tex_open_home::pending_text(note))

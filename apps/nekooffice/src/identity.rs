@@ -44,6 +44,8 @@ pub fn bootstrap_app_root(
         std::sync::Arc::new(nekooffice_platform::LinuxSelectedFileReadPort::new());
     let verified_root: std::sync::Arc<dyn nekooffice_platform::VerifiedRootPort> =
         std::sync::Arc::new(nekooffice_platform::LinuxVerifiedRootPort::new());
+    let tex_project: std::sync::Arc<dyn nekooffice_platform::tex_project::TexProjectPort> =
+        std::sync::Arc::new(nekooffice_platform::LinuxTexProjectPort::new());
     crate::startup_migration::app_root(
         crate::AppProps::with_pending_open(plan, probe, pending)
             .with_fresh_root_port(fresh_root)
@@ -54,6 +56,7 @@ pub fn bootstrap_app_root(
             .with_existing_file_replace_port(existing_file_replace)
             .with_selected_file_read_port(selected_file_read)
             .with_verified_root_port(verified_root)
+            .with_tex_project_port(tex_project)
             .with_system_appearance_port(std::sync::Arc::new(
                 nekooffice_platform::LinuxSystemAppearancePort::new(),
             )),

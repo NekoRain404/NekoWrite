@@ -6,5 +6,8 @@ edition = "2024"
 rust-version = "1.97"
 publish = false
 
+[dependencies]
+toml = "=0.8.23"
+
 [lints.rust]
 unsafe_code = "forbid"

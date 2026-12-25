@@ -4,7 +4,9 @@ use crate::message_id::MessageId;
 
 impl MessageId {
     pub fn critical(self) -> bool {
-        !(self.is_non_critical_base() || self.is_non_critical_note())
+        !(self.is_non_critical_base()
+            || self.is_non_critical_note()
+            || self.is_non_critical_tex_project())
     }
 
     fn is_non_critical_base(self) -> bool {

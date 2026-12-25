@@ -167,6 +167,7 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
         )
         .child(save_feedback(note))
         .child(super::tex_copy_view::copy_feedback(note))
+        .child(super::tex_project_view::tab_panel(note, doc))
         .child(super::tex_outline_view::outline_section(note))
         .child(when(
             move || note.edit_error.get(),

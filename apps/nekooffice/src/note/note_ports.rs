@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
+use nekooffice_platform::tex_project::TexProjectPort;
 use nekooffice_platform::{ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort};
 
 use crate::startup_migration::root_session::{
@@ -14,6 +15,7 @@ pub(crate) struct NoteFilePorts {
     pub(crate) selected: Arc<dyn SelectedFilePort>,
     pub(crate) existing: Arc<dyn ExistingFileCheckPort>,
     pub(crate) read: Arc<dyn SelectedFileReadPort>,
+    pub(crate) tex_project: Arc<dyn TexProjectPort>,
     pub(crate) existing_replace: Arc<dyn ExistingFileReplacePort>,
     pub(crate) history: Arc<dyn HistoryAccess>,
     pub(crate) trash: Arc<dyn TrashAccess>,
@@ -29,10 +31,16 @@ impl NoteFilePorts {
             selected,
             existing,
             read,
+            tex_project: crate::startup_migration::unavailable_tex_project_port(),
             existing_replace: crate::startup_migration::unavailable_existing_file_replace_port(),
             history: Arc::new(UnavailableHistoryAccess),
             trash: Arc::new(UnavailableTrashAccess),
         }
+    }
+
+    pub(crate) fn with_tex_project_port(mut self, port: Arc<dyn TexProjectPort>) -> Self {
+        self.tex_project = port;
+        self
     }
 
     pub(crate) fn with_existing_replace_port(

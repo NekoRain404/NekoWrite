@@ -16,6 +16,7 @@ mod note_save;
 mod note_save_history;
 mod startup_surfaces;
 mod tex_copy;
+mod tex_project;
 mod tex_save;
 mod zh_cn;
 mod zh_tw;

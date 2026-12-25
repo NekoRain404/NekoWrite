@@ -1791,6 +1791,9 @@ version = "0.1.0"
 [[package]]
 name = "nekooffice-tex"
 version = "0.1.0"
+dependencies = [
+ "toml 0.8.23",
+]
 
 [[package]]
 name = "nekooffice-platform"

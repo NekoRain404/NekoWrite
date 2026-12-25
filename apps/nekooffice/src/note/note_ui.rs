@@ -8,6 +8,7 @@ use nekooffice_docs::{ActiveView, OpenId, Page, SaveTicket};
 use nekooffice_localization::MessageId;
 use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
 use nekooffice_platform::save_history::HistoryVersionSummary;
+use nekooffice_platform::tex_project::TexProjectPort;
 use nekooffice_platform::{
     CancelFlag, ExistingFileCheckPort, SelectedFilePort, SelectedFileReadPort,
 };
@@ -53,6 +54,7 @@ pub(crate) struct NoteUi {
     pub(crate) existing_file: Stored<Arc<dyn ExistingFileCheckPort>>,
     pub(crate) existing_file_replace: Stored<Arc<dyn ExistingFileReplacePort>>,
     pub(crate) selected_file_read: Stored<Arc<dyn SelectedFileReadPort>>,
+    pub(crate) tex_project_port: Stored<Arc<dyn TexProjectPort>>,
     pub(crate) save_copy_phase: Signal<save_copy::SaveCopyPhase>,
     pub(crate) save_copy_status: Signal<Option<MessageId>>,
     pub(crate) save_copy_error: Signal<Option<MessageId>>,
@@ -84,6 +86,7 @@ pub(crate) struct NoteUi {
     pub(crate) save_context: Stored<Option<SaveContext>>,
     pub(crate) tex_save_context: Stored<Option<TexSaveContext>>,
     pub(crate) tex_outline: Stored<super::tex_outline::TexOutlineUi>,
+    pub(crate) tex_project: Stored<super::tex_project::TexProjectUi>,
     pub(crate) tex_copy: Stored<super::tex_copy::TexCopyUi>,
     pub(crate) save_ticket: Signal<Option<u64>>,
     pub(crate) save_docs_ticket: Stored<Option<SaveTicket>>,
@@ -192,6 +195,7 @@ impl NoteUi {
             existing_file: stored(ports.existing),
             existing_file_replace: stored(ports.existing_replace),
             selected_file_read: stored(ports.read),
+            tex_project_port: stored(ports.tex_project),
             save_copy_phase: signal(save_copy::SaveCopyPhase::Idle),
             save_copy_status: signal(None::<MessageId>),
             save_copy_error: signal(None::<MessageId>),
@@ -223,6 +227,7 @@ impl NoteUi {
             save_context: stored(None::<SaveContext>),
             tex_save_context: stored(None),
             tex_outline: stored(super::tex_outline::TexOutlineUi::new()),
+            tex_project: stored(super::tex_project::TexProjectUi::new()),
             tex_copy: stored(super::tex_copy::TexCopyUi::new()),
             save_ticket: signal(None::<u64>),
             save_docs_ticket: stored(None::<SaveTicket>),

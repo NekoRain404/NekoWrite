@@ -28,6 +28,7 @@ impl NoteUi {
         self.open_kind.set(None);
         self.open_status.set(None);
         self.open_error.set(None);
+        self.clear_tex_project_state();
         self.invalidate_rename();
     }
 

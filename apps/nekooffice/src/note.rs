@@ -52,6 +52,7 @@ mod note_session_tex;
 mod note_session_tex_bound_save;
 mod note_session_tex_copy;
 mod note_session_tex_open;
+mod note_session_tex_project;
 mod note_session_tex_save;
 mod note_session_title;
 mod note_session_view;
@@ -81,6 +82,9 @@ mod tex_open_flow;
 mod tex_open_home;
 mod tex_outline;
 mod tex_outline_view;
+mod tex_project;
+mod tex_project_flow;
+mod tex_project_view;
 mod tex_save;
 mod tex_save_flow;
 mod tex_save_view;
@@ -120,6 +124,8 @@ pub(crate) use note_ui::NoteUi;
 pub(crate) use save_copy::SaveCopyPhase;
 
 pub(crate) use crate::startup_migration::{BORDER, MUTED, PANEL, TEXT};
+pub(crate) use tex_project_flow::bind_confirm_guard as bind_tex_project_guard;
+pub(crate) use tex_project_view::confirm_panel as tex_project_confirm_panel;
 pub(crate) use tex_save::TexSaveContext;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -222,6 +228,7 @@ pub struct ActiveTexView {
     pub target_bound: bool,
     pub reconciling: bool,
     pub baseline_available: bool,
+    pub(crate) project: Option<tex_project::TexProjectBaselineView>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

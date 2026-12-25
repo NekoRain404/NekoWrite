@@ -244,6 +244,10 @@ pub(crate) fn content_area(
                                 move || crate::note::home_section(note),
                             ))
                             .child(when(
+                                move || note.tex_project_confirm_visible(),
+                                move || crate::note::tex_project_confirm_panel(note),
+                            ))
+                            .child(when(
                                 move || note.is_page(Page::Templates),
                                 move || crate::note::templates_notice(note),
                             )),

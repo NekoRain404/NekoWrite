@@ -65,6 +65,7 @@ impl NoteSession {
             target_bound: snapshot.target.is_some(),
             reconciling: snapshot.reconciling,
             baseline_available,
+            project: tab.project.clone(),
         })
     }
 }

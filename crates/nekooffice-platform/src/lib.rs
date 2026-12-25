@@ -28,6 +28,8 @@ mod linux_marker_slot;
 #[cfg(target_os = "linux")]
 mod linux_root_inventory;
 #[cfg(target_os = "linux")]
+mod linux_tex_project;
+#[cfg(target_os = "linux")]
 pub mod trash {
     pub use crate::linux_trash::*;
     pub use nekooffice_storage::trash::TrashState;
@@ -71,6 +73,8 @@ pub use linux_selected_file::LinuxSelectedFilePort;
 #[cfg(target_os = "linux")]
 pub use linux_selected_file_read::LinuxSelectedFileReadPort;
 #[cfg(target_os = "linux")]
+pub use linux_tex_project::LinuxTexProjectPort;
+#[cfg(target_os = "linux")]
 pub use linux_verified_root::{
     LinuxVerifiedRootPort, RootCurrentState, RootIdentity, SettingsPortError,
     UnavailableVerifiedRootPort, VerificationGeneration, VerifiedRoot, VerifiedRootOutcome,
@@ -104,6 +108,8 @@ pub use nekooffice_storage::selected_file_read::{
 };
 #[cfg(target_os = "linux")]
 pub use nekooffice_storage::settings;
+#[cfg(target_os = "linux")]
+pub use nekooffice_storage::tex_project;
 
 #[cfg(target_os = "linux")]
 pub mod linux_system_locale;

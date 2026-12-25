@@ -513,6 +513,7 @@ pub(super) fn entries() -> Vec<RawMessage> {
     entries.extend(super::data_location_check::en::entries());
     entries.extend(super::tex_save::en::entries());
     entries.extend(super::tex_copy::en::entries());
+    entries.extend(super::tex_project::en::entries());
     entries.extend(super::note_overlays::en::entries());
     entries.extend(super::note_home::en::entries());
     entries.extend(super::note_actions::en::entries());

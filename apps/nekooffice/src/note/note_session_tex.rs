@@ -15,6 +15,7 @@ pub(super) struct TexTabState {
     pub(super) generation: u64,
     pub(super) title_kind: TabTitleKind,
     pub(super) bound_target: Option<BoundTarget>,
+    pub(super) project: Option<crate::note::tex_project::TexProjectBaselineView>,
 }
 
 impl NoteSession {
@@ -36,6 +37,7 @@ impl NoteSession {
                         generation: 0,
                         title_kind: TabTitleKind::TexUntitled,
                         bound_target: None,
+                        project: None,
                     },
                 );
                 Ok(open)

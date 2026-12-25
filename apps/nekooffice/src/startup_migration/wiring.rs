@@ -93,12 +93,14 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
             props.selected_file_read,
         )
         .with_existing_replace_port(props.existing_file_replace)
+        .with_tex_project_port(props.tex_project)
         .with_history_access(history_access)
         .with_trash_access(trash_access),
         status,
         current_route,
     )
     .with_locale_snapshot(locale.snapshot_signal());
+    crate::note::bind_tex_project_guard(note);
     let settings = crate::settings::SettingsUi::new(
         root_session,
         panel_open,
