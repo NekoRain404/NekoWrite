@@ -3420,7 +3420,7 @@ npx --yes pnpm verify
 - `note_ui.rs:40`：全局 `status: Signal<Option<String>>`（排除）
 - `Close` 六语：`builtin/en.rs:64`、`zh_cn.rs:30`、`zh_tw.rs:30`、`ja.rs:33`、`ko.rs:30`、`es.rs:34`
 
-现有 `save_localization/live.rs` 与 `layout.rs` 只断言 `note-save-history` 的文本、存在性和布局，**不检查历史按钮的无障碍名称**；v2 由新增测试明确覆盖按钮 `accessibility_label` 与面板 `.label` 的动态切换。
+现有 `save_localization/live.rs` 无该断言，`layout.rs` 仅断言 `note-save-history` 非空/存在/布局，**不检查精确文案或历史按钮无障碍名称**；v2 由新增测试明确覆盖按钮 `accessibility_label` 与面板 `.label` 的动态切换。
 
 #### 3. 结构化类型与隐藏原因决策
 
@@ -3599,6 +3599,7 @@ Self::NoteSaveHistoryVersionRow => &["sequence", "bytes", "captured_at_ms"],
 | `HistoryReconcileOutcome::Failed` / `HistoryListOutcome::Failed` | 面板 `NoteSaveHistoryLoadFailed` | app_root |
 | `NotCreated { target_exists }` | `NoteSaveHistoryRestoreTargetExists` | app_root |
 | `NotCreated { cancelled }` / chooser `None` | `NoteSaveHistoryRestoreCancelled` | app_root |
+| `NotCreated { failed }` | `NoteSaveHistoryRestoreCreateFailed` | app_root（写失败）/helper 级（其余） |
 | `NotStarted { failed }` 或 worker `Err` | `NoteSaveHistoryRestoreCreateFailed` | app_root（FakeHistory Read Failed；worker Err 为 helper 级） |
 | `CreatedMismatch` | `NoteSaveHistoryRestoreReadbackMismatch` | **helper-only** |
 | `CreatedUnverified` | `NoteSaveHistoryRestoreReadbackUnverified` | **helper-only** |
@@ -3691,10 +3692,10 @@ Self::NoteSaveHistoryVersionRow => &["sequence", "bytes", "captured_at_ms"],
 | `note.rs` | 333 | 约 335 | 340 |
 | 新 `note_save_history_missing_tests.rs` | 无 | 约 250-350 | 500 |
 | `note_save_history_tests.rs` | 72 | 约 72 | 100 |
-| `tests/note_session.rs` | 396 | 397（+1） | 400 |
-| `notes` 新测试文件（每个） | 无 | ≤800 | 800 |
+| `tests/note_session.rs` | 396 | 398（+2） | 400 |
+| `tests/note_session/save_history_localization/{live,guards,layout}.rs` / `note_save_history_contract.rs` / `history_fixture.rs` | 290（fixture） | 新增 ≤800（fixture ≤350） | 800 |
 
-受控 `<600` 例外只覆盖 `message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`message_metadata.rs` 四张穷尽表；理由保持：枚举/注册表/keys/metadata 的单一声明保证穷尽匹配与 `MessageId::ALL` 一致性，拆散会引入通配回退。四者均低于 600 硬上限；若新增 ID 超过新上限，必须拆分，不得扩大例外。
+受控 `<600` 例外覆盖 `message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`message_metadata.rs` 四张穷尽表，以及既有超线 builtin 六文件各 +1（en 525/es 590/ja 555/ko 525/zh_cn 445/zh_tw 450）的祖父条款；理由保持：枚举/注册表/keys/metadata 的单一声明保证穷尽匹配与 `MessageId::ALL` 一致性，拆散会引入通配回退。四者均低于 600 硬上限；若新增 ID 超过新上限，必须拆分，不得扩大例外。
 
 #### 6.3 合并顺序
 
@@ -3725,7 +3726,7 @@ Self::NoteSaveHistoryVersionRow => &["sequence", "bytes", "captured_at_ms"],
 
 1. **打开/空态/实时切换**：打开文件→保存历史；断言按钮文本、按钮 `acc_name`、面板 `acc_name`（`.label`）、标题、说明、空态；在 `en` 与 `zh-CN`/`ja`/`es`（布局另含全部六语）间切换；断言面板不关闭、焦点不丢失，修正 v1 的“封面不关闭”笔误为“面板不关闭、焦点不丢失”。
 2. **加载态**：给 `FakeHistory` 加确定性 list/reconcile gate（H2 编译适配）；保持 gate 断言 loading 文案实时切换，释放后进入确定状态，不写文件。
-3. **加载错误与 Renewal 区分**：
+3. **加载错误与 Retry 区分**：
    - `HistoryReconcileOutcome::Failed` / `HistoryListOutcome::Failed` -> LoadFailed + Retry 文案；实时切换。
    - `HistoryReconcileOutcome::StaleRoot` / `HistoryListOutcome::StaleRoot` / `Unavailable` -> Unavailable 文案；实时切换。
    - Retry disabled/context-change -> Stale 且零请求（单独测试）。
@@ -3802,7 +3803,7 @@ cargo build --workspace --all-targets --locked --offline
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --locked --offline --no-deps
 
 # 进程环境不能泄漏全局 locale：
-LANG=ja_JP cargo test --locked --offline --manifest-path apps/nekooffice/Cargo.toml \
+LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8 cargo test --locked --offline --manifest-path apps/nekooffice/Cargo.toml \
   --test note_session
 ```
 
