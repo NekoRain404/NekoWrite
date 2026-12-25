@@ -880,7 +880,7 @@ done
   - 新 `tex_save_view.rs`（保存按钮/规则/状态反馈）≤170。
   - 修改 `crates/nekooffice-storage/src/selected_file.rs` 增 `new_tex`（保留 `new` 的 md/mdx 策略），`tests/selected_file/path.rs` 增用例；不改 platform 实现。
   - 修改 `note.rs`（`ActiveTexView.target_bound/reconciling`、模块/字段）、`note_session_tex.rs`（`TexTabState.bound_target`）、`note_session_view.rs`、`note_session_tex_open.rs`（初始化）、`note_ui.rs`（新增共享之外的 `tex_save_context`）、`note_save/flow.rs`（关闭时使两种 context 失效）、`note_save/view.rs`（清理两种 context）、`note_commands.rs`（活动 TeX 的 `Ctrl+S` 路由）、`tex_editor.rs`（接入保存控件与 badge 条件）。
-  - 本地化：`message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`message_metadata.rs`、六个 builtin；新 `crates/nekooffice-localization/tests/tex_save_contract.rs`（现有 contract 已 799 行，不再追加）。
+  - 本地化：`message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`message_metadata.rs`、六个 builtin、`builtin/mod.rs`；若 builtin 因新增 14 ID 超 600 行，预授权按既有 `startup_surfaces` 模式拆 `builtin/tex_save/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` 并在六个 builtin 接入（不移动既有条目）；新 `crates/nekooffice-localization/tests/tex_save_contract.rs`（现有 contract 已 799 行，不再追加）。
   - 测试：`tests/tex_session.rs` 注册新模块；`support.rs` 增可注入 `SelectedFilePort` 的启动辅助；新 `save_support.rs`（脚本化端口、baseline、保存路径辅助）、`save.rs`、`save_failures.rs`；更新 `shortcuts.rs`（`Ctrl+S` 新契约）与 `layout.rs`（420/960 保存控件）。不改既有 Note 测试断言。
 - **测试**：
   - 存储：`new_tex` 接受绝对 `.tex/.TEX` 与安全叶，拒绝 `.md`、`.tex.md`、`.tex.`、相对/`..`/NUL/超长叶；`new` 不接受 `.tex`；请求/基线构造规则不变。
