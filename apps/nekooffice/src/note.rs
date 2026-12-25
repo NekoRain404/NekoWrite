@@ -6,6 +6,8 @@
 
 mod command_palette;
 mod note_close_prompt;
+mod note_close_prompt_tex;
+mod note_close_prompt_view;
 mod note_commands;
 mod note_constants;
 mod note_editor;
@@ -27,21 +29,29 @@ mod note_session_copy;
 mod note_session_cycle;
 mod note_session_disk;
 mod note_session_history;
+mod note_session_identity;
 mod note_session_replace;
 mod note_session_restore_copy;
 mod note_session_restore_worker;
 mod note_session_save;
 mod note_session_search;
+mod note_session_tex;
 mod note_session_title;
+mod note_session_view;
 mod note_tab_cycle;
 mod note_tabs;
+mod note_tabs_chip;
+mod note_tabs_tex;
 mod note_trash;
 mod note_ui;
+mod note_ui_sync;
 mod note_window;
 mod open_disk;
 mod open_flow;
 mod save_copy;
 mod save_copy_prompt;
+mod tex_editor;
+mod tex_home;
 
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Refusal, Revision};
 use nsh_core::prelude::*;
@@ -111,10 +121,17 @@ pub struct NoteSeed {
     pub displays: u64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TabKind {
+    Note,
+    Tex,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TabView {
     pub open: OpenId,
     pub display: u64,
+    pub kind: TabKind,
     pub title: String,
     pub dirty: bool,
     pub input_pending: bool,
@@ -143,10 +160,23 @@ pub struct ActiveNoteView {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ActiveTexView {
+    pub open: OpenId,
+    pub display: u64,
+    pub text: String,
+    pub revision: Revision,
+    pub dirty: bool,
+    pub input_pending: bool,
+    pub can_undo: bool,
+    pub can_redo: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PromptView {
     pub token: nekooffice_docs::PromptToken,
     pub target: OpenId,
     pub display: u64,
+    pub kind: TabKind,
     pub title: String,
     pub window: bool,
     pub target_bound: bool,
@@ -157,6 +187,7 @@ pub struct NoteView {
     pub active: ActiveView,
     pub tabs: Vec<TabView>,
     pub active_doc: Option<ActiveNoteView>,
+    pub active_tex: Option<ActiveTexView>,
     pub prompt: Option<PromptView>,
 }
 
@@ -169,6 +200,7 @@ pub enum NoteError {
     StaleInput(OpenId),
     StaleAnswer,
     Refused(Refusal),
+    EditRefused(OpenId),
     SequenceExhausted,
     OpenRejected(OpenResult),
     NoActiveDocument,

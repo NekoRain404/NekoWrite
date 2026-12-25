@@ -489,3 +489,100 @@ fn check_data_locations_slice_is_exact_in_six_locales() {
     let en = set.resolve(&LanguageTag::parse("en").unwrap()).unwrap();
     assert_eq!(en.render(&Message::new(MessageId::Close)).unwrap(), "Close");
 }
+
+#[test]
+fn tex_source_tab_copy_keys_and_noncritical_policy_are_exact_in_six_locales() {
+    let set = builtin_catalogs().expect("builtins validate");
+    let locales = ["en", "zh-CN", "zh-TW", "ja", "ko", "es"];
+    let cases: [(MessageId, &str, [&str; 6]); 6] = [
+        (
+            MessageId::HomeNewLatex,
+            "home.new_latex",
+            [
+                "New LaTeX document",
+                "新建 LaTeX 文档",
+                "新建 LaTeX 文件",
+                "新しい LaTeX 文書",
+                "새 LaTeX 문서",
+                "Nuevo documento LaTeX",
+            ],
+        ),
+        (
+            MessageId::TexTabTitle,
+            "tex.tab_title",
+            [
+                "Untitled LaTeX",
+                "未命名 LaTeX",
+                "未命名 LaTeX",
+                "無題の LaTeX",
+                "제목 없는 LaTeX",
+                "LaTeX sin título",
+            ],
+        ),
+        (
+            MessageId::TexEditorLabel,
+            "tex.editor_label",
+            [
+                "LaTeX source",
+                "LaTeX 源码",
+                "LaTeX 原始碼",
+                "LaTeX ソース",
+                "LaTeX 소스",
+                "Código fuente de LaTeX",
+            ],
+        ),
+        (
+            MessageId::TexSourceBadge,
+            "tex.source_badge",
+            [
+                "LaTeX source — memory only",
+                "LaTeX 源码 — 仅内存",
+                "LaTeX 原始碼 — 僅存於記憶體",
+                "LaTeX ソース — メモリのみ",
+                "LaTeX 소스 — 메모리 전용",
+                "Código fuente de LaTeX — solo en memoria",
+            ],
+        ),
+        (
+            MessageId::TexUndo,
+            "tex.undo",
+            [
+                "Undo LaTeX edit",
+                "撤销 LaTeX 编辑",
+                "復原 LaTeX 編輯",
+                "LaTeX の編集を元に戻す",
+                "LaTeX 편집 실행 취소",
+                "Deshacer edición de LaTeX",
+            ],
+        ),
+        (
+            MessageId::TexRedo,
+            "tex.redo",
+            [
+                "Redo LaTeX edit",
+                "重做 LaTeX 编辑",
+                "重做 LaTeX 編輯",
+                "LaTeX の編集をやり直す",
+                "LaTeX 편집 다시 실행",
+                "Rehacer edición de LaTeX",
+            ],
+        ),
+    ];
+    for (id, key, expected) in cases {
+        assert_eq!(id.key(), key);
+        assert!(!id.critical(), "{id:?} must remain non-critical");
+        assert!(id.argument_names().is_empty(), "{id:?} takes no arguments");
+        for (locale, copy) in locales.iter().zip(expected) {
+            let resolved = set
+                .resolve(&LanguageTag::parse(locale).unwrap())
+                .expect("resolve locale");
+            assert_eq!(
+                resolved
+                    .render(&Message::new(id))
+                    .expect("render static copy"),
+                copy,
+                "{key} in {locale}"
+            );
+        }
+    }
+}

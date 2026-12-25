@@ -1,31 +1,13 @@
 //! Tab strip for in-memory note tabs: stable display numbers and fixed
 //! dirty ` •` then preedit `…` suffix order.
 
-use nekooffice_localization::{Message, MessageId};
-use nsh_base::button;
 use nsh_core::prelude::*;
 
-use super::note_close_prompt;
 use crate::app::{BootstrapPage, resolved_page};
-use crate::note::{BORDER, IME_PENDING, MUTED, NoteError, NoteKind, NoteUi, PANEL, TEXT, TabView};
+use crate::note::{IME_PENDING, NoteError, NoteKind, NoteUi, TabView};
 use crate::route::{HOME_ROUTE_ID, RouteRegistry, TEMPLATES_ROUTE_ID};
-use crate::selector::text_for;
 use crate::startup_migration::page_panel;
 use nekooffice_docs::{ActiveView, Page};
-
-fn tab_label(view: &TabView) -> String {
-    let mut label = format!("#{} {}", view.display, view.title);
-    if view.dirty {
-        label.push_str(" •");
-    }
-    if view.reconciling {
-        label.push_str(" ?");
-    }
-    if view.input_pending {
-        label.push('…');
-    }
-    label
-}
 
 pub(crate) fn tab_strip(note: NoteUi) -> impl IntoElement {
     view()
@@ -37,102 +19,12 @@ pub(crate) fn tab_strip(note: NoteUi) -> impl IntoElement {
         .child(each(
             move || note.view.get().tabs,
             |tab: &TabView| tab.open,
-            move |tab, _| tab_chip(tab, note),
+            move |tab, _| super::note_tabs_chip::tab_chip(tab, note),
         ))
         .child(when(
             move || note.view.get().tabs.is_empty(),
             move || text("").test_id("note-tabs-empty"),
         ))
-}
-
-fn tab_chip(tab: ReadSignal<TabView>, note: NoteUi) -> impl IntoElement {
-    let open = tab.get_untracked().open;
-    let display = tab.get_untracked().display;
-    let tab_ref = note.tab_element_ref(open);
-    let tab_id = format!("note-tab-{display}");
-    let close_id = format!("note-tab-close-{display}");
-    let close_tab = tab;
-    let close_snapshot = note.locale_snapshot;
-    view()
-        .flex_row()
-        .items_center()
-        .gap(px(2.0))
-        .child(
-            button()
-                .test_id(&tab_id)
-                .element_ref(&tab_ref)
-                .disabled(move || {
-                    note.prompt_live() || note.save_pending() || note.trash_reservation_active()
-                })
-                .on_press(move || note.activate_tab(open))
-                .px(px(7.0))
-                .py(px(4.0))
-                .rounded(px(7.0))
-                .border_1()
-                .border_color(BORDER)
-                .bg(move || {
-                    if note.view.get().active == ActiveView::Document(open) {
-                        crate::startup_migration::SELECTED
-                    } else {
-                        PANEL
-                    }
-                })
-                .child(
-                    text(move || tab_label(&tab.get()))
-                        .text_size(px(12.0))
-                        .text_color(TEXT),
-                ),
-        )
-        .child(
-            button()
-                .test_id(&close_id)
-                .disabled(move || note.prompt_live() || note.trash_reservation_active())
-                .accessibility_label(move || {
-                    let tab = close_tab.get();
-                    let display = tab.display.to_string();
-                    let message = Message::with_texts(
-                        MessageId::NoteTabCloseLabel,
-                        &[("display", display.as_str()), ("title", tab.title.as_str())],
-                    );
-                    Some(SharedString::from(text_for(&close_snapshot.get(), message)))
-                })
-                .on_press(move || {
-                    note_close(note, open);
-                })
-                .px(px(5.0))
-                .py(px(4.0))
-                .rounded(px(7.0))
-                .child(text("×").text_size(px(12.0)).text_color(MUTED)),
-        )
-}
-
-fn note_close(note: NoteUi, open: nekooffice_docs::OpenId) {
-    if note.history_close_blocked() {
-        return;
-    }
-    if note.save_close_blocked() {
-        return;
-    }
-    if note.history_open.get_untracked() && note.history_source_matches(open) {
-        note.close_save_history();
-    }
-    if note.prompt_live_untracked() {
-        return;
-    }
-    note.invalidate_open();
-    note.invalidate_save_copy();
-    let active_before = note.session.with(|session| session.active());
-    let result = note.session.with(|session| session.begin_close_tab(open));
-    match result {
-        Ok(progress) => {
-            note_close_prompt::handle_progress(note, progress, false, None, active_before)
-        }
-        Err(NoteError::PromptActive) => {}
-        Err(NoteError::InputPending(_)) => {
-            note.status.set(Some(IME_PENDING.to_owned()));
-        }
-        Err(_) => {}
-    }
 }
 
 impl NoteUi {
@@ -156,8 +48,13 @@ impl NoteUi {
     /// tab chip, or the current page's primary landing control.
     pub(crate) fn focus_active_tab_or_page(&self) -> bool {
         let view = self.view.get_untracked();
-        if let Some(doc) = view.active_doc.as_ref() {
-            if let Some(target) = self.tab_refs.with(|refs| refs.get(&doc.open).copied())
+        let active_open = view
+            .active_doc
+            .as_ref()
+            .map(|doc| doc.open)
+            .or_else(|| view.active_tex.as_ref().map(|doc| doc.open));
+        if let Some(open) = active_open {
+            if let Some(target) = self.tab_refs.with(|refs| refs.get(&open).copied())
                 && target.node().is_some()
             {
                 target.focus();
@@ -196,7 +93,7 @@ impl NoteUi {
         if self.prompt_live_untracked() {
             return;
         }
-        note_close(*self, open);
+        super::note_tabs_chip::note_close(*self, open);
     }
 
     /// Shared success closure for an active tab change (never clears the

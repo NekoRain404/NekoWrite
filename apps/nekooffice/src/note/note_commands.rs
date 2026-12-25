@@ -153,5 +153,13 @@ pub(crate) fn dispatch_keyboard_command(note: &NoteUi, id: NoteCommandId) {
     if note.search_open.get_untracked() && id != NoteCommandId::SearchTabs {
         return;
     }
+    if note.active_tex_untracked()
+        && matches!(
+            id,
+            NoteCommandId::NewMd | NoteCommandId::Save | NoteCommandId::SearchTabs
+        )
+    {
+        return;
+    }
     dispatch_command(note, id);
 }

@@ -135,7 +135,7 @@ pub(crate) struct NoteUi {
     pub(crate) templates_route_ref: ElementRef,
 }
 
-fn route_for_active(active: ActiveView) -> &'static str {
+pub(super) fn route_for_active(active: ActiveView) -> &'static str {
     match active {
         ActiveView::Page(Page::Templates) => TEMPLATES_ROUTE_ID,
         ActiveView::Page(Page::Home) | ActiveView::Document(_) => HOME_ROUTE_ID,
@@ -334,33 +334,6 @@ impl NoteUi {
         ))));
     }
 
-    pub(crate) fn sync(&self) {
-        let (view, route) = self
-            .session
-            .with(|session| (session.view(), route_for_active(session.active())));
-        let body = view
-            .active_doc
-            .as_ref()
-            .map(|doc| doc.body.clone())
-            .unwrap_or_default();
-        self.view.set(view);
-        self.current_route.set(route);
-        self.editor_text.set(body);
-        self.history_error.set(None);
-    }
-
-    pub(crate) fn restore_editor_text(&self) {
-        let body = self
-            .view
-            .get_untracked()
-            .active_doc
-            .map(|doc| doc.body)
-            .unwrap_or_default();
-        self.editor_text.set(body);
-        self.editor_reset
-            .update(|reset| *reset = reset.wrapping_add(1));
-    }
-
     pub(crate) fn prompt_live(&self) -> bool {
         self.view.get().prompt.is_some()
     }
@@ -416,9 +389,5 @@ impl NoteUi {
 
     pub(crate) fn is_page(&self, page: Page) -> bool {
         self.view.get().active == ActiveView::Page(page)
-    }
-
-    pub(crate) fn has_active_document(&self) -> bool {
-        self.view.get().active_doc.is_some()
     }
 }

@@ -77,22 +77,13 @@ impl NoteSession {
         opened_copy: bool,
     ) -> Result<OpenId, NoteError> {
         self.can_begin_open()?;
-        let next_document = self
-            .next_document_seq
-            .checked_add(1)
-            .ok_or(NoteError::SequenceExhausted)?;
-        let next_display = self
-            .next_display_number
-            .checked_add(1)
-            .ok_or(NoteError::SequenceExhausted)?;
-        let document_id = DocumentId::new(format!("note-{next_document}"));
+        let (document_id, next_document, next_display) = self.next_identity("note")?;
         match self
             .workspace
             .new_document(document_id, title, kind.document_format())
         {
             OpenResult::Opened(open) => {
-                self.next_document_seq = next_document;
-                self.next_display_number = next_display;
+                self.accept_identity(next_document, next_display);
                 let source = match source {
                     Some(source) => NoteSource::from_source(source),
                     None => NoteSource::blank(),
@@ -164,7 +155,7 @@ impl NoteSession {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::note::{CompositionOutcome, NoteSeed, PromptView};
+    use crate::note::{CompositionOutcome, NoteSeed, PromptView, TabKind};
     use nekooffice_docs::{CloseDecision, CloseProgress};
 
     fn dirty_md(session: &mut NoteSession) -> OpenId {
@@ -306,6 +297,7 @@ mod tests {
                 token: prompt.token,
                 target: dirty,
                 display: session.tabs[&dirty].display,
+                kind: TabKind::Note,
                 title: "Untitled MD".to_owned(),
                 window: false,
                 target_bound: false,

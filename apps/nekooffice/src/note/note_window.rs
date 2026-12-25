@@ -42,7 +42,11 @@ fn bind_window_inner(note: NoteUi, win: &WindowRef, settings: Option<SettingsUi>
             pass_through: false,
             ..Default::default()
         },
-        move |_| note.open_palette_shortcut(),
+        move |_| {
+            if !note.active_tex_untracked() {
+                note.open_palette_shortcut();
+            }
+        },
     );
     on_key_with(
         "mod+k",
@@ -158,6 +162,35 @@ fn bind_window_inner(note: NoteUi, win: &WindowRef, settings: Option<SettingsUi>
     on_key_with("mod+w", options(), move |_| {
         dispatch_keyboard_command(&note, NoteCommandId::CloseTab);
     });
+    let undo_note = note;
+    let undo = on_key_with_handle(
+        "mod+z",
+        KeyOptions {
+            when: When::Always,
+            repeat: false,
+            pass_through: true,
+            ..Default::default()
+        },
+        move |_| undo_note.tex_history_shortcut(false),
+    );
+    let redo_note = note;
+    let redo = on_key_with_handle(
+        "mod+shift+z",
+        KeyOptions {
+            when: When::Always,
+            repeat: false,
+            pass_through: true,
+            ..Default::default()
+        },
+        move |_| redo_note.tex_history_shortcut(true),
+    );
+    let undo_pass_note = note;
+    effect(move || {
+        let active_tex = undo_pass_note.view.get().active_tex.is_some();
+        let pass_through = tex_history_pass_through(active_tex);
+        undo.set_pass_through(pass_through);
+        redo.set_pass_through(pass_through);
+    });
     on_key_with("mod+tab", options(), move |_| {
         if note.search_open.get_untracked() || note.palette_open.get_untracked() {
             return;
@@ -218,6 +251,10 @@ fn dispatch_escape(note: NoteUi, settings_visible: bool, close_settings: impl Fn
     }
 }
 
+fn tex_history_pass_through(active_tex: bool) -> bool {
+    !active_tex
+}
+
 fn up_down_pass_through(search_open: bool, palette_open: bool, palette_composing: bool) -> bool {
     !search_open && !(palette_open && !palette_composing)
 }
@@ -266,7 +303,7 @@ mod tests;
 
 #[cfg(test)]
 mod pass_through_tests {
-    use super::up_down_pass_through;
+    use super::{tex_history_pass_through, up_down_pass_through};
 
     #[test]
     fn up_down_pass_through_freezes_search_palette_and_composition_precedence() {
@@ -275,5 +312,11 @@ mod pass_through_tests {
         assert!(!up_down_pass_through(false, true, false));
         assert!(up_down_pass_through(false, true, true));
         assert!(!up_down_pass_through(true, true, true));
+    }
+
+    #[test]
+    fn note_and_other_non_tex_contexts_receive_native_undo_keys() {
+        assert!(tex_history_pass_through(false));
+        assert!(!tex_history_pass_through(true));
     }
 }

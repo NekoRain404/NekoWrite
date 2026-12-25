@@ -1,0 +1,54 @@
+//! Shared view assembly for Note and TeX tabs.
+
+use super::note_session::NoteSession;
+use super::{ActiveTexView, TabKind, TabView};
+use nekooffice_docs::{OpenId, WriterFormat};
+
+impl NoteSession {
+    pub(super) fn display_for(&self, open: OpenId) -> Option<u64> {
+        self.tabs
+            .get(&open)
+            .map(|tab| tab.display)
+            .or_else(|| self.tex_tabs.get(&open).map(|tab| tab.display))
+    }
+
+    pub(super) fn kind_for(&self, open: OpenId) -> Option<TabKind> {
+        if self.tabs.contains_key(&open) {
+            return Some(TabKind::Note);
+        }
+        self.tex_tabs.contains_key(&open).then_some(TabKind::Tex)
+    }
+
+    pub(super) fn tex_tab_view(&self, snapshot: &nekooffice_docs::TabSnapshot) -> Option<TabView> {
+        if snapshot.format != WriterFormat::Tex {
+            return None;
+        }
+        let tab = self.tex_tabs.get(&snapshot.open)?;
+        Some(TabView {
+            open: snapshot.open,
+            display: tab.display,
+            kind: TabKind::Tex,
+            title: snapshot.title.clone(),
+            dirty: snapshot.dirty,
+            input_pending: snapshot.input_pending,
+            revision: snapshot.revision,
+            target_bound: false,
+            reconciling: false,
+        })
+    }
+
+    pub(super) fn tex_active_view(&self, open: OpenId) -> Option<ActiveTexView> {
+        let tab = self.tex_tabs.get(&open)?;
+        let snapshot = self.workspace.snapshot(open)?;
+        Some(ActiveTexView {
+            open,
+            display: tab.display,
+            text: tab.source.view().to_owned(),
+            revision: snapshot.revision,
+            dirty: snapshot.dirty,
+            input_pending: snapshot.input_pending,
+            can_undo: tab.source.can_undo(),
+            can_redo: tab.source.can_redo(),
+        })
+    }
+}

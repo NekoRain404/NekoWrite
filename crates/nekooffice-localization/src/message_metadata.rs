@@ -120,6 +120,12 @@ impl MessageId {
                 | Self::TrashRowDeletedAt
                 | Self::HomeNewMd
                 | Self::HomeNewMdx
+                | Self::HomeNewLatex
+                | Self::TexTabTitle
+                | Self::TexEditorLabel
+                | Self::TexSourceBadge
+                | Self::TexUndo
+                | Self::TexRedo
                 | Self::HomeOpenDiskFile
                 | Self::NoteStatusClean
                 | Self::NoteStatusDirty

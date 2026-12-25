@@ -1745,6 +1745,7 @@ dependencies = [
  "nekooffice-migration",
  "nekooffice-note",
  "nekooffice-platform",
+ "nekooffice-tex",
  "nsh-base",
  "nsh-core",
  "nsh-engine",
@@ -1781,6 +1782,10 @@ dependencies = [
 
 [[package]]
 name = "nekooffice-note"
+version = "0.1.0"
+
+[[package]]
+name = "nekooffice-tex"
 version = "0.1.0"
 
 [[package]]

@@ -16,9 +16,10 @@ use nekooffice_docs::{
 use nekooffice_note::{NoteSource, TextHistory};
 use nekooffice_platform::{CreatedFileBaseline, SelectedFileObjectId, SelectedFileTarget};
 
+use super::note_session_tex::TexTabState;
 use crate::note::{
     ActiveNoteView, CompositionOutcome, EditOutcome, NoteError, NoteSeed, NoteView, PromptView,
-    TabView,
+    TabKind, TabView,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,12 +49,13 @@ pub(super) struct PromptState {
 pub struct NoteSession {
     pub(super) workspace: Workspace,
     pub(super) tabs: HashMap<OpenId, NoteTabState>,
+    pub(super) tex_tabs: HashMap<OpenId, TexTabState>,
     pub(super) disk_paths: HashMap<OsString, OpenId>,
     pub(super) disk_objects: HashMap<SelectedFileObjectId, OpenId>,
     pub(super) disk_documents: HashMap<OsString, DocumentId>,
     pub(super) next_document_seq: u64,
     pub(super) next_display_number: u64,
-    next_editor_generation: u64,
+    pub(super) next_editor_generation: u64,
     pub(super) prompt: Option<PromptState>,
     reject_next_edit: bool,
 }
@@ -63,6 +65,7 @@ impl NoteSession {
         Self {
             workspace: Workspace::new(),
             tabs: HashMap::new(),
+            tex_tabs: HashMap::new(),
             disk_paths: HashMap::new(),
             disk_objects: HashMap::new(),
             disk_documents: HashMap::new(),
@@ -88,7 +91,7 @@ impl NoteSession {
             .workspace
             .tabs()
             .into_iter()
-            .filter_map(|snap| self.tab_view(&snap))
+            .filter_map(|snap| self.tab_view(&snap).or_else(|| self.tex_tab_view(&snap)))
             .collect();
         let active = self.workspace.active();
         let active_doc = match active {
@@ -98,22 +101,26 @@ impl NoteSession {
                 .and_then(|snap| self.active_doc_view(&snap)),
             ActiveView::Page(_) => None,
         };
+        let active_tex = match active {
+            ActiveView::Document(open) => self.tex_active_view(open),
+            ActiveView::Page(_) => None,
+        };
         let prompt = self.prompt.as_ref().and_then(|state| {
-            let display = self.tabs.get(&state.prompt.target)?.display;
-            let target_bound = self.prompt_target_bound(state.prompt.target);
             Some(PromptView {
                 token: state.prompt.token,
                 target: state.prompt.target,
-                display,
+                display: self.display_for(state.prompt.target)?,
+                kind: self.kind_for(state.prompt.target)?,
                 title: state.prompt.title.clone(),
                 window: state.window,
-                target_bound,
+                target_bound: self.prompt_target_bound(state.prompt.target),
             })
         });
         NoteView {
             active,
             tabs,
             active_doc,
+            active_tex,
             prompt,
         }
     }
@@ -123,6 +130,7 @@ impl NoteSession {
         Some(TabView {
             open: snap.open,
             display: tab.display,
+            kind: TabKind::Note,
             title: snap.title.clone(),
             dirty: snap.dirty,
             input_pending: snap.input_pending,
@@ -159,7 +167,10 @@ impl NoteSession {
     }
 
     pub fn pending_token(&self, open: OpenId) -> Option<InputToken> {
-        self.tabs.get(&open).and_then(|tab| tab.pending)
+        self.tabs
+            .get(&open)
+            .and_then(|tab| tab.pending)
+            .or_else(|| self.tex_tabs.get(&open).and_then(|tab| tab.pending))
     }
 
     /// Attach an editor mount generation; stale mounts cannot write into a
@@ -168,11 +179,19 @@ impl NoteSession {
         if self.workspace.active() != ActiveView::Document(open) {
             return None;
         }
-        self.tabs.get(&open)?;
-        let next = self.next_editor_generation.checked_add(1)?;
-        self.next_editor_generation = next;
-        self.tabs.get_mut(&open)?.generation = next;
-        Some(next)
+        if self.tabs.contains_key(&open) {
+            let next = self.next_editor_generation.checked_add(1)?;
+            self.next_editor_generation = next;
+            self.tabs.get_mut(&open)?.generation = next;
+            return Some(next);
+        }
+        if self.tex_tabs.contains_key(&open) {
+            let next = self.next_editor_generation.checked_add(1)?;
+            self.next_editor_generation = next;
+            self.tex_tabs.get_mut(&open)?.generation = next;
+            return Some(next);
+        }
+        None
     }
 
     fn active_pending(&self) -> Option<OpenId> {

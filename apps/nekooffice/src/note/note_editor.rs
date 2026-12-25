@@ -17,6 +17,21 @@ use super::{
 
 pub(crate) fn document_panel(note: NoteUi) -> impl IntoElement {
     view()
+        .flex_1()
+        .min_h(px(0.0))
+        .w_full()
+        .child(when(
+            move || note.view.get().active_tex.is_some(),
+            move || super::tex_editor::document_panel(note),
+        ))
+        .child(when(
+            move || note.view.get().active_doc.is_some(),
+            move || note_document_panel(note),
+        ))
+}
+
+fn note_document_panel(note: NoteUi) -> impl IntoElement {
+    view()
         .test_id("note-document-panel")
         .flex_1()
         .min_h(px(0.0))

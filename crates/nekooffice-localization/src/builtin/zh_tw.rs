@@ -257,6 +257,12 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(HomeNewMd, "新建 Markdown（.md）"),
         RawMessage::plain(HomeNewMdx, "新建 Markdown（.mdx）"),
+        RawMessage::plain(HomeNewLatex, "新建 LaTeX 文件"),
+        RawMessage::plain(TexTabTitle, "未命名 LaTeX"),
+        RawMessage::plain(TexEditorLabel, "LaTeX 原始碼"),
+        RawMessage::plain(TexSourceBadge, "LaTeX 原始碼 — 僅存於記憶體"),
+        RawMessage::plain(TexUndo, "復原 LaTeX 編輯"),
+        RawMessage::plain(TexRedo, "重做 LaTeX 編輯"),
         RawMessage::plain(HomeOpenDiskFile, "開啟 Markdown 檔案…"),
         RawMessage::plain(
             NoteStatusClean,

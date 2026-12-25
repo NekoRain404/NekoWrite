@@ -6,13 +6,13 @@ mod escape;
 mod escape_tests;
 
 use nekooffice_docs::{
-    ActiveView, CloseAnswer, CloseBlock, CloseDecision, CloseProgress, OpenId, PromptToken,
+    ActiveView, CloseAnswer, CloseBlock, CloseDecision, CloseProgress, PromptToken,
 };
 use nekooffice_localization::MessageId;
 use nsh_core::{element::desktop::WindowRef, prelude::*};
 
+use super::note_close_prompt_view::prompt_copy_feedback;
 use super::note_session::{NoteSession, PromptState};
-use super::save_copy::{SAVE_COPY_PENDING_TEXT, SAVE_COPY_RUNNING_TEXT, SaveCopyPhase};
 use super::{NoteError, NoteUi, PromptView};
 use crate::note::{
     BLOCKED_CHANGED, BLOCKED_WINDOW_RECHECK, BORDER, CLOSE_CANCELLED, CLOSE_SAVE_BOUND_REASON,
@@ -99,8 +99,11 @@ pub(crate) fn close_prompt_panel(note: NoteUi, win: WindowRef) -> impl IntoEleme
     )
 }
 
-fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> impl IntoElement {
+fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> AnyElement {
     let captured = prompt.get_untracked();
+    if captured.kind == super::TabKind::Tex {
+        return super::note_close_prompt_tex::prompt_box(prompt, note, win);
+    }
     let token = captured.token;
     let open = captured.target;
     let window = captured.window;
@@ -198,62 +201,7 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> i
                 .test_id("note-close-save-reason"),
         )
         .child(prompt_copy_feedback(note, token, open))
-}
-
-fn prompt_copy_line(
-    test_id: &'static str,
-    value: impl Fn() -> String + 'static,
-) -> impl IntoElement {
-    view().child(
-        text(value)
-            .text_size(px(12.0))
-            .text_color(TEXT)
-            .test_id(test_id),
-    )
-}
-
-fn prompt_copy_feedback(note: NoteUi, token: PromptToken, open: OpenId) -> impl IntoElement {
-    view()
-        .flex_col()
-        .gap(px(4.0))
-        .child(when(
-            move || note.prompt_copy_phase(token, open) == Some(SaveCopyPhase::DialogPending),
-            move || {
-                prompt_copy_line("note-close-save-copy-pending", || {
-                    SAVE_COPY_PENDING_TEXT.to_owned()
-                })
-            },
-        ))
-        .child(when(
-            move || note.prompt_copy_phase(token, open) == Some(SaveCopyPhase::WorkerRunning),
-            move || {
-                prompt_copy_line("note-close-save-copy-running", || {
-                    SAVE_COPY_RUNNING_TEXT.to_owned()
-                })
-            },
-        ))
-        .child(when(
-            move || {
-                note.prompt_copy_phase(token, open) == Some(SaveCopyPhase::Result)
-                    && note.save_copy_prompt_status.get().is_some()
-            },
-            move || {
-                prompt_copy_line("note-close-save-copy-status", move || {
-                    note.save_copy_prompt_status.get().unwrap_or_default()
-                })
-            },
-        ))
-        .child(when(
-            move || {
-                note.prompt_copy_phase(token, open) == Some(SaveCopyPhase::Result)
-                    && note.save_copy_prompt_error.get().is_some()
-            },
-            move || {
-                prompt_copy_line("note-close-save-copy-error", move || {
-                    note.save_copy_prompt_error.get().unwrap_or_default()
-                })
-            },
-        ))
+        .into_element()
 }
 
 impl NoteSession {
@@ -307,6 +255,7 @@ impl NoteSession {
                 self.prompt = None;
                 for open in closed {
                     self.tabs.remove(open);
+                    self.tex_tabs.remove(open);
                 }
                 if window {
                     self.clear_disk_mappings();

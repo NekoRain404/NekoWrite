@@ -323,6 +323,12 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(HomeNewMd, "新しい Markdown（.md）"),
         RawMessage::plain(HomeNewMdx, "新しい Markdown（.mdx）"),
+        RawMessage::plain(HomeNewLatex, "新しい LaTeX 文書"),
+        RawMessage::plain(TexTabTitle, "無題の LaTeX"),
+        RawMessage::plain(TexEditorLabel, "LaTeX ソース"),
+        RawMessage::plain(TexSourceBadge, "LaTeX ソース — メモリのみ"),
+        RawMessage::plain(TexUndo, "LaTeX の編集を元に戻す"),
+        RawMessage::plain(TexRedo, "LaTeX の編集をやり直す"),
         RawMessage::plain(HomeOpenDiskFile, "Markdown ファイルを開く…"),
         RawMessage::plain(
             NoteStatusClean,

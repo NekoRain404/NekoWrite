@@ -4,6 +4,7 @@ members = [
   "crates/nekooffice-appearance",
   "crates/nekooffice-docs",
   "crates/nekooffice-note",
+  "crates/nekooffice-tex",
   "crates/nekooffice-storage",
   "crates/nekooffice-platform",
   "crates/nekooffice-localization",

@@ -89,7 +89,8 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                     move || {
                         mdx.new_note(NoteKind::Mdx);
                     },
-                )),
+                ))
+                .child(super::tex_home::new_latex_button(note)),
         )
         .child(crate::trash::trash_button(note))
         .child(when(

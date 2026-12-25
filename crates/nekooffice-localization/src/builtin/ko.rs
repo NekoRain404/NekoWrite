@@ -302,6 +302,12 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(HomeNewMd, "새 Markdown(.md)"),
         RawMessage::plain(HomeNewMdx, "새 Markdown(.mdx)"),
+        RawMessage::plain(HomeNewLatex, "새 LaTeX 문서"),
+        RawMessage::plain(TexTabTitle, "제목 없는 LaTeX"),
+        RawMessage::plain(TexEditorLabel, "LaTeX 소스"),
+        RawMessage::plain(TexSourceBadge, "LaTeX 소스 — 메모리 전용"),
+        RawMessage::plain(TexUndo, "LaTeX 편집 실행 취소"),
+        RawMessage::plain(TexRedo, "LaTeX 편집 다시 실행"),
         RawMessage::plain(HomeOpenDiskFile, "Markdown 파일 열기…"),
         RawMessage::plain(
             NoteStatusClean,

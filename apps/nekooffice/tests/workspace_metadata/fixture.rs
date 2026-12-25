@@ -10,6 +10,7 @@ pub const SPECIAL_WORKSPACE_REL: &str = "workspace 中文 \"quote\" \\backslash"
 pub const LAYOUT_APP_REL: &str = "apps/nekooffice";
 pub const LAYOUT_DOCS_REL: &str = "crates/nekooffice-docs";
 pub const LAYOUT_NOTE_REL: &str = "crates/nekooffice-note";
+pub const LAYOUT_TEX_REL: &str = "crates/nekooffice-tex";
 pub const LAYOUT_STORAGE_REL: &str = "crates/nekooffice-storage";
 pub const LAYOUT_PLATFORM_REL: &str = "crates/nekooffice-platform";
 pub const LAYOUT_MIGRATION_REL: &str = "crates/nekooffice-migration";
@@ -182,6 +183,7 @@ impl Fixture {
                 ("nko100_fixture_app", &[]),
                 ("nko100_fixture_docs", &[]),
                 ("nko100_fixture_note", &[]),
+                ("nko100_fixture_tex", &[]),
                 ("nko100_fixture_migration", &[]),
                 ("nko100_fixture_platform", &[]),
                 ("nko100_fixture_storage", &[]),
@@ -207,6 +209,13 @@ impl Fixture {
         self.write_package(
             &layout_rel.join(LAYOUT_NOTE_REL),
             "nko100_fixture_note",
+            "2024",
+            "",
+            None,
+        )?;
+        self.write_package(
+            &layout_rel.join(LAYOUT_TEX_REL),
+            "nko100_fixture_tex",
             "2024",
             "",
             None,

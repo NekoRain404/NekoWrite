@@ -348,6 +348,12 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(HomeNewMd, "Nuevo Markdown (.md)"),
         RawMessage::plain(HomeNewMdx, "Nuevo Markdown (.mdx)"),
+        RawMessage::plain(HomeNewLatex, "Nuevo documento LaTeX"),
+        RawMessage::plain(TexTabTitle, "LaTeX sin título"),
+        RawMessage::plain(TexEditorLabel, "Código fuente de LaTeX"),
+        RawMessage::plain(TexSourceBadge, "Código fuente de LaTeX — solo en memoria"),
+        RawMessage::plain(TexUndo, "Deshacer edición de LaTeX"),
+        RawMessage::plain(TexRedo, "Rehacer edición de LaTeX"),
         RawMessage::plain(HomeOpenDiskFile, "Abrir archivo Markdown…"),
         RawMessage::plain(
             NoteStatusClean,

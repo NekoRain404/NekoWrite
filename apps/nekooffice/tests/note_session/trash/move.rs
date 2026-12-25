@@ -274,6 +274,23 @@ fn reservation_freezes_edits_save_copy_open_close_navigation_palette_and_search(
     assert!(!present(&app, "id:note-rename")?);
     app.press_key("x")?;
     assert_eq!(editor_text(&app), "hello", "editor mutation is ignored");
+    let status_before_undo = view_text(&app, "id:bootstrap-status");
+    assert_ne!(
+        status_before_undo, "A recycle-bin operation is still finishing; try again.",
+        "test must start from a non-busy status to detect stale feedback"
+    );
+    app.press_key("mod+z")?;
+    assert_eq!(
+        view_text(&app, "id:bootstrap-status"),
+        status_before_undo,
+        "Note Ctrl+Z must not emit TeX/trash feedback while pass-through is active"
+    );
+    app.press_key("mod+shift+z")?;
+    assert_eq!(
+        view_text(&app, "id:bootstrap-status"),
+        status_before_undo,
+        "Note Ctrl+Shift+Z must not emit TeX/trash feedback while pass-through is active"
+    );
     app.press_key("mod+s")?;
     assert_eq!(
         view_text(&app, "id:bootstrap-status"),
