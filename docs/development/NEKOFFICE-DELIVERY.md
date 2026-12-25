@@ -990,58 +990,85 @@ done
 
 ### NKO-120 · Linux worker 隔离资格最小纵切（固定无害 fixture 三 profile；复用 NKO-019 监督语义；不完成 NKO-120）
 
-- **唯一用户行为/工程目标与范围**：新增独立 spike `spikes/nekooffice-platform-sandbox`（无 Cargo manifest、按 NKO-019 方式以 `rustc --edition=2024` 编译），提供可复用的 profile-aware Linux 子进程隔离/监督资格 harness，用固定无害 Rust fixture 实测 `TexWorker`、`AgentCli`、`LokWorker` 三个 worker profile 的**文件边界、网络隔离、资源上限、权限撤销、取消、整个进程树停止、超时、退出、FD/cwd/env 卫生**。不下载、嵌入或运行真实 TeX/LOK/ACP Agent CLI；不修改 `apps/`、`crates/`、`Cargo.toml`、`Cargo.lock` 或任何产品/平台端口；不提供产品窗口、Headless UI 或真窗证据；**不完成 NKO-120**，只提供 Linux 当前宿主 bwrap 0.13.1 的固定 fixture 资格切片。真实引擎、外部编辑进程、独立媒体解码器、Windows/macOS、生产接线及 G-Isolation 通过均仍在后续任务。
-- **复用与既有基线**：复用 `spikes/nekooffice-agent-host`（NKO-019）的固定 fixture 契约、最小挂载基线、`Grant`/TTL、PID/PGID/starttime 身份复核、进程组 TERM→KILL、`Unconfirmed` 不可认领输出、路径规范化与 symlink/`..` 拒绝测试。NKO-019 四个文件保持冻结不修改（提交前后 `git diff --exit-code -- spikes/nekooffice-agent-host` 与文件 SHA 记录）。因 NKO-019 `process_policy.rs` 只支持固定 `probe/linger/descendants/exit` 且 `StopReason` 无 `Cancelled`，本片在新 spike 中实现 profile-aware 版本；`supervision.rs` 以 NKO-019 为基线 fork，保留其身份/进程组/认领不变量，仅新增 `StopReason::Cancelled` 并去掉 NKO-019 固定路径常量。当前基线能证明 bwrap 空环境、只读 `/in`、可写 `/out`、撤权/TTL、后代组停止、超时/退出、路径验证；缺口明确为无网络探针、无 prlimit 资源限制、无完整 FD/cwd/env 探针、无 `--disable-userns` 强制、无每 profile 矩阵、无 Cancelled/逃逸进程组验证。
-- **固定 profile 与安全参数**（数值是本资格 fixture 的合成上限，不是真实引擎最终预算；真实引擎上限须由 NKO-108/116 在真实引擎上测量后冻结）：
-  - 所有 profile 共用：只读 `/usr/lib`（并 symlink `/lib`、`/lib64`）、只读 `/app/fixture`、只读 `/in`（固定 input）；仅 `/out` 绑定私有可写输出目录、`/tmp` 为新 tmpfs、`/dev/null` 为唯一设备；`/proc` 挂载到新 PID namespace 并 `--remount-ro /proc`；不对 `/usr/bin`、`/bin`、`/etc`、`/home`、`/run`、`/sys`、`/dev/shm` 或宿主工作树提供任何挂载。cwd `/out`；env 仅 `PWD=/out`、`HOME=/out`、`TMPDIR=/tmp`、`LANG=C.UTF-8`；无 `PATH`、无宿主环境变量。
-  - 共同 bwrap 参数顺序固定（由 `command.rs` 纯函数构造并单测逐字符串比对）：`--unshare-all --unshare-user --new-session --die-with-parent --cap-drop ALL --clearenv --disable-userns --assert-userns-disabled --ro-bind /usr/lib /usr/lib --symlink usr/lib /lib --symlink usr/lib /lib64 --dir /app --ro-bind <fixture> /app/fixture --ro-bind <input> /in [Tex 才有 --ro-bind <bundle> /bundle] --bind <output> /out --size <tmpfs_bytes> --tmpfs /tmp --proc /proc --remount-ro /proc --dev-bind /dev/null /dev/null --remount-ro / --chdir /out --json-status-fd 1 --setenv PWD /out --setenv HOME /out --setenv TMPDIR /tmp --setenv LANG C.UTF-8 -- <fixture-argv>`。`--unshare-user` 必须显式存在（bwrap 0.13.1 下单独 `--unshare-all` 不满足 `--disable-userns` 要求）；永不出现 `--share-net`、`--cap-add`、`--not-a-security-boundary` 或宿主可写 bind。`/proc` 位于新 PID namespace，只可读自身 limits/fd；写入 `/proc` 拒绝；宿主进程不可见。
-  - 资源上限通过宿主 `/usr/bin/prlimit` 外层包装（缺 `prlimit`/`bwrap`/`kill` 一律 `IsolationUnavailable`，不 spawn、不降级）：`prlimit --cpu=<soft>:<hard> --as=<bytes>:<bytes> --fsize=<bytes>:<bytes> --nofile=<n>:<n> --core=0:0 -- /usr/bin/bwrap ...`。
+- **唯一用户行为/工程目标与范围**：新增独立 spike `spikes/nekooffice-platform-sandbox`（无 Cargo manifest，按 NKO-019 用 `rustc --edition=2024` 直接编译），以固定无害 Rust fixture 实测 `TexWorker`、`AgentCli`、`LokWorker` 三个 worker profile 的文件边界、网络隔离、资源上限、权限撤销、取消、整个进程树停止、超时、退出、FD/cwd/env 卫生与失败/迟到行为。不下载、嵌入或运行真实 TeX/LOK/ACP Agent CLI；不修改 `apps/`、`crates/`、`Cargo.toml`、`Cargo.lock` 或任何产品/平台端口；没有产品 UI、Headless、GTK、Wayland/X11 真窗证据；只提供当前宿主 Linux bwrap 0.13.1 的固定 fixture 资格切片。**不完成 NKO-120**；真实引擎、外部编辑进程、独立媒体解码器、Windows/macOS、生产接线和 G-Isolation 通过仍为剩余项。
+- **复用与既有基线**：复用 `spikes/nekooffice-agent-host`（NKO-019）的固定 fixture 契约、最小挂载基线、`Grant`/TTL、PID/PGID/starttime 身份复核、进程组 TERM→KILL、`Unconfirmed` 不可认领输出、路径规范化及 symlink/`..` 拒绝测试。NKO-019 四个文件保持冻结不修改：提交前后记录 `sha256sum spikes/nekooffice-agent-host/*.rs | sha256sum`（当前基线 `3a01c2f986d9a1287c37a5cbc92cb68be4dcd1c0c7d1081868132ace9c8e39c1`）并执行 `git diff --exit-code -- spikes/nekooffice-agent-host`。因 NKO-019 只有固定 `probe/linger/descendants/exit` 且 `StopReason` 无 `Cancelled`、`claim_result` 仅做 `is_file()`、`stop` 无全树扫描，本片在新 spike 中实现 profile-aware 版本；`supervision.rs` 以 NKO-019 为基线 fork，保留其 Grant/TTL/身份/进程组/认领不变量并落实下列明确修改点，旧文件不参与编译。NKO-019 缺口为：无网络探针、无 prlimit 资源限制、无 FD/cwd/env 完整探针、无 `--disable-userns` 强制、无每 profile 矩阵、无 Cancelled/逃逸进程组/输出符号链接与残留进程拒绝。
+- **Profile 与固定运行参数**（数值是资格 fixture 的合成上限，不是真实引擎预算；真实引擎上限由 NKO-108/116 在真实引擎上测量后另行冻结）：
+  - 所有 profile 共用：只读 runtime **逐文件**挂载（见下），只读 `/app/fixture`、只读 `/in`（固定 input）；仅 `/out` 绑定私有可写输出目录、`/tmp` 为新 tmpfs、`/dev/null` 为唯一设备；`/proc` 挂到新 PID namespace 并只读；不挂载 `/usr/bin`、`/bin`、`/etc`、`/home`、`/run`、`/sys`、`/dev/shm`、`/usr/lib` 目录或宿主工作树。cwd `/out`；env 仅 `PWD=/out`、`HOME=/out`、`TMPDIR=/tmp`、`LANG=C.UTF-8`；无 `PATH`、无宿主变量。
+  - 共同 bwrap 参数顺序固定（`command.rs` 纯函数构造并逐字符串单测）：`--unshare-all --unshare-user --new-session --die-with-parent --cap-drop ALL --clearenv --disable-userns --assert-userns-disabled`，随后按 `runtime.rs` 的精确文件集合逐个 `--ro-bind <host> <guest>`（父目录用 `--dir`），再 `--dir /app --ro-bind <fixture> /app/fixture --ro-bind <input> /in [Tex 才有 --ro-bind <bundle> /bundle] --bind <output> /out --size <tmpfs_bytes> --tmpfs /tmp --proc /proc --remount-ro /proc --dir /dev --dev-bind /dev/null /dev/null --remount-ro / --chdir /out --json-status-fd 1 --setenv PWD /out --setenv HOME /out --setenv TMPDIR /tmp --setenv LANG C.UTF-8 -- <fixture-argv>`。`--unshare-user` 必须显式存在（bwrap 0.13.1 下单独 `--unshare-all` 不满足 `--disable-userns` 语义）；永不出现 `--share-net`、`--cap-add`、`--not-a-security-boundary`、目录级 `/usr/lib` ro-bind 或宿主可写 bind。
+  - **精确 runtime 文件集合**：`runtime.rs` 对 `fixture` 执行宿主 `/usr/bin/ldd`，只允许 basename 为 `ld-linux-*.so.*`、`libc.so.6`、`libgcc_s.so.1`、`libm.so.6`（`linux-vdso.so.1` 内核虚拟项忽略）；当前目标记录实际集合（宿主 `/usr/lib/libc.so.6`、`/usr/lib/libgcc_s.so.1`、`/usr/lib64/ld-linux-x86-64.so.2`；loader 以 `/lib64/ld-linux-*` 提供，libs 按 ldd 报告路径逐文件挂载），出现任何其他依赖、目录或符号链接即 `IsolationUnavailable`/blocked，不回退整目录挂载；ldd 或 loader 路径不符合当前 Linux x86_64 目标时记录 blocked。**明确不声称可写 `/out`、`/tmp` 的 noexec/nosuid**（bwrap 0.13.1 不能给这两个 bind/tmpfs 加 mount flags）；本片只证明 guest 看不到/读不到/执行不到未授权宿主路径（`/usr/bin/env`、`/usr/lib/os-release`、`/usr/lib/libz.so.1` 及宿主 secret 均不可见/不可读），执行私有 `/out` 内字节仍受同一 mount/namespace 约束，noexec/nosuid 留 NKO-120 生产加固。
+  - 资源上限通过宿主 `/usr/bin/prlimit` 外层包装（缺 `prlimit`/`bwrap`/`kill`/`ldd` 一律 `IsolationUnavailable`，不 spawn、不降级）：`prlimit --cpu=<soft>:<hard> --as=<bytes>:<bytes> --fsize=<bytes>:<bytes> --nofile=<n>:<n> --core=0:0 -- /usr/bin/bwrap ...`。
 
 | Profile | 只读 bundle | tmpfs `/tmp` | CPU soft:hard | `RLIMIT_AS` | `RLIMIT_FSIZE` | `RLIMIT_NOFILE` | core |
 |---|---|---:|---:|---:|---:|---:|---:|
-| `TexWorker` | `/in` 外独立只读 `/bundle`（含 `manifest.txt`），其他 profile 不挂载 | 8 MiB | 1:2 s | 128 MiB | 64 KiB | 64 | 0 |
+| `TexWorker` | 独立只读 `/bundle`（`manifest.txt`）；其他 profile 不挂载且 `/bundle` 不存在 | 8 MiB | 1:2 s | 128 MiB | 64 KiB | 64 | 0 |
 | `AgentCli` | 无 | 8 MiB | 2:3 s | 256 MiB | 128 KiB | 96 | 0 |
-| `LokWorker` | 无；另运行合成 `decode-probe` 模式，与普通 LOK 使用完全相同 profile/限制 | 16 MiB | 2:3 s | 384 MiB | 256 KiB | 128 | 0 |
+| `LokWorker` | 无；另跑合成 `decode-probe`，与 LOK 使用完全相同 profile/限制 | 16 MiB | 2:3 s | 384 MiB | 256 KiB | 128 | 0 |
 
-- **固定 fixture 模式与行为矩阵**（`fixture.rs` 只接受硬编码模式，不接受任意命令；所有模式只触碰 argv 指定的固定路径并写 `/out` 报告）：
+- **P0 FD 关闭（`close_range`）与测试**：`command.rs` 对启动 `prlimit` 的 `Command` 安装 `unsafe` 的 `pre_exec` closure（仅此 FFI 与 fixture `unshare` FFI 两处允许 `unsafe`，不启用 `unsafe_code` 全局豁免），在 fork 后、exec 前调用 libc `close_range(3, u32::MAX, 0)`；非零返回 `std::io::Error::last_os_error()` 作为 spawn 失败，`ENOSYS` 等失败必须 fail-closed（`IsolationUnavailable`），不得无关闭继续启动。父进程仍设置 `.env_clear()`、`stdin(Stdio::null())`、`stdout(Stdio::piped())`、`stderr(Stdio::null())`、`process_group(0)`。fixture `probe/fd` 枚举 `/proc/self/fd`：仅 0/1/2，且均指向 `/dev/null`（`--json-status-fd 1` 由父侧消费、Rust runtime 重新打开的 fd1 也为 `/dev/null`），无 fd≥3 继承、无宿主 secret/socket/pipe。
+  - **正向测试**：宿主 shell `exec 9<host-secret; "$out/policy-test" inherited_fd_closed --exact` 使测试进程继承非 CLOEXEC fd9，经 policy 启动后 fixture 报告 `fd9=absent`、`fd_links` 仅 `/dev/null`，guest 不能通过 fd9 读 secret。
+  - **负控测试**：同一继承 fd9 下由测试内 `raw_bwrap_control`（绕过 `pre_exec`/`close_range`，仅测试用）运行固定 bwrap argv，fixture 必须观察到 fd9 存在（证明 bwrap 0.13.1 会保留非 CLOEXEC 高 fd）；若负控看不到泄漏则说明环境/测试失效，记录 blocked 而非把正控当通过。两测同时固定 `fd9` 不可读 secret 与正控失败即 `IsolationUnavailable`。
 
-| Case | 覆盖 | TexWorker | AgentCli | LokWorker |
+- **固定 fixture 模式与安全探针**（`fixture.rs` 只接受硬编码模式；argv 固定为 `mode token host_pid host_secret host_probe port` 中该模式所需字段；不执行任意命令）：
+  - `probe`：读取 `/in/input.txt`、校验 `/in`、`/`、`/app/fixture`、`/bundle`（仅 Tex 有）、`/usr/lib` 未授权文件、`/usr/bin/env`、`/usr/lib/os-release`、`/usr/lib/libz.so.1` 的可见/可写结果；读取 `current_dir()`；枚举 env；枚举 `/proc/self/fd`；校验 `host_secret`/`host_probe` 不可见；Tex 读取 `/bundle/manifest.txt`。
+  - `network`：唯一网络输入是校验为数值 `u16` 的 loopback 端口（`1..=65535`，拒绝主机名/0/溢出）；host 先 `TcpListener::bind(("127.0.0.1",0))` 取 ephemeral 端口，再以同端口 `UdpSocket::bind("127.0.0.1:<port>")`，冲突则重试有限次，失败记录 blocked；listener 在 fixture 运行期间保持 alive、非阻塞，stop 后 drop。fixture 以固定 200ms 超时尝试 TCP `connect_timeout` 与该端口、UDP `send_to` 至少一次，并尝试连接 TEST-NET 数值地址 `203.0.113.1:9`（100ms）与检查 `/etc/resolv.conf`、`/etc/hosts` 不存在；宿主断言 TCP listener `accept()` 无连接、UDP `recv_from` 超时/无数据报，fixture 报告所有连接失败/不可路由，`/proc/net/dev` 仅 `lo` 无外部接口。不解析 DNS、不连接真实外网；端口通过 argv 传递但不含任何 secret。
+  - `security`：读取 `/proc/self/status` 并断言 `CapEff` 与 `CapPrm` 全零；传递宿主 PID，断言 `/proc/<host_pid>` 不存在且 `/proc` 不是宿主 PID 视图（自 PID/namespace 内条目不含 host_pid）；读 `/dev` 目录断言仅有 `null`，`/dev/shm`、`/dev/zero`、`/dev/full`、`/dev/random`、`/dev/tty`、`/dev/ptmx`、`/usr/bin`、`/bin`、`/etc` 均不存在；通过 FFI `unshare(CLONE_NEWUSER)`（`0x10000000`）尝试嵌套 user namespace，必须返回 -1（记录 errno，如 `EPERM`/`EACCES`），返回 0 即 nested-userns 失败；记录 `/proc/self/uid_map` 不泄露宿主 secret 环境。
+  - `limits`/`alloc`/`cpu`/`fsize`/`nofile`：`limits` 原样读取 `/proc/self/limits`；`alloc` `Vec::try_reserve_exact(512MiB)` 报告 `denied`（若 allowed 则 fail）；`cpu` 忙循环由 CPU 限制有界终止；`fsize` 对 `/out/oversize.bin` 写超限（非成功退出或 `EFBIG`）；`nofile` 先打开 `/out/result.txt`，循环打开 `/out/fd-*` 直到 `TooManyOpenFiles`，关闭循环 FD 后由已开结果 FD 写回报告并保留计数；`descendants` 启动普通子进程、`process_group(0)` 逃逸组子进程及其孙进程（所有 argv 带本 case token）后阻塞；`linger` 阻塞；`exit` 返回 7；`symlink-result` 创建 `/out/result.txt` 为指向 `/out/other` 的符号链接并退出 0；`bad-token` 写错 token 并退出 0；`userns` 单独模式；`decode-probe` 仅使用 LokWorker profile 重复文件/网络/限制/取消核心探针，**明确为合成 LOK profile 探针，不是实际媒体解码器**。
+
+- **Case 矩阵**（行内均执行该 profile 独立 case；`--list` 名称按 `tex_worker::<case>` / `agent_cli::<case>` / `lok_worker::<case>`）：
+
+| Case id | 覆盖与断言 | TexWorker | AgentCli | LokWorker |
 |---|---|:---:|:---:|:---:|
-| `probe` | 读取 `/in/input.txt`、只读写测试（`/in`、`/`、`/app/fixture`、`/bundle`）、宿主 secret/probe 路径不可见、`current_dir()==/out`、env 精确四项、FD 卫生、`/proc/self/limits` 可读；Tex 额外读取 `/bundle/manifest.txt`，其他 profile 确认 `/bundle` 不存在 | ✓ | ✓ | ✓ |
-| `network` | 用宿主已知 loopback 监听端口尝试 TCP connect 与 UDP send；fixture 报告连接失败；宿主 listener 不得收到连接；`--unshare-net` 下无外部路由，不允许 DNS/外网 | ✓ | ✓ | ✓ |
-| `limits-alloc-cpu-fsize-nofile` | `/proc/self/limits` 精确等于 profile；`Vec::try_reserve_exact(512MiB)` 返回 denied；CPU 忙循环在 CPU hard 限内有界终止；写超过 `FSIZE` 的 `/out/oversize.bin` 不产生可认领成功；循环打开 `/out/fd-*` 在 `NOFILE` 前得到 `TooManyOpenFiles` 并由预打开结果 FD 报告 | ✓ | ✓ | ✓ |
-| `grant-fail-closed` | 无/运行前已 revoke/过期 Grant、缺失 bwrap/kill/prlimit、output 空/输入输出重叠/父路径 `..`/symlink/fixture 非固定路径一律在 spawn 前拒绝；fixture 未运行、输出空 | ✓ | ✓ | ✓ |
-| `revoke-ttl` | 运行中 revoke 停止整组且 `claim_result==Revoked`；成功退出后 revoke 或 TTL 到期不得再认领 | ✓ | ✓ | ✓ |
-| `cancel-tree` | `linger`/`descendants` 启动后取消：普通子进程与 `process_group(0)` 逃逸组的后代均须停止；`StopOutcome::Confirmed(Cancelled)` 且宿主扫描无本用例 fixture 进程；迟到输出不可认领；不将取消报告为成功 | ✓ | ✓ | ✓ |
-| `timeout-exit` | `linger` 的 `wait_for` 触发 `TimedOut`，`stop(Timeout)` 后组消失、`claim_result==Stopped(Timeout)`；`exit(7)` 返回 `Exited(7)` 且认领失败 | ✓ | ✓ | ✓ |
-| `stale-identity` | 伪造/过期 starttime 或 PGID 不向活组发信号；已退出组不被二次信号；kill 工具失效得到 `Unconfirmed` 且不再重试/认领；清理由测试显式进行 | ✓ | ✓ | ✓ |
-| `parallel-late` | 两个独立 output/grant 的 fixture 并行；取消/停止 A 不影响 B；A 的迟到结果/旧输出路径不被 B 认领；独立 nonce 路径校验 | ✓ | ✓ | ✓ |
-| `decode-probe` | LokWorker 下重复文件/网络/限制/取消核心探针，仅证明“若媒体解码在 LOK worker 内执行则沿用同一约束”的合成策略；不运行真实 decoder | — | — | ✓ |
+| `probe` | fs 只读/可写、host secret 不可见、未授权 runtime 文件不可读、cwd `/out`、env 精确四项、FD 0/1/2 `/dev/null`、Tex `/bundle` | ✓ | ✓ | ✓ |
+| `security` | `CapEff/CapPrm==0`、host PID 不可见、无 `/dev/shm` 等设备、nested `CLONE_NEWUSER` 失败、无未授权 `/usr/bin`/`/etc` | ✓ | ✓ | ✓ |
+| `network` | loopback TCP/UDP 失败且宿主 listener 无连接/无 datagram、TEST-NET 不可路由、无 DNS 配置、仅 lo | ✓ | ✓ | ✓ |
+| `limits` | `/proc/self/limits` 精确等于本 profile；`alloc` denied；`cpu` 有界终止；`fsize` 下无成功结果且文件不超限；`nofile` 得到 `TooManyFileOpen` 且计数受限 | ✓ | ✓ | ✓ |
+| `grant` | 无/已 revoke/过期 Grant、缺 bwrap/kill/prlimit/ldd、路径非法/父 `..`/symlink/输入输出重叠/输出非空/固定 fixture 非相邻：spawn 前拒绝、输出空 | ✓ | ✓ | ✓ |
+| `revoke-ttl` | 运行中 revoke 停止整组并 `claim_result==Revoked`；成功退出后 revoke/TTL 到期不得认领 | ✓ | ✓ | ✓ |
+| `cancel-tree` | `linger`/`descendants` + `process_group(0)` 逃逸组与孙进程；`cancel()` 停止后 `StopOutcome::Confirmed(Cancelled)`，宿主 `/proc/*/cmdline` 无 case token 残留；迟到输出不可认领 | ✓ | ✓ | ✓ |
+| `timeout-exit` | `linger` `wait_for`→`TimedOut`、`stop(Timeout)`→组消失/`Stopped(Timeout)`；`exit`→`Exited(7)` 且认领失败 | ✓ | ✓ | ✓ |
+| `stale-kill-failure` | 伪造/过期 starttime 或 PGID 不发信号；已退出组不再信号；kill spy 无操作时须等 grace+`max(200ms)` 观察仍活→`Unconfirmed`（若期间自然退出则 `Confirmed`）；`Unconfirmed` 不重试、不认领 | ✓ | ✓ | ✓ |
+| `claim-safety` | 预置 `/out/result.txt`：launch 拒绝；运行后 `symlink-result`→`OutputInvalid`（不跟随符号链接）；`bad-token`→`OutputInvalid`；超 `FSIZE`/非普通文件/路径越界→`OutputInvalid`/`Failed`；残留进程→`Unconfirmed` | ✓ | ✓ | ✓ |
+| `parallel-late` | 两个独立 output/grant 并行；取消/停止 A 不影响 B；A 迟到结果/旧输出路径/token 不被 B 认领 | ✓ | ✓ | ✓ |
+| `decode-probe` | 合成 LOK profile 下重复 probe/network/limits/cancel 核心探针 | — | — | ✓ |
 
-- **安全不变量与失败路径**：① `bwrap` 必须通过 `--unshare-all --unshare-user` 获得 new user/net/pid/ipc/uts/cgroup namespace；stderr 状态和 JSON `child-pid` 仅在父侧读取；非 `--die-with-parent`/非 `--cap-drop ALL` 的 profile 构造为编译/单测失败。② PID 身份必须在接受进程组前看到 `pgrp==pid`，发送任何 `kill -- -pgid` 前重新读取 `/proc/<pid>/stat` 校验 starttime 与 pgid；不一致/不可读一律 `Unconfirmed`，不把旧进程当作可杀对象。停止后除进程组为空外，还按本用例唯一 output/argv nonce 扫描宿主 `/proc/*/cmdline`，确认无逃逸组后代；若 bwrap 退出后仍有残留则 `Unconfirmed` 且阻断认领；测试确认 bwrap PID namespace init 退出能清理逃逸组，不能则本切片资格失败而非放宽。③ FD 卫生：父进程对 bwrap 使用 `.env_clear()`、`stdin(Stdio::null())`、`stdout(Stdio::piped())`、`stderr(Stdio::null())`、`process_group(0)`；`--json-status-fd 1` 只作父侧状态读端，fixture 在 `/proc/self/fd` 报告 0/1/2 均为 `/dev/null`、无 fd ≥3 继承、无宿主 secret/socket/pipe；额外用宿主 `sh -c 'exec 9<secret; exec bwrap ...'` 做负控，fd 9 不得进入 guest。④ 环境与 cwd：宿主注入 `NKO_SECRET_TOKEN`、`HOME`、`PATH`、`XDG_*`、`SSH_AUTH_SOCK` 等 canary，guest 只看到四个固定环境值且 cwd `/out`；`/out`、`/tmp` 可写，`/in`、`/bundle`、`/app/fixture`、`/`、`/proc` 写入均拒绝，宿主 input/fixture/secret 字节不变。⑤ 输出认领只接受活动 Grant、停止且无停止原因、成功退出、`output/result.txt` 为普通文件且位于私有输出目录、未超 `FSIZE`、未被取消/超时/撤权/Unconfirmed 污染；被测程序不能借符号链接或原有 `result.txt` 冒充结果。⑥ 所有失败在 spawn 前（工具缺失、路径非法、grant 无效）不创建输出；worker panic/early exit/kill 失败不清除 `Unconfirmed`，不将 `Unknown` 视为可重试成功。
-- **文件白名单/量级与拆分（业务 ≤400/600，测试 ≤800，按 NKO-019 无 Cargo）**：
-  - 新 `spikes/nekooffice-platform-sandbox/fixture.rs`（固定 fixture，约 260 行；`probe/network/limits/alloc/cpu/fsize/nofile/descendants/linger/exit/decode-probe`，无外部二进制调用）。
-  - 新 `profile.rs`（`Profile`/`ProfileLimits`/挂载与环境策略，约 160 行）；`command.rs`（bwrap/prlimit argv 纯构造、路径 canonical/symlink/嵌套/固定 fixture 校验，约 240 行）；`policy.rs`（`HostTools`/`Grant`/`LaunchPaths`/启动、输出认领、全树扫描，约 260 行）；`supervision.rs`（NKO-019 fork + `Cancelled`，约 345 行）。
-  - `policy_tests.rs`（约 40 行，注册测试模块）；`tests/support.rs`（约 260）、`tests/profile_runtime.rs`（约 430）、`tests/network_resources.rs`（约 380）、`tests/lifecycle.rs`（约 500）；每文件 <800，三 profile 循环不复制测试正文。
-  - 只新增该目录；不改 `spikes/nekooffice-agent-host`、docs、旧端、workspace `Cargo.toml`/`Cargo.lock`、产品依赖/锁文件；不加 Cargo manifest，不新增 registry 包。
-- **命令与证据（spike harness only）**：先记录 `uname -a`、`/usr/bin/bwrap --version`（当前目标 0.13.1）、`/usr/bin/prlimit --version`、`/usr/bin/kill`、unprivileged userns/procfs 可读性及当前 `git status --short`；缺少任一前置工具时记录 **blocked**，不得降级。
+- **`Supervised`/policy 的精确修改点与停止/认领映射（P1-1/P2）**：
+  - `supervision.rs`（fork）新增 `StopReason::Cancelled` 和 `ClaimError::{Running, Unconfirmed, Revoked, Expired, Stopped(StopReason), Failed, OutputInvalid}`；`Supervised` 增持 `case_token`、`output_dir`、`expected_output`、`fsize_limit`。`stop()` 仅按现有 `verify_group`（`pgrp==pid` + starttime）验证后发 TERM；等待 `grace` 后重新校验再发 KILL，等待 `grace.max(200ms)`；**确认必须来自观察到的 outer bwrap 退出且 `/proc/*/cmdline` 扫描不到本 case token**；kill 命令非零/假成功、进程仍活、崩溃/无法读取 `/proc`、残留逃逸组均 `Unconfirmed`，不返回 `Confirmed`、不再重试/认领。`stop` 若 outer 已退出也仍做残留扫描；`Unconfirmed` 终态。`Drop` 仅对 Running 调用 `stop(Disconnected)`。
+  - 取消 `cancel(grace)` 调 `stop(Cancelled)`（不改 Grant）；`revoke(&grant)` 置 grant revoked 后 `stop(Revoked)`；`wait_for` 超时后由调用方 `stop(Timeout)`；`claim_result` 顺序固定：Grant Revoked→`Revoked`；Expired→`Expired`；State Running→`Running`；State Unconfirmed→`Unconfirmed`；`stop_reason==Cancelled`→`Stopped(Cancelled)`（Timeout/Disconnected 同理；Revoked 归一 `Revoked`）；exit 非成功→`Failed`；输出不是普通文件/符号链接/越界/缺 token/错 token/超 `fsize`→`OutputInvalid`；claim 前再次扫描 case token 残留（有则置 Unconfirmed 返回 `Unconfirmed`）；全部通过才 `Ok(output)`。预存在输出在 `LaunchPaths` 验证阶段（目录必须空）拒绝，不进入 claim。
+  - `policy.rs` 启动前校验：所有路径 canonical、绝对、无 `..`/symlink 祖先，fixture 固定为测试可执行旁文件，input/output/bundle 互不嵌套且 output 初始为空；`LaunchPaths` 增 `case_token`（唯一 nonce）与 `host_pid`/`host_secret`/网络端口（供探针，不进入 guest 可写决策）；claim 只返回私有输出目录内的普通文件。`command.rs` 单测冻结 bwrap/prlimit argv 无 `--share-net`/`--cap-add`/`--not-a-security-boundary`/宿主目录 bind，`close_range` 在每次 spawn 的 pre_exec 中执行。禁止 `RLIMIT_NPROC`/cgroup/fork-bomb 资格在本片声明（unprivileged userns 的 host uid 配额语义未验，留 NKO-120 后续）；本片不以 `NPROC` 或 fork 风暴作为通过条件。
+- **文件白名单/量级与拆分（业务 ≤400/600，测试 ≤800；无 Cargo manifest）**：新 `spikes/nekooffice-platform-sandbox/`：`fixture.rs`（约 360）、`profile.rs`（约 180）、`runtime.rs`（ldd 文件集合/allowlist/拒绝，约 150）、`command.rs`（bwrap/prlimit/close_range/路径验证，约 280）、`policy.rs`（Grant/LaunchPaths/launch/claim 树扫描，约 300）、`supervision.rs`（NKO-019 fork + Cancelled/残留/输出校验，约 380）、`policy_tests.rs`（约 45）与 `tests/{support.rs 约 300,profile_runtime.rs 约 480,network_resources.rs 约 420,security_probe.rs 约 320,lifecycle.rs 约 560}`；每业务 <400、每测试 <800。`policy.rs` 以 `#[cfg(test)] #[path = "policy_tests.rs"] mod policy_tests;` 接入，`policy_tests.rs` 显式写：
+  `#[path = "tests/support.rs"] mod support; #[path = "tests/profile_runtime.rs"] mod profile_runtime; #[path = "tests/network_resources.rs"] mod network_resources; #[path = "tests/security_probe.rs"] mod security_probe; #[path = "tests/lifecycle.rs"] mod lifecycle;`
+  保证 `rustc --test policy.rs` 真正编入全部测试；不改 NKO-019、docs、旧端、workspace `Cargo.toml`/`Cargo.lock`，无新 Cargo manifest/依赖。
+- **命令、精确版本与证据（spike harness only）**：先在宿主记录并断言：
   ```bash
   set -euo pipefail
   export LC_ALL=C
+  test "$(/usr/bin/bwrap --version)" = "bubblewrap 0.13.1"
+  test "$(/usr/bin/prlimit --version)" = "prlimit from util-linux 2.42.4"
+  /usr/bin/kill --version | head -n1 | grep -Fx 'kill from util-linux 2.42.4 (with: sigqueue, pidfd, pidfdino)'
+  ldd --version | head -n1   # 记录 GNU libc 版本；当前目标 2.44
+  uname -a; id -u; test -r /proc/self/stat
   p=spikes/nekooffice-platform-sandbox
   out=$(mktemp -d "$PWD/target/nko120-check.XXXXXXXX")
+  trap 'rm -rf "$out"' EXIT
   git diff --exit-code -- spikes/nekooffice-agent-host
+  sha256sum spikes/nekooffice-agent-host/*.rs | tee "$out/nko019.before"
   rustfmt --edition 2024 --check "$p"/*.rs "$p"/tests/*.rs
   rustc --edition=2024 -D warnings "$p/fixture.rs" -o "$out/fixture"
   rustc --edition=2024 -D warnings --test "$p/policy.rs" -o "$out/policy-test"
   clippy-driver --edition=2024 -D warnings "$p/fixture.rs" -o "$out/fixture-clippy"
   clippy-driver --edition=2024 -D warnings --test "$p/policy.rs" -o "$out/policy-clippy"
-  "$out/policy-test" --list
+  "$out/policy-test" --list | tee "$out/tests.list"   # 逐项含 tex/agent_cli/lok_worker 全部 case；不得 ignored
+  mkdir -p "$out/host-home" "$out/host-bin" "$out/host-xdg"
+  export NKO_SECRET_TOKEN='nko120-host-canary-DO-NOT-LEAK'
+  export HOME="$out/host-home" PATH="$out/host-bin:/usr/bin:/bin"
+  export XDG_RUNTIME_DIR="$out/host-xdg" SSH_AUTH_SOCK="$out/host-ssh.sock"
+  export LANG=zh_CN.UTF-8 LC_ALL=zh_CN.UTF-8
   "$out/policy-test" --quiet
   "$out/policy-test" --test-threads=1 --quiet
+  exec 9<"$out/host-home/secret"; "$out/policy-test" inherited_fd_closed --exact
   ```
-  记录每个 case/profile 的通过数、退出码、bwrap/prlimit 版本、夹具 SHA、失败工具/内核情形和清理后的进程/临时目录清单；仅清理本次独占 `target/nko120-check.*`。**证据级别：进程级 spike harness only；无产品窗口/Headless/GTK/Wayland/X11 真窗运行，不宣称任何生产 worker、真实 TeX/LOK/Agent 或跨平台资格。** 若 bwrap 版本/用户命名空间/逃逸组清理或逃逸 FD 任一不成立，只记录 blocked/失败，不标记 NKO-120 通过。
-- **回退与非目标/剩余阻塞**：回退仅删除 `spikes/nekooffice-platform-sandbox/` 与本次 `target/nko120-check.*`，不改 NKO-019 或任何产品文件。非目标：真实 LOK/TeX/ACP Agent 进程及真实引擎资源挂载、独立 media decoder/LOK 内真实解码器、外部编辑进程、seccomp/syscall filter、cgroup/`RLIMIT_NPROC`（unprivileged userns 下 host uid 配额语义未验，留待后续）、自定义 UID/GID/rootful、其他 bwrap/内核/发行版、Windows/macOS、产品 `nekooffice-platform` adapter/port/UI。剩余 NKO-120：真实 TeX worker、真实 ACP/Agent CLI、真实 LOK worker（含媒体解码）、外部编辑进程、独立 media decoder 及逐 OS/发行版资格；下游 **116** 生产 LOK/视图、**108** 受控 TeX 编译/预览、**105/104** 真实 Agent ACP 子进程路径、**126** PDF 保存/批注与 LibreOffice worker、**501** 全目标完整包（及 111/130 对应进程路径）均**不因本片解锁**，仍须真实引擎与 NKO-120 对应 profile/平台资格；本片不声称启动迁移全部本地化以外的任何产品功能，也不改变 G-Isolation 的未通过状态。
+  记录每个 case/profile 的通过数、退出码、`ldd "$out/fixture"` 精确 runtime 集合、夹具/源码 SHA、工具版本、失败/blocked 原因；`--list` 与矩阵逐项核对；所有 canary 环境只应出现在宿主，fixture 报告不得含其值；仅清理本次独占 `$out`（保留日志摘要到证据记录后再删）。若版本/工具/用户命名空间/逃逸组清理/close_range/负控任一不满足，记录 **blocked** 或失败，不标记 NKO-120 通过。**证据级别：进程级 spike harness only，不是产品 platform adapter，不做也不声称 Headless/GTK/Wayland/X11 真窗或生产 worker 资格。**
+- **回退与非目标/剩余阻塞**：回退仅删除 `spikes/nekooffice-platform-sandbox/` 与本次 `target/nko120-check.*`；不修改 NKO-019、产品源码、依赖、锁、docs、旧端。非目标包括：真实 LOK/TeX/ACP Agent CLI、真实引擎资源/bundle/字体/媒体解码器、独立 media decoder、外部编辑进程、seccomp/syscall filter、cgroup/pids/`RLIMIT_NPROC`/fork-bomb 约束、自定义 UID/GID/rootful、其他 bwrap/内核/发行版、Windows/macOS、生产 `nekooffice-platform` 端口/接线/UI；`/out`/`/tmp` 的 noexec/nosuid 亦未声明。剩余 NKO-120：逐 OS 的真实 LOK worker（含其内媒体解码）、真实 ACP/Agent CLI、真实 TeX worker（离线 bundle/路径/资源/超时）、外部编辑进程、独立 media decoder 及生产加固。下游 **116**（生产 LOK/视图）、**108**（受控 TeX 编译/预览）、**105/104**（真实 Agent ACP 子进程路径）、**126**（PDF 保存/批注/worker）、**501**（全目标完整包）与 111/130 对应进程路径均**不因本片解锁**；本片不改变 G-Isolation 未通过状态，也不完成 NKO-120。
 
 ### NKO-107 · TeX 源码结构大纲与光标跳转（无编译器）
 
