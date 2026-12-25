@@ -1,0 +1,10 @@
+[package]
+name = "nekooffice-engine-pack"
+description = "NKO-127 engine pack manifest schema v1 contract, compatibility queries and ports (pure std, no IO)."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"

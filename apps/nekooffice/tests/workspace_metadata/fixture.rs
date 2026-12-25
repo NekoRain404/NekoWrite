@@ -9,6 +9,7 @@ use crate::validation::validate_metadata;
 pub const SPECIAL_WORKSPACE_REL: &str = "workspace 中文 \"quote\" \\backslash";
 pub const LAYOUT_APP_REL: &str = "apps/nekooffice";
 pub const LAYOUT_DOCS_REL: &str = "crates/nekooffice-docs";
+pub const LAYOUT_ENGINE_PACK_REL: &str = "crates/nekooffice-engine-pack";
 pub const LAYOUT_NOTE_REL: &str = "crates/nekooffice-note";
 pub const LAYOUT_TEX_REL: &str = "crates/nekooffice-tex";
 pub const LAYOUT_STORAGE_REL: &str = "crates/nekooffice-storage";
@@ -182,6 +183,7 @@ impl Fixture {
             &minimal_lock(&[
                 ("nko100_fixture_app", &[]),
                 ("nko100_fixture_docs", &[]),
+                ("nko100_fixture_engine_pack", &[]),
                 ("nko100_fixture_note", &[]),
                 ("nko100_fixture_tex", &[]),
                 ("nko100_fixture_migration", &[]),
@@ -202,6 +204,13 @@ impl Fixture {
         self.write_package(
             &layout_rel.join(LAYOUT_DOCS_REL),
             "nko100_fixture_docs",
+            "2024",
+            "",
+            None,
+        )?;
+        self.write_package(
+            &layout_rel.join(LAYOUT_ENGINE_PACK_REL),
+            "nko100_fixture_engine_pack",
             "2024",
             "",
             None,
