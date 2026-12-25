@@ -1459,40 +1459,69 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 7. **420px 换行与 960 回归**：新增 `whitespace_normal()` 可能改变极端长文案（尤其 es）在 420/960 下的行高；需用现有 960 布局断言和新增 ja/zh-CN/es 420 测试共同验证不改变正常单行顺序/不裁剪。译文（尤其 ja/ko/es 的截断句与可访问名标点）建议实现前做一次人工母语复核。
 8. **共享工作树并发**：`message_*.rs`、六语言 builtin、`contract.rs`、`note_ui.rs`、`command_palette.rs` 是并行本地化切片的汇合点；“不修改 docs”承诺留给主审登记；实现/提交前须复核当前 HEAD 的行数与文件归属，避免把其他切片的半成品带入提交。
 
-### NKO-101/113 · Home 壳层/打开状态与默认标题/编辑器固定文案六语言本地化（不完成 NKO-113，不触碰搜索/命令面板/TeX 功能文案）
+### NKO-101/113 · Home 壳层/打开状态与默认标题/编辑器固定文案六语言本地化（修订卡；不完成 NKO-113，不宣称 TeX 功能本地化）
+
+#### Review 条件闭合索引（逐项）
+
+| 条件 | 本卡处理 |
+|---|---|
+| P0-1 | 白名单加入 `note_close_prompt/escape_tests.rs`，为 `PromptTitle` 补 `title_kind: Literal`；预算 624→≤632（<800）。 |
+| P0-2 | 保留 TeX 专用旧常量 `TEX_EDIT_ERROR`（在 `note_constants.rs`）；`tex_editor.rs` 只改导入/引用名；`note_editor.rs` 改用 `MessageId::NoteEditRejected`；不新增 TeX ID、不改 TeX 文案。 |
+| P0-3 | 新增白名单内部测试宿主 `apps/nekooffice/src/note/note_home_missing_tests.rs`（≤550）与 `note.rs` 的 `#[cfg(test)]` 注册；保留 `tex_open_flow_guard.rs` 的 `[unavailable]` 渲染断言，并处理 `Option<MessageId>` 下所有 `unwrap_or_default`/`as_deref`。 |
+| P0-4 | 明确接受共享 `open_status`/`open_error` 迁移带来的 TeX live-locale 行为变化；新增 `tests/tex_session/open_locale.rs` 的 TeX cancel/error 实时切换测试，以及 `NoteNewFailed` 实时切换测试。 |
+| P0-5 | 基线 `a46c916`；列出 outline 已占用 hunk，本卡只在末尾追加 ID/内置条目并避免混 hunk；文档化 merge/rebase 顺序。 |
+| P0-6 | 420/960 布局测试覆盖全部六 locale（含 es、zh-TW、ko）；真窗场景 B 改为私有 settings root/fixture 下切换语言，明确仅一次 settings 写入分类；无法提供 root/fixture 时如实 blocked 并由 Headless 覆盖。 |
+| P1-7 | 明确 rename 预填是打开表单时捕获的输入缓冲；补“表单打开期间切语言→输入不变、取消后标题按当前 locale 重渲染、重新打开新预填”的测试。 |
+| P1-8 | 按 HEAD 重算预算；`note_ui.rs` 397→398；`note.rs` 只保留一个 `title_kind` 映射，不引入死代码 `title_id`；预先授权 `open_flow.rs` 超过 400 时拆出 `note/open_flow_view.rs`。 |
+| P1-9 | 文案对齐既有术语：vault=保险库/保險庫/保管庫/보관함/bóveda；Home=首页/首頁/ホーム/Home/Inicio；regular file=普通文件/一般檔案/通常ファイル/일반 파일/archivo normal。 |
+| P1-10 | 明确 `8 OpenError + 20 OpenDiskError` 共享 5 对后的 23 个不同 ID 口径（含 `NoteInputPending`）；补磁盘错误实时切换；`resolve_title` 必须经 `text_for` 返回非空 `[unavailable]`；关闭提示保持可用。 |
 
 #### 范围与非目标
 
-- **唯一用户行为与范围**：仅把下列固定显示文案改为按现有 `LocaleSnapshot` 六语言渲染，并在语言切换时实时更新：
+- **唯一用户行为与范围**：仅把以下固定显示文案改为按现有 `LocaleSnapshot` 六语言渲染，并在语言切换时实时更新：
   1. Home 壳层：Markdown 总说明、Templates 说明、内存副本打开按钮、等待选择、读取中、取消、`new-failed`、内存打开全部错误与磁盘打开全部错误、IME 待决错误。
   2. 编辑器外壳：编辑器 label/placeholder、`Revision {revision}`、编辑拒绝提示、内存源码/文档源码标题、内存副本提示、磁盘打开提示。
-  3. 默认 Note 标题：新建 MD/MDX 的 `Untitled MD` / `Untitled MDX` 按标题种类本地化；标签页、文档标题、重命名当前标题/预填、标签关闭可访问名、未保存关闭提示标题均使用当前 locale；重命名、打开文件、磁盘打开后仍为字面标题，不翻译。
-  4. 共享 Home 打开反馈信号改为保存 `MessageId` 而非预渲染英文；因该信号与 TeX 共用，仅做机械存储迁移（不改变 TeX 文案/流程/ID）。
-  5. 所有上述交互控件的可访问名、缺失目录 `[unavailable]` 安全行为、实时切换语义保持不变。
+  3. 默认 Note 标题：新建 MD/MDX 的 `Untitled MD` / `Untitled MDX` 按标题种类本地化；标签页、文档标题、重命名当前标题/打开时预填、标签关闭可访问名、未保存关闭提示标题均使用当前 locale；重命名、打开文件、磁盘打开后仍为字面标题，不翻译。
+  4. 共享 Home 打开反馈信号改为保存 `MessageId` 而非预渲染英文；因该信号与 TeX 共用，接受并验证 TeX open 的 pending/cancel/error 也获得 live-locale 行为，但 TeX 的文案、ID 与流程语义不变。
+  5. 上述交互控件的可访问名、缺失目录 `[unavailable]` 安全行为、实时切换语义保持不变。
 - **明确非目标**：
-  - 不改搜索浮层、命令面板、TeX 文案/功能、Office、编译器、预览、导出；不新增搜索/命令能力；不做搜索结果显示标题本地化（当前 `note_session_search`/matcher 仍取 Workspace 字面标题，明确留待搜索切片）。
+  - 不改搜索浮层、命令面板、Office、编译器、预览、导出；不做搜索结果显示标题本地化（`note_session_search`/matcher 仍取 Workspace 字面标题，留待搜索切片）。
   - 不改 Save/Save copy/保存状态/保存历史/`SAVE_LABEL`/`SAVE_AVAILABLE_LABEL`/`CLOSE_CANCELLED`/`TAB_CLOSED`/`BLOCKED_*`/`CLOSE_STALE`；不改关闭提示按钮语义、PromptToken、禁用规则、`Close` critical 策略。
   - 不改 `status: Signal<Option<String>>` 及其它保存/垃圾桶/重命名/关闭状态；不改 `IME_PENDING`/`NEW_FAILED` 常量在非 Home-open 路径的既有英文反馈（`note_new_shortcut` 的状态提示保留现状）。
-  - 不改改名表单按钮/错误/Esc 语义；仅改当前标题显示与默认标题预填。
+  - 不改 TeX 编辑错误文案；`tex_editor.rs` 的 `tex-edit-error` 继续使用原英文 `TEX_EDIT_ERROR`，不新增 TeX `MessageId`。
+  - 不改改名表单按钮/错误/Esc 语义；仅改当前标题显示、默认标题打开表单时的预填（捕获缓冲，见下）。
   - 不改打开/读取/取消/ticket/generation/模态/禁用/焦点/快捷键/文件选择器过滤/大小限制/安全校验；不改文件系统、持久化、schema、设置、依赖。
   - 不修改 `docs/`、`NekoWite_win`、旧端、参考目录；不宣称完成 NKO-113。
   - 不把 Headless/helper probe 说成真窗；不宣称物理 IME 或 OS 实时 locale 通知。
 
-#### 已核验的现状锚点（当前工作树）
+#### 基线、outline 重叠与合并顺序（P0-5）
 
-- `apps/nekooffice/src/note/open_flow.rs:17-21` 仍是英文常量 `TEMPLATES_NOTICE`/`OPEN_FILE_LABEL`/`OPEN_PENDING_TEXT`/`OPEN_CANCELLED_TEXT`/`OPEN_COPY_NOTICE`；`home_section` 在 `:54,:112-118,:130,:141,:152,:163,:174` 直接渲染这些字面量/字符串信号。
-- `apps/nekooffice/src/note/note_constants.rs:5-33`：`EDITOR_LABEL`/`EDITOR_PLACEHOLDER`/`MEMORY_SOURCE_TITLE`/`DOCUMENT_SOURCE_TITLE`/`EDIT_ERROR`/`NEW_FAILED`/`OPEN_READING_TEXT`/`OPEN_DISK_NOTICE`/`HOME_MARKDOWN_NOTICE` 为英文常量。
-- `apps/nekooffice/src/note/note_open.rs:25-60`：`OpenError::message()` 返回 `&'static str`（8 个变体）；`apps/nekooffice/src/note/open_disk/state.rs:19-92`：`OpenDiskError::message()` 返回 `&'static str`（20 个变体）。
-- `apps/nekooffice/src/note.rs:104-115`：`NoteKind::title()` 返回规范英文“Untitled MD/MDX”；`:142-145` `TabTitleKind` 只有 `Literal`/`TexUntitled`；`:162-178` `ActiveNoteView` 无 `title_kind`。
-- `apps/nekooffice/src/note/note_session.rs:32-42` `NoteTabState` 无 `title_kind`；`:131-141` `TabView.title_kind` 固定为 `Literal`；`:145-168` `active_doc_view` 未带 `title_kind`；`note_session_view.rs:22-27` `title_kind_for` 对 Note 固定 `Literal`。
-- `apps/nekooffice/src/note/note_editor.rs:91` 硬编码 `format!("Revision {}", ...)`；`:108-129` 使用 `OPEN_COPY_NOTICE`/`OPEN_DISK_NOTICE` 字面量；`:135-151` 使用 `EDIT_ERROR`/`EDITOR_LABEL`/`EDITOR_PLACEHOLDER`；`:176-186` 使用 `MEMORY_SOURCE_TITLE`/`DOCUMENT_SOURCE_TITLE`。
-- `apps/nekooffice/src/note/note_ui.rs:47-48` `open_status`/`open_error` 为 `Signal<Option<String>>`，`:230-231` 初始化；`:397` 当前 397 行。`tex_open_flow.rs:32-39` 仍把 `text_for` 结果写回这两个信号，存在实时 locale 残留英文问题。
-- `apps/nekooffice/src/note/note_close_prompt/copy.rs:20-44` `PromptTitle` 只带字面 `title`；`note_close_prompt_tex.rs:15-36` 已有按 `TabTitleKind` 解析标题的先例；`note_tabs_tex.rs:11-18` 仅处理 `TexUntitled`。
-- 六语言既有术语：`TexTabTitle`（未命名/未命名/無題の/제목 없는/LaTeX sin título）、`TexOpen*`（等待选择/未选择文件/窗口状态已改变等）可作为本次 Note 文案风格基准。
+- 当前 HEAD 为 `a46c916`（`feat: add TeX source outline and cursor jump`）。它已经改动并将继续占用：
+  - `apps/nekooffice/src/note.rs` 的模块列表（`mod tex_outline;`/`mod tex_outline_view;`）；
+  - `apps/nekooffice/src/note/note_ui.rs` 的 `tex_outline` 字段与初始化；
+  - `apps/nekooffice/src/note/tex_editor.rs` 的 `outline_section` 行；
+  - `crates/nekooffice-localization/src/{message_id,message_id_registry,message_keys,message_metadata}.rs` 中 `TexOutlineToggle/Empty/Truncated` 的中间插入；
+  - 六语言 `builtin/*.rs` 的 outline 条目及 `tex_outline_contract.rs`。
+- 本卡的所有新增 ID 一律追加在 `MessageId` 枚举/`ALL`/`key()`/`critical()` 排除表的**末尾**（`StartupRunningNoteRead` 之后），不插入 outline 区块；六语言均新增独立 `builtin/note_home/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs`，只在各语言 `entries()` 末尾、既有 `startup_surfaces`/`tex_save` extend 之后追加 `note_home` extend；不修改 outline 条目与 `tex_outline_contract.rs`。
+- `note.rs`、`note_ui.rs`、`tex_editor.rs` 中本卡 hunk 与 outline hunk 分离：`note.rs` 只在末尾新增 `title_kind` 映射和 `#[cfg(test)] mod note_home_missing_tests;`（及条件 `mod open_flow_view;`）；`note_ui.rs` 只改 `open_status/open_error` 类型与 import；`tex_editor.rs` 只把 `EDIT_ERROR` 引用改为 `TEX_EDIT_ERROR`。实现/提交前按 `git status --short` 核对，不得把 outline、print、note_overlays 或其它并行半成品带入本卡提交。
+- 若 `note_overlays` 或后续本地化切片在本卡之后合入，保持两边 ID/模块/测试并存，只需在共享文件末尾追加；实现顺序为：先落本卡（或基于最新 HEAD rebase 后落本卡），每一步重跑 localization contract、app 定向测试和根六门。不要用 `git reset/checkout/restore` 抹掉并行工作。
+
+#### 已核验的 HEAD 现状锚点
+
+- `apps/nekooffice/src/note/open_flow.rs`（363 行）：`:17-21` 英文常量 `TEMPLATES_NOTICE`/`OPEN_FILE_LABEL`/`OPEN_PENDING_TEXT`/`OPEN_CANCELLED_TEXT`/`OPEN_COPY_NOTICE`；`:54,:112-118,:130,:141,:152,:163,:174` 直接渲染字面量/字符串信号。
+- `apps/nekooffice/src/note/note_constants.rs`（33 行）：`:5-33` 英文 `EDITOR_LABEL`/`EDITOR_PLACEHOLDER`/`EDIT_ERROR`/`NEW_FAILED`/`OPEN_READING_TEXT`/`OPEN_DISK_NOTICE`/`HOME_MARKDOWN_NOTICE` 等；`tex_editor.rs` 在 `:13` 导入 `EDIT_ERROR`，`:171` 渲染 `tex-edit-error`。
+- `apps/nekooffice/src/note/note_open.rs`（351 行）：`OpenError::message()` 返回 `&'static str`（8 变体）；`open_disk/state.rs`（187 行）：`OpenDiskError::message()` 返回 `&'static str`（20 变体）。
+- `apps/nekooffice/src/note.rs`（292 行）：`NoteKind::title()` 规范英文；`TabTitleKind` 仅 `Literal`/`TexUntitled`；`ActiveNoteView` 无 `title_kind`；outline 已加 2 个 module。
+- `apps/nekooffice/src/note/note_session.rs`（393 行）：`NoteTabState` 无 `title_kind`；`TabView.title_kind` 固定 `Literal`；`active_doc_view` 无 `title_kind`；`note_session_view.rs`（64 行）`title_kind_for` 对 Note 固定 `Literal`。
+- `apps/nekooffice/src/note/note_editor.rs`（315 行）：`:91` 硬编码 `Revision {}`；`:108-151` 使用常量；`:176-186` 使用源码标题常量。
+- `apps/nekooffice/src/note/note_ui.rs`（397 行）：`open_status`/`open_error: Signal<Option<String>>`；`tex_open_flow.rs`（132 行）`tex_open_message` 预渲染字符串；`tex_open_home.rs`（45 行）pending 非 TeX 分支用 `OPEN_PENDING_TEXT`。
+- `apps/nekooffice/src/note/note_close_prompt/copy.rs`（197 行）：`PromptTitle { window, display, title }`；`copy.rs` 测试两处构造 `PromptTitle`；`escape_tests.rs`（624 行）`:548` 构造 `PromptTitle`。
+- `apps/nekooffice/src/note/note_close_prompt_tex.rs`（242 行）已有按 `TabTitleKind` 解析标题先例；`note_tabs_tex.rs`（44 行）只处理 `TexUntitled`。
+- 既有术语：`zh_cn` 用“保险库/首页/普通文件”；`zh_tw` 用“保險庫/首頁/一般檔案”；`ja` 用“保管庫/ホーム/通常ファイル”；`ko` 用“보관함/Home/일반 파일”；`es` 用“bóveda/Inicio/archivo normal”。
 
 #### MessageId / key / 参数 / plural / critical 表
 
-所有 40 个新增 ID：`plural=false`、`critical=false`、`args` 除 `NoteRevision` 外均为空；全部加入 `critical()` 排除表；不新增 plural 分支，不修改 `catalog.rs::matches_arguments` 的类型规则（`NoteRevision` 使用 `MessageArg::Text`）。`MessageId::ALL` 按表顺序追加。
+全部 40 个新增 ID：`plural=false`、`critical=false`；除 `NoteRevision` 外 `args=[]`；全部加入 `critical()` 排除表；不新增 plural 分支，不修改 `catalog.rs::matches_arguments` 的类型规则（`NoteRevision` 用 `MessageArg::Text`）。`MessageId::ALL` 按表顺序追加在末尾。
 
 | ID | key | args | 用途 |
 |---|---|---|---|
@@ -1513,7 +1542,7 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `NoteRevision` | `note.editor.revision` | `["revision"]`（Text） | `note-revision` |
 | `NoteUntitledMd` | `note.untitled.md` | `[]` | 默认 MD 标题 |
 | `NoteUntitledMdx` | `note.untitled.mdx` | `[]` | 默认 MDX 标题 |
-| `NoteInputPending` | `note.input_pending` | `[]` | 打开流程 IME 待决错误（Note/Tex 共用） |
+| `NoteInputPending` | `note.input_pending` | `[]` | `OpenError::InputPending`；TeX open IME 阻断复用 |
 | `NoteOpenTooLargeMemory` | `note.open.error.too_large` | `[]` | `OpenError::TooLarge` |
 | `NoteOpenNotMarkdown` | `note.open.error.not_markdown` | `[]` | `OpenError::UnsupportedExtension` / `OpenDiskError::Extension` |
 | `NoteOpenInvalidText` | `note.open.error.invalid_text` | `[]` | `OpenError::InvalidText` / `OpenDiskError::InvalidText` |
@@ -1537,14 +1566,24 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `NoteDiskFormatConflict` | `note.disk_open.error.format_conflict` | `[]` | `OpenDiskError::FormatConflict` |
 | `NoteDiskWorkerPanic` | `note.disk_open.error.worker_panic` | `[]` | `OpenDiskError::WorkerPanic` |
 
-说明：`OpenError::InputPending` 与 `TexOpenFlow` 的 IME 阻断共用 `NoteInputPending`；`NoteNewFailed` 只用于 `note-new-failed` 显示（`NEW_FAILED` 常量仍留给 `note_new_shortcut` 的既有 `status` 路径，本片不迁移）。
+**错误覆盖口径（精确）**：`OpenError` 8 个变体 + `OpenDiskError` 20 个变体 = 28 个变体；5 对英文完全相同共享 ID：
+
+1. `UnsupportedExtension` / `Extension` → `NoteOpenNotMarkdown`
+2. `InvalidText` / `InvalidText` → `NoteOpenInvalidText`
+3. `Unreadable` / `Failed` → `NoteOpenUnreadable`
+4. `StatusChanged` / `StateChanged` → `NoteOpenStateChanged`
+5. `TicketExhausted` / `TicketExhausted` → `NoteOpenTicketExhausted`
+
+因此 28 − 5 = **23 个不同 ID**：5 个共享 ID + 3 个 OpenError 独有 ID（`NoteOpenTooLargeMemory`、`NoteOpenSequenceExhausted`、`NoteInputPending`）+ 15 个 OpenDiskError 独有 ID。其中 `NoteInputPending` 既是 `OpenError::InputPending` 的显示 ID，也供 TeX open 的 IME 阻断复用；其余 22 个是打开错误文案。`NoteNewFailed` 是 Home 新建失败提示，不属于这 8/20 映射。
 
 #### 六语言精确 copy（en / zh-CN / zh-TW / ja / ko / es）
+
+术语已对齐：vault=保险库/保險庫/保管庫/보관함/bóveda；Home=首页/首頁/ホーム/Home/Inicio；regular file=普通文件/一般檔案/通常ファイル/일반 파일/archivo normal。
 
 | ID | en | zh-CN | zh-TW | ja | ko | es |
 |---|---|---|---|---|---|---|
 | `NoteHomeMarkdownNotice` | Markdown source: create a tab, open a memory copy, or open a Markdown file from disk. Saving an opened disk file updates that file after a safety check; use Save a copy to create a new file. | Markdown 源码：新建标签页、打开内存副本，或从磁盘打开 Markdown 文件。保存已打开的磁盘文件会在安全检查后更新该文件；使用“另存为副本”可创建新文件。 | Markdown 原始碼：建立分頁、開啟記憶體副本，或從磁碟開啟 Markdown 檔案。儲存已開啟的磁碟檔案會在安全檢查後更新該檔案；使用「另存為副本」可建立新檔案。 | Markdown ソース：タブを作成するか、メモリコピーを開くか、ディスクから Markdown ファイルを開きます。ディスクから開いたファイルを保存すると、安全チェック後にそのファイルが更新されます。新しいファイルを作成するには「コピーを保存」を使用します。 | Markdown 소스: 탭을 만들거나, 메모리 사본을 열거나, 디스크에서 Markdown 파일을 엽니다. 디스크에서 연 파일을 저장하면 안전 검사 후 해당 파일이 업데이트됩니다. 새 파일을 만들려면 사본 저장을 사용하세요. | Código fuente de Markdown: crea una pestaña, abre una copia en memoria o abre un archivo de Markdown desde el disco. Guardar un archivo abierto desde el disco actualiza ese archivo tras una comprobación de seguridad; usa Guardar una copia para crear un archivo nuevo. |
-| `NoteTemplatesNotice` | Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home. | 本切片尚未连接模板（没有存储库或目录）。访问模板页面时 Markdown 标签页会保持打开；请从主页新建或打开一个。 | 本切片尚未連接範本（沒有儲存庫或目錄）。造訪範本頁面時 Markdown 分頁會保持開啟；請從首頁新建或開啟一個。 | このスライスではテンプレートは接続されていません（ボールトやカタログはありません）。テンプレートページを表示している間も Markdown タブは開いたままで、ホームページから作成または開いてください。 | 이 슬라이스에서는 템플릿이 연결되지 않았습니다(볼트 또는 카탈로그 없음). 템플릿 페이지를 방문하는 동안 Markdown 탭은 열린 상태로 유지되며, 홈 페이지에서 새로 만들거나 여세요. | Las plantillas no están conectadas en este fragmento (no hay bóveda ni catálogo). Las pestañas de Markdown siguen abiertas mientras visitas la página de plantillas; crea o abre una desde la página de inicio. |
+| `NoteTemplatesNotice` | Templates are not connected in this slice (no vault or catalog). Markdown tabs stay open while you visit Templates; create or open one from Home. | 本切片尚未连接模板（没有保险库或目录）。访问模板页时 Markdown 标签页会保持打开；请从首页新建或打开一个。 | 本切片尚未連接範本（沒有保險庫或目錄）。造訪範本頁面時 Markdown 分頁會保持開啟；請從首頁新建或開啟一個。 | このスライスではテンプレートは接続されていません（保管庫やカタログはありません）。テンプレートページを表示している間も Markdown タブは開いたままで、ホームから作成または開いてください。 | 이 슬라이스에서는 템플릿이 연결되지 않았습니다(보관함 또는 카탈로그 없음). 템플릿 페이지를 방문하는 동안 Markdown 탭은 열린 상태로 유지되며, Home에서 새로 만들거나 여세요. | Las plantillas no están conectadas en este fragmento (no hay bóveda ni catálogo). Las pestañas de Markdown siguen abiertas mientras visitas la página de plantillas; crea o abre una desde Inicio. |
 | `NoteOpenMemoryLabel` | Open Markdown file (memory only)… | 打开 Markdown 文件（仅内存）… | 開啟 Markdown 檔案（僅記憶體）… | Markdown ファイルを開く（メモリのみ）… | Markdown 파일 열기(메모리 전용)… | Abrir archivo Markdown (solo en memoria)… |
 | `NoteOpenPending` | Waiting for a file selection… | 等待选择文件… | 等待選取檔案… | ファイルの選択を待っています… | 파일 선택을 기다리는 중… | Esperando la selección de un archivo… |
 | `NoteOpenCancelled` | No file was selected; no tab was added. | 未选择文件；未添加标签页。 | 未選取檔案；未新增分頁。 | ファイルが選択されなかったため、タブは追加されませんでした。 | 파일을 선택하지 않아 탭을 추가하지 않았습니다. | No se seleccionó ningún archivo; no se añadió ninguna pestaña. |
@@ -1572,7 +1611,7 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `NoteDiskPathInvalid` | The selected path cannot be used as a Markdown file; no tab was opened. | 所选路径不能用作 Markdown 文件；未打开标签页。 | 所選路徑無法作為 Markdown 檔案使用；未開啟分頁。 | 選択したパスは Markdown ファイルとして使用できないため、タブを開きませんでした。 | 선택한 경로를 Markdown 파일로 사용할 수 없어 탭을 열지 않았습니다. | La ruta seleccionada no se puede usar como archivo de Markdown; no se abrió ninguna pestaña. |
 | `NoteDiskTooLarge` | The selected file is larger than the 8 MiB open limit; no tab was opened. | 所选文件超过 8 MiB 的打开上限；未打开标签页。 | 所選檔案超過 8 MiB 的開啟上限；未開啟分頁。 | 選択したファイルは 8 MiB の読み込み上限を超えているため、タブを開きませんでした。 | 선택한 파일이 8 MiB 열기 한도를 초과하여 탭을 열지 않았습니다. | El archivo seleccionado supera el límite de apertura de 8 MiB; no se abrió ninguna pestaña. |
 | `NoteDiskMissing` | The selected file no longer exists; no tab was opened. | 所选文件已不存在；未打开标签页。 | 所選檔案已不存在；未開啟分頁。 | 選択したファイルはもう存在しないため、タブを開きませんでした。 | 선택한 파일이 더 이상 존재하지 않아 탭을 열지 않았습니다. | El archivo seleccionado ya no existe; no se abrió ninguna pestaña. |
-| `NoteDiskUnsafe` | The selected path is not a safe regular file; it was not opened and no tab was added. | 所选路径不是安全的常规文件；未打开该路径，也未添加标签页。 | 所選路徑不是安全的一般檔案；未開啟該路徑，也未新增分頁。 | 選択したパスは安全な通常ファイルではないため、開かずタブも追加しませんでした。 | 선택한 경로가 안전한 일반 파일이 아니어서 열지 않았고 탭도 추가하지 않았습니다. | La ruta seleccionada no es un archivo normal seguro; no se abrió y no se añadió ninguna pestaña. |
+| `NoteDiskUnsafe` | The selected path is not a safe regular file; it was not opened and no tab was added. | 所选路径不是安全的普通文件；未打开该路径，也未添加标签页。 | 所選路徑不是安全的一般檔案；未開啟該路徑，也未新增分頁。 | 選択したパスは安全な通常ファイルではないため、開かずタブも追加しませんでした。 | 선택한 경로가 안전한 일반 파일이 아니어서 열지 않았고 탭도 추가하지 않았습니다. | La ruta seleccionada no es un archivo normal seguro; no se abrió y no se añadió ninguna pestaña. |
 | `NoteDiskUnsafePath` | The selected path contains a symlink; it was not followed and no tab was opened. | 所选路径包含符号链接；未跟随该链接，也未打开标签页。 | 所選路徑包含符號連結；未跟隨該連結，也未開啟分頁。 | 選択したパスにシンボリック リンクが含まれているため、たどらずタブも開きませんでした。 | 선택한 경로에 심볼릭 링크가 포함되어 있어 따르지 않았고 탭도 열지 않았습니다. | La ruta seleccionada contiene un enlace simbólico; no se siguió y no se abrió ninguna pestaña. |
 | `NoteDiskParentMissing` | The selected file's folder no longer exists; no tab was opened. | 所选文件所在的文件夹已不存在；未打开标签页。 | 所選檔案所在的資料夾已不存在；未開啟分頁。 | 選択したファイルのフォルダーはもう存在しないため、タブを開きませんでした。 | 선택한 파일의 폴더가 더 이상 존재하지 않아 탭을 열지 않았습니다. | La carpeta del archivo seleccionado ya no existe; no se abrió ninguna pestaña. |
 | `NoteDiskParentNotDirectory` | The selected file's parent is not a directory; no tab was opened. | 所选文件的父级不是目录；未打开标签页。 | 所選檔案的父層不是目錄；未開啟分頁。 | 選択したファイルの親がディレクトリではないため、タブを開きませんでした。 | 선택한 파일의 상위 항목이 디렉터리가 아니어서 탭을 열지 않았습니다. | El elemento padre del archivo seleccionado no es un directorio; no se abrió ninguna pestaña. |
@@ -1586,102 +1625,113 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 
 #### 结构/状态改动（实时 locale 必需）
 
-1. **共享 Home 打开反馈结构化**
-   - `NoteUi.open_status` 与 `open_error` 从 `Signal<Option<String>>` 改为 `Signal<Option<MessageId>>`（`note_ui.rs` 加一行 import，当前 397→预计 398，保持 <400）。存在性判断仍只看 `is_some()`；渲染在 `open_flow.rs` 响应式 closure 内调用 `text_for(&note.locale_snapshot.get(), Message::new(id))`。禁止在状态中存英文。
-   - `OpenError::message()` / `OpenDiskError::message()` 改为 `const fn message_id(self) -> MessageId`，删除字符串。`open_flow.rs` / `open_disk/flow.rs` 只写 ID。
-   - `tex_open_flow.rs` 因共用同一信号，仅将 `tex_open_message`/预渲染写入改为 `Message::new` ID 写入（`TexOpen*` 与 `NoteInputPending`）；`tex_open_home::pending_text` 的 Note 分支改渲染 `NoteOpenPending`。不改变 TeX 文案、流程、ID 或测试意图。
-   - `home_section` 的 `OpenPhase::ReadingDisk` 渲染 `NoteOpenReading`；`new_failed`/`edit_error` 仍为 bool，显示处按当前 snapshot 选择 `NoteNewFailed`/`NoteEditRejected`。
-   - `open_pending`/`open_phase`/`open_ticket`/`open_kind`/`home_actions_disabled` 完全不变；`when` 的可见/隐藏只依赖结构化状态，不依赖渲染是否成功。`status` 信号保持原样，不在本片转换。
-2. **固定文案常量**
-   - `note_constants.rs` 中 `EDITOR_LABEL`/`EDITOR_PLACEHOLDER`/`MEMORY_SOURCE_TITLE`/`DOCUMENT_SOURCE_TITLE`/`EDIT_ERROR`/`OPEN_READING_TEXT`/`OPEN_DISK_NOTICE`/`HOME_MARKDOWN_NOTICE` 不再保存句子；需要复用处改为 `MessageId` 别名或直接 `MessageId::...`。`open_flow.rs` 删除 `TEMPLATES_NOTICE`/`OPEN_FILE_LABEL`/`OPEN_PENDING_TEXT`/`OPEN_CANCELLED_TEXT`/`OPEN_COPY_NOTICE` 英文字符串。
-   - `open_flow` 的 `note-home-open-file` 改用现有 `localized_action_button(... MessageId::NoteOpenMemoryLabel ...)`，保留 `on_press`、`home_actions_disabled` 父级 disabled、`note-home-open-file` selector 与焦点/ref 不变。
-   - `templates_notice(note: NoteUi)` 接受 NoteUi（`note_tabs.rs` 调用处传 `note`），在 text closure 中读 `locale_snapshot.get()`；`note-templates-notice` selector 不变。
-3. **默认 Note 标题**
-   - `TabTitleKind` 新增 `NoteUntitledMd` / `NoteUntitledMdx`。`NoteKind::title()` 仍返回规范英文（Workspace 存储标题、`raw_title`、关闭提示数据与现有纯测试不变）；新增 `NoteKind::title_kind(self)`（或等价映射）与 `title_id` 供显示解析。
-   - `NoteTabState` 新增 `title_kind: TabTitleKind`；`new_note` 写入对应 `NoteUntitled*`，`open_source`/`open_source_with_raw`/磁盘打开（`note_session_disk.rs`）写入 `Literal`；`NoteSession::rename` 成功后在 `tab.title_kind = Literal`；`active_doc_view` 增加 `title_kind` 字段，`TabView`/`PromptView.title_kind` 直接取该字段。
-   - 在 `note_tabs_tex.rs` 提取 `pub(super) fn resolve_title(snapshot: &LocaleSnapshot, title_kind: TabTitleKind, literal: &str) -> String`：`Literal` 返回原字面标题，`TexUntitled` 走 `TexTabTitle`，`NoteUntitledMd/Mdx` 走对应新 ID；`title`/`label`/`close_label`、`note_rename.rs` 当前标题与默认预填、`note_close_prompt/copy.rs` 全部调用它。`note_close_prompt_tex.rs` 的 `match title_kind` 改为调用该 helper（仅为穷尽与去重，TeX 行为不变）。
-   - `note_close_prompt/copy.rs` 的 `PromptTitle` 增加 `title_kind`；`title_message(snapshot, copy)` 在渲染时解析标题并构造现有 `NoteCloseTabTitle`/`NoteCloseWindowTitle` 参数；`title_text`/`title_available` 均使用当前 snapshot，不缓存。
-   - `note_rename.rs`：显示 `note-doc-title` 用 `resolve_title`；`begin_rename` 在默认标题种类下用当前 locale 渲染的默认标题预填，字面标题仍用 `active_raw_title`。确认后标题变 `Literal`；取消不改标题种类。
-   - `note_editor.rs`：`Revision {revision}` 改为 `Message::with_text(MessageId::NoteRevision, "revision", doc.revision.get().to_string())`，在 text closure 中渲染；label/placeholder 改为响应式 closure（参考 `tex_editor.rs:186`/font panel），错误/提示/源码标题走 `MessageId`。所有 `.test_id`、layout、事件与 IME 挂载不变。
-4. **可访问名**
-   - `note-editor` 的 `.label` 响应式本地化（可访问名）；`.placeholder` 响应式本地化。
-   - `note-tab-close-{display}` 的可访问名继续用 `NoteTabCloseLabel`，其 `title` 参数改为 `resolve_title` 结果，读 live `tab` 与 `locale_snapshot`。
-   - 关闭提示容器 `.label` 与 `note-close-prompt-title` 同步使用解析后的标题；无新增/删除 selector。
-   - Home 按钮的可访问名由响应式文本产生；`note-home-open-file` 保留原 selector/回调/禁用态；无静态英文可访问名残留。
+1. **共享 Home 打开反馈结构化（P0-3/P0-4）**
+   - `NoteUi.open_status` 与 `open_error` 从 `Signal<Option<String>>` 改为 `Signal<Option<MessageId>>`（`note_ui.rs` 仅加一行 import 与类型/初始化，397→398，budget ≤399）。
+   - `OpenError::message()` / `OpenDiskError::message()` 改为 `const fn message_id(self) -> MessageId`，删除字符串；`open_flow.rs`/`open_disk/flow.rs` 只写 ID。
+   - 因共享信号，`tex_open_flow.rs` 去掉 `tex_open_message` 预渲染，直接保存 `MessageId`（`TexOpen*` 与 `NoteInputPending`）；`tex_open_home::pending_text` 的 Note 分支改为 `text_for(..., Message::new(MessageId::NoteOpenPending))`。**接受并声明**：TeX open 的 pending/cancel/error 在语言切换后现在也会实时更新；TeX 文案、ID、流程语义不变。
+   - `home_section` 在响应式 closure 中把 `open_status`/`open_error`/`open_pending`/`open_phase` 映射为 `text_for(&note.locale_snapshot.get(), Message::new(id))`；`OpenPhase::ReadingDisk` 渲染 `NoteOpenReading`；`new_failed`/`edit_error` 仍为 bool，显示处按当前 snapshot 选 `NoteNewFailed`/`NoteEditRejected`。`when` 存在性只依赖状态，不依赖渲染成功。
+   - `open_pending`/`open_phase`/`open_ticket`/`open_kind`/`home_actions_disabled` 不变。`status` 信号保持原样，不在本片转换。
+   - 所有 `Option<MessageId>` 的旧 `unwrap_or_default`/`as_deref` 调用必须显式更新：`tex_open_flow_guard.rs`（`:60,:73,:74,:181,:273`）与 `open_disk/flow_tests.rs`（`:69,:89,:194,:210,:512`）改为用 helper 渲染（`id.map(|id| text_for(&snapshot, Message::new(id))).unwrap_or_default()`）或比较 `Some(MessageId::...)`；不得为 `MessageId` 实现假的 `Default`。
+   - `tex_open_flow_guard.rs` 的 missing-catalog 断言继续验证 `pending`/`exhausted` 显示 `[unavailable]`（使用 missing snapshot 渲染，而不是原始 ID）。
+2. **固定文案常量（P0-2/P1-9）**
+   - `note_constants.rs` 保留 TeX 专用旧常量：`pub(crate) const TEX_EDIT_ERROR: &str = "Edit rejected; the source was restored to the last accepted memory text.";`（原字符串逐字保留）；`tex_editor.rs` 只把导入/使用从 `EDIT_ERROR` 改为 `TEX_EDIT_ERROR`，`tex-edit-error` 仍是英文，不加 TeX `MessageId`。
+   - `note_editor.rs` 的 `note-edit-error` 改用 `MessageId::NoteEditRejected`；`EDITOR_LABEL`/`EDITOR_PLACEHOLDER`/`MEMORY_SOURCE_TITLE`/`DOCUMENT_SOURCE_TITLE`/`OPEN_READING_TEXT`/`OPEN_DISK_NOTICE`/`HOME_MARKDOWN_NOTICE` 不再保存句子，改为 `MessageId` 别名或直接 `MessageId::...`；`open_flow.rs` 删除 `TEMPLATES_NOTICE`/`OPEN_FILE_LABEL`/`OPEN_PENDING_TEXT`/`OPEN_CANCELLED_TEXT`/`OPEN_COPY_NOTICE` 字面量。
+   - `note-home-open-file` 改用现有 `localized_action_button(... MessageId::NoteOpenMemoryLabel ...)`，保留 `on_press`、父级 `home_actions_disabled`、selector 与 `home_new_md_ref` 焦点语义。
+   - `templates_notice(note: NoteUi)` 接收 NoteUi（`note_tabs.rs` 调用传 `note`），在 text closure 中读 `locale_snapshot.get()`；`note-templates-notice` selector 不变。
+3. **默认 Note 标题（P1-7/P1-8/P1-10）**
+   - `TabTitleKind` 新增 `NoteUntitledMd` / `NoteUntitledMdx`；`NoteKind::title()` 仍返回规范英文（Workspace 存储、raw title、既有纯测试不变）；新增且仅新增一个映射 `NoteKind::title_kind(self) -> TabTitleKind`，不添加无调用者的 `title_id`。
+   - `NoteTabState` 新增 `title_kind`；`new_note` 写 `NoteUntitled*`，`open_source`/`open_source_with_raw`/磁盘打开写 `Literal`；`NoteSession::rename` 成功后 `tab.title_kind = Literal`；`ActiveNoteView` 增 `title_kind`，`TabView`/`PromptView.title_kind` 取当前值。
+   - `note_tabs_tex.rs` 提供 `pub(super) fn resolve_title(snapshot: &LocaleSnapshot, title_kind: TabTitleKind, literal: &str) -> String`：`Literal` 原样返回；`TexUntitled`→`TexTabTitle`；`NoteUntitledMd/Mdx`→对应新 ID；全部经 `text_for(snapshot, Message::new(id))`，**必须把缺失渲染为 `[unavailable]`，禁止 `render().ok().unwrap_or_default()` 产生空串**。
+   - `resolve_title` 用于 tab 标题/`note-tab-close-*` 可访问名、`note-doc-title`、`note_close_prompt/copy.rs`（`PromptTitle` 增加 `title_kind`，`title_message(snapshot, copy)` 渲染时解析标题，`title_text`/`title_available` 用当前 snapshot，不缓存）、`note_close_prompt_tex.rs`（只改穷尽/复用 helper，行为不变）。
+   - `note_rename.rs`：`note-doc-title` 用 `resolve_title`；`begin_rename` 打开表单时按当前 snapshot 解析默认标题并写入 `rename_text`。**这是输入缓冲捕获，不是无缓存显示**：表单打开期间切语言不覆盖用户正在编辑的 `rename_text`；取消后不清除默认标题种类，标题显示按当前 locale 重新渲染；重新打开表单时按新 locale 重新预填；若用户不编辑直接确认，捕获的文本转为字面标题。测试覆盖该行为。
+   - `note_editor.rs`：`Revision {revision}` 改为 `Message::with_text(MessageId::NoteRevision, "revision", revision.to_string())` 在 text closure 中渲染；label/placeholder 改为响应式 closure；复制/磁盘提示/编辑错误/源码标题走 `MessageId`。
+4. **可访问名与布局**
+   - `note-editor` `.label`/`.placeholder` 响应式本地化；`note-tab-close-*`/关闭提示容器/标题继续用当前解析标题；Home 按钮可访问名来自响应式文本；无静态英文可访问名残留。
+   - 长文案/错误/通知加 `.whitespace_normal()`/`.min_w(px(0.0))`，必要时按钮行 `.flex_wrap()`；960 原顺序/单行，420 不裁剪/不越界。
 
-#### 缺失 catalog / Close 与安全语义
+#### 缺失 catalog / Close 与安全语义（P1-10）
 
-- 所有新 ID 非 critical：活动语言缺键先回退英语；活动语言与英语链都缺时 `ResolvedCatalog::render` 返回 `Ok("[unavailable]")`；`text_for` 对 `MissingCritical`/`Arguments` 也映射为 `[unavailable]`。
-- 非 critical 缺键不得改变状态或禁用控件：Home 动作仍按 `home_actions_disabled` 启用/禁用；打开/取消/错误/读取/重试路径与 ticket/generation/guard 不变；编辑器仍可编辑；提示/错误仍由状态决定存在性；`note-revision` 数值仍更新；默认标题缺键只在该标题位置显示 `[unavailable]`。
-- 关闭提示：`NoteCloseTabTitle`/`NoteCloseWindowTitle` 维持 critical。若默认标题 ID 缺失，外层关闭提示标题仍成功渲染，标题参数为 `[unavailable]`（例如 `Close #1 [unavailable]? ...`），Save a copy/Discard 仍按现状启用（不因非 critical 缺键困住用户）；若外层 critical 标题缺失，继续现有 `title_available=false` 策略：Save a copy 与 Discard 禁用，Cancel 保持可用并回答原 token，Esc 语义不变。
-- 不缓存译文：`open_status`/`open_error` 只存 ID；`note_tabs_tex`/rename/close prompt 只在渲染时读 `locale_snapshot`；切换语言不清空按钮禁用条件、不重挂编辑器、不改 body/revision/dirty/undo/tab 数/焦点归属。
-- 不变更 `Close`（`action.close`）的 critical/文案；不新增 critical ID。
+- 所有新 ID 非 critical：活动语言缺键回退英语；活动语言与英语链都缺时 `ResolvedCatalog::render` → `Ok("[unavailable]")`；`text_for` 对 `MissingCritical`/`Arguments` 也映射 `[unavailable]`。
+- 非 critical 缺键不得改变状态或禁用控件：Home 打开/取消/错误/读取/重试流程与 ticket/generation/guard 不变；按钮仍按 `home_actions_disabled` 决定；编辑器仍可编辑；提示/错误存在性由状态决定；`note-revision` 数值继续更新；缺默认标题只让标题位置显示 `[unavailable]`，**不能传播空串**。
+- `resolve_title` 对缺失默认标题返回 `[unavailable]`（经 `text_for`）；标签 `#1 [unavailable]`、文档标题 `[unavailable]`、关闭标签可访问名含 `[unavailable]`，但关闭提示外层仍可用。
+- 关闭提示：`NoteCloseTabTitle`/`NoteCloseWindowTitle` 维持 critical。默认标题 ID 缺失而外层 critical 存在时，标题显示如 `Close #1 [unavailable]? Unsaved changes will be lost when this tab closes.`，`title_available` 仍为 true，Save a copy/Discard 仍按现状启用（不困住用户）；外层 critical 缺失时继续现有策略：`title_available=false`，Save a copy/Discard 禁用，Cancel 保持可用并回答原 token，Esc 不变。
+- 不缓存显示译文：`open_status`/`open_error` 只存 ID；tabs/rename 当前标题/close prompt 在渲染时读 live snapshot；切语言不重挂编辑器、不改 body/revision/dirty/undo/tab 数/焦点归属/打开守卫。`rename_text` 打开期间的捕获语义见上，单独测试。
+- 不改变 `Close`（`action.close`）critical/文案；不新增 critical ID。
 
-#### 文件白名单与行预算（业务目标 <400、硬上限 600；测试 <800；行数为当前工作树实测）
+#### 文件白名单与行预算（HEAD `a46c916` 实测；业务目标 <400、硬上限 600；测试 <800）
 
 | 文件 | 当前行数 | 预算/预期 | 说明 |
 |---|---:|---:|---|
-| `crates/nekooffice-localization/src/message_id.rs` | 292 | ≤335 | 追加 40 个 variant |
-| `.../message_id_registry.rs` | 295 | ≤338 | `ALL` 追加 40 项 |
-| `.../message_keys.rs` | 301 | ≤345 | 40 个 wire key |
-| `.../message_metadata.rs` | 272 | ≤320 | `NoteRevision` args；40 项加入 critical 排除表 |
+| `crates/nekooffice-localization/src/message_id.rs` | 292 | 332（≤335） | 末尾追加 40 variant |
+| `.../message_id_registry.rs` | 295 | 335（≤338） | `ALL` 末尾追加 40 |
+| `.../message_keys.rs` | 301 | 341（≤345） | 40 key；距 400 仍余 59 行 |
+| `.../message_metadata.rs` | 272 | 313（≤320） | `NoteRevision` args + 40 排除项 |
 | `.../catalog.rs` | 278 | 278（不改） | 无 plural/Count 新规则 |
 | `.../builtin/mod.rs` | 34 | 35 | `mod note_home;` |
-| `.../builtin/en.rs` | 515 | 516 | 加 `extend` 行 |
-| `.../builtin/es.rs` | 579 | 580 | 加 `extend` 行，<600 |
-| `.../builtin/ja.rs` | 542 | 543 | 加 `extend` 行 |
-| `.../builtin/ko.rs` | 512 | 513 | 加 `extend` 行 |
-| `.../builtin/zh_cn.rs` | 428 | 429 | 加 `extend` 行 |
-| `.../builtin/zh_tw.rs` | 431 | 432 | 加 `extend` 行 |
-| `crates/nekooffice-localization/src/builtin/note_home/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` | 新 | 每文件 ≤180 | 40 条本地化文案 |
-| `crates/nekooffice-localization/tests/note_home_contract.rs` | 新 | ≤500 | 新增契约测试，不改 799 行的 `contract.rs` |
-| `apps/nekooffice/src/note.rs` | 292 | ≤310 | `TabTitleKind` 两变体、`ActiveNoteView.title_kind`、`NoteKind` 辅助 |
-| `apps/nekooffice/src/note/note_ui.rs` | 397 | ≤399 | 仅 `open_status`/`open_error` 类型与 import |
-| `apps/nekooffice/src/note/open_flow.rs` | 363 | ≤395 | 删除英文常量，渲染 ID；`templates_notice(note)` |
-| `apps/nekooffice/src/note/note_constants.rs` | 33 | ≤35 | 固定文案改 `MessageId` 别名/移除 |
-| `apps/nekooffice/src/note/note_open.rs` | 351 | ≤330 | `message()`→`message_id()`；测试改映射 |
-| `apps/nekooffice/src/note/open_disk/state.rs` | 187 | ≤170 | `message()`→`message_id()`；测试改映射 |
-| `apps/nekooffice/src/note/open_disk/flow.rs` | 323 | ≤330 | 写 ID；不改 guard/worker 顺序 |
+| `.../builtin/en.rs` | 515 | 516 | 末尾加 extend |
+| `.../builtin/es.rs` | 579 | 580 | 末尾加 extend，<600 |
+| `.../builtin/ja.rs` | 542 | 543 | 末尾加 extend |
+| `.../builtin/ko.rs` | 512 | 513 | 末尾加 extend |
+| `.../builtin/zh_cn.rs` | 428 | 429 | 末尾加 extend |
+| `.../builtin/zh_tw.rs` | 431 | 432 | 末尾加 extend |
+| `.../builtin/note_home/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` | 新 | 每文件 ≤180 | 40 条文案 |
+| `crates/nekooffice-localization/tests/note_home_contract.rs` | 新 | ≤500 | 不改 799 行 `contract.rs` |
+| `apps/nekooffice/src/note.rs` | 292 | ≤315 | `TabTitleKind`、`ActiveNoteView.title_kind`、单映射、`#[cfg(test)] mod note_home_missing_tests;`、条件 `mod open_flow_view;` |
+| `apps/nekooffice/src/note/note_ui.rs` | 397 | 398（≤399） | 仅 `open_status/open_error` 类型与 import |
+| `apps/nekooffice/src/note/open_flow.rs` | 363 | ≤395；若 >400 预授权拆分 | 删除常量、ID 渲染、`templates_notice(note)` |
+| `apps/nekooffice/src/note/open_flow_view.rs` | 条件新 | ≤220 | **仅当** `open_flow.rs` 超 400：拆出 `home_section`/`templates_notice`/局部渲染；不得混其它逻辑 |
+| `apps/nekooffice/src/note/note_constants.rs` | 33 | ≤36 | 保留 `TEX_EDIT_ERROR`；其余改 ID 别名/移除 |
+| `apps/nekooffice/src/note/note_open.rs` | 351 | ≤330 | `message_id()`；测试改映射 |
+| `apps/nekooffice/src/note/open_disk/state.rs` | 187 | ≤170 | `message_id()`；测试改映射 |
+| `apps/nekooffice/src/note/open_disk/flow.rs` | 323 | ≤330 | 写 ID；guard/worker 顺序不变 |
 | `apps/nekooffice/src/note/note_editor.rs` | 315 | ≤350 | revision/提示/源码标题/编辑错误/label/placeholder |
-| `apps/nekooffice/src/note/note_session.rs` | 393 | ≤399 | `NoteTabState.title_kind`、`ActiveNoteView.title_kind`、view 取 kind |
-| `apps/nekooffice/src/note/note_session_title.rs` | 357 | ≤390 | 新建/打开/重命名的标题种类；断言更新 |
+| `apps/nekooffice/src/note/tex_editor.rs` | 370 | ≤372 | 只把 `EDIT_ERROR` 引用改为 `TEX_EDIT_ERROR` |
+| `apps/nekooffice/src/note/note_session.rs` | 393 | ≤399 | `NoteTabState.title_kind`、`ActiveNoteView.title_kind`、view 取值 |
+| `apps/nekooffice/src/note/note_session_title.rs` | 357 | ≤390 | 新建/打开/重命名标题种类；断言更新 |
 | `apps/nekooffice/src/note/note_session_view.rs` | 64 | ≤67 | Note `title_kind_for` 返回真实 kind |
 | `apps/nekooffice/src/note/note_session_disk.rs` | 216 | ≤218 | 磁盘打开初始化 `Literal` |
-| `apps/nekooffice/src/note/note_tabs_tex.rs` | 44 | ≤80 | `resolve_title` + Note 两分支 |
-| `apps/nekooffice/src/note/note_tabs.rs` | 255 | ≤258 | `templates_notice(note)` 参数 |
-| `apps/nekooffice/src/note/note_rename.rs` | 311 | ≤340 | 当前标题/默认预填解析 |
+| `apps/nekooffice/src/note/note_tabs_tex.rs` | 44 | ≤80 | `resolve_title` + Note 分支 |
+| `apps/nekooffice/src/note/note_tabs.rs` | 255 | ≤258 | `templates_notice(note)` |
+| `apps/nekooffice/src/note/note_rename.rs` | 311 | ≤345 | 当前标题解析、打开时预填捕获、取消/重开测试 |
 | `apps/nekooffice/src/note/note_close_prompt.rs` | 366 | ≤369 | `PromptTitle` 传 `title_kind` |
-| `apps/nekooffice/src/note/note_close_prompt/copy.rs` | 197 | ≤225 | 标题解析、缺失默认标题测试 |
-| `apps/nekooffice/src/note/note_close_prompt_tex.rs` | 242 | ≤245 | 仅穷尽 match/helper 调用 |
-| `apps/nekooffice/src/note/tex_open_flow.rs` | 132 | ≤125 | 仅共享信号存 ID，删除预渲染 |
-| `apps/nekooffice/src/note/tex_open_home.rs` | 45 | ≤45 | pending 非 TeX 分支用 `NoteOpenPending` |
-| `apps/nekooffice/src/note/open_disk/flow_tests.rs` | 596 | ≤605 | 内部单测改比较 `MessageId` |
-| `apps/nekooffice/src/note/tex_open_flow_guard.rs` | 305 | ≤320 | 内部单测改比较 `MessageId` |
-| `apps/nekooffice/tests/note_session.rs` | 380 | ≤383 | 注册新模块；更新日语实时切换断言（标题/revision 应本地化，数值/正文不变） |
-| `apps/nekooffice/tests/note_session/close_prompt_locale.rs` | 318 | ≤330 | 默认标题/revision 新译文断言 |
-| `apps/nekooffice/tests/localization_surface.rs` | 670 | ≤675 | 仅日语切换后 revision 标签断言改为本地化 |
-| `apps/nekooffice/tests/note_session/home_locale.rs` | 新 | ≤650 | 真主窗口 Headless 六语言/实时切换/默认标题/错误/缺失行为 |
-| `apps/nekooffice/tests/note_session/home_layout.rs` | 新 | ≤250 | 420/960 ja/zh 布局 |
+| `apps/nekooffice/src/note/note_close_prompt/copy.rs` | 197 | ≤235 | 标题解析；测试补 `title_kind`；缺默认标题仍可用 |
+| `apps/nekooffice/src/note/note_close_prompt_tex.rs` | 242 | ≤245 | 仅穷尽/helper 调用 |
+| `apps/nekooffice/src/note/note_close_prompt/escape_tests.rs` | 624 | ≤632 | `PromptTitle{title_kind: Literal}`；<800 |
+| `apps/nekooffice/src/note/tex_open_flow.rs` | 132 | ≤125 | 共享信号存 ID，删除预渲染 |
+| `apps/nekooffice/src/note/tex_open_home.rs` | 45 | ≤48 | Note pending 分支用 `NoteOpenPending` |
+| `apps/nekooffice/src/note/open_disk/flow_tests.rs` | 596 | ≤610 | `Option<MessageId>` 渲染/比较 |
+| `apps/nekooffice/src/note/tex_open_flow_guard.rs` | 305 | ≤325 | `Option<MessageId>` 渲染；保留 `[unavailable]` 断言 |
+| `apps/nekooffice/src/note/note_home_missing_tests.rs` | 新（`cfg(test)` 内部宿主） | ≤550 | 合成 missing snapshot；Home/editor/tab/resolve_title/`[unavailable]`/控件可用 |
+| `apps/nekooffice/tests/note_session.rs` | 380 | ≤385 | 注册 3 个新模块；更新日语切换断言 |
+| `apps/nekooffice/tests/note_session/close_prompt_locale.rs` | 318 | ≤330 | 默认标题/revision 新译文 |
+| `apps/nekooffice/tests/note_session/home_locale.rs` | 新 | ≤650 | Home/editor/默认标题/内存错误/NoteNewFailed/IME 实时切换 |
+| `apps/nekooffice/tests/note_session/home_disk_locale.rs` | 新 | ≤450 | 磁盘打开/reading/notice/磁盘错误实时切换 |
+| `apps/nekooffice/tests/note_session/home_layout.rs` | 新 | ≤300 | 420/960 × 六 locale |
+| `apps/nekooffice/tests/localization_surface.rs` | 670 | ≤675 | 日语切换后 revision 标签断言改本地化 |
+| `apps/nekooffice/tests/tex_session/open_locale.rs` | 109 | ≤190 | 新增 TeX open cancel/error live-locale 断言 |
 
-不修改：`note_search/**`、`command_palette/**`、`note_window.rs`、`note_save/**`、`note_save_history*`、`save_copy*`、`note_history.rs`、`note_trash*`、`note_new_shortcut.rs`、`contract.rs`、`formatting.rs`、`startup_surfaces_contract.rs`、`tex_save*`、任何 docs（实现子代理不得改 `AGENTS.md`、roadmap、delivery 或设计稿）。`tex_open_flow.rs`/`tex_open_home.rs`/`tex_open_flow_guard.rs` 仅因共享信号类型作机械迁移，不宣称 TeX 本地化完成。
+不修改：`note_search/**`、`command_palette/**`、`note_window.rs`、`note_save/**`、`note_save_history*`、`save_copy*`、`note_history.rs`、`note_trash*`、`note_new_shortcut.rs`、`note_close_prompt/escape_tests.rs` 之外其它 close 测试、`contract.rs`、`formatting.rs`、`startup_surfaces_contract.rs`、`tex_outline*`、`tex_outline_contract.rs`、`tex_save*`、任何 docs（实现子代理不得改 `AGENTS.md`、roadmap、delivery 或设计稿）。
 
 #### 测试
 
-1. **本地化契约 `note_home_contract.rs`**：40×六语言精确 copy（逐字符，含 `…`、`—`、`（`、`「」`）；全部在 `ALL`、key 精确；`NoteRevision` 唯一参数 `["revision"]` 且为 Text；其余无参数；`plural=false`、`critical=false`；错名/错类型/多参数返回 `Arguments`；单次插值（参数含 `{revision}`/bidi 不二次解析）；仅含 critical 的目录渲染 40 个新 ID 均 `[unavailable]` 且报告 `MissingMessage`；活动语言缺键但英语有则回退英语；既有 `NoteCloseTabTitle`/`NoteCloseWindowTitle` 仍 critical、缺失仍 `MissingCritical`。不改 `contract.rs`。
+1. **本地化契约 `note_home_contract.rs`**：40×六语言逐字符精确 copy；全部在 `ALL`、key 精确；`NoteRevision` 唯一参数 `["revision"]`（Text），其余无参数；`plural=false`、`critical=false`；错名/错类型/多参数返回 `Arguments`；`NoteRevision` 单次插值（参数含 `{revision}`/bidi 不变二次解析）；仅含 critical 的目录渲染 40 个新 ID 均 `[unavailable]` 且有 `MissingMessage`；活动语言缺键英语回退；既有 `NoteCloseTabTitle`/`NoteCloseWindowTitle` 仍 critical、缺失仍 `MissingCritical`。`contract.rs` 不改。
 2. **模型/内部单测**：
-   - `note_open.rs`：8 个 `OpenError` 到 ID 的映射；`open_disk/state.rs`：20 个 `OpenDiskError` 到 ID（共享 ID 正确）；原有解析/大小/UTF-8/bidi/扩展名测试逐条保留。
-   - `note_session_title.rs`：新建 MD/MDX 的 `TabView.title_kind` 为 `NoteUntitled*`；`open_source`/`open_source_with_raw`/磁盘打开为 `Literal`；`rename` 成功变 `Literal`、失败不变；`PromptView.title_kind` 取当前 kind；既有 `active_raw_title()` 规范英文保持不变。
-   - `note_close_prompt/copy.rs`：默认 MD/MDX 标题在六语言关闭提示中解析；缺 `NoteUntitledMd` 时外层标题含 `[unavailable]` 且 Save copy/Discard 仍启用；缺 `NoteCloseTabTitle` 时现有禁用矩阵与 Cancel 可用不变；`PromptTitle` 无缓存。
-   - `open_disk/flow_tests.rs`、`tex_open_flow_guard.rs`：仅把 `open_error`/`open_status` 字符串比较改为 `MessageId`；所有 guard/ticket/worker 断言保持。
+   - `note_open.rs` 8 个映射；`open_disk/state.rs` 20 个映射（含 5 对共享）；原有解析/大小/UTF-8/bidi/扩展名测试保留。
+   - `note_session_title.rs`：新建 MD/MDX 为 `NoteUntitled*`；`open_source`/`open_source_with_raw`/磁盘为 `Literal`；`rename` 成功转 `Literal`、失败不变；`PromptView.title_kind` 正确；`active_raw_title()` 规范英文不变。
+   - `note_close_prompt/copy.rs`：两处现有 `PromptTitle` 加 `title_kind: Literal`；新增默认标题缺 key 测试：外层 critical 存在时 `title_available=true`、标题含 `[unavailable]`、Save copy/Discard 启用；外层 critical 缺时原有禁用矩阵与 Cancel 可用不变。`escape_tests.rs` 的 `PromptTitle` 补 `title_kind: Literal`。
+   - `tex_open_flow_guard.rs`：所有 `Option<MessageId>` 用 helper 渲染或比较 ID；保留 `[unavailable]` 渲染断言与全部 guard 断言。`open_disk/flow_tests.rs` 同步；`tex_save_flow_guard.rs`/`note_window_tests.rs` 只做 `is_none/is_some`，无需改。
+   - `note_home_missing_tests.rs`（内部测试宿主，`#[cfg(test)] mod`）：用仅 critical 的合成 snapshot 挂真实 Headless probe，验证 Home 总说明/内存打开 label/Templates 说明/pending/reading/cancel/error/new-failed、editor label/placeholder/revision/source title/edit error/copy/disk notice、默认标题 tab/doc/关闭标签可访问名全部为 `[unavailable]`；`resolve_title(missing_snapshot, NoteUntitledMd, _) == "[unavailable]"` 且非空；Home 按钮与打开流程仍可用；不依赖 `AppProps`/`LocaleService::with_catalogs` 注入。
 3. **Headless 真主窗口 `home_locale.rs`**（`app_root` + `start_with_props_locale`，`AbsentProbe`/`MutableLocale` + lifecycle background→active）：
-   - 英文基线逐字回归：Home 总说明、内存打开 label、Templates 说明、pending/cancelled/reading/new-failed、9 个非标题错误；editor label/placeholder、`Revision 0`/`Revision 1`、edit rejected、memory/document source title、copy/disk notice、默认 `Untitled MD`/`Untitled MDX`、tab/doc/close-label/close-prompt。保留全部既有 selector 与焦点；既有 `open.rs`/`open_disk` 英文断言不修改并保持通过。
-   - 六语言：用 `MutableLocale` 在 Home、Templates、打开 pending/cancelled、错误状态、copy/disk notice、默认标题、关闭提示间切换 en→zh-CN→zh-TW→ja→ko→es，逐项断言表中精确文案与可访问名；每次断言 body、revision 数值、dirty、undo/redo、tab 顺序/数量、焦点、打开/关闭 guard 不变。明确断言“tab 标签、doc 标题、revision 文本”会随 locale 改变，而数值/内容不变。
-   - 默认标题/关闭提示：ja 下新建 MD/MDX → tab `#1 無題の MD`/`#2 無題の MDX`、`note-doc-title` 同文、`note-tab-close-*` 可访问名 `#1 無題の MD を閉じる`；脏后单标签与关窗 prompt 标题使用日文默认标题；重命名后变字面标题（含 `{display}`/`{title}`/U+202E 单次插值）；重命名预填为当前 locale 默认标题；取消不改 kind；切 locale 时默认标题改、字面标题不改。
-   - 打开状态：内存打开 pending 时切换语言仍 pending、按钮仍禁用；取消后 status 切语言更新、按钮恢复；错误（过大/错误扩展/无效 UTF-8/序列耗尽/ticket 耗尽）在 en/zh/ja 下精确显示且切语言实时更新；用真实 `FakeReadPort`/Gate 构造 `note-open-reading`（若可）并切换；磁盘打开成功显示 disk notice 与 `Document source`，复制打开显示 copy notice。
-   - 编辑错误：使用现有 `with_note_edit_refusal_probe` 触发 edit rejected，en/ja 精确显示且切语言更新，正文/修订不变。
-   - 缺失 catalog：在 helper/`NoteUi` 层用合成 snapshot（仅 critical 条目）验证 Home 文本、状态/错误、编辑器 label/placeholder/revision/source title/notice 均为 `[unavailable]`，控件仍可用、open 流程状态/禁用/回调保持；默认标题缺失只影响标题文本，关闭提示仍可用。另在 `note_close_prompt/copy.rs` 测试 critical 缺失矩阵；不冒充真窗可注入。
-4. **布局 `home_layout.rs`**：420×640 与 960×640 下，ja 与 zh-CN 的 Home（长总说明/按钮/长错误/状态）、Templates 说明、编辑器（note-doc-title/revision/copy/disk notice/source title/edit error）使用 AT-SPI/布局断言 `!hidden && !clipped`、非零尺寸、边界在窗口内、无水平越界；长文本用 `whitespace_normal()`/`min_w(px(0.0))`，必要时按钮行 `flex_wrap()`；960 保持原顺序/单行。既有 `close_prompt_locale` 的六语言 420/960 测试更新默认标题后继续通过。
-5. **定向命令**（固定项目 target；全部 `--locked --offline`）：
+   - 英文基线逐字回归全部非错误文案、9 个内存打开错误及 `NoteNewFailed`；既有 `open.rs`/`open_disk` 英文测试不改并保持通过。
+   - 六语言 en→zh-CN→zh-TW→ja→ko→es 下 Home/Templates/编辑器/默认标题/关闭提示精确文案与可访问名；切换时 body、revision 数值、dirty、undo/redo、tab 数量/顺序、焦点、打开/关闭 guard 不变。明确断言 tab 标签、doc 标题、revision 文本随 locale 改变（数值不变）。
+   - 默认标题/关闭提示：ja 下新建 MD/MDX → `#1 無題の MD`/`#2 無題の MDX`、doc 同文、`#1 無題の MD を閉じる`；脏后单标签/关窗 prompt 使用日文默认标题；重命名后字面标题不随 locale 改变；重命名预填为打开时 locale；**打开 rename 表单后切语言：输入框保持已捕获文本（如 `Untitled MD`），取消后标题回到 `無題の MD`，再次打开预填 `無題の MD`；确认则保持捕获文本为字面标题**；含 `{display}`/`{title}`/U+202E 单次插值。
+   - 打开状态：内存打开 pending 切换语言仍 pending/禁用；取消 status 切换更新/恢复；`NoteNewFailed` 用 `with_note_sequence_seed(u64::MAX, 0)` 触发并实时切换；内存错误（过大/扩展/无效文本/序列/ticket）在 en/zh/ja 精确显示且切换更新；编辑拒绝用 `with_note_edit_refusal_probe` 触发并切换；copy notice 打开后切换更新；缺失目录行为由内部宿主覆盖，不冒充真窗可注入。
+   - `home_disk_locale.rs`：用本地化 `AppProps` + `FakeReadPort` 构造磁盘打开：`Blocked` 显示 `note-open-reading` 并在语言切换后更新；成功读显示 disk notice + `Document source` 并切换；磁盘错误至少 `Missing`/`Changed`/`Permission` 在 ja/zh 显示且错误可见时切换语言即时更新，无 tab/状态不变；映射 UI 不冒充全部 20 错误真窗，20 个映射由单测/契约覆盖。
+4. **TeX live-locale（P0-4）**：扩展 `tests/tex_session/open_locale.rs`：
+   - 启动 ja → `begin_open_latex` → 取消选择 `answer_pick(Vec::new())` → `note-open-status` 日文取消文案 → 切 zh-CN → 精确中文取消文案；无 tab。
+   - 选择非 `.tex`（如 `picked_tex("bad.md", b"x")`）→ `note-open-error` 日文错误 → 切 zh-CN → 精确中文错误；无 tab；错误可见期间切换不改变打开状态。既有 pending/untitled/literal 文件名测试保留。
+5. **布局 `home_layout.rs`（P0-6）**：420×640 与 960×640 下覆盖 **en、zh-CN、zh-TW、ja、ko、es 全六语言**；Home 总说明/按钮/`note-open-status`/`note-open-error`/`note-new-failed`、Templates 说明、编辑器 doc/revision/copy/disk notice/source title/edit error 均 `!hidden && !clipped`、非零尺寸、边界在窗口内、无水平越界；960 保留单行/顺序。既有 `close_prompt_locale` 六语言 420/960 测试使用本地化默认标题后继续通过。
+6. **定向命令**（固定项目 target；全部 `--locked --offline`）：
 ```bash
 export CARGO_TARGET_DIR=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target
 cargo test --locked --offline -p nekooffice-localization --test note_home_contract
@@ -1690,11 +1740,16 @@ cargo test --locked --offline -p nekooffice-app --lib note::open_flow
 cargo test --locked --offline -p nekooffice-app --lib note::open_disk
 cargo test --locked --offline -p nekooffice-app --lib note::note_editor
 cargo test --locked --offline -p nekooffice-app --lib note::note_session
+cargo test --locked --offline -p nekooffice-app --lib note::note_home_missing_tests
+cargo test --locked --offline -p nekooffice-app --lib note::tex_open_flow
 cargo test --locked --offline -p nekooffice-app --test note_session home_locale
+cargo test --locked --offline -p nekooffice-app --test note_session home_disk_locale
 cargo test --locked --offline -p nekooffice-app --test note_session home_layout
 cargo test --locked --offline -p nekooffice-app --test note_session close_prompt_locale
 cargo test --locked --offline -p nekooffice-app --test note_session
 cargo test --locked --offline -p nekooffice-app --test localization_surface
+cargo test --locked --offline -p nekooffice-app --test tex_session open_locale
+cargo test --locked --offline -p nekooffice-app --test tex_session
 LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8 cargo test --locked --offline -p nekooffice-app --test note_session
 cargo test --locked --offline --workspace --all-targets
 cargo fmt --all -- --check
@@ -1704,29 +1759,33 @@ cargo build --locked --offline --workspace
 ```
    提交前另跑根六门（不得省略 `perf`）：`npx --yes pnpm typecheck`、`npx --yes pnpm lint`、`npx --yes pnpm test`、`npx --yes pnpm perf`、`npx --yes pnpm --filter @nekowite/desktop e2e`、`npx --yes pnpm build`。
 
-#### 真窗步骤与证据口径（Wayland 主 / X11 核对）
+#### 真窗步骤与证据口径（Wayland 主 / X11 核对；P0-6）
 
-- 复用现有真实窗口仪器：固定 `CARGO_TARGET_DIR`，`cargo build --locked --offline -p nekooffice-app --bin nekooffice`；记录 HEAD、工作树状态、源与 lib 的 SHA-256/stat、运行前后无写入；Wayland 用 KWin virtual + test-only fake_input v6，X11 用 Xvfb + bwrap + xdotool（不称物理 X11）。
-- **场景 A（初始 locale，env `LANG/LC_ALL` 分别 en、zh_CN、ja_JP；无 settings root）**：启动真实主窗口 → AT-SPI 读取 Home `note-home-notice`、`note-home-open-file`、`note-home-open-disk-file`，切 Templates 读 `note-templates-notice`；点击内存打开，读取 pending；用拾取器取消读 cancelled，选不支持扩展/超大/无效文本 fixture 读 error（若原生 chooser 无法由仪器驱动则记录 blocked，不以脚本冒充）；选有效 `.md`/`.mdx` 打开，读取 copy notice、`note-editor` label/placeholder、`note-revision`、`note-memory-source-title`、默认 tab/doc 标题与 `note-tab-close-*` 可访问名；打开磁盘 fixture 读 disk notice 与 `Document source`；修改后触发单标签/关窗关闭提示，核对默认标题本地化（含 ja/zh）、按钮与可访问名；正常退出。一次会话只做只读打开，记录 semantic_writes=0。
-- **场景 B（真窗语言切换）**：保留一个默认标题标签 → 回 Home → Settings 选另一 locale → 返回标签，AT-SPI 核对 tab 标题/关闭标签名、doc 标题、revision、editor label/placeholder、source title、copy/disk notice 更新，而正文/撤销能力/dirty/revision 数值不变；Home 总说明/打开 label/模板说明随设置切换；若打开 pending/status 打开时 Settings 被模态阻挡，则记录 blocked，实时切换由 Headless `MutableLocale` 证明。
-- **场景 C（窄窗 420）**：ja_JP/zh_CN 下将窗口缩到 420 宽，Home 长说明/按钮/长错误、Templates 说明、编辑器 notice/revision/source 与关闭提示经 AT-SPI Component extents 验证不隐藏、不越出客户端区；记录 Wayland client box（如 420×604）与 X11 420×640 差异；截图仅做尺寸/签名检查，不宣称 OCR/像素裁切证明。
-- **X11**：以 Xvfb + bwrap + xdotool 重复 A/B/C 核心路径（Home 文案、pending/cancelled/error、copy/disk notice、默认标题、切语言、420 布局、关闭提示），全部记录退出码与失败重跑；不称物理 X11。
-- **如实边界**：物理 IME、OS 实时 locale 通知（`ManualOnly`）、缺 catalog 注入、原生 portal/GTK 对话框在仪器无法驱动时均记录 blocked；对应由 Headless `MutableLocale`、helper probe 与契约测试覆盖。不把 Headless 结果冒充实窗；不宣称 NKO-113 完成。
+- 复用现有真窗仪器：固定 `CARGO_TARGET_DIR`，`cargo build --locked --offline -p nekooffice-app --bin nekooffice`；记录 HEAD、`git status --short`、源/库 SHA-256 与 stat、运行前后无用户目录写入；Wayland 用 KWin virtual + test-only fake_input v6，X11 用 Xvfb + bwrap + xdotool（不称物理 X11）。
+- **场景 A（初始 locale）**：分别以 `LANG/LC_ALL` 为 en、zh_CN、zh_TW、ja_JP、ko_KR、es_ES 启动真实主窗口（至少 en/zh_CN/ja_JP/es 必须执行，zh_TW/ko 若仪器时间不足则记录未跑并由 Headless 六语言覆盖，不得省略报告）。读取 Home 总说明、内存 label、Templates 说明；内存打开读取 pending、取消、错误、reading、copy notice、editor label/placeholder、revision、source title、默认 tab/doc 标题与关闭标签可访问名；磁盘 fixture 读 disk notice/`Document source`；脏默认标题触发单标签/关窗关闭提示核对本地化标题与按钮可访问名；正常退出。记录 semantic_writes=0（若选了显式语言或 settings 写入，见 B 的分类）。
+- **场景 B（真窗 live locale，必须可达）**：默认无根会话 Settings 为 `RootUnavailable` 不可编辑，**不得声称可在该状态切语言**。B 使用私有数据根/设置 fixture（沿用 `tests/settings_persist/real.rs` 的私有 root 准备/授权模式或仪器私有 verified root，注入 `settings.json` 基线）：
+  1. 记录 fixture 根、`settings.json` 与所有 Markdown/哨兵文件基线；打开 Settings 确认语言单选可编辑（非 RootUnavailable）。
+  2. 通过 Settings 选另一语言（例如 ja→zh-CN 或 en→es），等待 locale 更新；断言 Home 总说明/按钮、Templates 说明、tab/doc/关闭标签名、revision、editor label/placeholder、copy/disk notice、关闭提示（若可打开）按新 locale 更新，正文/revision 数值/dirty/undo 不变。
+  3. 退出/必要时重启验证持久化；比较前后文件：**仅允许本次显式语言选择产生的一次 `settings.json` 写入**（记录字节/hash、mtime、0600，明确分类为 intentional settings write），其它 Markdown/用户文件/哨兵零变化；不得把这次写入说成 semantic_writes=0。
+  4. 若仪器无法提供私有 settings root/fixture，则明确记录 B blocked；备选 System 偏好 + 前台重读路径仅在仪器能注入系统 locale candidates 时可用，否则不得冒充；live locale 由 Headless `MutableLocale` 覆盖并如实分列。
+- **场景 C（窄窗 420，P0-6）**：420 宽下覆盖 en/zh-CN/zh-TW/ja/ko/es（至少 en/zh-CN/ja/es 真窗；其余若不跑记录覆盖缺口，Headless `home_layout` 已全六语言）；AT-SPI Component extents 验证 Home 长说明/按钮/长错误、Templates 说明、编辑器 notice/revision/source 与关闭提示不隐藏/不越界；记录 Wayland client box 与 X11 420×640 差异；截图只做尺寸/签名检查，不宣称 OCR/逐字裁切。
+- **X11**：以 Xvfb + bwrap + xdotool 重复 A/B/C 的核心路径（Home、pending/cancel/error、copy/disk notice、默认标题、私有 root Settings 切语言、420 布局），全部记录退出码/失败重跑；不称物理 X11。
+- **如实边界**：物理 IME、缺 catalog 注入、原生 portal/GTK 对话框不可驱动时均记录 blocked；缺 catalog 由内部宿主/契约覆盖，live locale 由 Headless 与私有 root 真窗各自证明；不把 Headless 结果冒充实窗；不宣称 NKO-113 完成。
 
 #### 回退
 
-单提交、无持久化/迁移/设置/schema/依赖变更。回退删除 40 个 `MessageId`/key/元数据与 `builtin/note_home/*` 及六语言 extend 行，恢复被移除的英文字符串常量与 `OpenError`/`OpenDiskError::message()`，把 `open_status`/`open_error` 恢复为 `Signal<Option<String>>`（含 `tex_open_flow` 写回与测试），撤回 `TabTitleKind` 两分支、标题种类状态与解析 helper、close prompt/rename/editor 渲染改动及新增/更新测试。不触碰用户文件、历史证据、并行切片或其它人改动；共享文件只撤回本卡 hunk。回退风险主要是共享文件（`message_*`、六 builtin、`note_ui.rs`、`note_session*.rs`、`note_close_prompt*`、TeX open 共享迁移）与并行本地化切片的合并顺序；实现前须按当前 HEAD 复核行数/文件归属。
+单提交、无持久化/迁移/设置/schema/依赖变更。回退删除 40 个 `MessageId`/key/元数据与 `builtin/note_home/*` 及六语言 extend 行，恢复被移除的英文字符串常量与 `OpenError`/`OpenDiskError::message()`，把 `open_status`/`open_error` 恢复为 `Signal<Option<String>>`（含 `tex_open_flow` 写回与测试），撤回 `TEX_EDIT_ERROR` 改名、`TabTitleKind` 两分支、标题种类状态与解析 helper、close prompt/rename/editor 渲染改动及新增/更新测试。不触碰用户文件、历史证据、并行切片或其它人改动；共享文件只撤回本卡 hunk。回退风险主要是共享文件（`message_*`、六 builtin、`note_ui.rs`、`note_session*.rs`、`note_close_prompt*`、TeX open 共享迁移）与 outline/note_overlays 的合并顺序；实现前按当前 HEAD 复核行数/文件归属。
 
 #### Open questions / risks
 
-1. **共享信号是否允许触碰 TeX open 存储**：本卡为保证“状态不存预渲染英文”把共享 `open_status`/`open_error` 改为 `MessageId`，因此机械修改 `tex_open_flow.rs`/`tex_open_home.rs` 及两个内部测试。若评审要求绝对不碰 TeX 文件，只能新增 Note 专用信号并在 `home_section` 合并显示（代码重复、两个来源，风险更高）；需明确取舍。
-2. **默认标题预填本地化**：本卡主张重命名表单打开时预填当前 locale 的默认标题，确认后会转为字面标题。若希望始终预填规范英文 `Untitled MD/X`, 则去掉 `note_rename.rs` 的默认标题预填解析，但会在非英语界面出现显示与输入不一致。
-3. **非 critical 默认标题缺失时的关闭提示**：选 `[unavailable]` 作为标题参数且不启用禁用，避免缺非关键文案阻断关闭；若评审要求缺默认标题时沿用 critical 禁用矩阵，需升级默认标题为 critical（不推荐，会扩大关键性）。
-4. **`NoteNewFailed` 与 `NoteOpenSequenceExhausted` 文案重复**：本卡保留两个 ID 解耦“新建”和“打开错误”；`NEW_FAILED`/`IME_PENDING` 常量仍供 `note_new_shortcut` 等旧状态路径使用，存在同句双源，需后续状态结构化切片收口。
-5. **搜索/命令面板仍显示规范英文标题**：默认 Note 标题在搜索结果/命令相关路径仍可能显示 `Untitled MD`；这是本卡明确非目标，若验收要求所有可见处一致，需并入搜索切片。
-6. **420 布局与译文复核**：长总说明/错误/日韩西语文案在 420 宽需 `whitespace_normal`/`min_w` 与可能的按钮行换行；需用 `home_layout.rs` 与既有 close-prompt 420 测试共同验证 960 顺序不退化。译文（尤其 ja/ko/es 的长句与标点）建议实现前沿用既有六语言审校流程复核。
-7. **真窗原生对话框限制**：内存/磁盘打开依赖原生 picker/portal，仪器可能无法驱动取消/错误选择；届时如实 blocked 并由 Headless fake picker/read port 覆盖，不应将脚本化结果写成真窗。
-8. **并行工作树**：`message_*.rs`、六 builtin、`note_ui.rs`、`note_session*.rs`、`note_close_prompt*` 是后续本地化切片（如 Note overlays）的汇合点；实现/提交前重新核对 HEAD 行数与归属，避免把他人半成品带入本卡提交。
+1. **共享信号迁移触碰 TeX 行为**：共享 `open_status`/`open_error` 迁移使 TeX open 的 cancel/error 也获得 live-locale 更新（P0-4 已接受）；若后续希望把 TeX 与 Note 反馈拆开，需要单独切片并保留两边测试，不能在本卡静默回退为 String。
+2. **rename 捕获语义**：表单打开时捕获默认标题，切语言不覆盖已捕获输入；若评审希望打开表单后实时更新预填，需要显式覆盖用户编辑缓冲（不推荐）。取消后默认标题种类保持，重新打开捕获新 locale。
+3. **缺失默认标题的提示形态**：缺 `NoteUntitledMd/Mdx` 时通过 `resolve_title`/`text_for` 得到 `[unavailable]`，外层关闭提示仍可用、Save copy/Discard 不禁用；若评审要求缺默认标题也禁用，需要升级 critical（会扩大关键性，不推荐）。
+4. **`NoteNewFailed` 与 `NoteOpenSequenceExhausted` 文案重复**：保留两个独立 ID 解耦 Home 新建失败与打开错误；`NEW_FAILED`/`IME_PENDING` 常量仍供 `note_new_shortcut` 等旧状态路径使用，存在同句双源，需后续状态结构化切片收口。
+5. **搜索/命令面板仍显示规范英文标题**：默认 Note 标题在搜索/命令相关路径仍可能显示 `Untitled MD`；本卡明确非目标，若验收要求所有可见处一致，需并入搜索切片。
+6. **布局与译文复核**：420 下六语言长句（尤其 es/ja/ko）需 `whitespace_normal`/`min_w`/必要换行；需用 `home_layout.rs` 与 close prompt 420 测试共同验证 960 顺序不退化。译文已按既有术语对齐，仍建议实现前人工复核。
+7. **真窗私有 settings root 与写入分类**：场景 B 依赖私有 root/fixture 才可编辑语言；必须把唯一 settings 写入单独分类，不能报告零写入；若仪器不能提供 root/fixture，必须如实 blocked 并让 Headless 承担 live-locale 证明。
+8. **并行工作树**：`message_*.rs`、六 builtin、`note_ui.rs`、`note_session*.rs`、`note_close_prompt*` 与 outline/note_overlays 是汇合点；按 HEAD 重新核对行数与归属，禁止把 outline 之外的未提交 print/其它切片带入本卡提交。
 
 ### NKO-127 · 引擎包 manifest 与稳定 API 契约基础纵切（纯契约，不完成 130/124/501）
 
