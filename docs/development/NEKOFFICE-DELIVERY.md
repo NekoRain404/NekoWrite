@@ -1082,12 +1082,16 @@ done
   记录每个 case/profile 的通过数、退出码、`ldd "$out/fixture"` 精确 runtime 集合并对照 `runtime.rs` allowlist 核对、夹具/源码 SHA、NKO-019 before/after 哈希、工具版本、失败/blocked 原因；`--list` 与矩阵逐项核对；所有 canary 环境只应出现在宿主，fixture 报告不得含其值；仅清理本次独占 `$out`（保留日志摘要到证据记录后再删）。若版本/工具/用户命名空间/逃逸组清理/close_range/负控任一不满足，记录 **blocked** 或失败，不标记 NKO-120 通过。**证据级别：进程级 spike harness only，不是产品 platform adapter，不做也不声称 Headless/GTK/Wayland/X11 真窗或生产 worker 资格。**
 - **回退与非目标/剩余阻塞**：回退仅删除 `spikes/nekooffice-platform-sandbox/` 与本次 `target/nko120-check.*`；不修改 NKO-019、产品源码、依赖、锁、docs、旧端。非目标包括：真实 LOK/TeX/ACP Agent CLI、真实引擎资源/bundle/字体/媒体解码器、独立 media decoder、外部编辑进程、seccomp/syscall filter、cgroup/pids/`RLIMIT_NPROC`/fork-bomb 约束、自定义 UID/GID/rootful、其他 bwrap/内核/发行版、Windows/macOS、生产 `nekooffice-platform` 端口/接线/UI；`/out`/`/tmp` 的 noexec/nosuid 亦未声明。剩余 NKO-120：逐 OS 的真实 LOK worker（含其内媒体解码）、真实 ACP/Agent CLI、真实 TeX worker（离线 bundle/路径/资源/超时）、外部编辑进程、独立 media decoder 及生产加固。下游 **116**（生产 LOK/视图）、**108**（受控 TeX 编译/预览）、**105/104**（真实 Agent ACP 子进程路径）、**126**（PDF 保存/批注/worker）、**501**（全目标完整包）与 111/130 对应进程路径均**不因本片解锁**；本片不改变 G-Isolation 未通过状态，也不完成 NKO-120。
 
+以下为完整替换卡（未修改任何文件）。已按 P1-1～P1-8 修订，按 P2-2 拆分白名单与测试预算，并在末尾恢复 `2692297` 的 freeze 行（该行被 `ffa6816` 的标题修订误删）。P2-3 的“无新依赖、无新 `unsafe`”已写入约束。
+
+---
+
 ### NKO-119 · 打印服务最小 seam（Linux `lp` 候选 adapter；无生产 caller，不完成 NKO-125/E-68）
 
 - **唯一 owner**：`C/platform`（非作者 reviewer 独立复查）。
-- **前置条件与主审裁定**：主审接受“无生产 caller、仅供 NKO-125 后续消费”的 NKO-119 reviewed platform seam 例外；本卡仅冻结/实现平台 port 与测试，不视为 NKO-125/E-67/E-68 完成，也不得出现“打印预览/真实打印机已完成”声明。非作者设计复审 GO 前不实现。
-- **目标**：在 `nekooffice-platform` 冻结 OS-neutral `PrintServicePort` 的输入/结果语义，并提供可注入 `LpCommandRunner` 的 Linux `lp` 候选 adapter；证明私有临时副本、失败保留已导出文件、取消、超时、清理失败与并发隔离。
-- **明确不完成**：NKO-119 完整打印能力、NKO-125 产品接线、E-67、E-68、任何 UI/预览/确认流程。
+- **前置条件与主审裁定**：主审接受“无生产 caller、仅供 NKO-125 后续消费”的 NKO-119 reviewed platform seam 例外；本卡仅冻结/实现平台 port 与测试，不视为 NKO-125/E-67/E-68 完成，也不得出现“打印预览/真实打印机/CUPS 已完成”声明。非作者设计复审 GO 前不实现。
+- **目标**：在 `nekooffice-platform` 冻结 OS-neutral `PrintServicePort` 的输入/结果语义，并提供可注入 `LpCommandRunner` 的 Linux `lp` 候选 adapter；证明源 fd 一次性读取、私有临时目录、失败保留已导出文件、取消、超时、清理失败与并发隔离。
+- **明确不完成**：NKO-119 完整打印能力、NKO-125 产品接线、E-67、E-68、任何 UI/预览/确认流程、论文级/TeX 预览、Windows/macOS adapter。
 
 #### 精确类型/API
 
@@ -1097,13 +1101,15 @@ done
 pub const MAX_PRINT_PDF_BYTES: u64 = 200 * 1024 * 1024;
 pub const MAX_PRINT_JOB_TITLE_BYTES: usize = 256;
 pub const MAX_PRINT_PRINTER_NAME_BYTES: usize = 128;
+pub const MAX_PRINT_JOB_ID_BYTES: usize = 128;
 pub const MAX_LP_OUTPUT_BYTES: usize = 64 * 1024;
 pub const LP_SUBMIT_TIMEOUT: Duration = Duration::from_secs(30);
 
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PrintRequestError {
-    SourceNotAbsolute,
-    SourceEmpty,
-    SourceContainsNul,
+    SourcePathEmpty,
+    SourcePathNotAbsolute,
+    SourcePathContainsNul,
     JobTitleEmpty,
     JobTitleTooLong { len: usize, limit: usize },
     JobTitleControlCharacter,
@@ -1111,8 +1117,9 @@ pub enum PrintRequestError {
     PrinterNameTooLong { len: usize, limit: usize },
     PrinterNameControlCharacter,
 }
-// 实现 Clone + Debug + PartialEq + Eq + Display + Error。
+// Display + std::error::Error；payload 仅含长度，不含原值。
 
+#[derive(Clone, PartialEq, Eq)]
 pub struct PrintServiceRequest {
     exported_pdf: PathBuf,
     job_title: Option<String>,
@@ -1129,14 +1136,16 @@ impl PrintServiceRequest {
     pub fn job_title(&self) -> Option<&str>;
     pub fn printer(&self) -> Option<&str>;
 }
-// 字段私有；Debug 不输出原始导出路径。
+// 字段私有；自定义 Debug，全部字段显示为 <redacted>。
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrintTempCleanup {
     NotNeeded,
     Cleaned,
     Failed,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrintServiceStage {
     ValidateSource,
     CopyToPrivateTemp,
@@ -1144,6 +1153,7 @@ pub enum PrintServiceStage {
     Submit,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PrintServiceFailure {
     SourceMissing,
     SourceNotRegular,
@@ -1152,16 +1162,29 @@ pub enum PrintServiceFailure {
     TempUnavailable,
     TempWriteFailed,
     ServiceUnavailable,
-    ServiceRejected { exit_code: Option<i32> },
+    ServiceLaunchFailed,
+    ServiceRejected { exit_code: i32 },
+    ServiceTerminatedBySignal { signal: i32 },
 }
+// Display 仅输出枚举名和数值，不含路径、标题、打印机名或 stdout。
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrintUnknownReason {
     CancelledAfterSpawn,
     TimedOut,
+    ReapUnconfirmed,
 }
 
-pub struct PrintJobId(String); // parse(&str) -> Option<Self>, as_str(), Display
+#[derive(Clone, PartialEq, Eq)]
+pub struct PrintJobId(String);
+impl PrintJobId {
+    pub fn parse(stdout: &[u8]) -> Option<Self>;
+    pub fn as_str(&self) -> &str;
+}
+// 自定义 Debug 仅显示 <redacted>；Display 输出 job id（不含源路径）。
+// 长度上限 MAX_PRINT_JOB_ID_BYTES。
 
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PrintServiceOutcome {
     Submitted {
         job_id: Option<PrintJobId>,
@@ -1180,6 +1203,7 @@ pub enum PrintServiceOutcome {
         cleanup: PrintTempCleanup,
     },
 }
+// Display 确定性输出；不包含路径、标题、打印机名、stdout 或 job id 原值。
 
 pub trait PrintServicePort: Send + Sync {
     fn print_pdf(
@@ -1190,7 +1214,7 @@ pub trait PrintServicePort: Send + Sync {
 }
 ```
 
-`CancelFlag` 复用 `nekooffice_storage::selected_file::CancelFlag`，不另建并行标志类型。
+`CancelFlag` 复用 `nekooffice_storage::selected_file::CancelFlag`，不另建并行标志类型。`PrintRequestError::SourcePathEmpty` 表示**路径字节为空**，不是零字节文件；零字节普通文件可通过 source validation（本片不做 PDF 校验，由打印服务拒绝或接受）。
 
 ```rust
 // crates/nekooffice-platform/src/linux_print.rs
@@ -1199,107 +1223,290 @@ pub trait LpCommandRunner: Send + Sync {
     fn run(&self, invocation: &LpInvocation, cancel: &CancelFlag) -> LpRunOutcome;
 }
 
+#[derive(Clone, PartialEq, Eq)]
 pub struct LpInvocation {
     temp_pdf: PathBuf,
     job_title: Option<String>,
     printer: Option<String>,
     timeout: Duration,
 }
-// 只读 getter；Debug 可显示临时路径或脱敏，不包含导出源路径。
+impl LpInvocation {
+    pub fn temp_pdf(&self) -> &Path;
+    pub fn job_title(&self) -> Option<&str>;
+    pub fn printer(&self) -> Option<&str>;
+    pub fn timeout(&self) -> Duration;
+    // 仅 crate 内构造；外部 runner 只接收。
+    pub(crate) fn new(
+        temp_pdf: PathBuf,
+        job_title: Option<String>,
+        printer: Option<String>,
+        timeout: Duration,
+    ) -> Self;
+}
+// 自定义 Debug：temp_pdf/job_title/printer/timeout 全部显示 <redacted>。
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LpExitStatus {
+    Exited(i32),
+    Signaled(i32),
+}
+
+#[derive(Clone, PartialEq, Eq)]
 pub enum LpRunOutcome {
     Exited {
-        success: bool,
-        exit_code: Option<i32>,
-        stdout: Vec<u8>, // 上限 MAX_LP_OUTPUT_BYTES
+        status: LpExitStatus,
+        stdout: Vec<u8>,          // 最多 MAX_LP_OUTPUT_BYTES，超出部分丢弃
+        stdout_truncated: bool,
+        stderr_truncated: bool,   // stderr 字节不暴露、不保留
     },
     SpawnFailed { unavailable: bool },
     CancelledBeforeStart,
     CancelledAfterStart,
     TimedOut,
+    ReapUnconfirmed,
+}
+// 自定义 Debug：stdout 只显示长度和 truncated，不输出字节。
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SystemLpCommandRunner {
+    #[cfg(test)]
+    program: Option<PathBuf>,
+}
+impl SystemLpCommandRunner {
+    pub fn new() -> Self;
+    #[cfg(test)]
+    pub(crate) fn with_program_for_test(program: PathBuf) -> Self;
 }
 
-pub struct SystemLpCommandRunner; // Default
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TempBaseError {
+    NotAbsolute,
+    NotDirectory,
+    Symlink,
+    WrongOwner { expected: u32, actual: u32 },
+    WrongMode { expected: u32, actual: u32 },
+    Unavailable,
+}
+// Display + std::error::Error。
 
 pub struct LinuxLpPrintService<R: LpCommandRunner = SystemLpCommandRunner> { /* ... */ }
-
 impl LinuxLpPrintService<SystemLpCommandRunner> {
     pub fn new() -> Self;
 }
+impl Default for LinuxLpPrintService<SystemLpCommandRunner> {
+    fn default() -> Self;
+}
 impl<R: LpCommandRunner> LinuxLpPrintService<R> {
-    pub fn with_runner_and_temp_base(runner: R, temp_base: PathBuf) -> Self;
+    pub fn with_runner_and_temp_base(
+        runner: R,
+        temp_base: PathBuf,
+    ) -> Result<Self, TempBaseError>;
 }
 impl<R: LpCommandRunner> PrintServicePort for LinuxLpPrintService<R> { /* ... */ }
+// LinuxLpPrintService 实现自定义 Debug（不泄露 base 路径/runner 内容）。
 ```
 
-#### Linux adapter 行为
+**公共派生/约束**：
 
-- **源文件**：只以只读方式打开 `exported_pdf`，拒绝非绝对路径、NUL、空路径、非普通文件、叶 symlink 和超过 `MAX_PRINT_PDF_BYTES` 的文件；不做 PDF 内容解析或重建。
-- **私有临时副本**：在注入的临时 base（默认优先验证过的 `XDG_RUNTIME_DIR`，否则 `std::env::temp_dir()`）下以 `mkdirat` 创建唯一的 `0700` 目录，打开目录 `O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC`，以 `O_CREAT | O_EXCL | O_NOFOLLOW` 创建 `0600` 文件并强制 `fchmod`；复制过程中检查取消标志。源文件从不写入、重命名或删除。
-- **`lp` 调用**：生产 runner 只使用固定绝对路径 `/usr/bin/lp`，不搜索 `PATH`、不经过 shell；参数由纯函数构造，临时路径作为单个参数传入，job title/printer 分别作为 `-t`/`-d` 的独立参数。`stdout`/`stderr` 有界捕获，避免管道阻塞和无限内存。
-- **取消/超时**：
-  - 启动前取消 → `Cancelled`，不调用 runner。
-  - 子进程已启动后取消或超时 → 终止并等待子进程，再清理临时目录；结果必须是 `SubmissionUnknown`，不能宣称“已取消”或“未提交”，因为 CUPS 可能已经排队。
-  - `lp` 退出码 0 → `Submitted { job_id, cleanup }`，语义是“服务已接受/排队”，不是“已打印完成”。
-  - `lp` 非零退出 → `Failed { stage: Submit, reason: ServiceRejected { exit_code }, cleanup }`。
-- **清理**：无论成功、失败、取消还是超时都尝试删除临时文件与目录；清理失败单独返回 `PrintTempCleanup::Failed`，不删除导出副本，也不把已成功提交的结果伪造成打印失败。
-- **线程约束**：port 为同步接口；NKO-125 将来必须在非 UI 线程调用，并在 UI 中显示 pending/cancel，不得在原生主线程阻塞等待 30 秒。
-- **不保证进程树**：当前只终止直接 `lp` 子进程；如果需验证后代会话/进程树，必须等 NKO-119/NKO-120 的监督 port，不在本片冒充已满足。
+- `PrintRequestError`、`PrintServiceFailure`、`TempBaseError`：`Clone + Debug + PartialEq + Eq + Display + Error`。
+- `PrintServiceRequest`：`Clone + PartialEq + Eq`，自定义 `Debug`。
+- `PrintTempCleanup`、`PrintServiceStage`、`PrintUnknownReason`、`LpExitStatus`：`Clone + Copy + Debug + PartialEq + Eq`。
+- `PrintServiceOutcome`、`PrintJobId`、`LpInvocation`、`LpRunOutcome`：`Clone + PartialEq + Eq`，自定义/受控 `Debug`。
+- `SystemLpCommandRunner`：`Clone + Copy + Debug + Default`；生产程序路径为私有常量 `/usr/bin/lp`，不存在公开可注入路径 API。
+- `LinuxLpPrintService<R>`：`Send + Sync`（当 `R: LpCommandRunner`），自定义 `Debug`；system runner 实现 `Default`。
+- 全部错误/结果/诊断实现不含源路径、文件名的 `Display`/`Debug`。
+- 控制字符定义（用于 `job_title`、`printer`）：`U+0000..=U+001F`（C0，含 NUL）、`U+007F`（DEL）、`U+0080..=U+009F`（C1）全部拒绝；`job_title`/`printer` 的 `Some("")` 拒绝；长度按 UTF-8 字节计，分别限 `MAX_PRINT_JOB_TITLE_BYTES`、`MAX_PRINT_PRINTER_NAME_BYTES`。
+- `exported_pdf`：必须绝对路径、非空路径、Unix 字节不含 NUL；不限制为 UTF-8；不拒绝其它控制字节；不解析 PDF 内容。零字节普通文件可进入打印阶段。
+
+#### 源文件读取（P1-1）
+
+适配器对 `exported_pdf` **只打开一次**：
+
+```text
+open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | O_NOCTTY)
+```
+
+- 不使用 `stat`/`lstat` 后再按路径打开，不重新按路径读取；`fstat` 使用刚打开的同一个 fd，复制也使用同一个 fd。
+- 打开成功后立即 `fstat`：
+  - `FileType::from_raw_mode(st_mode) != RegularFile` → `SourceNotRegular`。
+  - `st_size > MAX_PRINT_PDF_BYTES` → `SourceTooLarge { actual: st_size, limit }`。
+- 错误映射（按 errno）：
+  - `ENOENT`/`ENOTDIR` → `SourceMissing`。
+  - `ELOOP`（叶 symlink 被 `O_NOFOLLOW` 拒绝）、`EISDIR` → `SourceNotRegular`。
+  - `EACCES`/`EPERM` 及其他打开/`fstat`/读取错误 → `SourceUnreadable`。
+- 复制循环从同一 fd 读取，累计 `copied` 字节：
+  - 任一块使 `copied > MAX_PRINT_PDF_BYTES` → `SourceTooLarge { actual: 饱和后的 coped, limit }`（`actual` 为首次观察到的超限总量，u64 饱和）。
+  - 读取错误 → `SourceUnreadable`（阶段为 `CopyToPrivateTemp`，因为临时目录已开始）。
+  - 读取到 EOF 后再用同一 fd `fstat`；若最终 `st_size > MAX`，仍返回 `SourceTooLarge`。
+  - 不读取路径二次内容；文件增长只通过累计读取上限和最终同 fd `fstat` 处理。
+- 源读取失败、增长超限、取消或打印失败均不修改源文件；源文件 fd 在复制完成或失败后关闭，不传入子进程。
+
+#### 临时目录与清理（P1-2）
+
+**默认 base 选择**（在 `LinuxLpPrintService::new()` 构造时解析一次，`print_pdf` 不读任何环境变量）：
+
+- 候选 `XDG_RUNTIME_DIR` 只有当它满足以下全部条件时才被选中：绝对路径、存在且为目录、最终组件非 symlink（`O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC` 打开）、`uid == geteuid()`、`mode & 0o7777 == 0o700`。
+- 若 `XDG_RUNTIME_DIR` 未设置或不合格，选择 `std::env::temp_dir()`；作为 fallback 只要求绝对、存在且为目录、最终组件非 symlink；不要求 fallback base 自身为 `0700`，因为会在其下创建 `0700` 子目录。
+- 若两个候选都不可用，服务保存“不可用 base”，`print_pdf` 返回 `TempUnavailable`。
+- **XDG 存在且校验通过、但 `mkdirat` 失败**：**不回落 `temp_dir`**，直接返回 `TempUnavailable`。理由：已通过校验的私有 base 运行期失败不应静默切换到较低信任位置，也避免重新读取环境；这一行为由单测固定。
+- `with_runner_and_temp_base`：注入 base 在构造时即按严格条件验证；不满足返回 `TempBaseError`，不回落；每次打印再次打开并验证 base fd，若被替换为 symlink/目录/错误 owner/mode，返回 `TempUnavailable`。构造与打印调用均不读环境变量。
+- 验证/创建全部通过 base fd 的 `open`/`openat`/`mkdirat`/`fstat`/`fchmod` 完成；不使用路径拼接临时文件名。
+- base 打开/验证失败、`mkdirat` 失败 → `TempUnavailable`。`mkdirat` 之后任何失败都尝试清理已创建路径。
+
+**临时目录/文件创建**：
+
+1. 用 base fd `mkdirat(base_fd, name, Mode::from_raw_mode(0o700))`；名字由 pid + 单调序号 + 重试计数生成（如 `nko-print-<pid>-<attempt>-<serial>`），**不包含源文件名、源目录名、标题或打印机名**。`EEXIST` 最多重试 64 次（测试用 cfg(test) 钩子强制第一次碰撞并断言第二次成功）；其他 errno → `TempUnavailable`。
+2. 用 `openat(base_fd, name, O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC)` 打开目录 fd；`fchmod(dir_fd, 0o700)`（对抗严格 umask）；`fstat(dir_fd)` 验证目录、owner==euid、`mode&0o7777==0o700`，并记录 `dir_dev/dir_ino`。失败则清理并 `TempUnavailable`。
+3. 用目录 fd `openat(dir_fd, "print.pdf", O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0o600)`；随后 `fchmod(file_fd, 0o600)`（umask-safe）；`fstat(file_fd)` 验证普通文件、owner==euid、`mode&0o7777==0o600`，记录 `file_dev/file_ino`。文件固定名不是源文件名。
+4. 复制到 file fd；写/打开/`fchmod`/`fstat` 失败 → `TempWriteFailed`（按是否已创建文件执行清理）。复制完成后关闭/丢弃 file fd，再启动子进程。
+5. 清理顺序固定：
+   - 若创建过文件：`statat(dir_fd, "print.pdf", SYMLINK_NOFOLLOW)` 必须为普通文件且 `dev/ino == file_dev/file_ino`；匹配才 `unlinkat(dir_fd, "print.pdf", 0)`。缺失或不匹配 → 停止，`cleanup: Failed`，不删除替换物。
+   - 文件不存在且本应存在 → 不继续 rmdir，`Failed`；从未创建文件则认为文件步骤已满足。
+   - 若 `statat(base_fd, dir_name, SYMLINK_NOFOLLOW)` 为目录且 `dev/ino == dir_dev/dir_ino`，才 `unlinkat(base_fd, dir_name, REMOVEDIR)`；不匹配或 `rmdir` 失败 → `Failed`（文件已删但空目录保留也属于失败）。
+   - 全部成功 → `Cleaned`。
+   - 部分失败：文件 `unlink` 失败保留目录，不尝试 rmdir；文件删成功但目录删除失败保留空目录；任何身份不匹配都 `Failed`。
+   - 清理期间不响应 `CancelFlag`，必须完成上述顺序；取消到达只可能在清理前改变顶层结果，清理本身不能中途放弃。
+   - 若 base/目录 fd 打开失败、未创建任何路径 → `NotNeeded`。
+
+#### `lp` 调用契约（P1-3、P1-5）
+
+- 生产 `SystemLpCommandRunner` 只使用私有常量 `/usr/bin/lp`；不存在生产环境变量/参数切换程序。仅 `#[cfg(test)]` 的 `with_program_for_test(PathBuf)` 可指定测试脚本/不存在路径，不进入生产 API。
+- `lp_arguments(invocation: &LpInvocation) -> Vec<OsString>` 为 `pub(crate)`，不公开 re-export；固定顺序：
+  - `Some(printer)`：`-d`，随后 printer 值（一个 `OsString`）。
+  - `Some(job_title)`：`-t`，随后 title 值（一个 `OsString`）。
+  - 最后：temp_pdf 绝对路径（一个 `OsString`）。
+  - `None` 对应选项完全省略；不插入 `--`；不以空格/元字符拆分；leading-dash 的 title/printer 值仍作为对应选项的单个值，测试断言参数向量精确。
+- 子进程：`stdin(Stdio::null())`；`stdout`/`stderr` 绑定 pipe；`env_clear()`；仅设置 `LC_ALL=C`、`LANG=C`。**不继承 `CUPS_SERVER` 或任何其他环境变量**，本片只连接默认本地 CUPS；后续远程 CUPS 需显式配置 API，不由环境隐式决定。
+- 输出 draining：
+  - stdout/stderr 读端设为 `O_NONBLOCK`（通过现有 `rustix` `fs` 能力，无新依赖）。
+  - 等待循环同时轮询子进程 `try_wait` 和非阻塞读取两路 pipe：stdout 只保留前 `MAX_LP_OUTPUT_BYTES` 字节，超出后置 `stdout_truncated=true` 并继续读取丢弃；stderr 全部读取丢弃，只记录是否超过上限为 `stderr_truncated`，**不暴露 stderr 字节**。
+  - 不使用 `read_to_end` 无界读取；不在子进程退出后无限等待 pipe EOF。
+  - 直接子进程退出后，最多再 drain `LP_DRAIN_GRACE = 100ms`；到点或两路均 EOF 后关闭读端。即使后代进程仍持有 pipe，也关闭读端并返回，不 hang。
+- `lp` 退出：
+  - `status = Exited(0)` 且 stdout 未截断：解析 `PrintJobId::parse`；合法则 `Some`，否则 `None`。
+  - `status = Exited(0)` 且 `stdout_truncated=true`：**一律 job_id None**，不从不完整前缀猜测；仍为 `Submitted`。
+  - `status = Exited(code != 0)`：`LpExitStatus::Exited(code)` → `ServiceRejected { exit_code: code }`。
+  - `status = Signaled(sig)`：`ServiceTerminatedBySignal { signal: sig }`。
+- `SystemLpCommandRunner::run` 的取消/超时：
+  - spawn 前检查 cancel → `CancelledBeforeStart`。
+  - spawn 后发现 cancel：尝试终止直接子进程并 bounded reap（最多 `LP_REAP_GRACE = 500ms`）；reap 成功 → `CancelledAfterStart`，reap 未确认 → `ReapUnconfirmed`。
+  - 超时同样 kill + bounded reap；成功 → `TimedOut`，失败 → `ReapUnconfirmed`。
+  - 子进程已退出并成功 reap 后，取消到达不再把已知退出改成取消结果（post-reap 退出状态为准）；仍执行清理。
+  - `try_wait` 出错或 kill 后 `LP_REAP_GRACE` 内仍未 reap → `ReapUnconfirmed`。
+  - `spawn` 错误：`ErrorKind::NotFound` → `SpawnFailed { unavailable: true }`；`PermissionDenied` 或其他 → `SpawnFailed { unavailable: false }`。
+- `PrintJobId::parse(stdout: &[u8]) -> Option<Self>` 精确语法：
+  - 输入必须为有效 UTF-8。
+  - 允许单行末尾最多一个 `\n` 或 `\r\n`；除此之外不得含 `\r`/`\n`/多行/前导空白/尾随额外空白。
+  - 必须严格匹配 `request id is ` + job id + ` (1 file(s))`；不含前缀/后缀额外文本。
+  - job id 为 1..=`MAX_PRINT_JOB_ID_BYTES` 字节，仅 `[A-Za-z0-9._-]`；空、截断、超长、非法字符、无效 UTF-8、多行、`(2 file(s))`、前后杂质均返回 `None`。
+- 源/临时 fd 均在 spawn 前关闭或 `O_CLOEXEC`；stdout/stderr 由 runner 读取并关闭；不把任何文件 fd 继承给 `lp`。
+
+#### 结果映射与清理值（P1-4）
+
+所有分支先遵循取消门：入口/校验/复制前若取消，返回 `Cancelled`；复制中取消返回 `Cancelled` 并清理已建路径；启动前取消不调用 runner；启动后取消由 runner 返回 `CancelledAfterStart`，映射 `SubmissionUnknown`。重排后已知退出状态不被迟到的取消覆盖。清理失败只改变 `cleanup`，不改变顶层 `Submitted/Failed/Cancelled/SubmissionUnknown`（除顶层本无结果时才可能对应）。
+
+| 条件 | `PrintServiceOutcome` | `cleanup` |
+|---|---|---|
+| 入口/校验前取消 | `Cancelled` | `NotNeeded` |
+| `ENOENT`/`ENOTDIR` | `Failed { stage: ValidateSource, reason: SourceMissing }` | `NotNeeded` |
+| `ELOOP`/`EISDIR`/`fstat` 非普通文件 | `Failed { stage: ValidateSource, reason: SourceNotRegular }` | `NotNeeded` |
+| 初始 `st_size > MAX` | `Failed { stage: ValidateSource, reason: SourceTooLarge { actual, limit } }` | `NotNeeded` |
+| `EACCES`/`EPERM`/其他打开/fstat 错误 | `Failed { stage: ValidateSource, reason: SourceUnreadable }` | `NotNeeded` |
+| base 无效/打开失败/`mkdirat` 失败 | `Failed { stage: CopyToPrivateTemp, reason: TempUnavailable }` | `NotNeeded`（未创建目录时） |
+| `mkdirat` 后目录打开/`fchmod`/身份校验失败 | `Failed { stage: CopyToPrivateTemp, reason: TempUnavailable }` | `Cleaned` 或 `Failed` |
+| 复制中源读取错误 | `Failed { stage: CopyToPrivateTemp, reason: SourceUnreadable }` | `Cleaned` 或 `Failed` |
+| 复制累计超限/最终 fstat 超限 | `Failed { stage: CopyToPrivateTemp, reason: SourceTooLarge { actual, limit } }` | `Cleaned` 或 `Failed` |
+| 临时文件 open/`fchmod`/write 失败 | `Failed { stage: CopyToPrivateTemp, reason: TempWriteFailed }` | `Cleaned` 或 `Failed` |
+| 复制完成、spawn 前取消 | `Cancelled` | `Cleaned` 或 `Failed` |
+| `spawn` 失败 `unavailable == true`（`NotFound`） | `Failed { stage: StartService, reason: ServiceUnavailable }` | `Cleaned` 或 `Failed` |
+| `spawn` 失败 `unavailable == false`（`EACCES` 等） | `Failed { stage: StartService, reason: ServiceLaunchFailed }` | `Cleaned` 或 `Failed` |
+| runner `CancelledBeforeStart` | `Cancelled` | `Cleaned` 或 `Failed` |
+| runner `CancelledAfterStart` | `SubmissionUnknown { reason: CancelledAfterSpawn }` | `Cleaned` 或 `Failed` |
+| runner `TimedOut` | `SubmissionUnknown { reason: TimedOut }` | `Cleaned` 或 `Failed` |
+| runner `ReapUnconfirmed` | `SubmissionUnknown { reason: ReapUnconfirmed }` | `Cleaned` 或 `Failed`（仍尝试清理） |
+| `Exited(0)`，stdout 未截断且合法 job id | `Submitted { job_id: Some(..) }` | `Cleaned` 或 `Failed` |
+| `Exited(0)`，无 job id/非法/截断/oversize stdout | `Submitted { job_id: None }` | `Cleaned` 或 `Failed` |
+| `Exited(code != 0)` | `Failed { stage: Submit, reason: ServiceRejected { exit_code: code } }` | `Cleaned` 或 `Failed` |
+| `Signaled(signal)` | `Failed { stage: Submit, reason: ServiceTerminatedBySignal { signal } }` | `Cleaned` 或 `Failed` |
+| 子进程已 reap 后取消到达 | 保持已确定的 `Submitted`/`Failed`/`SubmissionUnknown`，不改成 `Cancelled` | `Cleaned` 或 `Failed` |
+| 清理阶段任一失败/身份不匹配 | 顶层结果不变 | `Failed` |
+| 清理期间取消 | 顶层结果不变；清理继续完成 | `Cleaned` 或 `Failed` |
+
+`Submitted` 只表示 `lp` 成功接受/排队，不表示实际打印完成。`Cancelled` 仅表示启动前取消；启动后取消因 CUPS 可能已排队，只能是 `SubmissionUnknown`。
 
 #### 导出/打印阶段边界
 
-本片只冻结**打印阶段**，不实现以下 NKO-125 语义：
+本片只冻结**打印阶段**，不实现：
 
-- `PrintServiceRequest.exported_pdf` 是调用者已经成功导出并确认过的 PDF 副本路径；本片不验证“确实经过导出”，也不实现导出。
-- preview/confirm、纸张/打印机选择 UI、输出路径冲突策略、目标已存在时的覆盖确认、导出失败回滚、保存竞态均属于 NKO-125 与格式 owner；本片无 UI、无 selector、无新增本地化 ID/文案。
-- 打印失败不删除也不覆盖已导出副本：adapter 只读源文件，所有临时文件使用 `O_EXCL`，测试必须验证源文件字节/权限不变且不出现目标覆盖。
-- 不允许在本片引入“打印预览 UI 已存在”或“E-68 已通过”的声明。
+- 导出、preview/confirm、纸张/打印机选择 UI、输出路径冲突、覆盖确认、导出失败回滚、保存竞态；均属于 NKO-125 与格式 owner。
+- `PrintServiceRequest.exported_pdf` 是调用者已成功导出并确认的 PDF 副本；本片不验证导出过程，不解析 PDF。
+- 打印失败不删除、不覆盖已导出副本：适配器只读源 fd，临时文件全部在私有目录内 `O_EXCL` 创建；测试必须验证源文件字节/权限不变。
+- 无 UI、无 selector、无新增本地化 ID/文案；不允许出现“打印预览 UI 已存在”“E-68 已通过”或“CUPS 真实打印已验证”的声明。
 
-#### 测试矩阵
+#### 测试矩阵（P1-8）
 
-所有测试使用 `CARGO_TARGET_TMPDIR` 或注入的临时 base，不使用 `/tmp` 固定路径；fake runner 不执行真实 `lp`。
+测试使用 `CARGO_TARGET_TMPDIR` 或注入的 `0700` 临时 base；生产不暴露测试入口。所有故障注入均位于 `#[cfg(test)]` 的 `test_hooks.rs`，生产构建不包含钩子、环境开关或测试路径。
 
-1. **成功**：fake runner 在被调用时检查临时文件存在、普通文件、`0600`、父目录 `0700`、内容与源一致；返回 `lp` 成功 stdout，结果 `Submitted + Cleaned`，源文件不变、临时目录已删除。
-2. **源失败**：不存在、目录、叶 symlink、超过上限的稀疏文件、不可读；返回精确 `Failed { stage: ValidateSource, reason: ... }`，runner 调用数为 0。
-3. **临时失败**：临时 base 是文件/不可用、写入失败注入；返回 `TempUnavailable`/`TempWriteFailed`，runner 调用数为 0，源文件不变。
-4. **服务失败**：`SpawnFailed { unavailable: true }`、非零退出、无 job id、超长输出、signal 退出；映射精确 `Failed`，清理仍执行。
-5. **取消**：入口已取消、复制中取消、启动前取消、启动后取消、超时；分别断言 `Cancelled` 与 `SubmissionUnknown`，不再继续或重试；清理结果明确。
-6. **清理失败**：测试专用故障注入令 unlink/rmdir 失败；`Submitted` 仍保留，`cleanup: Failed`；源文件不删除。
-7. **重试**：首次服务失败后再次调用同一导出副本成功；不遗留前一次的临时目录，不沿用前一次结果。
-8. **陈旧取消**：调用返回后取消标志变化不得改变已返回的 outcome；连续请求之间没有缓存结果或隐藏状态。
-9. **并发**：同一服务实例并发处理多个请求，fake runner 记录各自 invocation；临时目录/文件名互不冲突，一个请求取消不影响另一个请求；两个 `CancelFlag` 互不串扰；线程 join 无残留。
-10. **请求/参数**：相对路径、空路径、NUL、控制字符、超长 title/printer 被拒绝；`lp_arguments` 对含空格/连字符路径逐参数断言，确认没有 shell 拼接；`PrintJobId::parse` 对 CUPS 标准行与畸形行断言。
-11. **公共 API 集成测试**：`crates/nekooffice-platform/tests/print_service.rs` 通过公共 re-export 和 `with_runner_and_temp_base` 驱动 fake runner，证明该 seam 可由外部 crate 消费。
-12. **真实 Linux service**：本环境无 CUPS 目标，不能作为 green evidence；后续 NKO-119/E-68 必须在配置了受控 CUPS/测试 destination 的 Linux Wayland 和 X11 runner 上补测。Wayland/X11 对 `lp` 命令行本身无差异，但两者都要留真实证据；portal/原生 dialog 方案另行设计。
+1. **源文件**：普通文件成功；缺失；目录；FIFO（无 writer 也不得阻塞）；`/dev/null` 或 `/dev/zero` 字符设备；叶 symlink；初始超过 `MAX_PRINT_PDF_BYTES` 的稀疏文件；不可读（非 root；root 环境记录 blocked）；`fstat` 非普通映射为 `SourceNotRegular`。打开使用一次 `O_NONBLOCK`；FIFO 测试必须在短时间返回，不能 hang。
+2. **源增长/读取失败**：确定性 `copy_bounded` 测试读取器在首块后追加数据使累计超限，断言 `SourceTooLarge`；读取器返回 `EIO`，断言 `SourceUnreadable`；最终同 fd `fstat` 超限测试；不使用 200 MiB 实际数据。
+3. **叶 symlink 竞态**：cfg(test) 打开后钩子在复制前把原路径换成 symlink；复制仍从已打开原 fd 读取并成功；初始 symlink 则 `SourceNotRegular`；证明没有 pathstat 后按路径重读。
+4. **临时 base**：相对路径、缺失/非目录、最终 symlink、错误 mode（0755/1777）、错误 owner（纯校验函数注入 observed uid）、注入 base 构造失败 `TempBaseError`；base 在构造后被替换为 symlink → `TempUnavailable`；XDG 校验通过但 `mkdirat` 失败（钩子）→ `TempUnavailable` 且不回落 `temp_dir`；默认 base 选择纯函数测试覆盖 XDG 有效/不合格/缺失、temp_dir fallback、两者均不可用，不读取真实环境。
+5. **fchmod 与严格 umask**：测试在子进程中设置 `umask 0777` 后运行创建 helper（test-only re-exec，不改父测试进程 umask），断言临时目录 `0700`、文件 `0600`；同时验证正常 umask 下也由 `fchmod` 固定模式。
+6. **名称碰撞与唯一性**：cfg(test) 钩子强制首个候选目录名已存在，断言 `EEXIST` 重试成功且最多 64 次；临时目录名/固定文件名不含源文件名或标题；并发创建不冲突。
+7. **清理顺序/部分失败/取消**：钩子分别令文件 `unlinkat` 失败、目录 `statat` 身份不匹配、目录 `rmdir` 失败；断言结果分别为文件+目录保留、不删除替换物、文件已删空目录保留，且 `cleanup: Failed`；清理期间注入 cancel，断言仍完成清理且顶层结果不被改写；成功路径断言临时路径已删除、源保留。
+8. **确定性复制取消**：cfg(test) 在复制首块后设置 cancel；断言无 runner 调用、`Cancelled`、已建临时路径清理、源不变。
+9. **结果/清理映射**：逐一覆盖上表所有分支（源失败、临时失败、spawn `unavailable` true/false、`CancelledBeforeStart`、`CancelledAfterStart`、`TimedOut`、`ReapUnconfirmed`、退出 0/非零/signal、无 job id、truncated/oversize stdout）；断言精确枚举、payload、stage、cleanup；失败保留源文件。
+10. **重试/陈旧取消**：首次失败后再次调用成功；返回后取消标志变化不改已返回 outcome；连续请求无缓存状态。
+11. **并发 barrier**：两个请求线程同时进入 fake runner 的 condvar barrier（带超时，不是顺序调用）；断言两者同时在 runner 内、临时目录不同、互不共享取消/结果；一个请求取消不影响另一个；线程 join 无残留。
+12. **`lp` 参数/解析**：`lp_arguments` 对 `None` 省略、`Some` 顺序、空格/元字符、leading-dash title/printer 逐 `OsString` 断言；`PrintJobId::parse` 覆盖标准行、尾部 `\n`/`\r\n`、无换行、前导/尾随空白、前缀杂质、多行、`(2 file(s))`、非法 UTF-8、truncated、非法字符、空、128/129 字节边界，全部断言。
+13. **`SystemLpCommandRunner` cfg(test) 程序路径**：脚本 helper 覆盖不存在 → `SpawnFailed { unavailable: true }`；不可执行（`EACCES`，非 root）→ `SpawnFailed { unavailable: false }`；退出 0/非零；`kill -TERM $$` signal；timeout kill+wait（短 timeout，直接子进程被 reap；PID 不再存在）；spawn 前 cancel → `CancelledBeforeStart`；启动后取消 → `CancelledAfterStart`；stdin 指向 `/dev/null`；`LC_ALL=C`/`LANG=C` 且 `CUPS_SERVER` 不存在（脚本写 sidecar 供断言）；`lp` 参数以单个 argv 传递。
+14. **管道 draining**：脚本连续写 1 MiB stdout 与 stderr 后退出，断言不阻塞、stdout 截断到 `MAX_LP_OUTPUT_BYTES`、`stdout_truncated/stderr_truncated=true`、stderr 字节不暴露；脚本启动持有 stdout/stderr 的后代并让直接子进程退出，断言 runner 在 bounded drain grace 内返回且不 hang；测试记录并清理后代 PID；timeout/cancel 下同样不 hang。
+15. **timeout 常量**：fake runner 捕获 `invocation.timeout()`，断言等于 `LP_SUBMIT_TIMEOUT`；runner 使用该字段作为唯一等待上限。
+16. **Debug/Display 隐私**：源路径含唯一 token、标题/printer/stdout 含唯一 token；`format!("{:?}", request/invocation/run_outcome/outcome/error)` 与 `Display` 均不得包含任何 token 或源文件名/路径；`LpRunOutcome::Exited { stdout }` Debug 不泄露 stdout；错误/variant 仅含安全数值。
+17. **公共 API 集成**：`crates/nekooffice-platform/tests/print_service.rs` 通过公共 re-export 与 `with_runner_and_temp_base` 驱动 fake runner，验证 trait/getters/outcome 可用，不访问内部模块。
+18. **真实 Linux service**：本环境 `lpstat -p/-d` 无 CUPS 目标，不能作为 green evidence；后续 NKO-119/E-68 必须在受控 CUPS/测试 destination 下分别补 Wayland、X11 真实 runner 证据。本片 fake runner/脚本测试不冒充真实打印/CUPS 验证。
 
-#### 文件白名单与预算
+#### 文件白名单与预算（P2-2）
 
-- `crates/nekooffice-platform/src/print_service.rs`（≤260）
-- `crates/nekooffice-platform/src/linux_print.rs`（≤180）
-- `crates/nekooffice-platform/src/linux_print/args.rs`（≤160）
-- `crates/nekooffice-platform/src/linux_print/temp.rs`（≤280）
-- `crates/nekooffice-platform/src/linux_print/runner.rs`（≤320）
-- `crates/nekooffice-platform/src/linux_print/tests.rs`（≤760）
-- `crates/nekooffice-platform/tests/print_service.rs`（≤650）
+原单一测试预算已按行为域拆分；所有业务文件 `<400` 行，所有测试文件 `<800` 行，正常 rustfmt、无 `#[rustfmt::skip]`。
+
+- `crates/nekooffice-platform/src/print_service.rs`（≤280）
+- `crates/nekooffice-platform/src/linux_print.rs`（≤170）
+- `crates/nekooffice-platform/src/linux_print/source.rs`（≤240）
+- `crates/nekooffice-platform/src/linux_print/temp_base.rs`（≤230）
+- `crates/nekooffice-platform/src/linux_print/temp.rs`（≤330）
+- `crates/nekooffice-platform/src/linux_print/args.rs`（≤180）
+- `crates/nekooffice-platform/src/linux_print/runner.rs`（≤360）
+- `crates/nekooffice-platform/src/linux_print/test_hooks.rs`（仅 `#[cfg(test)]`，≤220）
+- `crates/nekooffice-platform/src/linux_print/tests.rs`（模块入口/共享夹具，≤160）
+- `crates/nekooffice-platform/src/linux_print/tests/source.rs`（≤520）
+- `crates/nekooffice-platform/src/linux_print/tests/temp.rs`（≤650）
+- `crates/nekooffice-platform/src/linux_print/tests/runner.rs`（≤650）
+- `crates/nekooffice-platform/src/linux_print/tests/outcome.rs`（≤650）
+- `crates/nekooffice-platform/src/linux_print/tests/concurrency.rs`（≤450）
+- `crates/nekooffice-platform/tests/print_service.rs`（≤520）
 - `crates/nekooffice-platform/src/lib.rs`（仅增加模块声明/re-export）
 
-不新增依赖、不改 `Cargo.lock`，不改 app/format/storage/docs/prototypes/spikes；业务文件均低于 400 行、测试低于 800 行、正常 rustfmt、无 `#[rustfmt::skip]`。
+`lib.rs` 明确 re-export：`PrintServicePort`、`PrintServiceRequest`、`PrintRequestError`、`PrintServiceOutcome`、`PrintServiceStage`、`PrintServiceFailure`、`PrintTempCleanup`、`PrintUnknownReason`、`PrintJobId`、全部 `MAX_*` 与 `LP_SUBMIT_TIMEOUT`；Linux 下 `LinuxLpPrintService`、`LpCommandRunner`、`LpInvocation`、`LpRunOutcome`、`LpExitStatus`、`SystemLpCommandRunner`、`TempBaseError`。`lp_arguments` 不公开 re-export。
+
+不修改 `Cargo.toml`/`Cargo.lock`，不新增依赖，不启用 `unsafe`；只复用现有 `rustix` 的 `fs`/`process` 能力。若某个所需 syscall 在现有 feature 下不可用，必须停下报告，不得用 `unsafe` 或新增依赖绕过。不改 app/format/storage/docs/prototypes/spikes。
 
 #### Wayland/X11/OS 证据要求
 
-- **Linux Wayland/X11**：需要分别在真实 native runner 中确认 `/usr/bin/lp` 存在/缺失时的行为、CUPS service 可用/拒绝/离线、取消/超时、临时清理失败；Wayland 与 X11 的 `lp` 路径应一致，但不能只留一种会话证据。
-- **真实 service**：必须有受控 CUPS 队列或服务失败 fixture；不能以 fake runner 结果替代 `lp` 实际调用。当前环境 `lpstat -p/-d` 无目标，因此本片的真实打印证据应标为未验/阻塞。
-- **Windows/macOS**：本片没有 adapter，不实现、不推断、不宣称支持；NKO-119 后续分别实现并验打印对话框/测试 service。
-- **Portal 方案**：本片不选择 `org.freedesktop.portal.Print`；它需要 D-Bus/portal backend、窗口标识与 fd 生命周期，另立设计，不混入 `lp` 切片。
+- **Linux Wayland/X11**：分别用真实 native runner 验证 `/usr/bin/lp` 存在/缺失、CUPS 可用/拒绝/离线、取消/超时、临时清理失败；`lp` 命令行本身不依赖显示会话，但两会话都要留证据，不能只留一种。
+- **真实 service**：必须配置受控 CUPS 队列或服务失败 fixture；fake runner 与测试脚本不能替代 `lp` 真实调用。当前环境无目标，真实打印证据必须标记未验/阻塞。
+- **Windows/macOS**：无 adapter，不实现、不推断、不宣称支持；NKO-119 后续分别验证原生打印对话框/测试 service。
+- **Portal**：本片不选择 `org.freedesktop.portal.Print`；D-Bus/portal backend、窗口标识与 fd 生命周期另立设计。
 
 #### 回滚
 
-单 commit；删除新增模块、`lib.rs` 模块声明/re-export 和新增测试即可。没有运行时接线、没有持久化/迁移状态、不修改用户文件、不改依赖；回滚风险低。若主审不接受 reviewed seam 例外，则不实施本卡，直接保留上述 NKO-125/E-67/E-68 阻塞项。
+单 commit；删除新增模块、`lib.rs` 声明/re-export 和新增测试即可；无运行时接线、无持久化/迁移状态、不修改用户文件、不改依赖；回滚风险低。若主审不接受 reviewed seam 例外，则不实施本卡，保留 NKO-125/E-67/E-68 阻塞。
 
 #### 非目标
 
-不实现 NKO-125、不实现 export/preview/confirm、不生成或解析 PDF、不伪造 Word/Sheets/Slides/PDF 渲染、不接 NKO-126/201/301/401、不实现打印队列状态/取消已排队 job、不实现 portal 原生 dialog、不实现 TeXworks/Texpile/TeXWerk 预览 UX、不修改旧 `apps/desktop`（其为 workspace 外旧 NekoWite 代码，不是 NekoOffice consumer，且其 `/tmp` 临时文件、无取消/超时实现不能直接作为本卡实现）。
+不实现 NKO-125、不实现 export/preview/confirm、不生成或解析 PDF、不伪造 Word/Sheets/Slides/PDF 渲染、不接 NKO-126/201/301/401、不实现打印队列状态/取消已排队 job、不实现 portal 原生 dialog、不实现 TeXworks/Texpile/TeXWerk 预览 UX、不修改旧 `apps/desktop`（workspace 外旧 NekoWite 代码，不是 NekoOffice consumer，且其 `/tmp` 临时文件、无取消/超时实现不能直接作为本卡实现）。
 
+_Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product caller yet._
 
 ### NKO-107 · TeX 源码结构大纲与光标跳转（无编译器）
 
