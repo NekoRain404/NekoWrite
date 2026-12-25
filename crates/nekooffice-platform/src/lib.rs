@@ -120,3 +120,19 @@ pub use linux_system_appearance::LinuxSystemAppearancePort;
 pub mod linux_host;
 
 pub mod linux_fonts;
+
+#[cfg(target_os = "linux")]
+pub mod linux_print;
+pub mod print_service;
+
+#[cfg(target_os = "linux")]
+pub use linux_print::{
+    LinuxLpPrintService, LpCommandRunner, LpExitStatus, LpInvocation, LpRunOutcome,
+    SystemLpCommandRunner, TempBaseError,
+};
+pub use print_service::{
+    LP_SUBMIT_TIMEOUT, MAX_LP_OUTPUT_BYTES, MAX_PRINT_JOB_ID_BYTES, MAX_PRINT_JOB_TITLE_BYTES,
+    MAX_PRINT_PDF_BYTES, MAX_PRINT_PRINTER_NAME_BYTES, PrintJobId, PrintRequestError,
+    PrintServiceFailure, PrintServiceOutcome, PrintServicePort, PrintServiceRequest,
+    PrintServiceStage, PrintTempCleanup, PrintUnknownReason,
+};
