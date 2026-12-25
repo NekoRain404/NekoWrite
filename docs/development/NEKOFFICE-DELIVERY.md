@@ -790,7 +790,7 @@ done
   - 新 `tex_open_home.rs`（首页按钮、TeX pending 文案选择）≤70。
   - 修改 `note.rs`（`TabTitleKind`、`TabView/PromptView` 字段）约 +35；`note_session_title.rs`（`PromptView` 字面量补 `title_kind`，白名单扩展，356→约 359）；`note_session.rs`（Note 视图字面量 Literal）约 +3（实测保持 <400，若超则把新增分派移到 `note_session_view.rs`）；`note_session_tex.rs`（TexTabState 标题种类、new_tex）约 +15；`note_session_view.rs` 约 +30；`note_tabs_tex.rs` 约 +20；`note_close_prompt_tex.rs` 约 +25；`open_flow.rs` 增按钮调用与 pending 分支约 +14，保持 <400；`open_disk/state.rs` 增 `OpenKind::TexFile`。
   - 本地化：`message_id.rs`、`message_id_registry.rs`（前置切片已拆出 ALL，必须同步登记）、`message_keys.rs`、`message_metadata.rs`、六个 builtin、`tests/contract.rs` 增 9 ID 及六语言精确断言。
-  - 测试：`tests/tex_session.rs` 注册新模块；`tests/tex_session/support.rs` 增选择辅助；`tests/tex_session/layout.rs` 增 960 Home 按钮完整显示检查；新 `open.rs` ≤300、`open_stale.rs` ≤250。既有 Note 打开测试不改断言，仅作为回归运行。
+  - 测试：`tests/tex_session.rs` 注册新模块；`tests/tex_session/support.rs` 增选择辅助；`tests/tex_session/layout.rs` 增 960 Home 按钮完整显示检查；新 `open.rs` ≤300、`open_stale.rs` ≤250；若 live-locale 等覆盖使 `open.rs`/`open_stale.rs` 超预算，预授权拆 `tests/tex_session/open_locale.rs`（注册为子模块，<800）并报告。既有 Note 打开测试不改断言，仅作为回归运行。
   - 不修改 `crates/nekooffice-tex`、`nekooffice-docs`、storage/platform/settings/migration/trash，也不改已有 Note 的 `.md/.mdx` 目标、打开文案、选择器或快捷键。业务文件均 <400，测试 <800。
 - **测试**：
   - 解析单测：请求单文件/过滤名/扩展名/8 MiB 上限；状态先于扩展名；`TooLarge` 与不可读；扩展名大小写与多扩展名；`file.len` 与字节长度双重上限；8 MiB 和 4M 标量边界；空、仅 BOM、BOM+CRLF/CR/混合、无末尾换行、Unicode/组合字符、未知命令；非法 UTF-8、NUL 原子拒绝；标题只取叶并转义控制字符。
