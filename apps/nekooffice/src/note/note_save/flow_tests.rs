@@ -1,7 +1,9 @@
 use super::*;
+use crate::note::note_save::state::SaveDisabledReason;
 use crate::note::{CapturedSave, NoteKind, NoteSeed, NoteUi};
 use crate::route::HOME_ROUTE_ID;
 use nekooffice_docs::OpenId;
+use nekooffice_localization::MessageId;
 use nekooffice_platform::{CancelFlag, SelectedFileWriteOutcome};
 use nsh_core::element::Root;
 use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
@@ -76,7 +78,7 @@ fn DialogStateProbe() -> impl IntoElement {
     note.sync();
     note.finish_first_save_dialog(1, Ok(Some(PathBuf::from("/tmp/nko/probe.md"))));
     let result = note.save_phase.get_untracked() == SavePhase::Result;
-    let state_changed = note.save_error.get_untracked() == Some(SAVE_STATE_CHANGED_TEXT.to_owned());
+    let state_changed = note.save_error.get_untracked() == Some(MessageId::NoteSaveStateChanged);
     let targetless = note
         .view
         .get_untracked()
@@ -192,10 +194,10 @@ fn DialogCloseInvalidatedProbe() -> impl IntoElement {
     let blocked = note.save_close_blocked();
     let pending_preserved = note.save_phase.get_untracked() == SavePhase::DialogPending
         && note.save_ticket.get_untracked() == Some(1)
-        && note.close_blocked.get_untracked() == Some(CLOSE_SAVE_PENDING.to_owned());
+        && note.close_blocked.get_untracked() == Some(CloseBlocked::SaveInFlight);
     note.finish_first_save_dialog(1, Ok(Some(PathBuf::from("/tmp/nko/probe.md"))));
     let result = note.save_phase.get_untracked() == SavePhase::Result;
-    let state_changed = note.save_error.get_untracked() == Some(SAVE_STATE_CHANGED_TEXT.to_owned());
+    let state_changed = note.save_error.get_untracked() == Some(MessageId::NoteSaveStateChanged);
     let targetless = note
         .view
         .get_untracked()
@@ -224,18 +226,18 @@ fn DialogClearPendingProbe() -> impl IntoElement {
     let (note, _open, display, captured) = dialog_note(port);
     note.sync();
     set_dialog_pending(note, display, captured);
-    note.save_status.set(Some("pending status".to_owned()));
+    note.save_status.set(Some(MessageId::NoteSaveSaved));
     note.clear_save_result();
     let kept = note.save_phase.get_untracked() == SavePhase::DialogPending
         && note.save_ticket.get_untracked() == Some(1)
         && note.save_context.with(|slot| slot.is_some())
-        && note.save_status.get_untracked().as_deref() == Some("pending status");
+        && note.save_status.get_untracked() == Some(MessageId::NoteSaveSaved);
     note.finish_first_save_dialog(1, Ok(None));
     let result = note.save_phase.get_untracked() == SavePhase::Result;
     let canc = note
         .save_status
         .get_untracked()
-        .is_some_and(|status| status == "Save cancelled; no file was written.");
+        .is_some_and(|status| status == MessageId::NoteSaveCancelled);
     let writes = calls.load(Ordering::SeqCst);
     let summary = format!("{kept}|{result}|{canc}|{writes}");
     nsh_core::element::desktop::window()
@@ -300,7 +302,7 @@ fn DialogGuardsProbe() -> impl IntoElement {
     let rename_kept = note.rename_open.get_untracked().is_none();
     let home_disabled = note.home_actions_disabled();
     let save_reason =
-        note.save_disabled_reason_untracked() == Some("A save is already in progress.");
+        note.save_disabled_reason_untracked() == Some(SaveDisabledReason::SavePending);
     let before_dialog = note.save_phase.get_untracked() == SavePhase::DialogPending
         && note.save_ticket.get_untracked() == Some(1);
     let writes = calls.load(Ordering::SeqCst);
@@ -338,9 +340,6 @@ fn dialog_pending_blocks_switch_navigation_new_open_copy_rename_and_shows_guards
     Ok(())
 }
 
-use crate::note::note_save::state::{
-    SAVE_CANCELLED_PREPUBLISH_TEXT, SAVE_TARGET_EXISTS_TEXT, SAVE_UNKNOWN_TEXT, SAVED_STATUS,
-};
 use nekooffice_platform::{CreatedFileBaseline, LinuxSelectedFilePort};
 
 fn flow_baseline() -> CreatedFileBaseline {
@@ -431,7 +430,7 @@ fn first_save_worker_setup() -> (
     (note, open, target, target_id)
 }
 
-fn first_outcome_summary(creation: SelectedFileCreation, expected_error: &str) -> String {
+fn first_outcome_summary(creation: SelectedFileCreation, expected_error: MessageId) -> String {
     let (note, open, target, target_id) = first_save_worker_setup();
     note.finish_first_save_worker(1, Ok((1, creation)));
     let bound = note.session.with(|session| {
@@ -451,7 +450,7 @@ fn first_outcome_summary(creation: SelectedFileCreation, expected_error: &str) -
     let baseline_none = bound.as_ref().is_some_and(|bound| bound.baseline.is_none());
     let baseline_some = bound.as_ref().is_some_and(|bound| bound.baseline.is_some());
     let bound_none = bound.is_none();
-    let error_ok = note.save_error.get_untracked().as_deref() == Some(expected_error);
+    let error_ok = note.save_error.get_untracked() == Some(expected_error);
     let status_ok = note.save_status.get_untracked().is_none();
     format!(
         "{bound_match}|{baseline_none}|{baseline_some}|{bound_none}|{}|{}|{}|{}|{}|{}|{}|{error_ok}|{status_ok}",
@@ -531,7 +530,7 @@ fn first_retry_success_summary() -> String {
     let bound_ok = bound.as_ref().is_some_and(|bound| {
         bound.target_id == target_id && bound.target == target && bound.baseline.is_some()
     });
-    let status_ok = note.save_status.get_untracked().as_deref() == Some(SAVED_STATUS);
+    let status_ok = note.save_status.get_untracked() == Some(MessageId::NoteSaveSaved);
     let error_ok = note.save_error.get_untracked().is_none();
     format!(
         "{failed_clean}|{bound_ok}|{}|{}|{}|{}|{}|{status_ok}|{error_ok}",
@@ -547,15 +546,15 @@ fn first_retry_success_summary() -> String {
 fn FirstSaveBaselineStateProbe() -> impl IntoElement {
     let unknown = first_outcome_summary(
         SelectedFileCreation::not_created(SelectedFileWriteOutcome::Unconfirmed),
-        SAVE_UNKNOWN_TEXT,
+        MessageId::NoteSaveUnknown,
     );
     let failed = first_outcome_summary(
         SelectedFileCreation::not_created(SelectedFileWriteOutcome::TargetExists),
-        SAVE_TARGET_EXISTS_TEXT,
+        MessageId::NoteCopyTargetExists,
     );
     let cancelled = first_outcome_summary(
         SelectedFileCreation::not_created(SelectedFileWriteOutcome::Cancelled),
-        SAVE_CANCELLED_PREPUBLISH_TEXT,
+        MessageId::NoteSaveCancelledPrePublish,
     );
     let retry = first_retry_success_summary();
     let summary = format!("{unknown};{failed};{cancelled};{retry}");

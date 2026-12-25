@@ -7,7 +7,7 @@ use nsh_core::prelude::*;
 use crate::selector::text_for;
 
 use super::tex_copy::{TexCopyFeedback, TexCopyPhase};
-use super::{BORDER, CLOSE_SAVE_PENDING, NoteUi, PANEL, TEXT};
+use super::{BORDER, CloseBlocked, NoteUi, PANEL, TEXT};
 
 pub(crate) fn save_copy_button(note: NoteUi) -> impl IntoElement {
     let action = note;
@@ -204,7 +204,7 @@ impl NoteUi {
         ui.status.set(is_status.then_some(message));
         ui.error.set((!is_status).then_some(message));
         ui.phase.set(TexCopyPhase::Result);
-        if self.close_blocked.get_untracked().as_deref() == Some(CLOSE_SAVE_PENDING) {
+        if self.close_blocked.get_untracked() == Some(CloseBlocked::SaveInFlight) {
             self.close_blocked.set(None);
         }
     }

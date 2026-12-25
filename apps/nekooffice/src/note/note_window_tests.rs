@@ -15,7 +15,7 @@ use super::super::open_disk::{OpenKind, OpenPhase};
 use super::*;
 use crate::note::note_save::SAVE_STATE_CHANGED_TEXT;
 use crate::note::{
-    CLOSE_SAVE_PENDING, NoteFilePorts, NoteKind, NoteSeed, SaveContext, SavePhase, tab_strip,
+    CloseBlocked, NoteFilePorts, NoteKind, NoteSeed, SaveContext, SavePhase, tab_strip,
 };
 use crate::route::HOME_ROUTE_ID;
 use crate::startup_migration::{
@@ -95,12 +95,12 @@ fn guard_summary() -> String {
     arm_dialog(&dialog, open);
     dialog.close_active_tab();
     let dialog_blocked = dialog_invalidated(&dialog)
-        && dialog.close_blocked.get_untracked().as_deref() == Some(CLOSE_SAVE_PENDING)
+        && dialog.close_blocked.get_untracked() == Some(CloseBlocked::SaveInFlight)
         && dialog.session.with(|session| session.active()) == ActiveView::Document(open);
     dialog.finish_first_save_dialog(1, Ok(Some(PathBuf::from("/tmp/late.md"))));
     let dialog_ok = dialog_blocked
         && dialog.save_phase.get_untracked() == SavePhase::Result
-        && dialog.save_error.get_untracked().as_deref() == Some(SAVE_STATE_CHANGED_TEXT);
+        && dialog.save_error.get_untracked() == Some(SAVE_STATE_CHANGED_TEXT);
 
     let memory = make_note();
     open_note(&memory, false);
@@ -457,7 +457,7 @@ fn KeyDialogPendingProbe() -> impl IntoElement {
                     note.close_blocked.get().is_some(),
                     note.view.get().active_doc.is_some(),
                     note.save_phase.get() == SavePhase::Result,
-                    note.save_error.get_untracked().as_deref() == Some(SAVE_STATE_CHANGED_TEXT),
+                    note.save_error.get_untracked() == Some(SAVE_STATE_CHANGED_TEXT),
                 )
             };
             view()

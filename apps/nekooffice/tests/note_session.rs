@@ -66,6 +66,8 @@ mod save_copy;
 mod save_existing;
 #[path = "note_session/save_history.rs"]
 mod save_history;
+#[path = "note_session/save_localization.rs"]
+mod save_localization;
 #[path = "note_session/save_new.rs"]
 mod save_new;
 #[path = "note_session/search.rs"]

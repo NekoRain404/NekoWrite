@@ -3,7 +3,7 @@
 use super::*;
 use crate::note::note_file_lease::FileWorkerLease;
 use crate::note::{
-    BoundSaveContext, CLOSE_SAVE_PENDING, FirstSaveStart, NoteFilePorts, NoteSeed, SavePhase,
+    BoundSaveContext, CloseBlocked, FirstSaveStart, NoteFilePorts, NoteSeed, SavePhase,
 };
 use crate::route::HOME_ROUTE_ID;
 use crate::selector::text_for;
@@ -189,10 +189,7 @@ fn OldAttemptProbe() -> impl IntoElement {
         .with(|session| session.workspace.snapshot(open).expect("snap").dirty);
     let settled = note.save_phase.get_untracked() == SavePhase::Result
         && note.bound_save_context.with(|slot| slot.is_none())
-        && note.save_error.get_untracked().as_deref()
-            == Some(
-                "The file changed on disk since it was last saved; nothing was overwritten. Your edits are still unsaved.",
-            )
+        && note.save_error.get_untracked() == Some(MessageId::TexSaveChanged)
         && dirty;
     let summary = format!("{old_ignored}|{settled}");
     nsh_core::element::desktop::window()
@@ -219,19 +216,18 @@ fn LeaseCloseProbe() -> impl IntoElement {
 
     note.finish_tex_bound_lease_failure();
     let lease_failure = note.save_phase.get_untracked() == SavePhase::Result
-        && note.save_error.get_untracked().as_deref()
-            == Some(localized_text(&note, MessageId::TexSaveBlocked).as_str());
+        && note.save_error.get_untracked() == Some(MessageId::TexSaveBlocked);
     note.save_phase.set(SavePhase::Idle);
     note.save_error.set(None);
 
     note.save_phase.set(SavePhase::WorkerRunning);
     note.save_ticket.set(Some(99));
-    note.close_blocked.set(Some(CLOSE_SAVE_PENDING.to_owned()));
+    note.close_blocked.set(Some(CloseBlocked::SaveInFlight));
     note.finish_tex_bound_lease_failure();
     note.begin_tex_bound_save();
     let close_kept = note.save_phase.get_untracked() == SavePhase::WorkerRunning
         && note.save_ticket.get_untracked() == Some(99)
-        && note.close_blocked.get_untracked().as_deref() == Some(CLOSE_SAVE_PENDING);
+        && note.close_blocked.get_untracked() == Some(CloseBlocked::SaveInFlight);
     note.close_blocked.set(None);
     note.save_ticket.set(None);
     note.save_phase.set(SavePhase::Idle);
@@ -700,7 +696,7 @@ fn ReplacedContextStaleProbe() -> impl IntoElement {
     let dirty = note
         .session
         .with(|session| session.workspace.snapshot(open).expect("snap").dirty);
-    let error = note.save_error.get_untracked().unwrap_or_default();
+    let error = note.tex_save_error_text().unwrap_or_default();
     let summary = format!("{baseline_kept}|{dirty}|{error}");
     nsh_core::element::desktop::window()
         .id("tex-bound-replaced-stale-probe")

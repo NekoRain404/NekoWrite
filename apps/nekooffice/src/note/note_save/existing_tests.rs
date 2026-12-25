@@ -2,19 +2,14 @@ use super::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::note::note_file_lease::FileWorkerLease;
-use crate::note::note_save::replace_state::{
-    BoundWorkerOutcome, REPLACE_SAVE_CHANGED, REPLACE_SAVE_REPLACED_STALE,
-    REPLACE_SAVE_STALE_RESULT, REPLACE_SAVE_TICKET_EXHAUSTED, REPLACE_SAVE_TOO_LARGE,
-    REPLACE_SAVE_UNKNOWN,
-};
-use crate::note::note_save::state::{
-    BOUND_SAVE_BUSY, BOUND_SAVE_NO_BASELINE, BOUND_SAVE_START_FAILED,
-};
+use crate::note::note_save::replace_state::BoundWorkerOutcome;
+use crate::note::note_save::state::{BOUND_SAVE_NO_BASELINE, SaveDisabledReason};
 use crate::note::note_session_replace::{BoundSaveBegin, BoundSaveCaptureError};
 use crate::note::note_session_save::FirstSaveStart;
 use crate::note::{NoteKind, NoteSeed, NoteSession, NoteUi};
 use crate::route::HOME_ROUTE_ID;
 use nekooffice_docs::{SaveOutcome, SaveTargetId};
+use nekooffice_localization::MessageId;
 use nekooffice_platform::existing_file_replace::ExistingFileReplaceOutcome;
 use nekooffice_platform::{
     CreatedFileBaseline, ExistingFileCheckOutcome, LinuxSelectedFilePort, SelectedFilePort,
@@ -157,10 +152,10 @@ fn bound_tab_without_baseline() -> (NoteUi, OpenId, Arc<AtomicUsize>, Arc<Atomic
 #[component]
 fn BaselineMissingProbe() -> impl IntoElement {
     let (note, open, selected_calls, existing_calls) = bound_tab_without_baseline();
-    let reason = note.save_disabled_reason_untracked() == Some(BOUND_SAVE_NO_BASELINE);
+    let reason = note.save_disabled_reason_untracked() == Some(SaveDisabledReason::NoBaseline);
     let label = note.save_button_label() == crate::note::SAVE_LABEL;
     note.begin_save();
-    let error = note.save_error.get_untracked() == Some(BOUND_SAVE_NO_BASELINE.to_owned());
+    let error = note.save_error.get_untracked() == Some(BOUND_SAVE_NO_BASELINE);
     let targetless = note.view.get_untracked().active_doc.is_some_and(|doc| {
         doc.target_bound && !doc.baseline_available && doc.dirty && !doc.reconciling
     });
@@ -251,11 +246,10 @@ fn BoundBusyProbe() -> impl IntoElement {
         bound_tab_with_baseline(Some(real_baseline()));
     let lease = note.file_lease.get();
     let held = FileWorkerLease::acquire(Arc::clone(&lease)).expect("lease");
-    let reason = note.save_disabled_reason_untracked()
-        == Some(crate::note::note_save::state::SAVE_REASON_LEASE_BUSY);
+    let reason = note.save_disabled_reason_untracked() == Some(SaveDisabledReason::LeaseBusy);
     note.begin_bound_save();
     drop(held);
-    let busy_error = note.save_error.get_untracked() == Some(BOUND_SAVE_BUSY.to_owned());
+    let busy_error = note.save_error.get_untracked() == Some(MessageId::NoteSaveBoundBusy);
     let docs_saving = note
         .session
         .with(|session| session.workspace.snapshot(open).is_some_and(|s| s.saving));
@@ -298,7 +292,7 @@ fn bound_begin_refusals_map_exhaustion_and_start_failure() {
         bound_begin_failure(BoundSaveBegin::Refused(
             nekooffice_docs::Refusal::IdentityExhausted
         )),
-        Some(REPLACE_SAVE_TICKET_EXHAUSTED)
+        Some(MessageId::NoteReplaceTicketExhausted)
     );
     let mut session = NoteSession::new(NoteSeed::default());
     let open = session.new_note(NoteKind::Md).expect("md");
@@ -306,11 +300,11 @@ fn bound_begin_refusals_map_exhaustion_and_start_failure() {
         bound_begin_failure(BoundSaveBegin::Refused(
             nekooffice_docs::Refusal::NoSaveTarget(open)
         )),
-        Some(BOUND_SAVE_START_FAILED)
+        Some(MessageId::NoteSaveBoundStartFailed)
     );
     assert_eq!(
         bound_begin_failure(BoundSaveBegin::Blocked),
-        Some(BOUND_SAVE_START_FAILED)
+        Some(MessageId::NoteSaveBoundStartFailed)
     );
     assert_eq!(
         bound_begin_failure(BoundSaveBegin::NoBaseline),
@@ -318,11 +312,11 @@ fn bound_begin_refusals_map_exhaustion_and_start_failure() {
     );
     assert_eq!(
         bound_begin_failure(BoundSaveBegin::TargetMismatch),
-        Some(BOUND_SAVE_START_FAILED)
+        Some(MessageId::NoteSaveBoundStartFailed)
     );
     assert_eq!(
         bound_begin_failure(BoundSaveBegin::TooLarge),
-        Some(REPLACE_SAVE_TOO_LARGE)
+        Some(MessageId::NoteReplaceTooLarge)
     );
 }
 

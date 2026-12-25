@@ -49,7 +49,7 @@ fn GuardProbe() -> impl IntoElement {
     let rename_after = note.rename_button_visible(open);
     let copy_after = note.save_copy_button_disabled();
     let home_after = note.home_actions_disabled();
-    let save_reason = note.save_disabled_reason_untracked().unwrap_or("");
+    let save_reason = note.save_disabled_reason_text().unwrap_or_default();
     let save_disabled = note.save_disabled_untracked();
     note.begin_rename();
     let rename_started = note.rename_open.get_untracked().is_some();

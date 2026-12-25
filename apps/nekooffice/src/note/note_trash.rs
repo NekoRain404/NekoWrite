@@ -6,13 +6,14 @@ mod dialogs;
 use std::sync::Arc;
 
 use nekooffice_docs::{ActiveView, CloseAnswer, CloseProgress, OpenId, Revision};
-use nekooffice_localization::MessageId;
+use nekooffice_localization::{Message, MessageId};
 use nekooffice_platform::SelectedFileTarget;
 use nsh_base::button;
 use nsh_core::element::{blocking, spawn};
 use nsh_core::prelude::*;
 
 use super::{BORDER, FileWorkerLeaseForTrash, IME_PENDING, NoteUi, PANEL, TEXT};
+use crate::selector::text_for;
 use crate::trash::copy::TrashMessage;
 use crate::trash::service::{MoveStage, MoveWorkerResult, move_once_guarded, reconcile_guarded};
 
@@ -282,7 +283,10 @@ impl NoteUi {
         }
         if let Some(reason) = self.save_disabled_reason_for_trash_untracked() {
             self.trash_dirty.set(None);
-            self.status.set(Some(reason.to_owned()));
+            self.status.set(Some(text_for(
+                &self.locale_snapshot.get_untracked(),
+                Message::new(reason.message()),
+            )));
             return;
         }
         self.trash_dirty.set(None);

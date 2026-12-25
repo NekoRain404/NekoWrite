@@ -548,7 +548,11 @@ fn AllowTrashGateProbe() -> impl IntoElement {
         !note.trash_reservation_active()
             && note.trash_after_save.get_untracked().is_none()
             && !note.file_lease_busy_untracked()
-            && note.status.get_untracked() == Some(crate::note::BOUND_SAVE_NO_BASELINE.to_owned()),
+            && note.status.get_untracked()
+                == Some(crate::selector::static_text(
+                    &crate::snapshot::LocaleSnapshot::bootstrap(),
+                    MessageId::NoteSaveNoBaseline,
+                )),
     );
 
     let summary: String = bits

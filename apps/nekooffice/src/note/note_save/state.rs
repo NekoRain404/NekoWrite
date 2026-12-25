@@ -1,6 +1,7 @@
-//! Frozen copy, pure mapping helpers and state types for create-only Save.
+//! Frozen copy IDs, pure mapping helpers and state types for create-only Save.
 
 use nekooffice_docs::{SaveResult, SaveTargetId};
+use nekooffice_localization::MessageId;
 use nekooffice_platform::{
     MAX_SELECTED_FILE_BYTES, SelectedFileTarget, SelectedFileTargetError, SelectedFileWriteOutcome,
     SelectedFileWriteRequestError,
@@ -33,85 +34,47 @@ pub(crate) struct SaveContext {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SaveFeedback {
-    Status(&'static str),
-    Error(&'static str),
+    Status(MessageId),
+    Error(MessageId),
 }
 
-pub(crate) const SAVE_PENDING_TEXT: &str = "Waiting for a save location…";
-pub(crate) const SAVE_RUNNING_TEXT: &str = "Saving…";
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SaveDisabledReason {
+    Prompt,
+    OpenPending,
+    CopyPending,
+    SavePending,
+    RestorePending,
+    LeaseBusy,
+    Trash,
+    Reconciling,
+    InputPending,
+    BoundClean,
+    NoBaseline,
+}
 
-pub(crate) const SAVE_REASON_PROMPT: &str = "Save is unavailable while a close prompt is open.";
-pub(crate) const SAVE_REASON_OPEN_PENDING: &str =
-    "Save is unavailable while a file selection is in progress.";
-pub(crate) const SAVE_REASON_COPY_PENDING: &str =
-    "Save is unavailable while another file operation is in progress.";
-pub(crate) const SAVE_REASON_SAVE_PENDING: &str = "A save is already in progress.";
-pub(crate) const SAVE_REASON_RESTORE_PENDING: &str =
-    "Saving is unavailable while a restore is in progress.";
-pub(crate) const SAVE_REASON_LEASE_BUSY: &str =
-    "Another file operation is still finishing; try again after it returns.";
-pub(crate) const SAVE_REASON_TRASH: &str = "A recycle-bin operation is still finishing; try again.";
-pub(crate) const SAVE_REASON_RECONCILING: &str =
-    "Saving is blocked because a previous save result could not be confirmed.";
-pub(crate) const SAVE_REASON_BOUND_CLEAN: &str = "No unsaved changes.";
-pub(crate) const BOUND_SAVE_LABEL: &str = "Save";
-pub(crate) const BOUND_SAVE_NO_BASELINE: &str = "This file cannot be saved because its verified creation baseline is unavailable. Use Save a copy to a new file.";
-pub(crate) const BOUND_SAVE_BUSY: &str =
-    "Another file operation is still finishing; nothing was overwritten.";
-pub(crate) const BOUND_SAVE_START_FAILED: &str =
-    "The file check could not be started; nothing was overwritten.";
+impl SaveDisabledReason {
+    pub(crate) const fn message(self) -> MessageId {
+        match self {
+            Self::Prompt => MessageId::NoteSaveReasonPrompt,
+            Self::OpenPending => MessageId::NoteSaveReasonOpenPending,
+            Self::CopyPending => MessageId::NoteSaveReasonCopyPending,
+            Self::SavePending => MessageId::NoteSaveReasonSavePending,
+            Self::RestorePending => MessageId::NoteSaveReasonRestorePending,
+            Self::LeaseBusy => MessageId::NoteSaveReasonLeaseBusy,
+            Self::Trash => MessageId::TrashBusy,
+            Self::Reconciling => MessageId::NoteSaveReasonReconciling,
+            Self::InputPending => MessageId::NoteInputPending,
+            Self::BoundClean => MessageId::NoteSaveReasonClean,
+            Self::NoBaseline => MessageId::NoteSaveNoBaseline,
+        }
+    }
+}
 
-pub(crate) const SAVED_STATUS: &str = "Saved to the selected file.";
-pub(crate) const STILL_DIRTY_STATUS: &str =
-    "Saved the captured version; newer edits are still unsaved.";
-pub(crate) const SAVE_DIALOG_CANCELLED_TEXT: &str = "Save cancelled; no file was written.";
-pub(crate) const SAVE_DIALOG_FAILED_TEXT: &str =
-    "The save dialog is unavailable; no file was written.";
-pub(crate) const SAVE_PATH_INVALID_TEXT: &str =
-    "The selected path cannot be used as a new file; no file was written.";
-pub(crate) const SAVE_EXTENSION_TEXT: &str =
-    "The selected file name must end in .md or .mdx; no file was written.";
-pub(crate) const SAVE_FORMAT_MISMATCH_TEXT: &str =
-    "The selected file name does not match this document's format; no file was written.";
-pub(crate) const SAVE_TOO_LARGE_TEXT: &str =
-    "The note is larger than the 8 MiB save limit; no file was written.";
-pub(crate) const SAVE_TARGET_EXISTS_TEXT: &str =
-    "The selected file already exists; nothing was overwritten.";
-pub(crate) const SAVE_TARGET_CONFLICT_TEXT: &str =
-    "The selected path could not be safely used as a new file; nothing was overwritten or written.";
-pub(crate) const SAVE_PARENT_MISSING_TEXT: &str =
-    "The selected file's folder no longer exists; no file was written.";
-pub(crate) const SAVE_PARENT_NOT_DIRECTORY_TEXT: &str =
-    "The selected file's parent is not a directory; no file was written.";
-pub(crate) const SAVE_SYMLINK_TEXT: &str = "The selected path is a symlink or contains a symlink; it was not followed and no file was written.";
-pub(crate) const SAVE_PERMISSION_TEXT: &str =
-    "The selected folder could not be written: permission denied; no file was written.";
-pub(crate) const SAVE_UNSUPPORTED_TEXT: &str = "The required safe create-only open is not supported here; no fallback was attempted and no file was written.";
-pub(crate) const SAVE_OS_ERROR_TEXT: &str =
-    "The file could not be saved because of an operating-system error; no file was created.";
-pub(crate) const SAVE_CANCELLED_PREPUBLISH_TEXT: &str =
-    "Saving was cancelled before the file was created; no file was written.";
-pub(crate) const SAVE_NOT_PUBLISHED_TEXT: &str =
-    "The file could not be saved; no file was created.";
-pub(crate) const SAVE_STATE_CHANGED_TEXT: &str =
-    "The save was not started because the tab or window changed; no file was written.";
-pub(crate) const SAVE_BUSY_TEXT: &str =
-    "Another file operation is still finishing; no file was written.";
-pub(crate) const SAVE_TICKET_EXHAUSTED_TEXT: &str =
-    "Could not start saving because the in-memory ticket is exhausted; no file was written.";
-pub(crate) const SAVE_START_FAILED_TEXT: &str =
-    "The save could not be started; no file was written.";
-pub(crate) const SAVE_UNKNOWN_TEXT: &str = "The save could not be confirmed; the selected file may or may not have been created. Saving and closing are blocked because the result is unknown.";
-pub(crate) const SAVE_WORKER_PANIC_TEXT: &str = "The save worker stopped unexpectedly. The file may or may not have been created; saving and closing are blocked because the result is unknown.";
-pub(crate) const SAVE_STALE_RESULT_TEXT: &str = "The save result could not be applied because the tab state changed; the file may or may not have been created. Check it before retrying.";
-
-pub(crate) const CLOSE_SAVE_PENDING: &str =
-    "Close cannot complete while a save is in progress; wait for the save to finish.";
-pub(crate) const CLOSE_SAVE_RECONCILING: &str = "Close cannot complete because a previous save result could not be confirmed; nothing was discarded.";
-pub(crate) const CLOSE_SAVE_TARGETLESS_REASON: &str =
-    "Saving from the close prompt is not connected yet; cancel and use Save, or use Save a copy.";
-pub(crate) const CLOSE_SAVE_BOUND_REASON: &str =
-    "Saving changes to an existing file is not available from the close prompt; use Save a copy.";
+pub(crate) const BOUND_SAVE_LABEL: MessageId = MessageId::NoteCommandSave;
+pub(crate) const BOUND_SAVE_NO_BASELINE: MessageId = MessageId::NoteSaveNoBaseline;
+#[cfg(test)]
+pub(crate) const SAVE_STATE_CHANGED_TEXT: MessageId = MessageId::NoteSaveStateChanged;
 
 pub(crate) fn save_file_dialog(kind: NoteKind) -> SaveDialog {
     let file_name = match kind {
@@ -129,10 +92,10 @@ pub(crate) fn first_save_target_id(ticket: u64) -> SaveTargetId {
     SaveTargetId::new(format!("first-save:{ticket}"))
 }
 
-pub(crate) fn save_target_error(error: SelectedFileTargetError) -> &'static str {
+pub(crate) fn save_target_error(error: SelectedFileTargetError) -> MessageId {
     match error {
-        SelectedFileTargetError::UnsupportedExtension => SAVE_EXTENSION_TEXT,
-        _ => SAVE_PATH_INVALID_TEXT,
+        SelectedFileTargetError::UnsupportedExtension => MessageId::NoteCopyExtension,
+        _ => MessageId::NoteCopyPathInvalid,
     }
 }
 
@@ -147,10 +110,10 @@ pub(crate) fn save_extension_matches(kind: NoteKind, target: &SelectedFileTarget
     }
 }
 
-pub(crate) fn save_request_error(error: SelectedFileWriteRequestError) -> &'static str {
+pub(crate) fn save_request_error(error: SelectedFileWriteRequestError) -> MessageId {
     match error {
-        SelectedFileWriteRequestError::BytesTooLong => SAVE_TOO_LARGE_TEXT,
-        SelectedFileWriteRequestError::ZeroAttempt => SAVE_STATE_CHANGED_TEXT,
+        SelectedFileWriteRequestError::BytesTooLong => MessageId::NoteSaveTooLarge,
+        SelectedFileWriteRequestError::ZeroAttempt => MessageId::NoteSaveStateChanged,
     }
 }
 
@@ -158,20 +121,20 @@ pub(crate) fn save_bytes_within_limit(bytes: &[u8]) -> bool {
     bytes.len() <= MAX_SELECTED_FILE_BYTES
 }
 
-pub(crate) fn save_outcome_error(outcome: SelectedFileWriteOutcome) -> &'static str {
+pub(crate) fn save_outcome_error(outcome: SelectedFileWriteOutcome) -> MessageId {
     match outcome {
-        SelectedFileWriteOutcome::Created => SAVE_UNKNOWN_TEXT,
-        SelectedFileWriteOutcome::Cancelled => SAVE_CANCELLED_PREPUBLISH_TEXT,
-        SelectedFileWriteOutcome::TargetExists => SAVE_TARGET_EXISTS_TEXT,
-        SelectedFileWriteOutcome::TargetConflict => SAVE_TARGET_CONFLICT_TEXT,
-        SelectedFileWriteOutcome::Failed => SAVE_NOT_PUBLISHED_TEXT,
-        SelectedFileWriteOutcome::Unconfirmed => SAVE_UNKNOWN_TEXT,
-        SelectedFileWriteOutcome::ParentMissing => SAVE_PARENT_MISSING_TEXT,
-        SelectedFileWriteOutcome::ParentNotDirectory => SAVE_PARENT_NOT_DIRECTORY_TEXT,
-        SelectedFileWriteOutcome::UnsafePath => SAVE_SYMLINK_TEXT,
-        SelectedFileWriteOutcome::PermissionDenied => SAVE_PERMISSION_TEXT,
-        SelectedFileWriteOutcome::Unsupported => SAVE_UNSUPPORTED_TEXT,
-        SelectedFileWriteOutcome::Unavailable => SAVE_OS_ERROR_TEXT,
+        SelectedFileWriteOutcome::Created => MessageId::NoteSaveUnknown,
+        SelectedFileWriteOutcome::Cancelled => MessageId::NoteSaveCancelledPrePublish,
+        SelectedFileWriteOutcome::TargetExists => MessageId::NoteCopyTargetExists,
+        SelectedFileWriteOutcome::TargetConflict => MessageId::NoteCopyTargetConflict,
+        SelectedFileWriteOutcome::Failed => MessageId::NoteSaveNotPublished,
+        SelectedFileWriteOutcome::Unconfirmed => MessageId::NoteSaveUnknown,
+        SelectedFileWriteOutcome::ParentMissing => MessageId::NoteCopyParentMissing,
+        SelectedFileWriteOutcome::ParentNotDirectory => MessageId::NoteCopyParentNotDirectory,
+        SelectedFileWriteOutcome::UnsafePath => MessageId::NoteCopySymlink,
+        SelectedFileWriteOutcome::PermissionDenied => MessageId::NoteCopyPermission,
+        SelectedFileWriteOutcome::Unsupported => MessageId::NoteCopyUnsupported,
+        SelectedFileWriteOutcome::Unavailable => MessageId::NoteSaveOsError,
     }
 }
 
@@ -184,18 +147,18 @@ pub(crate) fn save_worker_feedback(
     panicked: bool,
 ) -> SaveFeedback {
     match result {
-        SaveResult::Clean => SaveFeedback::Status(SAVED_STATUS),
-        SaveResult::StillDirty => SaveFeedback::Status(STILL_DIRTY_STATUS),
-        SaveResult::Cancelled => SaveFeedback::Error(SAVE_CANCELLED_PREPUBLISH_TEXT),
+        SaveResult::Clean => SaveFeedback::Status(MessageId::NoteSaveSaved),
+        SaveResult::StillDirty => SaveFeedback::Status(MessageId::NoteSaveStillDirty),
+        SaveResult::Cancelled => SaveFeedback::Error(MessageId::NoteSaveCancelledPrePublish),
         SaveResult::Failed => {
-            SaveFeedback::Error(outcome.map_or(SAVE_NOT_PUBLISHED_TEXT, save_outcome_error))
+            SaveFeedback::Error(outcome.map_or(MessageId::NoteSaveNotPublished, save_outcome_error))
         }
         SaveResult::Unknown => SaveFeedback::Error(if panicked {
-            SAVE_WORKER_PANIC_TEXT
+            MessageId::NoteSaveWorkerPanic
         } else {
-            SAVE_UNKNOWN_TEXT
+            MessageId::NoteSaveUnknown
         }),
-        SaveResult::Stale => SaveFeedback::Error(SAVE_STALE_RESULT_TEXT),
+        SaveResult::Stale => SaveFeedback::Error(MessageId::NoteSaveStaleResult),
     }
 }
 

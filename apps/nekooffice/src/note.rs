@@ -14,6 +14,7 @@ mod note_commands;
 mod note_constants;
 mod note_editor;
 mod note_escape;
+mod note_feedback;
 mod note_file_lease;
 mod note_history;
 #[cfg(test)]
@@ -28,6 +29,8 @@ mod note_save_history_policy;
 #[cfg(test)]
 mod note_save_history_tests;
 mod note_save_history_view;
+#[cfg(test)]
+mod note_save_missing_tests;
 mod note_search;
 mod note_session;
 mod note_session_copy;
@@ -78,21 +81,20 @@ mod tex_save_flow;
 mod tex_save_view;
 
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Refusal, Revision};
+use nekooffice_localization::{Message, MessageId};
 use nsh_core::prelude::*;
+
+use crate::selector::text_for;
 
 pub(crate) use command_palette::command_palette;
 pub(crate) use note_commands::NoteCommandId;
 pub(crate) use note_constants::*;
 pub(crate) use note_escape::{EscapeOwners, escape_higher_owner_active};
+pub(crate) use note_feedback::{CloseBlocked, close_blocked_reason};
 pub(crate) use note_file_lease::FileWorkerLeaseForTrash;
 pub(crate) use note_history::action_button;
 pub(crate) use note_ports::NoteFilePorts;
-#[cfg(test)]
-pub(crate) use note_save::BOUND_SAVE_NO_BASELINE;
-pub(crate) use note_save::{
-    BoundSaveContext, CLOSE_SAVE_BOUND_REASON, CLOSE_SAVE_PENDING, CLOSE_SAVE_RECONCILING,
-    CLOSE_SAVE_TARGETLESS_REASON, SaveContext, SavePhase, save_controls,
-};
+pub(crate) use note_save::{BoundSaveContext, SaveContext, SavePhase, save_controls};
 pub(crate) use note_save_history_view::{save_history_panel, save_history_warning};
 pub(crate) use note_search::search_overlay;
 pub use note_search::{
@@ -271,6 +273,7 @@ pub enum CompositionOutcome {
 }
 
 pub(crate) fn close_feedback(note: NoteUi) -> impl IntoElement {
+    let snapshot = note.locale_snapshot;
     view()
         .flex_col()
         .gap(px(4.0))
@@ -278,10 +281,14 @@ pub(crate) fn close_feedback(note: NoteUi) -> impl IntoElement {
             move || note.close_stale.get(),
             move || {
                 view().child(
-                    text(CLOSE_STALE)
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-close-stale"),
+                    text(move || {
+                        text_for(&snapshot.get(), Message::new(MessageId::NoteCloseStale))
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-close-stale"),
                 )
             },
         ))
@@ -289,10 +296,19 @@ pub(crate) fn close_feedback(note: NoteUi) -> impl IntoElement {
             move || note.close_blocked.get().is_some(),
             move || {
                 view().child(
-                    text(move || note.close_blocked.get().unwrap_or_default())
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-close-blocked"),
+                    text(move || {
+                        note.close_blocked
+                            .get()
+                            .map(|blocked| {
+                                text_for(&snapshot.get(), Message::new(blocked.message()))
+                            })
+                            .unwrap_or_default()
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-close-blocked"),
                 )
             },
         ))

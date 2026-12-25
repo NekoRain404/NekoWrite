@@ -579,5 +579,6 @@ pub(super) fn entries() -> Vec<RawMessage> {
     entries.extend(super::note_overlays::es::entries());
     entries.extend(super::note_home::es::entries());
     entries.extend(super::note_actions::es::entries());
+    entries.extend(super::note_save::es::entries());
     entries
 }

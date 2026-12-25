@@ -11,6 +11,7 @@ mod ko;
 mod note_actions;
 mod note_home;
 mod note_overlays;
+mod note_save;
 mod startup_surfaces;
 mod tex_copy;
 mod tex_save;

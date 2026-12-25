@@ -3,10 +3,12 @@
 use nsh_base::button;
 use nsh_core::prelude::*;
 
+use nekooffice_localization::Message;
 use nekooffice_platform::save_history::{HistoryVersionState, HistoryVersionSummary};
 
 use super::note_save_history_policy::*;
 use super::{NoteUi, TEXT};
+use crate::selector::text_for;
 
 pub(crate) fn save_history_button(note: NoteUi) -> impl IntoElement {
     let action = note;
@@ -33,10 +35,17 @@ pub(crate) fn save_history_warning(note: NoteUi) -> impl IntoElement {
     when(
         move || note.save_history_warning.get().is_some(),
         move || {
-            text(move || note.save_history_warning.get().unwrap_or_default())
-                .text_size(px(12.0))
-                .text_color(TEXT)
-                .test_id("note-save-history-warning")
+            text(move || {
+                note.save_history_warning
+                    .get()
+                    .map(|id| text_for(&note.locale_snapshot.get(), Message::new(id)))
+                    .unwrap_or_default()
+            })
+            .min_w(px(0.0))
+            .whitespace_normal()
+            .text_size(px(12.0))
+            .text_color(TEXT)
+            .test_id("note-save-history-warning")
         },
     )
 }

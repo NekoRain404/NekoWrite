@@ -56,8 +56,6 @@ pub(crate) const RESTORE_READBACK_UNVERIFIED: &str = "The copy was created at th
 pub(crate) const RESTORE_OPEN_FAILED: &str = "The copy was created at the selected location, but it could not be opened in a new tab. The copy was kept. The current file and tab were not changed.";
 pub(crate) const RESTORE_BUSY: &str =
     "Another file operation is still finishing; no copy was created.";
-pub(crate) const RESTORE_CLOSE_BLOCKED: &str =
-    "Close cannot complete while a history restore is in progress; wait for it to finish.";
 
 pub(crate) const HISTORY_REASON_PROMPT: &str =
     "Save history is unavailable while a close prompt is open.";

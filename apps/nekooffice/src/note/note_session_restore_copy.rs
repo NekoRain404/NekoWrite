@@ -9,7 +9,6 @@ use nekooffice_platform::{
     SelectedFileReadSnapshot, SelectedFileTarget, SelectedFileTargetError,
 };
 
-use super::NoteUi;
 use super::note_file_lease::FileWorkerLease;
 use super::note_open::parse_disk_markdown;
 use super::note_save::save_extension_matches;
@@ -18,6 +17,7 @@ use super::note_save_history_policy::*;
 use super::note_session::NoteSession;
 use super::note_session_disk::{DiskOpenFailure, DiskOpenOutcome};
 use super::note_session_restore_worker::{restore_cleanup_error, restore_dialog, restore_worker};
+use super::{CloseBlocked, NoteUi};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RestoreOpenFailure {
@@ -133,8 +133,7 @@ impl NoteUi {
         if !self.history_restore_pending.get_untracked() {
             return false;
         }
-        self.close_blocked
-            .set(Some(RESTORE_CLOSE_BLOCKED.to_owned()));
+        self.close_blocked.set(Some(CloseBlocked::RestoreInFlight));
         true
     }
 
@@ -381,7 +380,7 @@ impl NoteUi {
         if !self.history_restore_pending.get_untracked() {
             return;
         }
-        if self.close_blocked.get_untracked().as_deref() == Some(RESTORE_CLOSE_BLOCKED) {
+        if self.close_blocked.get_untracked() == Some(CloseBlocked::RestoreInFlight) {
             self.close_blocked.set(None);
         }
         self.history_restore_pending.set(false);
@@ -410,7 +409,7 @@ impl NoteUi {
         {
             return;
         }
-        if self.close_blocked.get_untracked().as_deref() == Some(RESTORE_CLOSE_BLOCKED) {
+        if self.close_blocked.get_untracked() == Some(CloseBlocked::RestoreInFlight) {
             self.close_blocked.set(None);
         }
         self.history_restore_pending.set(false);

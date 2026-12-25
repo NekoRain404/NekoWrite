@@ -1,16 +1,12 @@
 //! Save button/feedback rendering and reactive disabled-reason guards.
 
+use nekooffice_localization::{Message, MessageId};
 use nsh_base::button;
 use nsh_core::prelude::*;
 
-use super::state::{
-    BOUND_SAVE_LABEL, BOUND_SAVE_NO_BASELINE, CLOSE_SAVE_PENDING, SAVE_PENDING_TEXT,
-    SAVE_REASON_BOUND_CLEAN, SAVE_REASON_COPY_PENDING, SAVE_REASON_LEASE_BUSY,
-    SAVE_REASON_OPEN_PENDING, SAVE_REASON_PROMPT, SAVE_REASON_RECONCILING,
-    SAVE_REASON_RESTORE_PENDING, SAVE_REASON_SAVE_PENDING, SAVE_REASON_TRASH, SAVE_RUNNING_TEXT,
-    SaveFeedback, SavePhase,
-};
-use crate::note::{BORDER, IME_PENDING, NoteUi, PANEL, SAVE_AVAILABLE_LABEL, SAVE_LABEL, TEXT};
+use super::state::{BOUND_SAVE_LABEL, SaveDisabledReason, SaveFeedback, SavePhase};
+use crate::note::{BORDER, CloseBlocked, NoteUi, PANEL, SAVE_AVAILABLE_LABEL, SAVE_LABEL, TEXT};
+use crate::selector::text_for;
 use crate::trash::copy::TrashMessage;
 
 struct SaveReasonState {
@@ -53,56 +49,60 @@ impl NoteUi {
         super::super::note_file_lease::lease_busy(&self.file_lease.get())
     }
 
-    fn save_reason_with(&self, state: SaveReasonState, allow_trash: bool) -> Option<&'static str> {
+    fn save_reason_with(
+        &self,
+        state: SaveReasonState,
+        allow_trash: bool,
+    ) -> Option<SaveDisabledReason> {
         if state.prompt {
-            return Some(SAVE_REASON_PROMPT);
+            return Some(SaveDisabledReason::Prompt);
         }
         if state.open_pending {
-            return Some(SAVE_REASON_OPEN_PENDING);
+            return Some(SaveDisabledReason::OpenPending);
         }
         if state.copy_pending {
-            return Some(SAVE_REASON_COPY_PENDING);
+            return Some(SaveDisabledReason::CopyPending);
         }
         if state.save_pending {
-            return Some(SAVE_REASON_SAVE_PENDING);
+            return Some(SaveDisabledReason::SavePending);
         }
         if state.restore_pending {
-            return Some(SAVE_REASON_RESTORE_PENDING);
+            return Some(SaveDisabledReason::RestorePending);
         }
         if state.trash_pending && !allow_trash {
-            return Some(SAVE_REASON_TRASH);
+            return Some(SaveDisabledReason::Trash);
         }
         if state.lease_busy {
-            return Some(SAVE_REASON_LEASE_BUSY);
+            return Some(SaveDisabledReason::LeaseBusy);
         }
         let bound = state.target_bound?;
         if state.reconciling {
-            return Some(SAVE_REASON_RECONCILING);
+            return Some(SaveDisabledReason::Reconciling);
         }
         if state.input_pending {
-            return Some(IME_PENDING);
+            return Some(SaveDisabledReason::InputPending);
         }
         if bound {
             if !state.dirty {
-                return Some(SAVE_REASON_BOUND_CLEAN);
+                return Some(SaveDisabledReason::BoundClean);
             }
             if !state.baseline_available {
-                return Some(BOUND_SAVE_NO_BASELINE);
+                return Some(SaveDisabledReason::NoBaseline);
             }
             return None;
         }
         None
     }
 
-    pub(crate) fn save_disabled_reason(&self) -> Option<&'static str> {
+    pub(crate) fn save_disabled_reason(&self) -> Option<SaveDisabledReason> {
         self.save_disabled_reason_inner(false, false)
     }
 
-    pub(crate) fn save_disabled_reason_untracked(&self) -> Option<&'static str> {
+    pub(crate) fn save_disabled_reason_untracked(&self) -> Option<SaveDisabledReason> {
         self.save_disabled_reason_inner(true, false)
     }
 
-    pub(crate) fn save_disabled_reason_for_trash_untracked(&self) -> Option<&'static str> {
+    pub(crate) fn save_disabled_reason_for_trash_untracked(&self) -> Option<SaveDisabledReason> {
         self.save_disabled_reason_inner(true, true)
     }
 
@@ -110,7 +110,7 @@ impl NoteUi {
         &self,
         untracked: bool,
         allow_trash: bool,
-    ) -> Option<&'static str> {
+    ) -> Option<SaveDisabledReason> {
         let doc = if untracked {
             self.view.get_untracked().active_doc
         } else {
@@ -168,13 +168,12 @@ impl NoteUi {
     }
 
     pub(crate) fn save_disabled_reason_text(&self) -> Option<String> {
+        let snapshot = self.locale_snapshot.get();
         let reason = self.save_disabled_reason()?;
-        if reason == SAVE_REASON_TRASH {
-            Some(self.trash_text(&TrashMessage::plain(
-                nekooffice_localization::MessageId::TrashBusy,
-            )))
+        if reason == SaveDisabledReason::Trash {
+            Some(TrashMessage::plain(MessageId::TrashBusy).render(&snapshot))
         } else {
-            Some(reason.to_owned())
+            Some(text_for(&snapshot, Message::new(reason.message())))
         }
     }
 
@@ -188,7 +187,7 @@ impl NoteUi {
             || self.save_disabled_reason_untracked().is_some()
     }
 
-    pub(crate) fn save_button_label(&self) -> &'static str {
+    pub(crate) fn save_button_label(&self) -> MessageId {
         if self.save_disabled() {
             SAVE_LABEL
         } else if self
@@ -231,7 +230,7 @@ impl NoteUi {
 
     pub(crate) fn finish_save_result(&self, feedback: SaveFeedback) {
         self.save_phase.set(SavePhase::Result);
-        if self.close_blocked.get_untracked().as_deref() == Some(CLOSE_SAVE_PENDING) {
+        if self.close_blocked.get_untracked() == Some(CloseBlocked::SaveInFlight) {
             self.close_blocked.set(None);
         }
         self.clear_save_feedback();
@@ -244,8 +243,8 @@ impl NoteUi {
             let _ = slot.take();
         });
         match feedback {
-            SaveFeedback::Status(message) => self.save_status.set(Some(message.to_owned())),
-            SaveFeedback::Error(message) => self.save_error.set(Some(message.to_owned())),
+            SaveFeedback::Status(message) => self.save_status.set(Some(message)),
+            SaveFeedback::Error(message) => self.save_error.set(Some(message)),
         }
     }
 }
@@ -255,17 +254,23 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
     view()
         .flex_col()
         .gap(px(4.0))
+        .min_w(px(0.0))
         .child(
             view()
                 .flex_row()
+                .flex_wrap()
                 .items_center()
                 .gap(px(8.0))
+                .min_w(px(0.0))
                 .child(
                     button()
                         .test_id("note-save")
                         .disabled(move || note.save_disabled())
                         .accessibility_label(move || {
-                            Some(SharedString::from(note.save_button_label()))
+                            Some(SharedString::from(text_for(
+                                &note.locale_snapshot.get(),
+                                Message::new(note.save_button_label()),
+                            )))
                         })
                         .on_press(move || action.begin_save())
                         .px(px(10.0))
@@ -275,9 +280,14 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
                         .border_color(BORDER)
                         .bg(PANEL)
                         .child(
-                            text(move || note.save_button_label())
-                                .text_size(px(12.0))
-                                .text_color(TEXT),
+                            text(move || {
+                                text_for(
+                                    &note.locale_snapshot.get(),
+                                    Message::new(note.save_button_label()),
+                                )
+                            })
+                            .text_size(px(12.0))
+                            .text_color(TEXT),
                         ),
                 )
                 .child(super::super::note_save_history_view::save_history_button(
@@ -287,6 +297,9 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
                     move || note.save_disabled_reason_text().is_some(),
                     move || {
                         text(move || note.save_disabled_reason_text().unwrap_or_default())
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .whitespace_normal()
                             .text_size(px(11.0))
                             .text_color(TEXT)
                             .test_id("note-save-reason")
@@ -297,10 +310,17 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
             move || note.save_phase.get() == SavePhase::DialogPending,
             move || {
                 view().child(
-                    text(SAVE_PENDING_TEXT)
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-save-pending"),
+                    text(move || {
+                        text_for(
+                            &note.locale_snapshot.get(),
+                            Message::new(MessageId::NoteSavePending),
+                        )
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-save-pending"),
                 )
             },
         ))
@@ -308,10 +328,17 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
             move || note.save_phase.get() == SavePhase::WorkerRunning,
             move || {
                 view().child(
-                    text(SAVE_RUNNING_TEXT)
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-save-running"),
+                    text(move || {
+                        text_for(
+                            &note.locale_snapshot.get(),
+                            Message::new(MessageId::NoteSaveRunning),
+                        )
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-save-running"),
                 )
             },
         ))
@@ -319,10 +346,17 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
             move || note.save_phase.get() == SavePhase::Result && note.save_status.get().is_some(),
             move || {
                 view().child(
-                    text(move || note.save_status.get().unwrap_or_default())
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-save-status"),
+                    text(move || {
+                        note.save_status
+                            .get()
+                            .map(|id| text_for(&note.locale_snapshot.get(), Message::new(id)))
+                            .unwrap_or_default()
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-save-status"),
                 )
             },
         ))
@@ -330,10 +364,17 @@ pub(crate) fn save_controls(note: NoteUi) -> impl IntoElement {
             move || note.save_phase.get() == SavePhase::Result && note.save_error.get().is_some(),
             move || {
                 view().child(
-                    text(move || note.save_error.get().unwrap_or_default())
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("note-save-error"),
+                    text(move || {
+                        note.save_error
+                            .get()
+                            .map(|id| text_for(&note.locale_snapshot.get(), Message::new(id)))
+                            .unwrap_or_default()
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("note-save-error"),
                 )
             },
         ))

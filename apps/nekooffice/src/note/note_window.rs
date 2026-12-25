@@ -7,7 +7,7 @@ use nsh_core::{
 
 use super::note_close_prompt;
 use super::note_commands::{NoteCommandId, dispatch_keyboard_command};
-use super::{IME_PENDING, NoteError, NoteUi};
+use super::{CloseBlocked, IME_PENDING, NoteError, NoteUi};
 use crate::settings::SettingsUi;
 
 #[cfg_attr(not(test), allow(dead_code))]
@@ -290,7 +290,7 @@ fn request_window_close(note: NoteUi, win: &WindowRef) {
         }
         Err(NoteError::PromptActive) => {}
         Err(NoteError::InputPending(_)) => {
-            note.close_blocked.set(Some(IME_PENDING.to_owned()));
+            note.close_blocked.set(Some(CloseBlocked::InputPending));
             note.status.set(Some(IME_PENDING.to_owned()));
         }
         Err(_) => {}

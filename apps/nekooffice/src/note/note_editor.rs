@@ -153,7 +153,7 @@ fn editor_view(doc: ReadSignal<(ActiveNoteView, u64)>, note: NoteUi) -> AnyEleme
             },
         ))
         .child(
-            scroll().flex_1().min_h(px(0.0)).w_full().child(
+            scroll().flex_1().min_h(px(60.0)).w_full().child(
                 view()
                     .flex_col()
                     .gap(px(8.0))

@@ -214,7 +214,7 @@ impl NoteUi {
         let warning = history_warning(outcome.as_ref(), panicked);
         self.finish_save_result(feedback);
         if let Some(warning) = warning {
-            self.save_history_warning.set(Some(warning.to_owned()));
+            self.save_history_warning.set(Some(warning));
         }
     }
 }

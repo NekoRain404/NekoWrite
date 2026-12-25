@@ -1,21 +1,24 @@
 use super::super::replace_state::{
-    BoundWorkerOutcome, PREFLIGHT_OS_ERROR_TEXT, PREFLIGHT_PERMISSION_TEXT, PREFLIGHT_UNSAFE_TEXT,
-    PREFLIGHT_UNSUPPORTED_TEXT, REPLACE_SAVE_CANCELLED, REPLACE_SAVE_CHANGED, REPLACE_SAVE_FAILED,
-    REPLACE_SAVE_MISSING, REPLACE_SAVE_PARENT_MISSING, REPLACE_SAVE_PARENT_NOT_DIRECTORY,
-    REPLACE_SAVE_PERMISSION, REPLACE_SAVE_RECOVERY_FAILED, REPLACE_SAVE_STAGE_FAILED,
-    REPLACE_SAVE_STALE_RESULT, REPLACE_SAVE_TOO_LARGE, REPLACE_SAVE_UNAVAILABLE,
-    REPLACE_SAVE_UNKNOWN, REPLACE_SAVE_UNSAFE, REPLACE_SAVE_UNSAFE_METADATA,
-    REPLACE_SAVE_UNSAFE_PARENT, REPLACE_SAVE_UNSAFE_PATH, REPLACE_SAVE_UNSUPPORTED,
-    REPLACE_SAVE_WORKER_PANIC, REPLACE_SAVED_STATUS, REPLACE_STILL_DIRTY_STATUS,
-    bound_worker_feedback, preflight_outcome_error, replace_outcome_error, replace_request_error,
+    BoundWorkerOutcome, bound_worker_feedback, preflight_outcome_error, replace_outcome_error,
+    replace_request_error,
 };
 use super::*;
 use nekooffice_docs::SaveOutcome;
+use nekooffice_localization::{LanguageTag, Message, MessageId, builtin::builtin_catalogs};
 use nekooffice_platform::ExistingFileCheckOutcome;
 use nekooffice_platform::SelectedFileWriteOutcome as Outcome;
 use nekooffice_platform::existing_file_replace::{
     ExistingFileReplaceOutcome, ExistingFileReplaceRequestError,
 };
+
+fn english(id: MessageId) -> String {
+    builtin_catalogs()
+        .expect("builtins")
+        .resolve(&LanguageTag::parse("en").unwrap())
+        .expect("resolve")
+        .render(&Message::new(id))
+        .expect("render")
+}
 
 #[test]
 fn dialog_and_target_id_shapes_are_frozen() {
@@ -41,9 +44,13 @@ fn dialog_and_target_id_shapes_are_frozen() {
 fn stale_failure_is_fail_closed_and_never_a_success_claim() {
     for outcome in [Some(Outcome::Created), Some(Outcome::Unconfirmed), None] {
         let feedback = save_worker_feedback(SaveResult::Stale, outcome, outcome.is_none());
-        assert_eq!(feedback, SaveFeedback::Error(SAVE_STALE_RESULT_TEXT));
-        assert!(!SAVE_STALE_RESULT_TEXT.contains("no file"));
-        assert!(!SAVE_STALE_RESULT_TEXT.contains("Saved"));
+        assert_eq!(
+            feedback,
+            SaveFeedback::Error(MessageId::NoteSaveStaleResult)
+        );
+        let text = english(MessageId::NoteSaveStaleResult);
+        assert!(!text.contains("no file"));
+        assert!(!text.contains("Saved"));
     }
 }
 
@@ -51,34 +58,34 @@ fn stale_failure_is_fail_closed_and_never_a_success_claim() {
 fn every_save_result_maps_to_the_frozen_feedback() {
     assert_eq!(
         save_worker_feedback(SaveResult::Clean, Some(Outcome::Created), false),
-        SaveFeedback::Status(SAVED_STATUS)
+        SaveFeedback::Status(MessageId::NoteSaveSaved)
     );
     assert_eq!(
         save_worker_feedback(SaveResult::StillDirty, Some(Outcome::Created), false),
-        SaveFeedback::Status(STILL_DIRTY_STATUS)
+        SaveFeedback::Status(MessageId::NoteSaveStillDirty)
     );
     assert_eq!(
         save_worker_feedback(SaveResult::Cancelled, Some(Outcome::Cancelled), false),
-        SaveFeedback::Error(SAVE_CANCELLED_PREPUBLISH_TEXT)
+        SaveFeedback::Error(MessageId::NoteSaveCancelledPrePublish)
     );
     assert_eq!(
         save_worker_feedback(SaveResult::Failed, Some(Outcome::TargetExists), false),
-        SaveFeedback::Error(SAVE_TARGET_EXISTS_TEXT)
+        SaveFeedback::Error(MessageId::NoteCopyTargetExists)
     );
     assert_eq!(
         save_worker_feedback(SaveResult::Failed, None, false),
-        SaveFeedback::Error(SAVE_NOT_PUBLISHED_TEXT)
+        SaveFeedback::Error(MessageId::NoteSaveNotPublished)
     );
     assert_eq!(
         save_worker_feedback(SaveResult::Unknown, Some(Outcome::Unconfirmed), false),
-        SaveFeedback::Error(SAVE_UNKNOWN_TEXT)
+        SaveFeedback::Error(MessageId::NoteSaveUnknown)
     );
     assert_eq!(
         save_worker_feedback(SaveResult::Unknown, None, true),
-        SaveFeedback::Error(SAVE_WORKER_PANIC_TEXT)
+        SaveFeedback::Error(MessageId::NoteSaveWorkerPanic)
     );
-    assert!(!SAVE_UNKNOWN_TEXT.contains("no file"));
-    assert!(!SAVE_WORKER_PANIC_TEXT.contains("no file"));
+    assert!(!english(MessageId::NoteSaveUnknown).contains("no file"));
+    assert!(!english(MessageId::NoteSaveWorkerPanic).contains("no file"));
 }
 
 #[test]
@@ -86,63 +93,64 @@ fn replace_outcomes_and_preflight_mapping_are_exact_and_never_claim_success() {
     for (outcome, expected, docs) in [
         (
             ExistingFileCheckOutcome::Changed,
-            REPLACE_SAVE_CHANGED,
+            MessageId::NoteReplaceChanged,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileCheckOutcome::Missing,
-            REPLACE_SAVE_MISSING,
+            MessageId::NoteReplaceMissing,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileCheckOutcome::Unsafe,
-            PREFLIGHT_UNSAFE_TEXT,
+            MessageId::NoteReplacePreflightUnsafe,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileCheckOutcome::ParentMissing,
-            REPLACE_SAVE_PARENT_MISSING,
+            MessageId::NoteReplaceParentMissing,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileCheckOutcome::ParentNotDirectory,
-            REPLACE_SAVE_PARENT_NOT_DIRECTORY,
+            MessageId::NoteReplaceParentNotDirectory,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileCheckOutcome::UnsafePath,
-            REPLACE_SAVE_UNSAFE_PATH,
+            MessageId::NoteReplaceUnsafePath,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileCheckOutcome::PermissionDenied,
-            PREFLIGHT_PERMISSION_TEXT,
+            MessageId::NoteReplacePreflightPermission,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileCheckOutcome::Unsupported,
-            PREFLIGHT_UNSUPPORTED_TEXT,
+            MessageId::NoteReplacePreflightUnsupported,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileCheckOutcome::Unavailable,
-            PREFLIGHT_OS_ERROR_TEXT,
+            MessageId::NoteReplacePreflightOsError,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileCheckOutcome::Failed,
-            PREFLIGHT_OS_ERROR_TEXT,
+            MessageId::NoteReplacePreflightOsError,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileCheckOutcome::Cancelled,
-            REPLACE_SAVE_CANCELLED,
+            MessageId::NoteReplaceCancelled,
             SaveOutcome::Cancelled,
         ),
     ] {
         assert_eq!(preflight_outcome_error(outcome), expected);
         let worker = BoundWorkerOutcome::Preflight(outcome);
         assert_eq!(worker.docs_outcome(), docs);
+        let text = english(expected);
         for forbidden in [
             "Saved",
             "saved to",
@@ -150,7 +158,7 @@ fn replace_outcomes_and_preflight_mapping_are_exact_and_never_claim_success() {
             "Replaced",
             "Updated",
         ] {
-            assert!(!expected.contains(forbidden), "{outcome:?}: {expected}");
+            assert!(!text.contains(forbidden), "{outcome:?}: {text}");
         }
         assert_eq!(
             bound_worker_feedback(SaveResult::Failed, Some(&worker), false),
@@ -161,77 +169,77 @@ fn replace_outcomes_and_preflight_mapping_are_exact_and_never_claim_success() {
     let replace_cases = [
         (
             ExistingFileReplaceOutcome::Changed,
-            REPLACE_SAVE_CHANGED,
+            MessageId::NoteReplaceChanged,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::Missing,
-            REPLACE_SAVE_MISSING,
+            MessageId::NoteReplaceMissing,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::Unsafe,
-            REPLACE_SAVE_UNSAFE,
+            MessageId::NoteReplaceUnsafe,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::UnsafeMetadata,
-            REPLACE_SAVE_UNSAFE_METADATA,
+            MessageId::NoteReplaceUnsafeMetadata,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::UnsafeParent,
-            REPLACE_SAVE_UNSAFE_PARENT,
+            MessageId::NoteReplaceUnsafeParent,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::ParentMissing,
-            REPLACE_SAVE_PARENT_MISSING,
+            MessageId::NoteReplaceParentMissing,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::ParentNotDirectory,
-            REPLACE_SAVE_PARENT_NOT_DIRECTORY,
+            MessageId::NoteReplaceParentNotDirectory,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::UnsafePath,
-            REPLACE_SAVE_UNSAFE_PATH,
+            MessageId::NoteReplaceUnsafePath,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::PermissionDenied,
-            REPLACE_SAVE_PERMISSION,
+            MessageId::NoteReplacePermission,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::Unsupported,
-            REPLACE_SAVE_UNSUPPORTED,
+            MessageId::NoteReplaceUnsupported,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::Unavailable,
-            REPLACE_SAVE_UNAVAILABLE,
+            MessageId::NoteReplaceUnsupported,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::RecoveryFailed,
-            REPLACE_SAVE_RECOVERY_FAILED,
+            MessageId::NoteReplaceRecoveryFailed,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::StageFailed,
-            REPLACE_SAVE_STAGE_FAILED,
+            MessageId::NoteReplaceStageFailed,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::Failed,
-            REPLACE_SAVE_FAILED,
+            MessageId::NoteReplaceFailed,
             SaveOutcome::Failed,
         ),
         (
             ExistingFileReplaceOutcome::Cancelled,
-            REPLACE_SAVE_CANCELLED,
+            MessageId::NoteReplaceCancelled,
             SaveOutcome::Cancelled,
         ),
     ];
@@ -239,6 +247,7 @@ fn replace_outcomes_and_preflight_mapping_are_exact_and_never_claim_success() {
         assert_eq!(replace_outcome_error(&outcome), expected);
         let worker = BoundWorkerOutcome::Replace(outcome);
         assert_eq!(worker.docs_outcome(), docs);
+        let text = english(expected);
         for forbidden in [
             "Saved",
             "saved to",
@@ -246,7 +255,7 @@ fn replace_outcomes_and_preflight_mapping_are_exact_and_never_claim_success() {
             "Replaced",
             "Updated",
         ] {
-            assert!(!expected.contains(forbidden), "{expected}");
+            assert!(!text.contains(forbidden), "{text}");
         }
         assert_eq!(
             bound_worker_feedback(SaveResult::Failed, Some(&worker), false),
@@ -256,60 +265,64 @@ fn replace_outcomes_and_preflight_mapping_are_exact_and_never_claim_success() {
 
     assert_eq!(
         replace_request_error(ExistingFileReplaceRequestError::AttemptZero),
-        BOUND_SAVE_START_FAILED
+        MessageId::NoteSaveBoundStartFailed
     );
     assert_eq!(
         replace_request_error(ExistingFileReplaceRequestError::TooLarge),
-        REPLACE_SAVE_TOO_LARGE
+        MessageId::NoteReplaceTooLarge
     );
-    assert!(!REPLACE_SAVE_TOO_LARGE.contains("no file was written"));
-    assert!(REPLACE_SAVE_TOO_LARGE.contains("nothing was overwritten"));
+    let too_large = english(MessageId::NoteReplaceTooLarge);
+    assert!(!too_large.contains("no file was written"));
+    assert!(too_large.contains("nothing was overwritten"));
 
     let unknown = BoundWorkerOutcome::Replace(ExistingFileReplaceOutcome::Unknown);
     assert!(unknown.is_unknown());
     assert_eq!(unknown.docs_outcome(), SaveOutcome::Unknown);
     assert_eq!(
         bound_worker_feedback(SaveResult::Unknown, Some(&unknown), false),
-        SaveFeedback::Error(REPLACE_SAVE_UNKNOWN)
+        SaveFeedback::Error(MessageId::NoteReplaceUnknown)
     );
-    assert!(!REPLACE_SAVE_UNKNOWN.contains("nothing was overwritten"));
+    assert!(!english(MessageId::NoteReplaceUnknown).contains("nothing was overwritten"));
     assert_eq!(
         bound_worker_feedback(SaveResult::Unknown, None, true),
-        SaveFeedback::Error(REPLACE_SAVE_WORKER_PANIC)
+        SaveFeedback::Error(MessageId::NoteReplaceWorkerPanic)
     );
-    assert!(!REPLACE_SAVE_WORKER_PANIC.contains("nothing was overwritten"));
+    assert!(!english(MessageId::NoteReplaceWorkerPanic).contains("nothing was overwritten"));
     assert_eq!(
         bound_worker_feedback(SaveResult::Clean, None, false),
-        SaveFeedback::Status(REPLACE_SAVED_STATUS)
+        SaveFeedback::Status(MessageId::NoteReplaceSaved)
     );
     assert_eq!(
         bound_worker_feedback(SaveResult::StillDirty, None, false),
-        SaveFeedback::Status(REPLACE_STILL_DIRTY_STATUS)
+        SaveFeedback::Status(MessageId::NoteSaveStillDirty)
     );
     assert_eq!(
         bound_worker_feedback(SaveResult::Stale, Some(&unknown), false),
-        SaveFeedback::Error(REPLACE_SAVE_STALE_RESULT)
+        SaveFeedback::Error(MessageId::NoteReplaceStaleResult)
     );
 }
 
 #[test]
 fn outcome_and_target_error_messages_are_exact() {
     for (outcome, expected) in [
-        (Outcome::TargetExists, SAVE_TARGET_EXISTS_TEXT),
-        (Outcome::TargetConflict, SAVE_TARGET_CONFLICT_TEXT),
-        (Outcome::Failed, SAVE_NOT_PUBLISHED_TEXT),
-        (Outcome::ParentMissing, SAVE_PARENT_MISSING_TEXT),
-        (Outcome::ParentNotDirectory, SAVE_PARENT_NOT_DIRECTORY_TEXT),
-        (Outcome::UnsafePath, SAVE_SYMLINK_TEXT),
-        (Outcome::PermissionDenied, SAVE_PERMISSION_TEXT),
-        (Outcome::Unsupported, SAVE_UNSUPPORTED_TEXT),
-        (Outcome::Unavailable, SAVE_OS_ERROR_TEXT),
+        (Outcome::TargetExists, MessageId::NoteCopyTargetExists),
+        (Outcome::TargetConflict, MessageId::NoteCopyTargetConflict),
+        (Outcome::Failed, MessageId::NoteSaveNotPublished),
+        (Outcome::ParentMissing, MessageId::NoteCopyParentMissing),
+        (
+            Outcome::ParentNotDirectory,
+            MessageId::NoteCopyParentNotDirectory,
+        ),
+        (Outcome::UnsafePath, MessageId::NoteCopySymlink),
+        (Outcome::PermissionDenied, MessageId::NoteCopyPermission),
+        (Outcome::Unsupported, MessageId::NoteCopyUnsupported),
+        (Outcome::Unavailable, MessageId::NoteSaveOsError),
     ] {
         assert_eq!(save_outcome_error(outcome), expected);
     }
     assert_eq!(
         save_target_error(SelectedFileTargetError::UnsupportedExtension),
-        SAVE_EXTENSION_TEXT
+        MessageId::NoteCopyExtension
     );
     for error in [
         SelectedFileTargetError::Empty,
@@ -323,7 +336,7 @@ fn outcome_and_target_error_messages_are_exact() {
         SelectedFileTargetError::LeafTooLong,
         SelectedFileTargetError::InvalidLeafEncoding,
     ] {
-        assert_eq!(save_target_error(error), SAVE_PATH_INVALID_TEXT);
+        assert_eq!(save_target_error(error), MessageId::NoteCopyPathInvalid);
     }
     assert_eq!(MAX_SELECTED_FILE_BYTES, 8_388_608);
 }

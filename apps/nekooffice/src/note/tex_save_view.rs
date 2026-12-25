@@ -7,7 +7,7 @@ use nsh_core::prelude::*;
 use crate::selector::text_for;
 
 use super::tex_save::{TexSaveControlState, TexSaveFeedback};
-use super::{BORDER, CLOSE_SAVE_PENDING, NoteUi, PANEL, SavePhase, TEXT};
+use super::{BORDER, CloseBlocked, NoteUi, PANEL, SavePhase, TEXT};
 
 pub(crate) fn save_button(note: NoteUi) -> impl IntoElement {
     let action = note;
@@ -141,7 +141,9 @@ impl NoteUi {
         if self.save_phase.get() != SavePhase::Result {
             return None;
         }
-        self.save_error.get()
+        self.save_error
+            .get()
+            .map(|id| text_for(&self.locale_snapshot.get(), Message::new(id)))
     }
 
     pub(crate) fn tex_save_status_text(&self) -> Option<String> {
@@ -156,12 +158,14 @@ impl NoteUi {
         if self.save_phase.get() != SavePhase::Result {
             return None;
         }
-        self.save_status.get()
+        self.save_status
+            .get()
+            .map(|id| text_for(&self.locale_snapshot.get(), Message::new(id)))
     }
 
     pub(crate) fn finish_tex_save_result(&self, feedback: TexSaveFeedback) {
         self.save_phase.set(SavePhase::Result);
-        if self.close_blocked.get_untracked().as_deref() == Some(CLOSE_SAVE_PENDING) {
+        if self.close_blocked.get_untracked() == Some(CloseBlocked::SaveInFlight) {
             self.close_blocked.set(None);
         }
         self.clear_save_feedback();
@@ -173,13 +177,10 @@ impl NoteUi {
         self.save_cancel.with(|slot| {
             let _ = slot.take();
         });
-        let text = text_for(
-            &self.locale_snapshot.get_untracked(),
-            Message::new(feedback.message()),
-        );
+        let id = feedback.message();
         match feedback {
-            TexSaveFeedback::Status(_) => self.save_status.set(Some(text)),
-            TexSaveFeedback::Error(_) => self.save_error.set(Some(text)),
+            TexSaveFeedback::Status(_) => self.save_status.set(Some(id)),
+            TexSaveFeedback::Error(_) => self.save_error.set(Some(id)),
         }
     }
 }

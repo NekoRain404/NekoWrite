@@ -8,17 +8,16 @@ mod escape_tests;
 use nekooffice_docs::{
     ActiveView, CloseAnswer, CloseBlock, CloseDecision, CloseProgress, PromptToken,
 };
-use nekooffice_localization::MessageId;
+use nekooffice_localization::{Message, MessageId};
 use nsh_core::{element::desktop::WindowRef, prelude::*};
 
 use super::note_close_prompt_view::prompt_copy_feedback;
 use super::note_session::{NoteSession, PromptState};
 use super::{NoteError, NoteUi, PromptView};
 use crate::note::{
-    BLOCKED_CHANGED, BLOCKED_WINDOW_RECHECK, BORDER, CLOSE_CANCELLED, CLOSE_SAVE_BOUND_REASON,
-    CLOSE_SAVE_PENDING, CLOSE_SAVE_RECONCILING, CLOSE_SAVE_TARGETLESS_REASON, IME_PENDING, PANEL,
-    TAB_CLOSED, TEXT,
+    BORDER, CLOSE_CANCELLED, IME_PENDING, PANEL, TAB_CLOSED, TEXT, close_blocked_reason,
 };
+use crate::selector::text_for;
 
 use copy::PromptChoice;
 
@@ -65,8 +64,7 @@ pub(crate) fn handle_progress(
         }
         CloseProgress::Blocked(block, _) => {
             note.close_stale.set(false);
-            let message = NoteUi::close_blocked_text(&block);
-            note.close_blocked.set(Some(message));
+            note.close_blocked.set(Some(close_blocked_reason(&block)));
             note.sync();
             if matches!(block, CloseBlock::InputPending(_)) {
                 note.status.set(Some(IME_PENDING.to_owned()));
@@ -77,12 +75,15 @@ pub(crate) fn handle_progress(
                 .session
                 .with(|session| session.prompt_target_bound(open));
             let reason = if target_bound {
-                CLOSE_SAVE_BOUND_REASON
+                MessageId::NoteCloseSaveReasonBound
             } else {
-                CLOSE_SAVE_TARGETLESS_REASON
+                MessageId::NoteCloseSaveReasonTargetless
             };
             note.sync();
-            note.status.set(Some(reason.to_owned()));
+            note.status.set(Some(text_for(
+                &note.locale_snapshot.get_untracked(),
+                Message::new(reason),
+            )));
         }
     }
 }
@@ -108,9 +109,9 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> A
     let open = captured.target;
     let window = captured.window;
     let close_save_reason = if captured.target_bound {
-        CLOSE_SAVE_BOUND_REASON
+        MessageId::NoteCloseSaveReasonBound
     } else {
-        CLOSE_SAVE_TARGETLESS_REASON
+        MessageId::NoteCloseSaveReasonTargetless
     };
     let snapshot = note.locale_snapshot;
     let title_copy = copy::PromptTitle {
@@ -196,7 +197,9 @@ fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> A
                 )),
         )
         .child(
-            text(close_save_reason)
+            text(move || text_for(&snapshot.get(), Message::new(close_save_reason)))
+                .min_w(px(0.0))
+                .whitespace_normal()
                 .text_size(px(11.0))
                 .text_color(TEXT)
                 .test_id("note-close-save-reason"),
@@ -287,18 +290,6 @@ pub(crate) fn answer_prompt_allowed(copy_pending: bool, save_pending: bool) -> b
 }
 
 impl NoteUi {
-    pub(crate) fn close_blocked_text(block: &CloseBlock) -> String {
-        match block {
-            CloseBlock::Changed(_) => BLOCKED_CHANGED.to_owned(),
-            CloseBlock::WindowRecheckFailed => BLOCKED_WINDOW_RECHECK.to_owned(),
-            CloseBlock::InputPending(_) => IME_PENDING.to_owned(),
-            CloseBlock::NoSaveTarget(_) => CLOSE_SAVE_TARGETLESS_REASON.to_owned(),
-            CloseBlock::SaveInFlight(_) => CLOSE_SAVE_PENDING.to_owned(),
-            CloseBlock::ReconcileLocked(_) => CLOSE_SAVE_RECONCILING.to_owned(),
-            _ => "Close cannot complete: nothing was discarded.".to_owned(),
-        }
-    }
-
     fn answer_prompt_if_allowed(
         &self,
         token: PromptToken,

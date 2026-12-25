@@ -1,4 +1,5 @@
 use super::*;
+use nekooffice_localization::MessageId;
 
 fn checking_bound_setup() -> (NoteUi, OpenId, BoundSaveContext, u64) {
     let (note, open, _, _) = bound_tab_with_baseline(Some(real_baseline()));
@@ -64,7 +65,7 @@ pub(super) fn BoundStaleTargetProbe() -> impl IntoElement {
     let view = note.view.get_untracked().active_doc.expect("active");
     let summary = format!(
         "{}|{}|{}|{}|{}|{}|{}|{}",
-        note.save_error.get_untracked().as_deref() == Some(REPLACE_SAVE_REPLACED_STALE),
+        note.save_error.get_untracked() == Some(MessageId::NoteReplaceReplacedStale),
         note.save_status.get_untracked().is_none(),
         note.save_phase.get_untracked() == SavePhase::Result,
         !snap.reconciling
@@ -120,7 +121,7 @@ pub(super) fn BoundStaleBaselineProbe() -> impl IntoElement {
     let view = note.view.get_untracked().active_doc.expect("active");
     let summary = format!(
         "{}|{}|{}|{}|{}|{}|{}|{}",
-        note.save_error.get_untracked().as_deref() == Some(REPLACE_SAVE_STALE_RESULT),
+        note.save_error.get_untracked() == Some(MessageId::NoteReplaceStaleResult),
         note.save_status.get_untracked().is_none(),
         !snap.reconciling
             && !snap.saving
@@ -168,7 +169,7 @@ pub(super) fn BoundStaleTicketProbe() -> impl IntoElement {
             BoundWorkerOutcome::Preflight(ExistingFileCheckOutcome::Changed),
         )),
     );
-    let settled = note.save_error.get_untracked().as_deref() == Some(REPLACE_SAVE_CHANGED)
+    let settled = note.save_error.get_untracked() == Some(MessageId::NoteReplaceChanged)
         && note.save_phase.get_untracked() == SavePhase::Result
         && note
             .session
@@ -186,8 +187,8 @@ pub(super) fn BoundStaleTicketProbe() -> impl IntoElement {
             BoundWorkerOutcome::Preflight(ExistingFileCheckOutcome::Changed),
         )),
     );
-    let old_ignored_after_result = note.save_error.get_untracked().as_deref()
-        == Some(REPLACE_SAVE_CHANGED)
+    let old_ignored_after_result = note.save_error.get_untracked()
+        == Some(MessageId::NoteReplaceChanged)
         && note.save_phase.get_untracked() == SavePhase::Result
         && note
             .session
@@ -215,7 +216,7 @@ pub(super) fn BoundUnknownLateProbe() -> impl IntoElement {
             BoundWorkerOutcome::Replace(ExistingFileReplaceOutcome::Unknown),
         )),
     );
-    let unknown_settled = note.save_error.get_untracked().as_deref() == Some(REPLACE_SAVE_UNKNOWN)
+    let unknown_settled = note.save_error.get_untracked() == Some(MessageId::NoteReplaceUnknown)
         && note.save_phase.get_untracked() == SavePhase::Result;
     note.finish_bound_save_worker(
         attempt,
@@ -241,7 +242,7 @@ pub(super) fn BoundUnknownLateProbe() -> impl IntoElement {
             .get(&open)
             .and_then(|tab| tab.bound_target.clone())
     });
-    let late_ignored = note.save_error.get_untracked().as_deref() == Some(REPLACE_SAVE_UNKNOWN)
+    let late_ignored = note.save_error.get_untracked() == Some(MessageId::NoteReplaceUnknown)
         && note.save_status.get_untracked().is_none()
         && note.save_phase.get_untracked() == SavePhase::Result
         && snap.reconciling

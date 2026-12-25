@@ -4,7 +4,7 @@ use super::*;
 use crate::note::note_file_lease::FileWorkerLease;
 use crate::note::note_session_save::FirstSaveStart;
 use crate::note::save_copy::SaveCopyPhase;
-use crate::note::{CLOSE_SAVE_PENDING, NoteFilePorts, NoteKind, NoteSeed, TrashReservation};
+use crate::note::{CloseBlocked, NoteFilePorts, NoteKind, NoteSeed, TrashReservation};
 use crate::route::HOME_ROUTE_ID;
 use crate::selector::text_for;
 use crate::snapshot::{LocaleGeneration, LocaleSnapshot};
@@ -116,7 +116,7 @@ fn InvalidatedDialogProbe() -> impl IntoElement {
     let cleared = note.tex_save_context.with(|slot| slot.is_none())
         && !note.open_pending.get_untracked()
         && note.close_blocked.get_untracked().is_none();
-    let error = note.save_error.get_untracked().unwrap_or_default();
+    let error = note.tex_save_error_text().unwrap_or_default();
     let title = note
         .session
         .with(|session| session.view().tabs[0].title.clone());
@@ -170,7 +170,7 @@ fn StaleAndOldTicketProbe() -> impl IntoElement {
             SelectedFileCreation::not_created(SelectedFileWriteOutcome::Failed),
         )),
     );
-    let stale_error = note.save_error.get_untracked().unwrap_or_default();
+    let stale_error = note.tex_save_error_text().unwrap_or_default();
     let stale_snapshot = note
         .session
         .with(|session| session.workspace.snapshot(open).expect("snap"));
@@ -258,7 +258,7 @@ fn BlockerAndEditDialogProbe() -> impl IntoElement {
         .session
         .with(|session| session.tex_edit(open, generation, None, "changed"));
     note.finish_tex_save_dialog(11, Ok(Some(PathBuf::from("/tmp/edit.tex"))));
-    let edit_error = note.save_error.get_untracked().unwrap_or_default();
+    let edit_error = note.tex_save_error_text().unwrap_or_default();
     let edit_targetless = note.session.with(|session| {
         session
             .workspace
@@ -350,7 +350,7 @@ fn MissingCatalogProbe() -> impl IntoElement {
     let pending_reason_none = note.tex_save_reason_text().is_none();
     let pending_error_none = note.tex_save_error_text().is_none();
     let close_triggered = note.save_close_blocked();
-    let close_copy_ok = note.close_blocked.get_untracked().as_deref() == Some(CLOSE_SAVE_PENDING);
+    let close_copy_ok = note.close_blocked.get_untracked() == Some(CloseBlocked::SaveInFlight);
     note.close_blocked.set(None);
     note.save_phase.set(SavePhase::Idle);
 

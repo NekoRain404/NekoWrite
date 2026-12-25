@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use nekooffice_docs::{OpenId, Refusal, SaveOutcome, SaveTargetId, SaveTicket};
+use nekooffice_localization::MessageId;
 use nekooffice_platform::existing_file_replace::ExistingFileReplacePort;
 use nekooffice_platform::{
     CancelFlag, CreatedFileBaseline, ExistingFileCheckOutcome, ExistingFileCheckPort,
@@ -16,13 +17,7 @@ use nsh_core::prelude::*;
 use super::super::note_file_lease::FileWorkerLease;
 use super::super::note_session_replace::{BoundSaveBegin, BoundSaveCaptureError};
 use super::replace::run_bound_worker;
-use super::replace_state::{
-    REPLACE_SAVE_HISTORY_UNAVAILABLE, REPLACE_SAVE_TICKET_EXHAUSTED, REPLACE_SAVE_TOO_LARGE,
-};
-use super::state::{
-    BOUND_SAVE_BUSY, BOUND_SAVE_NO_BASELINE, BOUND_SAVE_START_FAILED, SAVE_REASON_LEASE_BUSY,
-    SAVE_REASON_TRASH, SaveFeedback, SavePhase,
-};
+use super::state::{BOUND_SAVE_NO_BASELINE, SaveDisabledReason, SaveFeedback, SavePhase};
 use crate::note::NoteUi;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,14 +39,18 @@ pub(super) fn run_preflight(
     port.check_existing(request, cancel)
 }
 
-pub(crate) fn bound_begin_failure(begin: BoundSaveBegin) -> Option<&'static str> {
+pub(crate) fn bound_begin_failure(begin: BoundSaveBegin) -> Option<MessageId> {
     match begin {
         BoundSaveBegin::Started(_) => None,
-        BoundSaveBegin::TargetMismatch | BoundSaveBegin::Blocked => Some(BOUND_SAVE_START_FAILED),
+        BoundSaveBegin::TargetMismatch | BoundSaveBegin::Blocked => {
+            Some(MessageId::NoteSaveBoundStartFailed)
+        }
         BoundSaveBegin::NoBaseline => Some(BOUND_SAVE_NO_BASELINE),
-        BoundSaveBegin::TooLarge => Some(REPLACE_SAVE_TOO_LARGE),
-        BoundSaveBegin::Refused(Refusal::IdentityExhausted) => Some(REPLACE_SAVE_TICKET_EXHAUSTED),
-        BoundSaveBegin::Refused(_) => Some(BOUND_SAVE_START_FAILED),
+        BoundSaveBegin::TooLarge => Some(MessageId::NoteReplaceTooLarge),
+        BoundSaveBegin::Refused(Refusal::IdentityExhausted) => {
+            Some(MessageId::NoteReplaceTicketExhausted)
+        }
+        BoundSaveBegin::Refused(_) => Some(MessageId::NoteSaveBoundStartFailed),
     }
 }
 
@@ -70,11 +69,11 @@ impl NoteUi {
             return;
         }
         if let Some(reason) = reason {
-            if reason == SAVE_REASON_TRASH {
+            if reason == SaveDisabledReason::Trash {
                 self.set_trash_busy_status();
-            } else if reason == SAVE_REASON_LEASE_BUSY {
-                self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_BUSY));
-            } else if reason == BOUND_SAVE_NO_BASELINE {
+            } else if reason == SaveDisabledReason::LeaseBusy {
+                self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveBoundBusy));
+            } else if reason == SaveDisabledReason::NoBaseline {
                 self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_NO_BASELINE));
             }
             return;
@@ -86,22 +85,24 @@ impl NoteUi {
                 return;
             }
             Err(BoundSaveCaptureError::TooLarge) => {
-                self.finish_save_result(SaveFeedback::Error(REPLACE_SAVE_TOO_LARGE));
+                self.finish_save_result(SaveFeedback::Error(MessageId::NoteReplaceTooLarge));
                 return;
             }
             Err(_) => {
-                self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_START_FAILED));
+                self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveBoundStartFailed));
                 return;
             }
         };
         self.invalidate_rename();
         self.clear_save_result();
         let Some(lease) = FileWorkerLease::acquire(self.file_lease.get()) else {
-            self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_BUSY));
+            self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveBoundBusy));
             return;
         };
         let Some(history_guard) = self.history_access.get().acquire() else {
-            self.finish_save_result(SaveFeedback::Error(REPLACE_SAVE_HISTORY_UNAVAILABLE));
+            self.finish_save_result(SaveFeedback::Error(
+                MessageId::NoteReplaceHistoryUnavailable,
+            ));
             return;
         };
         let begin = self
@@ -128,7 +129,7 @@ impl NoteUi {
                     .session
                     .with(|session| session.complete_bound_save(ticket, SaveOutcome::Failed));
                 self.sync();
-                self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_START_FAILED));
+                self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveBoundStartFailed));
                 return;
             }
         };

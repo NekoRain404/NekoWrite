@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use nekooffice_docs::{Refusal, SaveOutcome, SaveResult};
+use nekooffice_localization::{Message, MessageId};
 use nekooffice_platform::{
     CancelFlag, SelectedFileCreation, SelectedFilePort, SelectedFileTarget,
     SelectedFileWriteOutcome, SelectedFileWriteRequest,
@@ -14,13 +15,12 @@ use nsh_core::prelude::*;
 use super::super::note_file_lease::FileWorkerLease;
 use super::super::note_session_save::FirstSaveStart;
 use super::state::{
-    BOUND_SAVE_NO_BASELINE, CLOSE_SAVE_PENDING, SAVE_BUSY_TEXT, SAVE_DIALOG_CANCELLED_TEXT,
-    SAVE_DIALOG_FAILED_TEXT, SAVE_FORMAT_MISMATCH_TEXT, SAVE_START_FAILED_TEXT,
-    SAVE_STATE_CHANGED_TEXT, SAVE_TICKET_EXHAUSTED_TEXT, SAVE_TOO_LARGE_TEXT, SaveContext,
-    SaveFeedback, SavePhase, first_save_target_id, save_bytes_within_limit, save_extension_matches,
-    save_file_dialog, save_request_error, save_target_error, save_worker_feedback,
+    BOUND_SAVE_NO_BASELINE, SaveContext, SaveDisabledReason, SaveFeedback, SavePhase,
+    first_save_target_id, save_bytes_within_limit, save_extension_matches, save_file_dialog,
+    save_request_error, save_target_error, save_worker_feedback,
 };
-use crate::note::NoteUi;
+use crate::note::{CloseBlocked, NoteUi};
+use crate::selector::text_for;
 
 impl NoteUi {
     /// Shared close-tab / window-close gate while a save-like operation is
@@ -49,16 +49,19 @@ impl NoteUi {
             });
         }
         self.invalidate_tex_copy_dialog();
-        self.close_blocked.set(Some(CLOSE_SAVE_PENDING.to_owned()));
+        self.close_blocked.set(Some(CloseBlocked::SaveInFlight));
         true
     }
 
     pub(crate) fn save_shortcut(&self) {
         if let Some(reason) = self.save_disabled_reason_untracked() {
-            if reason == super::state::SAVE_REASON_TRASH {
+            if reason == SaveDisabledReason::Trash {
                 self.set_trash_busy_status();
             } else {
-                self.status.set(Some(reason.to_owned()));
+                self.status.set(Some(text_for(
+                    &self.locale_snapshot.get_untracked(),
+                    Message::new(reason.message()),
+                )));
             }
             return;
         }
@@ -85,12 +88,15 @@ impl NoteUi {
             return;
         }
         if let Some(reason) = reason {
-            if reason == BOUND_SAVE_NO_BASELINE {
+            if reason == SaveDisabledReason::NoBaseline {
                 self.finish_save_result(SaveFeedback::Error(BOUND_SAVE_NO_BASELINE));
-            } else if reason == super::state::SAVE_REASON_TRASH {
+            } else if reason == SaveDisabledReason::Trash {
                 self.set_trash_busy_status();
             } else if allow_trash {
-                self.status.set(Some(reason.to_owned()));
+                self.status.set(Some(text_for(
+                    &self.locale_snapshot.get_untracked(),
+                    Message::new(reason.message()),
+                )));
             }
             return;
         }
@@ -119,7 +125,7 @@ impl NoteUi {
             .with(|session| session.tab_display(captured.open))
             .unwrap_or(0);
         let Some(ticket) = self.open_ticket.get_untracked().checked_add(1) else {
-            self.finish_save_result(SaveFeedback::Error(SAVE_TICKET_EXHAUSTED_TEXT));
+            self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveTicketExhausted));
             return;
         };
         let kind = captured.kind;
@@ -167,7 +173,7 @@ impl NoteUi {
             return;
         }
         if context.invalidated {
-            self.finish_save_result(SaveFeedback::Error(SAVE_STATE_CHANGED_TEXT));
+            self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveStateChanged));
             return;
         }
         let state_current = !self.panel_open.get_untracked()
@@ -177,17 +183,17 @@ impl NoteUi {
                 .session
                 .with(|session| session.save_dialog_current(&context.captured));
         if !state_current {
-            self.finish_save_result(SaveFeedback::Error(SAVE_STATE_CHANGED_TEXT));
+            self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveStateChanged));
             return;
         }
         let path = match result {
             Ok(Some(path)) => path,
             Ok(None) => {
-                self.finish_save_result(SaveFeedback::Status(SAVE_DIALOG_CANCELLED_TEXT));
+                self.finish_save_result(SaveFeedback::Status(MessageId::NoteSaveCancelled));
                 return;
             }
             Err(_) => {
-                self.finish_save_result(SaveFeedback::Error(SAVE_DIALOG_FAILED_TEXT));
+                self.finish_save_result(SaveFeedback::Error(MessageId::NoteCopyDialogUnavailable));
                 return;
             }
         };
@@ -199,11 +205,11 @@ impl NoteUi {
             }
         };
         if !save_extension_matches(context.captured.kind, &target) {
-            self.finish_save_result(SaveFeedback::Error(SAVE_FORMAT_MISMATCH_TEXT));
+            self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveFormatMismatch));
             return;
         }
         if !save_bytes_within_limit(&context.captured.bytes) {
-            self.finish_save_result(SaveFeedback::Error(SAVE_TOO_LARGE_TEXT));
+            self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveTooLarge));
             return;
         }
         self.save_context.with(|slot| {
@@ -212,7 +218,7 @@ impl NoteUi {
             }
         });
         let Some(lease) = FileWorkerLease::acquire(self.file_lease.get()) else {
-            self.finish_save_result(SaveFeedback::Error(SAVE_BUSY_TEXT));
+            self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveBusy));
             return;
         };
         let target_id = first_save_target_id(ticket);
@@ -258,13 +264,13 @@ impl NoteUi {
                 });
             }
             FirstSaveStart::Stale => {
-                self.finish_save_result(SaveFeedback::Error(SAVE_STATE_CHANGED_TEXT));
+                self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveStateChanged));
             }
             FirstSaveStart::Refused(Refusal::IdentityExhausted) => {
-                self.finish_save_result(SaveFeedback::Error(SAVE_TICKET_EXHAUSTED_TEXT));
+                self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveTicketExhausted));
             }
             FirstSaveStart::Refused(_) => {
-                self.finish_save_result(SaveFeedback::Error(SAVE_START_FAILED_TEXT));
+                self.finish_save_result(SaveFeedback::Error(MessageId::NoteSaveStartFailed));
             }
         }
     }

@@ -5,7 +5,7 @@ use super::*;
 use crate::note::note_session_tex_copy::CapturedTexCopy;
 use crate::note::save_copy::SaveCopyPhase;
 use crate::note::tex_copy::TexCopyPhase;
-use crate::note::{CLOSE_SAVE_PENDING, NoteFilePorts, NoteKind, NoteSeed};
+use crate::note::{CloseBlocked, NoteFilePorts, NoteKind, NoteSeed};
 use crate::route::HOME_ROUTE_ID;
 use nekooffice_localization::MessageId;
 use nekooffice_platform::{
@@ -100,8 +100,8 @@ fn CopyGuardProbe() -> impl IntoElement {
             && ui.error.get_untracked() == Some(MessageId::TexCopyNotStarted)
             && ui.ticket.get_untracked().is_none()
             && ui.context.with(|slot| slot.is_none())
-    }) && note.close_blocked.get_untracked().as_deref()
-        != Some(CLOSE_SAVE_PENDING)
+    }) && note.close_blocked.get_untracked()
+        != Some(CloseBlocked::SaveInFlight)
         && calls.load(Ordering::SeqCst) == 0;
 
     let captured2 = capture(&note);

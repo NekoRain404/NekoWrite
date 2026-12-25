@@ -266,7 +266,7 @@ fn save_copy_running_status_and_error_switch_live_and_keep_tab_state() -> Result
         view_text(&app, "id:note-dirty-status"),
         "未保存の変更があります — メモリ内のみで、保存されていません"
     );
-    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert_eq!(view_text(&app, "id:note-save"), "保存…");
     switch_to(&tag, &mut app, "es")?;
     wait_text(&mut app, "id:note-save-copy-status", ES_SAVED)?;
     assert_eq!(view_text(&app, "id:note-save-copy"), ES_ACTION);
@@ -280,7 +280,7 @@ fn save_copy_running_status_and_error_switch_live_and_keep_tab_state() -> Result
     switch_to(&tag, &mut app, "ja")?;
     wait_text(&mut app, "id:note-save-copy-error", JA_EXISTS)?;
     assert_eq!(view_text(&app, "id:note-revision"), "リビジョン 1");
-    assert_eq!(view_text(&app, "id:note-save"), "Save…");
+    assert_eq!(view_text(&app, "id:note-save"), "保存…");
     let _ = revision;
     Ok(())
 }
