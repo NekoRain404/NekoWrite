@@ -49,6 +49,28 @@ fn labels(app: &Headless, count: usize) -> Vec<String> {
     (0..count).map(|index| text(app, &item(index))).collect()
 }
 
+fn visible_height(app: &Headless, selector: &str, height: f32) -> Result<f32, String> {
+    let nodes = app.screen().layout_nodes();
+    let test_id = selector
+        .strip_prefix("id:")
+        .ok_or_else(|| format!("not a test-id selector: {selector}"))?;
+    let node = nodes
+        .iter()
+        .find(|node| node.test_id.as_deref() == Some(test_id))
+        .ok_or_else(|| format!("{selector} has no layout node"))?;
+    let mut top = node.bounds.origin.y.0.max(0.0);
+    let mut bottom = (node.bounds.origin.y.0 + node.bounds.size.height.0).min(height);
+    let mut parent = node.parent;
+    while let Some(clip) = nodes.iter().find(|candidate| candidate.id == parent) {
+        if clip.clips || clip.scroll.is_some() {
+            top = top.max(clip.bounds.origin.y.0);
+            bottom = bottom.min(clip.bounds.origin.y.0 + clip.bounds.size.height.0);
+        }
+        parent = clip.parent;
+    }
+    Ok((bottom - top).max(0.0))
+}
+
 fn assert_editor_visible(app: &Headless, width: f32, height: f32) -> Result<(), String> {
     let layout = app
         .screen()
@@ -56,9 +78,12 @@ fn assert_editor_visible(app: &Headless, width: f32, height: f32) -> Result<(), 
         .ok_or("tex-editor has no layout")?;
     assert!(!layout.hidden, "tex-editor hidden");
     let b = layout.bounds;
-    let (x, y, w, h) = (b.origin.x.0, b.origin.y.0, b.size.width.0, b.size.height.0);
-    let visible = (y + h).min(height) - y.max(0.0);
-    assert!(visible >= 60.0, "tex-editor usable height {visible}");
+    let (x, w) = (b.origin.x.0, b.size.width.0);
+    let visible = visible_height(app, "id:tex-editor", height)?;
+    assert!(
+        visible >= 60.0,
+        "tex-editor visible height {visible} < 60 at {width}x{height}"
+    );
     assert!(
         x >= -0.5 && x + w <= width + 0.5,
         "tex-editor horizontal overflow: {x}+{w} at {width}"
@@ -435,6 +460,10 @@ fn outline_layout_fits_420_and_960_with_scroll_wrap_indent_and_usable_editor() -
         open_outline(&mut app)?;
         assert_inside(&app, PANEL, 420.0, 640.0)
             .map_err(|error| format!("{locale} 420 panel {error}"))?;
+        for selector in ["id:tex-source-badge", "id:tex-dirty-status", TOGGLE] {
+            assert_inside(&app, selector, 420.0, 640.0)
+                .map_err(|error| format!("{locale} 420 {selector} {error}"))?;
+        }
         let (_, _, _, panel_h) = bounds(&app, PANEL)?;
         assert!(panel_h <= 160.5, "{locale} panel height {panel_h}");
         assert!(panel_h > 0.0);
@@ -492,7 +521,10 @@ fn outline_layout_fits_420_and_960_with_scroll_wrap_indent_and_usable_editor() -
         assert_inside(&wide, PANEL, 960.0, 640.0)
             .map_err(|error| format!("{locale} 960 panel {error}"))?;
         let (_, _, _, wide_panel_h) = bounds(&wide, PANEL)?;
-        assert!(wide_panel_h <= 160.5, "{locale} 960 panel {wide_panel_h}");
+        assert!(
+            (wide_panel_h - 160.0).abs() < 0.5,
+            "{locale} 960 panel must keep its max height {wide_panel_h}"
+        );
         let mut prev_y = f32::NEG_INFINITY;
         for index in 0..5 {
             let (_, y, _, _) = bounds(&wide, &item(index))?;
@@ -501,6 +533,35 @@ fn outline_layout_fits_420_and_960_with_scroll_wrap_indent_and_usable_editor() -
         }
         assert_editor_visible(&wide, 960.0, 640.0)
             .map_err(|error| format!("{locale} 960 editor {error}"))?;
+    }
+    Ok(())
+}
+
+#[test]
+fn outline_layout_survives_vertical_pressure_at_420() -> Result<(), String> {
+    for locale in ["ja", "zh-CN"] {
+        let mut app = if locale == "ja" {
+            start_japanese_sized(420.0, 540.0)?
+        } else {
+            start_chinese_sized(420.0, 540.0)?
+        };
+        new_tex(&mut app)?;
+        paste(&mut app, &long_fixture())?;
+        open_outline(&mut app)?;
+        assert_inside(&app, PANEL, 420.0, 540.0)?;
+        for selector in ["id:tex-source-badge", "id:tex-dirty-status", TOGGLE] {
+            assert_inside(&app, selector, 420.0, 540.0)
+                .map_err(|error| format!("{locale} pressure {selector} {error}"))?;
+        }
+        assert_editor_visible(&app, 420.0, 540.0)?;
+        let (_, _, _, panel_h) = bounds(&app, PANEL)?;
+        assert!(
+            panel_h > 0.0 && panel_h < 160.0,
+            "{locale} pressure must shrink the panel, got {panel_h}"
+        );
+        app.scroll(PANEL, nsh_engine::Points(40.0))?;
+        assert_inside(&app, PANEL, 420.0, 540.0)?;
+        assert_editor_visible(&app, 420.0, 540.0)?;
     }
     Ok(())
 }

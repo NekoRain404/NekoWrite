@@ -1,27 +1,24 @@
 //! Outline toggle, scrollable panel and jumpable entry rows.
 
+use super::{BORDER, NoteUi, PANEL, TEXT};
+use crate::selector::text_for;
 use nekooffice_docs::{OpenId, Revision};
 use nekooffice_localization::{Message, MessageId};
 use nekooffice_tex::OutlineEntry;
 use nsh_base::button;
 use nsh_core::prelude::*;
-
-use crate::selector::text_for;
-
-use super::{BORDER, NoteUi, PANEL, TEXT};
 fn toggle_copy(note: NoteUi) -> String {
-    text_for(
-        &note.locale_snapshot.get(),
-        Message::new(MessageId::TexOutlineToggle),
-    )
+    let snapshot = note.locale_snapshot.get();
+    text_for(&snapshot, Message::new(MessageId::TexOutlineToggle))
 }
-
 pub(crate) fn outline_section(note: NoteUi) -> impl IntoElement {
     view()
         .flex_col()
         .gap(px(6.0))
         .w_full()
         .min_w(px(0.0))
+        .min_h(px(0.0))
+        .flex_shrink(1.0)
         .child(toggle(note))
         .child(when(
             move || note.tex_outline.with(|ui| ui.open.get()),
@@ -29,13 +26,12 @@ pub(crate) fn outline_section(note: NoteUi) -> impl IntoElement {
         ))
 }
 fn toggle(note: NoteUi) -> impl IntoElement {
-    let action = note;
     button()
-        .flex_shrink(1.0)
+        .flex_shrink(0.0)
         .min_w(px(0.0))
         .test_id("tex-outline-toggle")
         .accessibility_label(move || Some(SharedString::from(toggle_copy(note))))
-        .on_press(move || action.tex_outline_toggle())
+        .on_press(move || note.tex_outline_toggle())
         .px(px(8.0))
         .py(px(4.0))
         .rounded(px(7.0))
@@ -55,7 +51,9 @@ fn panel(note: NoteUi) -> impl IntoElement {
         .label(move || SharedString::from(toggle_copy(note)))
         .w_full()
         .min_w(px(0.0))
+        .min_h(px(0.0))
         .max_h(px(160.0))
+        .flex_shrink(1.0)
         .rounded(px(8.0))
         .border_1()
         .border_color(BORDER)

@@ -181,7 +181,7 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
             },
         ))
         .child(
-            scroll().flex_1().min_h(px(0.0)).w_full().child(
+            scroll().flex_1().min_h(px(60.0)).w_full().child(
                 input()
                     .test_id("tex-editor")
                     .element_ref(&note.editor_ref)
