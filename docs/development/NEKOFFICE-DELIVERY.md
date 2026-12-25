@@ -1678,7 +1678,7 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `crates/nekooffice-localization/tests/note_home_contract.rs` | 新 | ≤500 | 不改 799 行 `contract.rs` |
 | `apps/nekooffice/src/note.rs` | 292 | ≤315 | `TabTitleKind`、`ActiveNoteView.title_kind`、单映射、`#[cfg(test)] mod note_home_missing_tests;`、条件 `mod open_flow_view;` |
 | `apps/nekooffice/src/note/note_ui.rs` | 397 | 398（≤399） | 仅 `open_status/open_error` 类型与 import |
-| `apps/nekooffice/src/note/open_flow.rs` | 363 | ≤395；若 >400 预授权拆分 | 删除常量、ID 渲染、`templates_notice(note)` |
+| `apps/nekooffice/src/note/open_flow.rs` | 363 | ≤399；若 ≥400 预授权拆分 | 删除常量、ID 渲染、`templates_notice(note)` |
 | `apps/nekooffice/src/note/open_flow_view.rs` | 条件新 | ≤220 | **仅当** `open_flow.rs` 超 400：拆出 `home_section`/`templates_notice`/局部渲染；不得混其它逻辑 |
 | `apps/nekooffice/src/note/note_constants.rs` | 33 | ≤36 | 保留 `TEX_EDIT_ERROR`；其余改 ID 别名/移除 |
 | `apps/nekooffice/src/note/note_open.rs` | 351 | ≤330 | `message_id()`；测试改映射 |
@@ -1702,7 +1702,7 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `apps/nekooffice/src/note/open_disk/flow_tests.rs` | 596 | ≤610 | `Option<MessageId>` 渲染/比较 |
 | `apps/nekooffice/src/note/tex_open_flow_guard.rs` | 305 | ≤325 | `Option<MessageId>` 渲染；保留 `[unavailable]` 断言 |
 | `apps/nekooffice/src/note/note_home_missing_tests.rs` | 新（`cfg(test)` 内部宿主） | ≤550 | 合成 missing snapshot；Home/editor/tab/resolve_title/`[unavailable]`/控件可用 |
-| `apps/nekooffice/tests/note_session.rs` | 380 | ≤385 | 注册 3 个新模块；更新日语切换断言 |
+| `apps/nekooffice/tests/note_session.rs` | 380 | ≤390 | 注册 3 个新模块；更新日语切换断言 |
 | `apps/nekooffice/tests/note_session/close_prompt_locale.rs` | 318 | ≤330 | 默认标题/revision 新译文 |
 | `apps/nekooffice/tests/note_session/home_locale.rs` | 新 | ≤650 | Home/editor/默认标题/内存错误/NoteNewFailed/IME 实时切换 |
 | `apps/nekooffice/tests/note_session/home_disk_locale.rs` | 新 | ≤450 | 磁盘打开/reading/notice/磁盘错误实时切换 |
@@ -1722,7 +1722,7 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
    - `tex_open_flow_guard.rs`：所有 `Option<MessageId>` 用 helper 渲染或比较 ID；保留 `[unavailable]` 渲染断言与全部 guard 断言。`open_disk/flow_tests.rs` 同步；`tex_save_flow_guard.rs`/`note_window_tests.rs` 只做 `is_none/is_some`，无需改。
    - `note_home_missing_tests.rs`（内部测试宿主，`#[cfg(test)] mod`）：用仅 critical 的合成 snapshot 挂真实 Headless probe，验证 Home 总说明/内存打开 label/Templates 说明/pending/reading/cancel/error/new-failed、editor label/placeholder/revision/source title/edit error/copy/disk notice、默认标题 tab/doc/关闭标签可访问名全部为 `[unavailable]`；`resolve_title(missing_snapshot, NoteUntitledMd, _) == "[unavailable]"` 且非空；Home 按钮与打开流程仍可用；不依赖 `AppProps`/`LocaleService::with_catalogs` 注入。
 3. **Headless 真主窗口 `home_locale.rs`**（`app_root` + `start_with_props_locale`，`AbsentProbe`/`MutableLocale` + lifecycle background→active）：
-   - 英文基线逐字回归全部非错误文案、9 个内存打开错误及 `NoteNewFailed`；既有 `open.rs`/`open_disk` 英文测试不改并保持通过。
+   - 英文基线逐字回归全部非错误文案、8 个 `OpenError` 内存打开错误及 `NoteNewFailed`；既有 `open.rs`/`open_disk` 英文测试不改并保持通过。
    - 六语言 en→zh-CN→zh-TW→ja→ko→es 下 Home/Templates/编辑器/默认标题/关闭提示精确文案与可访问名；切换时 body、revision 数值、dirty、undo/redo、tab 数量/顺序、焦点、打开/关闭 guard 不变。明确断言 tab 标签、doc 标题、revision 文本随 locale 改变（数值不变）。
    - 默认标题/关闭提示：ja 下新建 MD/MDX → `#1 無題の MD`/`#2 無題の MDX`、doc 同文、`#1 無題の MD を閉じる`；脏后单标签/关窗 prompt 使用日文默认标题；重命名后字面标题不随 locale 改变；重命名预填为打开时 locale；**打开 rename 表单后切语言：输入框保持已捕获文本（如 `Untitled MD`），取消后标题回到 `無題の MD`，再次打开预填 `無題の MD`；确认则保持捕获文本为字面标题**；含 `{display}`/`{title}`/U+202E 单次插值。
    - 打开状态：内存打开 pending 切换语言仍 pending/禁用；取消 status 切换更新/恢复；`NoteNewFailed` 用 `with_note_sequence_seed(u64::MAX, 0)` 触发并实时切换；内存错误（过大/扩展/无效文本/序列/ticket）在 en/zh/ja 精确显示且切换更新；编辑拒绝用 `with_note_edit_refusal_probe` 触发并切换；copy notice 打开后切换更新；缺失目录行为由内部宿主覆盖，不冒充真窗可注入。
@@ -1762,7 +1762,7 @@ cargo build --locked --offline --workspace
 #### 真窗步骤与证据口径（Wayland 主 / X11 核对；P0-6）
 
 - 复用现有真窗仪器：固定 `CARGO_TARGET_DIR`，`cargo build --locked --offline -p nekooffice-app --bin nekooffice`；记录 HEAD、`git status --short`、源/库 SHA-256 与 stat、运行前后无用户目录写入；Wayland 用 KWin virtual + test-only fake_input v6，X11 用 Xvfb + bwrap + xdotool（不称物理 X11）。
-- **场景 A（初始 locale）**：分别以 `LANG/LC_ALL` 为 en、zh_CN、zh_TW、ja_JP、ko_KR、es_ES 启动真实主窗口（至少 en/zh_CN/ja_JP/es 必须执行，zh_TW/ko 若仪器时间不足则记录未跑并由 Headless 六语言覆盖，不得省略报告）。读取 Home 总说明、内存 label、Templates 说明；内存打开读取 pending、取消、错误、reading、copy notice、editor label/placeholder、revision、source title、默认 tab/doc 标题与关闭标签可访问名；磁盘 fixture 读 disk notice/`Document source`；脏默认标题触发单标签/关窗关闭提示核对本地化标题与按钮可访问名；正常退出。记录 semantic_writes=0（若选了显式语言或 settings 写入，见 B 的分类）。
+- **场景 A（初始 locale）**：分别以 `LANG/LC_ALL` 为 en、zh_CN、zh_TW、ja_JP、ko_KR、es_ES 启动真实主窗口（至少 en/zh_CN/ja_JP/es 必须执行，zh_TW/ko 若仪器时间不足则记录未跑并由 Headless 六语言覆盖，不得省略报告）。读取 Home 总说明、内存 label、Templates 说明；内存打开 pending、取消、错误、copy notice（内存打开无 reading 阶段）、editor label/placeholder、revision、source title、默认 tab/doc 标题与关闭标签可访问名；磁盘 fixture 读 disk notice/`Document source` 与读取阶段 `note-open-reading`（若瞬时态无法稳定捕获，在 blocked 清单如实记录，不默认已读）；脏默认标题触发单标签/关窗关闭提示核对本地化标题与按钮可访问名；正常退出。记录 semantic_writes=0（若选了显式语言或 settings 写入，见 B 的分类）。
 - **场景 B（真窗 live locale，必须可达）**：默认无根会话 Settings 为 `RootUnavailable` 不可编辑，**不得声称可在该状态切语言**。B 使用私有数据根/设置 fixture（沿用 `tests/settings_persist/real.rs` 的私有 root 准备/授权模式或仪器私有 verified root，注入 `settings.json` 基线）：
   1. 记录 fixture 根、`settings.json` 与所有 Markdown/哨兵文件基线；打开 Settings 确认语言单选可编辑（非 RootUnavailable）。
   2. 通过 Settings 选另一语言（例如 ja→zh-CN 或 en→es），等待 locale 更新；断言 Home 总说明/按钮、Templates 说明、tab/doc/关闭标签名、revision、editor label/placeholder、copy/disk notice、关闭提示（若可打开）按新 locale 更新，正文/revision 数值/dirty/undo 不变。
