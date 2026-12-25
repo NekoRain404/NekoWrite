@@ -1665,7 +1665,7 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 
 | 文件 | 当前行数 | 预算/预期 | 说明 |
 |---|---:|---:|---|
-| `crates/nekooffice-localization/src/message_id.rs` | 292 | 332（≤335） | 末尾追加 40 variant |
+| `crates/nekooffice-localization/src/message_id.rs` | 292 | 375（含并行 note_overlays 实测 367） | 末尾追加 40 variant |
 | `.../message_id_registry.rs` | 295 | 380（实测 370） | `ALL` 末尾追加 40 |
 | `.../message_keys.rs` | 301 | 385（实测 376） | 40 key；距 400 仍余 59 行 |
 | `.../message_metadata.rs` | 272 | 360（实测 352） | `NoteRevision` args + 40 排除项 |
