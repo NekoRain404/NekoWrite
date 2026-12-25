@@ -4090,7 +4090,7 @@ pub(super) fn row_label_message_id(id: &str) -> Option<MessageId> {
 | 文件 | 当前 | 预计 / 说明 |
 |---|---:|---|
 | `crates/nekooffice-localization/src/message_id.rs` | 510 | 约 528（+18） |
-| `crates/nekooffice-localization/src/message_keys.rs` | 523 | 约 541（+18） |
+| `crates/nekooffice-localization/src/message_keys.rs` | 523 | 约 541（+18）；实测 555（rustfmt 长 key 换行），批准受控例外 ≤560，下一片先拆 |
 | `crates/nekooffice-localization/src/message_id_registry.rs` | 513 | 约 531（+18） |
 | `crates/nekooffice-localization/src/message_metadata.rs` | 496 | 约 514（+18 non-critical） |
 | `crates/nekooffice-localization/src/builtin/mod.rs` | 40 | 41（+`mod data_location_check`） |
@@ -4138,7 +4138,7 @@ pub(super) fn row_label_message_id(id: &str) -> Option<MessageId> {
 
 #### 5.3 预算硬门
 
-- **localization 核心受控例外已批准**：约 528/531/541/514 四文件均 <600，仅数据行；若实施时任一超过 560 停止并先拆。下一片再触碰核心前必须机械拆分（优先拆 `critical()` 排除表）。
+- **localization 核心受控例外已批准**：实测 528/531/555/514 四文件均 <600，仅数据行；`message_keys` 555 经 reviewer 批准为受控例外（距 560 仅 5 行），下一片再触碰核心前必须机械拆分（优先拆 `critical()` 排除表）。
 - **`builtin/es.rs`**：只允许 +1 到 586；不得向其内联追加条目。
 - **`localization_wiring.rs`**：必须用 `wc -l` 核对 ≤399；项目预计 395（新增 `data_location_ids()` 约 7 行 + 两处 `.chain(...)`）。若 `wc -l` ≥400，停止并先拆测试模块，不得合并超 400 版本。
 - **`verified_root/locale.rs`**：787 行，本项目约 795；必须 `wc -l` ≤800。若超过 800，先按行为拆出（预授权 `tests/startup_migration/verified_root/locale/confirm.rs` 并在 `locale.rs` 注册）再改，不得超 800 合并。
