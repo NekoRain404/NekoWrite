@@ -27,6 +27,9 @@
 | ElyOffice | `references/nekooffice/elyoffice/` | 原生办公、LOK worker/IPC/恢复 |
 | LibreOffice | `references/nekooffice/libreoffice-core/` | 全部 core 源码及 dictionaries/helpcontent2/translations 三个固定子模块；无 sparse/partial |
 | Zed ACP | `references/nekooffice/zed/` | ACP thread/tools/servers、能力与原生 Agent UI；非旧无 Git 归档 |
+| Texpile | `references/nekooffice/texpile/` | 用户 2026-12-25 指定参考；Electron/pnpm、源码与可视化层、热引擎预览、原生 `.tex` 保持权威；AGPL-3.0，仅研究思路不复制代码 |
+| TeXWerk | `references/nekooffice/texwerk/` | 用户 2026-12-25 指定参考；TS/Node、CodeMirror/PDF.js、编译日志/预览/环境补全/SyncTeX、bwrap；MIT，仅研究思路不复制代码 |
+| InkLet | `references/nekooffice/inklet/` | 用户 2026-12-25 指定参考；Tauri 2、Markdown + LaTeX 数学/导出/表格/主题/工作区 UX；GPL-3.0，仅研究思路不复制代码 |
 
 各项目的来源 URL、完整 SHA、依赖 pin 与并入边界集中登记在 [交互与并入规范 §2](NEKOFFICE-INTERACTION-AND-INTEGRATION.md)。七份均为完整源码工作树、浅 Git 历史，保留 `.git`；不是只下载 README。LibreOffice 构建时另行下载的第三方包不在“已克隆源码”声明之内；本轮未安装、编译或运行上游。
 
@@ -34,4 +37,6 @@ WPS/Microsoft Office 以公开官方帮助和交互/格式对照为参考，无�
 
 另有 6 个 Agent 文件桥接对照 clone：`pandoc/`、`markitdown/`、`docling/`、`python-docx/`、`open-xml-sdk/`、`excel-mcp-server/`，同在 `references/nekooffice/`。它们未选为产品依赖；取证 SHA 和用途见 [交互与并入规范 §2.2](NEKOFFICE-INTERACTION-AND-INTEGRATION.md)。合计 13 个顶层 Git 仓库，LibreOffice 另有 3 个固定子模块；约 5.9G。openpyxl 目前只查官方文档，未 clone、未安装 Hg，不用非官方镜像冒充。
 
+
+2026-12-25 新 clone 取证 commit：Texpile `c64d988049c06f7864349c60a008d4fa323ee861`；TeXWerk `99a432ad8ab8eff248f618ec6a6c6f511043d2bb`；InkLet `c9d8f127f81393113117d1c6a45cabd4d67bb84c`。三者均保留 `.git`、浅历史、位于 `references/nekooffice/` 忽略范围；不是产品依赖、未编译或运行，用户要求由子代理分析其实现以参考 UX/架构。
 更新不等于集成。每个活跃开发周和并入/发布冻结前按[差异台账与维护步骤](NEKOFFICE-INTERACTION-AND-INTEGRATION.md) §2.3 检查全部上游（含 Zed）；2026-12-21 已快进 ElyOffice、Gridcraft、LibreOffice core，Zed 无变化。保留取证 refs 与消费方 pin，产品依赖另审。
