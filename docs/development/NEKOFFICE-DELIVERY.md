@@ -897,56 +897,56 @@ done
 
 #### 唯一用户行为与范围
 
-只允许**已绑定保存目标且持有已验证 `CreatedFileBaseline` 的活动 TeX 标签**通过现有 `tex-save` / `Ctrl+S` 覆盖保存该目标：
+仅允许**已绑定保存目标、持有已验证 `CreatedFileBaseline`、dirty 且无阻断的活动 TeX 标签**通过现有 `tex-save` / `Ctrl+S` 覆盖保存该目标：
 
-1. 仅活动、非 reconciling、dirty、无 IME/prompt/save-copy/history-restore/trash/file-lease 阻断的已绑定 TeX 标签可触发。
-2. 不打开文件选择器、不改变目标、不重命名、不重新绑定，只写回首次保存已绑定的同一个 `SelectedFileTarget`。
-3. 捕获 `TexSource::bytes()` 的完整源字节并原样提交；BOM、CRLF、CR、混合换行、缺失末尾换行、未知命令和 UTF-8 内容都不解码、不归一化、不转码。
-4. 先用只读 `ExistingFileCheckPort` 检查基线；只有 `MatchesBaseline` 才允许调用 `ExistingFileReplacePort`。替换适配器自身在发布前再次验证基线。
-5. 成功仅以 `ExistingFileReplaceOutcome::Replaced { baseline }` + docs `Clean`/`StillDirty` 为准；`Unknown`/worker panic 进入 docs reconciling 锁且不自动重试；失败或取消保持 dirty、不覆盖目标。
-6. 未绑定 TeX 标签继续走现有 create-only 首存；已绑定但 clean 无操作；已绑定但无基线拒绝；reconciling 禁止保存与关闭。
-7. 不提供编译器、预览、项目目录、`main.tex`、`nekooffice.toml`、文件树、保存历史、重命名、Save copy、对账解除或自动重试；不增加假控件或假成功文案。
-8. Note 保存路径、共享保存票据/租约/SavePhase、关闭提示（仍只有 Cancel/Discard）和首次保存的 create-only 语义保持不变。
+1. 仅活动 TeX 标签；非 reconciling、非 IME、无 prompt/save-copy/history-restore/trash/file-lease 阻断。
+2. 不打开文件选择器、不更换目标、不重命名、不重绑；只写首次保存绑定的同一个 `SelectedFileTarget`。
+3. 捕获 `TexSource::bytes()` 的完整源字节并原样提交；BOM、CRLF、CR、混合换行、缺失末行换行、未知命令和 UTF-8 内容不解析、不归一化、不转码。
+4. 先调用只读 `ExistingFileCheckPort`；只有 `MatchesBaseline` 才调用 `ExistingFileReplacePort`。替换适配器发布前再次验证基线。
+5. 唯一成功：`ExistingFileReplaceOutcome::Replaced { baseline }` + docs `Clean`/`StillDirty`；`Unknown`/panic 进入 docs reconciling 锁且不自动重试；失败/取消保持 dirty、不覆盖。
+6. 未绑定 TeX 标签继续现有 create-only 首存；已绑定 clean 无操作；已绑定无基线拒绝；reconciling 禁止保存与关闭。
+7. 不提供编译器、预览、项目目录、`main.tex`、`nekooffice.toml`、文件树、保存历史、重命名、Save copy、对账解除或自动重试；不出现假控件/假成功。
+8. Note 保存路径、共享票据/租约/SavePhase、关闭提示（仅 Cancel/Discard）和首次保存语义不变。
 
-#### 依赖与阻塞（已核验）
+#### 依赖、事实与阻塞（已核验）
 
-**没有缺失端口，不阻塞；不需要新增 storage/platform port。**
+**不阻塞；所需端口与 adapter 均存在，不新增 port。**
 
-- `ExistingFileCheckPort` 已存在：`crates/nekooffice-storage/src/existing_file.rs:108`；结果枚举含 `MatchesBaseline`：`same:82-107`；请求构造：`same:30-80`。Linux adapter：`crates/nekooffice-platform/src/linux_existing_file.rs:19-39`。只读检查入口在 `crates/nekooffice-platform/src/linux_existing_file/inspect.rs:77`，匹配结果在 `inspect.rs:224`。
-- `ExistingFileReplacePort` 已存在：`crates/nekooffice-storage/src/existing_file_replace.rs:129`；结果枚举含 `Replaced { baseline }` 与 `Unknown`：`same:97-128`；请求与 `AttemptZero`/`TooLarge` 校验：`same:34-96`。Linux adapter：`crates/nekooffice-platform/src/linux_existing_file_replace.rs:222-244`；事务顺序与 `Unknown` 语义在 `linux_existing_file_replace/publish.rs:6`、`same:301-396`，发布前重验基线在 `target.rs:50-57`。
-- 生产接线已存在：`apps/nekooffice/src/identity.rs:38-54` 注入 `LinuxExistingFilePort`/`LinuxExistingFileReplacePort`；`apps/nekooffice/src/app.rs:156-168` 提供注入入口；`NoteUi` 已有字段：`apps/nekooffice/src/note/note_ui.rs:52-53`。
-- 基线、目标、写入上限已存在：`CreatedFileBaseline` 在 `crates/nekooffice-storage/src/selected_file.rs:274-312`；`SelectedFileTarget::new_tex` 在 `same:96-99`；8 MiB 限制在 `same:18`、`existing_file.rs:12`、`existing_file_replace.rs:15`，与 `crates/nekooffice-tex/src/source.rs:13` 的 `MAX_SOURCE_BYTES` 相同。
-- docs 保存绑定/票据 API 已存在：`SaveTicket`/`SaveOutcome`/`SaveResult` 在 `crates/nekooffice-docs/src/write_queue.rs:16-60`；`Workspace::begin_save` 在 `same:181-220`；`complete_save` 在 `same:264-315`；`OwnerGeneration` 在 `crates/nekooffice-docs/src/save_binding.rs:33-50`。
-- TeX 绑定状态已存在：`TexTabState.bound_target: Option<BoundTarget>` 在 `apps/nekooffice/src/note/note_session_tex.rs:11-18`；`BoundTarget` 已有 `Option<CreatedFileBaseline>`；`ActiveTexView` 在 `apps/nekooffice/src/note.rs:179-190`；`tex_active_view` 在 `apps/nekooffice/src/note/note_session_view.rs:48-62`。
-- 可复用的会话错误/开始枚举：`BoundSaveCaptureError`/`BoundSaveBegin` 在 `apps/nekooffice/src/note/note_session_replace.rs:44-65`；复用现有 `BoundSaveContext`（`note_save/existing.rs:29-40`，经 `note.rs:76` 导出）作为 Note/TeX 共享的 bound-save context，避免修改已接近 400 行的 `note_ui.rs`（当前 395 行）。
-- 现有 `file_lease`、`save_phase`、`save_ticket`、`save_docs_ticket`、`save_cancel`、`tex_save_context`、`bound_save_context` 均已在 `NoteUi`：`note_ui.rs:62-89`；共享 lease 实现见 `note_file_lease.rs`，关闭阻挡见 `note_save/flow.rs:30-38`，切换标签阻挡见 `note_tab_cycle.rs:11-24` 与 `note_tabs.rs:177-186`。
-- **不调用历史端口**：Note 的 `run_bound_worker`（`note_save/replace.rs:74-129`）会调用 `SaveHistoryPort`，本卡不直接复用该 worker；新建 TeX 专用 worker，只调用 `ExistingFileCheckPort` 与 `ExistingFileReplacePort`。Linux 替换适配器内部的同目录 0600 旧副本是事务回滚保护，不是用户保存历史，且不会暴露 UI。
-- **无 TypeScript/前端 API**：`apps/nekooffice` 是 Rust/NSH 原生应用，未发现 `.ts`/`.tsx` 源文件；本卡无 TS 改动、无新 IPC/Tauri command。安全边界仍是注入端口：UI 不直接触碰文件系统，目标只来自已绑定 `SelectedFileTarget`，不接收任意路径。
-- **无编译器/预览依赖**：不读取 `nekooffice-tex` 之外编译资源，不接入 NKO-108、NKO-119 新 adapter 或 NKO-106 项目 schema。
+- `ExistingFileCheckPort`：`crates/nekooffice-storage/src/existing_file.rs:108`；结果含 `MatchesBaseline`：`same:82-107`；请求：`same:30-80`。Linux adapter：`crates/nekooffice-platform/src/linux_existing_file.rs:19-39`；实现入口 `crates/nekooffice-platform/src/linux_existing_file/inspect.rs:77`、`same:224`。
+- `ExistingFileReplacePort`：`crates/nekooffice-storage/src/existing_file_replace.rs:129`；结果含 `Replaced { baseline }` 与 `Unknown`：`same:97-128`；请求校验：`same:34-96`。Linux adapter 结构 `crates/nekooffice-platform/src/linux_existing_file_replace.rs:222`；`impl ExistingFileReplacePort` 在 `same:236-244`；发布/`Unknown` 语义在 `crates/nekooffice-platform/src/linux_existing_file_replace/publish.rs:6`、`same:303-396`；发布前基线重验在 `target.rs:50-57`。
+- 生产接线：`apps/nekooffice/src/identity.rs:38-54` 注入 `LinuxExistingFilePort`/`LinuxExistingFileReplacePort`；`apps/nekooffice/src/app.rs:156-168` 提供注入入口；`NoteUi` 字段在 `apps/nekooffice/src/note/note_ui.rs:52-53`。
+- 基线/目标/上限：`CreatedFileBaseline` 在 `crates/nekooffice-storage/src/selected_file.rs:274-312`；`SelectedFileTarget::new_tex` 在 `same:96-99`；8 MiB 限制在 `same:18`、`existing_file.rs:12`、`existing_file_replace.rs:15`，与 `crates/nekooffice-tex/src/source.rs:13` 的 `MAX_SOURCE_BYTES` 相同。
+- docs API：`SaveTicket`/`SaveOutcome`/`SaveResult` 在 `crates/nekooffice-docs/src/write_queue.rs:16-60`；`begin_save` 在 `same:181-220`；`complete_save` 在 `same:264-315`；`Workspace::new` 的 `seq: 0` 与 `allocate` 的 `checked_add(1)` 在 `crates/nekooffice-docs/src/workspace.rs:74-83`（首个票据号为 1）。
+- TeX 绑定状态：`TexTabState.bound_target` 在 `apps/nekooffice/src/note/note_session_tex.rs:11-18`；`ActiveTexView` 在 `apps/nekooffice/src/note.rs:179-190`；`tex_active_view` 在 `apps/nekooffice/src/note/note_session_view.rs:48-62`；`ActiveNoteView.baseline_available` 先例在 `note_session.rs:145-167` / `note.rs:175`。
+- 可复用类型：`BoundSaveCaptureError`/`BoundSaveBegin` 在 `apps/nekooffice/src/note/note_session_replace.rs:44-65`；`BoundSaveContext` 在 `apps/nekooffice/src/note/note_save/existing.rs:29-40`，经 `note.rs:76` 导出。`BoundSaveContext` **没有 owner 字段**；owner 从 `context.docs_ticket.owner`（`SaveTicket`）取得。
+- 共享状态：`file_lease`、`file_lease_epoch`、`save_phase`、`save_ticket`、`save_docs_ticket`、`save_cancel`、`tex_save_context`、`bound_save_context` 在 `note_ui.rs:62-90`；关闭阻挡 `save_close_blocked` 在 `note_save/flow.rs:30-52`（相邻 `save_shortcut` 从第 54 行开始）；切签阻挡在 `note_tab_cycle.rs:11-24` 与 `note_tabs.rs:177-186`。
+- **不调用历史端口**：Note 的 `run_bound_worker`（`note_save/replace.rs:74-151`）会调用 `SaveHistoryPort`；本卡新建 TeX worker，只调用检查/替换端口。Linux adapter 内部旧副本是原子替换回滚保护，不是用户历史。
+- **无 TypeScript/IPC 改动**：`apps/nekooffice` 无 `.ts`/`.tsx` 源文件；全部为 Rust/NSH。安全边界仍是注入端口，UI 不直接访问文件系统，目标不来自任意路径输入。
+- **无编译器/预览依赖**：不接入 NKO-108/NKO-119 新 adapter、不读项目配置。
 
-#### 显式状态机与结果映射
+#### 显式状态机
 
 **控制状态优先级（`tex_save_control_state`）**：
 
-1. 无活动 TeX：`Blocked`。
-2. `active.reconciling`：`Reconciling`（持久错误，优先于所有状态）。
-3. `save_phase` 为 `DialogPending`/`WorkerRunning`：`Pending`（不显示 reason）。
-4. prompt、open pending、save-copy pending、history restore pending、trash reservation、共享 `FileWorkerLease` busy、IME pending：`Blocked`。
-5. 已绑定且 `!baseline_available`：`NoBaseline`。
-6. 已绑定、基线存在、`!dirty`：`BoundClean`。
-7. 其余：`Available`（未绑定可首存；已绑定 dirty 可覆盖）。
+1. 无活动 TeX → `Blocked`。
+2. `active.reconciling` → `Reconciling`（持久错误，优先于所有状态）。
+3. `save_phase` 为 `DialogPending`/`WorkerRunning` → `Pending`（不显示 reason）。
+4. prompt、open pending、save-copy pending、history restore pending、trash reservation、共享 `FileWorkerLease` busy、IME pending → `Blocked`。
+5. 已绑定且 `!baseline_available` → `NoBaseline`。
+6. 已绑定、基线存在、`!dirty` → `BoundClean`。
+7. 其余 → `Available`（未绑定可首存；已绑定 dirty 可覆盖）。
 
-`TexSaveControlState` 从当前 `Available/Pending/Bound/Reconciling/Blocked`（`tex_save.rs:37-43`）改为 `Available/Pending/Blocked/Reconciling/BoundClean/NoBaseline`。`TexSaveContext` 仍只承载首次保存；已绑定保存使用共享 `BoundSaveContext`。
+`TexSaveControlState` 从 `Available/Pending/Bound/Reconciling/Blocked`（`tex_save.rs:37-43`）改为 `Available/Pending/Blocked/Reconciling/BoundClean/NoBaseline`。`TexSaveContext` 继续只承载首存；覆盖保存复用 `BoundSaveContext` 与共享 `save_*` 状态。
 
 **开始顺序（`begin_tex_bound_save`）**：
 
-1. 调用 `tex_save_control_state_inner(true)`；若 `Available` 且活动 TeX `target_bound`，进入覆盖保存；否则继续现有首存或直接返回。`begin_tex_save` 在 `tex_save_flow.rs:29-75`，不得对已绑定标签调用 `capture_active_tex_save`（`note_session_tex_save.rs:24-57` 明确拒绝已绑定）。
-2. `NoteSession::capture_active_tex_bound_save()` 捕获 `open`、`target_id`、`target`、已验证 `baseline`、`revision`、`owner`、`bytes = tab.source.bytes().to_vec()`；拒绝非活动、未绑定、reconciling、输入中、未 dirty、目标/基线不匹配、无基线、超过 8 MiB。用 `source.bytes()` 而非 view/string，是保留 BOM/CRLF/CR 的边界。
-3. `invalidate_rename()`、`clear_save_result()`；取共享 `FileWorkerLease::acquire(self.file_lease.get())`，失败则 `TexSaveBlocked`，不产生 docs ticket。
-4. 调用 `NoteSession::begin_tex_bound_save(&capture)`：再次校验活动标签、格式、目标、基线、revision、owner、dirty、prompt/IME；调用 `workspace.begin_save(open)`（只对 dirty 已绑定目标签发已存在票据），校验返回的 `ticket.owner/revision/target` 与 capture 一致；不一致时以 `SaveOutcome::Failed` 结清该票据并拒绝启动。
-5. 构造 `ExistingFileCheckRequest::new(target, baseline, attempt)`（`attempt = ticket.number`，非零）。失败时结清 docs 票据并报 `TexSaveReplaceNotStarted`；不进入 worker。
-6. 设置共享状态：`save_ticket = Some(attempt)`、`save_docs_ticket = None`、`save_context = None`、`tex_save_context = None`、`bound_save_context = Some(BoundSaveContext { open, target_id, target, baseline, docs_ticket: ticket.clone(), attempt })`、`save_cancel = Some(cancel)`；`clear_save_feedback()`；`save_phase = WorkerRunning`。不打开 dialog，不改标题，不重绑。
-7. blocking worker 持有 lease 直到返回；调用 `run_tex_bound_worker`。成功后 `task_owner` 投递 `(attempt, outcome)` 给 `finish_tex_bound_save_worker(attempt, result)`。
+1. `tex_save_control_state_inner(true)` 必须为 `Available` 且活动 TeX `target_bound`；否则首存分支或直接返回。首存入口 `begin_tex_save` 在 `tex_save_flow.rs:29-75`；不得对已绑定标签调用 `capture_active_tex_save`（`note_session_tex_save.rs:24-57` 明确拒绝已绑定）。
+2. `NoteSession::capture_active_tex_bound_save()` 捕获 `open`、`target_id`、`target`、已验证 `baseline`、`revision`、`owner`、`bytes = tab.source.bytes().to_vec()`；拒绝非活动、未绑定、reconciling、输入中、未 dirty、目标/基线不匹配、无基线、超过 8 MiB。
+3. `invalidate_rename()`、`clear_save_result()`；获取共享 `FileWorkerLease::acquire(self.file_lease.get())`。失败时按“启动/租约分支表”处理：无 docs ticket、无端口调用。
+4. `NoteSession::begin_tex_bound_save(&capture)`：再次校验活动标签、格式、目标、基线、revision、owner、dirty、prompt/IME；调用 `workspace.begin_save(open)`（只对 dirty 已绑定目标签发已存在票据），验证返回 `ticket.owner/revision/target` 与 capture 一致；不一致则 `SaveOutcome::Failed` 结清票据并拒绝启动。
+5. 构造 `ExistingFileCheckRequest::new(target, baseline, attempt)`（`attempt = ticket.number`，非零）；失败时结清 docs 票据并报 `TexSaveReplaceNotStarted`，不进入 worker。
+6. 设置共享状态：`save_ticket = Some(attempt)`、`save_docs_ticket = None`、`save_context = None`、`tex_save_context = None`、`bound_save_context = Some(BoundSaveContext { open, target_id, target, baseline, docs_ticket: ticket.clone(), attempt })`、`save_cancel = Some(cancel)`；`clear_save_feedback()`；`save_phase = WorkerRunning`。不打开 dialog、不改标题、不重绑。
+7. blocking worker 持有 lease 直到返回，调用 `run_tex_bound_worker`；完成后投递 `(attempt, outcome)` 给 `finish_tex_bound_save_worker(attempt, result)`。
 
 **worker 顺序**：
 
@@ -963,29 +963,57 @@ pub(super) fn run_tex_bound_worker(
 ```
 
 1. 先调用 `preflight.check_existing(check_request, cancel)`。
-2. 只有 `ExistingFileCheckOutcome::MatchesBaseline` 才继续；其余直接返回 `Preflight(outcome)`，**绝不调用** `replace_existing`。若此时 `cancel.is_cancelled()`，返回 `Preflight(Cancelled)`，也不调用 replace。
+2. 仅 `ExistingFileCheckOutcome::MatchesBaseline` 继续；其余直接返回 `Preflight(outcome)`，**绝不调用** `replace_existing`。若此时 `cancel.is_cancelled()`，返回 `Preflight(Cancelled)`，不调用 replace。
 3. 构造 `ExistingFileReplaceRequest::new(target, baseline, bytes, check_request.attempt())`；出错返回 `ReplaceRequest(error)`。
-4. 调用 `replace.replace_existing(&request, cancel)`；不捕获并重试，不调用任何 history 端口。`Replaced{baseline}` 是唯一成功；`Unknown` 不再重试或二次写入。
-5. worker 外层的 `blocking` 任务失败/panic、或返回 attempt 不匹配，由完成阶段按 panic 处理。
+4. 调用 `replace.replace_existing(&request, cancel)`；不捕获重试、不调用任何 history 端口。`Replaced { baseline }` 是唯一成功，`Unknown` 不二次写入。
 
 **完成阶段（`finish_tex_bound_save_worker`）**：
 
 - 先递增 `file_lease_epoch`。
 - 若 `save_phase != WorkerRunning`、`save_ticket != Some(attempt)`、`bound_save_context.attempt != attempt` 或 `context.docs_ticket.number != attempt`，视为旧 worker 完成并静默忽略；不得修改当前任何保存上下文/结果。
 - `panicked` 为 `worker` 返回 `Err(())` 或内部 attempt 不匹配。
-- `context_current = session.tex_bound_target_matches(open, target_id, baseline)`：校验当前快照仍为 `WriterFormat::Tex`、目标 ID 相同、TeX 标签 bound target ID 相同、baseline 相同、owner 一致；**不要求 revision 相同**，因为保存期间允许继续编辑，docs 票据的 captured revision 决定 `StillDirty`。
+- `context_current = session.tex_bound_target_matches(&context.docs_ticket, &context.baseline)`。**owner 来自 ticket，不来自 `BoundSaveContext` 字段**。
 - `unknown = panicked || outcome.is_unknown()`（`Replace(Unknown)`）。
 - docs outcome：
-  - `unknown` 时始终传 `SaveOutcome::Unknown`（当前票据仍有效时），即使上下文已变化，也保留 fail-closed reconcile 锁；不自动重试。
-  - 否则 `context_current` 时使用 `outcome.docs_outcome()`；上下文失效时传 `SaveOutcome::Failed`，不把旧结果当成功。
+  - `unknown`（当前票据仍有效时）始终传 `SaveOutcome::Unknown`，即使上下文已变化也保留 fail-closed reconcile 锁；不自动重试。
+  - 否则 `context_current` 使用 `outcome.docs_outcome()`；上下文失效传 `SaveOutcome::Failed`，不把旧结果当成功。
 - `new_baseline` 仅当 `context_current && !panicked` 且 outcome 为 `Replace(Replaced { baseline })` 时取该 baseline。
-- 调用 `session.complete_tex_bound_save(docs_ticket, docs_outcome, &context.baseline, new_baseline)`：先由 `workspace.complete_save` 结算票据；只有 `Clean`/`StillDirty`、`new_baseline` 存在、当前 `workspace` 目标仍匹配、TeX `bound_target` 的目标 ID 与期望 baseline 仍匹配时才更新 `tex_tabs[open].bound_target.baseline = Some(new_baseline)`。`Unknown` 由 docs 设置 reconcile 锁，baseline 不变；失败、取消、Stale 不更新 baseline。
+- 调用 `session.complete_tex_bound_save(docs_ticket, docs_outcome, &context.baseline, new_baseline)`：先由 `workspace.complete_save` 结算票据；只有 `Clean`/`StillDirty`、`new_baseline` 存在、当前 `workspace` 目标与 `ticket.owner` 匹配、TeX `bound_target` 的目标 ID 与期望 baseline 仍匹配时才更新 `tex_tabs[open].bound_target.baseline`。`Unknown` 由 docs 设置 reconcile 锁，baseline 不变；失败、取消、Stale 不更新 baseline。
 - 若 `unknown || context_current`，采用 `completion.result`；否则映射为 `SaveResult::Stale`。
-- `sync()` 后按 `tex_bound_feedback` 生成反馈，调用 `finish_tex_save_result`（设置 `SavePhase::Result`、清除 `CLOSE_SAVE_PENDING`、清除 `save_context`/`tex_save_context`/`bound_save_context`/票据/cancel、设置 status 或 error）。**不修改标题、不调用 `record_tex_bound_target`、不调用 `rename_document`。**
+- `sync()` 后按 `tex_bound_feedback` 生成反馈，调用 `finish_tex_save_result`（设置 `SavePhase::Result`、清除 `CLOSE_SAVE_PENDING`、清除 contexts/票据/cancel、设置 status 或 error）。**不修改标题、不调用 `record_tex_bound_target`、不调用 `rename_document`。**
 
-**结果与反馈映射表**：
+#### 启动、捕获、租约与边界结果映射
 
-| 条件/端口结果 | docs outcome | 结果/反馈 |
+**捕获/启动（`BoundSaveCaptureError` / `BoundSaveBegin` / 租约）**：
+
+| 分支 | docs/端口 | 反馈与状态 |
+|---|---|---|
+| `BoundSaveCaptureError::NoActiveDocument` | 不签票据、不调端口 | `TexSaveReplaceNotStarted` |
+| `BoundSaveCaptureError::TargetMismatch` | 同上 | `TexSaveReplaceNotStarted` |
+| `BoundSaveCaptureError::Reconciling` | 同上 | 无新错误；由 reconciling 派生持久 `TexSaveReplaceUnknown`/`TexSaveUnknown`，不启动 |
+| `BoundSaveCaptureError::PromptActive` / `InputPending` | 同上 | `TexSaveBlocked` |
+| `BoundSaveCaptureError::NotDirty` | 同上 | no-op；下一次渲染显示 `BoundClean` / `TexSaveBound`，不写 |
+| `BoundSaveCaptureError::NoBaseline` | 同上 | `TexSaveNoBaseline` |
+| `BoundSaveCaptureError::TooLarge` | 同上 | `TexSaveTooLarge`（捕获路径经 `TexSource` 不可达，见下方层表；`begin`/纯映射覆盖） |
+| `BoundSaveBegin::Started(ticket)` | 继续 | 登记 `BoundSaveContext`，进入 worker |
+| `BoundSaveBegin::TargetMismatch` | 无票据 | `TexSaveReplaceNotStarted` |
+| `BoundSaveBegin::NoBaseline` | 无票据 | `TexSaveNoBaseline` |
+| `BoundSaveBegin::TooLarge` | 无票据 | `TexSaveTooLarge` |
+| `BoundSaveBegin::Blocked` | 无票据 | `TexSaveBlocked` |
+| `BoundSaveBegin::Refused(Refusal::NotDirty)` | 无票据 | no-op；显示 `BoundClean` / `TexSaveBound` |
+| `BoundSaveBegin::Refused(Refusal::Reconciling)` | 无票据 | no-op；由 reconciling 派生持久错误 |
+| `BoundSaveBegin::Refused(Refusal::IdentityExhausted)` | 无票据 | `TexSaveReplaceNotStarted` |
+| `BoundSaveBegin::Refused(_)` 其他 | 无票据 | `TexSaveReplaceNotStarted` |
+| `begin` 后 ticket 的 owner/revision/target 与 capture 不一致 | `complete_save(Failed)` 结清；无 worker | `TexSaveReplaceNotStarted` |
+| `ExistingFileCheckRequest::new` 错误 | `complete_save(Failed)` 结清；无 worker | `TexSaveReplaceNotStarted` |
+| `FileWorkerLease::acquire` 失败（状态门后竞态） | 无 docs ticket、无端口 | 若当前无其他 save pending：`TexSaveBlocked` 错误/reason；若其他保存已置 pending：静默返回，不清除对方上下文/状态 |
+| 完成时 worker attempt 不匹配 / 旧 callback | 忽略 | 保持当前 attempt 状态不变 |
+| 完成时 `panic`/`Err`（当前票据） | docs `Unknown` | `TexSaveReplaceUnknown`；reconciling，不自动重试 |
+| `Preflight(MatchesBaseline)` 被纯映射直接构造 | 防御性 `docs_outcome = Failed` | `TexSaveReplaceFailed`；`run_tex_bound_worker` 不得真实返回它（进入 replace 前已消耗） |
+
+**预检/替换结果映射**：
+
+| 条件/端口结果 | docs outcome | 反馈/状态 |
 |---|---|---|
 | 预检 `MatchesBaseline` | 继续 replace | 不单独产生反馈 |
 | 预检 `Changed` | `Failed` | `TexSaveChanged`；不调用 replace |
@@ -996,55 +1024,55 @@ pub(super) fn run_tex_bound_worker(
 | 预检 `Cancelled` | `Cancelled` | `TexSaveReplaceCancelled` |
 | replace `Replaced { baseline }` + Clean | `Saved` | `TexSaveReplaced`；更新 baseline；dirty=false |
 | replace `Replaced { baseline }` + StillDirty | `Saved` | `TexSaveStillDirty`；更新 baseline；保持 dirty |
+| replace `Replaced { baseline }` + `context_current == true` + docs `Stale` | docs `Stale`（票据未接受/重复完成） | `TexSaveReplacedStale`；不更新 baseline、不标记 saved；保留当前 dirty/标题 |
+| replace `Replaced { baseline }` + `context_current == false` | 传 `Failed` | `TexSaveReplacedStale`；不更新 baseline、不标记 saved；文件可能已替换 |
 | replace `Changed` | `Failed` | `TexSaveChanged`；未覆盖（发布前失败） |
 | replace `Missing`、`ParentMissing` | `Failed` | `TexSaveMissing` |
 | replace `Unsafe`、`UnsafeMetadata`、`UnsafeParent`、`UnsafePath`、`ParentNotDirectory` | `Failed` | `TexSaveUnsafe` |
 | replace `PermissionDenied` | `Failed` | `TexSavePermission` |
-| replace `Unsupported`、`Unavailable`、`RecoveryFailed`、`StageFailed`、`Failed` | `Failed` | `TexSaveReplaceFailed`（磁盘满通常落在此类，或发布后不确定转 Unknown；不宣称诊断） |
+| replace `Unsupported`、`Unavailable`、`RecoveryFailed`、`StageFailed`、`Failed` | `Failed` | `TexSaveReplaceFailed`（磁盘满通常在此，或发布后不确定转 Unknown；不宣称诊断） |
 | replace `Cancelled` | `Cancelled` | `TexSaveReplaceCancelled`；未发布 |
 | replace `Unknown` | `Unknown` | `TexSaveReplaceUnknown`；reconciling，不自动重试 |
-| 请求 `AttemptZero` | `Failed` | `TexSaveReplaceNotStarted` |
-| 请求 `TooLarge` 或捕获超过 8 MiB | 不启动/`Failed` | `TexSaveTooLarge`；不写入 |
-| worker panic / blocking 失败 / attempt 不匹配 | `Unknown`（当前票据） | `TexSaveReplaceUnknown`；reconciling，不自动重试 |
-| `Replaced` 但 `context_current == false` | `Failed` | `TexSaveReplacedStale`；不更新 baseline、不标记已保存；保留 dirty |
+| 请求 `AttemptZero` | `Failed` | `TexSaveReplaceNotStarted`（纯映射；见层表） |
+| 请求 `TooLarge` | `Failed`/不启动 | `TexSaveTooLarge`；不写入 |
 | 非 replaced 的 Stale | `Stale` | `TexSaveReplaceStale`；不成功、不更新 baseline |
 | 失败/取消后再次保存 | 新票据 | 重新执行基线预检；不沿用旧结果 |
 
-`TexSaveReplacedStale` 场景下磁盘可能已被替换，但标签未标记 saved，旧 baseline 未更新；下一次预检会因基线不匹配拒绝覆盖，避免把未知状态当成功。
+`TexSaveReplacedStale` 下磁盘可能已被替换，但标签未 saved、旧 baseline 未更新；下一次预检因基线不匹配拒绝覆盖，避免把未知状态当成功。`Replaced + context_current + docs Stale` 与 `context_current == false` 都归到 `TexSaveReplacedStale`，不产生成功 status。
 
 **并发、陈旧与无数据损失不变量**：
 
-- **编辑中 worker**：允许；docs 票据捕获旧 revision，成功后为 `StillDirty`，更新 baseline 到已写版本，当前更新编辑仍 dirty，不丢数据；再次保存写新版本。
-- **dialog 中编辑（首存）**：继续由 `tex_save_dialog_current`（`note_session_tex_save.rs:59-77`）拒绝；返回 `TexSaveNotStarted`，不签票据、不写文件。
-- **陈旧 ticket/generation**：`begin_tex_bound_save` 校验 `revision`、`owner`、目标、baseline；worker 完成校验 ticket number、context attempt、current target/baseline/owner。旧 worker 回调绝不 completed 新票据；旧 `OpenId` 或旧 `OwnerGeneration` 不匹配即拒。编辑器挂载 `generation` 不作为保存身份，因为视图重挂载不是新的文档 owner；保存身份由 `OpenId + OwnerGeneration + SaveTicket.number` 决定。
-- **切标/关闭**：`save_pending` 继续阻止 `cycle_tabs`、`activate_tab`、关闭和导航（`note_tab_cycle.rs:23`、`note_tabs.rs:182`）；关闭触发 `save_close_blocked`（`note_save/flow.rs:30`）返回 `CLOSE_SAVE_PENDING`，不取消 worker、不丢弃数据。TeX 关闭提示仍只有 `note-close-cancel`/`note-close-discard`，无 Save/Save copy。
-- **Note+TeX 混合租约**：覆盖保存必须获取同一个 `file_lease`，worker 闭包持有到完成；`save_phase` 与 `save_pending` 共享。Note 保存进行中 TeX `tex-save` 为 `Pending`/`Blocked` 且不调用端口；反过来亦然。完成时递增 `file_lease_epoch`。
-- **外部修改**：预检 `Changed` 绝不调用 replace；若预检后竞态，replace 适配器发布前重验返回 `Changed`，不 rename；错误显示、dirty 保留。
-- **只读/磁盘满**：`PermissionDenied` → `TexSavePermission`；`StageFailed`/`Failed`/`RecoveryFailed` → `TexSaveReplaceFailed`；发布前失败目标不变、dirty 保留；发布后 fsync/确认失败返回 `Unknown` → reconciling。退出码/OS 错误文本不进入 UI。
-- **取消**：无用户可见取消按钮，取消仅由端口返回 `Cancelled`/`CancelFlag` 注入；发布前取消不覆盖，发布后不确定按 `Unknown`。失败或取消均不改变 `saved_revision`，dirty 保持。
-- **旧 worker 完成**：attempt/context 不匹配立即忽略；当前成功结算后旧回调不得清除新 status/error、不得改新 baseline。
-- **reconcile 持久性**：`tex_save_error_text` 在 `active.reconciling` 时持续显示未知错误；首次保存 unknown 用 `TexSaveUnknown`（baseline 不可用），覆盖保存 unknown 用 `TexSaveReplaceUnknown`（baseline 仍可用），与 Note 保存/切签无关。
+- 编辑中 worker：允许；docs 票据捕获旧 revision，成功后 `StillDirty`，baseline 更新到已写版本，当前更新编辑仍 dirty；再次保存写新版本。
+- dialog 中编辑（首存）：继续由 `tex_save_dialog_current`（`note_session_tex_save.rs:59-77`）拒绝；`TexSaveNotStarted`，不签票据/不写。
+- 陈旧 ticket/generation：`begin_tex_bound_save` 校验 revision/owner/target/baseline；`tex_bound_target_matches(&SaveTicket, &CreatedFileBaseline)` 校验 `ticket.open`、`ticket.target`、`ticket.owner`、当前快照目标/owner/format/reconciling、TeX bound target ID/baseline；**不比较 revision**（编辑中 worker 合法）。旧 `OpenId`、旧 owner、旧 ticket/attempt 全部拒收。编辑器挂载 `generation` 不作保存身份；视图重挂载不是新文档 owner。
+- 切标/关闭：`save_pending` 阻止 `cycle_tabs`/`activate_tab`/关闭/导航；`save_close_blocked` 返回 `CLOSE_SAVE_PENDING`，不取消 worker、不丢数据；关闭提示仍仅 Cancel/Discard。
+- Note+TeX 混合租约：覆盖保存必须取得共享 `file_lease` 并持有至 worker 返回；`save_phase` 共享。Note 保存进行中 TeX 为 `Pending`/`Blocked` 且无端口调用；反之亦然。完成递增 `file_lease_epoch`。
+- 外部修改：预检 `Changed` 不调用 replace；预检后竞态由 replace 适配器发布前重验返回 `Changed`，不 rename；dirty 保留。
+- 只读/磁盘满：`PermissionDenied` → `TexSavePermission`；`StageFailed`/`Failed`/`RecoveryFailed` → `TexSaveReplaceFailed`；发布前失败目标不变、dirty 保留；发布后 fsync/确认失败返回 `Unknown` → reconciling。
+- 取消：无用户可见取消控件；仅端口 `Cancelled`/`CancelFlag` 注入。发布前取消不覆盖；发布后不确定按 `Unknown`。失败/取消不改变 `saved_revision`，dirty 保持。
+- 旧 worker：attempt/context 不匹配立即忽略；当前成功结算后旧回调不得清除新 status/error 或改新 baseline。
+- reconcile 持久性：`tex_save_error_text` 在 `active.reconciling` 时持续派生：`baseline_available == true` 用 `TexSaveReplaceUnknown`，`false` 用 `TexSaveUnknown`；切 Note 保存再切回仍显示；无自动重试。
 
 #### 选择器、标题、dirty 与保存状态不变量
 
-**不新增选择器**；复用现有：
+不新增选择器；复用现有：
 
-- `tex-save`（`tex_save_view.rs:17`）：动作；未绑定标签标签为 `TexSave`（“Save…”），已绑定标签标签为新增 `TexSaveBoundAction`（“Save”）；可见文案与可访问名一致。
+- `tex-save`（`tex_save_view.rs:17`）：未绑定标签动作标签为 `TexSave`（“Save…”）；已绑定标签为新增 `TexSaveBoundAction`（“Save”）；可见文案与可访问名一致。
 - `tex-save-pending`（`tex_editor.rs:340`）：仅首次保存 `DialogPending`。
-- `tex-save-running`（`tex_editor.rs:356`）：`WorkerRunning`，首存和覆盖共用。
-- `tex-save-error`（`tex_editor.rs:360`）：phase Result 的错误，或 reconciling 的持久未知错误（由 `tex_save_error_text` 派生，不依赖 `save_error` 是否存活）。
-- `tex-save-status`（`tex_editor.rs:363`）：phase Result 且非 reconciling 的成功/StillDirty；reconciling 时不显示。
-- `tex-save-reason`（`tex_editor.rs:366`）：`TexSaveBound`（已绑定无更改）、`TexSaveNoBaseline`（无基线）、`TexSaveBlocked`（阻断）；pending/reconciling 不显示。
-- `tex-source-badge`（`tex_editor.rs:84`）：未绑定且非 reconciling 显示；一旦目标绑定或 reconciling 隐藏。
-- `tex-dirty-status`（`tex_editor.rs:101`）：改用共享 `note_editor::status_message`（`note_editor.rs:200-220`，仅改为 `pub(crate)`）：`input_pending` → `NoteStatusComposing`，`reconciling` → `NoteStatusReconciling`，已绑定 dirty/clean → `NoteStatusDirtySaved`/`NoteStatusCleanSaved`，未绑定 dirty/clean → 现有 memory-only 文案。不得在绑定后仍显示“memory only”。
-- 标签标题仍由 `note_tabs_tex::label`（`note_tabs_tex.rs:20-31`）生成：dirty 加 `•`，reconciling 加 `?`，IME 加 `…`。覆盖保存不改标题、`TabTitleKind` 或绑定；只有首存成功才设置字面文件名标题（`note_session_tex_save.rs:121-150`）。
+- `tex-save-running`（`tex_editor.rs:356`）：`WorkerRunning`，首存与覆盖共用。
+- `tex-save-error`（`tex_editor.rs:360`）：phase Result 错误，或 reconciling 的持久未知错误。
+- `tex-save-status`（`tex_editor.rs:363`）：phase Result 且非 reconciling 的成功/StillDirty；reconciling 不显示。
+- `tex-save-reason`（`tex_editor.rs:366`）：`TexSaveBound`（已绑定无更改）、`TexSaveNoBaseline`、`TexSaveBlocked`；pending/reconciling 不显示。
+- `tex-source-badge`（`tex_editor.rs:84`）：未绑定且非 reconciling 显示；目标绑定或 reconciling 隐藏。
+- `tex-dirty-status`（`tex_editor.rs:101`）：改用共享 `note_editor::status_message`（`note_editor.rs:200-221`，仅改为 `pub(crate)`）：`input_pending` → `NoteStatusComposing`，`reconciling` → `NoteStatusReconciling`，已绑定 dirty/clean → `NoteStatusDirtySaved`/`NoteStatusCleanSaved`，未绑定 dirty/clean → 现有 memory-only 文案。绑定后不得继续显示 memory-only。
+- 标签标题由 `note_tabs_tex::label`（`note_tabs_tex.rs:20-31`）生成：dirty 加 `•`，reconciling 加 `?`，IME 加 `…`。覆盖保存不改标题、`TabTitleKind` 或绑定；只有首存成功才设置字面文件名标题（`note_session_tex_save.rs:121-153`）。
 - 关闭提示、`note-tab-*`、`note-close-*` 不变；无 Save/Save a copy。
-- `Ctrl+S`：活动未绑定 TeX 仍走首次保存对话框；活动已绑定 TeX dirty 走覆盖 worker（无对话框）；clean/blocked/reconciling 无动作；Note 路由不变（`note_commands.rs:141-144`、`note_window.rs:159-161`）。
-- 无 `Compile`、`Preview`、`Save a copy`、`Save history`、`Rename` 新控件或文案；不得出现“compiled/preview ready/success”字样。
+- `Ctrl+S`：活动未绑定 TeX 仍走首存对话框；活动已绑定 TeX dirty 走覆盖 worker（无对话框）；clean/blocked/reconciling 无动作；Note 路由不变（`note_commands.rs:141-144`、`note_window.rs:159-161`）。
+- 无 `Compile`、`Preview`、`Save a copy`、`Save history`、`Rename` 新控件或文案。
 
-#### 本地化（`args=[]`、`critical=false`、缺失目录显示 `[unavailable]`）
+#### 本地化（`args=[]`、`critical=false`，缺目录显示 `[unavailable]`）
 
-`TexSave`、`TexSavePending`、`TexSaveRunning`、`TexSaveStillDirty`、`TexSaveExists`、`TexSaveNotCreated`、`TexSaveNotTex`、`TexSaveBlocked` 保持现有文案并复用；`TexSaveSaved`、`TexSaveCancelled`、`TexSaveUnknown`、`TexSaveNotStarted`、`TexSaveStale` 保留给首次保存/首存调和并保持不变。新增 14 个 ID，修改 1 个 ID（`TexSaveBound` 必须改，否则“本切片不提供后续保存”已为假）。
+`TexSave`、`TexSavePending`、`TexSaveRunning`、`TexSaveStillDirty`、`TexSaveExists`、`TexSaveNotCreated`、`TexSaveNotTex`、`TexSaveBlocked` 保持现有文案并复用；`TexSaveSaved`、`TexSaveCancelled`、`TexSaveUnknown`、`TexSaveNotStarted`、`TexSaveStale` 保留给首存/首存调和。新增 14 个 ID，修改 1 个 ID（`TexSaveBound` 必须改，旧文案已为假）。
 
 | ID / key | en | zh-CN | zh-TW | ja | ko | es |
 |---|---|---|---|---|---|---|
@@ -1064,11 +1092,29 @@ pub(super) fn run_tex_bound_worker(
 | `TexSaveReplaceFailed` / `tex.save.replace_failed` | The file could not be overwritten because of an operating-system error; nothing was overwritten. Your edits are still unsaved. | 由于操作系统错误，无法覆盖文件；未覆盖任何内容。你的编辑仍未保存。 | 由於作業系統錯誤，無法覆寫檔案；未覆寫任何內容。你的編輯仍未儲存。 | オペレーティングシステムのエラーによりファイルを上書きできませんでした。何も上書きされていません。編集内容はまだ保存されていません。 | 운영 체제 오류로 파일을 덮어쓸 수 없었습니다. 아무것도 덮어쓰지 않았습니다. 편집 내용은 아직 저장되지 않았습니다. | No se pudo sobrescribir el archivo debido a un error del sistema operativo; no se sobrescribió nada. Tus cambios siguen sin guardar. |
 | `TexSaveTooLarge` / `tex.save.too_large` | The document is larger than the 8 MiB save limit; nothing was overwritten. | 文档超过 8 MiB 的保存上限；未覆盖任何内容。 | 文件超過 8 MiB 的儲存上限；未覆寫任何內容。 | 文書が 8 MiB の保存上限を超えています。何も上書きされていません。 | 문서가 8 MiB 저장 한도를 초과했습니다. 아무것도 덮어쓰지 않았습니다. | El documento supera el límite de guardado de 8 MiB; no se sobrescribió nada. |
 
-缺键行为：所有新增/修改 ID 均为非 critical、无参数；缺失时 `text_for` 显示 `[unavailable]`，但按钮启用/禁用、绑定、dirty、保存票据和状态机不变（不因缺键阻止保存或伪造成功）。`TexSaveReplaceUnknown`/`TexSaveUnknown` 的持久选择由 `baseline_available` 派生；两者缺失均显示 `[unavailable]`。现有 `TexSave*` 非 critical 契约继续覆盖。
+缺键行为：全部新增/修改 ID 均非 critical、无参数；缺失时 `text_for` 显示 `[unavailable]`，按钮启用/禁用、绑定、dirty、票据和状态机不变。`TexSaveReplaceUnknown`/`TexSaveUnknown` 的持久选择由 `baseline_available` 派生。
+
+**预算修正（含并发 outline IDs；当前工作树实测）**：
+
+| 文件 | 当前 → 新上限 | 说明 |
+|---|---|---|
+| `message_id.rs` | 292 → ≤320 | +14 新枚举项 = 306；留并发余量 |
+| `message_id_registry.rs` | 295 → ≤325 | +14 = 309 |
+| `message_keys.rs` | 301 → ≤330 | +14 = 315 |
+| `message_metadata.rs` | 272 → ≤305 | +14 = 286 |
+| `builtin/tex_save/en.rs` | 47 → ≤140 | 14 新长文案；预计约 100 |
+| `builtin/tex_save/es.rs` | 50 → ≤170 | 西语长文案；预计约 120 |
+| `builtin/tex_save/{ja,ko}.rs` | 47/50 → ≤160 | 同上 |
+| `builtin/tex_save/{zh_cn,zh_tw}.rs` | 29/29 → ≤120 | 同上 |
+| `builtin/tex_save/mod.rs` | 6 → 不变 | 不拆；仍汇总六语言 |
+| `builtin/mod.rs` | 34 → 不变 | 已 `mod tex_save;`（12 行）；六个主 catalog 各自 `entries.extend(super::tex_save::<lang>::entries())`（如 `en.rs:513`、`es.rs:577`） |
+| `builtin/en.rs` / `es.rs` | 515 / 579 → 不变 | 新条目只在 `tex_save` 子模块；主文件不碰，保持 <600 |
+
+不拆分 `tex_save` 子模块；若实现超上述 cap，才按语言拆成 `tex_save/bound_*.rs`，由 `tex_save/mod.rs` 聚合；`builtin/mod.rs` 无需改动。`tex_save_contract.rs` 89 → ≤190（28 个 ID 六语言 + 缺键契约）；`tex_outline_contract.rs` 不碰。
 
 #### 精确 Rust 类型/API 与不变量
 
-**没有 TypeScript 改动**；以下均为 Rust/NSH。
+没有 TypeScript 改动；以下是 Rust/NSH API。
 
 ```rust
 // apps/nekooffice/src/note/note_session_tex_bound_save.rs
@@ -1083,12 +1129,12 @@ pub(crate) struct TexBoundSaveCapture {
 }
 ```
 
-- `Debug` 只暴露 `target_len`、`baseline` 长度、`bytes_len`、revision/owner，不泄露路径、内容或哈希；字段构造留在模块内/测试辅助。
-- `NoteSession::capture_active_tex_bound_save(&self) -> Result<TexBoundSaveCapture, BoundSaveCaptureError>`：捕获前条件如状态机；`bytes` 复制自 `TexSource::bytes()`，不得超过 `MAX_SELECTED_FILE_BYTES`。
-- `NoteSession::begin_tex_bound_save(&mut self, &TexBoundSaveCapture) -> BoundSaveBegin`：同一 mutable session 步骤内重验；票据必须匹配 capture；不绑定新 target、不改标题。
-- `NoteSession::tex_bound_target_matches(&self, OpenId, &SaveTargetId, &CreatedFileBaseline) -> bool`：目标、TeX 标签绑定、baseline、owner 一致；不比较 revision。
-- `NoteSession::complete_tex_bound_save(&mut self, SaveTicket, SaveOutcome, &CreatedFileBaseline, Option<CreatedFileBaseline>) -> SaveCompletion`：只有当 docs 返回 `Clean`/`StillDirty` 且新的 baseline 存在、当前 TeX 绑定仍匹配时更新 baseline；`Unknown` 只由 docs 锁住，不更新 baseline。
-- `TexBoundSaveCapture` 仅由 `capture_active_tex_bound_save` 生成；不使用 `SelectedFileTarget::new` 或用户输入路径，不接受 `PathBuf` 作为新接口。
+- `Debug` 只暴露 `target_len`、baseline 长度、`bytes_len`、revision/owner，不泄露路径/内容/哈希。
+- `NoteSession::capture_active_tex_bound_save(&self) -> Result<TexBoundSaveCapture, BoundSaveCaptureError>`：捕获条件如上；`bytes` 来自 `TexSource::bytes()`；不超过 `MAX_SELECTED_FILE_BYTES`。
+- `NoteSession::begin_tex_bound_save(&mut self, &TexBoundSaveCapture) -> BoundSaveBegin`：同一 mutable session 步骤重验；票据必须匹配 capture；不绑定新 target、不改标题。
+- `NoteSession::tex_bound_target_matches(&self, ticket: &SaveTicket, expected_baseline: &CreatedFileBaseline) -> bool`：比较 `snapshot.open == ticket.open`、`snapshot.format == WriterFormat::Tex`、`snapshot.target == Some(&ticket.target)`、`snapshot.owner == ticket.owner`、`snapshot.reconciling == false`，以及 `tex_tabs[ticket.open].bound_target` 的目标 ID/baseline；**不比较 ticket.revision**。这样 owner 事实来自 `SaveTicket`，不虚构 `BoundSaveContext.owner` 字段。
+- `NoteSession::complete_tex_bound_save(&mut self, SaveTicket, SaveOutcome, &CreatedFileBaseline, Option<CreatedFileBaseline>) -> SaveCompletion`：先结算 docs；只有 `Clean`/`StillDirty`、新 baseline 存在、当前目标与 owner、TeX bound target ID 与期望 baseline 仍匹配时更新 baseline；`Unknown`/失败/取消/Stale 不更新。
+- `TexBoundSaveCapture` 仅由 `capture_active_tex_bound_save` 生成；不接受任意 `PathBuf` 新接口。
 
 ```rust
 // apps/nekooffice/src/note/tex_bound_save.rs
@@ -1100,82 +1146,83 @@ pub(crate) enum TexBoundWorkerOutcome {
 }
 ```
 
-- `TexBoundWorkerOutcome::docs_outcome/is_unknown/new_baseline/is_replaced` 提供纯映射；`run_tex_bound_worker(...)` 如上；`tex_bound_feedback(SaveResult, Option<&TexBoundWorkerOutcome>, bool) -> TexSaveFeedback` 纯映射。
-- 不变量：`check_request.attempt() == replace_request.attempt() == ticket.number != 0`；`check_request.target()/baseline()` 与传入 replace 的 target/baseline 是同一 capture 克隆；检查非 `MatchesBaseline` 时 replace 调用次数必须为 0；`Unknown`/panic 不重试。
-- `TexSaveFeedback` 复用 `tex_save.rs:23-35` 的 `Status(MessageId)/Error(MessageId)`；新 ID 仍由 `text_for` 渲染。
+- `docs_outcome`/`is_unknown`/`new_baseline`/`is_replaced` 纯映射；`run_tex_bound_worker(...)` 如上；`tex_bound_feedback(SaveResult, Option<&TexBoundWorkerOutcome>, bool) -> TexSaveFeedback` 纯映射。
+- 不变量：`check_request.attempt() == replace_request.attempt() == ticket.number != 0`；target/baseline 是同一 capture 克隆；非 `MatchesBaseline` 时 replace 调用次数为 0；`Unknown`/panic 不重试；`Preflight(MatchesBaseline)` 仅作为纯映射防御输入，映射 `Failed`/`TexSaveReplaceFailed`，worker 不返回它。
+- `TexSaveFeedback` 复用 `tex_save.rs:23-35`。
 
 **必须写在 enforcement 点的 why 注释**：
 
-- 捕获处：为何用 `source.bytes()` 而非 view（精确保留 BOM/CRLF/CR/未知命令，禁止归一化）。
-- 预检处：为何必须 `MatchesBaseline` 才进入 replace（防止把变化的文件交给替换事务）。
-- worker 处：为何不调用 history、为何 `Unknown` 不重试/不二次写。
-- 完成处：为何 panic/Unknown 即使上下文变化也优先传 docs `Unknown`（保留 fail-closed reconcile 锁）；为何 baseline 只在当前上下文且 Clean/StillDirty 时更新（不得把新基线贴到错误标签）；为何旧 attempt 直接忽略（不能结清新票据）。
-- 流启动处：为何 lease 在 docs 票据之前获取并持有到 worker 返回（Note+TeX 互斥）；为何无对话框、无 rename、无 Save copy。
-- UI 状态处：为何 reconciling 优先于 bound/dirty；为何绑定后使用 saved dirty status、隐藏 memory-only badge；为何无新控件/无假成功。
+- 捕获处：为何用 `source.bytes()` 而非 view（精确保留 BOM/CRLF/CR/未知命令）。
+- 预检处：为何必须 `MatchesBaseline` 才进入 replace。
+- worker 处：为何无 history、为何 `Unknown` 不重试/不二次写。
+- 完成处：为何 panic/Unknown 优先传 docs `Unknown`；为何 baseline 只在当前上下文且 Clean/StillDirty 时更新；为何旧 attempt 直接忽略。
+- 流启动处：为何 lease 先于 docs 票据并持有至 worker 返回；为何无对话框/rename/Save copy。
+- UI 状态处：为何 reconciling 优先；为何绑定后 dirty status 用 saved 变体、隐藏 memory-only badge。
 
-**安全/回滚顺序注释**：不直接 fs；目标来自已验证 `SelectedFileTarget`；适配器负责父目录无 symlink/openat2、旧副本、发布前重验、rename 后不确定性；应用不重试、不二次写。`ExistingFileCheckPort` 是只读预检，`ExistingFileReplacePort` 是唯一写入边界。
-
-#### 文件白名单与行预算（业务 <400、硬上限 600；测试 <800）
+#### 文件白名单与行预算（当前工作树；业务 <400、硬上限 600；测试 <800）
 
 **修改（业务）**
 
 | 文件 | 当前 → 上限 | 目的 |
 |---|---|---|
-| `apps/nekooffice/src/note.rs` | 290 → ≤310 | 注册新模块；`ActiveTexView.baseline_available` |
+| `apps/nekooffice/src/note.rs` | 292 → ≤315 | 注册新模块；`ActiveTexView.baseline_available` |
 | `apps/nekooffice/src/note/note_session_view.rs` | 64 → ≤80 | `tex_active_view` 计算基线可用 |
 | `apps/nekooffice/src/note/note_session_tex_bound_save.rs` | 新 ≤300 | TeX bound capture/begin/match/complete |
-| `apps/nekooffice/src/note/tex_bound_save.rs` | 新 ≤340 | bound worker/outcome/feedback/单测 |
+| `apps/nekooffice/src/note/tex_bound_save.rs` | 新 ≤340 | worker/outcome/feedback/单测 |
 | `apps/nekooffice/src/note/tex_bound_save_flow.rs` | 新 ≤330 | UI 启动/完成/租约/陈旧守卫 |
 | `apps/nekooffice/src/note/tex_save.rs` | 193 → ≤230 | `TexSaveControlState` 扩展 |
 | `apps/nekooffice/src/note/tex_save_flow.rs` | 290 → ≤330 | `begin_tex_save` 分派首存/覆盖 |
-| `apps/nekooffice/src/note/tex_save_view.rs` | 166 → ≤230 | 新状态/reason/error 选择与按钮标签 |
-| `apps/nekooffice/src/note/tex_editor.rs` | 369 → ≤385 | 使用共享 dirty status，绑定 saved 变体 |
-| `apps/nekooffice/src/note/note_editor.rs` | 369 → ≤370 | 仅将 `status_message` 提升为 `pub(crate)` |
+| `apps/nekooffice/src/note/tex_save_view.rs` | 166 → ≤230 | 新状态/reason/error/按钮标签 |
+| `apps/nekooffice/src/note/tex_editor.rs` | 370 → ≤390 | 使用共享 dirty status |
+| `apps/nekooffice/src/note/note_editor.rs` | 315 → ≤320 | 仅 `status_message` 改 `pub(crate)` |
 
-**不改**：`apps/nekooffice/src/note/note_ui.rs`（395，复用现有 `bound_save_context`）、`note_session_tex.rs`（295）、`note_session_tex_save.rs`（190）、`note_save/*`、`crates/nekooffice-storage/*`、`crates/nekooffice-platform/*`。不新增 Cargo 依赖，不改锁文件。
+**不改**：`note_ui.rs`（397，复用现有 `bound_save_context`）、`note_session_tex.rs`（295）、`note_session_tex_save.rs`（190）、`note_save/*`、storage/platform、Cargo/lockfile。
 
-**本地化**
+**本地化**：见“预算修正”表；`message_*` 四个文件、`builtin/tex_save/*`、`tests/tex_save_contract.rs` 89→≤190。不碰 `builtin/mod.rs`、`builtin/en.rs`、`builtin/es.rs`（已有 outline/tex_save 接线）。
 
-- `crates/nekooffice-localization/src/message_id.rs` 289 → ≤300；`message_id_registry.rs` 292 → ≤305；`message_keys.rs` 298 → ≤310；`message_metadata.rs` 269 → ≤280。
-- `crates/nekooffice-localization/src/builtin/tex_save/{en,es,ja,ko,zh_cn,zh_tw}.rs` 各自 29–50 → ≤90；`builtin/mod.rs` 不变，继续由六语言 `entries()` 汇总。
-- `crates/nekooffice-localization/tests/tex_save_contract.rs` 89 → ≤170（28 个 ID 六语言、缺键、非 critical/无参数）。
-
-**测试（均按行为域拆分，测试文件 <800）**
+**测试（均 <800）**
 
 - 新 `apps/nekooffice/src/note/tex_bound_save_flow_guard.rs` ≤650（Headless probe + 陈旧/租约/未知持久单测）。
 - `apps/nekooffice/src/note/tex_save_flow_guard.rs` 544 → ≤600（更新 `TexSaveBound` 文案与首存后续保护）。
-- 新 `apps/nekooffice/tests/tex_session/overwrite_support.rs` ≤320（ScriptedCheck/Replace 端口、Gate、baseline、启动 helper）。
-- 新 `apps/nekooffice/tests/tex_session/overwrite.rs` ≤480（成功、精确字节、StillDirty、真实 Linux port、布局/选择器/无假支持）。
-- 新 `apps/nekooffice/tests/tex_session/overwrite_failures.rs` ≤480（Changed/Missing/Unsafe/Permission/disk full/Failed/Cancelled/Unknown/panic/stale/old worker）。
-- `apps/nekooffice/tests/tex_session.rs` 186 → ≤230（注册模块、启动注入 existing/replace ports）。
-- `apps/nekooffice/tests/tex_session/support.rs` 159 → ≤210（扩展启动 helper 注入 `ExistingFileCheckPort`/`ExistingFileReplacePort`；保留原默认 helper）。
-- `apps/nekooffice/tests/tex_session/save.rs` 426 → ≤480（更新首存后 clean reason、编辑后覆盖启用、saved dirty status）。
-- `apps/nekooffice/tests/tex_session/layout.rs` 196 → ≤300（420/960 的 bound clean/dirty/error/长 reason、ja/zh）。
-- `apps/nekooffice/tests/tex_session/shortcuts.rs` 61 → ≤110（`Ctrl+S` 首存/覆盖/clean no-op 路由）。
-- `apps/nekooffice/tests/tex_session/save_support.rs` 212 → ≤260（若复用已有脚本端口辅助；否则仅新增 helper）。
+- 新 `apps/nekooffice/tests/tex_session/overwrite_support.rs` ≤340（CARGO_TARGET_TMPDIR 0700 fixture、真实检查辅助、ScriptedCheck/Replace、CountingReplace、Gate）。
+- 新 `apps/nekooffice/tests/tex_session/overwrite.rs` ≤500（成功、精确字节、StillDirty、真实 Linux port、布局/选择器/无假支持）。
+- 新 `apps/nekooffice/tests/tex_session/overwrite_failures.rs` ≤500（Changed/Missing/Unsafe/Permission/disk full/Failed/Cancelled/Unknown/panic/stale/old worker）。
+- `apps/nekooffice/tests/tex_session.rs` 188 → ≤230（注册 overwrite 模块、注入 existing/replace ports）。
+- `apps/nekooffice/tests/tex_session/support.rs` 159 → ≤210（saved clean/dirty 常量、启动 helper 注入端口；保留旧 helper）。
+- `apps/nekooffice/tests/tex_session/save.rs` 426 → ≤480（首存后 clean reason、编辑后覆盖启用、saved status）。
+- `apps/nekooffice/tests/tex_session/layout.rs` 196 → ≤300（420/960 bound clean/dirty/error/长 reason、ja/zh）。
+- `apps/nekooffice/tests/tex_session/outline.rs` 509 → ≤560（更新旧 `TexSaveBound` 与 memory-only status 断言为新的 bound clean/dirty 文案；outline 行为不改）。
+- `apps/nekooffice/tests/tex_session/shortcuts.rs` 61 → ≤110（Ctrl+S 首存/覆盖/clean no-op 路由）。
+- `apps/nekooffice/tests/tex_session/save_support.rs` 212 → 仅必要时扩展（若复用脚本端口辅助）。
 
-#### 测试矩阵
+#### 测试矩阵与不可达分支的诚实分层
 
-**纯模块/会话**
+**层表（明确哪些分支不在 app_root 伪装）**：
 
-- `tex_bound_save.rs`：全部预检结果与 replace 结果逐一映射；非 `MatchesBaseline` 不调用 replace；`Cancelled`、`Unknown`、panic、Replaced+context stale；`docs_outcome`、`new_baseline`、`TexSaveFeedback` 全枚举；断言无 `SaveHistoryPort` 调用路径。
-- `note_session_tex_bound_save.rs`：捕获拒绝未绑定/reconciling/IME/prompt/clean/无基线/超 8 MiB/目标不匹配；捕获精确字节（BOM、CRLF、CR、混合、未知命令、空串）与 revision/owner；begin 重验 revision/owner/target/baseline；clean/StillDirty 更新 baseline 且标题不变；Unknown 锁 reconciling、baseline 不变；Failed/Cancelled/Stale 不改 baseline/saved_revision；`tex_bound_target_matches` 不依赖 revision。
-- `tex_bound_save_flow_guard.rs`：旧 attempt 回调在另一 attempt 运行中到达时被忽略；旧 ticket/owner/revision 不匹配不签票；上下文失效不更新 baseline；`TexSaveReplacedStale` 不标成功；Unknown 后切 Note 保存、切回仍持久 `TexSaveReplaceUnknown`；在保存 worker 中编辑得到 StillDirty；租约互斥；关闭/切换阻断；缺键 `[unavailable]` 不改状态；首存 dialog 期间编辑仍 `TexSaveNotStarted`。
-- 现有 `note_session`/`note_save` 全通过；Note 的 bound/history 路径不被修改。
+| 分支 | 覆盖层 | 原因/做法 |
+|---|---|---|
+| 捕获 >8 MiB `TooLarge` | 会话单测 + 纯映射 | `TexSource::from_bytes` 已在 `MAX_SOURCE_BYTES`（8 MiB）拒绝，正常 capture 不可产生 >8 MiB；单测在模块内构造超大 `TexBoundSaveCapture` 调 `begin_tex_bound_save` → `TooLarge`，并测 feedback `TexSaveTooLarge`；不声称 app_root 可达 |
+| `ReplaceRequest::AttemptZero` | 纯映射单测 | `Workspace::new seq=0`、`allocate()` 先 +1（`workspace.rs:74-83`），首个票据为 1；`ExistingFileReplaceRequest::new` 检查零 attempt；`TexBoundWorkerOutcome::ReplaceRequest(AttemptZero)` → `TexSaveReplaceNotStarted`；app_root 不可达 |
+| `Replaced` + stale / 旧 attempt | guard + 会话单测 | `save_pending` 阻止 app_root 切签/关闭；guard 直接调用 `finish_tex_bound_save_worker`/`complete_tex_bound_save`，构造旧 attempt、上下文失效、`Replaced` + docs Stale，断言 `TexSaveReplacedStale`、无 baseline 更新、旧 attempt 忽略 |
+| 缺目录 `[unavailable]` | 本地化 contract + guard 直接 `NoteUi` | app_root 始终加载内置 catalog；`tex_save_contract.rs` 用构造缺失 catalog 验证所有 28 个 ID；guard 用 `MissingCatalog` probe（非 app_root）验证按钮/状态不因 `[unavailable]` 改变 |
+| `NoBaseline` 防御状态 | 会话单测 + view/纯状态断言 | 正常首次保存 Saved 有 baseline、Unknown 设 reconciling；非 reconciling 且 bound baseline=None 是防御状态。会话单测可构造 bound target baseline None（`record_tex_bound_target(..., None)` 在未 reconciling 的测试状态）验证 `capture_active_tex_bound_save` 返回 `NoBaseline`、`baseline_available=false`、控制状态 `NoBaseline`；不冒称 app_root 常规路径 |
+| `Preflight(MatchesBaseline)` 纯映射 | `tex_bound_save.rs` 单测 | worker 不会返回；手动构造枚举验证 docs `Failed`、feedback `TexSaveReplaceFailed`，非成功 |
+| 租约竞态 | guard | app_root 状态门先阻断；guard 直接占 `FileWorkerLease` 或注入失败，验证无票据/无端口、`TexSaveBlocked` 且不破坏其他 pending 保存 |
+| 取消/磁盘满/Unknown/panic | 脚本端口 Headless + 纯映射 | 真实逻辑由门/脚本端口覆盖，不宣称真窗 |
 
-**真实 Headless UI（`app_root`，FixedEnglish/中日文 locale，选择器 + 真实 press/Ctrl+S）**
+**其余 Headless/真实端口测试**：
 
-- 未绑定首存后用真实 `LinuxSelectedFilePort` 建立 `.tex` 绑定；编辑后 `tex-save`/`Ctrl+S` 直接调用预检/替换（`screen().file_requests()` 不增加、无保存对话框）；目标字节逐字节相同；状态 `TexSaveReplaced`；标题不改；badge 隐藏；dirty 从 saved dirty 变 saved clean；按钮变为禁用并显示 `TexSaveBound`（`No unsaved changes.`）；保存后无假控件。
-- 捕获后 gate 暂停 replace 时继续输入：只写捕获字节，状态 `TexSaveStillDirty`，标题仍无变化但保留 dirty bullet，按钮再次启用；随后再次保存覆盖新版本，基线与新字节一致。
-- 编辑期间窗口/标签关闭：`save_pending` 阻止 Ctrl+Tab/点击/关闭；关闭请求显示 `CLOSE_SAVE_PENDING`，worker 完成后结果可见；关闭提示仍只有 Cancel/Discard；无数据丢失。
-- 外部改写目标后保存：真实 Linux 检查返回 Changed；replace 调用数为 0；文件保持外部字节；错误 `TexSaveChanged`；dirty 保留；无成功 status；重试仍冲突（不自动重试）。
-- 脚本化读失败/替换失败：`Changed`、`Missing`、`Unsafe`、`PermissionDenied`、`Unsupported`、`Unavailable`、`RecoveryFailed`、`StageFailed`、`Failed`、`Cancelled`，逐一验证 dirty 保留、目标未被覆盖、无 `TexSaveReplaced`/status；`TooLarge` 在端口前拒绝；`AttemptZero` 不写。
-- `Unknown`、replace panic、blocking panic：docs 进入 reconciling；错误为 `TexSaveReplaceUnknown`（首存 Unknown 仍 `TexSaveUnknown`）；dirty 保留；关闭被阻塞；按钮禁用；无自动重试；Note 保存/切签后错误仍显示；基线不被替换。
-- 陈旧/并发：gate 期间尝试第二个保存被共享 lease/save_pending 拒绝；Note 保存与 TeX 覆盖保存互斥（两者端口调用计数不串）；`Replaced` 后上下文失效得到 `TexSaveReplacedStale`、不更新 baseline、不标 saved；旧 worker 完成不改新 attempt 的状态。
-- 标题/dirty：绑定后 `tex-dirty-status` 为 `NoteStatusCleanSaved`/`NoteStatusDirtySaved`；reconciling 为 `NoteStatusReconciling`；未绑定仍 memory-only；`tex-source-badge` 仅在未绑定且非 reconciling 显示；无编译/预览/Save copy/历史/重命名控件或文案。
-- 真实 Linux 集成：真实 `LinuxSelectedFilePort` 首存 + 真实 `LinuxExistingFilePort`/`LinuxExistingFileReplacePort` 覆盖；`\unknown{文}`、BOM+CRLF+混合换行 fixture 精确字节；外部修改冲突保留外部字节；目标不存在/越界/权限场景按真实适配器结果映射，不让 `Replaced` 伪成功。
-- 本地化：28 个 `tex.save*` ID 六语言精确；全部非 critical、无参数；缺目录时全 `[unavailable]` 且按钮状态/保存行为不变；新增 `TexSaveBoundAction` 标签；旧首存文案保持。
-- 布局：420×640 与 960×640 下 ja/zh 的 bound clean、bound dirty、changed error、unknown error、long reason、`TexSaveBoundAction`/dirty status/按钮不裁剪、不越界，顺序保持。
+- 真实 Linux 端口集成（见下）：
+  - `overwrite.rs::real_linux_replace_writes_exact_tex_bytes`：唯一使用真实 `LinuxExistingFileReplacePort` 写盘的测试。fixture 在 `CARGO_TARGET_TMPDIR/nko-tex-overwrite` 下私有 0700 目录，非 `/tmp`；验证 `uid == geteuid`、`mode & 0o022 == 0`、`statfs` 类型属于 ext 家族/btrfs/xfs/f2fs（`mapping.rs:38-40` 允许值 `0xEF53 | 0x5846_5342 | 0x9123_683E | 0xF2F5_2010`）；若环境不满足返回明确 precondition 错误、不降级到 `/tmp`。测试用真实 `LinuxSelectedFilePort` 首存 + 真实检查/替换，断言 `Replaced`、字节精确、baseline 可继续匹配。
+  - `overwrite_failures.rs::real_linux_check_changed_never_calls_replace`：真实 `LinuxExistingFilePort` 预检（外部改写后返回 `Changed`）外包 `CountingReplacePort`（包装真实 `LinuxExistingFileReplacePort` 并 `AtomicUsize` 计数）；断言计数 0，目标保持外部字节。脚本 Headless 同时用 `ScriptedReplacePort` 调用日志断 0；不能只凭磁盘效果推断 0 调用。
+  - 真实检查脚本/辅助：`overwrite_support::assert_replace_fixture(dir)` 校验 mode/euid/fs；`CountingReplacePort` 只用于计数；真实 fixture 的 stat 检查可附 `stat -c '%u %a'` 与 `stat -f -c %T` 输出。真实端口不用于 `/tmp` 或可写组/其他用户目录。
+- Headless UI：
+  - 未绑定首存用真实/假 `SelectedFilePort` 绑定；编辑后 `tex-save`/Ctrl+S 不产生保存请求（`screen().file_requests()` 不增加）；写入字节逐字节一致；标题不改；badge 隐藏；dirty status 按 saved 变体；成功后 `TexSaveBound` reason；`TexSaveBoundAction` 标签；无假控件。
+  - 保存中 gate 编辑 → `TexSaveStillDirty`；baseline 更新、再次保存成功。关闭/切换阻断、关闭提示无 Save/Save copy。
+  - 外部改写 → `TexSaveChanged`；replace 计数 0；dirty 保留。脚本失败全枚举映射表；Unknown/panic → `TexSaveReplaceUnknown` reconciling、关闭阻塞、无重试。
+  - Note+TeX 租约互斥；旧 attempt/上下文失效 guard 覆盖；old worker 完成不改新状态。
+  - 布局 ja/zh 420/960：bound clean/dirty、长 error/reason、`TexSaveBoundAction`、dirty status、按钮不裁剪；`outline.rs` 更新后的 bound 状态断言通过。
+  - 本地化 contract：28 个 tex.save ID 六语言、非 critical、无参数、缺键 `[unavailable]`；`TexSaveBound` 新文案；首存旧文案不变。
 
 **定向命令（固定 target 目录）**
 
@@ -1186,9 +1233,9 @@ cargo test --locked --offline -p nekooffice-app --lib tex_bound_save
 cargo test --locked --offline -p nekooffice-app --test tex_session overwrite
 cargo test --locked --offline -p nekooffice-app --test tex_session save
 cargo test --locked --offline -p nekooffice-app --test tex_session layout
+cargo test --locked --offline -p nekooffice-app --test tex_session outline
 cargo test --locked --offline -p nekooffice-storage --test existing_file_replace
 cargo test --locked --offline -p nekooffice-platform --test linux_existing_file_replace
-cargo test --locked --offline -p nekooffice-app --all-targets
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked --offline -- -D warnings
 cargo test --workspace --all-targets --locked --offline
@@ -1196,7 +1243,7 @@ cargo test --workspace --doc --locked --offline
 cargo build --workspace --locked --offline
 ```
 
-提交前按 `AGENTS.md` 仍跑完整仓库门禁；不得省略 `pnpm perf` 等既有六条（尽管本卡无前端改动）：
+提交前按 `scripts/gate.sh --with-e2e`（或等价全门）执行；仓库的六步 verify 是 `pnpm verify`（见 `package.json:19`），**六项是**：`typecheck`、`lint`、`test`、`perf`、`build`、`--filter @nekowite/desktop check:export-css`。e2e 是 `scripts/gate.sh --with-e2e` 的独立步骤（`pnpm --filter @nekowite/desktop e2e --workers=2`），不把它与五项混称“六项”。
 
 ```sh
 npx --yes pnpm typecheck
@@ -1204,39 +1251,40 @@ npx --yes pnpm lint
 npx --yes pnpm test
 npx --yes pnpm perf
 npx --yes pnpm build
+npx --yes pnpm --filter @nekowite/desktop check:export-css
+# e2e（若走完整 gate）：
+npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 ```
 
 #### 真窗步骤与证据诚实边界
 
-**Wayland（真实合成器，非 XWayland/Xvfb）与 X11（真实 X11 会话，不以仅 Xvfb 替代）各执行一组；若环境只有 XWayland 或 Xvfb，必须标注未完成而不是声称通过。**
+**Wayland（真实合成器，非 XWayland/Xvfb）与 X11（真实 X11 会话，不以仅 Xvfb 替代）各一组；环境不满足必须标注未完成，不能冒充。**
 
-1. 准备临时目录与 fixture：记录目录条目、目标文件 SHA-256/mtime。准备含 UTF-8 BOM、CRLF/CR/混合换行、`\unknown{文}`、缺失末行换行的 `.tex` fixture。
-2. Home → Open LaTeX/New LaTeX，选中 fixture 进入 TeX 标签；首次通过 `tex-save`/Ctrl+S 原生保存对话框写到新目标，确认写入字节逐字节一致、标题为文件名、memory-only badge 消失、dirty status 为 saved clean、按钮禁用且显示 no changes。
-3. 编辑追加内容（含未知命令/Unicode）；观察 dirty saved status。点击 `tex-save` 或 Ctrl+S；确认**没有新保存对话框**，目标磁盘字节等于捕获内容，标题不变，状态为 `Saved to the file.`，dirty 变 clean，按钮禁用并显示 `No unsaved changes.`，无 compile/preview/Save copy/history/rename 控件。
-4. 外部进程改写目标为不同字节；回到该已绑定 TeX 标签编辑；点击 Save；确认错误为 `The file changed on disk since it was last saved; nothing was overwritten. Your edits are still unsaved.`，目标仍是外部字节，标签保持 dirty，无成功状态/无重试覆盖。关闭提示 Cancel 保留标签和内容，关闭提示无 Save/Save copy。
-5. 若测试账户非 root，移除目标或目录写权限后编辑保存，确认 `permission` 错误、目标未改、dirty 保留，恢复权限；若为 root 或无法可靠制造只读，记录为真窗未测，不冒充。磁盘满无法安全制造，不冒充真窗结果。
-6. 关闭/重启后外部读取目标文件，确认覆盖字节保留；通过 Open LaTeX 重新以内存副本查看内容（不宣称存在项目重开路径）。混合 Note/TeX 标签各保存一次，确认互不串内容、undo、目标或错误状态。
-7. 记录：应用退出码、保存对话框请求次数（覆盖保存应为 0 新增）、文件哈希/mtime、截图、AT-SPI 可见文案/边界、`semantic_writes`、无意外目录写入。Wayland 与 X11 分别留证。
+1. 临时私有目录（非 `/tmp`）准备 fixture：记录目录条目、目标 SHA-256/mtime；含 BOM、CRLF/CR/混合换行、`\unknown{文}`、缺失末行换行。
+2. Home → Open LaTeX/New LaTeX 选中 fixture 进入 TeX 标签；首存到新目标：字节一致、标题为文件名、badge 消失、saved clean status、无可继续保存的旧文案。
+3. 编辑追加；点击 `tex-save`/Ctrl+S：**无新保存对话框**，目标字节等于捕获内容，标题不变，`Saved to the file.`，saved clean status，按钮禁用显示 `No unsaved changes.`，无 compile/preview/Save copy/history/rename。
+4. 外部改写目标 → 编辑保存：`The file changed on disk since it was last saved; nothing was overwritten. Your edits are still unsaved.`，目标保持外部字节，dirty 保留，无成功状态；关闭提示 Cancel 保留，无 Save/Save copy。
+5. **权限真窗（仅非 root）**：必须将**父目录**写权限移除（`chmod 0555 <parent>`，测试用户拥有且原为 0700），保持目录可读/可进入；此时创建临时文件失败应得到 `PermissionDenied` → `TexSavePermission`。**不要只 `chmod 0444` 目标文件**：父目录仍可写时 rename 仍会成功。若父目录是组/其他用户可写（如 0775/0777），适配器按 `UnsafeParent` 映射为 `TexSaveUnsafe`，不是 `PermissionDenied`；用单测/真实端口夹具覆盖该模式。root 可能绕过 0555 写权限，无法保证则明确记录未测。恢复 0700。
+6. 重启/外部读取目标确认字节；混合 Note/TeX 保存互不串；记录退出码、保存对话框请求数（覆盖应为 0）、哈希/mtime、截图、AT-SPI 文案/边界、`semantic_writes`、无意外目录写入。
 
-**未由本片真窗证明的内容，必须如实写**：覆盖保存没有用户可见 Cancel 按钮，取消/并发 gate 由 Headless/脚本端口覆盖；`Unknown`/panic、基线竞态、旧 worker、混合租约由 Headless/单测覆盖；磁盘满、只读仅在实际可复现时声称；无编译器/预览/项目/History/Save copy/重命名；无 Windows/macOS；无物理键盘/IME/实时 locale；不据此推断其他 compositor 或 Xvfb 等价于真实 X11。
+**诚实未测**：无用户可见 Cancel；取消/租约/旧 worker/`Replaced` stale/旧 attempt 由 guard/单测；`Unknown`/panic、磁盘满、只读（root 或环境不允许）、基线竞态由 Headless/脚本/真实端口夹具覆盖，不伪称真窗；`TexSaveTooLarge` 捕获、`AttemptZero`、`NoBaseline` 防御、缺目录 `[unavailable]` 由纯映射/会话/guard/契约层覆盖；无编译器/预览/项目/History/Save copy/重命名；无 Windows/macOS；无物理键盘/IME/实时 locale；Wayland 结果不外推到其他 compositor，Xvfb 不等价于真实 X11。
 
 #### 回退与非目标
 
-**回退**：删除三个新 TeX 模块及其 `mod` 注册、恢复 `TexSaveControlState`/`tex_save_view`/`tex_editor` dirty status、撤销新增/修改本地化 ID 与六语言条目、撤销测试改动；不涉及磁盘格式、schema、设置、Cargo 或迁移。用户已经覆盖写出的 `.tex` 文件保留（是用户数据）；代码回退不撤销其字节。Note 保存路径、storage/platform 端口与原首存 create-only 不受影响。
+**回退**：删除新模块及 `mod` 注册；恢复 `TexSaveControlState`/`tex_save_view`/`tex_editor` dirty status；撤销 `ActiveTexView.baseline_available` 与 `note_session_view.rs` 的 `tex_active_view` 计算；恢复 `note_editor.rs` 的 `status_message` 可见性（`pub(crate)` 改回私有）；撤销新增/修改本地化 ID、六语言条目及 `builtin/tex_save` 扩展；撤销 `outline.rs`/`save.rs`/`layout.rs`/`support.rs`/`tex_session.rs` 测试更新。已覆盖的用户 `.tex` 文件保留（用户数据）；回退不撤销其字节。Note、storage/platform、首存 create-only 不受影响。
 
-**非目标**：编译器/TeX 解析/PDF/预览/成功状态；项目目录、`main.tex`、`nekooffice.toml`、文件树/依赖图/资源映射；保存历史/恢复、Save copy、重命名、另存、目标重绑；外部修改 watch、自动保存、文件锁、多窗口、Agent 工作副本；关闭提示中的 Save；编码选择/转码/换行归一；Windows/macOS 或任何非 Linux adapter 宣称；NKO-108 与 NKO-119 新能力。
+**非目标**：编译器/TeX 解析/PDF/预览/成功状态；项目目录、`main.tex`、`nekooffice.toml`、文件树/依赖/资源图；保存历史/恢复、Save copy、重命名、另存、重绑；外部 watch、自动保存、文件锁、多窗口、Agent 工作副本；关闭提示 Save；编码选择/转码/换行归一；Windows/macOS 或 NKO-119 新能力；NKO-108。
 
 ---
 
 #### 开放问题 / 风险
 
-1. **首存文案的冻结边界**：本卡只改 `TexSaveBound`（必须改，否则旧文案已为假），其余首存 ID 均保留；若评审要求连 `TexSaveBound` 也不改，需新增 `TexSaveNoChanges` 并保留旧 ID 作为兼容键，但会留下无消费者 ID。
-2. **覆盖保存没有用户可点的 Cancel**：当前设计把取消定义为端口 `Cancelled`/`CancelFlag` 结果，符合现有 Note 保存模式；若产品要求保存中可取消，需单独设计取消按钮与状态（不属于本卡）。
-3. **共享 `BoundSaveContext`**：为规避 `note_ui.rs` 已 395 行，计划复用 Note 的 `BoundSaveContext`；必须用 attempt/ticket 唯一性测试防止 Note/TeX 旧回调串扰。若评审认为应拆独立 `TexBoundSaveContext`，需要把 `note_ui.rs` 一起做受控拆分。
-4. **真窗覆盖失败的证据边界**：磁盘满、只读（root 环境）、`Unknown`/panic、基线竞态、旧 worker 无法在常规真窗稳定复现，只能由 Headless/脚本/端口测试和实际可复现环境提供；验收报告必须逐项标注未测。
-5. **绑定后 dirty status 语义修正**：当前首次保存后仍显示“memory only” dirty status，本卡按要求改为 saved 变体；会改变现有 `tests/tex_session/save.rs`/`layout.rs` 的精确断言，需确认这些旧断言不是对外承诺。
-6. **内部旧副本与“无历史”**：Linux `ExistingFileReplacePort` 会创建同目录 0600 旧副本用于原子替换回滚；它不是保存历史，本卡不调用 `SaveHistoryPort`、不展示历史 UI；需在评审中明确这一区别。
-7. **`TexSaveBoundAction` 标签**：已绑定覆盖保存无对话框，因此显示 “Save” 而非 “Save…”；若评审希望保持单一 `TexSave` 按钮文案，可去掉该新键，但语义精度下降。
+1. **`TexSaveBound` 文案**：必须改；其余首存 ID 保留。若评审要求只增不改，需新增 `TexSaveNoChanges` 并处理旧 ID 无消费者问题。
+2. **无用户取消控件**：取消仅端口 `Cancelled`/`CancelFlag` 结果；若产品要保存中取消，属独立 UI 切片。
+3. **共享 `BoundSaveContext` 无 owner 字段**：已用 `docs_ticket.owner` 解决；若评审偏向独立 TeX context，需拆分 `note_ui.rs`（当前 397 行）。
+4. **真实权限/磁盘满/Unknown 真窗不可稳定复现**：按诚实边界列层；必须保留未测说明，不得用脚本结果冒充真窗。
+5. **真实 Linux fixture 环境**：依赖 `CARGO_TARGET_TMPDIR` 所在文件系统为允许类型且非 root/权限可造；不满足时明确 precondition 失败，不降级 `/tmp`。
+6. **绑定后 dirty status 修正**：会改动 `save.rs`/`layout.rs`/`outline.rs` 的旧 memory-only 断言，确认不是对外承诺；`outline.rs` 已纳入白名单同步更新。
 
 ### NKO-101/113 · Note 键盘浮层（Ctrl+K 搜索 + Ctrl+Shift+P 命令面板）六语言显示本地化最小纵切（仅显示文案，不改搜索/命令/焦点/守卫语义）
 
