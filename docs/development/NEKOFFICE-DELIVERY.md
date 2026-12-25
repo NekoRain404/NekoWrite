@@ -1198,8 +1198,6 @@ pub(crate) enum TexBoundWorkerOutcome {
 - `apps/nekooffice/tests/tex_session/shortcuts.rs` 61 → ≤110（Ctrl+S 首存/覆盖/clean no-op 路由）。
 - `apps/nekooffice/tests/tex_session/save_support.rs` 212 → 仅必要时扩展（若复用脚本端口辅助）。
 
-- **额外白名单**：`apps/nekooffice/tests/note_session/overlay_locale.rs` 仅因本卡本地化 `note-revision` 更新断言，列入额外白名单（无生产行为变化）。
-
 #### 测试矩阵与不可达分支的诚实分层
 
 **层表（明确哪些分支不在 app_root 伪装）**：
@@ -1671,12 +1669,12 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `.../message_metadata.rs` | 272 | 360（实测 352） | `NoteRevision` args + 40 排除项 |
 | `.../catalog.rs` | 278 | 278（不改） | 无 plural/Count 新规则 |
 | `.../builtin/mod.rs` | 34 | 35 | `mod note_home;` |
-| `.../builtin/en.rs` | 515 | 516 | 末尾加 extend |
-| `.../builtin/es.rs` | 579 | 580 | 末尾加 extend，<600 |
-| `.../builtin/ja.rs` | 542 | 543 | 末尾加 extend |
-| `.../builtin/ko.rs` | 512 | 513 | 末尾加 extend |
-| `.../builtin/zh_cn.rs` | 428 | 429 | 末尾加 extend |
-| `.../builtin/zh_tw.rs` | 431 | 432 | 末尾加 extend |
+| `.../builtin/en.rs` | 515 | 517（实测） | 末尾加 extend；含 note_overlays |
+| `.../builtin/es.rs` | 579 | 581（实测） | 末尾加 extend，<600 |
+| `.../builtin/ja.rs` | 542 | 544（实测） | 末尾加 extend |
+| `.../builtin/ko.rs` | 512 | 514（实测） | 末尾加 extend |
+| `.../builtin/zh_cn.rs` | 428 | 430（实测） | 末尾加 extend |
+| `.../builtin/zh_tw.rs` | 431 | 433（实测） | 末尾加 extend |
 | `.../builtin/note_home/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` | 新 | 每文件 ≤180 | 40 条文案 |
 | `crates/nekooffice-localization/tests/note_home_contract.rs` | 新 | ≤500 | 不改 799 行 `contract.rs` |
 | `apps/nekooffice/src/note.rs` | 292 | ≤315 | `TabTitleKind`、`ActiveNoteView.title_kind`、单映射、`#[cfg(test)] mod note_home_missing_tests;`、条件 `mod open_flow_view;` |
@@ -1714,6 +1712,8 @@ npx --yes pnpm --filter @nekowite/desktop e2e --workers=2
 | `apps/nekooffice/tests/tex_session/open_locale.rs` | 109 | ≤190 | 新增 TeX open cancel/error live-locale 断言 |
 
 不修改：`note_search/**`、`command_palette/**`、`note_window.rs`、`note_save/**`、`note_save_history*`、`save_copy*`、`note_history.rs`、`note_trash*`、`note_new_shortcut.rs`、`note_close_prompt/escape_tests.rs` 之外其它 close 测试、`contract.rs`、`formatting.rs`、`startup_surfaces_contract.rs`、`tex_outline*`、`tex_outline_contract.rs`、`tex_save*`、任何 docs（实现子代理不得改 `AGENTS.md`、roadmap、delivery 或设计稿）。
+
+- **额外白名单**：`apps/nekooffice/tests/note_session/overlay_locale.rs` 仅因本卡本地化 `note-revision` 更新断言，列入额外白名单（无生产行为变化）。
 
 #### 测试
 
