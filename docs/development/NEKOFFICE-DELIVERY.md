@@ -1788,6 +1788,465 @@ cargo build --locked --offline --workspace
 7. **真窗私有 settings root 与写入分类**：场景 B 依赖私有 root/fixture 才可编辑语言；必须把唯一 settings 写入单独分类，不能报告零写入；若仪器不能提供 root/fixture，必须如实 blocked 并让 Headless 承担 live-locale 证明。
 8. **并行工作树**：`message_*.rs`、六 builtin、`note_ui.rs`、`note_session*.rs`、`note_close_prompt*` 与 outline/note_overlays 是汇合点；按 HEAD 重新核对行数与归属，禁止把 outline 之外的未提交 print/其它切片带入本卡提交。
 
+### NKO-107 · TeX Save a copy to a new `.tex` file
+
+基线 HEAD：`3ae530d`（2026-12-25，只读核对；工作树中存在与 `note_overlays` 等相关的未提交改动，以下行数全部取自 `git show HEAD:<path>`，实施前须以最新 HEAD 重新核对，不得覆盖他人改动）。未修改任何文件。
+
+#### 1. 决定与范围
+
+- **Active TeX tab，bound 与 unbound 都允许**。理由是：Save a copy 是对当前内存源码的导出，不是该标签的保存；新建的 `Untitled LaTeX`、原生打开的内存副本和已绑定文件都需要复制。若只允许 unbound，已绑定干净标签只能覆盖保存，不能导出；若只允许 bound，内存 TeX 永远无法另存。现有 `BOUND_SAVE_NO_BASELINE` 文案已经明确要求用户 “Use Save a copy to a new file.”（`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/state.rs:58`），本片补齐该路径。
+- **不要求 dirty**。已绑定 clean、unbound clean、已绑定无 baseline 都可复制；复制成功不改变 dirty、revision、target、baseline、标题或 memory-only badge。
+- **copy 不 rebind、不重命名、不清 dirty、不创建 `SaveTargetId`、不写 `SaveTicket`、不写 workspace、不调用保存历史**。源标签的状态在复制前后逐项保持不变。
+- **只允许 active TeX tab**，不提供 close prompt 内的 Save a copy，不提供快捷键/命令面板项，不提供背景标签复制。
+- **reconciling 时禁用**：原保存结果未知锁未解除前，本片不尝试用 copy 绕过；后续若需要“救援复制”，另立卡。
+- **保留 Note save-copy 与 TeX first-save/overwrite 原行为**：不改 `save_copy*` 的现有生命周期与文案，不改 `tex_save`/`tex_bound_save` 的绑定、覆盖、文档票据及结果语义。
+- **本片不实现**编译器、预览、PDF、项目/`main.tex`/`nekooffice.toml`、文件树、重命名、保存历史、恢复、外部监视、自动保存、多窗口、Windows/macOS。
+
+#### 2. 精确用户行为
+
+1. 活动 TeX 标签的工具栏新增 `tex-save-copy`，位于 `tex-save` 之后，文案/可访问名为 `Save a copy…`（六语言见 §7）。Home、Note、无活动 TeX 或 prompt 面板不显示该动作。
+2. 点击后先捕获不可变快照：`OpenId` + `TexSource::bytes().to_vec()`。快照是点击瞬间的精确原始字节，保留 BOM、CRLF、孤立 CR、混合行尾、缺失末行换行、未知命令和空文件；不得使用编辑器看到的 `TexSource::view()` 规范 LF 文本（`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-tex/src/source.rs:140-146`）。
+3. 随后打开既有原生 Save 对话框，固定请求：标题 `Save a copy`、确认按钮 `Save a copy`、建议文件名 `Untitled.tex`、过滤器 `LaTeX`、扩展名 `["tex"]`；不隐式追加扩展名，不把标题/路径写回标签。
+4. 用户选择的新路径必须经 `SelectedFileTarget::new_tex` 校验：绝对路径、非 `/`、无 NUL、无尾随斜线、无空段/`.`/`..`、叶 UTF-8 且 ≤255 字节、最终扩展名 ASCII 大小写不敏感等于 `.tex`；路径不被规范化或改写（`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-storage/src/selected_file.rs:63-171`）。
+5. 仅通过 `SelectedFilePort::write_new_file_with_baseline` 做 create-only 写入，字节为捕获的 `TexSource::bytes()`。端口确认 `CreatedFileBaseline` 才报告成功；该 baseline 只用于确认本次创建，**不保存、不绑定、不更新源标签 baseline**。不创建父目录、不跟随 symlink、不覆盖任何已存在的普通文件/目录/符号链接/FIFO/socket/device；已存在叶由适配器报 `TargetExists`（`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-platform/src/linux_selected_file/commit.rs:33-88,128-150`）。
+6. 写入上限与 `TexSource` 一致：8_388_608 字节；恰好 8 MiB 允许，空文件允许，超出拒绝且不调用端口。`MAX_SOURCE_BYTES` 与 `MAX_SELECTED_FILE_BYTES` 均为 8_388_608（`source.rs:13`、`selected_file.rs:18`）。
+7. 成功只创建用户所选新文件；源标签的 target/baseline/dirty/revision/title/title_kind、memory-only badge、Save 按钮与 reason 均不变。对内存打开的源文件，原文件完全不读不写；只读内存副本依旧是内存副本。
+8. 复制不修改源标签，也不因复制成功把源标签伪装成已保存；失败、取消、Unexpected、Unknown、worker panic 均不改变源标签内容、修订、dirty、target、baseline 或标题。
+9. 不出现编译器、预览、重命名、历史、项目或占位控件；不出现 “compiled”“preview ready”“success” 等误导文案。
+10. 一次原生选择不保留长期授权、不写设置、不建根/vault、不消费 pending、不做路径去重或恢复。
+
+#### 2.1 源标签语义（冻结）
+
+| 维度 | 复制前 | 复制后/失败/Unknown |
+|---|---|---|
+| `target_bound` / `SaveTargetId` | 原值 | 完全不变；不调用 `record_tex_bound_target`，不调用 `begin_save*` |
+| `BoundTarget.target` / `baseline` | 原值（可有/可无） | 完全不变；用于复制确认的 baseline 立即丢弃，不写入 |
+| `dirty` / `revision` / docs `Workspace` | 原值 | 完全不变；copy 不调用任何 workspace 变更 |
+| `title` / `title_kind` | 原值 | 完全不变；不调用 `rename_document`；未命名标题仍随 locale 本地化 |
+| memory-only badge | 按原绑定状态显示/隐藏 | 不变 |
+| `tex-save` 可用性、文案、reason | 原值 | 结果结束后不变；仅 copy pending 期间因共享 pending 禁用 |
+| close prompt | 仅 Cancel/Discard | 不变；不增加 Save copy |
+| source 文件（如为打开的内存副本） | 原样 | 不读取、不写入、mtime/哈希不变 |
+
+#### 3. 已核验依赖、端口与符号（HEAD 行号）
+
+- **字节来源**：`TexSource::bytes()` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-tex/src/source.rs:140-146`；`MAX_SOURCE_BYTES:13`；`from_bytes:111-135`；`view:140` 为规范 LF 视图，不能用于写入。
+- **Storage 路径/请求/结果/端口**：
+  - `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-storage/src/selected_file.rs:18` `MAX_SELECTED_FILE_BYTES`；`:22-35` `SelectedFileTargetError`；`:63-171` `SelectedFileTarget`/`new_tex`；`:180-231` `SelectedFileWriteRequest`；`:233-255` `SelectedFileWriteOutcome`；`:274-313` `CreatedFileBaseline`；`:317-365` `SelectedFileCreation`；`:367-380` `SelectedFilePort`。
+  - `new_tex` 仅接受 `.tex`，`new` 仍只接受 `.md/.mdx`；不改二者策略。
+- **Linux 适配器**：`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-platform/src/linux_selected_file.rs:25-60`；父目录安全打开 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-platform/src/linux_selected_file/open.rs:9-31`；叶存在性/创建 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-platform/src/linux_selected_file/commit.rs:28-88,128-150`；结果映射 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-platform/src/linux_selected_file/mapping.rs:22-46`。无新 port，无新适配器。
+- **端口注入**：`NoteUi.selected_file` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_ui.rs:51`；`NoteFilePorts` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_ports.rs:13-25`；生产 `LinuxSelectedFilePort` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/identity.rs:36-54`；`AppProps.with_selected_file_port` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/app.rs:151`。
+- **Save 对话框**：既有 `nsh_core::element::pick_save_path` 使用见 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_save_flow.rs:12,77` 与 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/save_copy.rs:14,264-271`；对话框构造先例 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_save.rs:46-52`、`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_copy.rs:170-180`。固定依赖 `nsh-core = "=0.10.1"`（`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/Cargo.toml:26`）。
+- **TeX 会话状态**：`TexTabState` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_tex.rs:11-18`；`ActiveTexView` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note.rs:183-196`；`tex_active_view` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_view.rs:48-69`。
+- **既有 TeX 首次保存/覆盖**：
+  - 捕获/绑定 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_tex_save.rs:16-154`；首存流程 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_save_flow.rs:29-295`；覆盖保存 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_bound_save_flow.rs:21-237`、`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_tex_bound_save.rs:43-224`。
+  - 关键差异：copy 不复用这些 `begin_save*`/`complete_save`/`record_tex_bound_target`，不创建 docs ticket，不进入 reconciling。
+- **Note save-copy 先例**：`CapturedCopy` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_copy.rs:18-57`；反馈映射 `:61-159`；生命周期 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/save_copy.rs:219-390`；测试 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/save_copy.rs`、`save_copy/lifecycle.rs`、`save_copy/errors.rs`。本片沿用“点击捕获不可变快照、worker 写旧字节、不重绑”的思想，但采用 TeX 现有共享 pending/close 门，而不是 Note copy 的切换即失效。
+- **共享保存门**：
+  - `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/view.rs:32-44` `save_pending`；`:214-228` `clear_save_result`；`:139,154` `copy_pending` reason；`:46-54` `file_lease_busy`。
+  - `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/flow.rs:30-52` `save_close_blocked`；`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/state.rs:108` `CLOSE_SAVE_PENDING`。
+  - `FileWorkerLease` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_file_lease.rs:6-25`。
+  - 现有守卫：`note_tabs.rs:177-204`、`note_tabs_chip.rs:28,71-98`、`note_tab_cycle.rs:11-45`、`note_window.rs:262-298`、`open_flow.rs:193-197,219-230`、`tex_open_flow.rs:40-55`、`note_new_shortcut.rs:14-31`、`note_trash.rs:85-86,209-210`、`note_close_prompt.rs:284-310`、`note_commands.rs:75-105,152-160`、`tex_save_view.rs:60-109`。这些路径均经 `save_pending`，因此将 copy pending 并入 `save_pending` 即可自动获得切签、切页、新建、打开、关闭、窗口关闭、回收站、命令面板与模态保护。
+- **TeX UI 接入**：`tex_editor.rs:165` 保存按钮位置；`:324-372` 保存状态反馈；`tex_save_view.rs:12-184` 保存按钮/反馈先例。
+- **本地化结构**：`message_id.rs:162-189` TexSave ID 区；`message_id_registry.rs:164-191` ALL 区；`message_keys.rs:165-192`；`message_metadata.rs:146-173` critical 排除区；`builtin/mod.rs:7-14` 模块区；`builtin/en.rs:512-514` 扩展线；六语言 builtin 行数见 §9。既有契约 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/tests/tex_save_contract.rs:4-103`；该文件 `:92` 按 `key.starts_with("tex.save")` 统计 missing-catalog，因此新 key 必须避开 `tex.save` 前缀。
+- **测试夹具**：`start_full` 支持注入 `SelectedFilePort` `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/tex_session.rs:163-184`；脚本端口 `save_support.rs:56-212`；私有 0700 fixture `overwrite_support.rs:20-78,81-133`（owner/mode/文件系统类型校验）；布局工具栏 `layout.rs:8-14`；需更新的旧断言 `overwrite.rs:71-80`。
+
+#### 4. 显式状态机
+
+#### 4.1 Copy 可用性
+
+`tex-save-copy` 仅在活动 TeX 面板渲染；`tex_copy_available()` 为 true 当且仅当：
+
+1. 存在活动 TeX（无活动/Note/Home 时按钮不渲染）。
+2. `active.reconciling == false`。
+3. `save_pending == false`，其中新增定义包含 `tex_copy_pending`；这同时阻挡 Note 保存、TeX 首存、TeX 覆盖、Note save-copy、已有 TeX copy。
+4. `!prompt_live`。
+5. `!open_pending`。
+6. `!save_copy_pending`（Note 的 copy）。
+7. `!history_restore_pending`。
+8. `!trash_reservation_active`。
+9. `!file_lease_busy`。
+10. `!active.input_pending` 且 TeX tab 无 pending composition（点击时 capture 再校验 `tab.pending`）。
+
+不检查 `target_bound`、`baseline_available`、`dirty`、`can_undo/redo`。按钮不可用时无 reason 节点；点击/程序性 `begin_tex_copy` 直接返回，零 dialog、零端口。
+
+#### 4.2 阶段
+
+`TexCopyPhase { Idle, DialogPending, WorkerRunning, Result }`
+
+- `Idle`：无 copy 进行中。
+- `DialogPending`：已捕获快照、已分配 ticket、已设置 context；原生对话框 future 未决。
+- `WorkerRunning`：路径/字节校验已通过，已取得共享 `FileWorkerLease`；blocking worker 正在调用 create-only 端口。
+- `Result`：终态反馈已写入 `tex_copy_status` 或 `tex_copy_error`，context/ticket 已清；`save_pending` 恢复 false。
+
+`TexCopyUi` 独立承载 `phase/status/error/context/ticket`，不写共享 `save_phase`/`save_ticket`/`save_docs_ticket`。共享 `save_pending` 包含 copy pending，因此现有保存/切签/关闭守卫全部生效；`tex-save-pending` 不会被误显示（它仍读 `save_phase`）。
+
+#### 4.3 开始顺序（`begin_tex_copy`）
+
+1. `tex_copy_available_untracked()` 必须为 true；否则静默返回。
+2. `invalidate_rename()`（与现有保存一致，避免未提交 rename 与文件操作并存）。
+3. `clear_save_result()`：清除已完成保存/copy 旧反馈；同时清 `tex_copy` Result（见 §8）。
+4. `session.capture_active_tex_copy()`；返回 `CapturedTexCopy { open, bytes }`。失败时：无活动文档静默返回；其余（prompt/IME/reconciling/超限）写入 `TexCopyNotStarted` 错误，零 dialog。
+5. 用共享 `open_ticket.checked_add(1)` 分配 copy ticket；溢出则 `TexCopyNotStarted`，零 dialog/零端口。
+6. 设置 `open_ticket = ticket`、`tex_copy_ticket = Some(ticket)`、清 copy feedback、`TexCopyContext { ticket, captured, invalidated: false }`、`phase = DialogPending`。
+7. `pick_save_path(tex_copy_dialog())`；在 `task_owner` 下 await，回调 `finish_tex_copy_dialog(ticket, result)`。
+8. 不取 lease、不创建 docs ticket、不写 session、不调用任何保存历史或 workspace 方法。
+
+#### 4.4 对话框返回守卫（`finish_tex_copy_dialog`）
+
+严格顺序：
+
+1. **旧 ticket/旧 context**：`open_ticket != ticket` 或 `tex_copy_ticket != Some(ticket)` 或 `phase != DialogPending` 或 context.ticket != ticket → 静默丢弃，绝不触碰当前状态、不写反馈、不调用端口。
+2. **当前上下文被 close 作废**：`context.invalidated == true` → `finish_tex_copy_result(Error(TexCopyNotStarted))`，清 pending/context/close block；不读路径、不建 request、不取 lease、零端口。
+3. **状态是否仍当前**：
+   - `panel_open == false`
+   - `open_pending == false`
+   - `save_copy_pending == false`
+   - `trash_reservation_active == false`
+   - `session.tex_copy_dialog_current(captured.open) == true`：仍活动 TeX、无 prompt、tab 存在、格式为 Tex、无 IME pending、`tab.pending` 为空、`!snapshot.reconciling`。
+   - **不检查 revision、target、baseline、标题、bytes 是否变化**：copy 是点击时快照；对话框期间的普通编辑/撤销/重做允许，且不会出现在副本里。
+   - 任何不满足 → `Error(TexCopyNotStarted)`，零端口。
+4. 处理对话框结果：
+   - `Ok(None)`（用户取消）→ `Status(TexCopyCancelled)`。
+   - `Err(_)`（对话框不可用）→ `Error(TexCopyNotStarted)`。
+   - `Ok(Some(path))` → `SelectedFileTarget::new_tex(path.into_os_string())`：
+     - `UnsupportedExtension` → `Error(TexSaveNotTex)`（复用）。
+     - 其余路径错误 → `Error(TexCopyNotStarted)`。
+   - 字节超过 8_388_608 → `Error(TexCopyNotStarted)`。
+5. 构造 `SelectedFileWriteRequest::new(target, captured.bytes.clone(), ticket)`；`BytesTooLong`/`ZeroAttempt` → `Error(TexCopyNotStarted)`。
+6. `FileWorkerLease::acquire(self.file_lease.get())`；失败 → `Error(TexCopyNotStarted)`。此时不会有两个操作同时进行；不触碰其他上下文。
+7. 记录 `tex_copy_ticket` 已存在；设置 `phase = WorkerRunning`，保留 context；取 `port: Arc<dyn SelectedFilePort> = self.selected_file.get()`。
+8. blocking worker 持有 lease，调用 `port.write_new_file_with_baseline(&request, &CancelFlag::new())`，返回 `(ticket, SelectedFileCreation)`；不调用任何其他端口，不调用 `SaveHistoryPort`，不访问文件系统本身。
+
+#### 4.5 Worker 完成（`finish_tex_copy_worker`）
+
+1. 先递增 `file_lease_epoch`（与现有保存一致，用于刷新 lease busy 派生状态）。
+2. 检查 `open_ticket == ticket`、`tex_copy_ticket == Some(ticket)`、`phase == WorkerRunning`、context.ticket == ticket；不匹配 → 静默丢弃，绝不清新状态/新反馈。
+3. **不要求 session 仍处于原 revision/active/IME 状态**：写入已经发生，当前 worker 必须报告真实结果；对话框期间/worker 期间的编辑不影响该点的实际结果。tab 切换/关闭已被 pending 守卫阻止。
+4. 结果映射见 §5。若 worker panic、返回错误、内部 ticket 不匹配、`SelectedFileCreation` 既无 baseline 又无 not_created outcome → `TexCopyUnknown`。
+5. `finish_tex_copy_result(feedback)`：
+   - `phase = Result`
+   - 若 `close_blocked == CLOSE_SAVE_PENDING` 则清除（不覆盖其他 close block）
+   - 清 context/ticket；清 status/error；按 feedback 写入 `MessageId`（状态/错误互斥）
+   - 不调用 `session.sync()`，不修改任何 session 字段，不触碰 `save_phase`、`save_ticket`、`save_docs_ticket`、`save_status`、`save_error`。
+
+#### 4.6 关闭、窗口关闭、切签与失效
+
+- **copy pending 期间**：`save_pending` 为 true；`note_close`、`request_window_close`、`activate_tab`、`cycle_tabs`、`new_note`、`navigate_page`、`open_flow`、`tex_open_flow`、`note_trash`、命令面板/搜索模态、Note save、TeX save、Note save-copy 均被既有守卫阻挡；`note-close-blocked` 使用既有 `CLOSE_SAVE_PENDING` 文案。
+- **DialogPending 下收到关签/关窗请求**：`save_close_blocked` 调用 `invalidate_tex_copy_dialog()`，仅将当前 copy context 标记 `invalidated = true`，设置 close block，返回 true。迟到对话框结果按 §4.4 第 2 条结束为 `TexCopyNotStarted`，清 close block；零写入。用户需在结果返回后再次发起关闭。
+- **WorkerRunning 下收到关签/关窗请求**：不取消 worker（本片无取消按钮）；保持 close block 等待 worker 返回。worker 返回后结果落定并清 close block；之后正常关闭页面/窗口，脏标签仍走共享 Cancel/Discard prompt。若端口永不返回，关闭保持阻塞（与现有 TeX save worker 相同诚实边界）。
+- **copy pending 期间编辑**：允许；`tex_editor_changed` 调用 `clear_save_result`，但 `save_pending` 使其返回，不破坏 copy context；副本仍是点击时字节。对话框结束时的 IME pending 会在 §4.4 第 3 步拒绝；worker 开始后 IME 开始不改变已尝试写入的真实结果。
+- **copy pending 期间关闭/切签/新操作不可能启动**，因此不会在未知文件写入后静默丢弃当前结果。
+- **Result 后**：`save_pending` 恢复 false；编辑、撤销/重做、切签、导航、新建、打开、再次保存等调用 `clear_save_result` 时清空 copy 反馈；关闭提示仍只有 Cancel/Discard。
+- **stale ticket**：旧 ticket/旧 worker 结果被静默忽略；因 pending 守卫，正常 UI 不能在前一操作未结算时启动新操作。 guard 直接构造旧 ticket 仍必须证明其不会清当前状态。
+- **ticket 耗尽**：`open_ticket` seed `u64::MAX` 点击 copy 在打开对话框前失败，零 dialog/零端口，错误 `TexCopyNotStarted`；`MAX-1` 一次成功后耗尽。复用共享 `with_note_open_ticket_seed`，不新增 seed。
+
+#### 5. 结果与错误映射（精确）
+
+| 情况 | 结果 | 反馈 ID / selector | 端口/副作用 |
+|---|---|---|---|
+| `CreatedFileBaseline` 存在 | Status | `TexCopySaved` / `tex-save-copy-status` | 用户新文件已创建；源标签不变 |
+| 对话框 `Ok(None)` | Status | `TexCopyCancelled` / `tex-save-copy-status` | 无写入 |
+| 对话框 `Err` | Error | `TexCopyNotStarted` / `tex-save-copy-error` | 无写入 |
+| 路径 `UnsupportedExtension` | Error | `TexSaveNotTex`（复用） | 无写入 |
+| 其余 `SelectedFileTargetError` | Error | `TexCopyNotStarted` | 无写入 |
+| 字节 > 8 MiB / `BytesTooLong` / `ZeroAttempt` | Error | `TexCopyNotStarted` | 无写入 |
+| 当前 context 被 close 作废 / 状态已变 | Error | `TexCopyNotStarted` | 无写入 |
+| 租约获取失败 | Error | `TexCopyNotStarted` | 无写入 |
+| `TargetExists` | Error | `TexSaveExists`（复用） | 不覆盖；原目标字节不变 |
+| `Cancelled`（端口发布前取消） | Error | `TexCopyCancelled` / `tex-save-copy-error` | 无新文件 |
+| `TargetConflict` / `Failed` / `ParentMissing` / `ParentNotDirectory` / `UnsafePath` / `PermissionDenied` / `Unsupported` / `Unavailable` | Error | `TexCopyNotCreated` | 无新文件；源标签不变 |
+| `Unconfirmed` | Error | `TexCopyUnknown` | 不报成功、不进入 reconciling、不阻止后续保存/关闭；文件可能已存在 |
+| `Created` 但缺少 baseline（防御） | Error | `TexCopyUnknown` | 同上 |
+| worker panic / `Err(())` / worker ticket 不匹配 | Error | `TexCopyUnknown` | lease RAII 释放；源标签不变 |
+| 旧 ticket / 旧 context | 无反馈 | 无 selector | 静默忽略；不触碰新状态 |
+
+**不共享 `TexSaveUnknown`、`TexSaveStale`、`TexSaveSaved`、`TexSaveStillDirty`**：这些文案或声称“保存/关闭被阻止”“已保存”，或把结果归因于源标签保存，不适用于不绑定、不锁的 copy。`TexSaveExists` 与 `TexSaveNotTex` 文案对 copy 精确，复用不改。
+
+#### 6. 选择器、文案与本地化
+
+#### 6.1 Selectors
+
+- 按钮：`tex-save-copy`
+- 等待：`tex-save-copy-pending`
+- 运行：`tex-save-copy-running`
+- 成功/取消（Status）：`tex-save-copy-status`
+- 失败/Unknown：`tex-save-copy-error`
+- 结果互斥：`Result` 时只有 status 或 error 之一；pending/running 不显示 status/error；无 `tex-save-copy-reason`。
+- 复用 `tex-save`/`tex-save-pending`/`tex-save-running`/`tex-save-status`/`tex-save-error`/`tex-save-reason` 的现有语义；copy pending 期间 `tex-save` 禁用但**不**显示 `tex-save-pending`（因为 copy 使用独立 `TexCopyPhase`，`save_phase` 保持 Idle）。
+
+#### 6.2 新增 8 个 MessageId（全部 `args=[]`、`critical=false`）
+
+| ID / key | en | zh-CN | zh-TW | ja | ko | es |
+|---|---|---|---|---|---|---|
+| `TexCopyAction` `tex.copy.action` | Save a copy… | 另存为副本… | 另存為副本… | コピーを保存… | 사본 저장… | Guardar una copia… |
+| `TexCopyPending` `tex.copy.pending` | Waiting for a new file path… | 等待选择新文件路径… | 等待選取新檔案路徑… | 新しいファイルのパスを選択してください… | 새 파일 경로를 선택하세요… | Esperando una ruta para el nuevo archivo… |
+| `TexCopyRunning` `tex.copy.running` | Saving a copy… | 正在保存副本… | 正在儲存副本… | コピーを保存しています… | 사본을 저장하는 중… | Guardando una copia… |
+| `TexCopySaved` `tex.copy.saved` | A copy of the source at the time this action started was saved to the selected new file. This tab and its save state were not changed. | 已将此操作开始时源内容的副本保存到所选新文件。此标签页及其保存状态未更改。 | 已將此操作開始時來源內容的副本儲存到所選新檔案。此分頁及其儲存狀態未變更。 | この操作を開始した時点のソースのコピーを、選択した新しいファイルに保存しました。このタブと保存状態は変更されていません。 | 이 작업을 시작했을 때의 소스 사본을 선택한 새 파일에 저장했습니다. 이 탭과 저장 상태는 변경되지 않았습니다. | Se guardó una copia del origen tal como estaba al iniciar esta acción en el nuevo archivo seleccionado. Esta pestaña y su estado de guardado no cambiaron. |
+| `TexCopyCancelled` `tex.copy.cancelled` | Save copy cancelled; no file was written. | 已取消保存副本；未写入文件。 | 已取消儲存副本；未寫入檔案。 | コピーの保存をキャンセルしました。ファイルは書き込まれていません。 | 사본 저장을 취소했으며 파일을 쓰지 않았습니다. | Se canceló el guardado de la copia; no se escribió ningún archivo. |
+| `TexCopyNotCreated` `tex.copy.not_created` | The copy could not be written; no new file was created. | 无法写入副本；未创建新文件。 | 無法寫入副本；未建立新檔案。 | コピーを書き込めませんでした。新しいファイルは作成されていません。 | 사본을 쓸 수 없었으며 새 파일이 생성되지 않았습니다. | No se pudo escribir la copia; no se creó ningún archivo nuevo. |
+| `TexCopyUnknown` `tex.copy.unknown` | The copy could not be confirmed; the selected file may or may not exist. Check the path before retrying. This tab was not changed. | 无法确认副本结果；所选文件可能已存在，也可能不存在。重试前请检查该路径。此标签页未更改。 | 無法確認副本結果；所選檔案可能已存在，也可能不存在。重試前請檢查該路徑。此分頁未變更。 | コピーの結果を確認できません。選択したファイルが存在するかどうかは不明です。再試行する前にパスを確認してください。このタブは変更されていません。 | 사본 결과를 확인할 수 없습니다. 선택한 파일이 존재할 수도 있고 없을 수도 있습니다. 다시 시도하기 전에 경로를 확인하세요. 이 탭은 변경되지 않았습니다. | No se pudo confirmar la copia; es posible que el archivo seleccionado exista o no. Comprueba la ruta antes de reintentar. Esta pestaña no cambió. |
+| `TexCopyNotStarted` `tex.copy.not_started` | The copy could not be started; no file was written. | 无法开始保存副本；未写入文件。 | 無法開始儲存副本；未寫入檔案。 | コピーを開始できませんでした。ファイルは書き込まれていません。 | 사본 저장을 시작할 수 없었으며 파일을 쓰지 않았습니다. | No se pudo iniciar la copia; no se escribió ningún archivo. |
+
+#### 6.3 复用与缺失目录
+
+- **复用（不改键/文案/args/critical）**：
+  - `TexSaveExists` `tex.save.exists`：`The selected file already exists; nothing was overwritten.`（六语言见 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/tests/tex_save_contract.rs:15`）。
+  - `TexSaveNotTex` `tex.save.not_tex`：`The selected file name must end in .tex; no file was written.`（同上 `:17`）。
+- **新 key 使用 `tex.copy.*`，不是 `tex.save_copy.*`**：已核验 `tex_save_contract.rs:92` 按 `id.key().starts_with("tex.save")` 统计 missing catalog；避免意外把新 ID 计入既有 28 项断言。新 key 放在独立 `builtin/tex_copy/` 模块，六个 builtin 只各加一行 `entries.extend(super::tex_copy::<lang>::entries());`。
+- 全部 8 个新 ID 加入 `MessageId` 枚举、`ALL`、`key()`、`critical()` 排除表；`argument_names()` 默认空；无 `{` 占位符。
+- **缺失 catalog**：仅保留 critical 条目时，8 个新 ID 均解析为 `[unavailable]`；按钮仍可点击，对话框/写入/状态转换不变（纯状态与 guard 测试覆盖）；`TexSaveExists`/`TexSaveNotTex` 缺失时同样显示 `[unavailable]` 但错误状态仍在。
+- 原生对话框标题/按钮固定英文 `Save a copy`/`Save a copy`，过滤器名 `LaTeX`，默认名 `Untitled.tex`；不随应用 locale 变化，避免泄露源标题。
+
+#### 6.4 布局
+
+- 工具栏顺序更新为 `tex-source-badge`, `tex-dirty-status`, `tex-undo`, `tex-redo`, `tex-save`, `tex-save-copy`；按钮沿用 `flex_shrink(1.0).min_w(0.0)`，工具栏 `flex_wrap`。
+- copy feedback 与 save feedback 同位于工具栏下方，`w_full().min_w(0).whitespace_normal()`；长 `TexCopyUnknown`/`TexCopySaved` 可折行。
+- 420×640 ja/zh 下每个工具栏控件、copy 反馈、editor 均在窗口内、不 clipped/hidden、阅读顺序不变；960×640 保持相同顺序与可达性。
+
+#### 7. API / 类型与“为什么”注释
+
+#### 7.1 新类型与函数
+
+```rust
+pub(crate) struct CapturedTexCopy {
+    pub(crate) open: OpenId,
+    pub(crate) bytes: Vec<u8>,
+}
+pub(crate) enum TexCopyCaptureError {
+    NoActiveDocument, PromptActive, InputPending, Reconciling, TooLarge,
+}
+
+impl NoteSession {
+    pub(crate) fn capture_active_tex_copy(&self)
+        -> Result<CapturedTexCopy, TexCopyCaptureError>;
+    pub(crate) fn tex_copy_dialog_current(&self, open: OpenId) -> bool;
+}
+```
+
+```rust
+pub(crate) enum TexCopyPhase { Idle, DialogPending, WorkerRunning, Result }
+pub(crate) struct TexCopyContext {
+    pub(crate) ticket: u64,
+    pub(crate) captured: CapturedTexCopy,
+    pub(crate) invalidated: bool,
+}
+pub(crate) enum TexCopyFeedback {
+    Status(MessageId),
+    Error(MessageId),
+}
+#[derive(Clone, Copy)]
+pub(crate) struct TexCopyUi {
+    pub(crate) phase: Signal<TexCopyPhase>,
+    pub(crate) status: Signal<Option<MessageId>>,
+    pub(crate) error: Signal<Option<MessageId>>,
+    pub(crate) context: Stored<Option<TexCopyContext>>,
+    pub(crate) ticket: Signal<Option<u64>>,
+}
+```
+
+- `CapturedTexCopy` 手写 `Debug`，只输出 `open` 和 `bytes_len`；`SelectedFileWriteRequest` 已有安全 Debug 不泄路径/字节；UI 不显示路径。`TexCopyContext` 不保存目标路径。
+- `tex_copy_dialog()`：`SaveDialog::new().title("Save a copy").button_label("Save a copy").file_name("Untitled.tex").filter(FileFilter::new("LaTeX", ["tex"]))`。
+- `tex_copy_target_error`：`UnsupportedExtension -> TexSaveNotTex`；其余 `-> TexCopyNotStarted`。
+- `tex_copy_request_error`：`BytesTooLong | ZeroAttempt -> TexCopyNotStarted`。
+- `tex_copy_worker_feedback(ticket, result: Result<(u64, SelectedFileCreation), ()>) -> TexCopyFeedback`：按 §5 映射；无 baseline/panic/不匹配 → Unknown。
+- `NoteUi` 方法：
+  - `begin_tex_copy`
+  - `finish_tex_copy_dialog(ticket, Result<Option<PathBuf>, String>)`
+  - `finish_tex_copy_worker(ticket, Result<(u64, SelectedFileCreation), ()>)`
+  - `finish_tex_copy_result(TexCopyFeedback)`
+  - `clear_tex_copy_result()`
+  - `invalidate_tex_copy_dialog()`
+  - `tex_copy_pending()/tex_copy_pending_untracked()`
+  - `tex_copy_available()/tex_copy_available_untracked()`
+- `NoteUi` 新字段：`tex_copy: Stored<super::tex_copy::TexCopyUi>`，初始化 `stored(super::tex_copy::TexCopyUi::new())`。用单个 `Stored<TexCopyUi>` 保持 `NoteUi: Copy`，避免撑破 `note_ui.rs` 的 400 行预算。
+- 共享门变更：
+  - `save_pending()` / `save_pending_untracked()` 增加 `tex_copy_pending()`。
+  - `save_disabled_reason` 的 `copy_pending` 增加 `tex_copy_pending`，让 Note Save 在 TeX copy 期间使用既有 “another file operation” reason。
+  - `clear_save_result()` 调用 `clear_tex_copy_result()`。
+  - `save_close_blocked()` 调用 `invalidate_tex_copy_dialog()`（仅 DialogPending 真正标记 invalidated）。
+  - `tex_save_control_state_inner` 的 pending 判断改为读 `save_pending`，因此 TeX copy pending 时 `tex-save` 为 `Pending`。
+- `tex_editor.rs` 在 `tex-save` 后插入 `super::tex_copy_view::save_copy_button(note)`，在 `save_feedback` 后插入 `super::tex_copy_view::copy_feedback(note)`。
+
+#### 7.2 必须写明的理由注释
+
+- `tex_copy_flow.rs` 顶部：copy 是 create-only 导出一份不可变快照，不是保存；不得调用 docs/workspace/`record_tex_bound_target`/`rename_document`，不得改变源标签。
+- `note_session_tex_copy.rs` capture 处：必须用 `TexSource::bytes()` 保留 BOM/CRLF/CR；`view()` 是规范 LF，不能用于写入；仅 active TeX，允许 bound/unbound/clean。
+- `tex_copy_dialog_current` 处：故意不比较 revision/bytes，因为 copy 是点击时快照；普通编辑允许且不进入副本；IME pending/reconciling/prompt 仍拒绝。
+- dialog guard 顺序处：先 ticket/phase/context，再 invalidated，再 state_current；旧 ticket 静默丢弃，invalidated 在读取路径前结束，零写入。
+- worker 完成处：copy 没有 docs 票据，`Unconfirmed`/panic 只产生终态 copy 错误，绝不设置 docs reconciling，也不阻止保存/关闭；baseline 只作为创建确认，不绑定。
+- `save_close_blocked` 处：只在 DialogPending 作废迟到对话框结果；WorkerRunning 必须等 worker 结算，不能丢弃在途写入。
+- `save_pending`/`clear_save_result` 处：说明 copy pending 为何加入共享 save-like 门，以及为什么独立 `TexCopyPhase` 不污染 save 反馈。
+
+#### 8. 文件白名单与行预算
+
+规则：业务文件目标 <400、硬上限 600；测试文件 <800；只允许下列文件；新增本地化单独模块不改旧条目；不改存储/平台/迁移/文档/设置/回收站。以下 HEAD 行数为 `3ae530d` 实测值。
+
+| 文件（绝对路径） | 动作 | HEAD 行数 | 目标/预算 |
+|---|---|---:|---:|
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_session_tex_copy.rs` | 新增：`CapturedTexCopy`/capture/dialog-current/单元测试 | N/A | ≤180 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy.rs` | 新增：纯契约、映射、对话框、`TexCopyUi`、单元测试 | N/A | ≤300 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_flow.rs` | 新增：dialog/worker/guard 编排 | N/A | ≤260 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_view.rs` | 新增：按钮、反馈、可用性、清理 | N/A | ≤220 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_copy_flow_guard.rs` | 新增：`#[cfg(test)]` guard 测试（stale/invalidated/missing catalog） | N/A | ≤350（测试） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note.rs` | 增加 4 个 `mod` 声明 | 296 | ~300（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_ui.rs` | 增加 `tex_copy` 字段与初始化各 1 行 | 397 | 399（<400；若并发增长需先重核/拆分） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/view.rs` | `save_pending` 包含 copy；copy reason；`clear_save_result` 清 copy | 338 | ~345（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/flow.rs` | `save_close_blocked` 作废 copy dialog | 354 | ~356（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_save_view.rs` | pending 判断读 `save_pending`，覆盖 copy pending | 185 | ~185–189（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_editor.rs` | 插入 copy 按钮与反馈 | 372 | 374（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id.rs` | 追加 8 个枚举项 | 306 | 314（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id_registry.rs` | 追加 8 个 ALL 项 | 309 | 317（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_keys.rs` | 追加 8 个 key arm | 315 | 323（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_metadata.rs` | 追加 8 个非 critical 项 | 286 | 294（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/mod.rs` | 加 `mod tex_copy;` | 34 | 35 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/tex_copy/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` | 新增拆分模块 | N/A | 各 ≤80；mod ≤10 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/en.rs` | 末尾追加 extend | 515 | 516（<600） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/zh_cn.rs` | 末尾追加 extend | 428 | 429 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/zh_tw.rs` | 末尾追加 extend | 431 | 432 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/ja.rs` | 末尾追加 extend | 542 | 543 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/ko.rs` | 末尾追加 extend | 512 | 513 |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/es.rs` | 末尾追加 extend | 579 | 580（<600；最紧） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/tests/tex_copy_contract.rs` | 新增 8 ID 六语言/空 args/非 critical/missing catalog | N/A | ≤200（<800） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/tex_session.rs` | 注册 copy 测试模块 | 225 | ~233（<800） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/tex_session/copy_support.rs` | 新增 Headless/fixture 辅助 | N/A | ≤180（<800） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/tex_session/copy.rs` | 新增成功/对话框/编辑/并发/live locale 测试 | N/A | ≤650（<800；超 800 拆 `copy/`） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/tex_session/copy_failures.rs` | 新增失败/取消/Unknown/panic/ticket/IME/prompt/阻塞测试 | N/A | ≤450（<800） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/tex_session/copy_real.rs` | 新增真实 Linux 私有 0700 fixture 测试 | N/A | ≤250（<800） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/tex_session/layout.rs` | `TOOLBAR` 加 `tex-save-copy`；copy 420/960/长错误布局 | 268 | ~325（<800） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/tex_session/overwrite.rs` | 移除 `tex-save-copy` 不存在断言；断言 bound clean copy 存在且可用 | 278 | ~283（<800） |
+
+不修改：`/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/note_session/**`、`save_copy*`、`tex_save_flow_guard.rs`、`tex_bound_save_flow_guard.rs`、`crates/nekooffice-storage`、`crates/nekooffice-platform`、`crates/nekooffice-docs`、`crates/nekooffice-localization/tests/contract.rs`、`tests/tex_save_contract.rs`、`apps/nekooffice/src/note/note_session_copy.rs`、`save_copy.rs`、`app.rs`、`identity.rs`、`note_ports.rs`。
+
+#### 9. 测试矩阵
+
+#### 9.1 Contract / 纯单元
+
+- `tex_copy_contract.rs`：8 个新 ID 在六语言下逐字匹配；`key()` 精确；`argument_names()==[]`；`!critical()`；缺失 catalog 时 8 个均 `[unavailable]`；`TexSaveExists`/`TexSaveNotTex` 复用未变。
+- `tex_copy.rs`：对话框 shape（标题/按钮/`Untitled.tex`/`LaTeX`/`tex`）；`SelectedFileTargetError` 全枚举映射；`SelectedFileWriteOutcome` 全枚举、baseline、Unconfirmed、panic、ticket 不匹配映射；`TexCopyUi` 初始状态。
+- `note_session_tex_copy.rs`：空/新 TeX、打开 BOM+CRLF/CR/未知命令源码的精确字节；bound clean、bound dirty、bound 无 baseline 捕获允许；Home/Note/无活动/prompt/IME/reconciling 拒绝；`tex_copy_dialog_current` 在 revision 改变后仍 true（快照允许），IME/prompt/切签/reconciling 后 false；确认不修改 session 的 dirty/target/title/disk map。
+
+#### 9.2 Guard（`tex_copy_flow_guard.rs`）
+
+- 旧 ticket/旧 context 的迟到 dialog answer 静默忽略，当前 pending 不变。
+- 当前上下文在 DialogPending 被 `save_close_blocked` 标记 invalidated 后，`finish_tex_copy_dialog` 得 `TexCopyNotStarted`，清 pending/context/close block，零端口。
+- `save_pending` 在 copy DialogPending/WorkerRunning 时为 true；`tex_save_control_state` 为 Pending；Result 后恢复。
+- 缺失 catalog：新 ID 的按钮/pending/status/error 文案为 `[unavailable]`，但可用性/状态转换/close 阻挡不因缺键改变。
+- 直接构造 worker 结果：panic、内部 ticket 不匹配、无 baseline 的畸形 creation 均得 `TexCopyUnknown`，不触碰 session。
+- `tex_copy_pending` 与 `save_copy_pending` 的互斥/阻挡关系；lease busy 阻挡。
+
+#### 9.3 Headless 生产路径（Fake `SelectedFilePort`）
+
+`copy.rs`：
+
+- Home/Note 无 `tex-save-copy`；active TeX 有按钮；未绑定 clean/dirty、已绑定 clean/dirty 都可点（reconciling 不可点）。
+- 对话框请求恰为一次 `SaveDialog` title/button/name/filter；pending 文案在立即返回前可被 observe 到。
+- 成功写入字节恰等于点击时 `TexSource::bytes()`：BOM、CRLF、孤立 CR、混合行尾、未知命令、空文件；源标签 title/badge/dirty/revision/save state 不变；unbound 仍可首次保存；bound clean 仍显示原绑定与 reason，不重绑。
+- 编辑发生在 worker 运行期间：写入的是点击时旧字节，源标签保留新编辑（dirty/revision 变化），不重捕、不重绑。
+- 编辑发生在 dialog（Headless `on_pick_save_path` 立即返回，不能悬停；由 session/guard 直接覆盖 `tex_copy_dialog_current`）明确记录限制，不用 Headless 冒充。
+- copy worker 运行期间：重复点击不启动第二 dialog/worker；切签、Ctrl+Tab、Ctrl+N、Ctrl+W、窗口关闭被阻止；`note-close-blocked` 精确；`tex-save` 和 TeX copy 均禁用；释放后结果正常，再允许切签/关闭。
+- dialog 取消（status、无文件）、dialog 不可用（error、无文件）、无效扩展名、`/tmp/../a.tex`、尾部斜线、目录路径。
+- `Ctrl+S` 仍只走 TeX save，不触发 copy；无 copy 快捷键。
+- 空文件复制成功；取消后重试成功；成功后再编辑/切页清除 copy 反馈。
+- live locale：可变 locale 下 running/status 随快照即时更新；literal 文件名/标题不因 copy 变成新文件名；untitled 标题继续随 locale 本地化。
+
+`copy_failures.rs`：
+
+- `TargetExists`、`Cancelled`、`TargetConflict`、`Failed`、`ParentMissing`、`ParentNotDirectory`、`UnsafePath`、`PermissionDenied`、`Unsupported`、`Unavailable` 逐项精确文案，源状态不变。
+- `Unconfirmed` 与 worker panic：`TexCopyUnknown`；不进入 reconciling；`tex-save` 仍可用；关闭脏标签仍弹正常 Cancel/Discard prompt（无 save-close 锁）；panic 后 lease 释放，下一次 copy 成功。
+- IME pending、prompt live、已有 save pending、Note save-copy pending、trash reservation、file lease busy 时按钮禁用/begin 拒绝，零 dialog/零端口。
+- ticket seed `u64::MAX` 零 dialog/零端口精确 `TexCopyNotStarted`；`u64::MAX-1` 一次成功后耗尽。
+- Note 保存/TeX 首存/覆盖 pending 与 TeX copy 的双向互斥（共享 `save_pending`/lease）；Note save-copy 旧测试全回归。
+
+#### 9.4 真实 Linux 私有 0700 fixture（`copy_real.rs`）
+
+复用 `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/tests/tex_session/overwrite_support.rs:20-133` 的 `ReplaceFixture`（`CARGO_TARGET_TMPDIR` 下 0700 + owner/mode/fs 校验），使用真实 `LinuxSelectedFilePort`（以及 bound 重写时的真实 `LinuxExistingFilePort`/`LinuxExistingFileReplacePort`）：
+
+- 打开含 BOM+CRLF+CR+未知命令的 `source.tex` 内存副本，复制到新 `copy.tex`：新文件字节逐字一致；`source.tex` 哈希/mtime 不变；目录只多 `copy.tex`、无临时残留；源标签仍 unbound/memory-only/干净不变。
+- 已存在 `existing.tex` 目标：`TexSaveExists`，原字节不变；无临时残留；源标签不变。
+- 目标父目录缺失：`TexCopyNotCreated`，无文件。
+- bound clean 首存到 `target1.tex` 后复制到 `target2.tex`：`target1` 不变、`target2` 精确；标题仍 `target1` 文件名、badge 保持隐藏、Save 仍 Bound/禁用；随后编辑并 overwrite，检查/替换端口目标仍是 `target1` 而非 `target2`（不重绑）。
+- 真实空 TeX 复制生成 0 字节新文件；真实端口的 create-only 不接受覆盖。
+
+#### 9.5 布局
+
+`layout.rs` 更新 `TOOLBAR` 为 6 项（`tex-save-copy` 在 `tex-save` 后）。420×640 ja/zh clean/dirty 下全部按钮、badge、dirty、editor 不裁剪不越界，阅读顺序保持；960×640 保持顺序；copy 的 `TexCopySaved`/`TexCopyUnknown` 长文案在 420 下折行、不横向溢出。`overwrite.rs` 更新 bound clean copy 可用。
+
+#### 10. 定向命令
+
+全部使用项目 target，禁止 `/tmp` 或用户缓存 target；全部 `--locked --offline`：
+
+```bash
+cd /home/nekorain/Documents/Software_Project/vibecoding/NekoWite
+export CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"
+
+cargo test --locked --offline -p nekooffice-localization --test tex_copy_contract
+cargo test --locked --offline -p nekooffice-localization --test tex_save_contract
+cargo test --locked --offline -p nekooffice-app --lib tex_copy
+cargo test --locked --offline -p nekooffice-app --test tex_session
+cargo test --locked --offline -p nekooffice-app --test tex_session copy
+cargo test --locked --offline -p nekooffice-app --test note_session
+cargo test --locked --offline -p nekooffice-platform linux_selected_file
+cargo test --locked --offline -p nekooffice-storage selected_file
+
+LANG=zh_CN.UTF-8 LC_ALL=zh_CN.UTF-8 cargo test --locked --offline \
+  -p nekooffice-app --test tex_session copy
+
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings
+cargo test --workspace --locked --offline
+cargo doc --workspace --no-deps --locked --offline
+```
+
+提交前仍按 `AGENTS.md` 执行项目要求的 pnpm 门（`npx --yes pnpm typecheck`、`lint`、`test`、`build`）；NekoOffice 该切片的定向主门为上述 Cargo 命令。若测试文件超过 800 行，按预授权拆 `tests/tex_session/copy/` 并登记；不改既有 `note_session/save_copy*` 断言。
+
+#### 11. 真窗步骤与诚实边界
+
+使用仓库既有的私有真窗装置（KWin virtual Wayland 与 Xvfb + bwrap + xdotool X11），不得用 Headless 冒充真窗。记录 HEAD、二进制 SHA、runroot、命令与环境。
+
+#### 11.1 Wayland 主流程
+
+环境：私有 KWin virtual 会话、`WAYLAND_DISPLAY` 指向该会话、不设 `DISPLAY`；私有 0700 `HOME`/`XDG_*`/`XDG_RUNTIME_DIR`；`LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8` 或 `zh_CN.UTF-8` 单独会话；不创建 settings 根。
+
+1. 准备 0700 fixture 目录，放 `source.tex`（UTF-8 BOM + CRLF + 孤立 CR + 混合行尾 + 未知命令）及哨兵；记录源 SHA256/mtime、目录条目、目标不存在。
+2. Home → `note-home-open-latex` → 选择 `source.tex` 进入内存 TeX 标签；核对标题、memory-only badge、编辑器规范视图。
+3. 点击 `tex-save-copy`；确认原生 GTK Save 对话框请求，填入 fixture 内新 `copy.tex` 路径；通过 AT-SPI/键盘确认。若原生对话框无法由装置驱动，记录 blocker，不用 Headless 替代。
+4. 核对 `tex-save-copy-status` 本地化成功文案、新文件字节与源 SHA256 一致、目录只多 `copy.tex`、无 `.tmp`/残留；源标签标题/badge/dirty/Save 状态不变；无 compile/preview/rename/history 控件。
+5. 另测新建空白/编辑 TeX 复制到新文件；重复 copy 取消（`note-save-copy`? 不，`tex-save-copy`）无文件；复制到既有 `existing.tex` 时报 `TexSaveExists` 且原字节/stat 不变（GTK Replace 提示按既有夹具处理；驱动失败则 blocked）。
+6. 另测先 `tex-save` 到 `target1.tex`，再 `tex-save-copy` 到 `target2.tex`；核对 `target1` 不变、`target2` 字节正确、源标签仍绑定 `target1`（标题/badge/clean Bound reason 不变）；编辑后 `tex-save` 仍写 `target1` 而不是 `target2`。
+7. 通过 `LANG=zh_CN.UTF-8 LC_ALL=zh_CN.UTF-8` 独立会话重复按钮/状态/错误文案；记录原生对话框标题/按钮为英文固定字面量。
+8. 清理并核对无残留进程、无 settings.json/根/marker/pending 变化；允许的 atime/工具噪声单列。
+
+#### 11.2 X11 次流程
+
+用私有 `Xvfb`（960×640）与 `bwrap` 挂载私有 HOME/XDG，`GDK_BACKEND=x11`、`DISPLAY=:NN`、AT-SPI + `xdotool`，重复上述打开/新建、成功字节、existing 拒绝、取消、bound no-rebind、中文环境；记录独立窗口的 Save 对话框由 AT-SPI 树/动作证明。明确：这是 `Xvfb + bwrap` 真窗装置，不称物理 X11。
+
+#### 11.3 诚实边界
+
+- Wayland 是私有 KWin virtual，不是物理显示器或真实用户 Wayland 会话；X11 是 Xvfb/bwrap，不是物理 X11。
+- 原生 GTK/portal Save 对话框可能无法自动化；必须阻塞并记录，不得用 Headless 结果冒充。
+- 物理键盘、真实 IME/preedit、显示缩放、焦点/光标像素、长时稳定性不在本片证明范围。
+- `WorkerRunning` 可能太快，真窗无法稳定观测 running 文案；不伪造。`Unconfirmed`、worker panic、stale ticket、close-during-dialog、lease busy 只能由 Headless/guard 覆盖，不宣称真窗。
+- 真窗只证应用 UI 文案；原生对话框标题/按钮固定英文；不证完整 NKO-107 项目会话、编译器/预览、历史/重命名、外部文件变更、多窗口、Windows/macOS。
+- 权限/只读目录/文件系统类型依赖运行用户与挂载；无法构造时如实记录，不把平台 fake 结果冒露真窗。
+
+#### 12. 回退与非目标
+
+- **回退顺序**：撤销 `tex_editor` 的按钮/反馈接线 → 删除 `tex_copy*` / `note_session_tex_copy` 模块与测试 → 移除 `NoteUi.tex_copy` 字段/初始化 → 回退 `save_pending`/`clear_save_result`/`save_close_blocked`/`tex_save_view` 接线 → 回退 `tex_copy` 本地化模块与 8 个 ID/扩展行 → 删除 `tex_copy_contract.rs` 与测试模块注册/旧断言更新。无存储、平台、Cargo/lock、迁移、设置、持久化或 schema 变更。
+- **已创建的新文件不自动删除**：它们是用户文件，回退不得清理；不碰原文件、根、marker、历史证据。
+- **非目标**：overwrite/atomic replace；normal Save 语义改变；close prompt 内 Save copy；快捷键/命令面板；背景 tab copy；复制后重绑/改标题/清 dirty；保存历史/恢复；rename；编译器/PDF/预览；项目/`main.tex`/`nekooffice.toml`/文件树/资源图；外部监视/自动保存；多窗口；Windows/macOS；编码/换行归一；长期路径授权。
+
+#### 13. 风险与未决边界
+
+1. `note_ui.rs` 已 397 行；若实施时并发改动使其超过 398，必须暂停并拆分，不能硬加字段。当前方案以单个 `Stored<TexCopyUi>` 仅 +2 行。
+2. 本地化 `builtin/es.rs` 已 579 行；追加 1 行仍安全，但若与其它切片并发改动叠加超过 600，需按既有拆分模式处理。新 key 必须为 `tex.copy.*`，避免触发 `tex_save_contract.rs:92` 的 `tex.save` 前缀统计。
+3. 把 copy pending 纳入共享 `save_pending` 是本片最关键的横切改动：现有 Note/TeX 保存、切签、关闭守卫均依赖它；必须跑全量 `tex_session` + `note_session` + workspace 回归。
+4. 原生 Save 对话框隔离驱动可能失败；记录 blocked，不作为产品失败或通过依据。
+5. 复制是点击时快照：对话框/worker 期间的编辑不会进入副本；成功文案明确“at the time this action started”。用户若期望包含后续编辑，需再次发起 copy；不静默改变源标签。
+6. Copy 的 `Unconfirmed`/panic/缺 baseline 不进入 reconciling、不阻止关闭；文案明确“may or may not exist, check path”，不会宣称失败时绝对没有文件。
+7. copy pending 期间关闭被阻止，worker 若因端口异常长期不返回会保持阻塞（No cancel control）；与现有 TeX save 一致，属于诚实限制。
+8. 没有在 reconciling 时提供救援复制；若产品需要，应另立设计，先定义不绕过未知锁的策略。
+
 ### NKO-127 · 引擎包 manifest 与稳定 API 契约基础纵切（纯契约，不完成 130/124/501）
 
 - **唯一目标与范围**：新建纯 std Rust leaf crate `nekooffice-engine-pack`，冻结 schema 1 的引擎包 manifest（构建身份、target、ABI、声明能力、文件资源清单）、严格有界 JSON 编解码、包内清单语义校验、发现/资源探测 ports 与兼容性查询。crate 不执行任何文件系统、网络、进程、安装、激活、签名验证或打包动作；不修改 app、platform、packaging、scripts、docs 或其他 crate。**不完成 NKO-127 产品消费**：NKO-130 启动自检、NKO-124 updater、NKO-501 packager 仍分别实现 adapter、界面与打包接线。
