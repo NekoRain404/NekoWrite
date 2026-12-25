@@ -2087,10 +2087,10 @@ HEAD 计数来自 `git show HEAD:`；工作树 WIP 的 Home/Note 改动不计入
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_save/flow.rs` | close 作废 copy dialog | 354 | ~356（<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_save_view.rs` | pending 读 `save_pending` | 185 | ~189（<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/tex_editor.rs` | 按钮/反馈接线 | 372 | 374（<400） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id.rs` | 追加 8 项（tex 区段） | 327（WT 367） | 335（WT 375，<400） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id_registry.rs` | 追加 8 项 | 330（WT 370） | 338（WT 378，<400） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_keys.rs` | 追加 8 key arm | 336（WT 376） | 344（WT 384，<400） |
-| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_metadata.rs` | 追加非 critical | 311（WT 352） | 319（WT 360，<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id.rs` | 追加 8 项（tex 区段） | 327（实测 375） | ≤380（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_id_registry.rs` | 追加 8 项 | 330（实测 378） | ≤382（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_keys.rs` | 追加 8 key arm | 336（实测 384） | ≤388（<400） |
+| `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/message_metadata.rs` | 追加非 critical | 311（实测 360） | ≤364（<400） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/mod.rs` | `mod tex_copy;` | 35（WT 36） | 36（WT 37） |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/tex_copy/{mod,en,es,ja,ko,zh_cn,zh_tw}.rs` | 新增模块 | N/A | 各 ≤80；mod ≤10 |
 | `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-localization/src/builtin/en.rs` | tex 区段 +1 | 516（WT 517） | 517（WT 518，<600） |
