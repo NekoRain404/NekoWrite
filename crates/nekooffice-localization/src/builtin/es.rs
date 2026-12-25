@@ -414,6 +414,63 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(DataLocationRetry, "Reintentar"),
         RawMessage::plain(DataLocationCancel, "Cancelar"),
+        RawMessage::plain(StartupCreateEmptyEntry, "Crear carpeta de datos vacía…"),
+        RawMessage::plain(
+            StartupObserveExistingEntry,
+            "Observar la carpeta de datos existente…",
+        ),
+        RawMessage::plain(StartupConfirm, "Confirmar"),
+        RawMessage::plain(StartupRetryCheck, "Reintentar comprobación"),
+        RawMessage::plain(StartupCancelCheck, "Cancelar comprobación"),
+        RawMessage::plain(StartupCreateTitle, "Crear carpeta de datos vacía"),
+        RawMessage::plain(
+            StartupCreateNote,
+            "Solo se muestran las ubicaciones comprobadas y un único destino acotado. No se abre ni se conecta nada.",
+        ),
+        RawMessage::plain(StartupCreateSingleTarget, "Destino único"),
+        RawMessage::plain(
+            StartupCreateImpact,
+            "Esto solo crea la carpeta vacía y su registro raíz. No se abre ningún archivo, no se ejecuta ninguna migración y no se conectan configuración, documentos ni servicios.",
+        ),
+        RawMessage::plain(
+            StartupCreateBoundary,
+            "No se crean las carpetas principales que faltan y no se abre ni conecta ninguna configuración, base de datos, índice, archivo, migración o servicio.",
+        ),
+        RawMessage::plain(StartupCreateRunningTitle, "Creando carpeta de datos vacía"),
+        RawMessage::plain(
+            StartupCreateRunningMessage,
+            "Creando la única carpeta vacía y su registro raíz…",
+        ),
+        RawMessage::plain(
+            StartupCreateCancelRequested,
+            "Se solicitó la cancelación; esperando a que se detenga la operación de creación…",
+        ),
+        RawMessage::plain(
+            StartupCreateResultBoundary,
+            "Este resultado es solo un informe estructural limitado; no conecta configuración, documentos ni servicios.",
+        ),
+        RawMessage::plain(
+            StartupObserveTitle,
+            "Observar la carpeta de datos existente (solo lectura)",
+        ),
+        RawMessage::plain(
+            StartupObserveRunningMessage,
+            "Leyendo la estructura de registro de la carpeta existente sin crear ni cambiar nada…",
+        ),
+        RawMessage::plain(
+            StartupObserveBoundary,
+            "La observación es solo un informe estructural de solo lectura; no otorga permiso de servicio y no es un recibo de creación.",
+        ),
+        RawMessage::plain(StartupKindSuccess, "éxito"),
+        RawMessage::plain(StartupKindNoChange, "sin cambios"),
+        RawMessage::plain(StartupKindAlreadyPresent, "ya existe"),
+        RawMessage::plain(StartupKindMayHaveChanged, "puede haber cambiado"),
+        RawMessage::plain(StartupKindUncertain, "incierto"),
+        RawMessage::plain(StartupKindFailed, "fallido"),
+        RawMessage::plain(StartupKindStale, "obsoleto"),
+        RawMessage::plain(StartupKindBusy, "ocupado"),
+        RawMessage::plain(StartupKindRejected, "rechazado"),
+        RawMessage::plain(StartupKindObserved, "observado"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

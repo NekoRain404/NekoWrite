@@ -162,9 +162,10 @@ pub(super) fn check_surface(
                     },
                     move || {
                         let create = create_action_ui.clone();
-                        panel_button(
+                        localized_panel_button(
+                            locale,
                             "create-empty-root",
-                            "Create empty data folder…",
+                            MessageId::StartupCreateEmptyEntry,
                             move || {
                                 create.reset_diagnostic_copy();
                                 create.begin_confirmation();
@@ -181,9 +182,10 @@ pub(super) fn check_surface(
                     },
                     move || {
                         let observe = observe_action_ui.clone();
-                        panel_button(
+                        localized_panel_button(
+                            locale,
                             "observe-existing-root",
-                            "Observe existing data folder…",
+                            MessageId::StartupObserveExistingEntry,
                             move || {
                                 observe.reset_diagnostic_copy();
                                 observe.begin_observation();

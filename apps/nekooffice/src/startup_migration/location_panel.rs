@@ -176,7 +176,7 @@ pub(super) fn location_panel(
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Confirm(_))
             },
-            move || confirm_surface(confirm_ui.clone(), panel_open, current_route),
+            move || confirm_surface(confirm_ui.clone(), panel_open, current_route, locale),
         ))
         .child(when(
             move || {
@@ -187,7 +187,7 @@ pub(super) fn location_panel(
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Running)
             },
-            move || running_surface(running_ui.clone(), panel_open, current_route),
+            move || running_surface(running_ui.clone(), panel_open, current_route, locale),
         ))
         .child(when(
             move || {
@@ -198,7 +198,7 @@ pub(super) fn location_panel(
                     && matches!(observation_mode.get(), ObservationView::Idle)
                     && matches!(view_mode.get(), CreationView::Outcome(_))
             },
-            move || outcome_surface(outcome_ui.clone(), panel_open, current_route),
+            move || outcome_surface(outcome_ui.clone(), panel_open, current_route, locale),
         ))
         .child(when(
             move || {
@@ -208,7 +208,7 @@ pub(super) fn location_panel(
                     && matches!(preview_mode.get(), LegacyPreviewView::Idle)
                     && !matches!(observation_mode.get(), ObservationView::Idle)
             },
-            move || observation_surface(observation_ui.clone(), panel_open, current_route),
+            move || observation_surface(observation_ui.clone(), panel_open, current_route, locale),
         ))
         .child(when(
             move || {

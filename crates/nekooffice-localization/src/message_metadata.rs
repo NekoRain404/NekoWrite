@@ -148,6 +148,33 @@ impl MessageId {
                 | Self::DataLocationReviewIntent
                 | Self::DataLocationRetry
                 | Self::DataLocationCancel
+                | Self::StartupCreateEmptyEntry
+                | Self::StartupObserveExistingEntry
+                | Self::StartupConfirm
+                | Self::StartupRetryCheck
+                | Self::StartupCancelCheck
+                | Self::StartupCreateTitle
+                | Self::StartupCreateNote
+                | Self::StartupCreateSingleTarget
+                | Self::StartupCreateImpact
+                | Self::StartupCreateBoundary
+                | Self::StartupCreateRunningTitle
+                | Self::StartupCreateRunningMessage
+                | Self::StartupCreateCancelRequested
+                | Self::StartupCreateResultBoundary
+                | Self::StartupObserveTitle
+                | Self::StartupObserveRunningMessage
+                | Self::StartupObserveBoundary
+                | Self::StartupKindSuccess
+                | Self::StartupKindNoChange
+                | Self::StartupKindAlreadyPresent
+                | Self::StartupKindMayHaveChanged
+                | Self::StartupKindUncertain
+                | Self::StartupKindFailed
+                | Self::StartupKindStale
+                | Self::StartupKindBusy
+                | Self::StartupKindRejected
+                | Self::StartupKindObserved
         )
     }
 }

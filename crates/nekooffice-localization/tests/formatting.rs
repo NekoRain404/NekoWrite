@@ -80,6 +80,17 @@ fn missing_noncritical_uses_placeholder() {
         resolved.render(&Message::new(MessageId::StatusLoaded)),
         Ok("[unavailable]".to_owned())
     );
+    for id in MessageId::ALL
+        .iter()
+        .copied()
+        .filter(|id| id.key().starts_with("startup."))
+    {
+        assert_eq!(
+            resolved.render(&Message::new(id)),
+            Ok("[unavailable]".to_owned()),
+            "{id:?}"
+        );
+    }
     assert!(resolved.diagnostics().iter().any(|diagnostic| matches!(
         diagnostic,
         nekooffice_localization::Diagnostic::MissingMessage {
@@ -106,4 +117,26 @@ fn missing_critical_label_reports_disabled_control_signal() {
         resolved.render(&Message::new(MessageId::StatusLoaded)),
         Ok("[unavailable]".to_owned())
     );
+}
+
+#[test]
+fn startup_copy_is_literal_without_placeholders() {
+    let set = builtin_catalogs().unwrap();
+    let ids: Vec<MessageId> = MessageId::ALL
+        .iter()
+        .copied()
+        .filter(|id| id.key().starts_with("startup."))
+        .collect();
+    assert_eq!(ids.len(), 27);
+    for locale in ["en", "zh-CN", "zh-TW", "ja", "ko", "es"] {
+        let resolved = set.resolve(&LanguageTag::parse(locale).unwrap()).unwrap();
+        for id in &ids {
+            assert!(!id.critical(), "{locale} {id:?}");
+            let rendered = resolved.render(&Message::new(*id)).unwrap();
+            assert!(
+                !rendered.contains('{') && !rendered.contains('}'),
+                "{locale} {id:?}: {rendered:?}"
+            );
+        }
+    }
 }

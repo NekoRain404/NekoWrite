@@ -12,6 +12,9 @@ use nekooffice_platform::system_locale::{
     LocaleRefreshCapability, SystemLocalePort, SystemLocaleRead,
 };
 
+#[path = "check_locale/warning.rs"]
+mod warning;
+
 const NEW_ID: &str = "nekooffice";
 const LEGACY_ID: &str = "dev.nekowite.app";
 const MARKER_ID: &str = "nekooffice.migration";
@@ -83,6 +86,11 @@ fn fixture_script(fixture: Fixture) -> Vec<ScriptedCall> {
             ScriptedCall::Immediate(Outcome::Absent),
             ScriptedCall::Immediate(Outcome::Absent),
         ],
+        Fixture::NewPresent => vec![
+            ScriptedCall::Immediate(Outcome::Present),
+            ScriptedCall::Immediate(Outcome::Absent),
+            ScriptedCall::Immediate(Outcome::Absent),
+        ],
     }
 }
 
@@ -91,6 +99,7 @@ enum Fixture {
     Legacy,
     Marker,
     AllAbsent,
+    NewPresent,
 }
 
 fn wait_text(app: &mut Headless, selector: &str, expected: &str) -> Result<(), String> {
@@ -548,6 +557,41 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
 {
     for locale in ["ja", "zh-CN"] {
         let copy = expected(locale);
+        let (
+            create_entry,
+            create_title,
+            create_note,
+            create_impact,
+            confirm,
+            retry_check,
+            cancel_check,
+            observe_entry,
+            observe_title,
+        ) = if locale == "ja" {
+            (
+                "空のデータフォルダーを作成…",
+                "空のデータフォルダーを作成",
+                "確認済みの保存場所と 1 つの限られたターゲットのみを表示します。何も開かず、接続しません。",
+                "空のフォルダーとそのルート記録のみを作成します。ファイルは開かず、移行も実行せず、設定、文書、サービスも接続しません。",
+                "確認",
+                "確認を再試行",
+                "確認をキャンセル",
+                "既存のデータフォルダーを観察…",
+                "既存のデータフォルダーを観察（読み取り専用）",
+            )
+        } else {
+            (
+                "创建空数据文件夹…",
+                "创建空数据文件夹",
+                "仅显示已检查的位置和一个受限目标。不会打开或连接任何内容。",
+                "此操作仅创建空文件夹及其根记录。不会打开任何文件、运行迁移，也不会连接任何设置、文档或服务。",
+                "确认",
+                "重试检查",
+                "取消检查",
+                "观察现有数据文件夹…",
+                "观察现有数据文件夹（只读）",
+            )
+        };
         // Preview surface body remains English; only its check-surface entry is localized.
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::Legacy)));
         let mut app = start_locale(
@@ -559,6 +603,14 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         open_panel(&mut app)?;
         wait_text(&mut app, "id:legacy-preview-action", copy.preview)?;
         wait_text(&mut app, &status(LEGACY_ID), copy.present)?;
+        assert_eq!(
+            view_text(&app, "id:data-location-summary"),
+            LEGACY_MIGRATION_SUMMARY
+        );
+        assert_eq!(
+            view_text(&app, &format!("id:data-location-path-{NEW_ID}")),
+            format!("{LEGACY_BASE}/{NEW_ID}")
+        );
         app.press("id:legacy-preview-action")?;
         wait_present(&mut app, "id:legacy-preview-title")?;
         assert_eq!(
@@ -599,7 +651,7 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
             "Only the pending migration intent marker will be created. No migration data is copied; no folder is verified, selected, or changed; no settings, documents, or services are opened."
         );
 
-        // Creation confirmation rows/body stay English.
+        // Creation confirmation fixed copy is localized; shared rows stay English.
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::AllAbsent)));
         let mut app = start_locale(
             AppProps::new(valid_plan(), probe_arc(&probe)),
@@ -608,18 +660,36 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         )?;
         app.wait_for("id:check-data-locations")?;
         open_panel(&mut app)?;
+        wait_text(&mut app, "id:create-empty-root", create_entry)?;
         wait_text(
             &mut app,
-            "id:create-empty-root",
-            "Create empty data folder…",
+            "id:create-verified-root",
+            "Create and use data folder…",
         )?;
         app.press("id:create-empty-root")?;
         wait_present(&mut app, "id:create-root-confirm-title")?;
-        assert_eq!(
-            view_text(&app, "id:create-root-confirm-title"),
-            "Create empty data folder"
-        );
+        wait_text(&mut app, "id:create-root-confirm-title", create_title)?;
+        wait_text(&mut app, "id:create-root-confirm-note", create_note)?;
+        wait_text(&mut app, "id:create-root-confirm-impact", create_impact)?;
+        wait_text(&mut app, "id:create-root-confirm", confirm)?;
+        wait_text(&mut app, "id:data-location-retry", retry_check)?;
+        wait_text(&mut app, "id:data-location-cancel", cancel_check)?;
         wait_text(&mut app, &status(NEW_ID), "absent")?;
+
+        // Observation entry and panel title are localized; check rows stay localized.
+        let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::NewPresent)));
+        let mut app = start_locale(
+            AppProps::new(valid_plan(), probe_arc(&probe)),
+            Arc::new(FixedLocale(locale)),
+            960.0,
+        )?;
+        app.wait_for("id:check-data-locations")?;
+        open_panel(&mut app)?;
+        wait_text(&mut app, &status(NEW_ID), copy.present)?;
+        wait_text(&mut app, "id:observe-existing-root", observe_entry)?;
+        app.press("id:observe-existing-root")?;
+        wait_present(&mut app, "id:observe-root-title")?;
+        wait_text(&mut app, "id:observe-root-title", observe_title)?;
 
         // Verified-root confirmation rows/body stay English.
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::AllAbsent)));

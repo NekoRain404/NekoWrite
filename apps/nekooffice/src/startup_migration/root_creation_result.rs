@@ -1,6 +1,7 @@
 //! Pure presentation mapping for fresh-root creation outcomes, driven only by
 //! migration's validated outcome and finite refusal reasons.
 
+use nekooffice_localization::MessageId;
 use nekooffice_migration::fresh_root::{
     FreshRootBinding, FreshRootCreateOutcome, FreshRootObservationBinding, FreshRootObserveOutcome,
     FreshRootRefusal, FreshRootRequest, validate_created_outcome, validate_observed_outcome,
@@ -27,6 +28,7 @@ pub(super) enum OutcomeKind {
 }
 
 impl OutcomeKind {
+    #[cfg(test)]
     pub(super) fn label(self) -> &'static str {
         match self {
             Self::Success => "success",
@@ -38,6 +40,20 @@ impl OutcomeKind {
             Self::Stale => "stale",
             Self::Busy => "busy",
             Self::Rejected => "rejected",
+        }
+    }
+
+    pub(super) fn message_id(self) -> MessageId {
+        match self {
+            Self::Success => MessageId::StartupKindSuccess,
+            Self::Refused => MessageId::StartupKindNoChange,
+            Self::AlreadyPresent => MessageId::StartupKindAlreadyPresent,
+            Self::MayHaveChanged => MessageId::StartupKindMayHaveChanged,
+            Self::Uncertain => MessageId::StartupKindUncertain,
+            Self::Failed => MessageId::StartupKindFailed,
+            Self::Stale => MessageId::StartupKindStale,
+            Self::Busy => MessageId::StartupKindBusy,
+            Self::Rejected => MessageId::StartupKindRejected,
         }
     }
 }
@@ -203,6 +219,7 @@ pub(super) enum ObservationKind {
 }
 
 impl ObservationKind {
+    #[cfg(test)]
     pub(super) fn label(self) -> &'static str {
         match self {
             Self::Observed => "observed",
@@ -211,6 +228,17 @@ impl ObservationKind {
             Self::Busy => "busy",
             Self::Stale => "stale",
             Self::Rejected => "rejected",
+        }
+    }
+
+    pub(super) fn message_id(self) -> MessageId {
+        match self {
+            Self::Observed => MessageId::StartupKindObserved,
+            Self::Uncertain => MessageId::StartupKindUncertain,
+            Self::Failed => MessageId::StartupKindFailed,
+            Self::Busy => MessageId::StartupKindBusy,
+            Self::Stale => MessageId::StartupKindStale,
+            Self::Rejected => MessageId::StartupKindRejected,
         }
     }
 }
@@ -290,5 +318,62 @@ pub(super) fn map_observed_outcome(
             }
         }
         FreshRootObserveOutcome::Indeterminate => ObservationOutcomeView::validation_failed(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use MessageId::{
+        StartupKindAlreadyPresent, StartupKindBusy, StartupKindFailed, StartupKindMayHaveChanged,
+        StartupKindNoChange, StartupKindObserved, StartupKindRejected, StartupKindStale,
+        StartupKindSuccess, StartupKindUncertain,
+    };
+
+    fn check_outcome(kind: OutcomeKind, label: &str, id: MessageId) {
+        assert_eq!(kind.label(), label);
+        assert_eq!(kind.message_id(), id);
+        assert!(!id.critical());
+    }
+
+    fn check_observation(kind: ObservationKind, label: &str, id: MessageId) {
+        assert_eq!(kind.label(), label);
+        assert_eq!(kind.message_id(), id);
+        assert!(!id.critical());
+    }
+
+    #[test]
+    fn outcome_kinds_map_to_shared_startup_kind_ids_and_keep_raw_labels() {
+        check_outcome(OutcomeKind::Success, "success", StartupKindSuccess);
+        check_outcome(OutcomeKind::Refused, "no-change", StartupKindNoChange);
+        check_outcome(
+            OutcomeKind::AlreadyPresent,
+            "already-present",
+            StartupKindAlreadyPresent,
+        );
+        check_outcome(
+            OutcomeKind::MayHaveChanged,
+            "may-have-changed",
+            StartupKindMayHaveChanged,
+        );
+        check_outcome(OutcomeKind::Uncertain, "uncertain", StartupKindUncertain);
+        check_outcome(OutcomeKind::Failed, "failed", StartupKindFailed);
+        check_outcome(OutcomeKind::Stale, "stale", StartupKindStale);
+        check_outcome(OutcomeKind::Busy, "busy", StartupKindBusy);
+        check_outcome(OutcomeKind::Rejected, "rejected", StartupKindRejected);
+    }
+
+    #[test]
+    fn observation_kinds_map_to_shared_startup_kind_ids_and_keep_raw_labels() {
+        check_observation(ObservationKind::Observed, "observed", StartupKindObserved);
+        check_observation(
+            ObservationKind::Uncertain,
+            "uncertain",
+            StartupKindUncertain,
+        );
+        check_observation(ObservationKind::Failed, "failed", StartupKindFailed);
+        check_observation(ObservationKind::Busy, "busy", StartupKindBusy);
+        check_observation(ObservationKind::Stale, "stale", StartupKindStale);
+        check_observation(ObservationKind::Rejected, "rejected", StartupKindRejected);
     }
 }

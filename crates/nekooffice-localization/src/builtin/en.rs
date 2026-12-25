@@ -368,6 +368,60 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(DataLocationRetry, "Retry"),
         RawMessage::plain(DataLocationCancel, "Cancel"),
+        RawMessage::plain(StartupCreateEmptyEntry, "Create empty data folder…"),
+        RawMessage::plain(StartupObserveExistingEntry, "Observe existing data folder…"),
+        RawMessage::plain(StartupConfirm, "Confirm"),
+        RawMessage::plain(StartupRetryCheck, "Retry check"),
+        RawMessage::plain(StartupCancelCheck, "Cancel check"),
+        RawMessage::plain(StartupCreateTitle, "Create empty data folder"),
+        RawMessage::plain(
+            StartupCreateNote,
+            "Only the checked locations and one bounded target are shown. Nothing is opened or connected.",
+        ),
+        RawMessage::plain(StartupCreateSingleTarget, "Single target"),
+        RawMessage::plain(
+            StartupCreateImpact,
+            "This creates only the empty folder and its root record. No files are opened, no migration runs, and no settings, documents or services are connected.",
+        ),
+        RawMessage::plain(
+            StartupCreateBoundary,
+            "Missing parent folders are not created, and no settings, database, indexes, files, migration or services are opened or connected.",
+        ),
+        RawMessage::plain(StartupCreateRunningTitle, "Creating empty data folder"),
+        RawMessage::plain(
+            StartupCreateRunningMessage,
+            "Creating the single empty folder and its root record…",
+        ),
+        RawMessage::plain(
+            StartupCreateCancelRequested,
+            "Cancellation requested; waiting for the creation operation to stop…",
+        ),
+        RawMessage::plain(
+            StartupCreateResultBoundary,
+            "This result is a limited structural report only; it does not connect settings, documents or services.",
+        ),
+        RawMessage::plain(
+            StartupObserveTitle,
+            "Observe existing data folder (read-only)",
+        ),
+        RawMessage::plain(
+            StartupObserveRunningMessage,
+            "Reading the existing folder record structure without creating or changing anything…",
+        ),
+        RawMessage::plain(
+            StartupObserveBoundary,
+            "Observation is a read-only structural report only; it grants no service permission and is not a creation receipt.",
+        ),
+        RawMessage::plain(StartupKindSuccess, "success"),
+        RawMessage::plain(StartupKindNoChange, "no-change"),
+        RawMessage::plain(StartupKindAlreadyPresent, "already-present"),
+        RawMessage::plain(StartupKindMayHaveChanged, "may-have-changed"),
+        RawMessage::plain(StartupKindUncertain, "uncertain"),
+        RawMessage::plain(StartupKindFailed, "failed"),
+        RawMessage::plain(StartupKindStale, "stale"),
+        RawMessage::plain(StartupKindBusy, "busy"),
+        RawMessage::plain(StartupKindRejected, "rejected"),
+        RawMessage::plain(StartupKindObserved, "observed"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

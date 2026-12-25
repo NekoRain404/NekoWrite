@@ -586,3 +586,135 @@ fn tex_source_tab_copy_keys_and_noncritical_policy_are_exact_in_six_locales() {
         }
     }
 }
+
+const STARTUP_COPY: &str = r#"startup.entry.create_empty|Create empty data folder…|创建空数据文件夹…|建立空的資料資料夾…|空のデータフォルダーを作成…|빈 데이터 폴더 만들기…|Crear carpeta de datos vacía…
+startup.entry.observe_existing|Observe existing data folder…|观察现有数据文件夹…|觀察現有的資料資料夾…|既存のデータフォルダーを観察…|기존 데이터 폴더 관찰…|Observar la carpeta de datos existente…
+startup.action.confirm|Confirm|确认|確認|確認|확인|Confirmar
+startup.action.retry_check|Retry check|重试检查|重試檢查|確認を再試行|확인 다시 시도|Reintentar comprobación
+startup.action.cancel_check|Cancel check|取消检查|取消檢查|確認をキャンセル|확인 취소|Cancelar comprobación
+startup.create.title|Create empty data folder|创建空数据文件夹|建立空的資料資料夾|空のデータフォルダーを作成|빈 데이터 폴더 만들기|Crear carpeta de datos vacía
+startup.create.note|Only the checked locations and one bounded target are shown. Nothing is opened or connected.|仅显示已检查的位置和一个受限目标。不会打开或连接任何内容。|僅顯示已檢查的位置與一個受限目標。不會開啟或連線任何內容。|確認済みの保存場所と 1 つの限られたターゲットのみを表示します。何も開かず、接続しません。|확인된 위치와 제한된 대상 하나만 표시됩니다. 아무것도 열거나 연결하지 않습니다.|Solo se muestran las ubicaciones comprobadas y un único destino acotado. No se abre ni se conecta nada.
+startup.create.single_target|Single target|单个目标|單一目標|単一のターゲット|단일 대상|Destino único
+startup.create.impact|This creates only the empty folder and its root record. No files are opened, no migration runs, and no settings, documents or services are connected.|此操作仅创建空文件夹及其根记录。不会打开任何文件、运行迁移，也不会连接任何设置、文档或服务。|此操作僅建立空資料資料夾及其根記錄。不會開啟任何檔案、執行遷移，也不會連線任何設定、文件或服務。|空のフォルダーとそのルート記録のみを作成します。ファイルは開かず、移行も実行せず、設定、文書、サービスも接続しません。|빈 폴더와 루트 기록만 생성합니다. 파일을 열지 않고 마이그레이션을 실행하지 않으며, 설정, 문서 또는 서비스도 연결하지 않습니다.|Esto solo crea la carpeta vacía y su registro raíz. No se abre ningún archivo, no se ejecuta ninguna migración y no se conectan configuración, documentos ni servicios.
+startup.create.boundary|Missing parent folders are not created, and no settings, database, indexes, files, migration or services are opened or connected.|不会创建缺失的父文件夹，也不会打开或连接任何设置、数据库、索引、文件、迁移或服务。|不會建立缺少的父資料資料夾，也不會開啟或連線任何設定、資料庫、索引、檔案、遷移或服務。|存在しない親フォルダーは作成せず、設定、データベース、インデックス、ファイル、移行、サービスも開かず接続しません。|누락된 상위 폴더를 만들지 않으며, 설정, 데이터베이스, 인덱스, 파일, 마이그레이션 또는 서비스를 열거나 연결하지 않습니다.|No se crean las carpetas principales que faltan y no se abre ni conecta ninguna configuración, base de datos, índice, archivo, migración o servicio.
+startup.create.running_title|Creating empty data folder|正在创建空数据文件夹|正在建立空的資料資料夾|空のデータフォルダーを作成中|빈 데이터 폴더를 만드는 중|Creando carpeta de datos vacía
+startup.create.running_message|Creating the single empty folder and its root record…|正在创建单个空文件夹及其根记录…|正在建立單一空資料資料夾及其根記錄…|単一の空フォルダーとそのルート記録を作成しています…|단일 빈 폴더와 루트 기록을 생성하는 중…|Creando la única carpeta vacía y su registro raíz…
+startup.create.cancel_requested|Cancellation requested; waiting for the creation operation to stop…|已请求取消；正在等待创建操作停止…|已要求取消；正在等待建立操作停止…|キャンセルが要求されました。作成操作の停止を待っています…|취소가 요청되었습니다. 생성 작업이 중지되기를 기다리는 중…|Se solicitó la cancelación; esperando a que se detenga la operación de creación…
+startup.create.result_boundary|This result is a limited structural report only; it does not connect settings, documents or services.|此结果仅为有限的结构报告；不会连接设置、文档或服务。|此結果僅為有限的結構報告；不會連線設定、文件或服務。|この結果は限定的な構造レポートのみであり、設定、文書、サービスは接続されません。|이 결과는 제한된 구조 보고서일 뿐이며 설정, 문서 또는 서비스는 연결되지 않습니다.|Este resultado es solo un informe estructural limitado; no conecta configuración, documentos ni servicios.
+startup.observe.title|Observe existing data folder (read-only)|观察现有数据文件夹（只读）|觀察現有的資料資料夾（唯讀）|既存のデータフォルダーを観察（読み取り専用）|기존 데이터 폴더 관찰(읽기 전용)|Observar la carpeta de datos existente (solo lectura)
+startup.observe.running_message|Reading the existing folder record structure without creating or changing anything…|正在读取现有文件夹记录结构，不创建或更改任何内容…|正在讀取現有資料資料夾記錄結構，不建立或變更任何內容…|既存のフォルダー記録構造を、何も作成または変更せずに読み取っています…|기존 폴더 기록 구조를 아무것도 생성하거나 변경하지 않고 읽는 중…|Leyendo la estructura de registro de la carpeta existente sin crear ni cambiar nada…
+startup.observe.boundary|Observation is a read-only structural report only; it grants no service permission and is not a creation receipt.|观察仅为只读结构报告；不授予任何服务权限，也不是创建回执。|觀察僅為唯讀結構報告；不授予任何服務權限，也不是建立回執。|観察は読み取り専用の構造レポートのみであり、サービスの許可を与えず、作成の受領確認でもありません。|관찰은 읽기 전용 구조 보고서일 뿐이며 서비스 권한을 부여하지 않고 생성 영수증도 아닙니다.|La observación es solo un informe estructural de solo lectura; no otorga permiso de servicio y no es un recibo de creación.
+startup.kind.success|success|成功|成功|成功|성공|éxito
+startup.kind.no_change|no-change|无更改|無變更|変更なし|변경 없음|sin cambios
+startup.kind.already_present|already-present|已存在|已存在|既に存在|이미 존재함|ya existe
+startup.kind.may_have_changed|may-have-changed|可能已更改|可能已變更|変更された可能性|변경되었을 수 있음|puede haber cambiado
+startup.kind.uncertain|uncertain|不确定|不確定|不確実|불확실|incierto
+startup.kind.failed|failed|失败|失敗|失敗|실패|fallido
+startup.kind.stale|stale|已过期|已過期|期限切れ|만료됨|obsoleto
+startup.kind.busy|busy|繁忙|忙碌|ビジー|사용 중|ocupado
+startup.kind.rejected|rejected|已拒绝|已拒絕|拒否|거부됨|rechazado
+startup.kind.observed|observed|已观察|已觀察|観察済み|관찰됨|observado"#;
+
+const STARTUP_IDS: [(&str, MessageId); 27] = [
+    (
+        "startup.entry.create_empty",
+        MessageId::StartupCreateEmptyEntry,
+    ),
+    (
+        "startup.entry.observe_existing",
+        MessageId::StartupObserveExistingEntry,
+    ),
+    ("startup.action.confirm", MessageId::StartupConfirm),
+    ("startup.action.retry_check", MessageId::StartupRetryCheck),
+    ("startup.action.cancel_check", MessageId::StartupCancelCheck),
+    ("startup.create.title", MessageId::StartupCreateTitle),
+    ("startup.create.note", MessageId::StartupCreateNote),
+    (
+        "startup.create.single_target",
+        MessageId::StartupCreateSingleTarget,
+    ),
+    ("startup.create.impact", MessageId::StartupCreateImpact),
+    ("startup.create.boundary", MessageId::StartupCreateBoundary),
+    (
+        "startup.create.running_title",
+        MessageId::StartupCreateRunningTitle,
+    ),
+    (
+        "startup.create.running_message",
+        MessageId::StartupCreateRunningMessage,
+    ),
+    (
+        "startup.create.cancel_requested",
+        MessageId::StartupCreateCancelRequested,
+    ),
+    (
+        "startup.create.result_boundary",
+        MessageId::StartupCreateResultBoundary,
+    ),
+    ("startup.observe.title", MessageId::StartupObserveTitle),
+    (
+        "startup.observe.running_message",
+        MessageId::StartupObserveRunningMessage,
+    ),
+    (
+        "startup.observe.boundary",
+        MessageId::StartupObserveBoundary,
+    ),
+    ("startup.kind.success", MessageId::StartupKindSuccess),
+    ("startup.kind.no_change", MessageId::StartupKindNoChange),
+    (
+        "startup.kind.already_present",
+        MessageId::StartupKindAlreadyPresent,
+    ),
+    (
+        "startup.kind.may_have_changed",
+        MessageId::StartupKindMayHaveChanged,
+    ),
+    ("startup.kind.uncertain", MessageId::StartupKindUncertain),
+    ("startup.kind.failed", MessageId::StartupKindFailed),
+    ("startup.kind.stale", MessageId::StartupKindStale),
+    ("startup.kind.busy", MessageId::StartupKindBusy),
+    ("startup.kind.rejected", MessageId::StartupKindRejected),
+    ("startup.kind.observed", MessageId::StartupKindObserved),
+];
+
+#[test]
+fn startup_panels_are_exact_in_six_locales() {
+    let set = builtin_catalogs().expect("builtins validate");
+    let locales = ["en", "zh-CN", "zh-TW", "ja", "ko", "es"];
+    let rows: Vec<(&str, Vec<&str>)> = STARTUP_COPY
+        .lines()
+        .map(|line| {
+            let mut parts = line.split('|');
+            (parts.next().expect("key"), parts.collect())
+        })
+        .collect();
+    assert_eq!(rows.len(), STARTUP_IDS.len());
+    for (key, id) in STARTUP_IDS {
+        assert_eq!(id.key(), key);
+        assert!(MessageId::ALL.contains(&id));
+        assert!(id.argument_names().is_empty(), "{id:?}");
+        assert!(!id.critical(), "{id:?}");
+        let (_, copies) = rows.iter().find(|(row_key, _)| *row_key == key).expect(key);
+        assert_eq!(copies.len(), 6, "{key}");
+        for (locale, expected) in locales.iter().zip(copies) {
+            let resolved = set.resolve(&LanguageTag::parse(locale).unwrap()).unwrap();
+            assert_eq!(
+                resolved.render(&Message::new(id)).unwrap(),
+                *expected,
+                "{locale} {key}"
+            );
+        }
+    }
+    for (id, key) in [
+        (MessageId::Close, "action.close"),
+        (MessageId::DataLocationRetry, "data_location.action.retry"),
+        (MessageId::DataLocationCancel, "data_location.action.cancel"),
+    ] {
+        assert_eq!(id.key(), key);
+        assert!(id.argument_names().is_empty());
+    }
+    assert!(MessageId::Close.critical());
+    assert!(!MessageId::DataLocationRetry.critical());
+    assert!(!MessageId::DataLocationCancel.critical());
+}

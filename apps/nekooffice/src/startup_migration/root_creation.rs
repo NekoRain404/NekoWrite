@@ -21,7 +21,6 @@ use super::root_creation_result::{
 use super::worker_slot::WorkerLease;
 
 pub(super) const CONFIRM_TEXT_VERSION: &str = "nko129-create-empty-root-confirm-v1";
-pub(super) const CONFIRM_IMPACT_TEXT: &str = "This creates only the empty folder and its root record. No files are opened, no migration runs, and no settings, documents or services are connected.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct CheckedAbsentSnapshot {

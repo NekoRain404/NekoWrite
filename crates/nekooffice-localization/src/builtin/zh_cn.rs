@@ -296,6 +296,57 @@ pub(super) fn entries() -> Vec<RawMessage> {
         RawMessage::plain(DataLocationReviewIntent, "查看待处理迁移意图（只读）"),
         RawMessage::plain(DataLocationRetry, "重试"),
         RawMessage::plain(DataLocationCancel, "取消"),
+        RawMessage::plain(StartupCreateEmptyEntry, "创建空数据文件夹…"),
+        RawMessage::plain(StartupObserveExistingEntry, "观察现有数据文件夹…"),
+        RawMessage::plain(StartupConfirm, "确认"),
+        RawMessage::plain(StartupRetryCheck, "重试检查"),
+        RawMessage::plain(StartupCancelCheck, "取消检查"),
+        RawMessage::plain(StartupCreateTitle, "创建空数据文件夹"),
+        RawMessage::plain(
+            StartupCreateNote,
+            "仅显示已检查的位置和一个受限目标。不会打开或连接任何内容。",
+        ),
+        RawMessage::plain(StartupCreateSingleTarget, "单个目标"),
+        RawMessage::plain(
+            StartupCreateImpact,
+            "此操作仅创建空文件夹及其根记录。不会打开任何文件、运行迁移，也不会连接任何设置、文档或服务。",
+        ),
+        RawMessage::plain(
+            StartupCreateBoundary,
+            "不会创建缺失的父文件夹，也不会打开或连接任何设置、数据库、索引、文件、迁移或服务。",
+        ),
+        RawMessage::plain(StartupCreateRunningTitle, "正在创建空数据文件夹"),
+        RawMessage::plain(
+            StartupCreateRunningMessage,
+            "正在创建单个空文件夹及其根记录…",
+        ),
+        RawMessage::plain(
+            StartupCreateCancelRequested,
+            "已请求取消；正在等待创建操作停止…",
+        ),
+        RawMessage::plain(
+            StartupCreateResultBoundary,
+            "此结果仅为有限的结构报告；不会连接设置、文档或服务。",
+        ),
+        RawMessage::plain(StartupObserveTitle, "观察现有数据文件夹（只读）"),
+        RawMessage::plain(
+            StartupObserveRunningMessage,
+            "正在读取现有文件夹记录结构，不创建或更改任何内容…",
+        ),
+        RawMessage::plain(
+            StartupObserveBoundary,
+            "观察仅为只读结构报告；不授予任何服务权限，也不是创建回执。",
+        ),
+        RawMessage::plain(StartupKindSuccess, "成功"),
+        RawMessage::plain(StartupKindNoChange, "无更改"),
+        RawMessage::plain(StartupKindAlreadyPresent, "已存在"),
+        RawMessage::plain(StartupKindMayHaveChanged, "可能已更改"),
+        RawMessage::plain(StartupKindUncertain, "不确定"),
+        RawMessage::plain(StartupKindFailed, "失败"),
+        RawMessage::plain(StartupKindStale, "已过期"),
+        RawMessage::plain(StartupKindBusy, "繁忙"),
+        RawMessage::plain(StartupKindRejected, "已拒绝"),
+        RawMessage::plain(StartupKindObserved, "已观察"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

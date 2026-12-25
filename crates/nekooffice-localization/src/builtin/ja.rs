@@ -386,6 +386,60 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(DataLocationRetry, "再試行"),
         RawMessage::plain(DataLocationCancel, "キャンセル"),
+        RawMessage::plain(StartupCreateEmptyEntry, "空のデータフォルダーを作成…"),
+        RawMessage::plain(StartupObserveExistingEntry, "既存のデータフォルダーを観察…"),
+        RawMessage::plain(StartupConfirm, "確認"),
+        RawMessage::plain(StartupRetryCheck, "確認を再試行"),
+        RawMessage::plain(StartupCancelCheck, "確認をキャンセル"),
+        RawMessage::plain(StartupCreateTitle, "空のデータフォルダーを作成"),
+        RawMessage::plain(
+            StartupCreateNote,
+            "確認済みの保存場所と 1 つの限られたターゲットのみを表示します。何も開かず、接続しません。",
+        ),
+        RawMessage::plain(StartupCreateSingleTarget, "単一のターゲット"),
+        RawMessage::plain(
+            StartupCreateImpact,
+            "空のフォルダーとそのルート記録のみを作成します。ファイルは開かず、移行も実行せず、設定、文書、サービスも接続しません。",
+        ),
+        RawMessage::plain(
+            StartupCreateBoundary,
+            "存在しない親フォルダーは作成せず、設定、データベース、インデックス、ファイル、移行、サービスも開かず接続しません。",
+        ),
+        RawMessage::plain(StartupCreateRunningTitle, "空のデータフォルダーを作成中"),
+        RawMessage::plain(
+            StartupCreateRunningMessage,
+            "単一の空フォルダーとそのルート記録を作成しています…",
+        ),
+        RawMessage::plain(
+            StartupCreateCancelRequested,
+            "キャンセルが要求されました。作成操作の停止を待っています…",
+        ),
+        RawMessage::plain(
+            StartupCreateResultBoundary,
+            "この結果は限定的な構造レポートのみであり、設定、文書、サービスは接続されません。",
+        ),
+        RawMessage::plain(
+            StartupObserveTitle,
+            "既存のデータフォルダーを観察（読み取り専用）",
+        ),
+        RawMessage::plain(
+            StartupObserveRunningMessage,
+            "既存のフォルダー記録構造を、何も作成または変更せずに読み取っています…",
+        ),
+        RawMessage::plain(
+            StartupObserveBoundary,
+            "観察は読み取り専用の構造レポートのみであり、サービスの許可を与えず、作成の受領確認でもありません。",
+        ),
+        RawMessage::plain(StartupKindSuccess, "成功"),
+        RawMessage::plain(StartupKindNoChange, "変更なし"),
+        RawMessage::plain(StartupKindAlreadyPresent, "既に存在"),
+        RawMessage::plain(StartupKindMayHaveChanged, "変更された可能性"),
+        RawMessage::plain(StartupKindUncertain, "不確実"),
+        RawMessage::plain(StartupKindFailed, "失敗"),
+        RawMessage::plain(StartupKindStale, "期限切れ"),
+        RawMessage::plain(StartupKindBusy, "ビジー"),
+        RawMessage::plain(StartupKindRejected, "拒否"),
+        RawMessage::plain(StartupKindObserved, "観察済み"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

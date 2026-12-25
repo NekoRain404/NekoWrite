@@ -109,6 +109,36 @@ mod tests {
         Catalog, CatalogSet, LanguageTag, LocalePreference, Message, RawMessage, RenderError,
     };
 
+    const STARTUP_IDS: [MessageId; 27] = [
+        MessageId::StartupCreateEmptyEntry,
+        MessageId::StartupObserveExistingEntry,
+        MessageId::StartupConfirm,
+        MessageId::StartupRetryCheck,
+        MessageId::StartupCancelCheck,
+        MessageId::StartupCreateTitle,
+        MessageId::StartupCreateNote,
+        MessageId::StartupCreateSingleTarget,
+        MessageId::StartupCreateImpact,
+        MessageId::StartupCreateBoundary,
+        MessageId::StartupCreateRunningTitle,
+        MessageId::StartupCreateRunningMessage,
+        MessageId::StartupCreateCancelRequested,
+        MessageId::StartupCreateResultBoundary,
+        MessageId::StartupObserveTitle,
+        MessageId::StartupObserveRunningMessage,
+        MessageId::StartupObserveBoundary,
+        MessageId::StartupKindSuccess,
+        MessageId::StartupKindNoChange,
+        MessageId::StartupKindAlreadyPresent,
+        MessageId::StartupKindMayHaveChanged,
+        MessageId::StartupKindUncertain,
+        MessageId::StartupKindFailed,
+        MessageId::StartupKindStale,
+        MessageId::StartupKindBusy,
+        MessageId::StartupKindRejected,
+        MessageId::StartupKindObserved,
+    ];
+
     fn snapshot_without_entries() -> LocaleSnapshot {
         let locale = LanguageTag::parse("en").expect("tag");
         let entries: Vec<RawMessage> = MessageId::ALL
@@ -155,7 +185,10 @@ mod tests {
             MessageId::DataLocationReviewIntent,
             MessageId::DataLocationRetry,
             MessageId::DataLocationCancel,
-        ] {
+        ]
+        .into_iter()
+        .chain(STARTUP_IDS)
+        {
             assert_eq!(static_text(&snapshot, id), "[unavailable]", "{id:?}");
             assert!(!panel_button_disabled(&snapshot, id), "{id:?}");
         }
@@ -195,7 +228,10 @@ mod tests {
                 MessageId::DataLocationRetry,
                 MessageId::DataLocationCancel,
                 MessageId::Close,
-            ] {
+            ]
+            .into_iter()
+            .chain(STARTUP_IDS)
+            {
                 assert!(!static_text(&snapshot, id).is_empty(), "{locale} {id:?}");
                 assert!(!panel_button_disabled(&snapshot, id), "{locale} {id:?}");
             }

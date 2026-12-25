@@ -365,6 +365,57 @@ pub(super) fn entries() -> Vec<RawMessage> {
         ),
         RawMessage::plain(DataLocationRetry, "다시 시도"),
         RawMessage::plain(DataLocationCancel, "취소"),
+        RawMessage::plain(StartupCreateEmptyEntry, "빈 데이터 폴더 만들기…"),
+        RawMessage::plain(StartupObserveExistingEntry, "기존 데이터 폴더 관찰…"),
+        RawMessage::plain(StartupConfirm, "확인"),
+        RawMessage::plain(StartupRetryCheck, "확인 다시 시도"),
+        RawMessage::plain(StartupCancelCheck, "확인 취소"),
+        RawMessage::plain(StartupCreateTitle, "빈 데이터 폴더 만들기"),
+        RawMessage::plain(
+            StartupCreateNote,
+            "확인된 위치와 제한된 대상 하나만 표시됩니다. 아무것도 열거나 연결하지 않습니다.",
+        ),
+        RawMessage::plain(StartupCreateSingleTarget, "단일 대상"),
+        RawMessage::plain(
+            StartupCreateImpact,
+            "빈 폴더와 루트 기록만 생성합니다. 파일을 열지 않고 마이그레이션을 실행하지 않으며, 설정, 문서 또는 서비스도 연결하지 않습니다.",
+        ),
+        RawMessage::plain(
+            StartupCreateBoundary,
+            "누락된 상위 폴더를 만들지 않으며, 설정, 데이터베이스, 인덱스, 파일, 마이그레이션 또는 서비스를 열거나 연결하지 않습니다.",
+        ),
+        RawMessage::plain(StartupCreateRunningTitle, "빈 데이터 폴더를 만드는 중"),
+        RawMessage::plain(
+            StartupCreateRunningMessage,
+            "단일 빈 폴더와 루트 기록을 생성하는 중…",
+        ),
+        RawMessage::plain(
+            StartupCreateCancelRequested,
+            "취소가 요청되었습니다. 생성 작업이 중지되기를 기다리는 중…",
+        ),
+        RawMessage::plain(
+            StartupCreateResultBoundary,
+            "이 결과는 제한된 구조 보고서일 뿐이며 설정, 문서 또는 서비스는 연결되지 않습니다.",
+        ),
+        RawMessage::plain(StartupObserveTitle, "기존 데이터 폴더 관찰(읽기 전용)"),
+        RawMessage::plain(
+            StartupObserveRunningMessage,
+            "기존 폴더 기록 구조를 아무것도 생성하거나 변경하지 않고 읽는 중…",
+        ),
+        RawMessage::plain(
+            StartupObserveBoundary,
+            "관찰은 읽기 전용 구조 보고서일 뿐이며 서비스 권한을 부여하지 않고 생성 영수증도 아닙니다.",
+        ),
+        RawMessage::plain(StartupKindSuccess, "성공"),
+        RawMessage::plain(StartupKindNoChange, "변경 없음"),
+        RawMessage::plain(StartupKindAlreadyPresent, "이미 존재함"),
+        RawMessage::plain(StartupKindMayHaveChanged, "변경되었을 수 있음"),
+        RawMessage::plain(StartupKindUncertain, "불확실"),
+        RawMessage::plain(StartupKindFailed, "실패"),
+        RawMessage::plain(StartupKindStale, "만료됨"),
+        RawMessage::plain(StartupKindBusy, "사용 중"),
+        RawMessage::plain(StartupKindRejected, "거부됨"),
+        RawMessage::plain(StartupKindObserved, "관찰됨"),
         RawMessage::plural(SelectionCount, &PLURAL),
     ]
 }

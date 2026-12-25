@@ -4,6 +4,8 @@ use super::*;
 mod confirm;
 #[path = "root_creation/lifecycle.rs"]
 mod lifecycle;
+#[path = "root_creation/locale.rs"]
+mod locale;
 #[path = "root_creation/regression.rs"]
 mod regression;
 #[path = "root_creation/support.rs"]

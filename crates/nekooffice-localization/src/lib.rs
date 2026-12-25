@@ -7,6 +7,7 @@ pub mod fallback;
 pub mod language_tag;
 pub mod message;
 pub mod message_id;
+mod message_id_registry;
 mod message_keys;
 mod message_metadata;
 pub mod plural;
