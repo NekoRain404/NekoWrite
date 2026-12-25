@@ -19,6 +19,8 @@ use nsh_testing::Headless;
 mod create_edit;
 #[path = "tex_session/ime.rs"]
 mod ime;
+#[path = "tex_session/layout.rs"]
+mod layout;
 #[path = "tex_session/prompt.rs"]
 mod prompt;
 #[path = "tex_session/shortcuts.rs"]
@@ -56,6 +58,20 @@ impl SystemLocalePort for FixedChinese {
     }
 }
 
+struct FixedJapanese;
+
+impl SystemLocalePort for FixedJapanese {
+    fn read(&self, _cancel: &SettingsCancelFlag) -> SystemLocaleRead {
+        SystemLocaleRead::Candidates(vec![
+            nekooffice_localization::LanguageTag::parse("ja").expect("tag"),
+        ])
+    }
+
+    fn refresh_capability(&self) -> LocaleRefreshCapability {
+        LocaleRefreshCapability::ManualOnly
+    }
+}
+
 struct AbsentProbe;
 
 impl RootProbe for AbsentProbe {
@@ -65,10 +81,18 @@ impl RootProbe for AbsentProbe {
 }
 
 fn start(locale: Arc<dyn SystemLocalePort>) -> Result<Headless, String> {
+    start_sized(locale, 960.0, 640.0)
+}
+
+fn start_sized(
+    locale: Arc<dyn SystemLocalePort>,
+    width: f32,
+    height: f32,
+) -> Result<Headless, String> {
     let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(AbsentProbe);
     let props = AppProps::new(StartupPlan::empty(), probe).with_system_locale_port(locale);
     let config = EngineConfig {
-        viewport: Size::new(Points(960.0), Points(640.0)),
+        viewport: Size::new(Points(width), Points(height)),
         environment: Environment {
             os: Os::Linux,
             idiom: Idiom::Desktop,

@@ -59,8 +59,11 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
         .child(
             view()
                 .flex_row()
+                .flex_wrap()
                 .items_center()
                 .gap(px(8.0))
+                .w_full()
+                .min_w(px(0.0))
                 .child(
                     text(move || {
                         text_for(
@@ -68,6 +71,9 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
                             Message::new(MessageId::TexSourceBadge),
                         )
                     })
+                    .flex_shrink(1.0)
+                    .min_w(px(0.0))
+                    .whitespace_normal()
                     .text_size(px(12.0))
                     .text_color(TEXT)
                     .test_id("tex-source-badge"),
@@ -81,12 +87,17 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
                         };
                         text_for(&note.locale_snapshot.get(), Message::new(id))
                     })
+                    .flex_shrink(1.0)
+                    .min_w(px(0.0))
+                    .whitespace_normal()
                     .text_size(px(12.0))
                     .text_color(TEXT)
                     .test_id("tex-dirty-status"),
                 )
                 .child(
                     button()
+                        .flex_shrink(1.0)
+                        .min_w(px(0.0))
                         .test_id("tex-undo")
                         .disabled(move || undo_note.tex_history_disabled(open, false))
                         .accessibility_label(move || {
@@ -108,12 +119,15 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
                                     Message::new(MessageId::TexUndo),
                                 )
                             })
+                            .whitespace_normal()
                             .text_size(px(12.0))
                             .text_color(TEXT),
                         ),
                 )
                 .child(
                     button()
+                        .flex_shrink(1.0)
+                        .min_w(px(0.0))
                         .test_id("tex-redo")
                         .disabled(move || redo_note.tex_history_disabled(open, true))
                         .accessibility_label(move || {
@@ -135,6 +149,7 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
                                     Message::new(MessageId::TexRedo),
                                 )
                             })
+                            .whitespace_normal()
                             .text_size(px(12.0))
                             .text_color(TEXT),
                         ),
@@ -143,8 +158,11 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
         .child(when(
             move || note.edit_error.get(),
             move || {
-                view().child(
+                view().w_full().min_w(px(0.0)).child(
                     text(EDIT_ERROR)
+                        .w_full()
+                        .min_w(px(0.0))
+                        .whitespace_normal()
                         .text_size(px(12.0))
                         .text_color(TEXT)
                         .test_id("tex-edit-error"),

@@ -12,6 +12,14 @@ pub(super) fn start_chinese() -> Result<Headless, String> {
     start(Arc::new(FixedChinese))
 }
 
+pub(super) fn start_chinese_sized(width: f32, height: f32) -> Result<Headless, String> {
+    start_sized(Arc::new(FixedChinese), width, height)
+}
+
+pub(super) fn start_japanese_sized(width: f32, height: f32) -> Result<Headless, String> {
+    start_sized(Arc::new(FixedJapanese), width, height)
+}
+
 pub(super) fn new_tex(app: &mut Headless) -> Result<(), String> {
     app.wait_for("id:page-home")?;
     app.press("id:note-home-new-latex")?;
