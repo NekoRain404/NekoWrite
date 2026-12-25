@@ -51,10 +51,11 @@ fn save_button_reason_and_saved_status_switch_live() -> Result<(), String> {
             acc_name(&app, "id:note-save")?,
             localized(locale, MessageId::NoteSaveAction)
         );
-        assert_eq!(
-            view_text(&app, "id:note-revision"),
-            localized_revision(locale, "0")
-        );
+        wait_text(
+            &mut app,
+            "id:note-revision",
+            &localized_revision(locale, "0"),
+        )?;
     }
     switch_to(&tag, &mut app, "en")?;
     save_to(&mut app, VALID_PATH)?;
@@ -86,10 +87,11 @@ fn save_button_reason_and_saved_status_switch_live() -> Result<(), String> {
             "id:note-save-reason",
             &localized(locale, MessageId::NoteSaveReasonClean),
         )?;
-        assert_eq!(
-            view_text(&app, "id:note-revision"),
-            localized_revision(locale, "0")
-        );
+        wait_text(
+            &mut app,
+            "id:note-revision",
+            &localized_revision(locale, "0"),
+        )?;
     }
     assert_eq!(revision, "Revision 0");
     Ok(())
