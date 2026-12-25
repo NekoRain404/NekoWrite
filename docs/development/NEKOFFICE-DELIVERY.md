@@ -4712,7 +4712,7 @@ pub(super) struct LegacyPreviewSummaryModel {
 | `crates/nekooffice-localization/src/builtin/startup_surfaces/ko.rs` | 106 | 约 162 |
 | `crates/nekooffice-localization/src/builtin/startup_surfaces/es.rs` | 139 | 约 195 |
 | 根 `builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` | 见下 | **全部不变**；`es.rs` 保持 586，不占用 +1；新条目加入既有 `startup_surfaces` 模块，避免根 builtin 增长 |
-| `apps/nekooffice/src/startup_migration/localization_wiring.rs` | 396 | **资源提交必须修改测试模块**：约 395–396（泛化 `sample_message`、37→52；硬门 ≤399） |
+| `apps/nekooffice/src/startup_migration/localization_wiring.rs` | 396 | **资源提交必须修改测试模块**：约 397（MessageArg import rustfmt +1；泛化 `sample_message`、37→52；硬门 ≤399） |
 | `apps/nekooffice/src/startup_migration.rs` | 167 | 168（仅 `mod legacy_preview_locale;`） |
 | `apps/nekooffice/src/startup_migration/legacy_preview_locale.rs` | 新 | 约 260（模型、消息构造、单测） |
 | `apps/nekooffice/src/startup_migration/legacy_preview_result.rs` | 376 | 约 270（移出预渲染映射，保留错误/状态） |
@@ -4741,7 +4741,7 @@ pub(super) struct LegacyPreviewSummaryModel {
 
 #### 5.3 `localization_wiring.rs` 资源提交具体修改
 
-当前测试（`localization_wiring.rs:191-278,287,311-336`）需要随资源提交同步更新，否则资源提交本身会失败：
+当前测试（`localization_wiring.rs:191-278`（含 `sample_message` :246-255）、`:287`、`:258-298`、`:301-338`、`:339+`）需要随资源提交同步更新，否则资源提交本身会失败：
 
 1. `use nekooffice_localization::{...}` 增加 `MessageArg`（保持 ≤399 行）。
 2. 将 `sample_message` 泛化：
@@ -4870,7 +4870,7 @@ fn sample_message(id: MessageId) -> Message {
 - 既有 `legacy_preview/errors.rs` 六类失败、panic、malformed、ticket overflow、默认 unavailable port 测试保持并继续通过；新增本地化失败测试断言 error 正文仍为 `error_text(...)` 英文，而 title/close/cancel/retry 为当前 locale。
 - 既有 `legacy_preview/retry.rs` 的 running close、result cancel/close、navigation invalidation、epoch/generation exhaustion、duplicate click 测试保持；新增断言确认本地化结果在取消/离开后被清理，重新打开无旧 locale UI 残留。
 - **stale**：现有 `legacy_preview_result.rs::busy_and_stale_messages_and_boundary_use_revision_v2_copy` 继续断言英文 stale 文案与 no-change 后缀；不声称 app_root 可稳定触发 stale 展示。
-- **disabled**：不新增按钮；`localization_wiring.rs` 的 `missing_noncritical_labels_placeholder_without_disabling_and_close_is_disabled` 与 `missing_close_stays_placeholder_and_verified_action_button_keeps_callback` 保留并更新 37→52；`Close` missing-disabled 断言不得删改；15 个新 ID 全 non-critical，缺失时只显示 `[unavailable]`。
+- **disabled**：不新增按钮；`localization_wiring.rs` 的 `missing_noncritical_labels_placeholder_without_disabling_and_close_is_disabled` 保留并更新 37→52；`missing_close_stays_placeholder_and_verified_action_button_keeps_callback` 保持不变；`Close` missing-disabled 断言不得删改；15 个新 ID 全 non-critical，缺失时只显示 `[unavailable]`。
 - 既有 `legacy_preview/visibility.rs` 中非 legacy-only 不提供 Preview 行为不变。
 
 #### 6.5 诊断报告字节 golden
@@ -4959,7 +4959,7 @@ LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8 cargo test --locked --offline \
 
 ```bash
 cargo test --locked --offline -p nekooffice-app --lib \
-  startup_migration::localization_wiring::tests
+  startup_migration::wiring::localization_wiring::tests
 ```
 
 提交前全量门（必须 fresh 输出且 exit 0）：
@@ -4983,7 +4983,7 @@ npx --yes pnpm verify
 #### 8.1 风险
 
 1. **核心行数风险**：`message_id.rs`/`message_id_registry.rs` 在 600 上限下仍接近 550；必须在前置拆分提交后核对 `wc -l`。`message_keys_startup_migration` 分发使用 `Option`，新增 ID 若遗漏会在 `message_keys_contract.rs` 或 `unreachable!()` 测试中暴露；必须保留 key 唯一性测试。
-2. **`localization_wiring.rs` 预算风险**：当前 396，硬门 ≤399；泛化 `sample_message` 时不应增加行数；若超线先拆测试模块，不得压行。资源提交若不更新此文件，`startup_surface_ids` 37→52 与新参数 panic 会使提交必红。
+2. **`localization_wiring.rs` 预算风险**：当前 396，硬门 ≤399；泛化 `sample_message`/import 后预计约 397，不得超 399；若超线先拆测试模块，不得压行。资源提交若不更新此文件，`startup_surface_ids` 37→52 与新参数 panic 会使提交必红。
 3. **把路径/名字带入本地化**：最大语义风险。模型只保存 `display_name` 字符串和 type/size 数值；绝不把 root/name/error/outcome/record value 作为本地化参数或模板片段。
 4. **英文回归风险**：必须逐字保持旧英文（尤其 `1 bytes`、`FIFO (not opened)`、truncated 括号、partial 顺序）；新增合同测试与既有 flow/layout 双重保护。
 5. **报告字节风险**：绝不把新 ID 接入 `diagnostic_local_report`；Check/Review golden 必须保持英文。注意 UI Check summary 使用 `message_id()`（本地化），报告使用 `report_text()`（英文），不能混改。
