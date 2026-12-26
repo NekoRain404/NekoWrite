@@ -6873,6 +6873,13 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **测试/审查**：红绿：加测后 create_edit 2 failed/3 passed，实现后 5 passed；layout 8 passed、tex_session 97 passed；owner workspace fmt/clippy/all-targets **2324 passed**（并发高负载下两个偶发失败单独/最终重跑通过）；主审 fresh 定向 create_edit **5 passed**、layout **8 passed**（退出 0）。原非作者 reviewer 代码审查 **GO**，无阻断；仅 P3 备注（missing-catalog 仍为 helper-only、dirty 期望取 catalog、重复断言无害）。
 - **限制/未覆盖**：不含真窗证据；missing-catalog 只按既有 non-critical `[unavailable]`/`text_for` helper 覆盖，不声称 TeX 集成注入缺失 catalog；不宣称 NKO-113 完成。
 
+### 2026-12-26 · NKO-009[Gridcraft 固定 rev 离线构建 + 公式/XLSX/ODS/选区 spike]（代码/证据 eb1804a；发现 ODS/未知部件丢失；不完成 NKO-009/201）
+
+- **固定版本/缓存**：Gridcraft `04a1d839`（HEAD 干净）+ craft-libs pin `d525cf04`（既有 pin ref；其它 patch git checkouts craft-ai-integrations d94a3593/egui 2bb73d8a/winit 60d49bec/winprint 74f630be/ec999443）；仓内 `references/nekooffice/.spike-gridcraft/cargo-home` 738M、rsproxy 抓 324 registry crate 压缩 31,214,931 B（SHA 与锁一致），host `~/.cargo` 未改。
+- **构建/测试**：`spikes/nekooffice-gridcraft/run-offline.sh` exit 0：14 crates **4278 passed/0 failed/5 ignored**（core76/numfmt73/formula71/functions238/model81/calc263/math32/chart125/dax695/xlsx702/sandbox19/pdf71/mcp43/engine1789；ignored 为上游 env/timing）；probe `src/main.rs` exit 0。target 8.0G + cache 738M（本 spike ~8.7G≤15G）。
+- **Probe 实测**：公式依赖/增量与全量一致、跨表、shared formula 展开重算、#DIV/0!/#NAME?/循环 #CIRC!/volatile fixed_now、1900/1904 日期系统；XLSX 中文 sheet/单元格/样式/bold+italic+color+fill+numfmt+center/wrap/merge C1:D2/跨表公式 4776B 往返 warnings=0；customXml/item1/itemProps1/docProps custom 字节保留，但**任意未知 `xl/unknownPart.bin`+未知关系被丢弃**（仅 “no styles part” 提示）；ODS 导入 typed/merge/中文 成功 warnings=3，但**公式缓存变常量不重算、样式/图片未导入、非法 sheet 名改写、无 ODS 写回 API**（仅转 XLSX），加密 ODS 拒绝；RangeRef/Selection 几何与扩展正常。
+- **剩余阻塞**：NKO-009/201 未完成：ODS 仅数据导入且丢失公式/样式/图片、无 ODS 写回；XLSX 仅自有工作簿、真实 Excel 语料/Excel 回读未验、未知部件丢；Calc 单线程/大工作簿性能、无双计算/固定引擎对照、PDF 可选字体（CRAFT_FONTS_DIR 未设阿拉伯/印度文）、UI 原生选区/剪贴板/打印未验；无产品集成/许可证决定。模型未由报告声明，记为未知。
+
 ### 2026-12-26 · NKO-005/006[真实 LOK worker tile 绘制/缩放/鼠标键盘文本/选区/保存探针]（代码/证据 cdf9933；spike 边界，不完成 NKO-005/006/003/120）
 
 - **范围/wire 协议**：`spikes/nekooffice-lok/view_input_probe.rs` + `evidence/view-input-*.out`；固定内核/worker 同前（BuildId `8221e31b…`）。源码确认 `PAINT_TILE(12)` 请求 `u64 doc_id+i64 x,y,w,h,pw,ph`→`u64 generation+u64 rtl+pw*ph*4` BGRA8888 行主序 stride=pw*4；`PAINT_PART(31)` 返回原始 BGRA；`VISIBLE_AREA(25)` 随后 `DOC_SIZE.client_scale` 回读 256x3840/512x3840。
