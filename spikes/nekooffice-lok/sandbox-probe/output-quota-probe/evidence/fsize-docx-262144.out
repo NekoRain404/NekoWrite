@@ -1,0 +1,47 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+FSIZE_LAUNCH case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 ready_ok=true bwrap_child_pid=Some(2599618) status_line="{ \"child-pid\": 2599618, \"cgroup-namespace\": 4026533499, \"ipc-namespace\": 4026533495, \"mnt-namespace\": 4026533488, \"net-namespace\": 4026533503, \"pid-namespace\": 4026533498, \"uts-namespace\": 4026533493 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2599618) worker_pid=2 ms=0
+WORKER_STATUS case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO pid=2599619 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=33848
+WORKER_LIMITS case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO pid=2599619 cpu=2:3 as=4294967296:4294967296 fsize=262144:262144 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO pid=2599619 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=HELLO mount=/cache options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=53 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=2493664110911160321 kind=0 ms=74
+WORKER_STATUS case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=LOAD pid=2599619 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=543616 rss_kb=190272
+WORKER_LIMITS case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=LOAD pid=2599619 cpu=2:3 as=4294967296:4294967296 fsize=262144:262144 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=LOAD path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EDIT format=docx command=text.replace ms=3
+WORKER_STATUS case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=EDIT pid=2599619 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=544540 rss_kb=191488
+WORKER_LIMITS case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=EDIT pid=2599619 cpu=2:3 as=4294967296:4294967296 fsize=262144:262144 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=EDIT path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=EDIT path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=EDIT path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=EDIT path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 phase=EDIT path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+SAVE_REPLY case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 ok=true
+FSIZE_OUTPUT case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 present=true bytes=5127 zip_magic=true zip_eocd=true zip_complete=true entries=10 sha256=7d02fd9a03f9777baeaeeab45153de74100645c08e6b84711fc60d4ca8049c62
+CLOSE ms=2
+STOP_CLEANUP oq-fsize-docx-262144 status=code=0 token_left=[] pre_socket=false pre_temp=false post_socket=false post_temp=false
+FSIZE_STOP case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 status=code=0 token_left=[] clean=true total_ms=182 events=3
+LOG oq-fsize-docx-262144 bytes=3342 tail_chars=1851 tail=...n.cxx:1059: 683bc9f8d82c55ceb0d939e9112be6c2 a font is missing: took another (metric-compatible) | [683bc9f8d82c55ceb0d939e9112be6c2 2026-12-26T08:52:21.584Z INFO  ely_lok::worker] lok-worker: 1 documents open | [683bc9f8d82c55ceb0d939e9112be6c2 2026-12-26T08:52:21.584Z INFO  ely_lok::worker] lok-worker: loaded file:///in/input.docx, filter options "" | [683bc9f8d82c55ceb0d939e9112be6c2 2026-12-26T08:52:21.595Z INFO  ely_lok::worker::input] lok-worker: ran text.replace | [683bc9f8d82c55ceb0d939e9112be6c2 2026-12-26T08:52:21.604Z INFO  ely_lok::worker::save] lok-worker: saved as docx to file:///out/saved.docx (, with its password: false) | [683bc9f8d82c55ceb0d939e9112be6c2 2026-12-26T08:52:21.607Z INFO  ely_lok::worker] lok-worker: 0 documents open | [683bc9f8d82c55ceb0d939e9112be6c2 2026-12-26T08:52:21.608Z INFO  ely_lok::worker::teardown] lok-worker: threads joined=true | [683bc9f8d82c55ceb0d939e9112be6c2 2026-12-26T08:52:21.608Z INFO  ely_lok::ffi] lok: destroyed | [683bc9f8d82c55ceb0d939e9112be6c2 2026-12-26T08:52:21.608Z INFO  ely_lok::worker::teardown] lok-worker: torn down | [683bc9f8d82c55ceb0d939e9112be6c2 2026-12-26T08:52:21.608Z INFO  ely_lok::worker] lok-worker: shutdown
+LOG_MARKERS oq-fsize-docx-262144 bytes=3342 lines=26 markers=["write cache: No such file or directory"]
+OUT_INFO fsize label=oq-fsize-docx-262144 path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/output-quota-probe/.work/cases/oq-fsize-docx-262144/out exists=true out_cache_exists=false
+OUT_SCAN fsize label=oq-fsize-docx-262144 file_count=1 total_bytes=5127 dir_count=0 out_cache_exists=false max_files=1000000 max_total_bytes=1000000000 exceeded_files=false exceeded_bytes=false accepted=true
+OUT_FILE fsize label=oq-fsize-docx-262144 rel=saved.docx bytes=5127 mode=0o0644 uid=1000 gid=1000 xattr=none
+CLAIM_DECISION label=oq-fsize-docx-262144 case=oq-fsize-docx-262144 format=docx accept files=1 bytes=5127
+PUBLISH_MODEL label=oq-fsize-docx-262144 case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 accepted=true copied_bytes=5127 publish_dir_exists=true publish_entries=1
+FSIZE_OK case=oq-fsize-docx-262144 format=docx limits=hard4096-fsize=262144 bytes=5127

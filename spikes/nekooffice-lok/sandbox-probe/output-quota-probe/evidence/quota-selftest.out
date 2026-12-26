@@ -1,0 +1,24 @@
+SCAN_CASE label=empty file_count=0 total_bytes=0 dir_count=0 accepted=true
+SCAN_CASE label=mixed file_count=3 total_bytes=30 dir_count=1 max_files=4 max_total_bytes=31 accepted=true
+SCAN_CASE label=exact_cap file_count=3 total_bytes=30 max_files=3 max_total_bytes=30 accepted=true
+SCAN_CASE label=bytes_reject file_count=3 total_bytes=30 max_files=4 max_total_bytes=29 exceeded_files=false exceeded_bytes=true accepted=false
+SCAN_CASE label=files_reject file_count=3 total_bytes=30 max_files=2 max_total_bytes=31 exceeded_files=true exceeded_bytes=false accepted=false
+SCAN_CASE label=symlink_file kind=symlink rel=link fail_closed=true
+SCAN_CASE label=symlink_dangling kind=symlink rel=dangling fail_closed=true
+SCAN_CASE label=symlink_root kind=symlink rel=. fail_closed=true
+SCAN_CASE label=nonregular kind=non_regular rel=s.sock fail_closed=true
+SCAN_CASE label=unreadable_dir kind=unreadable rel=secret fail_closed=true
+SCAN_CASE label=unreadable_file kind=unreadable rel=locked fail_closed=true
+SCAN_CASE label=missing kind=missing rel=. fail_closed=true
+SCAN_CASE label=not_dir kind=not_dir rel=. fail_closed=true
+SCAN_CASE label=claim_accept decision=accept files=3 bytes=30
+SCAN_CASE label=claim_worker_exit_reject decision=reject reason=worker_exit_not_success
+SCAN_CASE label=claim_save_refused_reject decision=reject reason=save_reply_not_ok
+SCAN_CASE label=claim_incomplete_reject decision=reject reason=output_incomplete_or_invalid
+SCAN_CASE label=claim_scan_error_reject decision=reject reason=scan_fail_closed:symlink rel=link detail=refusing to follow symlink
+SCAN_CASE label=claim_quota_bytes_reject decision=reject reason=quota_bytes_exceeded
+SCAN_CASE label=claim_quota_files_reject decision=reject reason=quota_files_exceeded
+SCAN_CASE label=publish_reject copied_bytes=0 publish_exists=false published_files=0
+SCAN_CASE label=publish_accept copied_bytes=30 file_count=3 total_bytes=30 accepted=true
+SCAN_SELFTEST_OK cases=22
+SCAN_SELFTEST_CLEANED root_exists=false

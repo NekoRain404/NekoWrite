@@ -1,0 +1,23 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+FSIZE_LAUNCH case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 ready_ok=true bwrap_child_pid=Some(2599450) status_line="{ \"child-pid\": 2599450, \"cgroup-namespace\": 4026533488, \"ipc-namespace\": 4026533486, \"mnt-namespace\": 4026533484, \"net-namespace\": 4026533492, \"pid-namespace\": 4026533487, \"uts-namespace\": 4026533485 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2599450) worker_pid=2 ms=0
+WORKER_STATUS case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO pid=2599451 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=32716
+WORKER_LIMITS case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO pid=2599451 cpu=2:3 as=4294967296:4294967296 fsize=1024:1024 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO pid=2599451 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-1024 format=docx limits=hard4096-fsize=1024 phase=HELLO mount=/cache options=rw,nosuid,nodev,noexec,relatime hardened=true
+LOG oq-fsize-docx-1024 bytes=1024 tail_chars=1048 tail=...[2797e505075765813c66c18304a1b043 2026-12-26T08:52:20.953Z INFO  ely_lok::endpoint::unix] lok-worker: listening on /run/ely-office/lok-sec-2599446-oq-fsize-docx-1024.sock | [2797e505075765813c66c18304a1b043 2026-12-26T08:52:20.953Z INFO  ely_lok::endpoint] lok-worker: app 0.1.22+wire13 connected on lok-sec-2599446-oq-fsize-docx-1024 | [2797e505075765813c66c18304a1b043 2026-12-26T08:52:20.985Z INFO  ely_lok::ffi] lok: hooked /opt/lo/program: library in 9 ms, kernel in 23 ms | [2797e505075765813c66c18304a1b043 2026-12-26T08:52:20.985Z INFO  ely_lok::worker::stages] lok-worker: start kernel hooked in 32 ms, 0 page-ins, 0 block reads | [2797e505075765813c66c18304a1b043 2026-12-26T08:52:20.985Z INFO  ely_lok::worker] lok-worker: up, profile /profile |  |  | Fatal exception: Signal 25 | Stack: | #0 /opt/lo/program/libuno_sal.so.3(_ZN3sal13backtrace_getEj+0x2c) [0x7f0ae8333d9c] | #1 /opt/lo/program/libuno_sal.so.3(+0x4b713) [0x7f0ae8340713] | #2 /opt/lo/program/libuno_sal.so.3(+0x4ba26) [0x7f0ae8340a26] | #3 /usr/lib/libc.so.6(+0x3e6f0) [0
+LOG_MARKERS oq-fsize-docx-1024 bytes=1024 lines=13 markers=["Fatal exception: Signal 25"]
+OUT_INFO fsize label=oq-fsize-docx-1024 path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/output-quota-probe/.work/cases/oq-fsize-docx-1024/out exists=true out_cache_exists=false
+OUT_SCAN fsize label=oq-fsize-docx-1024 file_count=0 total_bytes=0 dir_count=0 out_cache_exists=false max_files=1000000 max_total_bytes=1000000000 exceeded_files=false exceeded_bytes=false accepted=true
+FAIL oq-fsize-docx-1024 error=worker closed its output exit=Ok("code=139") token_left=[] pre_socket=false pre_temp=true post_socket=false post_temp=false
+output_quota_probe: worker closed its output

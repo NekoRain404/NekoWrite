@@ -1,0 +1,23 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+FSIZE_LAUNCH case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 ready_ok=true bwrap_child_pid=Some(2599524) status_line="{ \"child-pid\": 2599524, \"cgroup-namespace\": 4026533499, \"ipc-namespace\": 4026533495, \"mnt-namespace\": 4026533488, \"net-namespace\": 4026533503, \"pid-namespace\": 4026533498, \"uts-namespace\": 4026533493 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2599524) worker_pid=2 ms=0
+WORKER_STATUS case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO pid=2599525 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=32332
+WORKER_LIMITS case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO pid=2599525 cpu=2:3 as=4294967296:4294967296 fsize=75000:75000 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO pid=2599525 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-docx-75000 format=docx limits=hard4096-fsize=75000 phase=HELLO mount=/cache options=rw,nosuid,nodev,noexec,relatime hardened=true
+LOG oq-fsize-docx-75000 bytes=2471 tail_chars=840 tail=...#14 /opt/lo/program/libmergedlo.so(+0x33f440d) [0x7f62841f440d] | #15 /opt/lo/program/libmergedlo.so(+0x33d5c3f) [0x7f62841d5c3f] | #16 /opt/lo/program/libmergedlo.so(_Z10ImplSVMainv+0x42) [0x7f62855743c2] | #17 /opt/lo/program/libmergedlo.so(soffice_main+0x75) [0x7f62841f3d25] | #18 /opt/lo/program/libmergedlo.so(+0x3407766) [0x7f6284207766] | #19 /app/ely-lok-worker(+0x17dec3) [0x55d2db3cfec3] | #20 /app/ely-lok-worker(+0x125bc8) [0x55d2db377bc8] | #21 /app/ely-lok-worker(+0x1253bb) [0x55d2db3773bb] | #22 /app/ely-lok-worker(+0x125499) [0x55d2db377499] | #23 /app/ely-lok-worker(+0x33fa38) [0x55d2db591a38] | #24 /app/ely-lok-worker(+0x126d85) [0x55d2db378d85] | #25 /usr/lib/libc.so.6(+0x27781) [0x7f628ea27781] | #26 /usr/lib/libc.so.6(__libc_start_main+0x89) [0x7f628ea278b9] | #27 /app/ely-lok-worker(+0x124f05) [0x55d2db376f05]
+LOG_MARKERS oq-fsize-docx-75000 bytes=2471 lines=37 markers=["Fatal exception: Signal 25"]
+OUT_INFO fsize label=oq-fsize-docx-75000 path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/output-quota-probe/.work/cases/oq-fsize-docx-75000/out exists=true out_cache_exists=false
+OUT_SCAN fsize label=oq-fsize-docx-75000 file_count=0 total_bytes=0 dir_count=0 out_cache_exists=false max_files=1000000 max_total_bytes=1000000000 exceeded_files=false exceeded_bytes=false accepted=true
+FAIL oq-fsize-docx-75000 error=worker closed its output exit=Ok("code=139") token_left=[] pre_socket=false pre_temp=true post_socket=false post_temp=false
+output_quota_probe: worker closed its output

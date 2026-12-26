@@ -1,0 +1,19 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+TARGET_PRE rel=saved.pptx bytes=29 mode=0o0600 uid=1000 gid=1000 xattr_set=Ok(()) xattr=user.nko_probe="pre"
+FILTER spec=AllowClone bytes=1216 insns=152
+TARGET_LAUNCH case=oq-target-pptx format=pptx limits=hard4096 ready_ok=true bwrap_child_pid=Some(2600162)
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2600162) worker_pid=2 ms=0
+WORKER_CHECK case=oq-target-pptx format=pptx limits=hard4096 phase=HELLO pid=2600163 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=oq-target-pptx format=pptx limits=hard4096 phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-target-pptx format=pptx limits=hard4096 phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-target-pptx format=pptx limits=hard4096 phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-target-pptx format=pptx limits=hard4096 phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-target-pptx format=pptx limits=hard4096 phase=HELLO mount=/cache options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=60 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.pptx doc_id=32550693847957505 kind=2 ms=296
+EDIT format=pptx command=notes.set ms=1
+TARGET_RESULT case=oq-target-pptx format=pptx save_reply_ok=true overwritten=true bytes=136879 mode=0o0600 mode_preserved=true uid=1000 gid=1000 xattr=none xattr_preserved=false zip_complete=true entries=82 edit_marker=true sha256=f78394c12259eec085665c9c94b7ca53d00e0cd8f0121e631e6788c1c3b234ab
+CLOSE ms=13
+STOP_CLEANUP oq-target-pptx status=code=0 token_left=[] pre_socket=false pre_temp=false post_socket=false post_temp=false
+TARGET_STOP case=oq-target-pptx format=pptx status=code=0 token_left=[] clean=true
+TARGET_OK case=oq-target-pptx format=pptx

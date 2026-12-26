@@ -1,0 +1,58 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+RUNTIME discovered=13
+FILTER spec=AllowClone bytes=1216 insns=152
+BASELINE_LAUNCH case=oq-baseline-docx format=docx limits=hard4096 ready_ok=true bwrap_child_pid=Some(2599070) status_line="{ \"child-pid\": 2599070, \"cgroup-namespace\": 4026533486, \"ipc-namespace\": 4026533484, \"mnt-namespace\": 4026533481, \"net-namespace\": 4026533487, \"pid-namespace\": 4026533485, \"uts-namespace\": 4026533482 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2599070) worker_pid=2 ms=0
+WORKER_STATUS case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO pid=2599071 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=31456
+WORKER_LIMITS case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO pid=2599071 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO pid=2599071 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-baseline-docx format=docx limits=hard4096 phase=HELLO mount=/cache options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=54 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=131660835184443393 kind=0 ms=72
+WORKER_STATUS case=oq-baseline-docx format=docx limits=hard4096 phase=LOAD pid=2599071 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=543352 rss_kb=189728
+WORKER_LIMITS case=oq-baseline-docx format=docx limits=hard4096 phase=LOAD pid=2599071 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=LOAD path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EDIT format=docx command=text.replace ms=3
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/output-quota-probe/.work/cases/oq-baseline-docx/out/saved.docx bytes=5127 zip=true zip_complete=true entries=10 sha256=ff1b776c4723d7d5e705c89c5615c71e3dc7d9a121a96f380a967211667f2984 ms=5
+EDIT_MARKER case=oq-baseline-docx format=docx saved_marker_present=true
+WORKER_STATUS case=oq-baseline-docx format=docx limits=hard4096 phase=SAVE pid=2599071 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=551500 rss_kb=194452
+WORKER_LIMITS case=oq-baseline-docx format=docx limits=hard4096 phase=SAVE pid=2599071 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=SAVE path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-baseline-docx format=docx limits=hard4096 phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EXPORT_PDF guest=/out/export.pdf host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/output-quota-probe/.work/cases/oq-baseline-docx/out/export.pdf bytes=12363 sha256=2f2e38961d70ce2f324d307b7dcf57648eb12a71172589d69fff671031de2298 header_pdf=true eof_pdf=true complete=true ms=7
+CLOSE ms=2
+SHUTDOWN exit=code=0 ms=11
+CLEANUP oq-baseline-docx token_pids=[] socket_exists=false temp_exists=false
+OUT_INFO baseline label=oq-baseline-docx path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/output-quota-probe/.work/cases/oq-baseline-docx/out exists=true out_cache_exists=false
+OUT_SCAN baseline label=oq-baseline-docx file_count=2 total_bytes=17490 dir_count=0 out_cache_exists=false max_files=1000000 max_total_bytes=1000000000 exceeded_files=false exceeded_bytes=false accepted=true
+OUT_FILE baseline label=oq-baseline-docx rel=export.pdf bytes=12363 mode=0o0644 uid=1000 gid=1000 xattr=none
+OUT_FILE baseline label=oq-baseline-docx rel=saved.docx bytes=5127 mode=0o0644 uid=1000 gid=1000 xattr=none
+RESULT case=oq-baseline-docx format=docx limits=hard4096 status=code=0 total_ms=192 events=4 files=2 bytes=17490
+QUOTA_SCAN label=sufficient case=oq-baseline-docx format=docx max_files=3 max_total_bytes=17491 file_count=2 total_bytes=17490 exceeded_files=false exceeded_bytes=false accepted=true
+CLAIM_DECISION label=sufficient case=oq-baseline-docx format=docx accept files=2 bytes=17490
+QUOTA_SCAN label=bytes_over_reject case=oq-baseline-docx format=docx max_files=3 max_total_bytes=17489 file_count=2 total_bytes=17490 exceeded_files=false exceeded_bytes=true accepted=false
+CLAIM_DECISION label=bytes_over_reject case=oq-baseline-docx format=docx reject reason=quota_bytes_exceeded
+PUBLISH_MODEL label=bytes_over_reject case=oq-baseline-docx format=docx accepted=false copied_bytes=0 publish_dir_exists=false publish_entries=0
+QUOTA_SCAN label=files_over_reject case=oq-baseline-docx format=docx max_files=1 max_total_bytes=17491 file_count=2 total_bytes=17490 exceeded_files=true exceeded_bytes=false accepted=false
+CLAIM_DECISION label=files_over_reject case=oq-baseline-docx format=docx reject reason=quota_files_exceeded
+PUBLISH_MODEL label=files_over_reject case=oq-baseline-docx format=docx accepted=false copied_bytes=0 publish_dir_exists=false publish_entries=0
+QUOTA_REJECT_COPY case=oq-baseline-docx format=docx copy_file_count=2 copy_total_bytes=17490 accepted=false publish_copied_bytes=0 publish_entries=0
+UNCLAIMED_CLEANUP probe_only=true case=oq-baseline-docx format=docx removed_entries=2 post_exists=false
+ORIGINAL_OUT_KEPT case=oq-baseline-docx format=docx file_count=2 total_bytes=17490 accepted=true
+BASELINE_OK case=oq-baseline-docx format=docx files=2 bytes=17490 export_pdf=true

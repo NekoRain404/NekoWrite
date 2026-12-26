@@ -1,0 +1,45 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+FSIZE_LAUNCH case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 ready_ok=true bwrap_child_pid=Some(2599839) status_line="{ \"child-pid\": 2599839, \"cgroup-namespace\": 4026533544, \"ipc-namespace\": 4026533499, \"mnt-namespace\": 4026533495, \"net-namespace\": 4026533554, \"pid-namespace\": 4026533541, \"uts-namespace\": 4026533498 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2599839) worker_pid=2 ms=0
+WORKER_STATUS case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO pid=2599842 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=33172
+WORKER_LIMITS case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO pid=2599842 cpu=2:3 as=4294967296:4294967296 fsize=120000:120000 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO pid=2599842 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=HELLO mount=/cache options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=52 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.pptx doc_id=2198943248901210113 kind=2 ms=313
+WORKER_STATUS case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=LOAD pid=2599842 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=812928 rss_kb=251224
+WORKER_LIMITS case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=LOAD pid=2599842 cpu=2:3 as=4294967296:4294967296 fsize=120000:120000 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=LOAD path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EDIT format=pptx command=notes.set ms=3
+WORKER_STATUS case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=EDIT pid=2599842 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=812940 rss_kb=251536
+WORKER_LIMITS case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=EDIT pid=2599842 cpu=2:3 as=4294967296:4294967296 fsize=120000:120000 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=EDIT path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=EDIT path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=EDIT path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=EDIT path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 phase=EDIT path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+SAVE_REPLY case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 ok=false err="saveAs failed for file:///out/saved.pptx: exception: SfxBaseModel::impl_store <file:///out/saved.pptx> failed: 0x20d(Error Area:Io Class:General Code:13)"
+FSIZE_OUTPUT case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 present=false bytes=0
+STOP_CLEANUP oq-fsize-pptx-120000 status=code=0 token_left=[] pre_socket=false pre_temp=false post_socket=false post_temp=false
+FSIZE_STOP case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 status=code=0 token_left=[] clean=true total_ms=560 events=3
+LOG oq-fsize-pptx-120000 bytes=4119 tail_chars=1841 tail=....set | info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:384: 74b0bc7c91c3b401d5fe014a7a0e767d read 1 other names of 58 font families in 0 ms | info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 74b0bc7c91c3b401d5fe014a7a0e767d a font is missing: took another (substitution table) | info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 74b0bc7c91c3b401d5fe014a7a0e767d a font is missing: took another (substitution table) | info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 74b0bc7c91c3b401d5fe014a7a0e767d a font is missing: took another (metric-compatible) | [74b0bc7c91c3b401d5fe014a7a0e767d 2026-12-26T08:52:22.672Z WARN  ely_lok::worker] lok-worker: request 4 failed (Other) | [74b0bc7c91c3b401d5fe014a7a0e767d 2026-12-26T08:52:22.684Z INFO  ely_lok::worker::teardown] lok-worker: threads joined=true | [74b0bc7c91c3b401d5fe014a7a0e767d 2026-12-26T08:52:22.684Z INFO  ely_lok::ffi] lok: destroyed | [74b0bc7c91c3b401d5fe014a7a0e767d 2026-12-26T08:52:22.685Z INFO  ely_lok::worker::teardown] lok-worker: torn down | [74b0bc7c91c3b401d5fe014a7a0e767d 2026-12-26T08:52:22.685Z INFO  ely_lok::worker] lok-worker: shutdown
+LOG_MARKERS oq-fsize-pptx-120000 bytes=4119 lines=31 markers=["write cache: No such file or directory"]
+OUT_INFO fsize label=oq-fsize-pptx-120000 path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/output-quota-probe/.work/cases/oq-fsize-pptx-120000/out exists=true out_cache_exists=false
+OUT_SCAN fsize label=oq-fsize-pptx-120000 file_count=0 total_bytes=0 dir_count=0 out_cache_exists=false max_files=1000000 max_total_bytes=1000000000 exceeded_files=false exceeded_bytes=false accepted=true
+CLAIM_DECISION label=oq-fsize-pptx-120000 case=oq-fsize-pptx-120000 format=pptx reject reason=save_reply_not_ok
+PUBLISH_MODEL label=oq-fsize-pptx-120000 case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 accepted=false copied_bytes=0 publish_dir_exists=false publish_entries=0
+output_quota_probe: FSIZE_SAVE_REFUSED case=oq-fsize-pptx-120000 format=pptx limits=hard4096-fsize=120000 (observed; claim rejected)
