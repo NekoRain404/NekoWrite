@@ -6873,6 +6873,13 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **测试/审查**：红绿：加测后 create_edit 2 failed/3 passed，实现后 5 passed；layout 8 passed、tex_session 97 passed；owner workspace fmt/clippy/all-targets **2324 passed**（并发高负载下两个偶发失败单独/最终重跑通过）；主审 fresh 定向 create_edit **5 passed**、layout **8 passed**（退出 0）。原非作者 reviewer 代码审查 **GO**，无阻断；仅 P3 备注（missing-catalog 仍为 helper-only、dirty 期望取 catalog、重复断言无害）。
 - **限制/未覆盖**：不含真窗证据；missing-catalog 只按既有 non-critical `[unavailable]`/`text_for` helper 覆盖，不声称 TeX 集成注入缺失 catalog；不宣称 NKO-113 完成。
 
+### 2026-12-26 · NKO-010[Deckcraft 固定 rev 离线构建 + PPTX/隐藏页/备注/命中/幻灯片操作 spike]（代码/证据 38cec9a；发现无 ODP/未知部件丢弃；不完成 NKO-010/301）
+
+- **固定版本/缓存**：Deckcraft `cf4aeb02` + craft-libs pin `c7f3ca30`（既有 pin；patch krilla 同 rev；craft-i18n 文档 pin `e388c15f` 未 fetch/未测因未构建 UI）；仓内 `.spike-deckcraft/cargo-home` 829M，rsproxy 抓 317 registry crates 35,877,223 B（SHA 全匹配），git checkouts rev 记录于 `git-pins.tsv`；host `~/.cargo` 未写。
+- **构建/测试**：`spikes/nekooffice-deckcraft/run-offline.sh` exit 0：workspace crate 测试 **1879 passed/0 failed/1 ignored**（engine 779 含 soak_long ignored；geom24/color7/model116/anim119/format66/text119/fonts60/pptx208/ppt52/render255/pdf22/media52），probe **32 PASS/0 FAIL**；target 6.6G+cache 829M（本 spike 7.4G≤15G）。
+- **Probe 实测**：upstream sample PPTX 8 页往返 37,461B，重读 8 页/1 master/11 layouts，validate 0 问题，标题/备注/shape/几何最大差 0.000000pt、二次往返稳定；隐藏页/备注保留（`show=0`、3 notesSlide、hidden 数组/多行 notes/空备注页，二次稳定）；已知 customXml/itemProps/rels 文本部件保留，但**任意未知关系部件 `extra/scratch.xml` 与二进制 customXml/blob.bin 在 import→export 静默丢弃**（保留范围仅 3 类 rel+ppt 外 UTF-8 文本部件≤400）；EMU/Xfrm 旋转翻转/几何往返最大差 0.000039pt，正文布局 7 行 68 字形 hit/caret 一致；duplicate 唯一 id + validate 干净 + 复制 hidden/notes，move/delete/undo 顺序正确；重叠 shape 命中顶层、空白 None、隐藏顶层落到下层证明跳过隐藏。**ODP：工作区无 ODP crate，saveBytes(format:"odp") 报 unknown save format，zip sniff=false import 报错——当前 rev 无 ODP 读写。**
+- **剩余阻塞**：NKO-010/301 未完成：无 ODP 读写、未知部件丢弃；仅上游样本，无真实外部 PPTX/ODP 语料、PowerPoint/Impress 重开；`.ppt` 仅导入；未构建 UI/app/MCP；渲染/全屏/键盘点击 Esc/焦点（E-08）、NKO-119 平台媒体端口/媒体 profile（E-69）、NKO-120 隔离、NKO-116 接线全未验；无许可证决定。模型未由报告声明，记为未知。
+
 ### 2026-12-26 · NKO-009[Gridcraft 固定 rev 离线构建 + 公式/XLSX/ODS/选区 spike]（代码/证据 eb1804a；发现 ODS/未知部件丢失；不完成 NKO-009/201）
 
 - **固定版本/缓存**：Gridcraft `04a1d839`（HEAD 干净）+ craft-libs pin `d525cf04`（既有 pin ref；其它 patch git checkouts craft-ai-integrations d94a3593/egui 2bb73d8a/winit 60d49bec/winprint 74f630be/ec999443）；仓内 `references/nekooffice/.spike-gridcraft/cargo-home` 738M、rsproxy 抓 324 registry crate 压缩 31,214,931 B（SHA 与锁一致），host `~/.cargo` 未改。
