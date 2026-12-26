@@ -6901,6 +6901,1316 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **矩阵 PASS**：`acceptance-x11` 与 `acceptance-wayland` 各 7 phases（en960 rich、ja420 truncated、zh_cn960 rich、es420 permission error、es960 rich、zh_cn960 reconciliation、zh_cn420 empty），共 72 张截图全部 hash/签名/尺寸通过；verify_fixture=0、POSTCHECK_OK、布局 all_ok；语义读 596、写 0、allowed/disallowed/mutations 0、无 settings/root 写；Reconciliation Check/Review 英文报告字节与剪贴板独立重算完全一致（1224/1236 B、1761/1781 B，match=true，feedback=requested），Recheck 清反馈。独立 accuracy 复核 **PASS WITH NOTES**（文字/计数/commit 数/marker 口径已修正，raw runroots 未改）。
 - **限制**：缺失 catalog/stale/block-char-unknown/size overflow/Busy/TicketExhausted 与真窗 live locale（仅按 LANG 分阶段）标 blocked；420 Check 面板既有布局部分行不可达（完整标签在 960 阶段验证）；420 权限错误正文需滚动可见（AT-SPI 精确匹配）；并发 target/debug 不用于验收，只读 pin 权威；Wayland KWin virtual+fake_input v6、X11 Xvfb+bwrap+xdotool，不称物理显示/IME；不宣称启动迁移全量本地化或 NKO-113。
 
+### NKO-108/018/120 · TeX 编译最小纵切（冻结卡 v5；四轮非作者设计复审 GO；依赖 localization `.ids` 前置卡；未实现）
+
+> 冻自 `apps/desktop/src-tauri/target/nko-tex-compile-design/proposal.md`（1047 行）；四轮非作者设计复审 NO-GO → NO-GO → NO-GO → GO → 5 个 P2 收口；依赖 localization registry `.ids` 前置卡（`30_tex_compile.ids`）与 T2/T3 qualification 证据。主审接受 NKO-108 预览例外（无页面渲染/另存/外部打开）。未实现，不完成 NKO-018/108/120。
+
+
+日期：2026-12-26
+状态：**冻结卡 v5（四轮非作者设计复审 GO + 5 个 P2 收口）；未实现；依赖 localization `.ids` 前置卡；未完成 NKO-108/120。**
+范围限定：Linux x86_64、`embedded-tectonic`（固定 Tectonic 0.17.0 + 固定离线 bundle + 固定 format cache）。不包含 Windows/macOS 或其他 CPU 架构。
+
+一句话范围：**在已打开的 `.tex` 项目主文件标签上，用当前编辑器字节与授权项目快照在 Linux 沙箱中真实编译；可取消/超时并严格按代次作废，失败只给出有界诊断并保留旧预览标过期，成功只把本次验证通过的 PDF 发布到内存预览槽，旧代结果不能顶替有效预览。**
+
+本文件不是 NKO-018、NKO-108 或 NKO-120 的完成声明。本片交付/仍阻塞的边界见 §0、§1.5、§7。修订 2 已逐条处置 `review-1.md`（见 §8），修订 3 逐条处置 `review-2.md`（见 §9），修订 4 逐条处置 `review-3.md`（见 §10），修订 5 收口 review-4 P2 澄清（见 §11 与文末修订记录）；staging 实测证据见 `apps/desktop/src-tauri/target/nko-tex-compile-design/staging-evidence/SUMMARY.md`（仅路径语义 spike，非 qualification 证据）。
+
+---
+
+## 前置门：Linux x86_64 TeX worker 资格切片登记（NKO-120 门控）
+
+- **资格切片范围（本片唯一允许生产编译的门）**：Linux x86_64 + 固定 Tectonic 0.17.0 + 固定 `nekooffice-minimal-tex.ttb` + 固定 format cache + 加固 supervisor/固定 **`/usr/bin/bwrap` / `/usr/bin/prlimit`** + seccomp + gate 输出白名单/配额/原子发布；证据组成固定为：
+  1. 既有 hardening spike 19/19 cases + 9/9 host controls（BPF 616B/77 指令 SHA `e812c0a9…`，mounts/prlimit/seccomp/pgrp/timeout/cancel/path-escape/oversize 证据）；
+  2. **旧 gate 18-case 输出门算法证据（10 YES / 8 NO，旧 argv `/in/main.tex`）**：只作 gate 算法/输出校验继承证据，**不能证明新 argv `/in/project/<main>` / 动态 `<job>` / config 不 stage 的生产路径**；
+  3. 本片新增且必须 fresh 生成的证据：T2/T3 共享 16 MiB scratch tmpfs 的 noexec/nosuid/nodev + 写满 + 宿主盘无增长 + 无残留、worker/Tectonic/**bwrap/prlimit** 二进制 pin 篡改拒绝、worker watchdog 两阶段 `procs`/pidfd 杀整棵进程树、**production-identical staging（config 不进 `/in`）真实 Tectonic**与**新 argv/gate 矩阵**、JSON/控制 fd 契约；当前 `staging-evidence/SUMMARY.md` 只作为嵌套路径语义 spike 证据（含 fixture config、未用 shared tmpfs），不能单独放进 qualification refs；
+  4. 本片新增的 qualification 测试矩阵（缺失/错版/错哈希/错 scope/错 policy/错 host-tool 全部 fail-closed）。
+- **明确不包含**：LOK worker、ACP/Agent CLI、媒体解码、其他 TeX 版本/完整 TeX Live、其他 Linux 架构、Windows、macOS；这些仍阻塞 NKO-120，不能由本资格切片关闭或外推。
+- **生产启用机制（不是口头“未宣称完成”）**：`LinuxTexCompilePort` 只有在固定安装包内存在 **qualification record**（`share/nekooffice/tex/qualification.json`，schema 1；字段：`scope="linux-x86_64-tex-worker-v1"`、`result="qualified"`、Tectonic/TTB/format/worker 的固定 SHA-256 与 size、**bwrap/prlimit 的固定路径/SHA-256/size/version**、`supervisor_policy_version` 与 BPF SHA、`gate_matrix_version`、`evidence_refs` 含 hardening 19/9 + **legacy output-gate 10/8 与 production argv/gate 矩阵分开列** + live-quota + worker-pin + production-staging + host-tool pin 记录）且与固定 manifest/pins、当前资产逐项一致时才被构造为可用端口。资格记录缺失、不可读、schema/target/arch/scope/哈希/policy/evidence refs 不符、或与安装 manifest 不一致 → `UnavailableTexCompilePort`（fail-closed，编译控件禁用，源码编辑仍可用），绝不默认启用 Linux 生产编译。资格记录与 manifest 的完整性最终由打包/签名负责；本片至少要求它们位于固定只读安装路径、无 symlink 祖先、由固定 openat2 读取并经结构/哈希校验，任何失败都不启动 worker。
+- **与 NKO-120/130 的关系**：本资格记录是 NKO-120 的**Linux x86_64 TeX 子范围登记**，不是 NKO-120 全量完成；NKO-130 后续若接管启动自检，可消费同一记录/manifest 并在启动期禁用命令，但本片不实现 130 的 Home 状态/握手。全量 NKO-120/G-TeX 未过前，其他 OS/架构/worker 不开放编译，Linux 的开放只以本资格记录存在且匹配为前提。
+
+---
+
+## 0. 本片交付 / 本片不交付
+
+### 0.1 本片交付（唯一用户行为链）
+
+- 真实主窗口 → 已通过既有 “Open LaTeX folder…” 打开并绑定保存目标的 TeX 项目**主文件标签** → 工具栏出现 **Compile**。只有该项目主标签可编译；未绑定项目的 `.tex` 标签、项目成员标签、其他格式标签不显示编译控件。
+- 编译使用：
+  - 当前标签 `TexSource::bytes()` 的**精确内存字节**（含 BOM/CRLF/未知命令，不隐式保存，dirty 状态不变）；
+  - 同一授权项目根下其余参与文件的**只读快照**（不含 `.nekooffice`、`.git`、`node_modules`、`target`），由新的安全快照端口读取并校验；
+  - 固定 Tectonic 0.17.0、固定 TTB 离线 bundle、固定只读 format cache；不读取 `PATH`、系统 TeX、系统字体/CA/host secret。
+- 编译在独立进程路径执行：app 注入 `TexCompilePort`，Linux adapter 启动一次性的 `nekooffice-tex-worker`；worker 进入非特权 user+mount namespace，再由 bwrap + prlimit + 固定 seccomp BPF 启动 Tectonic。UI 线程只做状态/票据；阻塞工作全在后台 worker 线程。
+- 用户可见状态：Compiling… / Cancel；成功 Compiled + 诊断（如有 warnings）；失败、超时、取消有明确状态；诊断列表来自有界 `main.log` / `main.blg`（最多 64 条、每条有界、控制字符净化、仅项目内相对路径可定位）。
+- 成功结果验证后进入**预览槽**：`TexCompilePdf`（非空、≤512 KiB、完整基础 PDF 结构校验）连同 `revision`、`generation`、`job`、`input_digest`、`published_at_unix_ms` 保存为内存只读结果；UI 显示预览结果卡（up to date / out of date、revision/time、大小）。本片由主审接受例外：**不是 PDF 页面渲染视图**，不实现显式另存/外部打开/错误点击跳转，也不写项目目录或用户选择的 PDF 文件；不宣称 NKO-108 预览完成。
+- 旧结果保护：
+  - 每个标签有独立递增的编译 generation；每次启动创建新 ticket，并同步替换/作废上一 ticket；
+  - 编辑/撤销/重做、项目进入 reconciling、关闭标签时，先在 UI/session 队列作废 ticket 并置预览过期，再设置 `CancelFlag`/停止 worker；
+  - 只有匹配当前 Running ticket 且通过验证的 success 才能替换预览；取消/超时/失败/旧代/已关闭标签的迟到结果永不修改当前预览；失败/超时保留旧预览但标过期；成功会清掉过期标记。
+  - 预览槽只有内存数据，没有共享的 “current.pdf” 路径，因此不存在旧 worker 覆盖新预览文件的问题。
+- 切签不取消编译；UI 主题/语言/源码显示字体变化不取消编译；后台完成不抢焦点、不改 active 标签。
+
+### 0.2 本片明确不交付 / 仍阻塞（不得在代码/记录/验收中写成完成）
+
+- **完整 NKO-108**：本片**主审接受的例外**（2026-12-26，review-1 P0-2）：不实现内嵌 PDF 页面渲染器（当前产品没有 PDF 渲染能力，本片不新增 Poppler/PDFium/WebView 依赖），不实现“无预览器时的显式另存 / 外部打开”，只做已验证 PDF 结果卡；这些以及错误点击跳转明确列为 **NKO-108 后续未完成项**（见 §7.3 #1），不得把本片写成 NKO-108 预览完成。其余仍不在本片：watch/800ms 去抖、系统 `tectonic`/`latexmk` provider、项目成员编辑的编译接线、导出 PDF/打印、引擎就绪握手给 NKO-130。
+- **完整 NKO-018 / NKO-120**：固定 Tectonic、离线 bundle、gate 与加固 supervisor 已有 Linux spike 证据；本片把它们移植到产品路径并补 Linux x86_64 证据。NKO-120 仍要求逐 OS 验证 LOK/ACP/TeX/外编/媒体解码；Windows/macOS、其他架构、LOK 媒体/ACP 不在本片，不能关闭 NKO-120。
+- **发布包 E-58 / NKO-501**：本片只定义并消费固定安装布局（`bin/nekooffice`、`libexec/nekooffice/nekooffice-tex-worker`、`lib/nekooffice/tex/...`、`share/nekooffice/tex/...`）；真实 AppImage/deb/rpm 的随包路径、`current_exe()` 解析与无 dev 环境复验未做。真实窗口证据是 dev-tree + 固定资产路径证据，不替代 E-58。
+- **NKO-130 启动自检**：没有启动期 manifest 校验、能力门控、Home 修复入口或 TeX worker 握手。本片的 qualification record + 每次编译前 preflight 是**本片范围门控**，不是 NKO-130；不能据此宣称启动自检完成。
+- **安全残余**（详见 §3.5）：bwrap 仍是外部要求、unprivileged userns 依赖、seccomp 为 deny-list 非 default-deny、无 RLIMIT_NPROC/cgroup、preflight→exec 的资产 TOCTOU 信任边界；gate 退出后校验的 live 配额由本片共享 16 MiB scratch tmpfs 补强（主审已接受方案，T2/T3 必须给真实证据并 fail-closed）。
+
+---
+
+## 1. 唯一用户行为与范围
+
+### 1.1 前置条件（全部满足才可编译）
+
+1. 目标是 Linux x86_64，且 app 的 composition root 注入了 `LinuxTexCompilePort`；默认 `UnavailableTexCompilePort` 使编译不可用。
+2. 标签来自既有项目打开流程：`nekooffice.toml` schema 1 解析成功，主文件已绑定 `SelectedFileTarget`，`provider = "embedded-tectonic"`，`shell_escape = false`（parser 已拒绝 true）。
+3. 标签保存有编译上下文 `TexCompileContext { root, root_identity, main, provider }`；它来自该标签自己的打开快照，不读全局 active root，不依赖其他标签。当前实现若尚无 root identity 访问器，由新的 `TexCompileContext` 显式携带，不从路径字符串反推。
+4. 没有 blocking 操作：无 live prompt/open_pending/save_pending/save_copy_pending/history_restore/trash reservation/rename，`file_lease` 空闲，无 IME pending，标签非 reconciling，且该标签没有 Running/Cancelling 编译。
+5. 固定安装 manifest 与 qualification record 通过校验（前置门）：worker 可执行文件与固定 Tectonic 二进制在启动前必须通过固定 SHA-256/大小、regular/no-symlink/无 symlink 祖先校验（消费 `nekooffice-engine-pack` 的 manifest/resource 校验及本片 qualification record）；Tectonic/TTB/format 固定在 manifest 中列明。任何缺失/篡改/错版/资格记录不符 → `EngineUnavailable/EngineInvalid`，**不创建 worker 或 Tectonic 子进程**。首次失败后本次会话禁用该标签编译并显示原因；重新打开或更新包后才重新尝试（没有 NKO-130 启动自检时不做“已就绪”承诺）。
+6. 固定资产（全部来自 NKO-018/018.1 证据）：
+   - Tectonic 静态 musl：`tectonic-0.17.0-x86_64-unknown-linux-musl`，`26,401,904` bytes，SHA-256 `a98aa59ad5c1df39a6c9e56cbfc5088f2b11d6c179c0130b97998e4bd46a46da`；
+   - 最小离线 bundle：`nekooffice-minimal-tex.ttb`，`21,175,898` bytes，SHA-256 `932d46629df8aab45eaa5021324d5c1fb31fcabc140ab3767b73b90911032fb1`（源 manifest `spikes/nekooffice-tex/bundle-files.tsv`：153 payload，manifest SHA `a2ce33a6e2b4f9263ccf2331c8f7950d35110f9e01e0f9cacce1b2a7b9001a0a`）；
+   - 预生成只读 format cache：`formats/d2c1eb0a9e43bbf1ec3128802a489138e630c6023afe7c5e36ffebab761e601b-latex-33.fmt`，`22,044,528` bytes，SHA-256 `90c30fb362eef3ae2b41095c347411fa00355cc097e8c90fcb1a0ff31657658a`。
+   - 生产本片只用 warm cache；cold 生成只保留为 spike evidence，不在产品中作为 fallback。
+7. 配置 `output` 策略冻结：只接受 absent 或与预期预览文件名完全一致的 `<job>.pdf`（由 main 文件叶名 stem 决定；例如 `main.tex`/`chapters/main.tex` 均为 `main.pdf`，`paper.tex` 为 `paper.pdf`）；`build/main.pdf`、其它名字或目录路径 → `ProjectRejected`（不编辑配置、不静默忽略、不写该路径）。`output` 仍只是建议导出名；本片预览只在内存，不写任何 PDF 文件。
+
+### 1.2 触发 / 运行 / 取消 / 超时
+
+- 点击 Compile（两阶段：prepare → bind → execute）：
+  - `NoteUi` 先在 UI 队列取得 `FileWorkerLease`（失败 return Blocked、lease 未占有、状态不变）；然后 session 分配 `job`（全局单调）和该标签 `generation`（标签内单调，从 1 开始），把 `TexCompileRun::Preparing(TexCompileTicket { open, document, job, generation, revision })` 与新建 `CancelFlag` 写入该标签状态；只有 Preparing 写入成功后才启动 prepare blocking worker。
+  - prepare worker 持有该 lease，调用 `TexCompilePort::read_compile_snapshot`（快照 port 有 30 s 墙钟 deadline，慢盘/取消检查）读取并校验项目快照；解析 `nekooffice.toml`，要求 provider 仍是 `embedded-tectonic`、main 仍是当前标签 main、`output` 符合 §1.1 #7；用编辑器 `TexSource::bytes()` 覆盖快照中 main 的真实项目相对路径字节，构造有界 `TexCompileInput`，并计算**实际输入 digest**（覆盖内存 main 字节、config 原始字节、全部 staged 文件、main 相对路径；不含 job/generation/timeout）。prepare 失败（快照/配置/资格等）直接按 failure 处理，永不启动 execute。
+  - prepare 成功返回 UI 后，session 的 `complete_tex_compile_prepare(&ticket, TexCompilePrepareOutcome::Prepared(prepared))` 在 UI 队列核对 ticket 仍为 Preparing 后，把 `expected_digest` 存入状态并用 `TexCompileRequest::from_prepared` 构造 request，进入 `Running { ticket, expected_digest }`；只有这一步成功返回 execute 启动结果才 spawn execute worker。此时 lease 已随 prepare worker 结束而自动释放，长编译不阻塞保存。
+  - execute worker 用 `TexCompileRequest::from_prepared` 构造的不可变 sealed request（job/generation/revision/snapshot/input/bounded config/timeout）调用 `TexCompilePort::compile`；不保存、不改 dirty/baseline/项目文件；完成后回到 UI 队列 `complete_tex_compile`。
+  - 该两阶段设计保证：session 在 compile 开始前已知道并保存 expected digest，能拒绝错 job、无 digest、错 digest、旧代结果，而不是等结果回来才“相信”它。
+- 运行中 UI：Preparing/Running 均显示 Compiling… 与 Cancel；Compile 禁用；取消按钮只对当前 Preparing/Running 标签有效。
+- 取消：
+  - 用户在 UI 队列调用 `cancel_tex_compile(open)`：把 Preparing 或 Running 变 `Cancelling { ticket, expected: Option<digest>, reason: User }`，然后调用该 ticket 的 `CancelFlag::cancel()`。prepare 阶段由 snapshot 取消门停止；execute 阶段通过控制 fd 通知 worker supervisor，supervisor 向 bwrap/Tectonic 进程组发 SIGTERM（1 s 宽限）再 SIGKILL，确认全部进程组消失后返回 `Cancelled`。无进程组确认不得当成取消成功。
+  - 取消与完成在 UI 队列线性化：取消先被处理则即使 prepare/worker 随后/之前已产出 success，也抑制发布并最终显示 Cancelled；成功结果先被处理并发布则后续取消无效（不假报取消）。prepare 成功但 session 已 Cancelling 时丢弃 prepared input、不 spawn execute。
+- 超时：单次 Tectonic 运行固定 120 s（产品常量；测试可注入更短）。worker 的 deadline 计时器先到则执行同样的终止/确认流程并返回 `TimedOut`，不发布；旧预览保留但标过期。snapshot prepare 另有 30 s 截止（`TexCompileSnapshotRefusal::TimedOut`），超时即失败、不启动 execute、lease 随 prepare worker 结束释放。超时/取消只依据 supervisor 的显式 flag/typed status，不从裸 `SIGTERM=143` 推断。
+- 并发：同一标签同一时间只允许一个 Preparing/Running/Cancelling；不同标签/项目可以并行两个独立 job（E-55 的“两份编译一取消一继续”）。某个 job 取消/超时/失败不得改变另一个 job 的票据、状态或预览。
+
+### 1.3 结果 / 诊断 / 预览
+
+- 成功（exit 0 + 输出 gate 通过 + PDF 结构校验通过 + 进程组已确认消失）：
+  - worker 只在任务私有 `result/` 中以 `O_TMPFILE + linkat(AT_EMPTY_PATH)` 原子落盘验证过的 `<job>.pdf` 与有界日志；platform 读回有界字节并**重新计算 PDF SHA-256**（不接受 worker JSON 自报值为准），校验 JSON 的 job_id/长度/SHA 与读回一致，清理 job 目录；
+  - session 仅当 `TexCompileResult` 的 `job/generation/revision` 与当前 Running ticket 全匹配、`result.snapshot == Some(expected_digest)`、且 status 为 `Success { pdf: TexCompilePdf, snapshot, .. }` 且 success.snapshot == expected 时，才把预览槽替换为本结果；否则按 stale/协议错误丢弃，不显示成功；
+  - 成功状态为 Compiled；同时可显示本次日志中的 warnings 诊断。没有 PDF 对象/没有 expected digest 就永远不存在 “Success” UI。
+- 失败（Tectonic exit 1 的语法/缺包等）：保留并解析有界 `<job>.log`/`<job>.blg`；显示 Compilation failed + 诊断；**不发布 PDF**；已有预览保留但标 `Outdated(CompileFailed)`；不显示当前 revision 已就绪。
+- 超时/取消：不发布 PDF；取消显示 Cancelled，不改变“源未改时”的旧预览新鲜度；源已改则由编辑事件把旧预览标过期。超时把旧预览标 Outdated(TimedOut)；prepare 快照超时同样失败并标过期。
+- 其它失败（引擎/资格/资产校验失败、输出超限/坏 PDF、进程树未退、发布/清理失败、内部错误、协议不一致）：显示对应的单一文案；永不发布/替换预览；已有预览按失败规则标过期（引擎/资格不可用首次失败后禁用编译）。
+- 日志/诊断不可信：最大 64 KiB log + 64 KiB blg；parser 不解引用、不执行、不生成可点击 URL/DOM；只展示文本；路径只在能映射到快照内相对路径时作为位置显示，其他路径显示为普通文本；控制字符/ESC 序列被净化；非 UTF-8 按有界 lossy 处理。诊断列表最多 64 条，超限/截断显示 “The log or diagnostics were truncated.”。
+- 预览槽：只存在于内存；没有磁盘路径、没有项目目录写入、没有历史/设置写入；关闭标签或退出即丢；重启/重开项目显示 “No preview yet.”，不复活旧预览。预览 UI 为结果卡（状态/修订/时间/大小），不是 PDF 页面渲染；这是主审接受的本片例外（§0.2）。
+
+### 1.4 作废/保留规则（冻结）
+
+| 事件 | 票据/运行态 | 预览槽 | 说明 |
+|---|---|---|---|
+| 点击 Compile | 先创建 Preparing(ticket)，prepare 成功后 bind 为 Running(ticket, expected_digest)，再启动 execute | 保留原预览（若源未变仍 fresh） | 启动前清空 old status/diagnostics；lease 只覆盖 prepare |
+| 编译成功（当前 ticket） | Running → Idle，清 cancel | 替换为本次 `TexCompilePdf`，fresh | 必须 job/generation/revision/expected digest + Success digest 全匹配 |
+| 编译失败/超时（当前 ticket） | Preparing/Running → Idle | 保留旧预览，标 Outdated(Failed/TimedOut)，不替换字节 | 失败后无当前 revision 成功 |
+| 用户取消（先于完成被队列处理） | Preparing/Running → Cancelling(User) → Idle | 保留旧预览（新鲜度不变） | 迟到 success 被抑制；显示 Cancelled |
+| 编辑 / 撤销 / 重做成功 | Preparing/Running → Cancelling(SourceChanged)，先清 ticket 再 set cancel；Idle 则保持 | 标 Outdated(SourceChanged)，清旧诊断/状态 | 不改票据以外文档状态；Unchanged 不触发 |
+| 保存成功 / Save a Copy 成功 | 不取消、不改 ticket | 不改变（源 revision 未变） | 保存不隐式清除预览 |
+| 保存进入 reconciling（Unknown） | 先作废 ticket，再 cancel（ProjectChanged） | 标 Outdated(ProjectChanged) | 文件状态未知时禁止编译 |
+| 关闭标签/窗口最终关闭 | 先作废并 cancel，随后移除 tab 状态 | 随 tab 丢弃 | 迟到结果找不到 tab，忽略 |
+| 打开关闭提示但用户取消关闭 | 不取消（tab 未关闭） | 不变；期间仍可完成 | 只有最终关闭才作废 |
+| 切换标签 | 不取消、不改 ticket | 不变 | 后台完成更新原 tab，可访问但不抢焦点 |
+| 主题/语言/源码字体变化 | 不取消、不改 ticket | 字节不变；文案热更新 | 只影响显示 |
+| 外部修改项目文件（无 watch） | 不清 ticket（当前快照已锁定） | 不主动标过期；下次编译的新 input_digest 若不同，结果会标旧预览过期/成功后替换 | 本片无 watch，限制明示 |
+
+### 1.5 非目标
+
+- 非 Linux x86_64、系统 TeX provider、`latexmk`、biber/biblatex、Noto CJK（bundle 使用 Fandol；Noto 仍是产品默认字体任务）、watch/自动编译、诊断源码跳转、PDF 页面渲染、PDF 导出/打印/外部打开、Agent `tex.compile` 工具接线、NKO-130 握手、打包/E-58。
+- 不创建无调用者的 PDF 预览端口/导出端口。只有本片真正接通的 `TexCompilePort` 与 UI 路径进入生产代码。
+
+---
+
+## 2. 数据 / API / 状态机
+
+### 2.1 分层与 crate 边界
+
+- `crates/nekooffice-tex`（纯领域、无 IO）：诊断/日志模型与解析、预览快照模型（不含 UI）、固定常量。
+- `crates/nekooffice-storage`（纯 DTO/端口，像 `tex_project.rs`）：编译快照/输入/请求/结果/失败枚举与 `TexCompilePort`；不碰文件系统、不读时钟/环境。
+- `crates/nekooffice-tex-worker`（新 workspace member，独立进程）：worker CLI、私有 job 目录、namespace/bwrap/prlimit/seccomp、资产 preflight、输出 gate、原子发布、进程组终止确认、清理；只依赖固定路径和 job 私有数据。
+- `crates/nekooffice-platform`（Linux adapter）：`LinuxTexCompilePort` 实现 `TexCompilePort`：安全项目快照读取、输入 staging、创建 job 目录、启动/监督 worker 进程、读回结果、清理；固定安装资产解析。
+- `apps/nekooffice`：`TexCompileContext`、每标签 `TexCompileState`（generation/ticket/preview/diagnostics）、flow（开始/取消/完成/失效）、UI 视图与本地化映射；只通过注入端口执行。
+- **不在 UI 组件里做**：文件读取、路径策略、进程启动、PDF 校验、日志解析之外的 IO（日志解析纯函数由 worker 线程调用）；不读全局 active tab/active vault。
+
+### 2.2 存储端口（精确边界）
+
+新增 `crates/nekooffice-storage/src/tex_compile.rs`（拆分模块见 §5），核心 API：
+
+```rust
+pub const TEX_COMPILE_MAX_SNAPSHOT_FILES: usize = 256;
+pub const TEX_COMPILE_MAX_SNAPSHOT_FILE_BYTES: u64 = 8_388_608;
+pub const TEX_COMPILE_MAX_SNAPSHOT_TOTAL_BYTES: u64 = 33_554_432;
+pub const TEX_COMPILE_SNAPSHOT_TIMEOUT_SECS: u64 = 30;
+pub const TEX_COMPILE_MAX_ENTRIES: usize = 3;
+pub const TEX_COMPILE_MAX_PDF_BYTES: u64 = 524_288;
+pub const TEX_COMPILE_MAX_LOG_BYTES: u64 = 65_536;
+pub const TEX_COMPILE_MAX_BLG_BYTES: u64 = 65_536;
+pub const TEX_COMPILE_MAX_OUTPUT_BYTES: u64 = 614_400;
+pub const TEX_COMPILE_TIMEOUT_SECS: u64 = 120;
+pub const TEX_COMPILE_WATCHDOG_GRACE_SECS: u64 = 5;
+pub const TEX_COMPILE_MAX_WORKER_REPLY_BYTES: u64 = 16_384;
+
+pub struct TexCompileSnapshotRequest { /* root, expected_root, main, job */ }
+pub enum TexCompileSnapshotOutcome {
+    Snapshot(Box<TexCompileSnapshot>),
+    Refused(TexCompileSnapshotRefusal),
+}
+pub enum TexCompileSnapshotRefusal {
+    RootMissing, RootNotDirectory, UnsafePath, PermissionDenied, Unsupported,
+    ConfigTooLarge, Changed, Cancelled, TimedOut, Unavailable, TooManyFiles,
+    TooLarge, UnsupportedName,
+}
+pub struct TexCompileSnapshot { /* root_identity, config: TexProjectConfigRead, files */ }
+pub struct TexCompileBytes { /* bytes: 0..=8 MiB; Debug reports length only */ }
+pub struct TexCompileFile { /* relative: TexProjectRelativePath, bytes: TexCompileBytes */ }
+pub struct TexCompileInput { /* files (main included, overlaid), main; bounded, unique, no excluded names */ }
+pub struct TexCompileDigest([u8; 32]);
+impl TexCompileDigest {
+    // SHA-256 over domain tag + main relative path + config bytes + sorted
+    // (relative path length/bytes, file length/bytes) of the final input.
+    pub fn of_input(input: &TexCompileInput, config_bytes: &[u8]) -> Self;
+}
+pub struct TexCompileOutputNames { pub pdf: String, pub log: String, pub blg: String }
+impl TexCompileOutputNames {
+    // Derives "<stem>.pdf/log/blg" from the validated main leaf stem; rejects
+    // empty/control/unsafe names with typed error.
+    pub fn for_main(main: &TexProjectRelativePath) -> Result<Self, TexCompileOutputNameError>;
+}
+pub struct TexCompilePdf { /* bytes: 1..=MAX_PDF_BYTES; full base PDF structure validated */ }
+impl TexCompilePdf {
+    // Same structural checks as gate: %PDF- prefix, %%EOF only whitespace after,
+    // startxref in range pointing at classic xref or /Type/XRef stream object.
+    pub fn new(bytes: Vec<u8>) -> Result<Self, TexCompilePdfError>;
+}
+pub struct TexCompileLog { /* bytes: <= 64KiB, truncated: bool */ }
+pub struct TexCompileLogs { pub log: Option<TexCompileLog>, pub blg: Option<TexCompileLog> }
+pub struct TexCompilePrepared {
+    input: TexCompileInput,
+    config: TexProjectConfigBytes, // reused bounded storage config (<=64KiB), Debug length-only
+    digest: TexCompileDigest,
+}
+impl TexCompilePrepared {
+    // Computes digest = TexCompileDigest::of_input(&input, config.bytes());
+    // config is validated by app prepare before this constructor.
+    pub fn new(input: TexCompileInput, config: TexProjectConfigBytes) -> Self;
+    pub fn digest(&self) -> TexCompileDigest;
+    pub fn config(&self) -> &TexProjectConfigBytes;
+}
+pub enum TexCompilePrepareOutcome {
+    Prepared(TexCompilePrepared),
+    Cancelled,
+    TimedOut,
+    Failed(TexCompileFailure), // no Cancelled/TimedOut here; snapshot refusals map to above
+}
+pub struct TexCompileRequest { // sealed fields, constructed only here
+    job: u64, generation: u64, source_revision: u64,
+    snapshot: TexCompileDigest, input: TexCompileInput,
+    config: TexProjectConfigBytes, timeout: Duration,
+}
+impl TexCompileRequest {
+    // Consumes prepared input: recomputes digest and requires equality with
+    // prepared.digest; rejects zero ids / bad timeout / digest mismatch.
+    pub fn from_prepared(job: u64, generation: u64, source_revision: u64,
+                         prepared: TexCompilePrepared, timeout: Duration)
+        -> Result<Self, TexCompileRequestError>;
+    pub fn job(&self) -> u64;
+    pub fn generation(&self) -> u64;
+    pub fn source_revision(&self) -> u64;
+    pub fn snapshot(&self) -> TexCompileDigest;
+    pub fn input(&self) -> &TexCompileInput;
+    pub fn config(&self) -> &TexProjectConfigBytes;
+    pub fn timeout(&self) -> Duration;
+}
+pub enum TexCompileOutputRejection {
+    Entries, DuplicateName, EntryKind, Unsupported, TotalBytes,
+    PdfTooLarge, LogTooLarge, BlgTooLarge, Sparse, UnexpectedEntry,
+}
+pub enum TexCompileFailure {
+    EngineUnavailable, EngineInvalid, ProviderUnsupported,
+    ProjectChanged, ProjectRejected,
+    CompileFailed, EngineFailed,
+    OutputFileSizeExceeded, OutputRejected(TexCompileOutputRejection), PdfInvalid,
+    ProcessTreeNotGone, PublishFailed, CleanupFailed, SupervisorSetupFailed, Internal,
+}
+pub enum TexCompileStatus {
+    Success {
+        pdf: TexCompilePdf,
+        pdf_sha256: [u8; 32],       // recomputed by platform from readback bytes
+        snapshot: TexCompileDigest, // required on Success (no None Success)
+    },
+    Cancelled,
+    TimedOut,
+    Failed(TexCompileFailure),
+}
+pub struct TexCompileResult { // sealed fields: getters + constructors only
+    job: u64, generation: u64, source_revision: u64,
+    snapshot: Option<TexCompileDigest>, // None only in pre-compile failure constructor
+    published_at_unix_ms: u64,
+    status: TexCompileStatus, logs: TexCompileLogs,
+}
+impl TexCompileResult {
+    // success/cancelled/timed_out/failed all require a digest and set
+    // snapshot=Some(digest); success also requires TexCompilePdf, computes/
+    // checks pdf_sha256 and embed snapshot.
+    pub fn success(job: u64, generation: u64, source_revision: u64,
+        snapshot: TexCompileDigest, pdf: TexCompilePdf,
+        published_at_unix_ms: u64, logs: TexCompileLogs) -> Self;
+    pub fn failed(job: u64, generation: u64, source_revision: u64,
+        snapshot: TexCompileDigest, failure: TexCompileFailure,
+        published_at_unix_ms: u64, logs: TexCompileLogs) -> Self;
+    pub fn cancelled(... snapshot: TexCompileDigest, ...) -> Self;
+    pub fn timed_out(... snapshot: TexCompileDigest, ...) -> Self;
+    // None snapshot is allowed ONLY for EngineUnavailable/EngineInvalid/
+    // SupervisorSetupFailed (pre-Tectonic port failure); other failures are
+    // rejected by this constructor.
+    pub fn pre_compile_failure(job: u64, generation: u64, source_revision: u64,
+        failure: TexCompileFailure, published_at_unix_ms: u64, logs: TexCompileLogs)
+        -> Result<Self, TexCompileResultError>;
+    pub fn job(&self) -> u64; pub fn generation(&self) -> u64;
+    pub fn source_revision(&self) -> u64; pub fn snapshot(&self) -> Option<TexCompileDigest>;
+    pub fn published_at_unix_ms(&self) -> u64;
+    pub fn status(&self) -> &TexCompileStatus; pub fn logs(&self) -> &TexCompileLogs;
+    // cfg(any(test, feature = "test-support")) only: malformed_result_for_test(...)
+    // bypasses constructor invariants for integration/session rejection tests;
+    // absent from production builds (feature is not default, dev-deps only).
+}
+pub trait TexCompileClock: Send + Sync {
+    fn now_unix_ms(&self) -> u64; // platform injects; storage stays pure data
+}
+
+pub trait TexCompilePort: Send + Sync {
+    fn read_compile_snapshot(
+        &self,
+        request: &TexCompileSnapshotRequest,
+        cancel: &CancelFlag,
+    ) -> TexCompileSnapshotOutcome;
+    fn compile(&self, request: &TexCompileRequest, cancel: &CancelFlag) -> TexCompileResult;
+}
+
+// Shared worker JSON protocol lives in storage (already depends on serde/serde_json):
+#[derive(Serialize, Deserialize)]
+pub struct TexWorkerOutcomeV1 {
+    pub v: u8, pub job_id: u64, pub status: TexWorkerStatusV1,
+    pub failure: Option<String>, pub output_rejection: Option<String>,
+    pub pdf_bytes: u64, pub pdf_sha256: Option<String>,
+    pub log_bytes: u64, pub log_truncated: bool, pub blg_bytes: u64,
+    pub publish_durability: Option<String>,
+}
+impl TexWorkerOutcomeV1 {
+    pub fn decode(bytes: &[u8]) -> Result<Self, TexWorkerProtocolError>; // <=16KiB, strict v=1/job_id
+}
+```
+
+强制构造约束（pure DTO 自校验，和现有 storage 风格一致）：
+
+- `TexCompileSnapshotRequest::new`: `job != 0`；`root` 绝对路径；`expected_root` 来自打开标签；`main` 用 `TexProjectRelativePath::new_tex` 校验。
+- `TexCompileFile`: `relative` 必须通过 `TexProjectRelativePath::new`，不得包含排除目录（`.nekooffice/.git/node_modules/target`）或 `..`；字节 ≤8 MiB；`Debug` 只打印长度。
+- `TexCompileInput::new`: 文件数 ≤256、每个 ≤8 MiB、总计 ≤32 MiB、相对路径唯一、**main 必须存在且其字节由调用方以编辑器字节覆盖**、不得含 `nekooffice.toml`（config 单独进入 digest）；失败返回 typed `TexCompileInputError`。`TexCompileOutputNames::for_main` 的 `<job>` 必须非空、无控制字符/路径分隔符/`.`/`..`；否则 `ProjectRejected`。
+- `TexCompileDigest::of_input`: 仅由 **实际 compile 输入**决定：domain tag `nekooffice-tex-input-v1\0` + main 相对路径 + config 原始字节 + 排序后的全部 `TexCompileFile`（含内存 main）；文件顺序不影响结果；内容/配置/main 任一字节变化都产生不同 digest；job/generation/revision/timeout 不参与（它们由 ticket 单独比对）。`TexCompileSnapshot` 本身不再带 digest，避免“先快照后覆盖 main”造成语义错位。
+- `TexCompilePdf::new`: 与 gate 相同的基础 PDF 结构校验（非空、≤512 KiB、`%PDF-` 前缀、`%%EOF` 后仅 ASCII 空白、`startxref` 偏移在范围并指向 classic `xref` 或 `/Type/XRef` stream 对象头）；失败不构造对象。`Success` 只能携带该类型；平台读回后重新计算 SHA-256 并与 worker JSON 比对，`TexCompileResult::success` 不接受调用方自报 SHA。
+- `TexCompileLog`: 字节 ≤64 KiB，带 `truncated`；`Debug` 只显示长度。`TexProjectConfigBytes`（既有 storage 类型，≤64KiB）随 `TexCompilePrepared`/`TexCompileRequest` 传递，`Debug` 只显示长度。
+- `TexCompilePrepared::new` / `TexCompileRequest::from_prepared`: `job/generation != 0`；`timeout > 0 && timeout <= 120s`；输入已满足上述限制；`from_prepared` 重新计算 `TexCompileDigest::of_input(&input, config.bytes())` 并要求等于 prepared.digest、snapshot digest 必填；字段私有化，getter 只读。`TexCompileRequest::config()` 供 platform 独立重算 digest 与校验；platform 在任何 job/worker 创建前以及读回结果时都必须重算/比对，不一致 fail-closed `Internal`。
+- `TexCompileResult`: 字段全部私有，只有构造器可建；`success/cancelled/timed_out/failed` 都要求 digest 且设 `snapshot=Some`；`pre_compile_failure` 只允许 `EngineUnavailable`/`EngineInvalid`/`SupervisorSetupFailed` 并设 `snapshot=None`（这是 None 唯一合法阶段/类型，见 §2.8）；错 job/generation/revision 或 `None+其它 failure` 由调用方校验/构造器拒绝。**P2-4 test-support feature**：`nekooffice-storage` 新增非默认 `test-support = []`，在 `crates/nekooffice-storage/src/tex_compile/test_support.rs` 暴露 `malformed_result_for_test`/`malformed_request_for_test`（仅 `#[cfg(any(test, feature = "test-support"))]`）；production 构建不启用该 feature 时这些符号不存在。`apps/nekooffice/Cargo.toml` 与 `crates/nekooffice-platform/Cargo.toml` 的 `[dev-dependencies]` 对 storage 启用 `features = ["test-support"]`（integration tests 可用），主构建/发布命令不启用；CI/契约测试验证未启用 feature 的 `cargo check` 不存在构造路径。
+- **P2-3 `test-support` production 隔离核验（冻结命令）**：feature 必须**非默认**（无 `default = ["test-support"]`）、仅 app/platform `[dev-dependencies]` 启用、任何 production/`cargo build`/`cargo check`/发布命令不得传 `--features test-support` 或 `--all-features`；workspace 使用 `resolver = "3"`，dev-dependency 测试特性不得统一进 normal production 依赖图。T2/T4 需在 ignored target 证据目录保存以下命令的完整输出/exit 0：① `cargo tree -p nekooffice-app -e features --edges normal` 输出不得含 `test-support`（`rg 'test-support'` 无匹配）；② `cargo build -p nekooffice-app --release` 成功后对未 strip 产物 `nm -C`/`strings` 检查无 `malformed_result_for_test`/`malformed_request_for_test` 符号；③ 无 feature 的 production compile probe（引用这些符号的 probe 必须编译失败）或等价的 `cargo rustc -- --emit=metadata` 符号检查；④ 测试构建 `cargo test -p nekooffice-app --test tex_compile`/`cargo test -p nekooffice-platform --test linux_tex_compile` 通过 dev-dependency 启用 feature 但不得改变上述 production 检查结果。输出与符号检查写入 `target/nko-tex-compile-*/test-support-production-check/`，缺失/非空匹配即阻断 T4/发布。
+- `TexCompileClock`: 纯 port（storage 无系统时钟）；platform 注入实现（生产 `SystemTime`，测试固定时钟），在验证读回 PDF 后生成一次 `published_at_unix_ms`；worker 不生成该字段。所有 DTO 的 `Debug` 不输出 PDF/log/config 内容、绝对路径、源码。JSON 协议类型在 storage 内使用既有锁定 `serde`/`serde_json`；平台不新增裸 JSON 解析器，worker 与 platform 共用 `TexWorkerOutcomeV1` 编解码/契约测试。
+
+### 2.3 快照/主文件/字节来源/digest（冻结）
+
+- `read_compile_snapshot` 的实现属于 platform adapter，复用 `linux_tex_project` 的 root open/identity/tree 读取器和 `openat2(BENEATH|NO_SYMLINKS)` 路径策略，但**只读**：
+  1. 打开 `request.root`，验证 root identity 等于 `expected_root`（非目录/缺失/被替换 → `Changed`/对应 refusal）。
+  2. 扫描树，沿用 `TEX_PROJECT_EXCLUDED_NAMES`；如果 tree `truncated`，返回 `TooManyFiles`/`TooLarge`（绝不编译部分树）。
+  3. 每个普通文件在 entry 上限内读取：验证不是 symlink/特殊文件、signature/size 与树一致、总字节 ≤32 MiB、单文件 ≤8 MiB；任何竞态变化 → `Changed`；不允许非 UTF-8 相对路径进入 DTO（`UnsupportedName`，fail closed）。
+  4. 配置 `nekooffice.toml` 解析为 `ProjectConfigRead` 单独返回；不放进 Tectonic `/in` 输入树。
+  5. 读后重新验证 root identity/树未被替换；否则 `Changed`。整个调用有 30 s 墙钟 deadline，在每个 open/read/stat 边界检查取消与 deadline，超时返回 `TimedOut`（不启动 execute、不占 lease）。实现使用注入的单调时钟/测试 seam 验证超时与取消；慢盘不会无限占用 `FileWorkerLease`。
+- app prepare worker 的字节来源（**唯一**主文件字节来源是编辑器）：
+  - 其余项目文件来自上述 snapshot 的不可变字节；
+  - 主文件来自该标签当前 `TexSource::bytes()` 的副本（不读盘、不保存），**替换** snapshot 中 main 的磁盘副本；旧磁盘 main 不进入 `TexCompileInput`，也不会被 stage；若 main 不在树/不是普通文件 → `ProjectChanged`；
+  - 解析 config 后验证 `config.provider == EmbeddedTectonic`、`config.main == context.main`、`config.output` 符合 §1.1 #7；失败分别 `ProviderUnsupported` / `ProjectChanged` / `ProjectRejected`；
+  - 用替换后的 files 构造 `TexCompileInput::new(files, main)`，再调用 `TexCompilePrepared::new(input, config_bytes)` 得到实际输入 digest（覆盖内存 main、config 原始字节、所有输入文件）；`TexCompilePrepared` 携带 input + bounded config + digest 一起经 UI bind 存入 session，并在 compile 开始前成为 Running 的 expected digest。此后不重新读项目/不重新计算；执行请求还必须携带同一 config，platform 独立重算（见 §2.5）。
+- `FileWorkerLease` 只在 prepare（快照读取→input 构造→digest）期间由 prepare worker 持有；prepare 完成/失败/取消即释放，因此 120 s execute 不阻塞保存。保存不改变当前源 revision；若用户在编译启动后保存同一字节，编译可继续。若保存进入 `reconciling`，session 立即作废并取消。
+- 快照不会把 `root` 路径传给 worker/Tectonic；只有复制后的字节进入 job 私有输入树。
+
+### 2.4 Worker / sandbox 端口注入、信任根与资格门
+
+- app 侧 `NoteFilePorts` 增加 `tex_compile: Arc<dyn TexCompilePort>`；`AppProps`、`note_ports.rs`、`startup_migration/note_file_ports.rs` 提供默认不可用 port（共享同一指针以保持 AppProps 指针相等语义）。`identity.rs` 在 Linux x86_64 构建 `LinuxTexCompilePort`；只有固定 manifest + qualification record 校验通过时才注入可用 port，否则注入 `UnavailableTexCompilePort`（fail-closed）。
+- **信任根（P0-4）**：平台在 `exec` worker **之前**以及每次 compile preflight 中，消费既有 `nekooffice-engine-pack` manifest（`EnginePackManifest`/`LinuxEnginePackScope`，root fd 一次打开、相对 no-symlink、size/SHA-256 probe）与固定 pin，至少校验：
+  - `tex.worker`（kind Worker，固定路径 `libexec/nekooffice/nekooffice-tex-worker`）：regular、nlink==1、无 symlink 祖先、固定 size、固定 SHA-256；**不通过则不 exec worker**，没有任何“先启动再校验”的路径；
+  - `tex.tectonic`（kind Runtime，固定路径 `lib/nekooffice/tex/tectonic-0.17.0-x86_64-unknown-linux-musl`）：同样固定 size/SHA-256/no-symlink；不通过则不启动任何子进程；
+  - `tex.ttb`（kind Data）与 `tex.format`（kind Data）固定路径/大小/SHA-256，以及 format cache 目录只有这一文件；worker 在进入 namespace 前还会独立重验 Tectonic/TTB/format（worker 自身已先被平台 pin 校验）。
+  - **host 工具 pin（P1-6）**：固定绝对路径 `/usr/bin/bwrap` 与 `/usr/bin/prlimit`（不得走 `PATH`、不得接受其它路径/回退）；qualification record 记录其固定 size/SHA-256/version，platform 在 worker exec 前与 worker 在调用前都校验 regular/nlink==1/无 symlink 祖先/size/SHA/版本（worker 侧使用与 qualification/platform 同源的编译期 pin，契约测试保证一致）；缺失/篡改/版本不符 → `EngineUnavailable/Invalid`，不启动 Tectonic。当前证据环境值：bubblewrap 0.13.1，`/usr/bin/bwrap` 84,464 bytes SHA-256 `33516b9cd1fa6432307ad71f23765fa30604b0a8d769dac0d2ba054e85aeec83`；util-linux prlimit 2.42.4，`/usr/bin/prlimit` 27,320 bytes SHA-256 `092bb6db10a743ecccfc7d6e72055007064abf8910c85d736832fb53697fff96`；这些是当前主机证据，生产 qualification 必须按目标主机实际固定工具身份记录并匹配，不能跨版本套用。`/usr/bin/bwrap`/`prlimit` 作为外部 host 工具仍是安装环境前提；不满足则禁用编译（与 NKO-120 残余一致），**不允许通过 PATH 搜索或自动替换**。
+  - worker 二进制 SHA-256/size 由打包/构建产物 manifest 固定（本片不发明运行时自报哈希）；Tectonic/TTB/format 的固定值来自 NKO-018/018.1 证据（见 §1.1）。测试用 fixture manifest/pins 由测试生成真实 worker 哈希；生产必须由安装包 manifest 提供固定 pin。缺失/错版/篡改/符号链接 → `EngineUnavailable/EngineInvalid`，无 child。
+- **qualification record（P0-5/P1-6）**：平台从固定安装根读取 `share/nekooffice/tex/qualification.json`（经固定 openat2/no-symlink，schema/字段见前置门），验证 scope/target/arch/result、Tectonic/TTB/format/worker 的固定 SHA/size、**bwrap/prlimit 的固定路径/size/SHA/version**、`supervisor_policy_version`+BPF SHA、`gate_matrix_version`、`evidence_refs`（hardening 19/19 + 9/9、legacy output-gate 10/8、production argv/gate 矩阵、live-quota、worker-pin、production-staging、host-tool pin），并与 manifest/pins 交叉一致；缺失/不可读/错字段/错哈希/缺证据引用 → 端口构造返回 Unavailable（编译禁用，源码可编辑）。记录只在要求证据通过后由打包/发布生成，不在运行时生成。资格记录/打包签名的最终真实性由 NKO-501/124 负责；本片不假称已有签名。
+- `LinuxTexCompilePort` 构造/输入：
+  - 固定 manifest root + qualification record + 固定 pin；构造时打开并保留 `LinuxEnginePackScope`（immutable root fd），后续 probe 不重新解析根路径；每次 compile 重新校验 worker/Tectonic（及记录一致性）后才 exec。
+  - `job_root`: 一次性验证的私有 temp base（参照 `linux_print/temp_base.rs` 的 XDG_RUNTIME_DIR/private 0700/symlink/owner 检查，构造时解析一次，不在每次调用读环境）；job 目录 0700、不覆盖。
+  - **clock（P2-11）**：构造时注入 `Arc<dyn TexCompileClock>`；生产 `SystemTexCompileClock`（在平台 adapter 调 `SystemTime::now` 一次，仅用于验证读回 PDF 后的 `published_at_unix_ms`）；测试固定 clock 返回常量，storage DTO/服务不读时钟。worker 不生成时间戳。
+  - 测试可用 `#[doc(hidden)]` 注入已存在资产根/worker 路径/测试 qualification fixture，但生产 constructor 只做固定安装布局解析；绝不在 `PATH` 中搜索 `tectonic` 或 `nekooffice-tex-worker`，也不从任意用户输入路径推导 pin。
+- **worker `unsafe` / rustix feature 策略（P1-2/P2-8/P2-3）**：新 `nekooffice-tex-worker` package 在 `Cargo.toml` 设置 `[lints.rust] unsafe_code = "deny"`，同时 `src/lib.rs` 和独立 binary crate 根 `src/main.rs` 都声明 `#![deny(unsafe_code)]`（只写 lib 不会覆盖 main crate）；只有 `src/sys.rs` 通过模块级 `#[allow(unsafe_code)]` 获得例外。**不宣称 rustix 安全 API 覆盖 namespace setup**：rustix 1.1.6 `thread::unshare` 已 deprecated，文档要求使用 `unshare_unsafe`；worker 在 `sys.rs` 的专用安全封装中调用 `rustix::thread::unshare_unsafe(rustix::thread::UnshareFlags::NEWUSER | rustix::thread::UnshareFlags::NEWNS)`（实际签名为 `pub unsafe fn unshare_unsafe(flags: UnshareFlags) -> io::Result<()>`；`thread` feature 必须启用，见 §5.2/§6.2；或同等受审 raw syscall），在**单线程、尚未创建任何线程、只传非 FILES flags** 的 supervisor 初始化点执行，并由 `// SAFETY:` 注释记录为何无并发/未共享 FS 安全约束。Cargo `[lints.rust] unsafe_code = "deny"`/crate 根 `#![deny(unsafe_code)]` 由 `sys.rs` 模块级 `#![allow(unsafe_code)]`（或 `#[allow(unsafe_code)] mod sys;`）**精确覆盖**，不得使用 `forbid`；`deprecated = "deny"` 保证不会误用 deprecated 的 `thread::unshare` 安全 wrapper。`sys.rs` 也只承载 `CommandExt::pre_exec` fd 继承/close_range 等最小系统调用。协议、bwrap args、mount 逻辑、seccomp BPF 构建、output/publish/cleanup 等业务模块不得使用 unsafe；`rustix` 精确启用 `["std","fs","process","thread","mount","time","event","pipe","runtime"]`（`default-features=false`，`thread` 为 `unshare_unsafe`/`UnshareFlags` 必需），不启用 `net`/`io_uring`/`mm`/`pty`/`all-apis`；code review/CI 必须检查 `rg unsafe` 仅命中 `sys.rs` 与安全注释，并验证 main/lib 两个 crate 根都受 deny。
+- 生产固定布局（逻辑，需 NKO-501 最终确认）：
+  - `libexec/nekooffice/nekooffice-tex-worker`
+  - `lib/nekooffice/tex/tectonic-0.17.0-x86_64-unknown-linux-musl`
+  - `share/nekooffice/tex/bundle/nekooffice-minimal-tex.ttb`
+  - `share/nekooffice/tex/bundle/format-cache/formats/d2c1eb0a9e43bbf1ec3128802a489138e630c6023afe7c5e36ffebab761e601b-latex-33.fmt`
+  - `share/nekooffice/tex/qualification.json`（固定资格记录；manifest 在 `share/nekooffice/tex/tex.json` 或冻结的 NKO-127 兼容路径）
+  解析从 `current_exe()` 的 `bin/nekooffice` 父级推导 install root；缺任一文件/符号链接/错误大小/哈希/额外 format cache 文件/资格不符 → `EngineUnavailable|EngineInvalid`，不启动任何子进程。**开发树不自动回退到 `target/nko018-tex`**；真实窗口测试需显式注入资产根/fixture pins 并在证据中标注 dev-tree。
+
+### 2.5 Job 目录、worker 协议与调用
+
+- `LinuxTexCompilePort::compile`（execute blocking 线程调用；input/digest 已由 prepare 固定）：
+  1. **先重算输入 digest**：检查 `cancel`；用 `request.input()` + `request.config().bytes()` 调用 `TexCompileDigest::of_input` 重新计算，要求等于 `request.snapshot()`；不等 → 返回 `Failed(Internal)`（snapshot=request.snapshot 或按 pre-compile failure 规则），不创建 job、不启 worker。再按 §2.4 重新校验 worker/Tectonic/bwrap/prlimit pins（任何不符 → `EngineUnavailable/Invalid`，不创建子进程）；创建 `<job_root>/job-<job>-<attempt-nonce>/`（0700，不覆盖；失败映射 `PublishFailed/Internal`）。
+  2. **新 staging（P0-1，冻结）**：通过安全相对写入把 `TexCompileRequest.input()` 的每个文件写到 `job/in/project/<relative>`（**config 不写入 `/in`**，只随 request 用于 digest/校验）；**不写 `job/in/main.tex`，不保留任何旧磁盘 main 副本**；main 的真实项目相对路径 `job/in/project/<main-relative>` 写入的是编辑器内存字节（覆盖旧磁盘内容）。写入严格有界、无 symlink、取消检查；写入后逐文件 SHA/长度与 input 核对，任何不符失败关闭并清理。
+  3. 创建 `job/result/`（0700）与隔离临时目录；计算 `TexCompileOutputNames::for_main(main)`（`<job>.pdf/log/blg`）并随 manifest 传给 worker；启动 worker（argv 固定前缀，不拼 shell）：
+     ```
+     nekooffice-tex-worker --job <job-dir> --job-id <id> --main <main-relative> \
+       --output-stem <job> --control-fd <fd> \
+       --tectonic <fixed-path> --bundle <fixed-path> --format-cache <fixed-dir> \
+       --timeout-ms <ms>
+     ```
+     `<main-relative>`/`<job>` 均来自通过 `TexProjectRelativePath::new_tex` 与 output-name 校验的 DTO；worker 再次词法校验，不接受任意 argv、`..`、绝对路径或 shell 片段。worker 在自身启动期间重新做资产 preflight（同一固定 SHA/大小/无 symlink/目录无额外文件）；失败写入 typed outcome、不 spawn bwrap。
+  4. worker supervisor 在自身进程内 `unshare(CLONE_NEWUSER|CLONE_NEWNS)`、写 uid/gid setgroups/uid_map/gid_map、把 `/` 递归设为 `MS_PRIVATE`；按 §2.6 挂载共享 scratch tmpfs 与 `/tmp` tmpfs 并设置 flags；**仅以固定绝对路径 `/usr/bin/prlimit` 与 `/usr/bin/bwrap`（不经 PATH、启动前按 qualification/固定 pin 校验存在/regular/无 symlink 祖先/size/SHA/version）** 加固定 seccomp BPF 启动 Tectonic；任一 host 工具缺失/不符 → `EngineUnavailable/Invalid`，不启动 Tectonic。
+  5. Tectonic 固定 argv（production 版本；**替换旧 spike 的 `/in/main.tex` 固定路径**）：
+     `/app/tectonic --untrusted --only-cached --keep-logs --outdir /out -b /bundle/bundle.ttb -- /in/project/<main-relative>`
+     参数逐项传递，不拼 shell；只接受该固定模板；main 在真实项目相对路径。bwrap `--chdir` 指向 `/in/project/<main parent>`（根 main 即 `/in/project`）；`PWD` 同值。Tectonic 按其已验证语义（review-1 + `staging-evidence/SUMMARY.md`）以 main 文件所在目录解析相对 `\input`/`\includegraphics`/citation；项目中的相对路径按 TeX 常规相对于 main 目录解析。**旧 gate 证据的 `/in/main.tex` + `/in/project` 失败布局已被否决，不能作为本片执行契约。**
+  6. 固定只读 bind：`/app/tectonic`、`/in`、`/bundle/bundle.ttb`、`/format-cache`、`/proc`（重新 remount ro）、`/` 最后 remount ro；只暴露 `/dev/null`；不挂 host CA、`/usr`、字体配置、`PATH`、secret。环境固定为恰好五键：`PWD=/in/project/<main parent>`、`HOME=/profile`、`TMPDIR=/tmp`、`LANG=C.UTF-8`、`TECTONIC_CACHE_DIR=/format-cache`；不含 PATH/CA/host secret。
+  7. 子进程 stdout/stderr 重定向到 job 私有有界文件（不继承 app stdout）；成功/失败不以 stderr 是否为空判定。
+  8. **进程身份记录（P0-2，两阶段原子 + P1-1 quick-exit）**：worker 在 spawn bwrap 前，在 job 私有目录以 0600/no-follow 临时文件写入并 fsync + renameat 原子替换 `job/procs`（schema=1、job_id、stage=`worker`、`worker_pid/worker_pgrp/worker_starttime_ticks`；worker/supervisor 身份在 spawn 前可见；bwrap 子进程 PID 在 spawn 前不存在，绝不伪造预写）。spawn 返回后**立即**对 launcher 做 `pidfd_open`/读取 `/proc/<pid>/stat`（不得先 `wait`/reap 掉仍可读的僵尸），再以临时文件+fsync+rename 原子加入 `launcher_pid/launcher_pgrp/launcher_starttime_ticks`；读取 bwrap JSON `child-pid` 后也**立即** `pidfd_open`/读取 `/proc/<pid>/stat`，再原子加入 `child_pid/child_pgrp/child_starttime_ticks`。**quick-exit 规则（冻结）**：使用下方判定表；`state=ExitedEarly` 仅记录 exit observation（pid、`exit_status: Option<...>`、来源 `wait|bwrap_json|proc_absent`，不要求 starttime），**不把正常快速退出判为 setup failure**；`ExitedEarly` 的 PID 不用于存活判断、不发信号（避免 PID 复用误杀），其清理依赖 wait/父死亡 + 无残留确认。`starttime_ticks` 取 `/proc/<pid>/stat` 第 22 字段（与 pgrp 同源用于防 PID 复用）；读取方只接受完整 schema/job_id 字段（或明确 `ExitedEarly` 完整 exit observation），半写/旧版本不会出现（rename 原子）。只有**记录写入失败、launcher/child 仍活着却读不到身份、或 outcome 无效且记录缺失/不完整**才视为 `SupervisorSetupFailed`/Internal；若 worker 返回**有效 outcome（job_id/status/exit 完整）**且 platform/worker 确认无存活 job 进程，记录缺失或仅有 `ExitedEarly` 的正常快失败（如 missing-package/syntax-error）按 `CompileFailed`/原状态映射，不得误报 setup failure。worker 随后等待 Tectonic：完成、超时、取消、失败；超时/取消流程见 §1.2。进程组/后代确认消失前不校验/不清理/不发布；未消失返回 `ProcessTreeNotGone` 并保留取证现场，不声称停止成功。
+- **quick-exit 可观察判定表（P2-1，冻结）**：
+
+| 观察结果 | `procs` 记录 | 身份/exit 字段规则 | 平台/watchdog 规则 |
+|---|---|---|---|
+| `/proc/<pid>/stat` 可读且 starttime/pgrp 可解析（**含 state Z/X 的仍可读 zombie**） | `state=Identified`（如已观察退出可附 `exited_observed=true`/exit_status） | 必须保存 pid/pgrp/starttime；**不得仅因进程已退出/zombie 归为 ExitedEarly** | 校验 starttime/pgid；确认已退出则不向其发信号 |
+| `pidfd_open` 成功且 waitid/pidfd/wait 明确观察到退出，但 `/proc` 已不可读/不可解析 | `state=ExitedEarly`，`source=wait/pidfd` | 不要求 starttime；`exit_status=Some(...)` 必填 | **不作为仍存活判断、不发信号**；仅消费 exit observation |
+| `pidfd_open` 返回 ESRCH，或 `/proc` 已无该 pid | `state=ExitedEarly`，`source=proc_absent` | 不要求 starttime；**`exit_status` 对 `proc_absent` 明确为可选 `Option`（可为 None）**；后续 wait/bwrap JSON 可原子补齐 | 不作为仍存活判断、不发信号；若无法确认无残留走 fallback |
+| wait/bwrap JSON 先观察到退出且无完整 `/proc` 身份 | `state=ExitedEarly`，`source=wait/bwrap_json` | 不要求 starttime；`exit_status=Some(...)` 必填（来源无状态则记录不完整，不接受为 exit observation） | 不作为仍存活判断、不发信号 |
+| 进程仍可验证存活、pidfd/proc 可访问但 starttime/pgrp 无法取得 | 不写 ExitedEarly；写入失败/不完整 | 不能构造有效 identity | `SupervisorSetupFailed`/Internal，不发布 |
+| pidfd 不支持（ENOSYS/EPERM）但 `/proc` 可读且身份完整 | `state=Identified`，标记 `pidfd_available=false` | 保存 starttime/pgrp | watchdog 发信号前立即重读 `/proc` 验证身份；不符不发信号 |
+
+**平台不得把 `ExitedEarly` 记录中的 PID 用于“仍存活”判断或发信号（`kill`/`pidfd_send_signal`）**；存活/清理判断只使用通过 starttime/pgrp 校验的 `Identified` 条目、自身 worker 身份和 job token 扫描。`exit_status` 仅对 `proc_absent` 允许 None（需后续 wait/bwrap JSON 补齐或按 fail-closed fallback 处理）。
+  9. 退出后 worker 校验 `/out`（按 `<job>.pdf/log/blg` 白名单/类型/配额/PDF；PDF 校验调用 storage 的 `TexCompilePdf::new` 同一实现），成功才在 `job/result/` 用 `O_TMPFILE + linkat(AT_EMPTY_PATH)` 发布 `<job>.pdf`（无覆盖；`EEXIST` 失败；`fsync` 失败报告 `Published/DurabilityUnknown`，本片记为失败/内部错误但不声称未发布）；同样约束写有界 `<job>.log`/`<job>.blg`。仅白名单三项可发布，任何其它条目拒绝。
+  10. worker 通过单行受限 JSON（stdout，≤16 KiB，`TexWorkerOutcomeV1` 协议由 storage 提供）写回 `v=1`、**必填 `job_id`**（必须等于 `--job-id`/request.job）、`status/failure/output_rejection/pdf_bytes/pdf_sha256/log_bytes/log_truncated/blg_bytes/publish_durability`；platform 用共享 `TexWorkerOutcomeV1::decode` 严格解析并核对 job_id/长度/读回 PDF SHA；缺失/超限/未知字段/不一致 → `Internal` 且不读部分 PDF。
+  11. platform 以相对 `openat2` 打开 result 文件（no-follow、regular、nlink==1、size 上限），复制到 `TexCompileResult` 并在 platform 独立重算 PDF SHA-256（与 JSON 核对）和**再次从 request.input/config 重算 `TexCompileDigest::of_input`**，要求仍等于 request.snapshot；只有一致才用该 digest + 注入 clock 的 `published_at_unix_ms` 构造 `TexCompileResult`。随后只清理本 job 目录（不跟随 symlink，失败记录 leftover → `CleanupFailed`，不发布成功）。
+- **控制 fd 协议（P1-9，冻结）**：platform 创建 pipe，子端设为 worker 的 `--control-fd` 读端（close-on-exec 清除，仅该 fd 传入；编号由 platform 选择并避开 bwrap 的 json-status fd 3 / seccomp fd 4，例如 ≥5）；协议为**一字节** `0x43`（`'C'`）或 EOF（家长关闭/死亡）即取消，含义相同；无其它消息/无长度前缀/最多读取 1 字节；未知字节视为协议错误并 fail-closed 取消，不缓冲；platform 取消时写入一字节后关闭写端，worker 退出后 platform drop 写端。worker 在等待循环中 poll 控制 fd + deadline；收到取消/EOF 立即终止进程树。
+- **watchdog 杀整棵进程树（P0-2，冻结）**：platform 以独立 process group/session 启动 worker，并在 exec 前自行记录 `worker_pid/worker_pgrp/worker_starttime_ticks`（不依赖 worker 的 `procs` 文件）。正常超时/取消由 worker typed 返回；若 worker 在 `timeout + 5s` 仍未退出或无有效 outcome，platform：
+  1. 以安全 no-follow/bounded 读取 `job/procs`（原子 rename 保证完整版本；半写/缺失见 fallback）；每条 PID 记录都要在发信号前读取 `/proc/<pid>/stat` 校验 `starttime_ticks` 与 `pgrp` 一致；优先 `pidfd_open(pid)` + `pidfd_send_signal`，pidfd 不可用时校验后立即 `kill`/`kill_process_group`；**绝不向 starttime/pgrp 不匹配的 PID/PGID 发信号**（防 PID/PGID 复用误杀）。
+  2. 对记录的 worker/launcher/child 及它们通过 `/proc/<pid>/task/*/children` 递归枚举出的后代发送 SIGTERM，1 s 后 SIGKILL；每次迭代重新读取原子 `procs` 以捕获延迟到达的 stage2 child 记录。
+  3. **记录缺失/半写/身份不符/quick-exit fallback**：platform 仍持有自己记录的 worker 身份；`ExitedEarly` 记录只接受其完整 exit observation、不向该 PID 发信号。对记录缺失/半写，在终止前尽量用 `/proc` 后代遍历与 `/proc/*/cmdline` 中唯一 job 目录 token（bwrap 的 `--ro-bind <job>/in` 等参数）发现 launcher/后代，并按同样的 starttime+pidfd 规则终止；`bwrap --die-with-parent` + PID namespace 仅作纵深防御。若 worker 返回**有效 outcome** 且 platform 确认无存活 job 进程，允许缺失记录的正常快失败按原 outcome 映射；若 outcome 无效/缺失，或无法枚举/无法确认全部消失（例如 worker 已 SIGKILL 且记录缺失/半写、PID 被复用），**不盲杀、不清理、不发布**，返回 `ProcessTreeNotGone`/`Internal` 并 quarantine；真实 setup 缺失（有存活 launcher/child 但无身份）才 `SupervisorSetupFailed`。
+  4. 只有逐一确认已识别的 worker/launcher/child PID、pgrp、后代均消失（`/proc` stat 无匹配 + pidfd 已死）才允许返回 `TimedOut`（watchdog source）/清理；否则返回 `ProcessTreeNotGone`/`Internal`、保留 quarantine、不发布。测试必须覆盖：SIGKILL between-spawn/record、半写/缺失记录、**child/launcher 快退出（missing-package、syntax-error 正常 CompileFailed 不得误报 setup failure；记录仅 `ExitedEarly`/缺失但 outcome 有效）**、PID reuse mock（starttime/pgid 不符→不发信号）、真实 timeout 夹具运行中 SIGKILL worker 后无 bwrap/Tectonic 残留、无残留 output、无预览、下个 job 可启动。
+- `TexCompileResult` 映射：
+  - bwrap JSON/宿主 wait status 与 worker status 区分记录（内部证据）；exit 1 → `CompileFailed`（logs 可诊断）；exit 101/其它非零/信号且非 timeout/cancel flag → `EngineFailed`；exit 153/SIGXFSZ 或输出超限 → `OutputFileSizeExceeded`/`OutputRejected`；timeout flag → `TimedOut`；cancel flag → `Cancelled`。
+  - 非零退出绝不 validate/publish；即使 `/out` 留有完整 PDF（如 path-escape-write 的观察）也不发布。worker JSON job_id 与 request 不一致 → `Internal`，绝不接受其 PDF。
+- worker 崩溃/被杀：platform 等待子进程退出；无有效 outcome → `Internal`/`CleanupFailed`，删除/隔离 job，不改变预览；控制 fd EOF 触发 worker 自行取消 Tectonic；若 platform watchdog 介入，按上条整树终止与确认，不能只杀 worker pgrp 就声称清理。
+- **新 staging 路径语义 spike 证据（已产出；P2-9 仅作路径语义证据，不是 production qualification）**：`apps/desktop/src-tauri/target/nko-tex-compile-design/staging-evidence/SUMMARY.md`。固定 Tectonic/TTB/format 哈希前后一致；staged 输入含 `project/chapters/main.tex`（内存只，SHA `d360fdd2…`，旧磁盘 `STALE_DISK_MAIN_MARKER` 计数 0，旧磁盘 main SHA `353e2f08…`）、`project/chapters/ch1.tex`、`project/figures/neko.png`、`project/refs.bib`、`project/nekooffice.toml`；**无 `/in/main.tex`**；`exit=0`；产物 `main.pdf` 13,892 bytes（host SHA `5f27b167…`；bwrap run SHA `95470d7e…`，PDF 哈希随运行变化），`main.blg` 188 bytes；`pdftotext` 同时含 `MEMORYMAINMARKER`、`NESTEDINCLUDEMARKER`、`Nested citation: [1]`、`Figure 1: Nested image`、`References`（citation 文献条目），bwrap run 文本一致。**限制（必须明确）**：该 evidence fixture stage 了 `nekooffice.toml`（production 不 stage config，只用于 digest/校验），bwrap run 仍用 host `/out` bind 而非 shared 16 MiB tmpfs，且未覆盖新 argv/gate 矩阵；因此它只证明“main 放真实相对路径 + main 目录解析 + 无磁盘旧 main 副本”的路径语义。T2/T3 必须用 **production-identical input set（config 不入 `/in`）、正式 worker/bwrap/shared tmpfs、新 argv `/in/project/<main>` + 动态 `<job>` 输出 gate** 重新生成 qualification-level evidence。旧 `/in/main.tex`+cwd=project 失败复现保留在 reviewer `scratch-nested/`（rc=1 `chapters/ch1.tex not found`）。
+
+### 2.6 输出 gate / 配额（继承 NKO-018.1，具体值）
+
+- 输出名由 main 叶名 stem 固定：`TexCompileOutputNames::for_main(main)` 给出 `<job>.pdf`、`<job>.log`、`<job>.blg`；`MAX_ENTRIES=3`，只允许这三个精确名（`main.tex` 即旧证据的 `main.pdf/log/blg`，嵌套 `chapters/main.tex` 仍为 `main.*`；`paper.tex` 为 `paper.*`）。`MAX_PDF_BYTES=524,288`、`MAX_LOG_BYTES=65,536`、`MAX_BLG_BYTES=65,536`、`MAX_TOTAL_BYTES=614,400`。
+- 校验顺序固定为 entries → name/type → per-file(log/blg/pdf) → total → PDF；逻辑 `st_size`（不是 blocks）；`SEEK_DATA/SEEK_HOLE` 检测 sparse，遇到 hole 或 `EINVAL/ENOTSUP` fail-closed `Sparse/Unsupported`；重复名、目录/symlink/FIFO/socket、hardlink/非普通文件、未知条目全部拒绝；`<job>.blg` 可选但若出现必须匹配名字/上限。
+- PDF 结构校验由 storage 的 `TexCompilePdf::new` 作为单一实现（worker 输出 gate 与 DTO 构造共用）：`%PDF-` 前缀、尾部 `%%EOF` 后仅 ASCII 空白、`startxref` 偏移在范围并指向 classic `xref` 或 `/Type/XRef` stream 对象头；不是完整 sanitizer（`qpdf --check` 仅附加证据）。
+- 运行前 `/out` 必须为空；校验/发布用调用方持有的可信 base fd（相对 openat2 `BENEATH|NO_SYMLINKS`），不允许 plain rename/`mv -n`/可见 staging/普通按路径 link；`O_TMPFILE` 不可用即失败关闭；`linkat` 成功后目录 fsync；SIGKILL 只允许遗留未命名 inode。
+- **live 配额（P1-12，主审已接受方案，冻结）**：在 worker supervisor 的 mount namespace 中为每个 job 挂载 16 MiB `tmpfs` **scratch**，把 `/out`、`/profile`、`/run`、`/cache` 挂到其子目录（`nosuid,nodev,noexec`），`/tmp` 维持 spike 已证的独立 16 MiB `nosuid,nodev,noexec` tmpfs；所有可写目录共享 16 MiB live 配额（加 `/tmp` 16 MiB），恶意项目不能填满宿主磁盘。**失败策略已冻结**：任一 tmpfs 挂载/flags/验证失败或无法建立共享配额即 `SupervisorSetupFailed`/`EngineUnavailable`，不启动 Tectonic，**绝不回退到 host bind**。T2/T3 必须产出真实证据：挂载 flags（noexec/nosuid/nodev 对五个可写目录的实际写入/exec 测试）、写满 16 MiB（Tectonic 失败或输出被拒、无发布会成功）、宿主盘无增长（before/after 可用空间与 host 文件无新增）、无残留具名 PDF/job、清理失败路径；资格记录引用此证据。在该证据缺失前，qualification record 不可生成、生产端口保持 disabled。
+  - 说明：spike 已证 `/out,/profile,/run,/cache` 是 host bind + noexec/nosuid/nodev、`/tmp` 是 16 MiB tmpfs；共享 scratch tmpfs 是本片新增边界，不能引用旧证据当作已证。
+- 运行期 `RLIMIT_FSIZE` 保持 warm 1 MiB（`prlimit --fsize=1048576`）；`RLIMIT_CPU=20:30`、`AS=1 GiB`、`NOFILE=256`、`CORE=0`；无 `RLIMIT_NPROC`/cgroup（NKO-120 残余）。
+
+### 2.7 Session 状态机（app）
+
+具体类型（放在 `apps/nekooffice/src/note/tex_compile/model.rs`，不扩展 `TexTabState` 之外的全局状态）：
+
+```rust
+#[derive(Clone)]
+pub(crate) struct TexCompileContext {
+    pub root: TexProjectRootPath,
+    pub root_identity: TexProjectRootIdentity,
+    pub main: TexProjectRelativePath,
+    pub provider: ProjectProvider,
+    // output is validated at prepare from config + output names; no unresolved field.
+}
+#[derive(Clone, PartialEq, Eq)] // P1-4: DocumentId is not Copy; never Copy ticket
+pub(crate) struct TexCompileTicket {
+    pub open: OpenId,
+    pub document: DocumentId,
+    pub job: u64,        // P0-3: global monotonic job id
+    pub generation: u64, // per-tab compile attempt, starts at 1
+    pub revision: Revision,
+}
+// TexCompilePrepared is the storage type (input + bounded config + digest); no duplicate app struct.
+pub(crate) enum TexCompileRun {
+    Idle,
+    Preparing(TexCompileTicket),
+    Running { ticket: TexCompileTicket, expected: TexCompileDigest },
+    Cancelling {
+        ticket: TexCompileTicket,
+        expected: Option<TexCompileDigest>,
+        reason: TexCompileCancelReason,
+    },
+}
+pub(crate) enum TexCompileCancelReason { User, SourceChanged, ProjectChanged, Closed } // P1-7 Closed
+pub(crate) enum TexPreviewOutdatedReason { SourceChanged, ProjectChanged, CompileFailed, TimedOut }
+pub(crate) struct TexCompilePreview {
+    pub job: u64,
+    pub revision: Revision,
+    pub generation: u64,
+    pub input_digest: TexCompileDigest,
+    pub published_at_unix_ms: u64,
+    pub pdf: Arc<TexCompilePdf>,
+    pub pdf_sha256: [u8; 32],
+    pub outdated: Option<TexPreviewOutdatedReason>,
+}
+pub(crate) struct TexCompileState {
+    pub context: Arc<TexCompileContext>,
+    pub next_generation: u64,
+    pub run: TexCompileRun,
+    pub cancel: Option<CancelFlag>,
+    pub preview: Option<TexCompilePreview>,
+    pub last: Option<TexCompileOutcomeView>,
+    pub disabled: Option<TexCompileFailure>, // EngineUnavailable/ProviderUnsupported/Qualification
+}
+impl TexCompileState {
+    pub fn new(context: Arc<TexCompileContext>) -> Self; // no Option/Some mismatch
+}
+pub(crate) struct TexCompileOutcomeView {
+    pub kind: TexCompileOutcomeKind, // Completed/Cancelled/TimedOut/Failed
+    pub failure: Option<TexCompileFailure>,
+    pub diagnostics: Arc<[TexDiagnostic]>,
+    pub log_truncated: bool,
+}
+pub(crate) enum TexCompileOutcomeKind { Completed, Cancelled, TimedOut, Failed }
+```
+
+- **不改 `TexTabState`**：`NoteSession` 增加 `tex_compiles: HashMap<OpenId, TexCompileState>`（只为主项目标签插入条目）与 `next_compile_job: u64`；`ActiveTexView` 从该 map 读取编译摘要（`TexCompileState::new(context)` 单参数构造）。这样现有 `TexTabState` 字段字面量无需改动。
+- **项目打开/附着 API（P1-6，冻结为单一 API）**：`PreparedTexProject` 保留合并时现有 `new`/`into_parts` 签名与 arity（不因本卡改变；并发项目成员卡如扩展返回值以合并后的 HEAD 为准），新增 `with_compile_context(context)` 与 `compile_context() -> Option<&TexCompileContext>`；`tex_project/worker.rs` 成功读完项目和配置后构造 context 附加；`tex_project_flow.rs` 在 `into_parts()` 前取出 context，调用 `note_session_tex_project.rs` 中新增的 `NoteSession::open_tex_project_with_compile(baseline, source, binding, context)`。现有 `open_tex_project` 改为调用同一内部 `open_tex_project_with_context(..., Option<TexCompileContext>)` 且传 `None`，保留原签名/行为；其他路径（现有测试/成员标签）不会获得编译能力。
+  - **绑定/回滚顺序**：`open_tex_project_with_context` 在同一 `OpenResult::Opened` 分支内依次执行 `workspace.open_document` → `workspace.bind_save_target` → `accept_identity` → `tex_tabs.insert` → `if context { tex_compiles.insert(open, TexCompileState::new(Arc::new(context))) }`。如果 `bind` 失败：`workspace.begin_close(open)`；若 `CloseProgress::Done(closed)` 则对每个 closed `tabs.remove`/`tex_tabs.remove`/`tex_compiles.remove`；不推进 `next_document_seq`/`next_display_number`，不插入 `tex_tabs`/`tex_compiles`，返回 `NoteError::Refused`（映射 `TexProjectStateChanged`）。`tex_compiles` 绝不在 bind 成功前插入；若 `OpenResult::InputPending`/`IdentityExhausted`/其它分支同样不碰 map/identity。`note_session_tex_project.rs` 纳入白名单并加测试。
+- 关闭时统一 helper `remove_tex_tab(open)`：先 `invalidate_tex_compile(Closed)`（ticket 先作废）→set `CancelFlag`→移除 `tex_compiles`→移除 `tex_tabs`；`note_close_prompt::apply_progress` 的 `CloseProgress::Done` 循环改用该 helper，保证任何标签关闭路径都取消编译。项目打开 rollback 只删除可能存在的 map 条目。
+- 关键 session 方法（全部 synchronous、UI 队列）：
+  ```rust
+  impl NoteSession {
+    pub(crate) fn open_tex_project_with_compile(&mut self, baseline, source, binding, context: TexCompileContext) -> Result<OpenId, NoteError>;
+    pub(crate) fn begin_tex_compile(&mut self, open: OpenId) -> TexCompileBegin;
+    pub(crate) fn complete_tex_compile_prepare(
+        &mut self, ticket: &TexCompileTicket, outcome: TexCompilePrepareOutcome,
+    ) -> TexCompilePrepareCompletion;
+    pub(crate) fn cancel_tex_compile(&mut self, open: OpenId) -> bool;
+    pub(crate) fn complete_tex_compile(
+        &mut self, ticket: TexCompileTicket, result: TexCompileResult,
+        diagnostics: Arc<[TexDiagnostic]>, log_truncated: bool,
+    ) -> TexCompileCompletion;
+    fn invalidate_tex_compile(&mut self, open: OpenId, reason: TexCompileCancelReason);
+    fn mark_preview_outdated(&mut self, open: OpenId, reason: TexPreviewOutdatedReason);
+    pub(crate) fn remove_tex_tab(&mut self, open: OpenId);
+  }
+  ```
+  - `begin_tex_compile` 在 session 内分配 `job`/`generation`，返回 `Started { ticket, context, main_bytes, timeout, cancel }` 或 `Blocked/Unavailable/Exhausted`；它把 `run` 从 Idle 置为 Preparing(ticket) 并保存 cancel；只有 Started 才允许 UI spawn。`NoteUi::start_tex_compile` 先 `FileWorkerLease::acquire(file_lease)`（失败按 Blocked、状态不变），再调用 begin；begin 失败立刻 drop lease。lease 所有权交给 prepare blocking worker，prepare 结束（成功/失败/取消/panic）自动释放；execute 不持有 lease。
+  - `complete_tex_compile_prepare`：验证 tab/当前 Preparing ticket（job/document/generation/revision 全匹配）。**`TexCompilePrepareOutcome` 四态**：`Prepared(prepared)` 则保存 `expected_digest=prepared.digest()`、`expected_config=prepared.config()`（或 request 携带），置 `Running { ticket, expected }`，用 `TexCompileRequest::from_prepared(job,generation,revision,prepared,timeout)`（必须成功且 digest==expected）返回 `Execute { request, cancel }` 供 UI spawn execute；`Cancelled` → 清 Preparing，仅 User 取消显示 Cancelled（否则静默）；`TimedOut` → 清 Preparing、last TimedOut、旧预览 Outdated(TimedOut)；`Failed(failure)` → 清 Preparing、按 §2.8 映射（含 `SupervisorSetupFailed`→Unavailable）。若此时已 `Cancelling` 则丢弃 input、清态，User 取消显示 Cancelled，source/close 则静默。任何失败/超时/ProjectRejected/Cancelled 清 Preparing、按失败规则更新 last/preview/disabled；不会落入 Internal 只因 snapshot cancel/timeout。
+  - `cancel_tex_compile`：仅 Preparing/Running 可转 `Cancelling { ticket, expected, reason: User }` 并调用 flag；重复/已 Idle 返回 false。不直接改 preview。
+  - `complete_tex_compile`：先按 `result` 的只读 getter 做**三层比对**：(1) `result.job() == ticket.job && result.generation() == ticket.generation && result.source_revision() == ticket.revision.get()`，不匹配任何当前 ticket 即 `Stale`（不碰状态/preview，旧 job 结果丢弃）；(2) 当前 run 的 ticket 必须等于传入 ticket（job/document/generation/revision 全匹配）；(3) **若当前 run 是 `Preparing`（execute 从未被授权）即使 ticket 匹配也一律 `Stale`：不清理 Preparing、不改 preview、不发布**；匹配 `Running` 时：`result.snapshot() == Some(expected)` 走正常成功/失败/超时/取消路径；`result.snapshot() == None` **仅允许** `Failed(EngineUnavailable|EngineInvalid|SupervisorSetupFailed)`（pre-compile/端口失败），映射为 `TexCompileUnavailable`、清 run、旧预览标过期，**不判 Internal**；其它 None 或 `Success` 的 snapshot 不等于 expected/`pdf_sha256 != sha256(pdf)` 都是协议错误，清 run、`Internal`、不发布、旧预览标过期。匹配 `Cancelling` 时无条件抑制 success（按 reason User 显示 Cancelled 或静默清态）；匹配 Running 的非 Success 状态按失败/超时/取消更新 preview/last/disabled；随后清 run/cancel。任何 success 必须携带 `TexCompilePdf` 和期望 digest；字段私有/构造器 seal 保证不能从公开字段拼出非法结果。
+  - `invalidate_tex_compile`：若 Preparing/Running 先置 `Cancelling { ticket, expected: 之前已知 digest Option, reason }`（ticket 立即不再可接受），再 `cancel.cancel()`；Idle 仅标记。编辑路径清 last/diagnostics 并 `mark_preview_outdated(SourceChanged)`。顺序写入注释成为并发不变量。
+  - 关闭：`note_close_prompt::apply_progress` 的 `CloseProgress::Done` 循环调用 `remove_tex_tab`；项目打开 rollback 删除 map；迟到回调找不到 tab/不匹配 ticket 直接丢弃，不写任何全局状态。
+  - `reconciling` 转换（绑定保存 Unknown）调用 `invalidate_tex_compile(ProjectChanged)` + `mark_preview_outdated(ProjectChanged)`。
+  - 初始状态：项目打开后 `tex_compiles.insert(open, TexCompileState::new(Arc::new(context)))`；若 context.provider != EmbeddedTectonic，`disabled = Some(ProviderUnsupported)` 且无法开始；否则 `next_generation=0`, `run=Idle`。每次 begin 用 checked increment（溢出/Exhausted fail-closed）。
+- 视图：`ActiveTexView` 增加 `compile: Option<TexCompileTabView>`（clone 摘要，不含 PDF 字节）：`can_compile`, `preparing`, `running`, `can_cancel`, `status`, `diagnostics`, `log_truncated`, `preview: Option<TexPreviewSummary>`。`TexPreviewSummary` 含 `revision`, `published_at_unix_ms`, `bytes`, `outdated`。UI 不持有第二份 PDF/状态；`sync()` 是唯一 UI signal 发布路径，后台完成调用 `note.sync()`，不改 `active`。
+- worker 线程（两阶段，无 UI 直写）：
+  ```rust
+  pub(crate) struct TexCompilePrepareInput { ticket, context, main_bytes, timeout, cancel }
+  pub(crate) fn run_tex_compile_prepare(
+      port: Arc<dyn TexCompilePort>, input: TexCompilePrepareInput, lease: FileWorkerLease
+  ) -> (TexCompileTicket, TexCompilePrepareOutcome);
+  pub(crate) struct TexCompileExecuteJob { ticket, request: TexCompileRequest, cancel: CancelFlag }
+  pub(crate) fn run_tex_compile_execute(
+      port: Arc<dyn TexCompilePort>, job: TexCompileExecuteJob
+  ) -> (TexCompileTicket, TexCompileResult, RawTexDiagnostics);
+  ```
+  prepare worker 只用不可变 input/lease 做快照、config/output 校验、覆盖 main、生成 `TexCompilePrepared`（input+config+digest）；snapshot `Cancelled/TimedOut` 映射到 `TexCompilePrepareOutcome::Cancelled/TimedOut`，其它失败映射 `Failed(TexCompileFailure)`（含 `EngineUnavailable/Invalid`、`ProjectRejected/Changed`、`ProviderUnsupported`、`SupervisorSetupFailed` 若 setup 在 prepare 期），绝不落 Internal。execute worker 不读 project、只调用 `port.compile` 并解析有界原始诊断。UI 完成回调再进 session（UI 线程）做 final 映射；session 只存 bounded 结果。后台完成不抢焦点、不改 active。
+- 开始条件 `TexCompileBegin`：复用 `tex_save_control_state_inner` 的阻塞集合（prompt/open/save/save_copy/history/trash/file lease/IME/reconciling）；并加 `run != Idle`（Preparing/Running/Cancelling 均禁用 Compile）。若同标签已有活动 run，按钮禁用，不能重复启动。
+
+### 2.8 错误/失败映射（冻结表）
+
+| 来源/条件 | `TexCompileFailure` / 状态 | 用户 MessageId | 预览影响 |
+|---|---|---|---|
+| qualification record 缺失/不符、manifest/worker/Tectonic/TTB/format 缺失/symlink/size/SHA 不符、bwrap/prlimit 缺失/篡改/版本不符 | `EngineUnavailable` / `EngineInvalid` | `TexCompileUnavailable` | 不替换旧预览；旧预览 Outdated(CompileFailed)；首次失败/构造禁用该标签编译；无 worker/无 child |
+| 共享 scratch tmpfs/`/tmp` 挂载、flags、procs 写入等 supervisor 初始化失败 | `SupervisorSetupFailed` | `TexCompileUnavailable`（"engine or sandbox unavailable"） | 不启动 Tectonic；不发布；旧预览 Outdated(CompileFailed) |
+| 项目 config provider 非 embedded | `ProviderUnsupported` | `TexCompileProviderUnsupported` | 启动前禁用；不 spawn |
+| 项目 config `output` 非 absent/预期 `<job>.pdf` | `ProjectRejected` | `TexCompileProjectRejected` | 不 spawn；旧预览 Outdated(ProjectChanged)（若存在） |
+| 快照 root 变化/文件变化/main 变化/config main 改变 | `ProjectChanged` | `TexCompileProjectChanged` | 保留旧预览并 Outdated(ProjectChanged) |
+| 快照 permission/unsupported/too large/too many/非 UTF-8 路径 | `ProjectRejected` | `TexCompileProjectRejected` | 保留旧预览并标过期（无 ticket 则无） |
+| 快照取消/30s deadline 超时（`TexCompilePrepareOutcome::Cancelled/TimedOut`） | 准备状态 `Cancelled`/`TimedOut`（不是 `TexCompileFailure`） | `TexCompileCancelled`（User）/`TexCompileTimedOut` | 不启动 execute；超时旧预览 Outdated(TimedOut)；取消按用户取消规则 |
+| Tectonic exit 1（缺包/语法等） | `CompileFailed` | `TexCompileFailed` | 不发布；旧预览 Outdated(CompileFailed) |
+| Tectonic exit 101/其它非零/信号（非 timeout/cancel flag） | `EngineFailed` | `TexCompileEngineFailed` | 不发布；旧预览 Outdated(CompileFailed) |
+| `RLIMIT_FSIZE` 153 / 输出 >512KiB / 输出 gate 拒绝 | `OutputFileSizeExceeded` / `OutputRejected(..)` | `TexCompileOutputRejected` | 不发布；旧预览 Outdated(CompileFailed) |
+| PDF 头/尾/startxref 校验失败 | `PdfInvalid` | `TexCompileOutputRejected` | 不发布 |
+| supervisor deadline flag | `TimedOut` | `TexCompileTimedOut` | 旧预览 Outdated(TimedOut) |
+| 用户 cancel / 源失效 cancel | `Cancelled`（UI 仅 User 显示） | `TexCompileCancelled`（User） | 不发布；User 不改新鲜度，源失效由编辑标过期 |
+| 进程组/后代确认未消失（含 watchdog） | `ProcessTreeNotGone` | `TexCompileStopFailed` | 不发布；旧预览 Outdated(CompileFailed)；不清理可能仍在写的目录 |
+| worker JSON 缺 `job_id`/job 不符/缺 digest/错 digest/协议不一致/错 job、generation、revision | `Internal`（协议错误） | `TexCompileInternal` | 不发布；旧预览 Outdated(CompileFailed) |
+| pre-compile port failure：`EngineUnavailable`/`EngineInvalid`/`SupervisorSetupFailed` 且 `snapshot=None` | 允许的 `pre_compile_failure`；按 failure 映射 | `TexCompileUnavailable` | 不判 Internal；不发布；旧预览 Outdated(CompileFailed)；Engine 不可用禁用编译 |
+| 原子发布/清理失败/worker 崩溃/watchdog 介入 | `PublishFailed` / `CleanupFailed` / `Internal` | `TexCompileInternal` | 不发布；旧预览标过期（仅当前 ticket） |
+| 运行前被阻塞/非项目标签 | 状态 Blocked/Disabled | `TexCompileBlocked`（可见原因） | 不改状态 |
+| 任何旧 ticket/旧 job/旧 generation/已关闭 tab 的迟到结果 | 丢弃 | 无 | 不显示成功、不改预览 |
+
+`messages.rs` 只做纯映射；不允许在组件里拼英文句子。所有新 MessageId 都是 **non-critical**（加入新的 `is_non_critical_tex_compile`，缺失 fallback 行为与其他 TeX 非关键文案一致）。
+
+### 2.9 诊断 / 日志解析与路径映射（P2-15 收敛）
+
+- 单一编译相对路径类型是 `nekooffice_storage::tex_project::TexProjectRelativePath`（snapshot、main、input、request、result、preview、最终诊断全部使用它）。`nekooffice_tex` 配置解析器的 `ProjectRelativePath` 只在 prepare 边界转换一次：`TexProjectRelativePath::new_tex(config.main().as_str())`，并与 context.main 比较；不把第二套路径类型带入端口/预览。**P1-7 依赖**：`crates/nekooffice-storage/Cargo.toml` 新增本地 path dep `nekooffice-tex = { path = "../nekooffice-tex" }`（tex 只依赖 toml，无环；已列入 §5.1/Cargo.lock），仅用于接收 `RawTexDiagnostics`/`DiagnosticSeverity`/`DiagnosticSource`；补 `cargo test -p nekooffice-storage tex_compile` 跨 crate 编译/契约测试。
+- 解析分两段，避免路径规则分叉：
+  ```rust
+  // nekooffice-tex: 纯文本解析，不信任/不校验项目路径
+  pub enum DiagnosticSeverity { Error, Warning, Info }
+  pub enum DiagnosticSource { Log, Blg }
+  pub struct RawTexDiagnostic {
+      pub source: DiagnosticSource,
+      pub file: Option<String>, // 原日志中的有界 file token（可能有 /in/project/ 或相对 main dir）
+      pub line: Option<u32>,
+      pub severity: DiagnosticSeverity,
+      pub message: String,      // 有界、净化、非空
+  }
+  pub struct RawTexDiagnostics { pub items: Vec<RawTexDiagnostic>, pub truncated: bool }
+  pub fn parse_raw_diagnostics(log: Option<&[u8]>, blg: Option<&[u8]>, max_items: usize)
+      -> RawTexDiagnostics;
+
+  // nekooffice-storage::tex_compile::diagnostic: 唯一路径映射/规范化
+  pub struct TexDiagnostic {
+      pub file: Option<TexProjectRelativePath>, // 仅项目内 canonical 相对路径
+      pub line: Option<u32>, pub severity: DiagnosticSeverity,
+      pub source: DiagnosticSource, pub message: String,
+  }
+  pub struct TexDiagnostics { pub items: Vec<TexDiagnostic>, pub truncated: bool }
+  pub fn map_diagnostics(raw: RawTexDiagnostics, main: &TexProjectRelativePath) -> TexDiagnostics;
+  ```
+- 映射规则（冻结，有真实日志依据）：Tectonic 日志中的文件名相对于 **main 所在目录**（本片 nested evidence：`main.tex`、`ch1.tex`、`../figures/neko.png`；`.blg`：`main.aux`、`../refs.bib`）。`map_diagnostics`：
+  1. 若 raw token 以 `/in/project/` 开头，取其后缀为候选；其它绝对路径不映射；
+  2. 否则把 token 词法相对于 `main` 的父目录解析（处理 `.`/`..`；任一 `..` 超出项目根即拒绝；禁止 NUL/控制字符）；
+  3. 候选必须通过 `TexProjectRelativePath::new`（等价存储校验），才生成 `TexDiagnostic.file`；否则 `file=None`（message 仍显示，绝不把越界/非 UTF-8 路径当可跳转位置）。
+  测试覆盖：nested main 的 `main.tex`→`chapters/main.tex`、`ch1.tex`→`chapters/ch1.tex`、`../figures/neko.png`→`figures/neko.png`、`../refs.bib`→`refs.bib`；非 UTF-8/含 NUL/绝对路径/`../../escape`/空/超长→None；解析器原样输出 raw token（截断/净化）且不 panic。
+- 解析常见真实格式（基于 spike 日志，须有回归夹具）：`! LaTeX Error: File \`notarealpackage-nekotest.sty' not found.`（缺包）、`! LaTeX Error: \begin{itemize} on input line 3 ended by \end{enumerate}.` + `l.5 ...`、`runsystem(... )...disabled.`、LaTeX `Warning`、`.blg` warning/error/`--line` 行。
+- 上限：64 条、每条 message ≤1024 bytes/安全截断 UTF-8；file token 限制约 4096 bytes；超出置 `truncated=true`；输入由 DTO 限制为 64 KiB（单 log/blg），不允许读取无界文件。日志绝不生成可点击外部 URL/可执行内容；仅纯文本。警告不当失败、stderr 非空不当失败；成功只来自退出 0 + 输出 gate + PDF 校验。
+
+---
+
+## 3. 安全边界
+
+### 3.1 已继承的已证结论（必须原样保留且可追溯）
+
+来自 `spikes/nekooffice-tex/{gate,hardening}`、`docs/development/NEKOFFICE-DELIVERY.md` 的 NKO-018/018.1/120 TeX 卡：
+
+- 固定静态 Tectonic、固定 TTB、固定 warm format cache；`--only-cached` 不是离线开关，必须显式 `-b /bundle/bundle.ttb`；不挂 `/etc/fonts`（只用 Fandol 等 bundle 资源），不挂 host CA。
+- 非特权 supervisor：`unshare(CLONE_NEWUSER|CLONE_NEWNS)`、uid/gid 1:1 映射、`/` 传播 `MS_PRIVATE`；bwrap flags `--unshare-all --unshare-user --new-session --die-with-parent --cap-drop ALL --clearenv --disable-userns --assert-userns-disabled`。
+- 只读 bind：`/app/tectonic`、`/in`、`/bundle/bundle.ttb`、`/format-cache`、`/proc`（remount ro）；只暴露 `/dev/null`；最后 `--remount-ro /`；环境仅五键 `PWD/HOME/TMPDIR/LANG/TECTONIC_CACHE_DIR`；无 PATH/CA/secret（spike 的 `PWD=/out` 是历史值；本片 production 按 §2.5 使用 main 目录的 `PWD`，必须列入新证据）。
+- 加固挂载（spike 已证）：`/out,/profile,/run,/cache` 为 private bind + `nosuid,nodev,noexec`；`/tmp` 为 16 MiB private tmpfs + `nosuid,nodev,noexec`；helper 自检确认 `/in,/format-cache,/app/tectonic,/bundle/bundle.ttb,/` 为 ro；写入 `/in,/bundle,/format-cache,/app,/` 得 `EROFS`；从五个可写目录执行得 `EACCES`；host secret 读取全 NO，host controls 9/9。
+- prlimit（spike）：CPU `20:30`、AS `1 GiB`、FSIZE 1 MiB warm / 64 MiB cold 证据、NOFILE `256`、CORE `0`；无 `RLIMIT_NPROC`/cgroup（已记录 blocker）。
+- seccomp：x86_64 classic BPF，616 bytes/77 instructions，SHA-256 `e812c0a921e6783333211ccc52aa7860ab72e4b9bc650c6e46ebfdd84843291b`；非 x86_64 ABI kill，deny-list 返回 EPERM，`AF_UNIX` only，AF_INET/AF_INET6 EPERM；真实 Tectonic 19/19 case 通过，无需新增规则；这是 **deny-list 不是 default-deny**。
+- 证据/监督：19/19 cases、9/9 host controls；live `/proc` 采样 16/18 显示 `Seccomp=2 filters=1 NoNewPrivs=1 Cap*=0`；timeout 由 supervisor deadline flag（SIGTERM，pgrp gone），cancel 1.2s；exit 1 不发布；write18/path escape 输出分别验证；fsize-limit 留下 1,048,576B 坏 PDF 被 `PdfTooLarge` 拒绝；oversize-large 1,259,819B 合法 PDF 仍被 `PdfTooLarge` 拒绝不发布。
+- gate 输出/发布：上述常量、白名单、sparse/PDF 校验、`O_TMPFILE`+`linkat`、`EEXIST` 不覆盖、`Published/DurabilityUnknown`。
+- host-artifact preflight→exec 仍是已记录的 TOCTOU 信任边界；本片不声称消除。
+
+### 3.2 本片新增的边界（必须独立实测，不能借旧证据）
+
+1. **生产 worker 进程与协议/信任根**：worker 二进制固定 SHA/size/no-symlink 并在 exec 前校验，固定 Tectonic/TTB/format 与 **`/usr/bin/bwrap`、`/usr/bin/prlimit` 的固定绝对路径/size/SHA/version** 同样纳入 preflight/qualification；job 目录、控制 fd 单字节/EOF 协议、`TexWorkerOutcomeV1` job_id 回显、结果文件读回；两阶段原子 `procs`（starttime/pgrp）+ pidfd 身份校验的 platform watchdog 杀 worker+bwrap+Tectonic 整棵进程树并确认；必须验证 worker/child 崩溃、SIGKILL between-spawn/record、PID reuse mock、真实 Tectonic 不残留、迟到结果、清理失败。worker 自身 preflight 不得抵消平台 exec 前 pin。
+2. **共享 scratch tmpfs 的 live 配额**（§2.6，主审已接受、冻结方案）：`/out,/profile,/run,/cache` 从已证 host bind 改为单个 16 MiB tmpfs 子目录，`/tmp` 独立 16 MiB；必须真实实测五个可写目录 flags/noexec/nosuid/nodev、`EROFS` 输入不变、Tectonic 正常 fixture 通过、写满 16 MiB 无发布/宿主盘无增长/无残留、失败路径不启动 Tectonic 且不回退 host bind。证据未产出前 qualification record 不得生成、端口保持 disabled。
+3. **新项目快照 staging（P0-1，路径语义已验，production evidence 待 T2/T3）**：`/in/project/<main-relative>` 写内存 main 字节，不保留 `/in/main.tex`/旧 main 副本；argv 改为 `/in/project/<main-relative>`，cwd/PWD 为 main 父目录；本轮 `staging-evidence/SUMMARY.md` 已证明 nested `\input`/`\includegraphics`/citation 路径语义（但它 stage 了 config、未用 shared tmpfs，**不是 production qualification evidence**）。T2/T3 必须用 production-identical input set（config 不 stage）、正式 worker/bwrap/shared 16 MiB tmpfs、动态 `<job>` 输出 gate 和新 argv 重新实测 root/nested/cjk/amsmath/诊断映射；旧 gate 18-case（旧 argv `/in/main.tex`）只能作为 gate 算法证据，不能替代新 argv/gate 矩阵。不得回到旧 `/in/main.tex` + `/in/project` 布局，也不得放宽 sandbox 读宿主项目。
+4. **qualification record 与真实主窗口消费**：固定 manifest/qualification record 缺失/不符必须禁用端口；受 `AppProps` 注入约束的 Linux 生产端口；未注入/未资格时 `Unavailable`，源码编辑不受影响；不把 spike harness 或本片 fixture 当发布资格。
+
+### 3.3 不变量、执行点与注释要求
+
+以下每条都要在代码旁写“为什么”的注释（安全/恢复/顺序不变量），不能只写复述下一行的注释：
+
+| 不变量 | 执行点 | 必须注释/测试 |
+|---|---|---|
+| 项目根永不被 Tectonic 看见，只有复制快照进入 `/in` | `linux_tex_compile/snapshot.rs`、`job.rs` | 路径授权/不把 root 传给 worker；symlink/root swap 测试；**无 `/in/main.tex`，旧磁盘 main 不进入 staging** |
+| 快照只读、限流、30s 超时、可取消、变化 fail-closed | snapshot 读取循环 | 先验证 identity/signature 再读；truncated/超限/变化/取消/超时测试 |
+| qualification record + manifest 固定 worker/Tectonic/**bwrap/prlimit** pin 在 exec 前校验；篡改/缺失无 child | platform `manifest.rs`/`trust.rs`/`qualification.rs`、worker `preflight.rs` | 缺失/错 scope/错哈希/policy/host-tool 不符/篡改 worker/Tectonic/bwrap/prlimit/symlink/额外 cache 测试 `child_pid=none`，资格缺失端口 disabled；无 PATH 回退 |
+| 网络/路径/权限/exec 面靠 namespace+mount+seccomp，而不是 `--untrusted` 的名义 | `namespaces.rs`、`bwrap.rs`、`seccomp.rs` | live mountinfo/helper/负向 write18/path escape/network 测试 |
+| 运行期可写面有界且失败关闭 | 共享 16 MiB scratch tmpfs + `/tmp` tmpfs 挂载点 | flags/noexec/写满/宿主盘无增长/无残留测试；挂载失败 fail-closed 不启动 Tectonic，不回退 host bind |
+| Tectonic 不在 UI 线程；独立进程，进程组/子进程可停止 | `launch.rs`/platform job | timeout/cancel：先 flag 后 kill，等待 pgrp gone；不以 143 推断；watchdog 杀整树并确认 |
+| 非零退出/部分输出永不发布；输出白名单/配额/PDF 验证 | worker `output`、storage `TexCompilePdf`、`publish.rs` | 18-case 类矩阵 + 动态 `<job>` 名 + 新增条目/稀疏/损坏 PDF/`/out` 非空 |
+| 发布原子且不覆盖；SIGKILL 不留下具名半成品 | worker `publish.rs`、platform result | failpoint 注入 copy/fsync/link/ENOSPC；sentinel 不变；不支持 O_TMPFILE 失败关闭；platform 重算 SHA |
+| worker JSON 必须回显 job_id；控制 fd 单字节/EOF；不对不上号的 result 放行 | worker `protocol.rs`、platform `result.rs`、session `complete` | 错 job/generation/revision、缺 job、None digest、错 digest、旧代、未知字节/EOF/管道关闭测试 |
+| platform 独立用 input+bounded config 重算 digest；request/result 字段 sealed；config 不 stage | storage `request/digest`、platform `compile/result` | config/main/input 篡改伪造 request 被拒、fake port 伪造 snapshot 被 session 拒、worker JSON/job 校验 |
+| 只有当前 ticket + expected digest 的验证成功才能替换预览；作废先于取消 | app session `open_tex_project_with_compile/begin/complete_prepare/cancel/complete/invalidate/remove` | 乱序完成、取消/成功两序、错误 job/digest/None/旧代、编辑/关闭/切签、并发双标签测试 |
+| 日志不可信，不执行、不越界跳转；诊断有界且路径类型收敛 | `nekooffice-tex/compile/diagnostic` + storage `tex_compile/diagnostic` | 非 UTF-8/控制字符/超长/`..` 越界/绝对路径/无路径/nested 相对映射测试 |
+| worker/输出目录清理只清本 job，不跟 symlink，失败可见 | worker `cleanup.rs`、platform job | symlink 祖先、残留、清理失败、崩溃后无成功测试 |
+
+### 3.4 错误与恢复顺序关键点
+
+- **先作废再停**：`invalidate_tex_compile` 先在同一个 session 队列把 ticket 从可接受集合移除，然后才 `CancelFlag::cancel()`/UI 停止；结果回调永远不能先于该队列操作获得发布权。注释要指出这是防止“已取消但仍发布”的竞态边界。
+- **先绑定 digest 再启动 execute**：prepare 成功必须先在 UI 队列让 session 保存 expected digest 并进入 Running，才允许 spawn execute；prepare 返回前不能调用 compile。旧 ticket 的 prepared input 直接丢弃。
+- **先确认进程树消失再校验/清理/发布**：`ProcessTreeNotGone` 时保留 job 现场，不清理可能仍在写的目录；不发布，不显示成功。platform watchdog 必须确认整树（worker/bwrap/Tectonic pgrp/后代）消失，不能只杀 worker pgrp。
+- **exec 前先验证信任根**：worker 与固定 Tectonic 的固定 SHA/size/无 symlink 必须在 exec 前通过；qualification record 缺失/不符直接禁用，不允许“先跑再检查”。
+- **先验证输出再原子发布**：任何条目/大小/稀疏/PDF 校验失败都不得调用 publish；发布只允许在当前 job 专属 `<job>.pdf/log/blg` 目标上进行，不允许覆盖现有路径；平台读回独立重算 SHA。
+- **先验证类型/ticket/digest 再显示成功**：`TexCompilePdf` 类型（完整基础结构校验）+ job/generation/revision/expected digest + Success 内 digest 全匹配；缺一不存在 `Success` 路径。
+- **清理失败不发布成功**：发布/清理结果必须进入 typed result；清理失败不能静默忽略。
+
+### 3.5 残余安全边界（必须随片记录）
+
+- bwrap/prlimit/seccomp 是外部工具/内核能力；缺 bwrap 或不支持 userns → 不启动、编译不可用；不提供无沙箱 fallback。
+- seccomp deny-list 不是 default-deny；依赖内核隔离与固定程序行为。
+- 无 RLIMIT_NPROC/cgroup；fork 数量限制未硬隔离（Tectonic 静态单进程，已采样但非强制）。
+- manifest probe 到 exec 之间的资产替换 TOCTOU 未消除；安装目录权限/包签名、NKO-130 启动校验与 NKO-124 更新是后续防线。qualification record/manifest 的最终真实性同样依赖打包签名，本片只做固定路径/结构/哈希交叉校验。
+- 共享 scratch tmpfs/live 配额方案已由主审接受，但在 T2/T3 证据齐全前 qualification record 不生成、端口保持 disabled；**不提供回退到 host bind 的生产路径**。
+- 只有 Linux x86_64 资产；其他架构必须编译期/启动期禁用，不能复用本卡证据。
+- 预览 PDF 只在内存，无跨进程/重启持久化；不对外提供文件路径/导出/页面渲染（主审接受的 NKO-108 例外，§0.2/§7.3 #1）。
+
+---
+
+## 4. 本地化（新增 MessageId，全部 non-critical）
+
+新 ID 的登记依赖**独立前置卡（localization registry `.ids` slice + build.rs 生成方案；由另一 agent 起草、非作者 review、批准后 integration owner 先落盘）**：前置卡用 `message_id_slices/*.ids` + build.rs 生成 `MessageId` enum 与 `ALL`（旧 570 ID 顺序不变，删除/迁移 `message_id_registry.rs`）。本片**删除原 `message_id_registry/tex_compile.rs`/const fn 拆分方案，不再手工改 `message_id.rs` 或旧 `message_id_registry.rs`**；23 个新 ID 归入前置卡的 slice 文件 `crates/nekooffice-localization/src/message_id_slices/30_tex_compile.ids`（预计 23 行）。前置卡未落盘前 T4 不开始；若前置卡最终被否决，本片另行回退到原拆分方案并重新设计审查，不在同一提案并存两套 registry 设计。按前置后基线重算：生成 enum/ALL 的源码文件由前置卡负责（本片不再手工加 variant/条目）；仍由本片手改的是 `message_keys_tex_compile.rs`（由 `message_keys.rs` 早期分支调用；实际 HEAD `message_keys.rs` 459 行仅 +4）、`message_criticality_tex_compile.rs`（接入 `is_non_critical_tex_compile`）、**`message_metadata.rs`（实际 68 行 +3：`Self::TexPreviewMeta => &["revision", "time"]`，其余默认空）**、以及**六个 base builtin 的 `entries.extend(super::tex_compile::<locale>::entries())`**（en/es/ja/ko/zh_cn/zh_tw 各 +1 行；实际 HEAD 523/587/550/520/436/439 行，均在 600 内）。所有新 ID 的 `argument_names()`：除 `TexPreviewMeta` 为 `["revision","time"]` 外均为空。缺失 catalog 行为按现有 non-critical fallback（返回 unavailable 文本但不变成 critical）；`Close` 等既有 critical ID 不变。
+
+| ID / key | en / zh-CN / zh-TW / ja / ko / es |
+|---|---|
+| `TexCompile` / `tex.compile.action` | Compile / 编译 / 編譯 / コンパイル / 컴파일 / Compilar |
+| `TexCompileCancel` / `tex.compile.cancel` | Cancel / 取消 / 取消 / キャンセル / 취소 / Cancelar |
+| `TexCompileRunning` / `tex.compile.running` | Compiling… / 正在编译… / 正在編譯… / コンパイル中… / 컴파일 중… / Compilando… |
+| `TexCompileCompleted` / `tex.compile.completed` | Compiled. / 编译完成。 / 編譯完成。 / コンパイルが完了しました。 / 컴파일이 완료되었습니다. / Compilación completada. |
+| `TexCompileCancelled` / `tex.compile.cancelled` | Compilation cancelled. / 已取消编译。 / 已取消編譯。 / コンパイルをキャンセルしました。 / 컴파일이 취소되었습니다. / Compilación cancelada. |
+| `TexCompileTimedOut` / `tex.compile.timed_out` | Compilation timed out. / 编译超时。 / 編譯逾時。 / コンパイルがタイムアウトしました。 / 컴파일 시간이 초과되었습니다. / Se agotó el tiempo de compilación. |
+| `TexCompileFailed` / `tex.compile.failed` | Compilation failed. / 编译失败。 / 編譯失敗。 / コンパイルに失敗しました。 / 컴파일이 실패했습니다. / La compilación falló. |
+| `TexCompileBlocked` / `tex.compile.blocked` | Compilation is unavailable while another file operation is in progress. / 另一项文件操作进行中，暂时无法编译。 / 另一項檔案操作進行中，暫時無法編譯。 / 別のファイル操作が進行中のため、コンパイルできません。 / 다른 파일 작업이 진행 중이라 컴파일할 수 없습니다. / No se puede compilar mientras hay otra operación de archivos en curso. |
+| `TexCompileProjectChanged` / `tex.compile.project_changed` | The project changed before compilation could start; nothing was compiled. / 编译开始前项目已变化；未执行编译。 / 編譯開始前專案已變更；未執行編譯。 / コンパイルを開始する前にプロジェクトが変更されました。コンパイルは実行されていません。 / 컴파일을 시작하기 전에 프로젝트가 변경되었습니다. 컴파일하지 않았습니다. / El proyecto cambió antes de iniciar la compilación; no se compiló nada. |
+| `TexCompileProjectRejected` / `tex.compile.project_rejected` | The project could not be prepared safely (unreadable, unsupported, or too large); nothing was compiled. / 无法安全准备项目（不可读、不受支持或过大）；未执行编译。 / 無法安全準備專案（無法讀取、不受支援或過大）；未執行編譯。 / プロジェクトを安全に準備できませんでした（読み込み不可、未対応、または大きすぎます）。コンパイルは実行されていません。 / 프로젝트를 안전하게 준비할 수 없습니다(읽을 수 없음, 지원되지 않음 또는 너무 큼). 컴파일하지 않았습니다. / No se pudo preparar el proyecto de forma segura (ilegible, no compatible o demasiado grande); no se compiló nada. |
+| `TexCompileProviderUnsupported` / `tex.compile.provider_unsupported` | This project selects a TeX engine that this build cannot use. Select the bundled engine to compile. / 此项目选择了此版本无法使用的 TeX 引擎。请选择内置引擎后再编译。 / 此專案選擇了此版本無法使用的 TeX 引擎。請選擇內建引擎後再編譯。 / このプロジェクトは、このビルドでは使用できない TeX エンジンを選択しています。同梱エンジンを選択してからコンパイルしてください。 / 이 프로젝트는 이 빌드에서 사용할 수 없는 TeX 엔진을 선택했습니다. 번들 엔진을 선택한 후 컴파일하세요. / Este proyecto selecciona un motor de TeX que esta versión no puede usar. Selecciona el motor incluido para compilar. |
+| `TexCompileUnavailable` / `tex.compile.unavailable` | The bundled TeX engine or its sandbox is unavailable or failed verification; nothing was compiled. / 内置 TeX 引擎或其沙箱不可用或校验失败；未执行编译。 / 內建 TeX 引擎或其沙箱無法使用或驗證失敗；未執行編譯。 / 同梱の TeX エンジンまたはサンドボックスが利用できないか検証に失敗しました。コンパイルは実行されていません。 / 번들 TeX 엔진 또는 샌드박스를 사용할 수 없거나 검증에 실패했습니다. 컴파일하지 않았습니다. / El motor de TeX incluido o su sandbox no está disponible o no superó la verificación; no se compiló nada. |
+| `TexCompileEngineFailed` / `tex.compile.engine_failed` | The TeX engine failed before producing a usable result. / TeX 引擎在生成可用结果前失败。 / TeX 引擎在產生可用結果前失敗。 / TeX エンジンが使用可能な結果を生成する前に失敗しました。 / TeX 엔진이 사용 가능한 결과를 만들기 전에 실패했습니다. / El motor de TeX falló antes de producir un resultado utilizable. |
+| `TexCompileOutputRejected` / `tex.compile.output_rejected` | The compiled output was rejected because it was too large or invalid. / 编译产物因过大或无效而被拒绝。 / 編譯產物因過大或無效而被拒絕。 / コンパイル結果が大きすぎるか無効なため拒否されました。 / 컴파일 결과가 너무 크거나 유효하지 않아 거부되었습니다. / La salida compilada se rechazó porque era demasiado grande o no válida. |
+| `TexCompileStopFailed` / `tex.compile.stop_failed` | The TeX process could not be stopped safely; no preview was updated. / 无法安全停止 TeX 进程；未更新预览。 / 無法安全停止 TeX 處理程序；未更新預覽。 / TeX プロセスを安全に停止できませんでした。プレビューは更新されていません。 / TeX 프로세스를 안전하게 중지할 수 없습니다. 미리보기가 갱신되지 않았습니다. / No se pudo detener el proceso de TeX de forma segura; no se actualizó la vista previa. |
+| `TexCompileInternal` / `tex.compile.internal` | Compilation could not be completed because of an internal error; no preview was updated. / 因内部错误无法完成编译；未更新预览。 / 因內部錯誤無法完成編譯；未更新預覽。 / 内部エラーのためコンパイルを完了できませんでした。プレビューは更新されていません。 / 내부 오류로 컴파일을 완료할 수 없습니다. 미리보기가 갱신되지 않았습니다. / No se pudo completar la compilación por un error interno; no se actualizó la vista previa. |
+| `TexCompileDiagnostics` / `tex.compile.diagnostics` | Diagnostics / 诊断 / 診斷 / 診断 / 진단 / Diagnósticos |
+| `TexCompileLogTruncated` / `tex.compile.log_truncated` | The log or diagnostics were truncated. / 日志或诊断已截断。 / 日誌或診斷已截斷。 / ログまたは診断は切り詰められました。 / 로그 또는 진단이 잘렸습니다. / El registro o los diagnósticos se truncaron. |
+| `TexPreviewTitle` / `tex.preview.title` | Preview / 预览 / 預覽 / プレビュー / 미리보기 / Vista previa |
+| `TexPreviewEmpty` / `tex.preview.empty` | No preview yet. / 尚无预览。 / 尚無預覽。 / プレビューはまだありません。 / 아직 미리보기가 없습니다. / Aún no hay vista previa. |
+| `TexPreviewReady` / `tex.preview.ready` | Preview is up to date. / 预览为最新。 / 預覽為最新。 / プレビューは最新です。 / 미리보기가 최신 상태입니다. / La vista previa está actualizada. |
+| `TexPreviewOutdated` / `tex.preview.outdated` | Preview is out of date. / 预览已过期。 / 預覽已過期。 / プレビューは古くなっています。 / 미리보기가 오래되었습니다. / La vista previa está desactualizada. |
+| `TexPreviewMeta` / `tex.preview.meta` | Revision {revision} · {time} / 修订 {revision} · {time} / 修訂 {revision} · {time} / リビジョン {revision} · {time} / 리비전 {revision} · {time} / Revisión {revision} · {time} |
+
+- 校验：`tests/tex_compile_contract.rs` 断言全部 23 个 ID 的 key、六语言 exact copy、argument_names（含 `TexPreviewMeta` 两参数/其余空）、non-critical、`MessageId::ALL` 唯一/覆盖（含前置卡的 `.ids` slice）、missing catalog fallback；`TexPreviewMeta` 校验参数替换后格式。时间由现有 UTC 格式化助手生成，不在 UI 静态缓存译文。
+- 文案显示：`TexCompileRunning` 可作状态；`TexCompileCancel` 是取消按钮；`Compile` 按钮用 `TexCompile`；错误状态与按钮可访问名都从 `MessageId` 渲染（中文/日文长文案在 420px 宽要换行/不截断）。
+
+---
+
+## 5. 文件白名单与行预算
+
+> 规则：业务源码文件建议 ≤400、超过 300 就拆分；测试按行为域拆，单文件 >800 必须拆。**本地化 registry 行数问题由独立前置卡统一解决（`.ids` slice + build.rs 生成 enum/`ALL`，旧 570 ID 顺序不变，删除/迁移 `message_id_registry.rs`）**；本片依据前置后基线，不手工改 `message_id.rs` 或旧 registry，只新增 `message_id_slices/30_tex_compile.ids`（23 行）。前置卡未批准/未落盘前 T4 不开始；其生成文件的行数/白名单由前置卡负责，T4 开工前重取 `wc -l` 确认基线。本片剩余手动本地化改动：`message_keys.rs` 459→463、`message_metadata.rs` 68→71、六个 base builtin 各 +1 行（523/587/550/520/436/439），以及新 `message_keys_tex_compile.rs`/`message_criticality_tex_compile.rs`/`builtin/tex_compile/*`。除下文列出的文件外不改任何源码、Cargo 第三方依赖版本、docs、旧端或 `NekoWite_win`。
+
+### 5.1 修改的既有文件（仅小接缝，禁止顺手重构）
+
+| 文件 | 预计增量/用途 |
+|---|---|
+| `Cargo.toml`、`Cargo.lock` | +1 workspace member；lock 增本地 `nekooffice-tex-worker` 包条目与 `nekooffice-storage -> nekooffice-tex` 本地依赖边（无环），不升级第三方版本 |
+| `crates/nekooffice-storage/Cargo.toml` | +`sha2 = "=0.11.3"`（已锁定，供 `TexCompileDigest::of_input`）+ **`nekooffice-tex = { path = "../nekooffice-tex" }`**（P1-7：仅用于 `RawTexDiagnostics` 类型；tex 只依赖 toml，无环）+ `[features] test-support = []`（P2-4）；serde/serde_json 已有 |
+| `apps/nekooffice/Cargo.toml` | `[dev-dependencies] nekooffice-storage = { path = "../../crates/nekooffice-storage", features = ["test-support"] }`（仅测试构建；不改变主构建 feature） |
+| `crates/nekooffice-platform/Cargo.toml` | +`serde_json = "=1.0.157"`（已锁定，供 qualification record 严格解析；worker JSON 走 storage 协议类型）；`[dev-dependencies] nekooffice-storage = { path = "../nekooffice-storage", features = ["test-support"] }`（测试用 malformed/request fixture） |
+| `crates/nekooffice-tex/src/lib.rs` | +4 导出 compile 模块（raw diagnostic parser） |
+| `crates/nekooffice-storage/src/lib.rs` | +8 导出 tex_compile |
+| `crates/nekooffice-platform/src/lib.rs` | +8 导出 LinuxTexCompilePort |
+| `crates/nekooffice-localization/src/lib.rs` | +1 新 criticality 模块 |
+| `crates/nekooffice-localization/src/builtin/mod.rs` | +2 注册 tex_compile builtin |
+| `crates/nekooffice-localization/src/message_keys.rs` | +4 早期分支调用 `message_keys_tex_compile`（459→463） |
+| `crates/nekooffice-localization/src/message_metadata.rs` | +3 `TexPreviewMeta => &["revision","time"]`（68→71） |
+| `crates/nekooffice-localization/src/message_criticality.rs` | +3 `is_non_critical_tex_compile` 接入 |
+| `crates/nekooffice-localization/src/builtin/{en,es,ja,ko,zh_cn,zh_tw}.rs` | 各 +1 `entries.extend(super::tex_compile::<locale>::entries())`（实际 HEAD 523/587/550/520/436/439 → +1，仍 ≤600） |
+| `apps/nekooffice/src/app.rs` | +20 AppProps 字段/注入/PartialEq |
+| `apps/nekooffice/src/identity.rs` | +18 生产组装 LinuxTexCompilePort（固定 manifest/qualification 解析；失败注入 Unavailable） |
+| `apps/nekooffice/src/startup_migration/note_file_ports.rs` | +45 UnavailableTexCompilePort + 共享指针 |
+| `apps/nekooffice/src/startup_migration/wiring.rs` | +5 传入 port |
+| `apps/nekooffice/src/note.rs` | +20 模块声明/ActiveTexView compile 摘要 |
+| `apps/nekooffice/src/note/note_ui.rs` | +16 字段/初始化 |
+| `apps/nekooffice/src/note/note_ports.rs` | +10 port/builder |
+| `apps/nekooffice/src/note/note_session.rs` | +5 `next_compile_job`/`tex_compiles` 字段/初始化 |
+| `apps/nekooffice/src/note/note_session_tex.rs` | +35 edit/undo/redo hook（成功提交后调 `tex_compile` 失效） |
+| `apps/nekooffice/src/note/note_session_tex_project.rs` | **+35（P1-6 必列）** 新增 `open_tex_project_with_compile`/`open_tex_project_with_context`，bind 失败回滚时清 `tabs/tex_tabs/tex_compiles`；旧 `open_tex_project` 委托 None；≤500 |
+| `apps/nekooffice/src/note/note_session_view.rs` | +10 ActiveTexView.compile 从 map 取摘要 |
+| `apps/nekooffice/src/note/note_close_prompt.rs` | +8 `CloseProgress::Done` 循环改用 `remove_tex_tab` |
+| `apps/nekooffice/src/note/note_session_tex_bound_save.rs` | +16 reconciling 失效 compile |
+| `apps/nekooffice/src/note/tex_project.rs` | +4 re-export context 类型 |
+| `apps/nekooffice/src/note/tex_project/model.rs` | +20 `PreparedTexProject` 附加/读取 `TexCompileContext`（不改变现有 `new`/`into_parts` 签名） |
+| `apps/nekooffice/src/note/tex_project/worker.rs` | +20 从 snapshot/root/relative/config 构造 context 并附加 |
+| `apps/nekooffice/src/note/tex_project_flow.rs` | +10 取 context 调 `open_tex_project_with_compile` |
+| `apps/nekooffice/src/note/tex_editor.rs` | +8 调用新 `tex_compile::view::panel`（具体 UI 在独立新文件，保持 <400 行） |
+
+### 5.2 新增生产文件（均 ≤400，超 300 已拆）
+
+| 文件 | 预计行数 | 责任 |
+|---|---:|---|
+| `crates/nekooffice-tex/src/compile.rs` | 40 | 模块/常量/导出 |
+| `crates/nekooffice-tex/src/compile/diagnostic.rs` | 180 | raw 诊断类型/净化/限制 |
+| `crates/nekooffice-tex/src/compile/diagnostic/parse.rs` | 280 | log/blg 原始 token 解析（不信任路径） |
+| `crates/nekooffice-storage/src/tex_compile.rs` | 70 | 模块导出 |
+| `crates/nekooffice-storage/src/tex_compile/limits.rs` | 70 | 全部预算/常量（与 worker gate 契约测试） |
+| `crates/nekooffice-storage/src/tex_compile/input.rs` | 280 | `TexCompileFile/Bytes/Input/OutputNames` |
+| `crates/nekooffice-storage/src/tex_compile/digest.rs` | 160 | `TexCompileDigest::of_input` canonical SHA-256 |
+| `crates/nekooffice-storage/src/tex_compile/pdf.rs` | 200 | `TexCompilePdf::new` 完整基础 PDF 校验（单一实现） |
+| `crates/nekooffice-storage/src/tex_compile/snapshot.rs` | 260 | snapshot request/outcome/refusal（含 TimedOut） |
+| `crates/nekooffice-storage/src/tex_compile/request.rs` | 280 | request/prepared/result/status/failure/port/构造函数/clock trait（sealed fields） |
+| `crates/nekooffice-storage/src/tex_compile/protocol.rs` | 220 | `TexWorkerOutcomeV1` encode/decode、job_id/边界校验 |
+| `crates/nekooffice-storage/src/tex_compile/diagnostic.rs` | 180 | `TexDiagnostic` + `map_diagnostics`（canonical 路径） |
+| `crates/nekooffice-storage/src/tex_compile/test_support.rs` | 120 | 仅 `cfg(any(test, feature="test-support"))`：malformed result/request fixture；生产不可构造 |
+| `crates/nekooffice-tex-worker/Cargo.toml` | 20 | 本地依赖：storage、sha2；`rustix = { version = "=1.1.6", default-features = false, features = ["std","fs","process","thread","mount","time","event","pipe","runtime"] }`；`[lints.rust]` 设置 `unsafe_code = "deny"` 与 `deprecated = "deny"`（覆盖 lib+bin 所有 target；仅 `sys.rs` 模块级 allow；无 net/io_uring/mm/pty/all-apis；worker 协议编解码复用 storage，不直接依赖 serde_json） |
+| `crates/nekooffice-tex-worker/src/lib.rs` | 70 | 导出/模块；`#![deny(unsafe_code)]` + `#![deny(deprecated)]`（lib crate 根） |
+| `crates/nekooffice-tex-worker/src/sys.rs` | 180 | **唯一** `#![allow(unsafe_code)]` 模块：精确调用 `rustix::thread::unshare_unsafe(rustix::thread::UnshareFlags::NEWUSER \| UnshareFlags::NEWNS)`（rustix 1.1.6 签名 `pub unsafe fn unshare_unsafe(flags: UnshareFlags) -> io::Result<()>`；`thread` feature 必需）+ `CommandExt::pre_exec` fd 继承/close_range；单线程/非 FILES flags 的 `// SAFETY:` 注释、无业务逻辑/无用户可控指针；不调用 deprecated `thread::unshare`；review/compile 策略强制 |
+| `crates/nekooffice-tex-worker/src/main.rs` | 150 | CLI/控制 fd/退出；独立 binary crate 根同样 `#![deny(unsafe_code)]` + `#![deny(deprecated)]` |
+| `crates/nekooffice-tex-worker/src/protocol.rs` | 80 | 调用 storage `TexWorkerOutcomeV1` + 写 stdout |
+| `crates/nekooffice-tex-worker/src/limits.rs` | 40 | 与 storage limits 契约一致 |
+| `crates/nekooffice-tex-worker/src/preflight.rs` | 220 | 固定资产校验（无 child） |
+| `crates/nekooffice-tex-worker/src/namespaces.rs` | 260 | 调用 `sys.rs` unshare 安全封装/共享 16MiB scratch tmpfs/`/tmp` tmpfs；无直接 unsafe/unshare_unsafe |
+| `crates/nekooffice-tex-worker/src/seccomp.rs` | 160 | 616B/77 指令 BPF（hash 契约） |
+| `crates/nekooffice-tex-worker/src/bwrap.rs` | 200 | bwrap args/mounts/dynamic main cwd/env |
+| `crates/nekooffice-tex-worker/src/launch.rs` | 300 | prlimit spawn、procs 记录、控制 fd 取消、timeout、整树确认 |
+| `crates/nekooffice-tex-worker/src/output.rs` | 280 | `<job>` 白名单/配额/sparse/排序校验（调用 storage PDF 校验） |
+| `crates/nekooffice-tex-worker/src/publish.rs` | 220 | O_TMPFILE+linkat/fsync/durability |
+| `crates/nekooffice-tex-worker/src/cleanup.rs` | 140 | 仅本 job 的安全清理 |
+| `crates/nekooffice-platform/src/linux_tex_compile.rs` | 220 | port 实现/编排/资格与 preflight |
+| `crates/nekooffice-platform/src/linux_tex_compile/trust.rs` | 240 | NKO-127 manifest/`LinuxEnginePackScope` 固定 worker+Tectonic+TTB+format pin |
+| `crates/nekooffice-platform/src/linux_tex_compile/qualification.rs` | 220 | 固定 qualification.json 读取/结构/scope/pins 校验 |
+| `crates/nekooffice-platform/src/linux_tex_compile/clock.rs` | 70 | `SystemTexCompileClock` 实现 `TexCompileClock`（测试注入固定 clock） |
+| `crates/nekooffice-platform/src/linux_tex_compile/snapshot.rs` | 300 | 只读 compile snapshot + 30s deadline |
+| `crates/nekooffice-platform/src/linux_tex_compile/job.rs` | 300 | job 目录/新 staging（无 `/in/main.tex`）/清理 |
+| `crates/nekooffice-platform/src/linux_tex_compile/launch.rs` | 280 | worker spawn/control fd/procs/watchdog 整树终止 |
+| `crates/nekooffice-platform/src/linux_tex_compile/result.rs` | 240 | 有界读回/共享协议解码/重算 SHA/映射 |
+| `crates/nekooffice-platform/src/linux_tex_compile/test_seam.rs` | 140 | 仅 cfg(test) 故障注入 |
+| `apps/nekooffice/src/note/tex_compile.rs` | 50 | 模块导出 |
+| `apps/nekooffice/src/note/tex_compile/context.rs` | 140 | 项目来源/上下文 |
+| `apps/nekooffice/src/note/tex_compile/model.rs` | 320 | ticket/run(Preparing/Running/Cancelling)/preview/outcome 状态 |
+| `apps/nekooffice/src/note/tex_compile/worker.rs` | 300 | prepare(snapshot/校验/digest) + execute(compile/raw 诊断) 两阶段后台 worker |
+| `apps/nekooffice/src/note/tex_compile/flow.rs` | 300 | begin/prepare-complete/bind/cancel/complete/invalidation/close |
+| `apps/nekooffice/src/note/tex_compile/messages.rs` | 120 | 失败→MessageId 纯映射 |
+| `apps/nekooffice/src/note/tex_compile/view.rs` | 280 | 按钮/状态/诊断/预览卡 |
+| `apps/nekooffice/src/note/tex_compile/view/diagnostics.rs` | 160 | 诊断行与截断提示 |
+| `crates/nekooffice-localization/src/message_criticality_tex_compile.rs` | 70 | 23 ID non-critical 分类 |
+| `crates/nekooffice-localization/src/message_keys_tex_compile.rs` | 90 | key 单独登记 |
+| `crates/nekooffice-localization/src/message_id_slices/30_tex_compile.ids` | 23 | 前置卡 `.ids` slice；23 个新 ID 归入，由 build.rs 生成 enum/`ALL` |
+| `crates/nekooffice-localization/src/builtin/tex_compile/mod.rs` | 10 | builtin 模块 |
+| `crates/nekooffice-localization/src/builtin/tex_compile/{en,es,ja,ko,zh_cn,zh_tw}.rs` | 各约 150 | 六语言原文（按现有 RawMessage 风格） |
+
+> `attach.rs` 已删除（P1-6）：编译状态构造/回滚并入 `note_session_tex_project.rs` 的 `open_tex_project_with_compile`，避免双 API。`worker/output/pdf.rs` 删除：PDF 校验统一在 storage `tex_compile/pdf.rs`。旧 `tex/compile/diagnostic/map.rs` 删除：路径映射统一在 storage `tex_compile/diagnostic.rs`。
+
+### 5.3 新增测试文件（按行为域拆；单文件 >800 拆）
+
+| 文件 | 预计行数 | 覆盖 |
+|---|---:|---|
+| `crates/nekooffice-tex/tests/compile_diagnostics.rs` | 500 | raw parser/净化/截断/真实日志样本（不含项目路径判定） |
+| `crates/nekooffice-storage/tests/tex_compile.rs` | 550 | DTO 不变量/输入预算/输出名/Debug 脱敏/digest 重排不变与 main/config 变化 |
+| `crates/nekooffice-storage/tests/tex_compile_pdf.rs` | 450 | PDF 结构校验共享向量/坏 magic/EOF/startxref/尾部垃圾 |
+| `crates/nekooffice-storage/tests/tex_compile_protocol.rs` | 450 | `TexWorkerOutcomeV1` v/job_id 必填/未知字段/超限/trailing/roundtrip |
+| `crates/nekooffice-storage/tests/tex_compile_diagnostic.rs` | 450 | canonical 路径映射 nested/越界/绝对/非 UTF-8/NUL/`..` |
+| `crates/nekooffice-tex-worker/tests/output_gate.rs` | 700 | 动态 `<job>` 白名单/配额/sparse/PDF/发布/failpoint/共享 PDF 校验 |
+| `crates/nekooffice-tex-worker/tests/worker_protocol.rs` | 550 | CLI/`--main` 校验/control fd 单字节/EOF/JSON job_id/清理/崩溃路径 |
+| `crates/nekooffice-platform/tests/linux_tex_compile.rs` | ≤750 | 入口+真实资产门（拆子模块见下） |
+| `crates/nekooffice-platform/tests/linux_tex_compile/{success,failures,snapshot,concurrency,cancel_timeout}.rs` | 各 400–750 | 真实 Tectonic 正向/负向/快照/并发/取消超时、动态输出名、nested staging |
+| `crates/nekooffice-platform/tests/linux_tex_compile/{trust,qualification,watchdog,live_quota}.rs` | 各 350–750 | worker/Tectonic pin 篡改无 child、资格缺失/不符 disabled、SIGKILL worker 无残留、共享 tmpfs flags/写满/宿主盘无增长 |
+| `apps/nekooffice/tests/tex_compile.rs` | ≤750 | app 无头流程入口 |
+| `apps/nekooffice/tests/tex_compile/{success,failures,stale,cancel_timeout,close_reopen,locale_layout,support}.rs` | 各 300–750 | 两阶段 digest 绑定、错 job/None/旧代、六语言布局、关闭/重开、守卫 |
+| `apps/nekooffice/src/note/tex_compile_flow_guard.rs` | ≤650 | 纯 session 顺序不变量/所有 edit/undo/close/reconciling/open rollback 路径 guard |
+| `crates/nekooffice-localization/tests/tex_compile_contract.rs` | 500 | 23 ID 六语言 exact/non-critical/参数/ALL（含前置 `.ids` slice）/metadata/builtin extend |
+| `apps/nekooffice/tests/tex_compile_true_window` 的证据脚本/记录 | ignored target 下 | Wayland/X11 真窗，不提交源码外生成物 |
+
+> **测试启用方式（P2-4）**：`apps/nekooffice/tests/tex_compile*` 与 `crates/nekooffice-platform/tests/linux_tex_compile*` 通过各自 `Cargo.toml` 的 `[dev-dependencies] nekooffice-storage = { ..., features = ["test-support"] }` 启用 malformed/request fixtures；这些 integration tests 不再依赖 `#[cfg(test)]` 的 storage 内部可见性。生产构建/发布命令不得启用 `test-support`，并以 `cargo check`/符号检查确认无 `malformed_result_for_test`/`malformed_request_for_test`。状态矩阵测试必须覆盖 `Preparing`/`Running`/`Cancelling` × 正常/错 ticket/None/旧代/Preparing 收到 execute result 全部组合。
+
+### 5.4 实施任务拆分（每个可独立测试/回退）
+
+1. **T1 纯模型**：`nekooffice-tex` raw diagnostics + `nekooffice-storage` DTO/limits/digest/PDF/协议/诊断映射/port；测试：`cargo test -p nekooffice-tex compile`、`cargo test -p nekooffice-storage tex_compile`；无 IO/无 UI，回退删文件与 lib 导出。
+2. **T2 产品 worker gate**：新 crate worker（先不接 app）；按 §5.2 精确 rustix features/unsafe 限定；测试真实资产/动态输出名/`<job>` 输出 gate/共享 scratch tmpfs flags+写满+宿主无增长/取消超时/两阶段 `procs` 原子记录+SIGKILL between-spawn/PID reuse/child-launcher quick-exit/worker SIGKILL 整树清理/protocol job_id/bwrap-prlimit pin；回退删 crate 与 workspace/lock 本地条目。
+3. **T3 platform adapter**：`LinuxTexCompilePort` + manifest/qualification 信任根（worker/Tectonic/TTB/format/**bwrap/prlimit**）+ config 参与 platform 重算 digest + 新 staging/snapshot/job/launch/result/clock；测试真实 Tectonic nested/root/cjk 夹具（production-identical input，config 不 stage）、篡改无 child、资格缺失禁用、watchdog 整树、固定 clock；回退仅删 adapter 文件/lib 导出。
+4. **T4 app 接线与文案**：前置 `.ids`/build.rs 卡落盘后，新增 `message_id_slices/30_tex_compile.ids`、metadata/builtin extend/key 注册，及 session/两阶段 prepare-bind-execute/flow/UI；测试 headless 流程/错 job+digest+None/守卫/六语言；回退删新模块与接线，恢复 `Unavailable` port（前置卡回退由整合 owner 单独处理）。
+5. **T5 真窗证据**：Wayland/X11 矩阵与 prep/pin；不改产品语义；回退仅撤证据目录（ignored）。
+
+---
+
+## 6. 测试矩阵
+
+### 6.1 领域 / 存储 / 解析 / 会话状态（headless）
+
+- **DTO/纯函数**：`TexCompileSnapshotRequest` 零 job、非法 main；`TexCompileInput` 文件数 257、单文件 8MiB+1、总计 32MiB+1、重复路径、缺失 main、排除目录、`..`、NUL、`nekooffice.toml` 混入；`TexCompileOutputNames::for_main` 各种 stem/控制字符/`.`/`..`；**prepare config/output 校验**：absent 或 `output == <job>.pdf` 接受，`build/main.pdf`/其它/目录路径 → `ProjectRejected` 且不 spawn，不写该路径；**`TexCompilePrepared`/`TexCompileRequest` 必须以 bounded config 参与 digest，config/main/任一 input 字节篡改后 `from_prepared`/platform 重算拒绝**；`TexCompileDigest::of_input` 对同内容重排不变、main 内存字节变化/配置字节变化/任一文件变化必变、不含 job/generation/timeout；`TexCompilePdf::new` 空/512KiB+1/缺 `%PDF-`/无 EOF/EOF 后垃圾/坏 startxref/截断/all 坏；`TexCompileLog` >64KiB/truncated；`TexWorkerOutcomeV1` v/job_id 必填、未知字段/超 16KiB/trailing 拒绝；Debug 不泄露 bytes/path/config；`TexCompileRequest` timeout 0/>120s、sealed 字段只读；`TexCompileResult` 字段私有/构造器 seal，`success/cancelled/timed_out/failed` 必带 digest，`pre_compile_failure` 只允许 EngineUnavailable/EngineInvalid/SupervisorSetupFailed；`TexCompileTicket` 只 `Clone` 不 `Copy` 的独立编译测试。
+- **诊断 parser + 映射**：raw parser 真实样本（`missing-package`、`syntax-error`、`write18`、citation `.blg`）→ raw file token/line/severity/message；storage `map_diagnostics`（依赖 `nekooffice-tex` 本地 path dep，无环）接收 `RawTexDiagnostics`：nested `main.tex`→`chapters/main.tex`、`ch1.tex`→`chapters/ch1.tex`、`../figures/neko.png`→`figures/neko.png`、`../refs.bib`→`refs.bib`、`/in/project/a.tex`→`a.tex`；`../`逃出根/绝对其它/非 UTF-8/NUL/控制字符/超长/空 → `file=None`；超 64 条 → truncated，不 panic、不生成链接；未知格式原文有限显示；跨 crate contract 测试保证 storage→tex path 依赖可编译。
+- **Session 状态机**（纯 `NoteSession` 无 UI）：
+  - `begin_tex_compile` 创建 **Preparing**、job 全局唯一、generation 从 0→1 递增、lease 只在 prepare；重复 begin 被阻塞；`complete_tex_compile_prepare` 成功才写入 expected digest 并转 **Running**，返回 execute request；`TexCompilePrepareOutcome` 的 Prepared/Cancelled/TimedOut/Failed 四态逐项验证，snapshot cancel/timeout 不进 Internal；序列耗尽 fail-closed；关闭/重开 generation 正确重置。
+  - 成功当前 ticket（job/generation/revision/expected digest + Success digest 全匹配）→ 替换 preview、last Completed、清 run；preview `outdated=None`；成功带 PDF 字节/大小/固定 clock 时间；**错 job、错 generation、缺 snapshot（None）、错 snapshot digest、旧 generation、旧 revision、已关闭 tab、以及 `Preparing` 状态收到匹配 ticket 的 execute result → 一律 Stale/拒绝且不改 preview/Preparing**；**`snapshot=None` 仅当 Failed(EngineUnavailable/EngineInvalid/SupervisorSetupFailed) 时按 pre-compile failure 映射为 Unavailable，不被误判 Internal；其它 None/成功伪造均拒绝**；fake port 返回 malformed/伪造 snapshot 负例通过 dev-dependency 启用的 `test-support` feature 构造（`malformed_result_for_test`），仅在测试构建可见。
+  - 失败/超时当前 ticket → 旧 preview 标 Outdated、不替换、last 对应 error、诊断保留；下次成功清 outdated；snapshot 30s 超时按 TimedOut；所有 `TexCompileFailure` 与 `TexCompilePrepareOutcome` 路径有 mapping guard 断言（含 `SupervisorSetupFailed`）。
+  - 取消先于 prepare/execute 完成（两阶段 × 两序）→ 无 success、显示 Cancelled、preview 不替换；完成先于取消 → 已发布后取消 no-op；prepare 成功但已 Cancelling 时丢弃 input 不 spawn execute；取消/失败/超时互不串。
+  - 编辑/undo/redo（Unchanged 不触发）→ ticket 立即作废、cancel flag置位（用可控 fake port 观察顺序）、preview 标 SourceChanged、旧状态/诊断清除；保存成功不改 preview；reconciling 作废并标 ProjectChanged。
+  - 打开/回滚：`open_tex_project` 旧路径无 compile 状态；`open_tex_project_with_compile` 仅在 bind 成功+identity 接受后插入 `tex_compiles`；模拟 bind 失败（`begin_close` Done/Prompt/其它）验证 `tabs/tex_tabs/tex_compiles` 全清、identity 不推进、不半绑定。
+  - 切签不改变 ticket；后台完成不改 active；主题/语言/字体变化不取消（模拟 signal）；关闭标签/窗口 Done 调 `remove_tex_tab` 并 cancel；迟到结果找不到 tab 忽略；已关闭标签的预览不复活。
+  - 并发：两个 tab/两个 fake job 乱序完成，各自只接受自己的 ticket；一取消一继续；旧结果不能把新预览标过期或替换。
+- **Guard 测试**：所有 `tex_tabs.remove` 调用点审计；`CloseProgress::Done` 分支、项目 bind rollback、窗口关闭；`file_lease` 只覆盖 prepare；`ActiveTexView` 不含 PDF bytes；`MessageId` 映射表覆盖 `TexCompileFailure` 全枚举（含 `SupervisorSetupFailed`）与 `TexCompilePrepareOutcome` 全路径且无错误 fallback；`TexCompileState::new` 只有单参数、`TexCompileCancelReason::Closed` 全路径可达；`TexCompileTicket` 非 Copy 的 compile-only 测试。
+- 命令：`cargo test -p nekooffice-tex compile`、`cargo test -p nekooffice-storage tex_compile`、`cargo test -p nekooffice-app note::tex_compile`。
+
+### 6.2 平台 adapter / 真实 Tectonic（Linux x86_64）
+
+- **输入 digest/config 重算（P0-1/P0-3）**：platform 在创建 job 前、读回后都用 `request.input()+request.config()` 重算 `TexCompileDigest::of_input` 并对比 `request.snapshot()`；通过 `nekooffice-storage` 的 `test-support` feature（platform dev-dependency 启用）提供 `malformed_request_for_test` 篡改 config/main/任一 input 字节/expected snapshot → `Internal`、无 job/无 child/无发布；worker 侧 staged 文件逐文件 SHA 核对；fake port 返回伪造 snapshot/None 的拒绝在 §6.3 覆盖；未启用 feature 的 production `cargo check` 必须不存在这些构造符号。
+- **信任根/资产 preflight（P0-4/P0-5/P1-6）**：manifest/qualification record 缺失/不可读/错 schema/错 target/arch/scope/result/evidence refs、worker/Tectonic/TTB/format 大小/SHA 不符、**bwrap/prlimit 路径不存在/非绝对/错 size/SHA/version/PATH 无回退**、symlink 祖先/叶、format cache 多文件/少文件、policy/BPF SHA 不符 → 端口 Unavailable（disabled）或无 child（可观察 child pid）；**篡改 worker 可执行文件必须在 exec 前拒绝**；篡改固定 Tectonic/bwrap/prlimit 在 worker/Tectonic spawn 前拒绝；补固定 clock 下 `published_at_unix_ms` 可重复测试。
+- **真实正向夹具**（沿用/移植 `spikes/nekooffice-tex/fixtures`，且新增 nested main 变体）：
+  - minimal、article、amsmath、cjk、image、citation；每个验证 exit 0、`<job>.pdf` 字节通过 gate、日志有界、项目文件前后 SHA/mtime/inode 不变；
+  - **nested staging（P0-1/P2-9）**：production-identical input set（config 不写入 `/in`，仅进入 `TexCompilePrepared`/request digest）下 `chapters/main.tex` 含 `\input{ch1}`、`\includegraphics{../figures/neko.png}`、`\cite{knuth1984}`+`\bibliography{../refs}`；验证 stage 只有 `/in/project/chapters/main.tex`（内存只、无旧盘 main、无 `/in/main.tex`、无 `nekooffice.toml`）、cwd/PWD main 父目录、argv `/in/project/chapters/main.tex`、PDF 文本含 memory/include/citation/image、诊断映射相对 main dir；同时保留 root main/`paper.tex` 输出名 `<job>` 与 cjk/amsmath 回归；**在正式 worker/bwrap/shared 16 MiB tmpfs 下重跑并把该次输出作为 qualification 的 production argv/gate 矩阵证据，旧 gate 18-case 单独列 legacy output-gate 证据**；
+  - 编辑器有未保存改动（main 字节与磁盘不同，含旧磁盘 marker）→ 编译使用内存字节，项目磁盘字节不变；dirty 保持；digest 覆盖内存 main/config（改任一字节 digest 变化；同内容重排不变）；
+  - 新输入配额：256 文件边界/32 MiB 边界/8 MiB 单文件边界；超限拒绝无 child；snapshot 30s deadline 用注入慢 FS/clock seam 验证超时、lease 释放、不启动 execute。
+- **真实负向/安全**：
+  - missing-package、syntax-error → exit 1 `CompileFailed` + 诊断；没有 PDF；不发布；
+  - write18 → exit 0 但 marker/leak 文件不存在，日志含 disabled；按 gate 可发布有效 PDF；
+  - path-escape-read/write/tmp → host 读取全 NO、host 无文件、`/tmp` 只在私有 tmpfs；write 不被发布；
+  - 固定 argv/调用校验：拒绝缺 `-b`、URL bundle、额外参数、非法/绝对/`..` main、非法 output stem；argv 只匹配 `/app/tectonic --untrusted --only-cached --keep-logs --outdir /out -b /bundle/bundle.ttb -- /in/project/<main>`；
+  - oversize/fsize → exit 153/输出超限 `OutputFileSizeExceeded`/`OutputRejected(PdfTooLarge)`，无发布；坏 PDF/空/截断/尾部垃圾/坏 startxref 全部由共享 `TexCompilePdf::new` 拒绝；
+  - 输出目录含 symlink/FIFO/dir/未知/重复名/硬链接/sparse、`<job>.pdf/log/blg` 外条目 → `OutputRejected`，启动前非空 `/out` 拒绝无 child；
+  - **共享 scratch tmpfs live 配额真实证据（P1-12 必做）**：16 MiB scratch + 16 MiB `/tmp` 挂载成功；helper 验证 `/out,/profile,/run,/cache,/tmp` 为 `nosuid,nodev,noexec`（写成功、exec EACCES、/in /bundle /format-cache /app 仍 EROFS）；写满 16 MiB（大文件/多文件）→ Tectonic 失败或输出被拒、无发布成功、无残留具名 PDF/job、宿主盘 before/after 无增长（检查 host 挂载目录与空间）；挂载/flags 失败 → `SupervisorSetupFailed` 不启动 Tectonic、不回退 host bind；清理失败字段可见；
+  - 权限：项目不可读 → `PermissionDenied`/`ProjectRejected`；输出/结果目录权限 injected error → `PublishFailed/Internal`；
+  - TOCTOU fixture：root 替换/主文件替换/符号链接祖先 → `Changed`/`Unsafe`，不启动；worker/Tectonic manifest probe 后替换留给残余风险测试/注释，不假称消除。
+- **取消/超时/进程/watchdog**：timeout fixture（`\loop\iftrue\repeat`）3s；cancel 1.2s；取消先在 prepare（snapshot `TexCompilePrepareOutcome::Cancelled`）、再在 execute 阶段、成功刚完成但结果未交 UI；snapshot 30s timeout 映射 `TimedOut`；控制 fd 单字节 `'C'`/EOF/未知字节（fail-closed）；验证 supervisor flag 来源、host wait、pgrp gone、无发布、无 cleanup 竞争；pgrp 不消失分支用 test seam → `ProcessTreeNotGone`；**两阶段 `procs` 原子记录**：SIGKILL between-spawn/record、半写/缺失记录、**child/launcher 快退出（missing-package、syntax-error 正常 `CompileFailed`，记录为 `ExitedEarly` 或缺失但 outcome 有效，不误报 `SupervisorSetupFailed`）**、PID reuse mock（starttime/pgid 不匹配不发信号）、真实 timeout 夹具运行中 SIGKILL worker 后读取 `procs`/pidfd 杀整树并确认无 bwrap/Tectonic 后代、无残留 output、无预览、下一 job 可启动；取消 fd EOF（app 退出）→ worker 停止；worker 崩溃/被杀无 outcome → Internal/无 preview。
+- **并发**：两个真实 Tectonic job 并行（一个 timeout/cancel，一个正常）；job 目录/结果互不串；一个失败不污染另一个；同一资产只读 hash before/after 不变；动态输出名 `<job>.pdf` 各自隔离。
+- **清理/满盘**：发布/复制/fsync/link failpoint（ENOSPC/EIO）→ 无可见半成品、sentinel 不变；cleanup 失败 → `CleanupFailed`、不显示成功；worker/结果遗留不留在用户项目/用户 PDF 路径。
+- **契约/策略测试**：worker/storage limits 常量一致；BPF 字节长度/指令数/SHA2 等于 `616B/77/e812c0a9...`（x86_64）；storage/gate 输出预算值相等；TTB/binary/format hash 常量与证据一致；`TexWorkerOutcomeV1` job_id 强制、protocol roundtrip；`TexCompileDigest`/`TexCompilePdf`/`TexCompileOutputNames` 共享向量；**worker 编译/策略测试**：`cargo check -p nekooffice-tex-worker`（lib+bin 均启用 `unsafe_code=deny`/`deprecated=deny`）、`rg unsafe` 仅命中 `sys.rs`、验证 `sys.rs` 单线程 `unshare_unsafe(UnshareFlags::NEWUSER | UnshareFlags::NEWNS)` 精确调用存在（`thread` feature 启用、Cargo lint deny 被 sys.rs allow 精确覆盖且未用 forbid）、`namespaces.rs` 不直接调用 unsafe/deprecated wrapper。
+- 命令：`cargo test -p nekooffice-platform --test linux_tex_compile`、`cargo test -p nekooffice-tex-worker`（需固定资产根/测试 manifest，缺失时明确 `blocked` 不假通过）；真实 worker 测试不得被 CI 静默跳过，发布前在资产存在环境跑。
+
+### 6.3 App 流程 / UI / 本地化（headless）
+
+- `tex-compile` 只在项目主标签出现/启用；内存 only TeX、成员标签、非项目标签无控件；provider 非 embedded / `output` 非 absent 或预期 `<job>.pdf` 显示禁用/拒绝原因；qualification/manifest 不符时 port 未注入，编译控件 disabled。
+- 运行中（Preparing/Running）显示 Compiling/Cancel，Compile 禁用；取消按钮点击后在 fake 慢 port 中进入 Cancelled；无 success 状态/预览；prepare 成功但取消先到不 spawn execute。
+- fake port 返回 success 但**错 job/错 generation/缺 snapshot(None)/错 snapshot digest/旧 revision/已关闭** → 无 Completed、无 preview；fake port 返回 `pre_compile_failure`=`EngineUnavailable`/`EngineInvalid`/`SupervisorSetupFailed` 且 snapshot=None → 正确映射 Unavailable、非 Internal；fake port 返回 malformed Success（经 app dev-dependency 的 `nekooffice-storage/test-support` feature 构造 `malformed_result_for_test`）或 None+其它失败 → Internal/拒绝；`Success` 正常构造必定带 `TexCompilePdf`+digest，空/坏 PDF 不可构造；固定 clock 的 `published_at_unix_ms` 在 UI/预览正确显示且可重复。
+- 失败/超时/snapshot 超时显示对应文案+诊断列表+日志截断提示；旧 preview 显示 outdated；成功后恢复 ready；预览 meta revision/time/bytes 正确。
+- 编辑/undo/redo 触发取消与过期；IME pending 阻止 begin；保存中/打开中/trash busy 禁用；reconciling 禁用/取消；切签继续；locale/theme/font signal 变化不取消；后台结果不抢焦点。
+- 六语言布局 960×640/420×640：按钮、状态、诊断、预览卡不溢出/不截断关键文字；可访问 name 来自本地化。`cargo test -p nekooffice-localization --test tex_compile_contract`、`cargo test -p nekooffice-app --test tex_compile`。
+
+### 6.4 真窗证据矩阵（Wayland 真实合成器 + X11）
+
+遵循仓库最近 TeX 卡的真窗 prep/pin 约定：从目标 commit `git archive` 干净构建、独立只读 pin、记录源 manifest before==after、备份旧证据、`verify.json`/`postcheck`、`mutations=0`、allowed/disallowed；驱动退出码与后检必须 0，不允许“自动关闭”掩盖失败。证据写 ignored `apps/desktop/src-tauri/target/nko-tex-compile-*`，不提交机器路径/secret。
+
+**后端**：Wayland 真实合成器（主路径，不以 Xvfb/Wayland-in-X 代称 Wayland）与 X11（Xvfb/X11 兼容）各一套；Linux X11 结果不得当 Wayland 证据，Xvfb 不得当真实合成器证据。
+
+**场景（每个后端）**：
+
+| 场景 | 操作 | 必须断言（AT-SPI 文本/可访问名 + 截图/事件） |
+|---|---|---|
+| `success_real_engine` | 真实项目主标签（含 nested main fixture），用 recording wrapper 把真实 `LinuxTexCompilePort` 透传并记录返回 PDF SHA；点击 Compile | 点击前无 Completed/无 preview；Preparing→Running→Compiled；`tex-preview-status` ready、meta revision/time、bytes = 返回 PDF 大小；记录 SHA 与 gate/证据一致（动态 `<job>.pdf`）；项目文件 before==after；无项目写入/无隐藏 `.nekooffice` 写 |
+| `failure_real_engine` | missing-package / syntax-error 夹具 | Failed + 诊断文本/行号（若可映射）；无 Completed、无 preview（或旧 preview 过期）；无 PDF 发布；日志截断提示仅在超限时出现 |
+| `cancel_real_engine` | timeout 夹具，点击 Compile 后点击 Cancel | 显示 Cancelled（非 Completed）；无 preview；取消按钮消失/Compile 可再用；证据/worker 无残留 pgrp、无文件 |
+| `stale_edit` | scripted slow port 或真实慢夹具：开始编译→编辑主文件→让旧结果晚到 | 旧 success 不显示完成、不替换旧预览；预览标 out of date；新编译成功后可恢复；revision 不串 |
+| `switch_tab / locale_switch` | 编译运行中切到另一标签；或切语言 en→zh-CN/ja；后台完成 | 不取消；完成后原标签显示 Completed/正确语言文案；不抢焦点/不切回 active；另一标签状态不变 |
+| `close_reopen_restart` | 编译运行中关闭标签；或完成后关闭/重开项目/重启 app | 关闭取消，迟到结果不复活；重开后无 preview、状态 Idle；再次真实编译成功；无持久化预览文件 |
+| `no_engine_no_success` | 注入缺资产/坏资产根/缺 qualification record（真实 port preflight/资格失败）或 fake EngineUnavailable | 显示 unavailable/禁用；无 Completed/无 preview；无 worker/无 child；项目源码仍可编辑/保存 |
+| `timeout_ui`（fake controlled） | 注入返回 TimedOut 的 port，验证 UI 状态/旧 preview 过期 | 显示 TimedOut、无 Completed、旧预览标注过期；真实 timeout 进程证据由 6.2 覆盖，不在真窗等 120s |
+
+**本地化矩阵**：
+
+- 六语言 `en/zh-CN/zh-TW/ja/ko/es` 的 exact 文案由 contract 测试覆盖；真窗 960×640 至少覆盖六语言静态状态（成功/失败诊断/过期预览/引擎不可用），420×640 至少覆盖 en/zh-CN/ja/es（长文案与换行最敏感），Wayland 与 X11 都跑；zh-TW/ko 在 420 若未跑须在记录中单独标注未覆盖，不得写“六语言全宽度通过”。若截图/布局失败按现有记录保留 5/6 等真实结果，不覆盖旧失败。
+- 截图按状态命名；AT-SPI 断言按可访问 name/文本（不只看内部 `test_id`）；每个 phase 记录 locale、backend、窗口尺寸、聚焦状态、press 路径。可访问区域：Compile/Cancel 按钮、`tex-compile-status`、诊断区域、预览区域都有本地化 label。
+
+**脚本/AT-SPI/合成输入约束（必须写入证据说明）**：
+
+- 真窗驱动通过 AT-SPI/NSH 测试接口触发按钮和合成文本输入；不证明物理键盘/显示/输入法，也不证明合成器级 HID。
+- 主审已接受（§7.3 #6）真实引擎成功场景使用一个**只观察不篡改**的 recording wrapper 端口（转发真实 port 并写 PDF SHA/字节数到测试夹具）证明产物；UI 状态仍来自真实 port。若使用 scripted fake port（stale/timeout/unavailable/错 job/digest），证据须明确标为“状态机/UI 路径证据，非引擎证据”。
+- 截图与 AT-SPI 二进制/驱动版本、`GDK_BACKEND`、合成器、pin 必须记录；不得用被截断的 `tail/head` 输出下结论，失败退出码/后检/文件计数必须完整保存。
+- 不读取/展示 host secret、CA、项目源码正文到截图外证据；日志证据只含本地化 UI 文本和允许的 SHA/大小/文件计数；路径脱敏规则沿用既有 evidences。
+- 运行前后项目目录 manifest（文件/大小/mtime/SHA）与全局没有写入检查；若测试 wrapper 记录文件，放在 test fixture/ignored root，不能进入项目根。
+
+### 6.5 验收最小命令（实施完成后由主审 fresh 复跑）
+
+- `cargo test -p nekooffice-tex compile`
+- `cargo test -p nekooffice-storage tex_compile`
+- `cargo test -p nekooffice-tex-worker`
+- `cargo test -p nekooffice-platform --test linux_tex_compile`
+- `cargo test -p nekooffice-localization --test tex_compile_contract`
+- `cargo test -p nekooffice-app --test tex_compile`
+- 仓库要求的 Linux gate（按 NekoOffice 当前 owner 指定）：`npx --yes pnpm typecheck`、`npx --yes pnpm lint`、`npx --yes pnpm test`、`npx --yes pnpm build`（若本片 repo 尚未接入这些脚本，按最近 NekoOffice 卡的实际 gate 命令执行并在记录中写清 exit 0；不得用“只跑了目标测试”冒充全门）。
+- 真窗证据另由 pin/prep 驱动跑 Wayland/X11 两后端并保存 exit 0、postcheck、截图/AT-SPI 计数；任一失败保留真实失败，不静默重跑覆盖。
+
+---
+
+## 7. 回退、非目标、已决问题、计划依赖与风险
+
+### 7.1 回退
+
+- 本片没有用户数据/项目文件写入、没有迁移、没有设置/历史/隐藏根写入、没有持久化预览；回退只撤销新增模块、port 注入、MessageId/builtin 与 UI 控件，恢复 `UnavailableTexCompilePort`，源码编辑/保存/恢复路径保持原样。
+- T1–T5 每步独立提交/回退；如果只回退 T2/T3，app 侧注入可退回 unavailable，不破坏已有 TeX 源码/保存功能。
+- 预览 PDF 只存在内存，回退/退出丢弃；job 目录局限私有 temp base，不进入用户项目或改名/删除用户文件。
+- 回退不触碰 `spikes/nekooffice-tex` 既有证据、旧 TeX 项目卡、旧成功/失败真窗证据、docs/规范文件。实现 subagent 不得改 `AGENTS.md`、`DEVELOPMENT-ROADMAP.md`、设计规范或计划；任何文档更新由主代理在冻结/记录时执行。
+
+### 7.2 非目标（再次冻结，防扩张）
+
+- 不新增系统 TeX provider、不解析 `system-tectonic`/`system-latexmk` 执行；不自动 fallback 到更宽权限 provider。
+- 不实现 PDF 页面渲染、PDF 导出/打印/外部打开、诊断点击跳转、SyncTeX、watch、自动编译、biblatex/biber、完整 TeX Live、Noto CJK 引擎替换、Agent `tex.compile`、**NKO-127 manifest 的生成/安装/签名**（只消费固定 manifest）、NKO-130 启动门、打包/签名/更新、其他 OS/架构。其中本片不实现页面渲染/显式另存/外部打开/诊断跳转是**主审接受的例外**（§0.2/§7.3 #1），不宣称 NKO-108 预览完成。
+- 不将 Linux x86_64 证据外推为跨平台完成；不将 spike 证据写成产品证据；不把“无 child 的失败”写成已执行编译。
+
+### 7.3 已决问题（v3 冻结；原开放问题逐项答复）
+
+1. **预览呈现边界（P0-2，已决定）**：主审 2026-12-26 接受本片例外——只做验证 PDF 结果 + 结果卡/元数据；不实现页面渲染、显式另存、外部打开；**显式另存/外部打开与错误点击跳转列为 NKO-108 后续未完成项**，不宣称 NKO-108 预览完成。若日后要求页面渲染，另立 PDF preview host 设计（渲染器/依赖/许可证/跨 OS），不能偷偷加 WebView/系统 Poppler。
+2. **共享 scratch tmpfs live 配额（P1-12，已决定接受）**：采用共享 16 MiB tmpfs 方案（`/out,/profile,/run,/cache`）+ `/tmp` 16 MiB；T2/T3 必须产出 flags/noexec/写满/宿主盘无增长/无残留证据；失败 fail-closed（不启动 Tectonic、不回退 host bind、不生成资格记录/禁用端口）。不再留作开放问题。
+3. **nested main / 路径语义（P0-1，已决定）**：Tectonic 按 **main 文件所在目录**解析相对输入（review-1 复现 + 本片路径语义证据）。冻结为真实相对路径 `/in/project/<main>` + main 内存字节覆盖、无 `/in/main.tex`/无旧 main 副本；cwd/PWD 为 main 父目录；argv 使用 `/in/project/<main>`。`staging-evidence/SUMMARY.md` 仅证明路径语义（fixture 含 config、未用 shared tmpfs）；T2/T3 必须以 production-identical input（config 不 stage）+ shared tmpfs + 新 argv/gate 矩阵重跑，旧 gate 18-case 单独列为 legacy output-gate 证据；不再保留旧 staging 设计。
+4. **输入配额（已决定）**：首版保持 256 文件 / 8 MiB 单文件 / 32 MiB 总量 / 30 s snapshot deadline；超限/超时 fail-closed 不截断。后续大项目需新卡片校准，不能在本片静默放宽。
+5. **CPU/超时（已决定）**：保持 `RLIMIT_CPU=20:30` 与 120 s wall timeout 并存（安全优先）；CPU 限制可能先触发并映射 EngineFailed；本片不调高，若要调整需新安全/性能实测。
+6. **真窗 recording wrapper（已决定接受）**：允许只观察不篡改的真实 port wrapper 记录 PDF SHA/字节数作为引擎产物证据；fake port 仅用于状态机/UI 路径并必须显式标注“非引擎证据”。见 §6.4。
+7. **取消/失败与旧预览新鲜度（已决定）**：用户取消不改源未变时的旧预览新鲜度；失败/超时（含 snapshot 超时）标 Outdated；编辑/依赖变化标 Outdated(SourceChanged/ProjectChanged)。与 LATEX §10.2/10.5 一致，测试按 §1.4 冻结。
+8. **Tectonic 产物白名单（已决定）**：按 main 叶 stem 动态期望 `<job>.pdf/.log/.blg`（`main.tex` 仍 `main.*`）；任何其它条目 gate 拒绝。0.1 首批受控 profile 仅保证 fixtures；额外合法输出支持需新卡片。
+9. **非 UTF-8 项目文件名（已决定）**：fail-closed `UnsupportedName`；本片不支持 raw-byte 文件名，不静默丢文件。支持需独立路径/UI/诊断设计。
+10. **失败后旧预览（已决定）**：按规范，失败/超时即使 revision 未变也把旧预览标 Outdated(CompileFailed/TimedOut)，保留字节但不显示“当前 revision 已就绪”；成功后清除过期标记。
+
+### 7.4 与计划依赖 / NKO-120 表述（冻结用措辞）
+
+- **NKO-107**：已完成/既有项目主文件绑定与保存切片作为本片前置使用；本片不改保存语义、不依赖项目成员激活切片的新 API 之外的东西。若项目上下文尚无 root identity，本片新增 `TexCompileContext` 显式携带，不从全局 active root 推导。
+- **NKO-018**：本片复用 018 固定 Tectonic/bundle/format 与 018.1 gate 的已证数字和算法，并作为产品 worker 的 Linux 证据来源；**不写“NKO-018 完成”**，其任务状态由主审按计划关闭，跨 OS/完整 provider 资格仍未完成。
+- **NKO-120（P0-5 门控表述）**：本片以“前置门：Linux x86_64 TeX worker 资格切片登记”显式门控生产端口：只有固定 qualification record（scope `linux-x86_64-tex-worker-v1`）存在且与 manifest/pins/证据 refs 全部匹配时才启用；缺失/不符则 `Unavailable`/编译禁用。该资格切片只覆盖固定 Tectonic+加固 supervisor+已有 19/19、9/9+legacy output-gate 18-case+本片新增 live quota/worker pin/production staging argv-gate/watchdog/bwrap-prlimit pin 证据；**不覆盖 LOK、ACP、媒体解码、其他 TeX 版本、其他架构、Windows、macOS**，不能关闭 NKO-120 或外推跨平台隔离资格。未通过资格的其他 target 不提供 adapter/资产（编译不可用，源码可用）。
+- **NKO-108**：本片是有主审接受预览例外的 NKO-108 最小受控编译纵切（Linux x86_64），不含页面渲染/显式另存/外部打开/诊断点击跳转/导出/系统 provider/启动握手；**不宣称 NKO-108 全量完成**，G-TeX 编译门仍需 018→120→108 整体通过。
+- **NKO-130 / NKO-127 / NKO-501**：NKO-130 启动自检/握手未实现；NKO-127 只消费既有 manifest/resource API，不实现 manifest 生成/安装/签名；NKO-501 打包/E-58 未完成。本片固定安装布局、固定 pin 与 qualification record 是范围门控，不是完整发行包可用证明。
+
+### 7.5 风险与缓解
+
+| 风险 | 影响 | 缓解/诚实话术 |
+|---|---|---|
+| 产品 worker 从 spike 移植引入隔离弱点 | 沙箱失效/越权 | 保留固定 hash/常量契约测试、mountinfo/helper 负控、真实安全 fixtures；无沙箱 fallback |
+| 共享 scratch tmpfs 未按方案工作（挂载/flags/写满/清理） | live 配额失效或 Tectonic 不可用 | 失败 fail-closed 不启动、不回退 host bind、不生成 qualification record；T2/T3 真实证据必过 |
+| worker/Tectonic pin 或 qualification record 被绕过 | 任意二进制执行/越权 | exec 前固定 SHA/size/no-symlink + manifest/qualification 交叉校验；缺/错即 Unavailable；打包签名由后续负责 |
+| host `/usr/bin/bwrap` / `/usr/bin/prlimit` 缺失或版本/哈希不符 | 沙箱无法建立或工具被替换 | qualification 固定绝对路径/版本/SHA/size，worker 不经 PATH、缺失/篡改 fail-closed 禁用；不同 distro 需重新资格化（不自动替换） |
+| staging 相对路径语义偏离 TeX 习惯 | 用户项目 include/image/citation 失败 | 路径语义 spike 已验证 nested；T2/T3 用 production-identical input（config 不 stage）+ shared tmpfs 正式重跑，旧 gate 18-case 不替代新 argv/gate 矩阵；不收窄 sandbox 读宿主 |
+| preflight→exec TOCTOU / userns/bwrap 依赖 | 资产替换或环境不支持 | 失败关闭、资产 root 权限/固定安装路径、NKO-130/包签名后续；不把 Linux 证据外推 |
+| 目标 OS/架构误用 | 不安全或不可用 | `cfg` 限定 Linux x86_64，其他平台不构建/不注入 adapter；资格 record scope 强制；源码仍可编辑 |
+| 预览无页面渲染被误解为完整 NKO-108 | 产品/Gate 误判 | 主审接受例外并写入 §0.2/§7.3；NKO-108 全量仍 open；显式另存/外部打开/点击跳转列为后续未完成 |
+| 真实测试依赖固定资产/耗时 | CI 跳过/假通过 | 测试缺失资产显式 `blocked`，发布前强制真实资产跑；不要用 fake 结果冒充引擎证据；T1–T5 小而可测 |
+| TTY/真窗合成输入不可代表物理输入 | 证据夸大 | 证据标注 AT-SPI/合成输入限制、后端与 locale 覆盖范围，失败保留原样 |
+| 文案/布局长语言溢出 | 真窗相位失败 | 六语言 contract + 420px 真窗核心语言；保留失败记录；不压缩/截断必要信息 |
+| 清理失败/残留 job | 临时文件堆积或误报成功 | `CleanupFailed` typed failure 不发布；私有 temp 根定期/退出清理；watchdog/SIGKILL 整树测试 |
+
+### 7.6 关键既有证据引用（只读核对，不修改）
+
+- `docs/development/NEKOFFICE-LATEX.md` §10.2 编译器抽象/generation/取消顺序、§10.3 安全/配额/不可信日志、§10.4 固定 bundle 预算、§10.5 工作流、§12.3 测试。
+- `docs/development/NEKOFFICE-0.1-PLAN.md` NKO-018/107/108/120/127/130/501 行与 §2.3 启动/关闭、§7/§10 依赖；G-TeX 编译 = 018→120→108，未过平台不开放。
+- `docs/development/NEKOFFICE-DELIVERY.md`：`NKO-018.1` gate 卡（6417 行附近）、`NKO-120` 真实 Tectonic 加固卡（6904 行附近）、`NKO-018` spike 卡（7039 行附近）、`NKO-107` 绑定保存卡（6929 行附近）、TeX 只读项目真窗卡（7053 行附近）。
+- `spikes/nekooffice-tex/README.md`：固定 binary/TTB/format SHA、最小离线 bundle/153 payload、sandbox 参数、18-case summary（10 YES/8 NO）、历史遗留缺口与 gate 限制。
+- `spikes/nekooffice-tex/hardening/README.md` 与 `apps/desktop/src-tauri/target/nko018-tex/hardening/evidence/SUMMARY.txt`：19/19 + 9/9、616B/77 指令 BPF SHA、mounts/prlimit/env/live 采样、错误/超时/取消/路径/配额证据。
+- `apps/desktop/src-tauri/target/nko018-tex/evidence/{binary-verification.txt,bundle-build.txt,artifact-verification.txt,gate/summary.tsv}`：具体字节数、SHA-256、预算 300MiB=`314,572,800`、18-case typed outcome/publish/DurabilityUnknown。
+- `apps/desktop/src-tauri/target/nko018-tex/evidence/sandbox/{missing-package,syntax-error,write18}/output/main.log`：真实诊断格式样本。
+- `apps/desktop/src-tauri/target/nko018-tex/bin/*`、`bundle/*`、`bundle/format-cache/**`：仅作固定资产/evidence；生产代码不引用该 dev 路径（仅测试注入显式路径）。
+- `apps/desktop/src-tauri/target/nko-tex-compile-design/review-1.md`：非作者首轮 NO-GO 及 P0/P1/P2 findings（本修订逐条处置见 §8）。
+- `apps/desktop/src-tauri/target/nko-tex-compile-design/review-2.md`：非作者第二轮 NO-GO（2 P0 + 5 P1 + P2；本轮逐条处置见 §9）。
+- `apps/desktop/src-tauri/target/nko-tex-compile-design/staging-evidence/SUMMARY.md`（及同目录 `run.txt`、`staging-preflight.txt`、`out-final/`、`out-bwrap/`、`assets-before/after.txt`）：**路径语义 spike 证据**（无 `/in/main.tex`、内存 main 覆盖、nested include/image/citation、bwrap 与 host run exit 0、PDF text 与 SHA、固定资产哈希不变）；**限制：fixture stage 了 `nekooffice.toml`、未用 shared tmpfs、未覆盖新 argv/gate，不能作为 qualification refs**，T2/T3 必须 production-identical 重跑。reviewer 的旧失败复现保留在 `scratch-nested/`。
+- `apps/desktop/src-tauri/target/nko-tex-compile-design/` 全为 ignored 证据/提案，不是产品路径。
+- 现有产品源码锚点（本卡不重写它们，只加接缝；实现前按合并后的 HEAD 复核符号名）：`apps/nekooffice/src/note/tex_project/model.rs`（`TexProjectMainBinding`/`PreparedTexProject`）、`tex_project/worker.rs`（`run_project_worker`、`resolve_project_main`、快照→校验）、`tex_project_flow.rs`（确认/取消/回滚）、`note_session_tex.rs`（`TexTabState`、`tex_edit`/`tex_undo`/`tex_redo`）、`note_session_tex_project.rs`（`open_tex_project`/新增 `open_tex_project_with_compile` 绑定顺序与回滚）、`note_session_tex_bound_save.rs`（绑定保存/Unknown）、`note_file_lease.rs`（`FileWorkerLease`）、`note_ports.rs`/`note_ui.rs`/`app.rs`/`identity.rs`（注入）、`note_close_prompt.rs`（`apply_progress`/关闭）、`tex_editor.rs`（工具栏/编辑区插入点）、`note_session_view.rs`/`note.rs`（`ActiveTexView`）；`crates/nekooffice-storage/src/tex_project.rs`（只读 port DTO 风格与 `TexProjectConfigRead`）；`crates/nekooffice-platform/src/linux_tex_project.rs`（Linux 只读快照/主文件 adapter）与 `linux_engine_pack.rs`（NKO-127 manifest/resource probe 复用）；`crates/nekooffice-tex/src/source.rs`（`TexSource::bytes()` 精确字节）与 `project.rs`（`ProjectProvider`、`ProjectConfig`、`output`）；`crates/nekooffice-docs/src/document.rs`（`OpenId`/`DocumentId`/`Revision`）；`crates/nekooffice-localization` 的当前 HEAD（前置 `.ids` 卡前）`message_id.rs`(575)/`message_id_registry.rs`(578)/`message_keys.rs`(459)/`message_metadata.rs`(68)/`builtin/*`（六 base `entries.extend`）/`message_criticality_*` 注册模式；前置卡落盘后按 §4/§5.1 的新基线执行。
+
+---
+
+## 8. review-1 逐条处置（v2）
+
+| Finding | 处置 | 本文件落点 |
+|---|---|---|
+| P0-1 nested main staging | **已修**：接受实测失败；main 内存字节写 `/in/project/<main-relative>`，无 `/in/main.tex`/旧 main 副本；argv 改为 `/in/project/<main>`、cwd/PWD main 父目录；真实固定 Tectonic 证据 `staging-evidence/SUMMARY.md`（nested input/image/citation exit 0，PDF text 含三个 marker/参考文献，bwrap 同结果，资产哈希不变） | §1.1/§1.2/§2.5/§2.3/§3.2/§6.2/§7.3 #3、§7.6 |
+| P0-2 预览例外 | **已修（主审决定例外）**：明确记录本片不实现页面渲染/显式另存/外部打开，仅验证结果卡；不宣称 NKO-108 预览完成；显式另存/外部打开与错误点击跳转列为 NKO-108 后续未完成 | §0.2/§1.3/§7.2/§7.3 #1 |
+| P0-3 ticket 不变量 | **已修**：ticket/run 携带 job + 两阶段 expected digest；prepare 成功后先 bind Running 再 execute；`Success` 强制携带 snapshot digest，`TexCompileResult::success` 约束 `Some(digest)`；`complete` 比对 job/document/generation/revision/expected digest/Success digest；测试错 job、None、错 digest、旧代、malformed seam | §2.2/§2.7/§6.1/§6.3 |
+| P0-4 二进制信任根 | **已修**：平台 exec 前用 NKO-127 manifest/`LinuxEnginePackScope` 固定 worker+Tectonic 的 SHA/size/无 symlink 祖先/regular 校验；worker 侧再重验 Tectonic/TTB/format；篡改/缺失无 child；fixture manifest/测试哈希在 T2/T3 产出，生产 pin 由打包 manifest | §2.4/§3.3/§6.2、§5.1 |
+| P0-5 NKO-120 依赖门 | **已修**：新增前置「Linux x86_64 TeX worker 资格切片登记」；qualification record 缺失/不符默认禁用端口；范围覆盖固定 Tectonic/supervisor/19+9/gate 18/live quota/worker pin/staging，不宣称 LOK/ACP/他 OS；生产端口据此显式启用 | 前置门、§2.4/§7.4/§6.2 |
+| P1-6 API/回滚白名单 | **已修**：单一 API `open_tex_project_with_compile` 落在 `note_session_tex_project.rs` 并列入白名单；bind 失败精确回滚 `tabs/tex_tabs/tex_compiles`、不推进 identity；旧 `open_tex_project` 委托 None；删除 attach.rs 方案 | §2.7/§5.1/§5.2/§6.1 |
+| P1-7 状态类型错误 | **已修**：`TexCompileCancelReason::Closed`；`TexCompileState::new(context)` 单参数；`TexCompileContext` 字段明确无 `output?`；run 类型统一 Preparing/Running/Cancelling | §2.7、§6.1 |
+| P1-8 ProjectConfig.output | **已决定**：只接受 absent 或与 main stem 预期 `<job>.pdf` 一致；`build/main.pdf` 等 `ProjectRejected`；不写该路径；测试+文案映射 | §1.1 #7、§2.3、§2.8、§6.1/§6.3 |
+| P1-9 worker JSON/控制 fd/watchdog | **已修**：共享协议 `TexWorkerOutcomeV1` 强制 `job_id` 回显；控制 fd 冻结为单字节 'C'/EOF、未知字节 fail-closed；worker 写 `procs`，platform watchdog 杀 worker+bwrap+Tectonic pgrp/后代并确认全部消失，不能只杀 worker pgrp；真实 SIGKILL worker 测试 | §2.5/§2.2/§6.2 |
+| P1-10 本地化白名单/行数 | **已修（按主审补充方向改为依赖前置卡）**：删除本片 `message_id_registry/tex_compile.rs`/const fn 拆分；改为引用独立前置 `.ids` slice + build.rs 生成 enum/`ALL` 卡，23 ID 入 `message_id_slices/30_tex_compile.ids`，旧 570 顺序不变；不再手工改 `message_id.rs`/旧 registry。仍列入白名单：`message_metadata.rs`（68→71）、六 base builtin extend（各 +1，实际行数已列）、`message_keys.rs`（459→463）、新 keys/criticality/builtin；合同测试覆盖生成 ALL slice。前置卡未落盘 T4 不开始，若被否决则另行回退原拆分方案并重审 | §4/§5.1/§5.2/§5.3/§5.4 |
+| P1-11 平台 JSON 依赖 | **已修**：worker JSON 共享类型放 storage（已有锁定 serde/serde_json），平台用 `TexWorkerOutcomeV1::decode`；平台 Cargo 增加既有锁定 `serde_json = "=1.0.157"` 仅用于 qualification record 严格解析并列入白名单；双方协议契约测试 | §2.2/§2.4/§5.1/§5.2/§6.2 |
+| P1-12 live 配额 | **已冻结（主审接受）**：共享 16MiB scratch tmpfs + 16MiB `/tmp`；T2/T3 必给 flags/noexec/写满/宿主盘无增长/无残留真实证据；挂载/flags 失败 `SupervisorSetupFailed` 不启动 Tectonic、绝不回退 host bind；证据缺失不生成 qualification、端口 disabled | §2.6/§3.2/§3.3/§6.2/§7.3 #2 |
+| P2-13 digest/超时 | **已修**：digest 明确定义为实际输入（内存 main + config + 排序全部文件 + main 相对路径）；snapshot 30s deadline/取消/`TimedOut`；测试 main/config 变化与重排不变、慢 FS seam | §2.2/§2.3/§2.7/§2.8/§6.1/§6.2 |
+| P2-14 PDF 构造 | **已修**：`TexCompilePdf::new` 与 gate 同结构校验（EOF/startxref/尾部垃圾），worker/platform/DTO 共用；platform 读回重算 SHA；`TexCompileResult::success` 不接受自报 SHA；坏 PDF/空/截断全部拒绝 | §2.2/§2.5/§2.6/§6.1/§6.2 |
+| P2-15 路径类型收敛 | **已修**：storage `TexProjectRelativePath` 作为单一 canonical 类型；config 转换一次；raw parser 在 tex 不判定项目路径，storage `map_diagnostics` 负责 relative-to-main-dir/`/in/project` 映射/`..` 拒绝/非 UTF-8；测试 nested/越界/绝对/非 UTF-8/NUL | §2.9/§6.1 |
+| P2-16 §7.3 决策/wrapper | **已修**：§7.3 全部从开放问题改为已决；#1/#2/#3/#4/#5/#6/#7/#8/#9/#10 均有决定/理由；recording wrapper 已接受，fake 仅状态机证据；无实现期未决产品问题，仅保留外部依赖（NKO-130/501/签名、页面预览后续） | §7.3/§6.4 |
+
+---
+
+## 9. review-2 逐条处置（v3）
+
+| Finding | 处置 | 本文件落点 |
+|---|---|---|
+| P0-1 `TexCompileRequest` 缺 config / 平台无法重算 digest | **已修**：`TexCompilePrepared`/`TexCompileRequest` 携带 bounded `TexProjectConfigBytes`（≤64KiB，Debug length-only）；`TexCompilePrepared::new` 产生 digest，`TexCompileRequest::from_prepared` 重新计算并核对；request/result 字段私有、getter 只读；platform 在 job/worker 创建前和读回后均用 input+config 独立重算 `TexCompileDigest::of_input` 并要求等于 `request.snapshot()`，不一致 `Internal` 无 child/无发布；config 不入 `/in`；补 config/main/input 篡改与 fake port 伪造 snapshot 测试 | §2.2/§2.3/§2.5/§2.7/§6.1/§6.2/§6.3 |
+| P0-2 `procs` 两阶段原子记录/starttime/pidfd/watchdog fallback | **已修**：worker 在 spawn bwrap 前以 temp+fsync+rename 原子写 `procs`（schema/job_id/stage worker/pid/pgrp/starttime_ticks）；spawn bwrap/prlimit 后原子加入 launcher identity；读得 bwrap child 后再原子加入 child identity；platform 在 exec 前自身记录 worker identity；watchdog 对每条 PID 先校验 `/proc` starttime_ticks/pgrp，优先 `pidfd_open`/`pidfd_send_signal`，不匹配绝不发信号；记录缺失/半写 fallback 遍历 `/proc` 后代与 job token 查找 bwrap，无法确认则 fail-closed `ProcessTreeNotGone`/Internal/quarantine；测试 SIGKILL between-spawn/record、半写/缺失、PID reuse mock、真实 worker SIGKILL 无 Tectonic 残留 | §2.5/§3.3/§3.4/§6.2 |
+| P1-3 `TexCompileFailure` 缺准备阶段状态/`SupervisorSetupFailed` | **已修**：新增 `TexCompilePrepareOutcome { Prepared, Cancelled, TimedOut, Failed(TexCompileFailure) }`；snapshot `Cancelled/TimedOut` 映射到准备态，不落 Internal；`TexCompileFailure` 增 `SupervisorSetupFailed` 并明确映射到 `TexCompileUnavailable`（消息文案扩为 engine or sandbox）；补全枚举/四态 mapping guard 测试 | §2.2/§2.7/§2.8/§4/§6.1 |
+| P1-4 `TexCompileTicket` 误 `Copy` | **已修**：`TexCompileTicket` 改为 `#[derive(Clone, PartialEq, Eq)]`（`DocumentId` 非 Copy）；补状态类型独立编译测试（只编译构建类型/使用 clone） | §2.7/§6.1 |
+| P1-5 `complete_tex_compile` 校验/None 语义/字段 seal | **已修**：方法明确先比对 `result.job()==ticket.job`、`result.generation()==ticket.generation`、`result.source_revision()==ticket.revision.get()`，再比当前 run ticket 与 expected digest；`snapshot=None` 仅允许 `EngineUnavailable/EngineInvalid/SupervisorSetupFailed` 的 `pre_compile_failure` 并映射 Unavailable（非 Internal）；其它 None/Success 伪造按协议错误拒绝；`TexCompileResult` 字段私有、构造器 seal，cfg(test) malformed seam 仅测试；补错 job/generation/None/pre-compile failure 测试 | §2.2/§2.7/§2.8/§6.1/§6.3 |
+| P1-6 `bwrap`/`prlimit` 信任根缺失 | **已修**：固定绝对路径 `/usr/bin/bwrap`、`/usr/bin/prlimit`，纳入 qualification record 的固定 size/SHA/version；platform 与 worker 执行前校验 regular/nlink==1/无 symlink 祖先/size/SHA/version；worker 不得 PATH 查找、无回退；当前证据值 bubblewrap 0.13.1 (84,464B `33516b9c…`) / util-linux 2.42.4 (27,320B `092bb6db…`)；补不存在/篡改/错版本测试 | 前置门/§2.4/§2.5/§3.3/§6.2/§7.5 |
+| P1-7 storage 依赖 tex raw 类型缺失 | **已修**：`crates/nekooffice-storage/Cargo.toml` 增加本地 path dep `nekooffice-tex = { path = "../nekooffice-tex" }`（tex 仅依赖 toml，无环）+ `sha2`，Cargo.lock 仅本地边；白名单更新；`map_diagnostics` 跨 crate contract/compile 测试 | §2.9/§5.1/§6.1 |
+| P2-8 worker unsafe/rustix feature 策略 | **已修**：精确 features `["std","fs","process","thread","mount","time","event","pipe","runtime"]`（`default-features=false`，无 net/io_uring/mm/pty/all-apis）；crate 根 `#![deny(unsafe_code)]`，仅 `src/sys.rs` 允许 `#[allow(unsafe_code)]` 且只做 fd 继承/close_range 等最小 syscall，每块 `// SAFETY:`，其他模块无 unsafe；review 检查 `rg unsafe` | §2.4/§5.2 |
+| P2-9 staging evidence 与生产/旧 gate 不一致 | **已修**：把现有 `staging-evidence/SUMMARY.md` 降格为路径语义 spike（fixture 含 config、未用 shared tmpfs、未覆盖新 argv/gate）；T2/T3 必须 production-identical（config 不 stage）+正式 worker/bwrap/shared tmpfs + 新 argv/动态 `<job>` 重跑；qualification refs 分列 legacy output-gate 10/8 与 production argv/gate 矩阵；front gate/§2.5/§3.2/§6.2/§7.3 同步 | 前置门/§2.5/§3.2/§6.2/§7.3 #3 |
+| P2-10 白名单路径/行数漂移 | **已修**：`apps/nekooffice/src/note/note.rs` 修正为 `apps/nekooffice/src/note.rs`；六 base builtin 实际行数更新为 `523/587/550/520/436/439`（各 +1）；`message_keys.rs` 459、`message_metadata.rs` 68；仍声明 T4 开工前按 HEAD 重取 `wc -l`；前置 `.ids` 卡落盘前不改 enum/旧 registry | §4/§5/§7.6 |
+| P2-11 `published_at_unix_ms` 时钟注入 | **已修**：新增纯 `TexCompileClock` port（storage 无时钟），platform 构造注入 `Arc<dyn TexCompileClock>`，生产 `SystemTexCompileClock` 在验证读回 PDF 后读 `SystemTime::now` 一次，测试固定 clock；worker 不生成时间戳；补固定 clock 可重复测试与文件白名单 | §2.2/§2.4/§2.5/§5.2/§6.1/§6.2 |
+
+## 10. review-3 逐条处置（v4）
+
+| Finding | 处置 | 本文件落点 |
+|---|---|---|
+| P1-1 `procs` child/launcher 快退出竞态 | **已修**：spawn 返回后立即 `pidfd_open`/`/proc` 取 launcher identity（不先 wait/reap 可读 zombie），读 bwrap JSON child-pid 后立即取 child identity；新增 `ExitedEarly` + `exit_observation`（pid/exit_status 或 bwrap JSON exit-code/来源，不要求 starttime），正常快失败（missing-package/syntax-error）不再误报 `SupervisorSetupFailed`/Internal；`ExitedEarly` PID 不发信号（防复用）。区分记录缺失但 outcome 有效且无存活 job 进程的正常失败与真实 setup failure（后者有存活 launcher/child 但无身份、记录写入失败、outcome 无效且记录不完整）；补 SIGKILL between-spawn/record、快失败、launcher 快退出、记录缺失+有效 outcome 测试 | §2.5/§3.2/§3.3/§6.2 |
+| P1-2 `rustix::thread::unshare` deprecated/unsafe 语义 | **已修**：删除“安全 API 覆盖 namespace”的声明；rustix 1.1.6 `thread::unshare` 已 deprecated，改为在 `sys.rs` 经审最小 `#[allow(unsafe_code)]` 安全封装调用 `rustix::thread::unshare_unsafe(rustix::thread::UnshareFlags::NEWUSER \| UnshareFlags::NEWNS)`（精确签名 `pub unsafe fn unshare_unsafe(flags: UnshareFlags) -> io::Result<()>`，`thread` feature 必需），限定单线程/未创建线程/仅非 FILES flags 并写 `// SAFETY:`；`namespaces.rs` 不直接调用；worker 设置 `deprecated="deny"` 防误用旧 wrapper；补编译/策略测试 | §2.4/§5.2/§6.2 |
+| P2-3 deny unsafe 只覆盖 lib.rs | **已修**：worker `Cargo.toml` 增加 `[lints.rust] unsafe_code = "deny", deprecated = "deny"`（覆盖 lib+bin 所有 target），同时 `lib.rs` 与独立 `main.rs` 两个 crate 根分别 `#![deny(unsafe_code)]`/`#![deny(deprecated)]`；仅 `sys.rs` 模块级 `#[allow(unsafe_code)]`；策略测试验证两个 crate 根与 `rg unsafe` | §2.4/§5.2/§6.2 |
+| P2-4 `malformed_result_for_test` integration 不可见 | **已修**：`nekooffice-storage` 增加非默认 feature `test-support = []`；`tex_compile/test_support.rs` 在 `#[cfg(any(test, feature="test-support"))]` 暴露 `malformed_result_for_test`/`malformed_request_for_test`；`nekooffice-app`、`nekooffice-platform` 仅在 `[dev-dependencies]` 启用 storage `test-support`，production 主构建不启用且符号不存在；补未启用 feature production check 与测试启用方式说明 | §2.2/§5.1/§5.2/§6.1/§6.2/§6.3 |
+| P2-5 `Preparing` 收到匹配 ticket 的 execute result | **已修**：`complete_tex_compile` 明确当前 run 为 `Preparing`（execute 未授权）时即使 ticket 匹配也一律 `Stale`，不清理 Preparing、不改 preview、不发布；补 Preparing/Running/Cancelling 状态矩阵测试（含正常、错 ticket、None、旧代、Preparing result） | §2.7/§6.1 |
+
+
+## 11. review-4 P2 澄清收口（v5）
+
+| 澄清项 | 冻结决定 | 落点 |
+|---|---|---|
+| P2-1 `procs` 快退出判定表 | 冻结 6 行可观察判定：可读 zombie/proc identity 记 `Identified`（不得归 ExitedEarly）；wait/pidfd、wait/bwrap_json 退出的 `ExitedEarly` 要求 exit_status=Some；`pidfd_open` ESRCH/`/proc` 缺失的 `proc_absent` 允许 `exit_status=None`（后续可补齐）；仍存活却无 starttime/pgrp 才 setup failure。平台不得把 `ExitedEarly` PID 用于仍存活判断或发信号，存活/清理仅用 starttime/pgrp 验证的 Identified、自身 worker 身份、job token | §2.5 quick-exit 判定表/§3.3/§6.2 |
+| P2-2 rustix API 精确化 | worker 在 `sys.rs` 精确调用 `rustix::thread::unshare_unsafe(rustix::thread::UnshareFlags::NEWUSER \| UnshareFlags::NEWNS)`；冻结 rustix 1.1.6 签名 `pub unsafe fn unshare_unsafe(flags: UnshareFlags) -> io::Result<()>`、`thread` feature 必需、Cargo `[lints.rust] unsafe_code=deny`/`deprecated=deny` 被 `sys.rs` 模块级 `#![allow(unsafe_code)]` 精确覆盖且禁止 `forbid`；`sys.rs` 仅单线程/未创建线程/非 FILES flags + `// SAFETY:`；`namespaces.rs` 不直接调用；补 `cargo check`/`rg unsafe`/符号策略测试 | §2.4/§5.2/§6.2 |
+| P2-3 `test-support` production 隔离 | feature 非默认、仅 app/platform `[dev-dependencies]` 启用、production `cargo build`/`check`/发布不启用且不用 `--all-features`；workspace `resolver="3"` 保证 dev 测试特性不进入 normal 生产依赖图；冻结证据命令：normal feature graph 无 `test-support`、release build 后 `nm`/`strings` 无 `malformed_*` 符号、无 feature compile probe 失败/符号检查、测试构建启用 feature 但不改 production 检查；输出保存 ignored target | §2.2/§5.1/§5.3/§6.1/§6.2/§6.3 |
+
+
+## 修订记录
+
+- **v5（2026-12-26，review-4 P2 收口）**：冻结 `procs` quick-exit 可观察判定表（可读 zombie 记 Identified、ExitedEarly 不得用于存活/发信号、`proc_absent` exit_status 可选）；精确化 rustix `unshare_unsafe(UnshareFlags::NEWUSER \| UnshareFlags::NEWNS)` 签名/thread feature/Cargo lint 覆盖与 SAFETY 策略；明确 `test-support` 非默认、dev-dependencies-only、resolver=3 production 隔离与 feature/symbol/production check 冻结命令。未改源码/规范/计划，未提交 git。
+- **v4（2026-12-26，review-3 后修订）**：处置 review-3 P1-1/P1-2、P2-3..5：`procs` 增加 quick-exit/`ExitedEarly`/exit_observation 与记录缺失但 outcome 有效的区分（快失败不误报 setup failure）；rustix deprecated `unshare` 改为 `sys.rs` 经审 unsafe 封装；worker Cargo lints + lib/main 双 crate 根 deny unsafe/deprecated；storage 非默认 `test-support` feature 供 integration tests 构造 malformed fixture 而 production 不可构造；`complete_tex_compile` 明确 Preparing 收到 execute result 为 Stale 并补状态矩阵测试。未改源码/规范/计划，未提交 git。
+- **v3（2026-12-26，review-2 后修订）**：处置 review-2 P0-1/P0-2、P1-3..7、P2-8..11：config 随 prepared/request 进入 digest 且 platform 双次重算、request/result sealed+构造器 invariant；两阶段原子 `procs`（starttime/pgrp）+ pidfd/身份校验/fallback watchdog；`TexCompilePrepareOutcome` 四态与 `SupervisorSetupFailed`；ticket 去 Copy；complete 显式比对 job/generation/revision，None 仅限 pre-compile failure；固定 bwrap/prlimit 路径/版本/SHA 纳入 qualification；storage 增加 nekooffice-tex 本地依赖；worker rustix features/unsafe 限定；staging evidence 仅路径语义、T2/T3 production rerun、旧 gate 证据分列；修正 note.rs 路径与 base builtin 行数；`TexCompileClock` 注入。未改源码/规范/计划，未提交 git。
+- **v2（2026-12-26，review-1 后修订）**：逐条处置 review-1 的 P0-1..5、P1-6..12、P2-13..16：nested main 新 staging 与 `staging-evidence/SUMMARY.md` 真实 Tectonic 证据；主审接受的预览例外；两阶段 prepare/bind/execute + job/expected digest 票据不变量；worker/Tectonic 固定 pin/NKO-127 manifest 信任根；Linux x86_64 TeX worker 资格切片登记与 qualification record fail-closed 门；单一 `open_tex_project_with_compile` API/回滚；状态类型修正与 `Closed`；`ProjectConfig.output` 冻结；worker JSON job_id/control fd/watchdog 整树；本地化按主审补充方向改为依赖独立 `.ids` slice + build.rs 前置卡（本片只入 `30_tex_compile.ids`，不再手动改 enum/旧 registry；保留 metadata/六 base builtin/key 白名单）；storage 共享协议类型与平台 JSON 依赖；共享 16MiB scratch tmpfs live 配额冻结/失败策略；digest/30s 超时、PDF 结构校验、路径类型收敛、§7.3 全决定。未改源码/规范/计划，未提交 git；证据在 ignored target。
+- **v1（2026-12-26）**：初版提案（review-1 NO-GO）。
+
+### NKO-LOC · Localization message registry `.ids` slice/build 前置卡（冻结卡；设计复审两轮 GO；硬前置已满足；未实现）
+
+> 冻自 `apps/desktop/src-tauri/target/nko-localization-registry-design/proposal.md`（248 行）；首轮非作者设计 review NO-GO → 修订 → 二轮 GO（设计层面）→ 4 个 P2 收口。硬前置已满足：NKO-107 成员激活提交 `737b88e` 为基线（`message_id.rs` 570 variant/575 行、`message_id_registry.rs` 578 行），NKO-130 冻结卡（v2.1）与 engine-startup 提案已同步为 `message_id_slices/20_engine_startup.ids`。未实现，不完成 NKO-113。
+
+
+- 状态：**冻结卡（设计复审两轮 GO；4 个 P2 已收口；硬前置已满足，基线 `737b88e`）**；未实现，不完成任何产品任务。日期 2026-12-26。
+- 日期：2026-12-26。
+- 触发：`nko-localization-registry-design/review-1.md`（1 P0 + 4 P1 + 2 P2）及第二轮复审（GO，4 个 P2 收口）；另见 `nko-agent-acp-design/review-2.md` R2-P1-1。
+- 类型：localization 共享注册表的独立前置卡；**不是** NKO-104/105 的一部分，也不完成任何产品任务。
+- 约束：只改 `crates/nekooffice-localization` 及其测试/构建支持；不改产品 app、格式 owner、旧端、docs、计划、DELIVERY、依赖或锁；不处理许可证；不扫描 `NekoWite_win`/`node_modules`/`target`/`release`/`test-results`/`.worktrees`。
+
+## 1. 结论、范围与硬前置
+
+当前工作树中 `message_id.rs` 有 570 variant（575 行），但这是**未提交的 NKO-107 成员激活 8 个 `TexProjectMember*` ID** 叠加在 HEAD 的 562 variant 上；不能把脏工作树的临时 570 冻结为基线。NKO-107 切片提交后的干净提交才是基线。
+
+本卡把 **ID 列表拆分到 feature slice 文件**，由 `build.rs` + 纯生成器确定性地生成 `MessageId` enum 与 `MessageId::ALL`，删除手写 registry，并为后续 slice 提供唯一追加点。
+
+**硬前置（缺一不得冻结/实施；主审负责顺序）**：
+
+1. **NKO-107 成员激活切片先提交**：包含 8 个 `TexProjectMember*` ID 及其 `message_keys`/`message_criticality_tex_project`/`builtin/tex_project`/contract 测试修改，必须先作为独立提交落地；main 在该提交后按其提交更新基线。本卡不得把当前未提交的 570=562+8 当基线，也不得把 NKO-107 的修改混入本卡。
+2. **primary agent 先更新冻结文档/提案**：`docs/development/NEKOFFICE-DELIVERY.md` 中已冻结的 NKO-130 卡，以及 `nko-engine-startup-design/proposal.md`，必须先移除手工 `message_id.rs`/`message_id_registry.rs` 追加方案，改用 `20_engine_startup.ids` 并重算预算/白名单；同时核对 `nko-agent-acp-design`（`40_agent.ids`）与 `nko-tex-compile-design`（`30_tex_compile.ids`，删除旧 `message_id_registry/tex_compile.rs` const fn 方案）。这些正式文件只能由 primary agent 修改；integration owner 只负责获批后的串行落盘与复核。
+3. **主审批准本卡并由非作者复审通过**后才允许实现；integration owner 在本卡通过后串行先落，其他卡才可引用 `.ids` 机制。
+
+**基线/工作树 preflight（迁移前，必须通过）**：
+
+```bash
+set -euo pipefail
+# BASE_DIR 是项目 ignored target 下的独占 scratch；不得写到仓库外
+TARGET_DIR="$PWD/apps/desktop/src-tauri/target"
+test -d "$TARGET_DIR" || { echo "missing project target dir" >&2; exit 1; }
+BASE_DIR="$TARGET_DIR/nko-localization-registry-base"
+case "$(realpath -m "$BASE_DIR")" in
+  "$(realpath -m "$TARGET_DIR")"/*) ;;
+  *) echo "BASE_DIR is outside project target" >&2; exit 1 ;;
+esac
+mkdir -p "$BASE_DIR"
+# 必须为空（localization 无未提交修改）；非空则停止，不得提取基线
+test -z "$(git status --porcelain -- crates/nekooffice-localization)" || {
+  echo "localization worktree is dirty; stop" >&2; exit 1;
+}
+BASE_COMMIT=$(git rev-parse HEAD)   # 记录为基线 commit
+# 从指定提交而非工作树提取/核对：
+git show "$BASE_COMMIT:crates/nekooffice-localization/src/message_id.rs" > "$BASE_DIR/message_id.base.rs"
+git show "$BASE_COMMIT:crates/nekooffice-localization/src/message_id_registry.rs" > "$BASE_DIR/registry.base.rs"
+sha256sum "$BASE_DIR/message_id.base.rs" "$BASE_DIR/registry.base.rs"
+```
+
+- 记录 `BASE_COMMIT`、两文件 SHA-256、行数、enum variant 数与 `ALL` 项数（NKO-107 提交后预期 570；若实际不是 570 或有任何脏差异，停止并重新裁定，不能改 gold 掩盖）。
+- `tests/fixtures/base_ids_570.txt` 从上述 **committed enum 顺序**提取（同时核对 committed registry 的 `ALL` 顺序逐行一致）；fixture 文件 SHA 一并记录。禁止使用脏工作树的 570。
+
+## 2. `.ids` 文件布局、文件名与排序
+
+- 目录：`crates/nekooffice-localization/src/message_id_slices/`；只允许该目录顶层的 regular file；symlink、目录、特殊文件及其他非 `*.ids` 条目一律报错，不跟随。
+- **严格文件名**：
+  - base 只允许且必须恰有 `00_base_a.ids`、`00_base_b.ids`；任何额外 `00_*.ids`（含 `00_base_c.ids`）均 `InvalidFileName`。
+  - 非 base slice 必须匹配 `^([1-9][0-9]*)_([a-z][a-z0-9_]*)\.ids$`：数值前缀为正整数、无前导零、`u32` 可解析（溢出即 `InvalidFileName`），名字小写 ASCII 标识符；`foo.ids`、`01_x.ids`、`020_x.ids`、`20-x.ids`、`20_X.ids`、无 `.ids` 扩展均拒绝。
+  - 非 base 数值前缀必须唯一：`20_a.ids` 与 `20_b.ids` 同时存在 → `DuplicateSlicePrefix`。
+  - 预留（本卡不创建）：`20_engine_startup.ids`、`30_tex_compile.ids`、`40_agent.ids`；未来例如 `100_foo.ids` 合法且数值序排在 40 之后。
+- **排序**：base 固定 `00_base_a` 后 `00_base_b`；其他按**解析后的数值前缀升序**（不是文件名字节序），同数值前缀已拒绝。因此 `20_* < 30_* < 40_* < 100_*`；`ALL` 顺序 = base 570 后按 slice 数值序、文件内行序。
+- base 精确数量：`00_base_a.ids` 必须恰好 285 个 ID，`00_base_b.ids` 恰好 285 个 ID，合计恰好 570；任何追加/截断/额外 base 文件导致 `BaseCount`/`InvalidFileName` 构建失败，禁止“只检查 `ALL[..570]`”掩盖 base 边界破坏。
+- 每行格式/限制：
+  - strict UTF-8；去掉行尾 `\r` 与两端 ASCII 空白；空行忽略；整行以 `#` 开头视为注释；不允许行内注释/额外 token。
+  - 其余行完整匹配 `[A-Z][A-Za-z0-9]*`，且不得是 Rust 关键字（至少拒绝 `Self`；拒绝完整关键字/保留字表）。
+  - 上限：单行 ≤256 字节、单文件 ≤64 KiB、总输入 ≤512 KiB、总 ID 数 ≤4096、数字前缀 ≤u32；任一项超限/加法溢出 → `LimitExceeded`（或 `InvalidFileName`）。错误 token 只保留转义后的前 64 字节预览，避免把巨大输入带入错误输出。
+- 非 base slice 必须至少有 1 个 ID（空文件/只有注释/空行 → `EmptySlice`）；base 由精确 285 计数约束（空/缺失 → `MissingBase`/`BaseCount`）。
+- 所有文件内/跨文件 variant 唯一（区分大小写）；重复错误包含结构化 `Location { file, line }` 的 first/second。
+
+## 3. 生成器、错误模型与 `build.rs`
+
+### 3.1 纯生成器 API（无 I/O）
+
+文件：`crates/nekooffice-localization/build_support/message_id_registry.rs`（≤300 行，纯 std + 文件读取 helper 可测试）：
+
+```rust
+pub struct SliceFile { pub name: String, pub text: String }
+pub struct Location { pub file: String, pub line: usize } // 1-based
+pub enum RegistryError {
+    MissingSlicesDir,
+    Io { file: String, detail: String },             // 相对名，不含宿主路径
+    InvalidFileType { file: String },                // symlink/non-regular
+    InvalidFileName { name: String, reason: &'static str },
+    DuplicateSlicePrefix { prefix: u32, first: String, second: String },
+    InvalidUtf8 { file: String },
+    EmptySlice { file: String },
+    InvalidIdentifier { at: Location, token: String }, // token 已截断/转义
+    KeywordIdentifier { at: Location, token: String },
+    DuplicateIdentifier { id: String, first: Location, second: Location },
+    MissingBase(&'static str),
+    BaseCount { file: String, expected: usize, actual: usize }, // 285 each
+    TotalBaseCount { expected: usize, actual: usize },          // 570
+    LimitExceeded { file: Option<String>, line: Option<usize>, limit: usize, actual: usize },
+}
+pub fn load_slices(root: &Path) -> Result<Vec<SliceFile>, RegistryError>;
+pub fn generate(slices: &[SliceFile]) -> Result<String, RegistryError>;
+pub fn generate_from_root(root: &Path) -> Result<String, RegistryError>; // load + generate
+```
+
+- `load_slices` 检查目录真实存在且为目录（非 symlink）；读取顶层目录项，拒绝非 regular/symlink/其他扩展名；读取时再次以 `symlink_metadata` 拒绝 symlink/非普通文件；I/O 错误类型化不 panic。
+- `generate` 自行按 §2 规则校验并排序（输入顺序无关）；强制 base 精确 285+285/570；检查所有上限/关键字/重复；错误不 panic。判定顺序固定为：目录/项类型/文件名 → base 存在 → base 合计数（不是 570 → `TotalBaseCount`）→ 各 base 文件数（不是 285 → `BaseCount`）→ 行/标识符/重复/limits，因此每个畸形输入映射唯一错误。
+- 生成文本精确为：`// @generated ...` 注释、原 `#[derive(...)] pub enum MessageId { ... }`、`impl MessageId { pub const ALL: &'static [MessageId] = &[...]; }`；enum 与 `ALL` 使用同一排序序列，LF 行尾，无时间戳/绝对路径/随机内容。
+- `build.rs`（≤140 行，无新依赖）：
+  1. 打印 `cargo:rerun-if-changed=build.rs`、`cargo:rerun-if-changed=build_support/message_id_registry.rs`、`cargo:rerun-if-changed=src/message_id_slices`，并对当前每个目录项/`.ids` 打印 `cargo:rerun-if-changed=...`；Cargo 目录监听必须覆盖新增/删除 `.ids` 的重跑。
+  2. 调用 `generate_from_root(&manifest_dir.join("src/message_id_slices"))`。
+  3. 失败时向 stderr 输出结构化错误（文件/行/原因）并以非零状态退出；**禁止 panic**、禁止写出部分生成文件。
+  4. 成功时写入 `$OUT_DIR/message_id_generated.rs`；同输入重复运行内容字节相同；不读环境变量路径、不写源目录、不联网。
+- `crates/nekooffice-localization/src/message_id.rs` 变为原文档 + `include!(concat!(env!("OUT_DIR"), "/message_id_generated.rs"));`（≤30 行）。删除 `src/message_id_registry.rs` 和 `src/lib.rs` 的 `mod message_id_registry;`。`message_keys.rs`/`criticality`/`builtin` 不变。
+
+## 4. 迁移、基线证明与 append-only 保护
+
+### 4.1 迁移步骤（必须按序）
+
+1. 确认硬前置 §1 已满足（NKO-107 commit、clean-tree preflight、primary 更新 NKO-130/三 sibling、主审批准）。
+2. 用 `git show "$BASE_COMMIT:..."` 提取 committed `message_id.rs` enum 顺序生成 `tests/fixtures/base_ids_570.txt`，并核对 committed registry `ALL` 逐行一致；记录 `BASE_COMMIT`/SHA/计数。
+3. 按 §2 精确切成 `00_base_a.ids` 前 285、`00_base_b.ids` 后 285；两文件必须各自恰好 285、拼接严格等于 fixture；行尾 LF，无注释/空行。
+4. 加入 `build.rs`/`build_support/message_id_registry.rs`，改写 `message_id.rs` 为 include，删除 `message_id_registry.rs` 与 `lib.rs` 的 registry mod。
+5. 运行 §5 验收命令与新增测试；通过后才允许其他 slice 卡落 `.ids`。
+6. 本卡不新增产品 ID；`20/30/40` 由后续卡各自提供 `.ids` 与对应 baseline。
+
+### 4.2 不变性与回归测试
+
+- `base_ids_570.txt` 与 committed baseline 逐行一致；SHA 记录；禁止拿旧 dirty 570 或修改 gold 掩盖漂移。
+- `MessageId::ALL[..570]` 按 `Debug` 名称序列逐项等于 fixture 且无重复；`MessageId::ALL[570..]` 按 §2 数值前缀排序生成；纯生成器测试断言 enum 与 `ALL` 使用完全相同顺序。
+- **既有全套 localization 测试**（`message_keys_contract`、`contract`、`formatting`、`fallback`、所有 feature contracts、`builtin::*` 等）保持通过；`MessageId::ALL` 仍可由 `nekooffice_localization::MessageId` 访问；`rg` 确认 `message_id_registry`/`mod message_id_registry` 无源码引用。
+- **生成器/文件系统失败矩阵**（全部返回类型化 `Err`，不 panic；tests 用临时目录/`#[path]` 引入生成器，不复制实现；判定顺序见 §3.1）：
+
+| 输入/操作 | 精确错误变体/断言 |
+|---|---|
+| 目录不存在 | `MissingSlicesDir` |
+| 目录存在但没有任何 `.ids` 文件（空目录） | `MissingBase("00_base_a.ids")` |
+| 缺 `00_base_a.ids` | `MissingBase("00_base_a.ids")` |
+| 缺 `00_base_b.ids` | `MissingBase("00_base_b.ids")` |
+| base 合计数 ≠570（例 a=284,b=285） | `TotalBaseCount { expected: 570, actual: 569 }` |
+| base 合计=570 但单个文件 ≠285（例 a=284,b=286 或 a=286,b=284） | `BaseCount { file, expected: 285, actual }` |
+| 额外 `00_base_c.ids`、`foo.ids`、`20-x.ids`、`01_x.ids`、`020_x.ids`、`20_X.ids`、无 `.ids` 扩展 | `InvalidFileName` |
+| 两个非 base 文件同数值前缀（`20_a.ids`+`20_b.ids`） | `DuplicateSlicePrefix { prefix: 20, first, second }` |
+| 目录、symlink、非普通文件 | `InvalidFileType`（含相对名）；不跟随 |
+| 文件不可读/读取失败 | `Io { file, detail }` |
+| 非 UTF-8 `.ids` | `InvalidUtf8 { file }` |
+| 非 base 空文件/仅注释/空行 | `EmptySlice { file }` |
+| 非法标识符（小写开头、数字开头、非 ASCII、连字符、空、多 token） | `InvalidIdentifier { at: Location, token }`（token 截断/转义） |
+| Rust 关键字（含 `Self`） | `KeywordIdentifier { at: Location, token }` |
+| 重复 variant（同文件/跨文件） | `DuplicateIdentifier { id, first: Location, second: Location }`，`file:line` 精确 |
+| 行 >256 B / 单文件 >64 KiB / 总输入 >512 KiB / ID 总数 >4096 | `LimitExceeded { file/line, limit, actual }` |
+| 数字前缀 >u32 或无法解析 | `InvalidFileName` |
+
+  - `100_*` 与 `20_*` 数值排序正确；`generate` 对乱序输入按数值前缀稳定排序；同输入重复生成字节完全相同；失败时不写出部分结果。
+- **构建可复现/增量**：独占 `CARGO_TARGET_DIR` 连续两次构建，比较生成文件 SHA-256 相同；独立 `tests/message_registry_rebuild.rs`（或等价黑盒测试）在临时最小 crate 副本中新增 `.ids`、删除 `.ids`、修改 `.ids` 后运行 `cargo build`，断言生成文件变更/重跑；不依赖真实工作树变更。
+- **append-only 保护（P2-2）**：fixture 路径规则固定为 `tests/fixtures/slice_baselines/<slice-filename>.txt`（`<slice-filename>` 保留 `.ids`，例如 `20_engine_startup.ids` 对应 `tests/fixtures/slice_baselines/20_engine_startup.ids.txt`）。每个已落地非 base `.ids` 必须保存同内容的有序 baseline（按行完整 ID）；契约测试枚举 `src/message_id_slices/*.ids`，直接断言该路径规则，每个非 base `.ids` **必须有对应 fixture**（缺 fixture 或孤立 fixture 失败），且当前文件内容必须以 fixture 为**有序前缀**；旧行只允许在末尾追加新 ID，不得重排/删除/改写。Base 由精确 285+285（合计 570）的 base fixture 保护。后续 slice 卡必须在同一变更中添加其 baseline fixture；任何重排/删除需主审批准的显式迁移并更新 fixture，不允许静默操作。
+  - 精确断言：从 baseline 删除一项失败；替换旧行（同位置写不同 ID）失败；重排旧行（交换两项）失败；缺 baseline fixture 失败；孤立 fixture（有 fixture 无对应 `.ids`）失败；末尾追加一项通过；`.ids` 文件 `20_engine_startup.ids` 必须被检查为 `tests/fixtures/slice_baselines/20_engine_startup.ids.txt` 而非其他路径。
+
+## 5. 文件白名单、预算与验收命令
+
+预算：**本卡新增/触碰文件 ≤400 行；未触碰的既有文件例外保持原登记，不在本卡扩大；硬上限 600 行**；测试/夹具按域拆分，测试单文件 <800。生成文件在 `OUT_DIR`，不签入。
+
+| 文件 | 动作 | 上限/说明 |
+|---|---|---:|
+| `crates/nekooffice-localization/build.rs` | 新增；目录扫描、rerun-if-changed、OUT_DIR 写入、类型化错误退出 | ≤140 |
+| `crates/nekooffice-localization/build_support/message_id_registry.rs` | 新增；纯解析/校验/生成 + 可测试 I/O helper | ≤300 |
+| `crates/nekooffice-localization/src/message_id_slices/00_base_a.ids` | 新增；committed base 前 285 个 | 285 |
+| `crates/nekooffice-localization/src/message_id_slices/00_base_b.ids` | 新增；committed base 后 285 个 | 285 |
+| `crates/nekooffice-localization/src/message_id.rs` | 改写为 `include!(OUT_DIR/...)`（保留文档） | ≤30 |
+| `crates/nekooffice-localization/src/message_id_registry.rs` | **删除** | 原 578 行消失 |
+| `crates/nekooffice-localization/src/lib.rs` | 移除 `mod message_id_registry;` | 1 行 |
+| `crates/nekooffice-localization/tests/message_registry_slices.rs` | 新增；生成器/顺序/base/失败/append-only 契约 | ≤700 |
+| `crates/nekooffice-localization/tests/message_registry_rebuild.rs` | 新增；增量 rerun/可复现黑盒测试（或等价只读 gate） | ≤500 |
+| `crates/nekooffice-localization/tests/fixtures/base_ids_570.txt` | committed baseline fixture（570 行） | 570（测试夹具） |
+| `crates/nekooffice-localization/tests/fixtures/slice_baselines/<slice-filename>.txt` | 后续已落地 slice 各自 fixture（例如 `20_engine_startup.ids.txt`）；本卡不创建其他 slice | 各按 slice |
+| `crates/nekooffice-localization/src/message_id_slices/{20_engine_startup,30_tex_compile,40_agent}.ids` | 预留；本卡不创建，后续卡各自添加 | 各按卡 |
+| `crates/nekooffice-localization/Cargo.toml` | 默认无需改（自动 build script；无新依赖） | 不新增 |
+
+不修改：`message_keys.rs`、`message_criticality*`、`message_metadata.rs`、`builtin/**`、任何 app、其他 crate、docs、DELIVERY、旧端、Cargo.lock、依赖。
+
+**验收命令（fresh，全部 exit 0；使用仓库规定 target）**：
+
+```bash
+export CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"
+export CARGO_NET_OFFLINE=true
+cargo fmt --manifest-path Cargo.toml --all -- --check
+cargo clippy --locked --offline --workspace --all-targets -- -D warnings
+cargo test --locked --offline -p nekooffice-localization --all-targets
+cargo test --locked --offline -p nekooffice-localization --test message_registry_slices
+cargo test --locked --offline -p nekooffice-localization --test message_registry_rebuild
+cargo test --locked --offline --workspace --all-targets
+cargo test --locked --offline --workspace --doc
+cargo build --locked --offline --workspace --all-targets
+```
+
+另需记录两次隔离生成的 `message_id_generated.rs` SHA-256、基线 commit/SHA/count 与失败注入命令；未完成以上门禁不宣称本卡通过。
+
+## 6. 与三份 sibling 提案及冻结 NKO-130 卡的同步（硬门槛）
+
+这里的 sibling 明确为**三份**：`nko-agent-acp-design/proposal.md`、`nko-engine-startup-design/proposal.md`、`nko-tex-compile-design/proposal.md`。本卡是主审批准后的共享前置，先由 integration owner 串行落盘并复核；**正式文档/提案只能由 primary agent 修改**。
+
+**本卡冻结/实施前，primary agent 必须完成**：
+
+1. 更新 `docs/development/NEKOFFICE-DELIVERY.md` 中已冻结的 NKO-130 卡：删除手工 `message_id.rs`/`message_id_registry.rs` 追加要求与旧行数例外，改为使用 `20_engine_startup.ids`（18 个 ID），更新预算/白名单与失败/回退说明。
+2. 更新 `nko-engine-startup-design/proposal.md`：同样删除旧手工 `message_id.rs +18`/`message_id_registry.rs +18` 与 `≤+22` 例外，改为 `20_engine_startup.ids`；更新预算/白名单（不再触碰 registry/enum；ids 18 行）。
+3. 核对 `nko-agent-acp-design/proposal.md` 和 `nko-tex-compile-design/proposal.md` 已按本卡同步：
+   - agent：只提供 `40_agent.ids`（44 个 ID），不直接编辑 `message_id.rs`/registry，不 embedded build.rs；
+   - tex：只提供 `30_tex_compile.ids`（23 个 ID），删除 `message_id_registry/tex_compile.rs` const fn 合并方案与 `message_id.rs` +23/registry 直接编辑，重算预算/白名单。
+4. 上述更新完成并记录到审查/冻结记录后，本卡才可进入主审批准/实现；integration owner 只负责串行落盘、合并与复核，不得改文档/规范。
+
+三份卡在 `.ids` 就位后不得同时创建/改名/重排同一 slice；编号前缀由 integration owner 按本卡规则统一分配，后续 slice 卡各自携带其 `slice_baselines` fixture。
+
+## 7. 审查、回退与风险
+
+- **审查门槛**：本卡需独立设计 review、主审批准、实现后非作者代码 review；§5 全部门禁 fresh 通过。未批准前不实现、不依赖。
+- **回退顺序**：未落地其他 slice 时，恢复 committed `message_id.rs` enum 与 `message_id_registry.rs`、删除 `build.rs`/`build_support`/`.ids`/新测试/fixture、恢复 `lib.rs` mod；无用户数据影响。若已有 20/30/40 slice，先由各卡移除/回退其 `.ids`/baseline fixture/ID 文案后，再恢复手写 registry；不得在生成机制仍被引用时删除 build.rs。
+- **风险/边界**：
+  - 本卡改变共享 source-of-truth/生成流程；必须专业 review；当前未实现，不宣称通过。
+  - NKO-107 dirty baseline 若未提交/基线 commit 不是 570，本卡必须停止；不得复用本卡绕过 NKO-107。
+  - 生成 `OUT_DIR` 文件不签入；CI 复现需固定输入/工具链；`rerun-if-changed` 的目录增量由黑盒测试覆盖。
+  - `.ids` 错序/重排会改变 enum `Ord`；base 570 fixture 与 per-slice append-only baseline + 文件名数值排序共同守住。
+  - 既有未触碰大文件（例如 `message_keys.rs`、`builtin/es.rs` 等已登记例外）保持不变；本卡不新增/扩大例外，硬上限 600。
+
+## 8. 明确不在本卡
+
+- 不新增任何产品 MessageId/key/文案（包括 agent 44、engine 18、tex 23）；只建立 base 机制。
+- 不修改 `message_keys`/`criticality`/`builtin` 的行为；不改 app/产品 composition/依赖/锁/文档/计划/DELIVERY。
+- 不做许可证判断，不 commit；不声称任何产品任务完成。
+
+## 9. review-1 逐条处置与修订记录
+
+修订日期：2026-12-26；输入：`review-1.md`（NO-GO，1 P0 + 4 P1 + 2 P2）。
+
+| Finding | 处置 | 修订位置 |
+|---|---|---|
+| P0-1 基线取自脏工作树 570（NKO-107 未提交） | **接受并修复**：显式把 NKO-107 成员激活切片先提交列为硬前置；迁移前 clean-tree preflight；从指定 `BASE_COMMIT` 的 `git show` 提取/核对 562+8=570 基线、SHA/计数；当前脏 570 不冻结；main 在 NKO-107 提交后更新基线；禁止混入 NKO-107 修改 | §1、§4.1 |
+| P1-1 文件名/字节序/未知文件 | **接受并修复**：固定 base 名 + 非 base 数值前缀正则（无前导零、u32、唯一前缀），按数值前缀排序；拒绝非法名、额外 00、重复前缀、非 regular/symlink/非 `.ids`；测试 100_* vs 20_* | §2、§4.2 |
+| P1-2 base 精确 285+285/570 | **接受并修复**：生成器/构建强制 base 各 285、合计 570；新增 `BaseCount`/`TotalBaseCount`/`InvalidFileName`/`EmptySlice`；base 追加/截断/额外 00_base_c 均失败测试 | §2、§3.1、§4.2 |
+| P1-3 失败模型/测试 | **接受并修复**：完整类型化 `RegistryError`（MissingSlicesDir/Io/InvalidFileType/InvalidFileName/DuplicateSlicePrefix/InvalidUtf8/EmptySlice/KeywordIdentifier/BaseCount/TotalBaseCount/LimitExceeded 等）；禁止 panic（build 非零退出）；`Location{file,line}` 结构化重复；token 截断转义；拒绝 `Self` 与 Rust 关键字；行/文件/总/ID 上限；明确空非 base、缺失目录、symlink/非普通文件；补增量新增/删除测试 | §2、§3.1、§4.2 |
+| P1-4 sibling/NKO-130 冻结卡同步 | **接受并修复**：明确三份 sibling；primary agent 必须先更新 DELIVERY 中冻结 NKO-130 卡与 engine proposal（移除手工 message_id/registry，改用 20_engine_startup.ids）并核对 agent/tex；作为本卡冻结/实施硬门槛；integration owner 只串行落盘/复核；列出更新后的 ids/预算/白名单 | §1、§6 |
+| P2-1 预算措辞/验收命令 | **接受并修复**：预算改为“本次触碰文件 ≤400、未触碰既有例外保持登记、硬上限 600”；补 fmt/clippy/workspace all-targets/doc/build 全部命令与 exit 0 要求 | §5 |
+| P2-2 未来 slice 顺序保护 | **接受并修复**：为每个已落地非 base `.ids` 要求 `tests/fixtures/slice_baselines/<slice-filename>.txt` 有序基线，只允许末尾追加、禁止重排/删除；缺 fixture/改动旧行失败；后续 slice 卡自带 baseline fixture | §4.2、§5、§6 |
+
+### 修订记录
+
+- 修订 1（2026-12-26）：针对 localization review-1 NO-GO 全面修订：P0-1 把 NKO-107 提交列为硬前置并加入 clean-tree/commit 基线提取；P1-1 严格文件名/数值前缀排序；P1-2 base 精确 285+285；P1-3 类型化错误/不限 panic/关键字/大小上限/IO/symlink/空 slice；P1-4 primary 更新 NKO-130+三 sibling 硬门槛；P2-1 预算措辞与完整 fresh 门禁；P2-2 per-slice append-only baseline。本卡尚未批准/实现，未改源码/规范/计划/DELIVERY，未 commit。
+
+### 第二轮复审（GO）4 个 P2 收口
+
+第二轮结论：GO（设计层面）；首轮 P0-1、4 个 P1、2 个 P2 均关闭，无新 P0/P1；下列 4 个 P2 已收口：
+
+| 收口项 | 落地内容 | 位置 |
+|---|---|---|
+| P2-1 §4.1 引用 | “运行 §6 全部命令”改为“运行 §5 验收命令与新增测试”；确保指向实际命令节 | §4.1 |
+| P2-2 `BASE_DIR` 未定义 | preflight 加 `set -euo pipefail`；`BASE_DIR="$TARGET_DIR/nko-localization-registry-base"`（项目 ignored target 下 scratch）；校验 target 存在、`realpath -m` 后仍在 target 内、localization 工作树干净；不写仓库外 | §1 preflight |
+| P2-3 fixture 命名/笔误 | 统一为 `tests/fixtures/slice_baselines/<slice-filename>.txt`（例 `20_engine_startup.ids` → `20_engine_startup.ids.txt`）；修正“285+570”为“285+285（合计 570）”；测试直接断言路径规则 | §4.2、§5 |
+| P2-4 失败矩阵/append-only 断言 | 失败矩阵改为输入→精确错误表（缺失目录→`MissingSlicesDir`；空目录/缺 base→`MissingBase`；base 合计→`TotalBaseCount`；单个 base→`BaseCount` 等）；补孤立 fixture、替换旧行、重排旧行、删除旧行、末尾追加与合法路径断言 | §3.1、§4.2 |
+
+- 修订 2（2026-12-26）：第二轮 non-author review GO 后完成 4 个 P2 收口；当前硬前置仍未满足（NKO-107 未提交、HEAD 562；NKO-130 冻结卡与 engine-startup 提案仍待 primary 更新）；仅在两者完成后回填 DELIVERY 冻结本前置卡。本轮只改本 ignored 提案文件，未改源码/规范/计划/DELIVERY，未 commit。
+
+### 2026-12-26 · NKO-107[TeX 项目树 `.tex` 成员行激活实现]（代码 737b88e；非作者代码审查两轮 GO；真窗证据待补；不完成 NKO-107）
+
+- **实现/文件**：按冻结卡 v5 提交 `737b88e`（33 文件，+4836/-468）：新 `note/tex_project/{baseline.rs 302,member.rs 197,baseline_tests.rs 161,worker_tests.rs 130}`、`note/tex_project_member_flow.rs 400`、`note/tex_project_member_guard.rs 746`、`note/note_session_tex_project_tests.rs 363`、`tests/tex_project/{member.rs 654,member_save.rs 602}`；改 `note/{tex_project.rs,tex_project/model.rs,tex_project/worker.rs,tex_project_flow.rs,tex_project_flow_guard.rs 682,tex_project_view.rs,note_session_tex_project.rs,note_ui.rs}`、`note.rs`、`tests/tex_project.rs 791`、`storage/src/tex_project/path.rs`、`storage/tests/tex_project.rs`、`platform/tests/linux_tex_project.rs`、localization（8 新 ID × 6 语、keys/registry/criticality/tex_project_contract）。
+- **审查/修复**：实现首轮非作者 code review **NO-GO**（panic finish 绕过同步复验；多项 v5 验收测试缺口/空转；clear_member_state 不 cancel；缺 ptr_eq 校验等）→ owner 修复（panic 也走 `member_reading_valid_untracked`/`transition_member_reading_away`；guard-first/finish-first、close prompt Cancel/clean、B 入口真实导航、截断端到端、可见错误渲染、真实 `FileWorkerLease` 两顺序、`SequenceExhausted` 双路径、outline 失败/panic 回归、非空 session rows/Debug 真值断言、显式 cancel/孤儿 Result 清理、`ptr_eq` 防御）→ 同一 reviewer 二审 **GO**（无剩余 P0/P1；`tex_project_member_flow.rs` 400 行按活跃 600 上限接受）。实现期间修复真实重入 panic：`finish_tex_project_member_read` 外层 `nsh_core::element::reactive::batch` 包裹通知，避免 `tex_outline` Stored 借用期间同步订阅者重入 `sync()` panic。
+- **门禁**：主审 fresh `cargo fmt --all -- --check` exit0、`cargo clippy --locked --offline --workspace --all-targets -- -D warnings` exit0、`cargo test --locked --offline --workspace --all-targets` exit0；reviewer fresh 定向：tex_project_contract 2、storage tex_project 10、platform linux_tex_project 9、app `--lib tex_project` 21、`--test tex_project` 56、`--test tex_session` 97、clippy exit0。owner 报告 workspace doc/build exit0。
+- **限制**：未取 Wayland/X11 真窗/AT-SPI 证据；stale/old finish/new Reading 交错、fresh truncated missing 等部分由 probe/单测覆盖；高负载下既有 nsh 5s 超时 flake 存在；不完成 NKO-107 全量。
+
 ### 2026-12-26 · NKO-010[Deckcraft 外部样本丢失隔离副本修复验证：notes 页码、timing 音频、ODP 明确拒绝]（代码/证据 2ff5461；不完成 NKO-010）
 
 - **补丁/隔离验证**：`spikes/nekooffice-deckcraft/patches/{craft-libs-loss-fixes,deckcraft-loss-fixes,patched-probe-diagnostics}.diff`（D2 `Slide.notes_slide_number` 读 `p:ph type="sldNum"` + `notes_xml` 写 `sldNum`/`a:fld type="slidenum"` + model/convert 透传；D1 `TimingAudio { media, volume, delay_ms }`/`Slide.timing_audio` 读写 `p:audio→p:cMediaNode→p:tgtEl→p:sndTgt` 及 audio 关系/媒体 part，含 media_refs 遍历；D9 `sniff_odp`（mimetype 或 `content.xml`+`META-INF/manifest.xml`）→ 明确 `.odp` unsupported 错误）；`patched/` 由 `rebuild-patched.sh` 从 `git archive cf4aeb02/c7f3ca30` + patches 重建并 `.gitignore`；参考 clone 未改。
