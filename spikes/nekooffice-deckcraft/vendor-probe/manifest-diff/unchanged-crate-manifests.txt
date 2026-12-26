@@ -1,0 +1,9 @@
+deckcraft	crates/anim/Cargo.toml
+deckcraft	crates/color/Cargo.toml
+deckcraft	crates/geom/Cargo.toml
+deckcraft	crates/model/Cargo.toml
+deckcraft	crates/text/Cargo.toml
+craft-libs	crates/host/Cargo.toml
+craft-libs	crates/metafile/Cargo.toml
+craft-libs	crates/pptx/Cargo.toml
+craft-libs	crates/ui-macros/Cargo.toml

@@ -1,0 +1,12 @@
+[package]
+name = "nekooffice-deckcraft-vendor-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "NKO-401 HOLD Deckcraft patched vendor feasibility probe (no product integration)"
+
+[dependencies]
+deckcraft-model = { path = "../vendor/deckcraft/crates/model" }
+deckcraft-pptx = { path = "../vendor/deckcraft/crates/pptx" }
+deckcraft-render = { path = "../vendor/deckcraft/crates/render", features = ["panic-injection"] }
+craft-opc = { path = "../vendor/craft-libs/crates/opc", features = ["preview-metrics"] }

@@ -1,0 +1,7 @@
+patch	sha256_matches_manifest.tsv	rows
+craft-libs-preview-limits.diff	true	9
+deckcraft-render-fallible.diff	true	3
+deckcraft-preview-limits.diff	true	2
+deckcraft-isolated-fonts.diff	true	1
+After applying all four patches (before manifest trimming), all 15 manifest.tsv rows matched their after_sha256 (verified by script; 0 mismatches).
+After manifest trimming, non-Cargo.toml patched targets still match manifest.tsv after hashes; Cargo.toml targets were intentionally rewritten (see manifest-diff/).

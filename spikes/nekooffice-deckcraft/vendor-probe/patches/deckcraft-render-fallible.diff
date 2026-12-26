@@ -1,0 +1,121 @@
+--- a/crates/render/Cargo.toml
++++ b/crates/render/Cargo.toml
+@@ -8,6 +8,10 @@
+ [lints]
+ workspace = true
+ 
++[features]
++default = []
++panic-injection = []
++
+ [dependencies]
+ deckcraft-geom = { workspace = true }
+ deckcraft-color = { workspace = true }
+--- a/crates/render/src/lib.rs
++++ b/crates/render/src/lib.rs
+@@ -77,9 +77,11 @@
+ #[cfg(test)]
+ use renderer::RENDERER;
+ pub use renderer::Renderer;
++#[cfg(any(test, feature = "panic-injection"))]
++pub use slide::inject_panic_for_test;
+ pub use slide::{
+-    SlidePart, needs_filters, panics_caught, render_blend, render_layout, render_shape, render_shapes, render_slide, render_slide_drawn,
+-    render_slide_part,
++    RenderPanic, SlidePart, needs_filters, panics_caught, render_blend, render_layout, render_shape, render_shapes, render_slide, render_slide_drawn,
++    render_slide_part, try_render_slide, try_render_slide_drawn,
+ };
+ pub(crate) use stroke::stroke;
+ #[cfg(test)]
+--- a/crates/render/src/slide.rs
++++ b/crates/render/src/slide.rs
+@@ -5,6 +5,28 @@
+ 
+ static PANICS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+ 
++#[cfg(any(test, feature = "panic-injection"))]
++static INJECT_NEXT_PANIC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++#[cfg(any(test, feature = "panic-injection"))]
++/// Arms one deterministic renderer panic for the next guarded slide render (tests only).
++pub fn inject_panic_for_test() {
++    INJECT_NEXT_PANIC.store(true, std::sync::atomic::Ordering::SeqCst);
++}
++
++#[cfg(any(test, feature = "panic-injection"))]
++fn take_injected_panic() {
++    if INJECT_NEXT_PANIC.swap(false, std::sync::atomic::Ordering::SeqCst) {
++        std::panic::resume_unwind(Box::new("injected render panic"));
++    }
++}
++
++/// A render panic surfaced to the caller instead of silently becoming a blank image.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct RenderPanic {
++    pub slide_index: usize,
++}
++
+ fn note_panic() {
+     PANICS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+ }
+@@ -54,18 +76,27 @@
+ }
+ 
+ /// Render slide `index` at `opts.scale` pixels per point. A panic inside the renderer becomes a
+-/// blank image (logged), never a crash.
++/// blank image (logged), never a crash. New callers that need to distinguish a panic must use
++/// [`try_render_slide`] instead.
+ pub fn render_slide(pres: &Presentation, index: usize, opts: &RenderOpts) -> Image {
+     render_slide_drawn(pres, index, opts).0
+ }
+ 
+-/// [`render_slide`], also returning how far the drawing reached, in slide space (at least the
++/// Fallible slide render: a panic inside the renderer is returned as [`RenderPanic`] instead of
++/// being converted into a blank image.
++pub fn try_render_slide(pres: &Presentation, index: usize, opts: &RenderOpts) -> Result<Image, RenderPanic> {
++    try_render_slide_drawn(pres, index, opts).map(|(img, _)| img)
++}
++
++/// [`try_render_slide`], also returning how far the drawing reached, in slide space (at least the
+ /// slide; off it, what the shapes, their effects and their text drew, the parts outside the output
+-/// included). The editor grows its pasteboard to it ([`pasteboard_region`]).
+-pub fn render_slide_drawn(pres: &Presentation, index: usize, opts: &RenderOpts) -> (Image, Rect) {
++/// included).
++pub fn try_render_slide_drawn(pres: &Presentation, index: usize, opts: &RenderOpts) -> Result<(Image, Rect), RenderPanic> {
+     let page = Rect::new(0.0, 0.0, pres.slide_size.width, pres.slide_size.height);
+-    let Some(slide) = pres.slides.get(index) else { return (Image::default(), page) };
++    let Some(slide) = pres.slides.get(index) else { return Ok((Image::default(), page)) };
+     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
++        #[cfg(any(test, feature = "panic-injection"))]
++        take_injected_panic();
+         RENDERER.with(|r| {
+             let mut r = r.borrow_mut();
+             r.drawn = None;
+@@ -81,12 +112,25 @@
+                 Some(d) if k.is_finite() && k > 0.0 && to_slide(d).is_finite() => page.union(to_slide(d)),
+                 _ => page,
+             };
+-            (img, extent)
++            Ok((img, extent))
+         }
+         Err(_) => {
+-            log::error!("rendering slide {index} panicked; showing a blank slide");
++            log::error!("rendering slide {index} panicked; returning RenderPanic");
+             note_panic();
+             RENDERER.with(|r| *r.borrow_mut() = Renderer::default());
++            Err(RenderPanic { slide_index: index })
++        }
++    }
++}
++
++/// [`render_slide`], also returning how far the drawing reached, in slide space (at least the
++/// slide; off it, what the shapes, their effects and their text drew, the parts outside the output
++/// included). The editor grows its pasteboard to it ([`pasteboard_region`]).
++pub fn render_slide_drawn(pres: &Presentation, index: usize, opts: &RenderOpts) -> (Image, Rect) {
++    match try_render_slide_drawn(pres, index, opts) {
++        Ok(result) => result,
++        Err(_) => {
++            let page = Rect::new(0.0, 0.0, pres.slide_size.width, pres.slide_size.height);
+             let (w, h) = output_size(pres, opts);
+             (Image { width: w as u32, height: h as u32, pixels: vec![255; w as usize * h as usize * 4] }, page)
+         }

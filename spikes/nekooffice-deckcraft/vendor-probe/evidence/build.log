@@ -1,0 +1,192 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling stable_deref_trait v1.2.1
+   Compiling either v1.19.0
+   Compiling autocfg v1.5.1
+   Compiling cfg-if v1.0.5
+   Compiling simd-adler32 v0.3.10
+   Compiling arrayvec v0.7.8
+   Compiling adler2 v2.0.1
+   Compiling log v0.4.34
+   Compiling memchr v2.8.3
+   Compiling crc32fast v1.5.2
+   Compiling equivalent v1.0.2
+   Compiling iana-time-zone v0.1.65
+   Compiling bitflags v2.13.2
+   Compiling foldhash v0.2.0
+   Compiling libm v0.2.16
+   Compiling once_cell v1.21.4
+   Compiling libc v0.2.190
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.154
+   Compiling alloc-no-stdlib v3.0.0
+   Compiling itoa v1.0.18
+   Compiling icu_locale_fallback_data v2.3.0
+   Compiling hashbrown v0.17.1
+   Compiling icu_normalizer_data v2.3.0
+   Compiling winnow v1.0.4
+   Compiling utf8_iter v1.0.4
+   Compiling icu_properties_data v2.3.0
+   Compiling unicode-bidi v0.3.18
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling linebender_resource_handle v0.1.1
+   Compiling miniz_oxide v0.9.1
+   Compiling writeable v0.6.4
+   Compiling polycool v0.4.0
+   Compiling alloc-stdlib v0.3.0
+   Compiling miniz_oxide v0.8.9
+   Compiling pkg-config v0.3.34
+   Compiling write16 v1.0.0
+   Compiling unicode-segmentation v1.13.3
+   Compiling utf16_iter v1.0.5
+   Compiling fdeflate v0.3.7
+   Compiling libloading v0.8.9
+   Compiling brotli-decompressor v6.4.1
+   Compiling sys-locale v0.3.2
+   Compiling zerocopy v0.8.61
+   Compiling emath v0.37.0
+   Compiling web-time v1.1.0
+   Compiling rustversion v1.0.23
+   Compiling unicode-general-category v1.1.0
+   Compiling getrandom v0.4.3
+   Compiling num-traits v0.2.19
+   Compiling craft-tracked v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/tracked)
+   Compiling crossbeam-epoch v0.9.21
+   Compiling dlib v0.5.3
+   Compiling crossbeam-deque v0.8.8
+   Compiling uuid v1.27.0
+   Compiling zune-core v0.5.3
+   Compiling parlance v0.1.1
+   Compiling weezl v0.1.12
+   Compiling quick-error v2.0.1
+   Compiling typed-path v0.13.0
+   Compiling unicode-linebreak v0.1.5
+   Compiling hypher v0.1.8
+   Compiling quick-xml v0.41.0
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling pxfm v0.1.30
+   Compiling flate2 v1.1.10
+   Compiling ecolor v0.37.0
+   Compiling indexmap v2.14.2
+   Compiling accesskit v0.25.2
+   Compiling yeslogic-fontconfig-sys v6.0.2
+   Compiling zune-jpeg v0.5.15
+   Compiling fax v0.2.7
+   Compiling rayon-core v1.13.0
+   Compiling byteorder-lite v0.1.0
+   Compiling color_quant v1.1.0
+   Compiling unicode-bidi-mirroring v0.4.0
+   Compiling fearless_simd v0.4.1
+   Compiling deckcraft-fonts v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/deckcraft/crates/fonts)
+   Compiling gif v0.14.2
+   Compiling crossbeam-channel v0.5.17
+   Compiling simdutf8 v0.1.5
+   Compiling image-webp v0.2.4
+   Compiling core_detect v1.0.0
+   Compiling png v0.18.1
+   Compiling epaint_default_fonts v0.37.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling scopeguard v1.2.0
+   Compiling syn v3.0.6
+   Compiling syn v2.0.119
+   Compiling encoding_rs v0.8.42
+   Compiling thread_local v1.1.10
+   Compiling craft-media v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/media)
+   Compiling craft-cfb v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/cfb)
+   Compiling ordered-channel v1.2.0
+   Compiling chrono v0.4.45
+   Compiling euclid v0.22.14
+   Compiling core_maths v0.1.1
+   Compiling brotli v9.1.3
+   Compiling rayon v1.12.0
+   Compiling memmap2 v0.9.11
+   Compiling toml_edit v0.25.15+spec-1.1.0
+   Compiling zip v9.1.0
+   Compiling guillotiere v0.7.0
+   Compiling proc-macro-crate v3.5.0
+   Compiling litemap v0.8.3
+   Compiling serde_spanned v1.1.3
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling moxcms v0.8.1
+   Compiling synstructure v0.14.0
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling zerovec-derive v0.11.6
+   Compiling displaydoc v0.2.7
+   Compiling bytemuck_derive v1.12.1
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling calendrical_calculations v0.2.4
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.3
+   Compiling craft-i18n v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/i18n)
+   Compiling bytemuck v1.25.2
+   Compiling cobs v0.3.0
+   Compiling craft-zip v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/zip)
+   Compiling craft-audio v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/audio)
+   Compiling font-types v0.12.6
+   Compiling color v0.3.3
+   Compiling read-fonts v0.41.0
+   Compiling read-fonts v0.43.3
+   Compiling read-fonts v0.44.0
+   Compiling zerocopy-derive v0.8.61
+   Compiling craft-ui-macros v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/ui-macros)
+   Compiling smallvec v1.16.2
+   Compiling zerovec v0.11.8
+   Compiling postcard v1.1.3
+   Compiling craft-xml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/xml)
+   Compiling craft-text v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/text)
+   Compiling kurbo v0.13.1
+   Compiling fixed_decimal v0.7.3
+   Compiling craft-theme v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/theme)
+   Compiling craft-opc v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/opc)
+   Compiling tinystr v0.8.4
+   Compiling zerotrie v0.2.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_pattern v0.5.0
+   Compiling icu_collections v2.3.0
+   Compiling icu_locale_core v2.3.0
+   Compiling craft-drawingml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/drawingml)
+   Compiling peniko v0.6.1
+   Compiling vello_common v0.2.0
+   Compiling icu_provider v2.3.1
+   Compiling icu_calendar v2.3.0
+   Compiling icu_locale_fallback v2.3.0
+   Compiling icu_decimal v2.3.0
+   Compiling icu_plurals v2.3.0
+   Compiling icu_properties v2.3.0
+   Compiling icu_normalizer v2.3.0
+   Compiling icu_provider_blob v2.3.0
+   Compiling icu_provider_adapters v2.3.0
+   Compiling icu_time v2.3.0
+   Compiling half v2.7.1
+   Compiling fontique v0.11.1
+   Compiling skrifa v0.44.0
+   Compiling skrifa v0.47.0
+   Compiling tiff v0.11.3
+   Compiling icu_datetime v2.3.0
+   Compiling harfrust v0.13.3
+   Compiling image v0.25.10
+   Compiling glifo v0.3.0
+   Compiling deckcraft-geom v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/deckcraft/crates/geom)
+   Compiling deckcraft-color v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/deckcraft/crates/color)
+   Compiling craft-pptx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/pptx)
+   Compiling vello_cpu v0.2.0
+   Compiling deckcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/deckcraft/crates/model)
+   Compiling craft-font-catalog v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/font-catalog)
+   Compiling craft-metafile v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/metafile)
+   Compiling deckcraft-anim v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/deckcraft/crates/anim)
+   Compiling deckcraft-pptx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/deckcraft/crates/pptx)
+   Compiling craft-host v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/host)
+   Compiling craft-keymap v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/keymap)
+   Compiling craft-behavior v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/behavior)
+   Compiling craft v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/craft-libs/crates/craft)
+   Compiling deckcraft-text v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/deckcraft/crates/text)
+   Compiling deckcraft-render v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/vendor/deckcraft/crates/render)
+   Compiling nekooffice-deckcraft-vendor-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/vendor-probe/probe)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.82s

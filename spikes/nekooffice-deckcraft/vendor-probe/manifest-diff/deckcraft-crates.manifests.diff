@@ -1,0 +1,48 @@
+--- a/deckcraft/crates/fonts/Cargo.toml
++++ b/deckcraft/crates/fonts/Cargo.toml
+@@ -8,9 +8,6 @@
+ [lints]
+ workspace = true
+ 
+-[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+-craft = { workspace = true, features = ["platform"] }
+-
+ [dependencies]
+ craft = { workspace = true, features = ["font-catalog"] }
+ kurbo = { workspace = true }
+
+--- a/deckcraft/crates/pptx/Cargo.toml
++++ b/deckcraft/crates/pptx/Cargo.toml
+@@ -20,12 +20,3 @@
+ deckcraft-color = { workspace = true }
+ thiserror = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-audio = { workspace = true, features = ["flac-encode"] }
+-deckcraft-engine = { workspace = true }
+-serde_json = { workspace = true }
+-deckcraft-color = { workspace = true }
+-deckcraft-geom = { workspace = true }
+-image = { workspace = true }
+-quick-xml = { workspace = true }
+-zip = { workspace = true }
+
+--- a/deckcraft/crates/render/Cargo.toml
++++ b/deckcraft/crates/render/Cargo.toml
+@@ -7,6 +7,10 @@
+ 
+ [lints]
+ workspace = true
++
++[features]
++default = []
++panic-injection = []
+ 
+ [dependencies]
+ deckcraft-geom = { workspace = true }
+@@ -26,5 +30,3 @@
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ vello_cpu = { workspace = true, features = ["multithreading"] }
+ 
+-[dev-dependencies]
+-craft-metafile = { workspace = true, features = ["write"] }

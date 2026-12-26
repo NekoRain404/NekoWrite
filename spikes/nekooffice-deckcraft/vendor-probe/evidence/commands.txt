@@ -1,0 +1,38 @@
+Deckcraft vendor-probe command record (all from vendor-probe unless noted)
+
+1. Extraction:
+   git -C references/nekooffice/deckcraft archive cf4aeb02... <8 crates + licenses> | tar -x -C vendor/deckcraft
+   git -C references/nekooffice/craft-libs archive c7f3ca30... <19 crates + licenses> | tar -x -C vendor/craft-libs
+   exit 0
+2. Apply patches:
+   patch -p1 -d vendor/craft-libs < patches/craft-libs-preview-limits.diff
+   patch -p1 -d vendor/deckcraft < patches/deckcraft-render-fallible.diff
+   patch -p1 -d vendor/deckcraft < patches/deckcraft-preview-limits.diff
+   patch -p1 -d vendor/deckcraft < patches/deckcraft-isolated-fonts.diff
+   exit 0; all 15 manifest.tsv after_sha256 verified
+3. python3 scripts/prepare_vendor.py
+   exit 0
+4. Start from pinned Deckcraft Cargo.lock; resolve:
+   cargo build --offline --manifest-path Cargo.toml -p nekooffice-deckcraft-vendor-probe
+   exit 0 (pinned lock updated/pruned)
+5. Cache fill (rsproxy mirror, 14 lock-only platform crates):
+   cargo fetch --locked --manifest-path Cargo.toml
+   exit 0 (evidence/cargo-fetch-online.log)
+6. Final offline verification:
+   cargo fetch --locked --offline --manifest-path Cargo.toml
+   exit 0 (evidence/cargo-fetch-offline.log)
+   cargo metadata --locked --offline --manifest-path Cargo.toml
+   exit 0 (evidence/cargo-metadata-offline.log)
+7. Fresh clean build:
+   CARGO_HOME=<repo>/references/nekooffice/.spike-deckcraft/cargo-home
+   CARGO_TARGET_DIR=<repo>/apps/desktop/src-tauri/target/nekooffice-deckcraft-vendor-probe
+   CARGO_INCREMENTAL=0
+   cargo build --locked --offline --manifest-path Cargo.toml -p nekooffice-deckcraft-vendor-probe
+   exit 0; BUILD_EXIT=0 ELAPSED_MS=20844; 0 warnings (evidence/build.log, build-time.txt)
+8. Probe run:
+   cargo run --locked --offline --manifest-path probe/Cargo.toml
+   exit 0; PROBE_EXIT=0 ELAPSED_MS=693 (evidence/probe-run.log, probe-time.txt)
+
+Initial `cargo metadata --offline` before cache fill exited 101 on missing
+android_system_properties (evidence/metadata-initial.log); passed after step 5.
+No network/git access in steps 6-8. Host ~/.cargo is not used by this spike.

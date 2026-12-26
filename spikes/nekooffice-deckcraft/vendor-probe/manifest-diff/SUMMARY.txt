@@ -1,0 +1,19 @@
+Root manifests:
+  deckcraft-Cargo.toml.diff (trimmed to 8 members/28 used deps; craft-libs git -> relative path; patches removed)
+  craft-libs-Cargo.toml.diff (trimmed to 19 members/26 used deps; patches removed)
+Crate manifests (18 changed: 3 deckcraft + 15 craft-libs; 9 unchanged):
+  deckcraft-changed-crates.tsv
+  craft-libs-changed-crates.tsv
+  deckcraft-crates.manifests.diff
+  craft-libs-crates.manifests.diff
+  unchanged-crate-manifests.txt
+Specifically:
+  - all changed manifests stripped [dev-dependencies]
+  - craft facade optional deps trimmed to craft-font-catalog/craft-keymap/craft-text; other features empty no-ops
+  - craft-text optional deps craft-ui/craft-font-manager removed and feature tokens dropped
+  - deckcraft render keeps patch feature panic-injection; craft-opc keeps patch feature preview-metrics
+Lock:
+  Cargo.lock.diff (pinned Deckcraft lock vs vendor-probe lock)
+Patches:
+  ../patches/{4 diffs + manifest.tsv}; see ../evidence/patch-verification.txt
+Upstream root manifests under upstream/.

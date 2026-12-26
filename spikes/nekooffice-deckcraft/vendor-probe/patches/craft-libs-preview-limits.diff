@@ -1,0 +1,1090 @@
+--- a/crates/opc/Cargo.toml
++++ b/crates/opc/Cargo.toml
+@@ -13,6 +13,8 @@
+ [features]
+ # `zip64_entry_count_sample`, the regression input for a reader's own entry-count test.
+ test-support = ["craft-zip/test-support"]
++# Probe-only counter of inflated bytes, proving strict preview opens the package once.
++preview-metrics = []
+ 
+ [dependencies]
+ craft-xml = { workspace = true }
+--- a/crates/opc/src/lib.rs
++++ b/crates/opc/src/lib.rs
+@@ -61,6 +61,28 @@
+ pub use rels::{ContentTypes, Rel, Rels, type_is};
+ pub use write::{Compression, PackageOut, RelOut, RelsOut, ZipOut, compression_for, zip_entries};
+ 
++#[cfg(feature = "preview-metrics")]
++thread_local! {
++    static PREVIEW_INFLATE_WORK: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
++}
++
++/// Probe-only: reset the bytes-inflated counter for the strict preview one-open test.
++#[cfg(feature = "preview-metrics")]
++pub fn reset_preview_inflate_work() {
++    PREVIEW_INFLATE_WORK.with(|counter| counter.set(0));
++}
++
++/// Probe-only: bytes inflated by `Package::open` calls on this thread since the last reset.
++#[cfg(feature = "preview-metrics")]
++pub fn preview_inflate_work() -> u64 {
++    PREVIEW_INFLATE_WORK.with(|counter| counter.get())
++}
++
++#[cfg(feature = "preview-metrics")]
++pub(crate) fn add_preview_inflate_work(bytes: u64) {
++    PREVIEW_INFLATE_WORK.with(|counter| counter.set(counter.get().saturating_add(bytes)));
++}
++
+ /// The relationship type namespace of ECMA-376 transitional packages: a type is this and a
+ /// last segment (`image`, `styles`…).
+ pub const RT_BASE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
+@@ -122,6 +144,12 @@
+     /// The parts together inflate to more than `limit` bytes.
+     #[error("the package expands to more than {limit} bytes")]
+     PackageTooLarge { limit: u64 },
++    /// Strict read (oversized = Refuse): an archive entry could not be read.
++    #[error("part {part} could not be read: {error}")]
++    UnreadablePart { part: String, error: String },
++    /// Strict read rejected the archive structure (for example duplicate names or a forged directory).
++    #[error("unsafe package structure: {0}")]
++    UnsafePackage(String),
+     /// An XML part could not be read.
+     #[error("{part}: {error}")]
+     Xml { part: String, error: craft_xml::Error },
+@@ -136,7 +164,7 @@
+         match self {
+             Error::TooManyEntries { .. } | Error::TooManyEndRecords(_) | Error::PartTooLarge { .. } | Error::PackageTooLarge { .. } => true,
+             Error::Xml { error, .. } => error.is_limit(),
+-            Error::Zip(_) | Error::Write(_) => false,
++            Error::Zip(_) | Error::Write(_) | Error::UnreadablePart { .. } | Error::UnsafePackage(_) => false,
+         }
+     }
+ }
+--- a/crates/opc/src/read.rs
++++ b/crates/opc/src/read.rs
+@@ -15,13 +15,43 @@
+ /// The archive, its declared entry count checked before it is indexed. `max_total` is the
+ /// archive's own total; a reader that keeps its own counts passes `u64::MAX`.
+ fn open_zip<'a>(bytes: &'a [u8], limits: &Limits, max_total: u64) -> Result<Zip<'a>, Error> {
+-    let zip = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: limits.max_entries as u64, max_total_bytes: max_total })
++    let strict = limits.oversized == Oversized::Refuse;
++    if strict {
++        let max_cd = (limits.max_entries as u64).saturating_mul(512).max(4096);
++        craft_zip::preflight::preflight(
++            bytes,
++            craft_zip::preflight::Limits { max_entries: limits.max_entries as u64, max_central_directory_bytes: max_cd, max_name_bytes: 4096 },
++        )
++        .map_err(|e| Error::UnsafePackage(e.to_string()))?;
++    }
++    let mut zip = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: limits.max_entries as u64, max_total_bytes: max_total })
+         .map_err(crate::zip_error)?;
++    if strict {
++        // Strict preview refuses every entry whose name is not a clean UTF-8 virtual part name
++        // (traversal, drive prefix, NUL, empty, non-UTF-8) instead of silently omitting it.
++        if zip.has_traversal_component() {
++            return Err(Error::UnsafePackage("archive entry contains a path traversal component".into()));
++        }
++        for index in 0..zip.len() {
++            if zip.virtual_entry_name(index).map_err(crate::zip_error)?.is_none() {
++                return Err(Error::UnsafePackage(format!("archive entry {index} has an invalid or non-UTF-8 name")));
++            }
++        }
++    }
+     // `zip` keeps one entry of a repeated name. Part names are compared by spelling rules this
+     // crate applies itself (see `Package::new`); an exact repeat is noted, as other spellings are.
+     if zip.has_duplicate_names() {
++        if strict {
++            return Err(Error::UnsafePackage("duplicate entry names".into()));
++        }
+         log::warn!("opc: the archive repeats an entry name; one of the entries is read");
+     }
++    if strict {
++        let overlapping = zip.has_overlapping_files().map_err(crate::zip_error)?;
++        if overlapping {
++            return Err(Error::UnsafePackage("overlapping archive entries".into()));
++        }
++    }
+     Ok(zip)
+ }
+ 
+@@ -113,11 +143,16 @@
+                 // past it).
+                 Err(e) => {
+                     work = work.saturating_add(size);
++                    if !skip {
++                        return Err(Error::UnreadablePart { part: name, error: e.to_string() });
++                    }
+                     log::warn!("opc: zip entry {name} unreadable: {e}");
+                     skipped.push(name);
+                 }
+             }
+         }
++        #[cfg(feature = "preview-metrics")]
++        crate::add_preview_inflate_work(work);
+         Ok(Package::new(files, skipped))
+     }
+ 
+--- a/crates/pptx/src/lib.rs
++++ b/crates/pptx/src/lib.rs
+@@ -15,10 +15,14 @@
+ mod maps;
+ mod package;
+ pub mod placeholder;
++mod preview_limits;
++mod preview_parts;
++mod preview_scans;
+ mod read;
+ mod write;
+ 
+-pub use package::{LIMITS, MAX_ENTRIES, MAX_INFLATE_WORK, MAX_PART, MAX_TOTAL, MAX_XML_PART};
++pub use package::{LIMITS, MAX_ENTRIES, MAX_INFLATE_WORK, MAX_PART, MAX_TOTAL, MAX_XML_PART, Package};
++pub use preview_limits::ModelLimits;
+ pub use read::MAX_TAG_BYTES;
+ 
+ use std::sync::Arc;
+@@ -46,6 +50,10 @@
+     NotPptx(String),
+     #[error("unsupported: {0}")]
+     Unsupported(String),
++    #[error("limit exceeded: {0}")]
++    Limit(String),
++    #[error("malformed package or relationship: {0}")]
++    Malformed(String),
+     #[error("write failed: {0}")]
+     Write(String),
+     #[error("malformed XML: {0}")]
+@@ -133,6 +141,28 @@
+     read::import_report(bytes, defaults)
+ }
+ 
++/// Strict read-only preview import from an already-opened package. The model-budget audit runs
++/// over the actual relationship graph before any model is built; the same package is then parsed
++/// without decompressing the archive a second time.
++pub fn import_preview_from_package(
++    package: Package,
++    defaults: &dyn Defaults,
++    limits: &ModelLimits,
++) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
++    preview_limits::audit(&package, limits)?;
++    read::import_report_from_package(package, defaults)
++}
++
++/// [`import_report`] with explicit OPC limits (used by a strict preview wrapper).
++pub fn import_report_with_limits(
++    bytes: &[u8],
++    defaults: &dyn Defaults,
++    limits: &craft_opc::Limits,
++) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
++    let package = Package::open_with_limits(bytes, limits)?;
++    read::import_report_from_package(package, defaults)
++}
++
+ /// [`import`] with a lower presentation-wide chart point budget, so tests reach the over-budget
+ /// path without a multi-million-point chart.
+ #[doc(hidden)]
+--- a/crates/pptx/src/package.rs
++++ b/crates/pptx/src/package.rs
+@@ -41,14 +41,18 @@
+     xmlx::parse(bytes).map(|root| Doc { root }).map_err(|e| Error::Xml(e.to_string()))
+ }
+ 
+-pub(crate) struct Package {
++pub struct Package {
+     pkg: craft_opc::Package,
+     types: ContentTypes,
+ }
+ 
+ impl Package {
+     pub fn open(bytes: &[u8]) -> Result<Self, Error> {
+-        let pkg = craft_opc::Package::open(bytes, &LIMITS).map_err(|e| Error::NotPptx(e.to_string()))?;
++        Self::open_with_limits(bytes, &LIMITS)
++    }
++    pub fn open_with_limits(bytes: &[u8], limits: &Limits) -> Result<Self, Error> {
++        let pkg = craft_opc::Package::open(bytes, limits)
++            .map_err(|e| if e.is_limit() { Error::Limit(e.to_string()) } else { Error::NotPptx(e.to_string()) })?;
+         Ok(Package { types: pkg.content_types(), pkg })
+     }
+     pub fn get(&self, name: &str) -> Option<&[u8]> {
+@@ -67,7 +71,7 @@
+         Some(b)
+     }
+     /// An XML part, parsed; `None` (with a warning) when it is missing, too large or malformed.
+-    pub fn xml(&self, name: &str) -> Option<Doc> {
++    pub(crate) fn xml(&self, name: &str) -> Option<Doc> {
+         match parse(self.xml_bytes(name)?) {
+             Ok(d) => Some(d),
+             Err(e) => {
+--- a/crates/pptx/src/preview_limits.rs
++++ b/crates/pptx/src/preview_limits.rs
+@@ -0,0 +1,417 @@
++//! Strict model-budget audit over the real relationship graph, before model construction.
++
++use std::collections::{HashMap, HashSet, VecDeque};
++
++use craft_opc::Rels;
++use craft_xml::Local;
++
++use crate::Error;
++use crate::package::Package;
++
++/// Presentation model budgets for the strict read-only preview. OPC entry/byte limits live in
++/// `craft_opc::Limits`; this struct covers the model that would otherwise be built.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct ModelLimits {
++    pub max_slides: usize,
++    pub max_shapes_per_slide: usize,
++    pub max_shapes_total: usize,
++    pub max_text_bytes_per_slide: usize,
++    pub max_text_bytes_total: usize,
++    pub max_media_bytes: u64,
++    pub max_chart_points: usize,
++    pub max_chart_decode_bytes: usize,
++    pub max_kept_parts: usize,
++    pub max_kept_total_bytes: usize,
++    pub max_tag_bytes: usize,
++    pub max_embedded_fonts: usize,
++    pub max_embedded_font_bytes: usize,
++    pub max_raw_bytes: usize,
++}
++
++use crate::preview_parts::{KEPT_RELS, Role, count_shapes, keepable, norm, require_dir, require_exact, require_media};
++
++pub(crate) struct Audit<'a> {
++    pub(crate) pkg: &'a Package,
++    pub(crate) limits: &'a ModelLimits,
++    shapes_total: usize,
++    text_total: usize,
++    slide_counts: HashMap<String, (usize, usize)>,
++    media_seen: HashSet<String>,
++    media_bytes: u64,
++    pub(crate) chart_points: usize,
++    pub(crate) chart_bytes: usize,
++    pub(crate) chart_points_cache: HashMap<String, usize>,
++    pub(crate) chart_sidecars: HashMap<String, (usize, usize)>,
++    pub(crate) kept_seen: HashSet<String>,
++    pub(crate) kept_parts: usize,
++    pub(crate) kept_bytes: usize,
++    pub(crate) tag_seen: HashSet<String>,
++    pub(crate) tag_bytes: usize,
++    font_seen: HashSet<String>,
++    fonts: usize,
++    font_bytes: usize,
++    pub(crate) raw_seen: HashSet<String>,
++    pub(crate) raw_bytes: usize,
++    visited: HashSet<String>,
++    pub(crate) chart_checked: HashSet<String>,
++}
++
++impl<'a> Audit<'a> {
++    fn new(pkg: &'a Package, limits: &'a ModelLimits) -> Self {
++        Self {
++            pkg,
++            limits,
++            shapes_total: 0,
++            text_total: 0,
++            slide_counts: HashMap::new(),
++            media_seen: HashSet::new(),
++            media_bytes: 0,
++            chart_points: 0,
++            chart_bytes: 0,
++            chart_points_cache: HashMap::new(),
++            chart_sidecars: HashMap::new(),
++            kept_seen: HashSet::new(),
++            kept_parts: 0,
++            kept_bytes: 0,
++            tag_seen: HashSet::new(),
++            tag_bytes: 0,
++            font_seen: HashSet::new(),
++            fonts: 0,
++            font_bytes: 0,
++            raw_seen: HashSet::new(),
++            raw_bytes: 0,
++            visited: HashSet::new(),
++            chart_checked: HashSet::new(),
++        }
++    }
++}
++
++pub(crate) fn audit(pkg: &Package, limits: &ModelLimits) -> Result<(), Error> {
++    Audit::new(pkg, limits).run()
++}
++
++impl Audit<'_> {
++    fn run(&mut self) -> Result<(), Error> {
++        let mut queue = VecDeque::new();
++        let root_rels = self.pkg.rels("");
++        self.visit_rels("", &root_rels, &mut queue, None, true)?;
++        let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
++        require_exact(&pres_path, "ppt/presentation.xml")?;
++        let pres_doc = self.pkg.xml(&pres_path).ok_or_else(|| Error::Malformed(format!("missing or unreadable presentation part {pres_path}")))?;
++        let pres_el = &pres_doc.root;
++        let pres_rels = self.pkg.rels(&pres_path);
++        self.visit_rels(&pres_path, &pres_rels, &mut queue, None, true)?;
++        self.scan_tags(pres_el, &pres_rels)?;
++        self.scan_fonts(pres_el, &pres_rels)?;
++        self.scan_raw_xml(pres_el)?;
++
++        let mut slide_count = 0usize;
++        if let Some(list) = pres_el.child(Local("sldIdLst")) {
++            for s in list.children(Local("sldId")) {
++                slide_count = slide_count.saturating_add(1);
++                if slide_count > self.limits.max_slides {
++                    return Err(Error::Limit("slides".into()));
++                }
++                let rid = s.attr_local("r:id").unwrap_or("");
++                let rel = pres_rels.by_id(rid).ok_or_else(|| Error::Malformed(format!("slide relationship {rid} is missing")))?;
++                self.reject_if_external(rel, &pres_path)?;
++                require_dir(&rel.target, Role::Slide.dir())?;
++                queue.push_back((rel.target.clone(), Role::Slide, None));
++            }
++        }
++        if slide_count == 0 {
++            return Err(Error::Malformed("presentation has no slides".into()));
++        }
++        let mut master_count = 0usize;
++        if let Some(list) = pres_el.child(Local("sldMasterIdLst")) {
++            for m in list.children(Local("sldMasterId")) {
++                master_count = master_count.saturating_add(1);
++                let rid = m.attr_local("r:id").unwrap_or("");
++                if let Some(rel) = pres_rels.by_id(rid) {
++                    self.reject_if_external(rel, &pres_path)?;
++                    require_dir(&rel.target, Role::Master.dir())?;
++                    queue.push_back((rel.target.clone(), Role::Master, None));
++                }
++            }
++        }
++        if master_count == 0 {
++            for rel in pres_rels.all("slideMaster") {
++                self.reject_if_external(rel, &pres_path)?;
++                require_dir(&rel.target, Role::Master.dir())?;
++                queue.push_back((rel.target.clone(), Role::Master, None));
++            }
++        }
++
++        while let Some((path, role, owner_slide)) = queue.pop_front() {
++            if !self.visited.insert(norm(&path)) {
++                continue;
++            }
++            self.process_doc(&path, role, owner_slide.as_deref(), &mut queue)?;
++        }
++        Ok(())
++    }
++
++    fn process_doc(
++        &mut self,
++        path: &str,
++        role: Role,
++        owner_slide: Option<&str>,
++        queue: &mut VecDeque<(String, Role, Option<String>)>,
++    ) -> Result<(), Error> {
++        if role != Role::Meta {
++            require_dir(path, role.dir())?;
++        }
++        let doc = self.pkg.xml(path);
++        if role != Role::Meta && doc.is_none() {
++            // Missing or unreadable slides are reported as lost; unreadable other parts are left to
++            // the parser, which has the same behavior and bounds.
++            return Ok(());
++        }
++        if let Some(doc) = &doc {
++            if role.shape_doc() {
++                let (mut shapes, mut text) = (0usize, 0usize);
++                count_shapes(&doc.root, &mut shapes, &mut text);
++                self.add_shapes(role, path, owner_slide, shapes, text)?;
++                self.scan_raw_xml(&doc.root)?;
++            }
++        }
++        if role == Role::Diagram {
++            self.add_media(path)?;
++        }
++        if role == Role::Theme || role == Role::Drawing {
++            self.add_raw_part(path)?;
++        }
++        let rels = self.pkg.rels(path);
++        let next_owner = if role == Role::Slide { Some(path) } else { owner_slide };
++        self.visit_rels(path, &rels, queue, next_owner, false)?;
++        if let Some(doc) = &doc
++            && role.shape_doc()
++        {
++            self.scan_chart_refs(&doc.root, &rels)?;
++            self.scan_tags(&doc.root, &rels)?;
++        }
++        Ok(())
++    }
++
++    fn add_shapes(&mut self, role: Role, path: &str, owner_slide: Option<&str>, shapes: usize, text: usize) -> Result<(), Error> {
++        self.shapes_total = self.shapes_total.saturating_add(shapes);
++        self.text_total = self.text_total.saturating_add(text);
++        if self.shapes_total > self.limits.max_shapes_total {
++            return Err(Error::Limit("total shapes".into()));
++        }
++        if self.text_total > self.limits.max_text_bytes_total {
++            return Err(Error::Limit("total text bytes".into()));
++        }
++        let slide = if role == Role::Slide { Some(path) } else { owner_slide };
++        if let Some(slide) = slide {
++            let entry = self.slide_counts.entry(norm(slide)).or_default();
++            entry.0 = entry.0.saturating_add(shapes);
++            entry.1 = entry.1.saturating_add(text);
++            if entry.0 > self.limits.max_shapes_per_slide {
++                return Err(Error::Limit(format!("{slide}: shapes per slide")));
++            }
++            if entry.1 > self.limits.max_text_bytes_per_slide {
++                return Err(Error::Limit(format!("{slide}: text per slide")));
++            }
++        }
++        Ok(())
++    }
++
++    pub(crate) fn reject_if_external(&self, rel: &craft_opc::Rel, owner: &str) -> Result<(), Error> {
++        if rel.external {
++            return Err(Error::Unsupported(format!("external relationship {} from {owner} is not allowed in preview", rel.kind())));
++        }
++        Ok(())
++    }
++
++    fn visit_rels(
++        &mut self,
++        owner: &str,
++        rels: &Rels,
++        queue: &mut VecDeque<(String, Role, Option<String>)>,
++        owner_slide: Option<&str>,
++        allow_kept: bool,
++    ) -> Result<(), Error> {
++        for rel in &rels.list {
++            self.reject_if_external(rel, owner)?;
++            let kind = rel.kind();
++            let target = rel.target.as_str();
++            let kept_rule = KEPT_RELS.iter().find(|(ty, _)| *ty == rel.ty);
++            if let Some((_, from_root)) = kept_rule {
++                if !allow_kept || *from_root != owner.is_empty() {
++                    if !keepable(target) {
++                        return Err(Error::Malformed(format!("kept relationship target {target} is outside allowed kept parts")));
++                    }
++                    continue;
++                }
++                self.add_kept_from_rels(owner, rel)?;
++                continue;
++            }
++            match kind {
++                "officeDocument" => require_exact(target, "ppt/presentation.xml")?,
++                "slide" => {
++                    require_dir(target, Role::Slide.dir())?;
++                    queue.push_back((target.to_string(), Role::Slide, None));
++                }
++                "slideMaster" => {
++                    require_dir(target, Role::Master.dir())?;
++                    queue.push_back((target.to_string(), Role::Master, None));
++                }
++                "slideLayout" => {
++                    require_dir(target, Role::Layout.dir())?;
++                    queue.push_back((target.to_string(), Role::Layout, None));
++                }
++                "notesSlide" => {
++                    require_dir(target, Role::Notes.dir())?;
++                    queue.push_back((target.to_string(), Role::Notes, owner_slide.map(str::to_string)));
++                }
++                "notesMaster" => {
++                    require_dir(target, Role::NotesMaster.dir())?;
++                    queue.push_back((target.to_string(), Role::NotesMaster, None));
++                }
++                "handoutMaster" => {
++                    require_dir(target, Role::HandoutMaster.dir())?;
++                    queue.push_back((target.to_string(), Role::HandoutMaster, None));
++                }
++                "diagramData" | "diagramDrawing" => {
++                    require_dir(target, Role::Diagram.dir())?;
++                    queue.push_back((target.to_string(), Role::Diagram, owner_slide.map(str::to_string)));
++                }
++                "vmlDrawing" => {
++                    require_dir(target, Role::Drawing.dir())?;
++                    queue.push_back((target.to_string(), Role::Drawing, owner_slide.map(str::to_string)));
++                }
++                "theme" => {
++                    require_dir(target, Role::Theme.dir())?;
++                    queue.push_back((target.to_string(), Role::Theme, None));
++                }
++                "chart" | "chartex" => {
++                    require_dir(target, "ppt/charts/")?;
++                }
++                "image" | "audio" | "video" | "media" | "model3d" | "oleObject" | "package" => {
++                    require_media(target)?;
++                    self.add_media(target)?;
++                }
++                "tags" => {
++                    require_dir(target, "ppt/tags/")?;
++                    self.add_tag_part(target);
++                }
++                "font" => {
++                    require_dir(target, "ppt/fonts/")?;
++                    self.add_font(target)?;
++                }
++                "comments" => {
++                    require_dir(target, "ppt/comments/")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "hyperlink" => {
++                    require_dir(target, Role::Slide.dir())?;
++                }
++                "tableStyles" => {
++                    require_exact(target, "ppt/tablestyles.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "viewProps" => {
++                    require_exact(target, "ppt/viewprops.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "presProps" => {
++                    require_exact(target, "ppt/presprops.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "core-properties" => {
++                    require_exact(target, "docprops/core.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "extended-properties" => {
++                    require_exact(target, "docprops/app.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "commentAuthors" => {
++                    require_exact(target, "ppt/commentauthors.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "authors" => {
++                    require_exact(target, "ppt/authors.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "thumbnail" => {
++                    require_exact(target, "docprops/thumbnail.jpeg")?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                _ => {
++                    // Unknown relationship types are allowed only when they point at a media
++                    // directory (opaque/embedded object bytes are loaded as media); anything else
++                    // would escape the role directories and is refused before model construction.
++                    require_media(target)?;
++                    self.add_media(target)?;
++                }
++            }
++        }
++        Ok(())
++    }
++
++    fn add_media(&mut self, name: &str) -> Result<(), Error> {
++        let key = norm(name);
++        if self.media_seen.insert(key) {
++            if let Some(bytes) = self.pkg.get(name) {
++                self.media_bytes = self.media_bytes.saturating_add(bytes.len() as u64);
++            }
++        }
++        if self.media_bytes > self.limits.max_media_bytes {
++            return Err(Error::Limit("media bytes".into()));
++        }
++        Ok(())
++    }
++
++    pub(crate) fn add_font(&mut self, name: &str) -> Result<(), Error> {
++        let key = norm(name);
++        if !self.font_seen.insert(key) {
++            return Ok(());
++        }
++        if let Some(bytes) = self.pkg.get(name) {
++            self.fonts = self.fonts.saturating_add(1);
++            self.font_bytes = self.font_bytes.saturating_add(bytes.len());
++        }
++        if self.fonts > self.limits.max_embedded_fonts || self.font_bytes > self.limits.max_embedded_font_bytes {
++            return Err(Error::Limit("embedded fonts".into()));
++        }
++        Ok(())
++    }
++
++    pub(crate) fn add_tag_part(&mut self, name: &str) {
++        let key = norm(name);
++        if !self.tag_seen.insert(key) {
++            return;
++        }
++        if let Some(bytes) = self.pkg.get(name) {
++            self.tag_bytes = self.tag_bytes.saturating_add(bytes.len());
++        }
++    }
++
++    pub(crate) fn add_raw_part(&mut self, name: &str) -> Result<(), Error> {
++        let key = norm(name);
++        if self.raw_seen.insert(key)
++            && let Some(bytes) = self.pkg.get(name)
++        {
++            self.add_raw_len(bytes.len())?;
++        }
++        Ok(())
++    }
++
++    pub(crate) fn add_raw_len(&mut self, len: usize) -> Result<(), Error> {
++        self.raw_bytes = self.raw_bytes.saturating_add(len);
++        if self.raw_bytes > self.limits.max_raw_bytes {
++            return Err(Error::Limit("raw model bytes".into()));
++        }
++        Ok(())
++    }
++}
+--- a/crates/pptx/src/preview_parts.rs
++++ b/crates/pptx/src/preview_parts.rs
+@@ -0,0 +1,144 @@
++//! Shared graph-role and XML counting helpers for the strict preview audit.
++
++use craft_opc::normalize;
++use craft_xml::{El, Local, value};
++
++use crate::Error;
++
++pub(crate) const TAG_PAIR_COST: usize = std::mem::size_of::<(String, String)>();
++
++pub(crate) const KEPT_RELS: [(&str, bool); 3] = [
++    ("http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml", false),
++    ("http://schemas.microsoft.com/office/2020/02/relationships/classificationlabels", true),
++    ("http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties", true),
++];
++
++pub(crate) const MEDIA_DIRS: [&str; 2] = ["ppt/media/", "ppt/embeddings/"];
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Role {
++    Slide,
++    Layout,
++    Master,
++    Notes,
++    NotesMaster,
++    HandoutMaster,
++    Diagram,
++    Theme,
++    Drawing,
++    Meta,
++}
++
++impl Role {
++    pub(crate) fn dir(self) -> &'static str {
++        match self {
++            Role::Slide => "ppt/slides/",
++            Role::Layout => "ppt/slideLayouts/",
++            Role::Master => "ppt/slideMasters/",
++            Role::Notes => "ppt/notesSlides/",
++            Role::NotesMaster => "ppt/notesMasters/",
++            Role::HandoutMaster => "ppt/handoutMasters/",
++            Role::Diagram => "ppt/diagrams/",
++            Role::Theme => "ppt/theme/",
++            Role::Drawing => "ppt/drawings/",
++            Role::Meta => "",
++        }
++    }
++
++    pub(crate) fn shape_doc(self) -> bool {
++        matches!(self, Role::Slide | Role::Layout | Role::Master | Role::Notes | Role::NotesMaster | Role::HandoutMaster | Role::Diagram)
++    }
++}
++
++pub(crate) fn norm(name: &str) -> String {
++    normalize(name)
++}
++
++pub(crate) fn path_in(name: &str, dir: &str) -> bool {
++    let n = norm(name);
++    let d = dir.to_ascii_lowercase();
++    n.starts_with(&d) && n.len() > d.len() && !n.split('/').any(|s| s.is_empty() || s == ".")
++}
++
++pub(crate) fn require_dir(name: &str, dir: &str) -> Result<String, Error> {
++    if path_in(name, dir) { Ok(norm(name)) } else { Err(Error::Malformed(format!("relationship target {name} is outside allowed directory {dir}"))) }
++}
++
++pub(crate) fn require_exact(name: &str, expected: &str) -> Result<(), Error> {
++    if norm(name) == expected { Ok(()) } else { Err(Error::Malformed(format!("relationship target {name} is not the allowed part {expected}"))) }
++}
++
++pub(crate) fn require_media(name: &str) -> Result<String, Error> {
++    if MEDIA_DIRS.iter().any(|dir| path_in(name, dir)) {
++        Ok(norm(name))
++    } else {
++        Err(Error::Malformed(format!("media relationship target {name} is outside allowed media directories")))
++    }
++}
++
++pub(crate) fn keepable(name: &str) -> bool {
++    let n = norm(name);
++    !n.is_empty()
++        && !n.contains("..")
++        && !n.starts_with("ppt/")
++        && n != "docprops/core.xml"
++        && n != "docprops/app.xml"
++        && !n.starts_with("[content_types]")
++}
++
++fn is_shape(el: &El) -> bool {
++    matches!(el.local(), "sp" | "pic" | "grpSp" | "cxnSp" | "graphicFrame" | "contentPart")
++}
++
++pub(crate) fn count_shapes(el: &El, shapes: &mut usize, text: &mut usize) {
++    if is_shape(el) {
++        *shapes = shapes.saturating_add(1);
++    }
++    if el.local() == "t" {
++        *text = text.saturating_add(el.text().len());
++    }
++    for child in el.elements() {
++        count_shapes(child, shapes, text);
++    }
++}
++
++fn max_pt_index(el: &El) -> usize {
++    el.children(Local("pt"))
++        .filter_map(|pt| pt.attr_local("idx").and_then(value::to_u32_lossy))
++        .map(|i| (i as usize).saturating_add(1))
++        .max()
++        .unwrap_or(0)
++}
++
++fn cache_slots(el: &El) -> usize {
++    let declared = el.child(Local("ptCount")).and_then(|count| count.attr_local("val")).and_then(value::to_u32_lossy).unwrap_or(0) as usize;
++    declared.max(max_pt_index(el))
++}
++
++fn level_slots(el: &El) -> usize {
++    let declared = el
++        .attr_local("ptCount")
++        .and_then(value::to_u32_lossy)
++        .or_else(|| el.child(Local("ptCount")).and_then(|count| count.attr_local("val")).and_then(value::to_u32_lossy))
++        .unwrap_or(0) as usize;
++    declared.max(max_pt_index(el))
++}
++
++/// Decoded chart slots following the parser: each standard cache and each `cx:lvl` expands by
++/// `max(ptCount, max(pt.idx)+1)` (fractional/whitespace numbers via `to_u32_lossy`), and the chart
++/// itself counts one slot. Caches/levels are summed before the presentation-wide budget applies.
++pub(crate) fn count_chart_slots(root: &El) -> usize {
++    fn walk(el: &El) -> usize {
++        let mut n = 0usize;
++        if matches!(el.local(), "strCache" | "numCache" | "strLit" | "numLit") {
++            n = n.saturating_add(cache_slots(el));
++        } else if el.local() == "lvl" {
++            n = n.saturating_add(level_slots(el));
++        }
++        for child in el.elements() {
++            n = n.saturating_add(walk(child));
++        }
++        n
++    }
++    1usize.saturating_add(walk(root))
++}
+--- a/crates/pptx/src/preview_scans.rs
++++ b/crates/pptx/src/preview_scans.rs
+@@ -0,0 +1,266 @@
++//! Category scans over loaded XML and relationships for the strict preview audit.
++
++use std::collections::HashMap;
++
++use craft_drawingml::chart::write::sidecar_part;
++use craft_opc::Rels;
++use craft_xml::{El, Local};
++
++use crate::Error;
++use crate::preview_limits::Audit;
++use crate::preview_parts::{TAG_PAIR_COST, count_chart_slots, keepable, norm, require_dir};
++
++impl Audit<'_> {
++    pub(crate) fn scan_tags(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
++        fn walk(el: &El, rels: &Rels, audit: &mut Audit<'_>) -> Result<(), Error> {
++            if el.local() == "custDataLst" {
++                for tags in el.children(Local("tags")).take(100) {
++                    let Some(rid) = tags.attr_local("r:id") else { continue };
++                    let Some(rel) = rels.by_id(rid) else { continue };
++                    audit.reject_if_external(rel, "tags")?;
++                    require_dir(&rel.target, "ppt/tags/")?;
++                    audit.add_tag_part(&rel.target);
++                    if let Some(doc) = audit.pkg.xml(&rel.target) {
++                        for tag in doc.root.children(Local("tag")).take(10_000) {
++                            let Some(name) = tag.attr_local("name") else { continue };
++                            let val = tag.attr_local("val").unwrap_or("");
++                            let n = audit.tag_bytes.saturating_add(TAG_PAIR_COST + name.len() + val.len());
++                            if n > audit.limits.max_tag_bytes {
++                                return Err(Error::Limit("tags".into()));
++                            }
++                            audit.tag_bytes = n;
++                        }
++                    }
++                    if audit.tag_bytes > audit.limits.max_tag_bytes {
++                        return Err(Error::Limit("tags".into()));
++                    }
++                }
++            }
++            for child in el.elements() {
++                walk(child, rels, audit)?;
++            }
++            Ok(())
++        }
++        walk(root, rels, self)
++    }
++
++    pub(crate) fn scan_fonts(&mut self, pres: &El, rels: &Rels) -> Result<(), Error> {
++        let Some(list) = pres.child(Local("embeddedFontLst")) else { return Ok(()) };
++        for e in list.children(Local("embeddedFont")) {
++            for slot in ["regular", "bold", "italic", "boldItalic"] {
++                let Some(id) = e.child(Local(slot)).and_then(|s| s.attr_local("r:id")) else { continue };
++                let Some(rel) = rels.by_id(id) else { continue };
++                self.reject_if_external(rel, "embeddedFont")?;
++                require_dir(&rel.target, "ppt/fonts/")?;
++                self.add_font(&rel.target)?;
++            }
++        }
++        Ok(())
++    }
++
++    pub(crate) fn scan_chart_refs(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
++        fn walk(el: &El, rels: &Rels, audit: &mut Audit<'_>) -> Result<(), Error> {
++            if el.local() == "chart"
++                && let Some(rid) = el.attr_local("r:id")
++                && let Some(rel) = rels.by_id(rid)
++            {
++                audit.reject_if_external(rel, "chart")?;
++                let key = require_dir(&rel.target, "ppt/charts/")?;
++                if let Some(bytes) = audit.pkg.get(&rel.target) {
++                    audit.chart_bytes = audit.chart_bytes.saturating_add(bytes.len());
++                    if audit.chart_bytes > audit.limits.max_chart_decode_bytes {
++                        return Err(Error::Limit("chart decode bytes".into()));
++                    }
++                    let points = if let Some(points) = audit.chart_points_cache.get(&key) {
++                        *points
++                    } else {
++                        let points = audit.pkg.xml(&rel.target).map(|doc| count_chart_slots(&doc.root)).unwrap_or(0);
++                        audit.chart_points_cache.insert(key.clone(), points);
++                        points
++                    };
++                    audit.chart_points = audit.chart_points.saturating_add(points);
++                    if audit.chart_points > audit.limits.max_chart_points {
++                        return Err(Error::Limit("chart points".into()));
++                    }
++                    if audit.chart_checked.insert(key.clone()) {
++                        let stats = audit.chart_sidecar_stats(&key)?;
++                        audit.chart_sidecars.insert(key.clone(), stats);
++                    }
++                    if let Some((parts, bytes)) = audit.chart_sidecars.get(&key) {
++                        audit.kept_parts = audit.kept_parts.saturating_add(*parts);
++                        audit.kept_bytes = audit.kept_bytes.saturating_add(*bytes);
++                        if audit.kept_parts > audit.limits.max_kept_parts || audit.kept_bytes > audit.limits.max_kept_total_bytes {
++                            return Err(Error::Limit("kept parts".into()));
++                        }
++                    }
++                }
++            }
++            for child in el.elements() {
++                walk(child, rels, audit)?;
++            }
++            Ok(())
++        }
++        walk(root, rels, self)
++    }
++
++    fn chart_sidecar_stats(&self, chart: &str) -> Result<(usize, usize), Error> {
++        let mut parts = 0usize;
++        let mut bytes = 0usize;
++        let mut seen: HashMap<String, bool> = HashMap::from([(norm(chart), true)]);
++        let chart_rels_path = craft_opc::rels_path(chart);
++        if let Some(rels_bytes) = self.pkg.get(&chart_rels_path) {
++            const CT_RELS: &str = "application/vnd.openxmlformats-package.relationships+xml";
++            let rname = self.pkg.original_name(&chart_rels_path).unwrap_or(&chart_rels_path).trim_start_matches('/').to_string();
++            parts = parts.saturating_add(1);
++            bytes = bytes.saturating_add(rels_bytes.len().saturating_add(rname.len()).saturating_add(CT_RELS.len()));
++            if parts > self.limits.max_kept_parts || bytes > self.limits.max_kept_total_bytes {
++                return Err(Error::Limit("kept parts".into()));
++            }
++        }
++        let rels = self.pkg.rels(chart);
++        for rel in &rels.list {
++            if rel.external {
++                return Err(Error::Unsupported(format!("external chart relationship {} is not allowed in preview", rel.kind())));
++            }
++            if !safe_chart_rel(rel) {
++                continue;
++            }
++            if self.copy_chart_part(&rel.target, &mut parts, &mut bytes, &mut seen, 0)? {
++                bytes = bytes.saturating_add(rel.id.len() + rel.ty.len() + rel.target_raw.len() + rel.target.len());
++                if parts > self.limits.max_kept_parts || bytes > self.limits.max_kept_total_bytes {
++                    return Err(Error::Limit("kept parts".into()));
++                }
++            }
++        }
++        Ok((parts, bytes))
++    }
++
++    fn copy_chart_part(
++        &self,
++        part: &str,
++        parts: &mut usize,
++        bytes: &mut usize,
++        seen: &mut HashMap<String, bool>,
++        depth: usize,
++    ) -> Result<bool, Error> {
++        if depth > 8 || *parts >= 256 {
++            return Ok(false);
++        }
++        let key = norm(part);
++        if let Some(&ok) = seen.get(&key) {
++            return Ok(ok);
++        }
++        if !sidecar_part(part) {
++            seen.insert(key, false);
++            return Ok(false);
++        }
++        let Some(data) = self.pkg.get(part) else {
++            seen.insert(key, false);
++            return Ok(false);
++        };
++        let name = self.pkg.original_name(part).unwrap_or(part).trim_start_matches('/').to_string();
++        if !sidecar_part(&name) {
++            seen.insert(key, false);
++            return Ok(false);
++        }
++        let content_type = self.pkg.content_type(part).unwrap_or_default();
++        *parts = parts.saturating_add(1);
++        *bytes = bytes.saturating_add(data.len().saturating_add(name.len()).saturating_add(content_type.len()));
++        if *parts > self.limits.max_kept_parts || *bytes > self.limits.max_kept_total_bytes {
++            return Err(Error::Limit("kept parts".into()));
++        }
++        seen.insert(key, true);
++        let rp = craft_opc::rels_path(part);
++        if sidecar_part(&rp)
++            && seen.get(&norm(&rp)).is_none()
++            && let Some(rels_bytes) = self.pkg.get(&rp)
++        {
++            const CT_RELS: &str = "application/vnd.openxmlformats-package.relationships+xml";
++            seen.insert(norm(&rp), true);
++            let rname = self.pkg.original_name(&rp).unwrap_or(&rp).trim_start_matches('/').to_string();
++            *parts = parts.saturating_add(1);
++            *bytes = bytes.saturating_add(rels_bytes.len().saturating_add(rname.len()).saturating_add(CT_RELS.len()));
++            if *parts > self.limits.max_kept_parts || *bytes > self.limits.max_kept_total_bytes {
++                return Err(Error::Limit("kept parts".into()));
++            }
++            let targets: Vec<String> = self.pkg.rels(part).list.into_iter().filter(|r| !r.external).map(|r| r.target).collect();
++            for target in targets {
++                let _ = self.copy_chart_part(&target, parts, bytes, seen, depth + 1)?;
++            }
++        }
++        Ok(true)
++    }
++
++    pub(crate) fn scan_raw_xml(&mut self, root: &El) -> Result<(), Error> {
++        fn opaque_frame(el: &El) -> bool {
++            let Some(gd) = el.path(&[Local("graphic"), Local("graphicData")]) else {
++                return true;
++            };
++            let uri = gd.attr_local("uri").unwrap_or("");
++            !(uri.ends_with("/diagram") || gd.child(Local("tbl")).is_some() || gd.child(Local("chart")).is_some())
++        }
++        fn walk(el: &El, audit: &mut Audit<'_>) -> Result<(), Error> {
++            if el.local() == "extLst" {
++                audit.add_raw_len(el.to_xml().len())?;
++            }
++            if el.local() == "graphicFrame" && opaque_frame(el) {
++                audit.add_raw_len(el.to_xml().len())?;
++            }
++            for child in el.elements() {
++                walk(child, audit)?;
++            }
++            Ok(())
++        }
++        walk(root, self)
++    }
++
++    pub(crate) fn add_kept_from_rels(&mut self, owner: &str, rel: &craft_opc::Rel) -> Result<(), Error> {
++        let name = rel.target.as_str();
++        if !keepable(name) {
++            return Err(Error::Malformed(format!("kept relationship target {name} is outside allowed kept parts")));
++        }
++        self.add_kept_part(name)?;
++        let rp = craft_opc::rels_path(name);
++        if let Some(rel_bytes) = self.pkg.get(&rp) {
++            self.add_kept_name(&rp, rel_bytes.len())?;
++            let sub_rels = self.pkg.rels(name);
++            for sub in &sub_rels.list {
++                if sub.external {
++                    return Err(Error::Unsupported(format!("external kept relationship {} is not allowed in preview", sub.kind())));
++                }
++                if !keepable(&sub.target) {
++                    return Err(Error::Malformed(format!("kept sub-relationship target {} is outside allowed kept parts", sub.target)));
++                }
++                self.add_kept_part(&sub.target)?;
++            }
++        }
++        let _ = owner;
++        Ok(())
++    }
++
++    fn add_kept_part(&mut self, name: &str) -> Result<(), Error> {
++        if let Some(bytes) = self.pkg.get(name) {
++            self.add_kept_name(name, bytes.len())?;
++        }
++        Ok(())
++    }
++
++    fn add_kept_name(&mut self, name: &str, bytes: usize) -> Result<(), Error> {
++        let key = norm(name);
++        if !self.kept_seen.insert(key) {
++            return Ok(());
++        }
++        self.kept_parts = self.kept_parts.saturating_add(1);
++        self.kept_bytes = self.kept_bytes.saturating_add(bytes);
++        if self.kept_parts > self.limits.max_kept_parts || self.kept_bytes > self.limits.max_kept_total_bytes {
++            return Err(Error::Limit("kept parts".into()));
++        }
++        Ok(())
++    }
++}
++
++fn safe_chart_rel(rel: &craft_opc::Rel) -> bool {
++    [&rel.id, &rel.ty, &rel.target_raw]
++        .iter()
++        .all(|s| !s.is_empty() && s.len() <= 4096 && !s.chars().any(|c| c.is_control() || matches!(c, '<' | '>' | '"' | '\'')))
++}
+--- a/crates/pptx/src/read.rs
++++ b/crates/pptx/src/read.rs
+@@ -411,22 +411,28 @@
+ /// [`import_checked`], plus warnings for content the file had that was cut to fit a limit (a
+ /// table past the cell cap keeps its leading rows).
+ pub fn import_report(bytes: &[u8], defaults: &dyn Defaults) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
+-    import_report_with_chart_points(bytes, defaults, chart::MAX_PRESENTATION_CHART_POINTS)
++    let pkg = Package::open(bytes)?;
++    import_report_from_package(pkg, defaults)
++}
++
++/// [`import_report`] from an already-opened package, without decompressing the archive again.
++pub(crate) fn import_report_from_package(pkg: Package, defaults: &dyn Defaults) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
++    import_report_from_package_with_chart_points(pkg, defaults, chart::MAX_PRESENTATION_CHART_POINTS)
+ }
+ 
+ /// [`import_checked`] with the presentation's chart point budget set (tests lower it).
+ pub(crate) fn import_with_chart_points(bytes: &[u8], defaults: &dyn Defaults, chart_points_cap: usize) -> Result<(Presentation, Vec<String>), Error> {
+-    import_report_with_chart_points(bytes, defaults, chart_points_cap).map(|(p, lost, _)| (p, lost))
++    let pkg = Package::open(bytes)?;
++    import_report_from_package_with_chart_points(pkg, defaults, chart_points_cap).map(|(p, lost, _)| (p, lost))
+ }
+ 
+ /// [`import_report`] with the presentation's chart point budget set.
+-fn import_report_with_chart_points(
+-    bytes: &[u8],
++fn import_report_from_package_with_chart_points(
++    pkg: Package,
+     defaults: &dyn Defaults,
+     chart_points_cap: usize,
+ ) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
+     let mut lost_slides: Vec<String> = vec![];
+-    let pkg = Package::open(bytes)?;
+     let root_rels = pkg.rels("");
+     let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
+     let pres_doc = load(&pkg, &pres_path).ok_or_else(|| Error::NotPptx(format!("missing or unreadable {pres_path}")))?;
