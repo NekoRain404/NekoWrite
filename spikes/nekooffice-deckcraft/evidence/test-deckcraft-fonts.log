@@ -1,0 +1,168 @@
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling chrono v0.4.45
+   Compiling litemap v0.8.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling zerovec v0.11.8
+   Compiling postcard v1.1.3
+   Compiling smallvec v1.16.2
+   Compiling craft-xml v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-docpath v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling fixed_decimal v0.7.3
+   Compiling kurbo v0.13.1
+   Compiling fontique v0.11.1
+   Compiling harfrust v0.13.3
+   Compiling craft-theme v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling tinystr v0.8.4
+   Compiling zerotrie v0.2.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_pattern v0.5.0
+   Compiling icu_collections v2.3.0
+   Compiling icu_locale_core v2.3.0
+   Compiling icu_provider v2.3.1
+   Compiling icu_calendar v2.3.0
+   Compiling icu_decimal v2.3.0
+   Compiling icu_locale_fallback v2.3.0
+   Compiling icu_plurals v2.3.0
+   Compiling icu_provider_blob v2.3.0
+   Compiling icu_normalizer v2.3.0
+   Compiling icu_properties v2.3.0
+   Compiling icu_provider_adapters v2.3.0
+   Compiling craft-font-catalog v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling icu_time v2.3.0
+   Compiling icu_datetime v2.3.0
+   Compiling craft-i18n v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-host v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-keymap v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-platform v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-behavior v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-fonts v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/fonts)
+    Finished `test` profile [optimized + debuginfo] target(s) in 11.48s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-fonts/ea8865f0743bbda1/out/deckcraft_fonts-ea8865f0743bbda1)
+
+running 46 tests
+test fontdb::font_dir_tests::duplicate_collection_offsets_do_not_consume_face_cap ... ok
+test fontdb::font_dir_tests::faces_of_one_file_are_bounded_across_the_collection ... ok
+test fontdb::font_dir_tests::named_instance_limit_is_bounded_per_face ... ok
+test script::tests::joining_classes ... ok
+test script::tests::ranges_are_sorted_and_disjoint ... ok
+test fallback::tests::falling_back_to_the_default_face_does_not_deadlock ... ok
+test fontdb::font_dir_tests::user_font_registration_is_shared_with_the_adapter_catalogue_and_is_idempotent ... ok
+test script::tests::neutrals_take_the_surrounding_slot ... ok
+test fallback::tests::cascades_load_no_installed_family_when_system_fallback_is_off ... ok
+test fontdb::font_dir_tests::catalogue_added_bytes_resolve_without_a_directory_scan ... ok
+test script::tests::scripts_and_slots ... ok
+test tests::craft_fonts_latin_when_present ... ok
+test tests::emoji_clusters_are_recognised ... ok
+test fontdb::fallback_coverage_tests::preferred_fallback_skips_uncovered_family_and_rechecks_on_rescan ... ok
+test fontdb::font_dir_tests::an_outline_past_the_element_limit_draws_nothing ... ok
+test tests::last_resort_face_parses ... ok
+test tests::colour_fonts_are_recognised ... ok
+test tests::line_split_follows_the_windows_ascent_and_descent ... ok
+test tests::office_fonts_have_substitutes ... ok
+test tests::embedded_open_type_yields_the_font ... ok
+test tests::disabling_system_fallback_gates_automatic_family_loads ... ok
+test tests::catalog_rescan_discovers_new_families_and_retries_missing_styles ... ok
+test shape::tests::long_items_are_shaped_in_bounded_pieces ... ok
+test tests::filtered_fallback_continues_after_a_rejected_loaded_face ... ok
+test fontdb::font_dir_tests::outline_cache_is_bounded_by_elements ... ok
+test tests::variable_font_instances_answer_to_their_windows_names ... ok
+test fontdb::font_dir_tests::linux_dirs_include_flatpak_host_fonts_without_duplicates ... ok
+test tests::faces_without_outlines_are_not_cataloged ... ok
+test tests::some_face_always_resolves ... ok
+test tests::filtered_fallback_loads_an_eligible_system_face_and_does_not_cache_policy_misses ... ok
+test tests::windows_family_names_find_their_faces ... ok
+test tests::the_font_scan_skips_fifos_folders_and_link_loops ... ok
+test fontdb::font_dir_tests::fontconfig_dir_entries_are_read ... ok
+test fontdb::font_dir_tests::xdg_data_dirs_contribute_their_fonts_folders ... ok
+test tests::concurrent_lookups_all_find_an_installed_family ... ok
+test fallback::tests::arabic_cluster_falls_back_to_an_arabic_face ... ok
+test shape::tests::clusters_point_into_the_whole_paragraph ... ok
+test shape::tests::rtl_items_come_in_visual_order_and_mirror ... ok
+test tests::shaping_produces_clusters_and_advances ... ok
+test tests::mapping_keeps_clusters ... ok
+test tests::outlines_and_metrics ... ok
+test fallback::tests::ligature_carets_never_fail ... ok
+test fallback::tests::requested_face_wins_when_it_covers ... ok
+test shape::tests::long_items_keep_every_cluster_in_visual_order ... ok
+test tests::missing_monospace_fonts_keep_monospace_fallback ... ok
+test tests::missing_document_fonts_are_drawn_in_calibri ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/build_input.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-fonts/c3201421d64cbcaa/out/build_input-c3201421d64cbcaa)
+
+running 14 tests
+test build_script::tests::all_noto_cjk_families_are_excluded_from_every_platform ... ok
+test build_script::tests::required_input_cannot_silently_disappear ... ok
+test build_script::tests::broken_optional_manifest_preserves_the_main_fonts ... ok
+test build_script::tests::native_opt_in_does_not_change_wasm_embedded_bytes ... ok
+test build_script::tests::manifest_rejects_paths_outside_the_font_checkout ... ok
+test build_script::tests::full_prior_latin_catalog_keeps_permitted_native_families ... ok
+test build_script::tests::required_builds_accept_static_or_variable_inter_with_biz ... ok
+test build_script::tests::required_native_builds_need_biz_bold_but_wasm_does_not ... ok
+test build_script::tests::required_builds_need_the_latin_catalog_for_inter ... ok
+test build_script::tests::optional_broken_latin_manifest_is_skipped_without_losing_core_or_chinese ... ok
+test build_script::tests::required_native_input_requires_the_chinese_manifest ... ok
+test build_script::tests::required_builds_need_biz_udpgothic_regular ... ok
+test build_script::tests::required_native_chinese_manifest_must_emit_the_reviewed_face ... ok
+test build_script::tests::required_builds_reject_partial_or_unrelated_faces ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deckcraft_fonts
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

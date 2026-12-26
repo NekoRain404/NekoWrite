@@ -1,0 +1,153 @@
+NKO-010 Deckcraft blocker spike summary (2026-12-26)
+
+Fixed revisions tested
+  deckcraft reference: cf4aeb02a34afd3d2a900f551ec5d454497c9920 (HEAD, clean tree)
+  craft-libs pin: c7f3ca30aba60683533097983e3a3a18eace6348
+    (Cargo.toml workspace dependency + [patch.crates-io] krilla; matches existing
+    refs/nekooffice-pins/deckcraft)
+  deckcraft craft-i18n.rev: e388c15f1b3a5f0c4b6a8f7a9f1a2024f7aca832 (pinned in repo;
+    NOT fetched or exercised: UI crate was not built, see scope below)
+  toolchain: rustc 1.100.1 (20ddd0171 2026-11-25), cargo 1.100.1 (3acc79c0c 2026-11-05)
+  Reference worktrees were only read (deckcraft/craft-libs status clean, HEADs unchanged).
+
+Repo-local caches (no host ~/.cargo writes; host .global-cache mtime 08:55 predates
+our first cargo invocation at 09:07; every cargo command exported CARGO_HOME)
+  CARGO_HOME: references/nekooffice/.spike-deckcraft/cargo-home (829M)
+    config: sparse+https://rsproxy.cn/index/ (source replacement "rsproxy-sparse")
+    dl URL (from https://rsproxy.cn/index/config.json):
+      https://rsproxy.cn/api/v1/crates/{name}/{version}/download
+    registry crates fetched: 317, 35,877,223 bytes compressed; all SHA-256 values
+      match their Cargo.lock checksum entries (0 mismatches, 0 not-in-lock entries;
+      see evidence/dependencies.tsv with URL + SHA-256 + size per crate).
+    registry/cache 35M, registry/index 40M, git checkouts/db 530M.
+  Git checkouts fetched (revs verified by git rev-parse HEAD; see evidence/git-pins.tsv):
+    craft-libs c7f3ca30aba60683533097983e3a3a18eace6348
+    egui 07c20531f89717e461c0f387dd1f9649553f9321
+    winit 0dfcec0eb62fda5904137a63a6dd0c3d83295f45
+    cpal ec472292dccc9969d9dfe407adc605b5e61f1e04
+    craft-ai-integrations d94a3593adcff504eaaad9e5aee4c84fd2f07a72
+    vectorcraft 6b3a6b8788ebcb420d69449199cbdf323888d27e
+    winprint.rs 64e7afd4d1483512385012c340ecaaaf0f3beb7f and
+                 8ae097ef941b432b0e7671b1ec3a506800e65e57
+  build target: apps/desktop/src-tauri/target/nekooffice-deckcraft-spike (6.6G,
+    CARGO_INCREMENTAL=0, workspace dev profile copied from deckcraft so deps are
+    opt-level 2 and debug is line-tables-only).
+  spike files: spikes/nekooffice-deckcraft (660K).
+  Workspace builds used deckcraft/Cargo.lock unchanged with --locked --offline.
+  The standalone probe workspace has its own Cargo.lock (343 packages, of which 317
+  registry crates are cached): 87 same-name package versions resolve newer than
+  deckcraft's workspace lock and 84 packages are only in the probe lock; all were
+  fetched from rsproxy and checksum-verified. (Separate workspace cannot reuse
+  deckcraft's lock entries; path crates and craft-libs pin are still identical.)
+
+Commands (fresh offline run via spikes/nekooffice-deckcraft/run-offline.sh,
+full log evidence/07-run-offline.log; exit 0)
+  Each command is: cargo test --locked --offline --manifest-path
+    references/nekooffice/deckcraft/Cargo.toml -p <crate>
+    deckcraft-geom       24 passed, 0 failed
+    deckcraft-color       7 passed, 0 failed
+    deckcraft-model     116 passed, 0 failed
+    deckcraft-anim      119 passed, 0 failed
+    deckcraft-format     66 passed, 0 failed
+    deckcraft-text      119 passed, 0 failed (116 lib + 1 + 2 integration)
+    deckcraft-fonts      60 passed, 0 failed (46 lib + 14 build_input)
+    deckcraft-pptx      208 passed, 0 failed (15 ++ 1 + 5 + 2 + 185 it)
+    deckcraft-ppt        52 passed, 0 failed
+    deckcraft-render    255 passed, 0 failed (252 + 1 + 2)
+    deckcraft-pdf        22 passed, 0 failed
+    deckcraft-media      52 passed, 0 failed (30 + 22)
+    deckcraft-engine    779 passed, 0 failed, 1 ignored (761 + 10 + 8; ignored is
+                        soak_tests::soak_long, "long soak; set DECKCRAFT_SOAK_STEPS")
+    TOTAL              1879 passed, 0 failed, 1 ignored
+  Probe: cargo run --locked --offline --manifest-path
+    spikes/nekooffice-deckcraft/Cargo.toml  -> 32 PASS / 0 FAIL, exit 0.
+  Fetches performed before the offline pass: 01-fetch-geom.log, 02-build-core.log,
+    03-build-pdf-engine.log (fetched hayro-* + memory-stats), 06-probe-fetch-build.log
+    (fetched probe-only versions). Everything is now offline-reproducible.
+  Note: the probe needed the workspace [patch.crates-io] krilla/egui/winit entries
+    copied into its own Cargo.toml; without them a separate workspace resolved
+    crates.io krilla 0.8.2 and craft-pdf failed to compile against craft-libs c7f3ca30.
+
+Probe results (spikes/nekooffice-deckcraft/src/main.rs; evidence/07-run-offline.log)
+  PPTX roundtrip (upstream sample deck, 8 slides):
+    export 37,461 bytes; import retains 8 slides, 1 master, 11 layouts; validate()
+    0 problems; titles/notes/shape kinds/text equal; max geometry diff 0.000000pt;
+    second export/import pass stable (37,448 bytes).
+  ODP:
+    NOT SUPPORTED. No ODP crate in the workspace; engine file.saveBytes format
+    "odp" -> Err("unknown save format `odp`"); minimal ODP zip (mimetype +
+    content.xml) -> deckcraft_pptx::sniff = false and import Err("not a PPTX file:
+    missing or unreadable ppt/presentation.xml"). Upstream docs/file-format-parity
+    has read=no/write=no and docs/gaps.md "No OpenDocument .odp" (estimate 12-20 h).
+  Hidden slides / notes retention:
+    3-slide deck (hidden slide with multi-line notes, visible slide with notes,
+    empty notes slide with has_notes_slide=true) exports 3 notesSlides XML parts
+    and 1 slide with show="0"; reimport keeps hidden=[true,false,false], notes text
+    unchanged, empty notes slide has_notes_slide=true and empty notes; second pass
+    stable.
+  Unknown parts preservation:
+    Kept verbatim: customXml/item1.xml, customXml/itemProps1.xml and
+    customXml/_rels/item1.xml.rels (UTF-8 text, known customXml rel type, content
+    type + presentation rel re-emitted; stable on second pass).
+    LOST silently on import->export: an arbitrary unknown relationship part
+    (extra/scratch.xml, rel type http://example.com/relationships/scratch) and a
+    binary customXml target (customXml/blob.bin) — neither enters kept_parts and
+    neither appears in the re-exported package. Upstream keep list is restricted to
+    3 relationship types (customXml, classificationlabels, custom-properties) and
+    UTF-8 text parts outside ppt/ (max 400), not arbitrary OPC parts.
+  Text / shape geometry:
+    EMU roundtrip exact for 8 checked values (72pt = 914400 EMU); Xfrm centre fixed
+    under rotation/flip (112.562,79.500) and bounds encloses it; shape Xfrm
+    (x=12.5,y=34.25,w=200.125,h=90.5,rot=15,flipH) round-trips through PPTX with
+    max diff 0.000039pt and text preserved.
+    deckcraft-text layout of wrapped body text: 7 lines, 8 runs, 68 glyphs,
+    content 168.99 x 211.68pt, overflow=false, hit(point)->Pos and caret(pos)
+    roundtrip consistent.
+  Ordering / duplicate / slide ops (engine Session commands):
+    initial ["", "Alpha", "Beta", "Gamma"]; slide.duplicate index 1 ->
+    ["", "Alpha", "Alpha", "Beta", "Gamma"], unique slide ids, validate clean,
+    duplicate copies hidden=true and notes="alpha notes";
+    slide.move from 4 to 0 -> ["Gamma", "", "Alpha", "Alpha", "Beta"];
+    slide.delete index 2 -> {"deleted":1,"remaining":4} order
+    ["Gamma", "", "Alpha", "Beta"]; edit.undo restores 5-slide order.
+  Hit testing (engine, model-level):
+    two overlapping rects: overlap hits topmost front ShapeId 270 (text=true);
+    back-only point hits ShapeId 269; empty point None; shape.visible=false makes
+    overlap hit back ShapeId 269 again (hidden shapes skipped).
+
+Observed gaps / remaining blockers (no NKO-010/301 completion claimed; no license
+decision made)
+  - ODP read/write absent (probe confirms); NKO-010 "PPTX/ODP 缺口" and NKO-301
+    ODP requirement cannot be met by Deckcraft at this rev.
+  - Arbitrary unknown OPC parts/binary parts are not preserved on PPTX resave
+    (only the three known text rel types above); real external PPTX corpus loss
+    was not measured here (probe used owned/synthetic decks only).
+  - Legacy .ppt is import-only (documented upstream; not probed).
+  - UI-independent crates only: deckcraft-ui-egui, deckcraft-mcp, apps/deckcraft /
+    deckcraft-cli were not built or exercised. Rendering/fullscreen slide show,
+    keyboard/click/Esc/focus restore (E-08), NKO-119 platform media port, NKO-120
+    per-OS sandbox/media isolation qualification, NKO-116 production LOK wiring,
+    and E-69 media profile remain unresolved for NKO-301.
+  - Upstream docs also record PDF export rasterizing slide artwork and no
+    print/video export; not exercised here.
+  - This spike only proves: fixed-rev offline build/tests of UI-independent crates,
+    and the model-level probe results above. Not a format gate against PowerPoint/
+    Impress, not a native UI gate, not product integration.
+
+Disk delta
+  Start: df avail 224G (used 727G, 77%), repo du 215G.
+  End:   df avail 208G (used 742G, 79%), repo du 232G.
+  Own delta: .spike-deckcraft 829M + target/nekooffice-deckcraft-spike 6.6G +
+    spike files 660K = ~7.4G (<=15GB). The remaining repo/disk delta came from
+    concurrent unrelated work in the shared worktree.
+
+Files added
+  spikes/nekooffice-deckcraft/Cargo.toml
+  spikes/nekooffice-deckcraft/Cargo.lock
+  spikes/nekooffice-deckcraft/src/{main,report,zip_util,pptx_probe,
+    unknown_parts_probe,geometry_probe,ops_probe}.rs
+  spikes/nekooffice-deckcraft/run-offline.sh
+  spikes/nekooffice-deckcraft/evidence/{01..08}-*.log, test-deckcraft-*.log,
+    dependencies.tsv, git-pins.tsv, summary.txt
+  references/nekooffice/.spike-deckcraft/cargo-home/** (ignored cache)
+  apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/** (ignored build)

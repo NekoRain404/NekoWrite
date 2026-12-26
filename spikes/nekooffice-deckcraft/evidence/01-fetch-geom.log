@@ -1,0 +1,100 @@
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+    Updating git repository `https://github.com/storytold/egui.git`
+    Updating git repository `https://github.com/storytold/craft-libs`
+    Updating git repository `https://github.com/storytold/winit.git`
+    Updating `rsproxy-sparse` index
+    Updating git repository `https://github.com/storytold/cpal`
+    Updating git repository `https://github.com/storytold/craft-ai-integrations`
+    Updating git repository `https://github.com/storytold/winprint.rs`
+    Updating git repository `https://github.com/storytold/winprint.rs`
+    Updating git repository `https://github.com/storytold/vectorcraft.git`
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+ Downloading crates ...
+  Downloaded chrono v0.4.45 (registry `rsproxy-sparse`)
+  Downloaded num-traits v0.2.19 (registry `rsproxy-sparse`)
+  Downloaded kurbo v0.13.1 (registry `rsproxy-sparse`)
+  Downloaded log v0.4.34 (registry `rsproxy-sparse`)
+  Downloaded euclid v0.22.14 (registry `rsproxy-sparse`)
+  Downloaded arrayvec v0.7.8 (registry `rsproxy-sparse`)
+  Downloaded proc-macro2 v1.0.107 (registry `rsproxy-sparse`)
+  Downloaded memchr v2.8.3 (registry `rsproxy-sparse`)
+  Downloaded syn v3.0.6 (registry `rsproxy-sparse`)
+  Downloaded serde v1.0.229 (registry `rsproxy-sparse`)
+  Downloaded unicode-ident v1.0.26 (registry `rsproxy-sparse`)
+  Downloaded quote v1.0.47 (registry `rsproxy-sparse`)
+  Downloaded polycool v0.4.0 (registry `rsproxy-sparse`)
+  Downloaded quick-xml v0.41.0 (registry `rsproxy-sparse`)
+  Downloaded serde_derive v1.0.229 (registry `rsproxy-sparse`)
+  Downloaded smallvec v1.16.2 (registry `rsproxy-sparse`)
+  Downloaded autocfg v1.5.1 (registry `rsproxy-sparse`)
+  Downloaded thiserror-impl v2.0.21 (registry `rsproxy-sparse`)
+  Downloaded serde_core v1.0.229 (registry `rsproxy-sparse`)
+  Downloaded thiserror v2.0.21 (registry `rsproxy-sparse`)
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling autocfg v1.5.1
+   Compiling thiserror v2.0.21
+   Compiling memchr v2.8.3
+   Compiling arrayvec v0.7.8
+   Compiling log v0.4.34
+   Compiling polycool v0.4.0
+   Compiling quick-xml v0.41.0
+   Compiling num-traits v0.2.19
+   Compiling syn v3.0.6
+   Compiling chrono v0.4.45
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling smallvec v1.16.2
+   Compiling craft-xml v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling kurbo v0.13.1
+   Compiling craft-drawingml v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-geom v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/geom)
+    Finished `test` profile [optimized + debuginfo] target(s) in 36.64s
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-geom/6ef9efa5165b2a8e/out/deckcraft_geom-6ef9efa5165b2a8e)

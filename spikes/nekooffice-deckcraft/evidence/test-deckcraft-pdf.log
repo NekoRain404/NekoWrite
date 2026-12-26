@@ -1,0 +1,105 @@
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling kurbo v0.13.1
+   Compiling unicode-properties v0.1.4
+   Compiling rustybuzz v0.20.1
+   Compiling craft-drawingml v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling peniko v0.6.1
+   Compiling craft-font-catalog v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-behavior v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling write-fonts v0.48.1
+   Compiling craft-metafile v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling vello_common v0.2.0
+   Compiling glifo v0.3.0
+   Compiling vello_cpu v0.2.0
+   Compiling craft v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-fonts v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/fonts)
+   Compiling deckcraft-geom v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/geom)
+   Compiling deckcraft-color v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/color)
+   Compiling deckcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/model)
+   Compiling subsetter v0.2.6
+   Compiling krilla v0.8.2 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-anim v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/anim)
+   Compiling deckcraft-text v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/text)
+   Compiling craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-render v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/render)
+   Compiling deckcraft-pdf v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/pdf)
+    Finished `test` profile [optimized + debuginfo] target(s) in 14.29s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-pdf/e647621a5019d197/out/deckcraft_pdf-e647621a5019d197)
+
+running 22 tests
+test tests::glyph_ranges_follow_shaping_clusters ... ok
+test tests::raster_scale_caps_total_pixels_not_each_side ... ok
+test tests::handout_boxes_fit_the_paper ... ok
+test tests::transparent_content_pixels_take_the_backdrop_colour ... ok
+test tests::empty_range_is_an_error ... ok
+test tests::backdrop_and_content_pixels_convert_per_pixel ... ok
+test tests::unsafe_url_links_are_not_exported ... ok
+test tests::raster_text_layer_preserves_relative_glyph_baselines ... ok
+test tests::line_break_keeps_the_text_layer_aligned_with_the_layout ... ok
+test tests::huge_paper_and_long_notes_export_in_bounded_work ... ok
+test tests::supported_unicode_is_shaped_and_recovered_from_the_page_text_layer ... ok
+test tests::unembeddable_font_returns_error_instead_of_a_pdf_missing_text ... ok
+test tests::slide_number_field_is_recovered_from_the_page_text_layer ... ok
+test tests::metadata_retains_values_and_omits_blank_fields ... ok
+test tests::text_layer_links_and_bookmarks_survive_serialization ... ok
+test tests::master_text_wraps_and_keeps_mixed_formatting ... ok
+test tests::master_text_keeps_its_own_formatting ... ok
+test tests::hidden_slides_skipped_unless_asked ... ok
+test tests::exports_slides_notes_and_handouts ... ok
+test tests::notes_pages_and_handouts_follow_their_masters ... ok
+test tests::slides_share_one_backdrop_raster_and_keep_their_pixels ... ok
+test tests::notes_and_handouts_fit_any_paper_and_orientation ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+   Doc-tests deckcraft_pdf
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

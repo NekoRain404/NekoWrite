@@ -1,0 +1,235 @@
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling foldhash v0.2.0
+   Compiling linebender_resource_handle v0.1.1
+   Compiling flate2 v1.1.10
+   Compiling smallvec v1.16.2
+   Compiling craft-xml v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling yoke v0.8.3
+   Compiling hashbrown v0.17.1
+   Compiling zerovec v0.11.8
+   Compiling fixed_decimal v0.7.3
+   Compiling kurbo v0.13.1
+   Compiling craft-theme v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling harfrust v0.13.3
+   Compiling png v0.18.1
+   Compiling tiff v0.11.3
+   Compiling fontique v0.11.1
+   Compiling tinystr v0.8.4
+   Compiling zerotrie v0.2.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_pattern v0.5.0
+   Compiling craft-drawingml v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling image v0.25.10
+   Compiling icu_collections v2.3.0
+   Compiling icu_locale_core v2.3.0
+   Compiling icu_provider v2.3.1
+   Compiling icu_calendar v2.3.0
+   Compiling icu_decimal v2.3.0
+   Compiling icu_plurals v2.3.0
+   Compiling icu_locale_fallback v2.3.0
+   Compiling icu_provider_blob v2.3.0
+   Compiling icu_normalizer v2.3.0
+   Compiling icu_properties v2.3.0
+   Compiling craft-font-catalog v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling icu_provider_adapters v2.3.0
+   Compiling icu_time v2.3.0
+   Compiling icu_datetime v2.3.0
+   Compiling deckcraft-color v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/color)
+   Compiling deckcraft-geom v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/geom)
+   Compiling deckcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/model)
+   Compiling craft-i18n v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-host v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-keymap v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-behavior v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-fonts v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/fonts)
+   Compiling deckcraft-text v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/text)
+    Finished `test` profile [optimized + debuginfo] target(s) in 13.14s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-text/9a130ce8e3a86132/out/deckcraft_text-9a130ce8e3a86132)
+
+running 116 tests
+test bidi::tests::l1_resets_trailing_whitespace_and_tabs ... ok
+test bidi::tests::currency_signs_join_numbers_on_either_side_in_rtl_runs ... ok
+test bidi::tests::next_non_et_points_past_each_et_run ... ok
+test bidi::tests::ltr_paragraph_fast_path_and_embedded_rtl ... ok
+test bidi::tests::mixed_arabic_latin_numbers_and_brackets ... ok
+test bidi::tests::visual_order_edge_cases ... ok
+test bidi::tests::run_language_decides_neutrals_like_powerpoint ... ok
+test breaking::tab_tests::a_nan_position_takes_the_finite_default_stop ... ok
+test breaking::tab_tests::a_stop_past_the_edge_is_compared_with_the_hang_at_the_edge ... ok
+test breaking::tab_tests::a_stop_past_the_line_ends_at_its_edge ... ok
+test breaking::tab_tests::a_wide_centered_segment_keeps_its_configured_stop ... ok
+test breaking::tab_tests::an_offset_line_clamps_to_its_absolute_right_edge ... ok
+test breaking::tab_tests::clamped_aligned_stops_compete_with_the_hang_at_their_effective_position ... ok
+test breaking::tab_tests::inside_center_and_decimal_stops_keep_their_alignment_points ... ok
+test datetime::tests::english_formats_of_every_type ... ok
+test datetime::tests::language_orders_numeric_dates_and_keeps_names_english_only ... ok
+test datetime::tests::long_english_dates_follow_each_locale ... ok
+test datetime::tests::unknown_types_and_impossible_dates_give_nothing ... ok
+test datetime::tests::the_clock_reads_a_real_date ... ok
+test bidi::tests::matches_the_reference_on_random_mixed_text ... ok
+test bidi::tests::long_currency_and_neutral_runs_are_linear ... ok
+test tests::a_tab_on_a_wrapped_line_keeps_the_default_stop ... ok
+test tests::a_tab_after_negative_spacing_on_a_later_line_keeps_the_default_stop ... ok
+test tests::a_right_tab_stop_past_the_margin_ends_the_text_at_the_margin ... ok
+test tests::an_installed_symbol_font_draws_its_own_bullet ... ok
+test tests::an_ordinary_hang_still_puts_the_text_at_the_margin ... ok
+test tests::caret_and_hit_roundtrip ... ok
+test tests::alignment_center_and_right ... ok
+test tests::a_tab_past_the_end_moves_to_the_next_line ... ok
+test tests::an_english_run_keeps_digits_and_brackets_left_to_right ... ok
+test tests::a_tab_does_not_move_with_a_segment_that_cannot_fit_at_the_fresh_default_stop ... ok
+test tests::capitals_keep_characters_whose_capital_is_a_sequence ... ok
+test tests::bullets_are_drawn_for_body_text ... ok
+test tests::exact_line_spacing_ends_at_the_last_descent ... ok
+test tests::a_line_broken_at_a_soft_hyphen_shows_a_hyphen ... ok
+test tests::ligatures_stay_for_scripts_that_need_them ... ok
+test tests::bullet_in_an_unavailable_unicode_symbol_font_keeps_its_character ... ok
+test tests::an_empty_paragraph_keeps_its_paragraph_mark_height ... ok
+test tests::empty_numbered_paragraph_previews_the_next_number_without_consuming_it ... ok
+test tests::latin_text_draws_no_ligatures ... ok
+test tests::a_space_after_a_symbol_font_character_keeps_the_runs_font ... ok
+test tests::a_bullet_the_text_font_lacks_falls_back_to_a_face_that_has_it ... ok
+test tests::bidi_caret_stops_round_trip_through_hit_testing ... ok
+test tests::an_empty_last_line_is_sized_by_the_paragraph_mark ... ok
+test tests::insets_wider_than_the_shape_scale_down_within_the_shape_bounds ... ok
+test tests::an_indented_paragraph_clamps_a_tab_stop_to_its_absolute_right_edge ... ok
+test tests::logical_movement_steps_over_harakat ... ok
+test tests::empty_plain_paragraphs_and_soft_breaks_have_no_bullet_preview ... ok
+test tests::an_empty_line_is_sized_by_the_break_that_ends_it ... ok
+test tests::center_and_decimal_tab_stops_past_right_edge_align_without_wrapping ... ok
+test tests::a_hang_past_the_box_edge_keeps_its_width_on_the_first_line ... ok
+test tests::character_spacing_in_the_body_keeps_kerning ... ok
+test tests::no_break_after_a_zero_width_space_or_before_an_em_dash ... ok
+test tests::a_paragraph_with_its_own_start_at_restarts_the_count_there ... ok
+test tests::right_tab_stop_past_right_edge_aligns_at_margin_without_wrapping ... ok
+test tests::hanging_indent_is_the_first_tab_stop ... ok
+test tests::rtl_paragraph_starts_at_the_right_with_the_bullet_outside ... ok
+test tests::line_spacing_reduction_comes_off_the_percentage ... ok
+test tests::numbered_list_counts ... ok
+test tests::selection_is_the_union_of_visual_boxes ... ok
+test tests::serbian_runs_draw_the_fonts_serbian_forms ... ok
+test tests::rtl_mixed_string_is_reordered_per_line ... ok
+test tests::signed_insets_are_preserved_when_they_fit ... ok
+test tests::left_and_default_tabs_still_wrap_between_the_words_after_them ... ok
+test tests::paint_only_style_changes_keep_arabic_joining ... ok
+test tests::only_the_first_character_of_a_bullet_is_drawn ... ok
+test tests::symbol_fallback_does_not_draw_fragment_codes_as_ascii ... ok
+test tests::symbol_font_bullets_map_by_font ... ok
+test tests::stacked_combining_marks_take_a_face_that_draws_them ... ok
+test tests::small_capitals_draw_smaller_than_the_capitals_beside_them ... ok
+test tests::symbol_font_char_keeps_covered_non_symbol_bullets ... ok
+test tests::mongolian_lines_run_left_to_right_and_stacked_letters_stand_one_em_apart ... ok
+test tests::symbol_font_remaps_private_use_to_real_unicode ... ok
+test tests::symbol_unicode_maps_the_euro ... ok
+test tests::symbol_unicode_table_covers_the_adobe_encoding ... ok
+test tests::symbol_char_maps_symbol_font_codes ... ok
+test tests::symbol_font_draw_tries_apple_alternatives ... ok
+test tests::symbol_font_draw_falls_back_to_ascii ... ok
+test tests::symbol_font_characters_draw_in_the_sym_font ... ok
+test tests::superscript_glyphs_sit_inside_their_cells ... ok
+test tests::trailing_spaces_after_tab_do_not_force_line_break ... ok
+test tests::tab_moves_to_next_line_with_word_when_word_does_not_fit_remaining_space ... ok
+test tests::just_low_stretches_arabic_with_kashida ... ok
+test tests::strikethrough_sits_at_the_font_strikeout_position ... ok
+test tests::wrapped_rtl_lines_break_in_logical_order ... ok
+test tests::transparent_text_is_faded_once ... ok
+test tests::superscript_and_subscript_advance_at_their_drawn_size ... ok
+test tests::rtl_left_and_center_alignment ... ok
+test tests::pairs_are_kerned_only_from_the_kern_size ... ok
+test tests::visual_movement_walks_the_line_left_to_right ... ok
+test tests::wraps_long_text_into_lines ... ok
+test tests::single_spaced_lines_are_1_2_times_the_size_apart_whatever_the_font ... ok
+test tests::space_before_the_first_paragraph_with_spc_first_last_para ... ok
+test tests::underlines_sit_at_the_font_underline_in_their_style ... ok
+test tests::trailing_spaces_cannot_move_a_zero_advance_tab_with_visible_text_that_fits ... ok
+test tests::empty_bullets_reserve_the_typed_indent_without_becoming_content ... ok
+test tests::thai_distributed_spreads_space_between_clusters ... ok
+test tests::tab_stops_align_the_text_after_them ... ok
+test tests::bare_normautofit_draws_at_full_size ... ok
+test tests::anchorctr_centres_the_text_block ... ok
+test tests::shrink_on_overflow ... ok
+test tests::many_tabs_over_many_stops_lay_out_by_position ... ok
+test tests::saved_shrink_scale_is_drawn ... ok
+test tests::rtl_columns_start_on_the_right_and_just_anchoring_sits_at_the_bottom ... ok
+test tests::east_asian_vertical_text_marks_cjk_upright ... ok
+test tests::composition_is_underlined_per_line ... ok
+test tests::a_word_does_not_break_after_a_slash_or_backslash ... ok
+test tests::shrink_gives_up_at_once_when_even_the_smallest_scale_overflows ... ok
+test tests::hostile_bidi_input_never_panics ... ok
+test tests::korean_wraps_between_words ... ok
+test tests::closing_punctuation_hangs_past_the_end_with_hanging_punct ... ok
+test tests::small_kana_and_closing_brackets_follow_powerpoint_kinsoku ... ok
+test tests::symbols_after_an_emoji_keep_a_text_face ... ok
+test tests::empty_and_hostile_bodies_never_panic ... ok
+test tests::fallback_faces_do_not_move_the_baseline ... ok
+test tests::emoji_take_a_colour_face_when_one_is_installed ... ok
+
+test result: ok. 116 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.61s
+
+     Running tests/autocraft_regression_1916.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-text/5a221cd0abea60d6/out/autocraft_regression_1916-5a221cd0abea60d6)
+
+running 1 test
+test wingdings_arrow_without_the_sym_font_draws_the_unicode_arrow ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/autocraft_regression_1935.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-text/35ec3233e42b6703/out/autocraft_regression_1935-35ec3233e42b6703)
+
+running 2 tests
+test monotype_sorts_m_bullet_is_open_circle ... ok
+test wingdings_eth_bullet_is_right_arrow ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deckcraft_text
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

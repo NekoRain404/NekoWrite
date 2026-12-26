@@ -1,0 +1,179 @@
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling deckcraft-anim v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/anim)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.06s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-anim/06d814a487f5acc4/out/deckcraft_anim-06d814a487f5acc4)
+
+running 119 tests
+test mesh::tests::degenerate_quads_do_not_blow_up ... ok
+test mesh::tests::rect_is_two_triangles ... ok
+test mesh::tests::trapezoid_is_subdivided_projectively ... ok
+test tests::after_previous_chains ... ok
+test tests::after_hide_on_next_click ... ok
+test tests::auto_first_step ... ok
+test tests::a_geometry_match_does_not_leave_the_candidate_for_another_shape ... ok
+test tests::by_paragraph_groups_sub_bullets_with_their_parent ... ok
+test tests::default_state_is_identity ... ok
+test tests::compose_and_sanitize ... ok
+test tests::color_emphasis_tints ... ok
+test tests::custom_path_offsets_in_points ... ok
+test tests::delays_shift_start ... ok
+test tests::desaturate_grays_the_text_of_a_placeholder_or_a_shape_with_text ... ok
+test tests::easing_endpoints ... ok
+test tests::emphasis_returns_or_persists ... ok
+test tests::empty_slide ... ok
+test tests::entrance_then_exit ... ok
+test tests::fade_and_push_shapes ... ok
+test tests::fly_starts_off_slide ... ok
+test tests::hidden_after_exit ... ok
+test tests::custom_show_resolves_duplicate_ids_to_the_first_slide ... ok
+test tests::hostile_times_and_durations ... ok
+test tests::locate_play_all_clock ... ok
+test tests::a_moved_group_on_a_duplicated_slide_still_pairs ... ok
+test tests::a_wheel_step_from_a_hidden_slide_counts_its_first_visible_neighbour ... ok
+test tests::hidden_before_entrance ... ok
+test tests::morph_crop_moves_the_image_linearly ... ok
+test tests::morph_xfrm_interpolates ... ok
+test tests::morph_frame_lists_texts_for_words_and_characters ... ok
+test tests::on_click_starts_steps ... ok
+test tests::forced_name_cross_fades_changed_content ... ok
+test tests::a_looping_show_plays_the_first_slide_again ... ok
+test tests::media_in_the_click_sequence_cues_and_does_not_hold_the_click ... ok
+test tests::random_is_deterministic ... ok
+test tests::a_slide_entered_going_forward_again_plays_its_animations_again ... ok
+test tests::morph_connector_glue_preserves_order_and_matching_overrides ... ok
+test tests::morph_connector_with_matching_ends_wins_over_an_unresolved_one ... ok
+test tests::motion_path_parse_and_eval ... ok
+test tests::rewind_reverts_entrance ... ok
+test tests::same_name_pairs_a_picture_after_an_incompatible_same_media_candidate ... ok
+test tests::morph_pairs_by_name_text_and_geometry ... ok
+test tests::negative_zero_content_still_pairs ... ok
+test tests::morph_pairs_take_the_first_unused_match_in_slide_order ... ok
+test tests::same_name_skips_an_incompatible_candidate ... ok
+test tests::repeat_and_auto_reverse_extend_duration ... ok
+test tests::same_text_morphs_even_by_objects ... ok
+test tests::show_auto_advance ... ok
+test tests::show_follows_links ... ok
+test tests::show_remembers_a_slide_was_reached_by_going_back ... ok
+test tests::morph_frame_morphs_the_outline_of_a_changed_geometry ... ok
+test tests::show_skips_hidden_slides ... ok
+test tests::mid_transitions_mix_sources ... ok
+test tests::same_name_changed_text_fades_in_place ... ok
+test tests::same_name_pictures_with_different_images_fade_in_place ... ok
+test tests::start_of_seeks_the_play_all_clock_to_an_effect ... ok
+test tests::timeline_targets_the_first_shape_with_a_duplicate_id ... ok
+test tests::transitions_hostile_t ... ok
+test tests::show_steps_through_builds ... ok
+test tests::triggered_sequences ... ok
+test tests::wipe_clips ... ok
+test tests::trigger_sequences_keep_first_appearance_order_when_interleaved ... ok
+test tests::show_returns_to_the_zoom_slide ... ok
+test tests::with_previous_joins_step ... ok
+test tests::show_loops ... ok
+test path::preset_path_tests::every_extra_motion_path_preset_starts_at_its_shape_and_moves ... ok
+test tests::morph_frame_morphs_a_picture_crop ... ok
+test tests_interact::a_playing_main_step_is_finished_when_the_show_leaves ... ok
+test tests::morph_pairs_leaves_unrelated_text_boxes_alone ... ok
+test tests::playing_a_custom_show_stays_on_its_slides ... ok
+test tests::sink_down_and_peek_out_to_bottom_move_down ... ok
+test tests::text_build_by_paragraph ... ok
+test tests_interact::a_slide_comes_back_the_way_it_was_left ... ok
+test tests::morph_frame_moves_blends_and_fades ... ok
+test tests_interact::a_slide_entered_going_forward_again_starts_over ... ok
+test tests::morph_connector_follows_an_attached_shape_whose_text_changed ... ok
+test tests::preset_paths_move ... ok
+test timeline::tests::indexes_keep_pane_order_and_media_cue_boundaries ... ok
+test timeline::tests::playback_follows_pane_order_and_the_order_triggers_were_clicked ... ok
+test transition_tests::clock_hand_sweeps_at_constant_speed ... ok
+test tests::show_custom_show_and_range ... ok
+test tests_interact::advance_on_click_off_still_plays_animation_steps ... ok
+test tests_interact::clocks_and_pointers_with_hostile_numbers_are_harmless ... ok
+test tests_interact::pointer_outside_a_shape_is_not_on_it ... ok
+test tests_interact::a_shape_without_an_action_blocks_the_one_beneath_it ... ok
+test tests_interact::groups_answer_for_their_children ... ok
+test tests_interact::background_click_advances_when_the_slide_allows_it ... ok
+test transition_tests::dynamic_content_curves ... ok
+test transition_tests::fade_follows_powerpoints_s_curve ... ok
+test transition_tests::push_moves_both_slides_with_an_eased_curve ... ok
+test transition_tests::split_and_shape_open_from_the_middle ... ok
+test tests_interact::show_without_animation_ignores_triggers ... ok
+test transition_tests::cover_and_uncover_match_measured_positions ... ok
+test transition_tests::switch_swaps_the_cards_past_halfway ... ok
+test transition_tests::wipe_has_a_wide_soft_edge ... ok
+test transition_tests::cube_turns_toward_the_option ... ok
+test tests_interact::hidden_shapes_stay_hidden_when_the_show_comes_back ... ok
+test tests::show_empty_and_all_hidden ... ok
+test tests_interact::a_ring_of_triggers_goes_round_and_round ... ok
+test tests::morph_uses_paired_shapes_for_connector_endpoints ... ok
+test tests::malformed_paths_dont_panic ... ok
+test tests::show_back_leaves_a_slide_whose_first_step_is_automatic ... ok
+test tests_interact::each_click_plays_one_step_of_a_trigger_and_a_click_completes_a_playing_step ... ok
+test tests::many_by_paragraph_animations_on_one_shape_share_paragraph_targets ... ok
+test transition_tests::hostile_aspects_are_safe ... ok
+test tests::honeycomb_cells_reach_the_bottom_before_the_slide_ends ... ok
+test tests_interact::a_shape_with_a_link_and_an_animation_follows_the_link_without_waiting ... ok
+test tests::every_animation_evaluates_finite ... ok
+test transition_tests::options_change_the_frame ... ok
+test tests_interact::a_link_is_followed_at_once_and_the_animation_goes_on_where_it_stopped ... ok
+test tests::every_transition_finite_and_complete ... ok
+test tests::repeated_same_named_pictures_pair_in_slide_order ... ok
+test transition_tests::frames_stay_cheap ... ok
+test tests::custom_show_with_many_entries_resolves_quickly ... ok
+test tests::paragraph_states_of_a_large_build_stay_linear ... ok
+test tests::many_distinct_triggers_past_the_effect_cap_build_in_order ... ok
+test tests::morph_of_large_slides_stays_linear ... ok
+test tests::many_same_name_pictures_with_distinct_alpha_stay_linear ... ok
+test tests::many_same_name_shapes_with_distinct_text_stay_linear ... ok
+
+test result: ok. 119 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+   Doc-tests deckcraft_anim
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

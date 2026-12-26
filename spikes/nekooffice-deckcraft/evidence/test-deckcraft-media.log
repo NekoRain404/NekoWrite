@@ -1,0 +1,144 @@
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling bytemuck v1.25.2
+   Compiling syn v2.0.119
+   Compiling craft-media v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling symphonia-core v0.5.5
+   Compiling symphonia-metadata v0.5.5
+   Compiling symphonia-codec-adpcm v0.5.5
+   Compiling symphonia-codec-aac v0.5.5
+   Compiling symphonia-codec-pcm v0.5.5
+   Compiling symphonia-codec-alac v0.5.5
+   Compiling symphonia-utils-xiph v0.5.5
+   Compiling symphonia-format-riff v0.5.5
+   Compiling symphonia-format-caf v0.5.5
+   Compiling symphonia-bundle-mp3 v0.5.5
+   Compiling symphonia-codec-vorbis v0.5.5
+   Compiling symphonia-format-ogg v0.5.5
+   Compiling symphonia-format-isomp4 v0.5.5
+   Compiling symphonia-format-mkv v0.5.5
+   Compiling symphonia-bundle-flac v0.5.5
+   Compiling symphonia v0.5.5
+   Compiling craft-audio v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-video v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling zerocopy-derive v0.8.61
+   Compiling zerocopy v0.8.61
+   Compiling half v2.7.1
+   Compiling tiff v0.11.3
+   Compiling image v0.25.10
+   Compiling deckcraft-media v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/media)
+    Finished `test` profile [optimized + debuginfo] target(s) in 13.83s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-media/477bcc4cc0fef10c/out/deckcraft_media-477bcc4cc0fef10c)
+
+running 30 tests
+test audio::tests::resample_keeps_duration_and_shape ... ok
+test audio::tests::wma_is_reported_unsupported ... ok
+test clip::tests::long_fades_never_overlap ... ok
+test clip::tests::from_ms_converts ... ok
+test clip::tests::gain_fades_and_volume ... ok
+test clip::tests::range_applies_trims ... ok
+test feed::tests::seek_keeps_new_generation_frames_and_end_of_stream ... ok
+test audio::tests::duration_and_playback_pick_the_same_track ... ok
+test mp4guard::tests::fragment_sample_sizes_must_fit_the_file ... ok
+test mp4guard::tests::short_tails_and_cut_top_level_boxes ... ok
+test player::tests::a_failed_output_falls_back_to_the_wall_clock ... ok
+test player::tests::a_stalled_output_falls_back_to_the_wall_clock ... ok
+test player::tests::a_slow_device_that_answers_within_the_grace_is_not_a_stall ... ok
+test player::tests::an_idle_stream_without_callbacks_is_not_a_stall ... ok
+test player::tests::looping_wraps_within_the_trimmed_range ... ok
+test player::tests::device_clock_drives_position ... ok
+test player::tests::mixer_applies_volume_fade_and_channel_mapping ... ok
+test player::tests::play_retries_after_an_output_start_failure ... ok
+test player::tests::repeated_failures_give_up_on_the_device ... ok
+test player::tests::wall_clock_advances_pauses_and_seeks ... ok
+test audio::tests::demux_duration_matches_decoded_length ... ok
+test probe::tests::hostile_asf_object_sizes_end_the_walk ... ok
+test yuv::tests::full_range_grey ... ok
+test yuv::tests::limited_range_black_white_and_red ... ok
+test yuv::tests::ten_bit_white ... ok
+test audio::tests::decode_stops_at_the_sample_cap ... ok
+test tests::id3_tag_chains_do_not_recurse_the_stack ... ok
+test mp4guard::tests::a_prefixed_mp4_is_checked_where_symphonia_starts_it ... ok
+test feed::tests::seek_unblocks_worker_when_stale_queue_is_full ... ok
+test player::tests::replacing_the_source_plays_the_new_audio_and_keeps_its_bytes ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-media/cde865ce6666230b/out/it-cde865ce6666230b)
+
+running 22 tests
+test decode::aiff_written_in_code ... ok
+test decode::wma_is_probed_but_not_decoded ... ok
+test decode::alac ... ok
+test decode::flac ... ok
+test decode::probe_rejects_damaged_stsz_without_header_duration ... ok
+test decode::player_plays_decoded_audio_through_the_mixer ... ok
+test decode::wav_written_in_code ... ok
+test decode::mp3 ... ok
+test decode::aac_m4a_and_adts ... ok
+test decode::mp4_sample_tables_that_overrun_the_file_are_corrupt ... ok
+test decode::ogg_opus ... ok
+test decode::garbage_is_an_error_not_a_panic ... ok
+test decode::ogg_opus_with_a_huge_granule_does_not_overflow ... ok
+test decode::ogg_vorbis ... ok
+test decode::video_feed_follows_the_clock ... ok
+test decode::damaged_media_neither_panics_nor_hangs ... ok
+test decode::h264_mov ... ok
+test decode::h264_mp4_with_b_frames_and_aac_audio ... ok
+test decode::hevc_mp4 ... ok
+test decode::vp9_webm_with_opus_audio ... ok
+test decode::av1_mkv ... ok
+test decode::video_feed_repeated_seeks_keep_the_requested_frame ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+   Doc-tests deckcraft_media
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

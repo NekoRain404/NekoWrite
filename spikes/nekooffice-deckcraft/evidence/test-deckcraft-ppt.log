@@ -1,0 +1,140 @@
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling zip v9.1.0
+   Compiling craft-audio v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-drawingml v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling vello_common v0.2.0
+   Compiling craft-metafile v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling krilla v0.8.2 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-keymap v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling glifo v0.3.0
+   Compiling craft-zip v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-media v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/media)
+   Compiling vello_cpu v0.2.0
+   Compiling craft-opc v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-deckcraft-format v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-behavior v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-geom v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/geom)
+   Compiling deckcraft-color v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/color)
+   Compiling craft-pptx v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/model)
+   Compiling craft v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-fonts v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/fonts)
+   Compiling deckcraft-anim v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/anim)
+   Compiling deckcraft-text v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/text)
+   Compiling deckcraft-pptx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/pptx)
+   Compiling deckcraft-format v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/format)
+   Compiling deckcraft-ppt v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/ppt)
+   Compiling deckcraft-render v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/render)
+   Compiling deckcraft-pdf v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/pdf)
+   Compiling deckcraft-engine v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/engine)
+    Finished `test` profile [optimized + debuginfo] target(s) in 26.85s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-ppt/0a412e07a18a666e/out/deckcraft_ppt-0a412e07a18a666e)
+
+running 52 tests
+test blip::tests::a_blip_inside_its_fbse_is_read ... ok
+test blip::tests::decodes_an_uncompressed_metafile ... ok
+test blip::tests::a_dib_becomes_a_bmp_the_image_crate_reads ... ok
+test blip::tests::decodes_each_bitmap_kind ... ok
+test blip::tests::a_metafile_over_the_budget_is_refused ... ok
+test cfb::tests::a_looping_chain_stops ... ok
+test blip::tests::decodes_png_and_deflated_metafiles ... ok
+test cfb::tests::reads_4096_byte_sectors ... ok
+test blip::tests::the_store_decodes_lazily_within_a_budget ... ok
+test cfb::tests::reads_mini_streams ... ok
+test cfb::tests::reads_streams_back ... ok
+test convert::tests::a_single_flip_mirrors_the_stored_legacy_rotation_back ... ok
+test convert::tests::shaded_fills_put_the_back_colour_at_the_focus ... ok
+test draw::tests::a_complex_length_past_the_record_is_clipped ... ok
+test draw::tests::boolean_properties_merge_flag_by_flag ... ok
+test draw::tests::reads_groups_anchors_and_placeholders ... ok
+test draw::tests::reads_properties_and_complex_strings ... ok
+test geom::tests::reads_a_freeform_triangle ... ok
+test record::tests::walks_nested_records ... ok
+test geom::tests::a_rounded_rectangle_keeps_its_corner ... ok
+test record::tests::truncated_and_zero_length_records_end_the_walk ... ok
+test tests::an_encrypted_presentation_says_so ... ok
+test text::tests::later_character_fields_are_read_past ... ok
+test text::tests::reads_exceptions_in_mask_order ... ok
+test geom::tests::every_mapped_preset_is_one_deckcraft_draws ... ok
+test text::tests::styles_inherit_from_level_one_and_the_base_type ... ok
+test tests::other_files_are_not_ppt ... ok
+test tests::a_damaged_current_user_falls_back_to_the_scan ... ok
+test text::tests::reads_a_text_block_with_runs ... ok
+test tests::the_pps_fixture_is_a_built_presentation ... ok
+test tests::a_later_edit_replaces_a_slide ... ok
+test tests::a_broken_edit_chain_is_recovered_from_every_edit ... ok
+test tests::a_picture_frame_has_no_fill_or_line_of_its_own ... ok
+test text::tests::reads_numbering_entries ... ok
+test tests::encryption_is_found_in_the_edit_and_the_persist_directory ... ok
+test tests::a_shadowed_run_keeps_its_shadow ... ok
+test tests::a_picture_held_in_the_fill_property_is_read ... ok
+test tests::a_master_shape_id_is_looked_up_in_the_slides_own_master ... ok
+test tests::imports_a_presentation ... ok
+test tests::headers_and_footers_become_footer_placeholders ... ok
+test tests::placeholder_text_can_come_from_the_slide_list ... ok
+test tests::a_slide_listed_again_is_imported_once ... ok
+test tests::title_masters_and_slides_that_dont_follow_the_master ... ok
+test tests::outline_numbering_from_the_ppt9_tag ... ok
+test tests::a_slide_without_its_object_is_reported_lost ... ok
+test tests::a_slide_with_an_unknown_master_falls_back_the_same_way_every_time ... ok
+test cfb::tests::hostile_files_never_panic ... ok
+test cfb::tests::reads_fat_sectors_listed_in_the_difat ... ok
+test tests::nested_persist_directories_are_read_within_the_stream ... ok
+test tests::hostile_documents_never_panic ... ok
+test tests::many_character_runs_are_not_quadratic ... ok
+test tests::the_app_opens_a_ppt_and_save_asks_for_a_new_name ... ok
+
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+   Doc-tests deckcraft_ppt
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

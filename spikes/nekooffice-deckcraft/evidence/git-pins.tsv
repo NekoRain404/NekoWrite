@@ -1,0 +1,18 @@
+kind	name	rev	checkout	locks	origin
+git	cpal	ec472292dccc9969d9dfe407adc605b5e61f1e04	references/nekooffice/.spike-deckcraft/cargo-home/git/checkouts/cpal-40c19fce62ebc2f5/ec47229	deckcraft-lock	github.com/storytold
+git	craft-ai-integrations	d94a3593adcff504eaaad9e5aee4c84fd2f07a72	references/nekooffice/.spike-deckcraft/cargo-home/git/checkouts/craft-ai-integrations-c015a294b2492b19/d94a359	deckcraft-lock	github.com/storytold
+git	craft-libs	c7f3ca30aba60683533097983e3a3a18eace6348	references/nekooffice/.spike-deckcraft/cargo-home/git/checkouts/craft-libs-d830b991a08c6c3d/c7f3ca3	deckcraft-lock+spike-lock	github.com/storytold
+git	egui	07c20531f89717e461c0f387dd1f9649553f9321	references/nekooffice/.spike-deckcraft/cargo-home/git/checkouts/egui-057e9a0485eda407/07c2053	deckcraft-lock+spike-lock	github.com/storytold
+git	vectorcraft	6b3a6b8788ebcb420d69449199cbdf323888d27e	references/nekooffice/.spike-deckcraft/cargo-home/git/checkouts/vectorcraft-56129692b9150ee9/6b3a6b8	deckcraft-lock	github.com/storytold
+git	winit	0dfcec0eb62fda5904137a63a6dd0c3d83295f45	references/nekooffice/.spike-deckcraft/cargo-home/git/checkouts/winit-0b02aa607dc0343f/0dfcec0	deckcraft-lock	github.com/storytold
+git	winprint.rs	64e7afd4d1483512385012c340ecaaaf0f3beb7f	references/nekooffice/.spike-deckcraft/cargo-home/git/checkouts/winprint.rs-cff153194f434aaa/64e7afd	deckcraft-lock	github.com/storytold
+git	winprint.rs	8ae097ef941b432b0e7671b1ec3a506800e65e57	references/nekooffice/.spike-deckcraft/cargo-home/git/checkouts/winprint.rs-cff153194f434aaa/8ae097e	deckcraft-lock	github.com/storytold
+# lock git sources:
+# deckcraft-lock	git+https://github.com/storytold/cpal?rev=ec472292dccc9969d9dfe407adc605b5e61f1e04#ec472292dccc9969d9dfe407adc605b5e61f1e04
+# deckcraft-lock	git+https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30aba60683533097983e3a3a18eace6348
+# deckcraft-lock	git+https://github.com/storytold/craft-ai-integrations?rev=d94a3593adcff504eaaad9e5aee4c84fd2f07a72#d94a3593adcff504eaaad9e5aee4c84fd2f07a72
+# deckcraft-lock	git+https://github.com/storytold/winprint.rs?rev=64e7afd4d1483512385012c340ecaaaf0f3beb7f#64e7afd4d1483512385012c340ecaaaf0f3beb7f
+# deckcraft-lock	git+https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531f89717e461c0f387dd1f9649553f9321
+# deckcraft-lock	git+https://github.com/storytold/vectorcraft.git?rev=6b3a6b8788ebcb420d69449199cbdf323888d27e#6b3a6b8788ebcb420d69449199cbdf323888d27e
+# deckcraft-lock	git+https://github.com/storytold/winit.git?rev=0dfcec0eb62fda5904137a63a6dd0c3d83295f45#0dfcec0eb62fda5904137a63a6dd0c3d83295f45
+# deckcraft-lock	git+https://github.com/storytold/winprint.rs?rev=8ae097ef941b432b0e7671b1ec3a506800e65e57#8ae097ef941b432b0e7671b1ec3a506800e65e57

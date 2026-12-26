@@ -1,0 +1,51 @@
+warning: patch `eframe v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui-wgpu v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui-winit v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_glow v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_kittest v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `epaint v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `winit v0.30.13 (https://github.com/storytold/winit.git?rev=0dfcec0eb62fda5904137a63a6dd0c3d83295f45#0dfcec0e)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.11s
+     Running `apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/nekooffice-deckcraft-probe`
+PASS | pptx-roundtrip.sniff | bytes=37461
+PASS | pptx-roundtrip.slides | in=8 out=8
+PASS | pptx-roundtrip.validate | problems=0 masters=1 layouts=11
+PASS | pptx-roundtrip.titles-notes-shapes | title/notes/shape-kind/shape-text compared per slide
+PASS | pptx-roundtrip.geometry | max_diff=0.000000pt
+PASS | pptx-roundtrip.second-pass | slides=8 bytes2=37448
+PASS | odp.save-unsupported | saveBytes(format=odp) err=Some("unknown save format `odp`")
+PASS | odp.sniff-rejects | sniff=false
+PASS | odp.import-rejects | import err=Some("not a PPTX file: missing or unreadable ppt/presentation.xml")
+PASS | hidden-notes.slide-parts | slide_xml=3 show="0"=1
+PASS | hidden-notes.notes-parts | notes_xml=3 hidden_text_in_xml=true
+PASS | hidden-notes.hidden-flag | hidden_flags=[true, false, false]
+PASS | hidden-notes.text | hidden slide notes and visible notes retained
+PASS | hidden-notes.empty-slide | has_notes_slide=true notes_empty=true
+PASS | hidden-notes.second-pass | hidden flag, text and empty notes slide stable
+PASS | unknown-kept.custom-xml | kept_parts=[customXml/item1.xml, customXml/itemProps1.xml, customXml/_rels/item1.xml.rels]
+PASS | unknown-lost.unknown-rel-and-binary | scratch_dropped=true binary_blob_dropped=true
+PASS | unknown-saved.text-parts | item=true props=true rels=true ct=true rel=true
+PASS | unknown-saved.dropped-parts | scratch_gone=true blob_gone=true
+PASS | unknown-second-pass | kept_parts=3
+PASS | geometry.emu-roundtrip | checked=8 72pt_emu=914400
+PASS | geometry.xfrm | center=(112.562,79.500) bounds=(4.198,9.894,220.927,149.106)
+PASS | geometry.shape-pptx-roundtrip | max_diff=0.000039pt text=true
+PASS | geometry.text-layout | lines=7 runs=8 glyphs=68 width=168.99 height=211.68 overflow=false hit_ok=true
+PASS | slide-ops.initial | order=["", "Alpha", "Beta", "Gamma"]
+PASS | slide-ops.duplicate | order=["", "Alpha", "Alpha", "Beta", "Gamma"] unique_ids=true validate=true
+PASS | slide-ops.duplicate-state | copy(hidden,notes)=Some((true, "alpha notes"))
+PASS | slide-ops.move | order=["Gamma", "", "Alpha", "Alpha", "Beta"]
+PASS | slide-ops.delete | order=["Gamma", "", "Alpha", "Beta"] response={"deleted":1,"remaining":4}
+PASS | slide-ops.undo-delete | order=["Gamma", "", "Alpha", "Alpha", "Beta"]
+PASS | hit-testing.z-order | overlap=Some(Shape { id: ShapeId(270), text: true }) back_only=Some(Shape { id: ShapeId(269), text: true }) empty=None overlap_text=true
+PASS | hit-testing.hidden-shape-skipped | overlap_after_hide=Some(Shape { id: ShapeId(269), text: true })
+SUMMARY | passed=32 failed=0

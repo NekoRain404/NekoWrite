@@ -1,0 +1,2770 @@
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.15s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-geom/6ef9efa5165b2a8e/out/deckcraft_geom-6ef9efa5165b2a8e)
+
+running 24 tests
+test morph::tests::contours_turn_lines_and_quads_into_cubics ... ok
+test morph::tests::refine_splits_the_longest_curves_and_keeps_the_shape ... ok
+test morph::tests::scales_bring_both_sides_into_the_current_box ... ok
+test morph::tests::extra_sub_paths_grow_out_of_a_point ... ok
+test morph::tests::ellipse_turns_into_a_star_and_lands_exactly ... ok
+test morph::tests::empty_and_degenerate_geometries_do_not_crash ... ok
+test morph::tests::differing_looks_cross_fade ... ok
+test squircle::tests::edge_curve_meets_the_arc ... ok
+test squircle::tests::no_radius_is_a_rectangle ... ok
+test squircle::tests::four_symmetric_corners ... ok
+test morph::tests::triangle_does_not_twist_into_a_circle ... ok
+test squircle::tests::smoothing_uses_more_of_the_edge ... ok
+test squircle::tests::stays_inside_and_reduces_smoothing_when_the_rectangle_is_small ... ok
+test squircle::tests::zero_smoothing_is_a_circular_corner ... ok
+test tests::emu_roundtrip_is_exact ... ok
+test tests::flips_mirror_local_space ... ok
+test tests::format_has_no_negative_zero ... ok
+test tests::group_child_mapping ... ok
+test tests::rot_norm_stays_below_360 ... ok
+test tests::segment_distance ... ok
+test tests::unit_parse_and_format ... ok
+test tests::xfrm_affine_rotation_about_center ... ok
+test morph::tests::long_contours_sample_their_start_points ... ok
+test morph::tests::refine_many_curves_finishes_at_the_asked_count ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deckcraft_geom
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-color/1e714b974ea73842/out/deckcraft_color-1e714b974ea73842)
+
+running 7 tests
+test tests::contrast_ratio ... ok
+test tests::from_hex_rejects_multiple_hashes ... ok
+test tests::from_hex_rejects_signs ... ok
+test tests::hsl_roundtrip ... ok
+test tests::hex_roundtrip ... ok
+test tests::scheme_slots ... ok
+test tests::transforms ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deckcraft_color
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-model/44bcbbe28540b715/out/deckcraft_model-44bcbbe28540b715)
+
+running 116 tests
+test anim::option_label_tests::transition_option_labels ... ok
+test bidi::tests::detects_latin_as_not_rtl ... ok
+test anim::build_role_tests::blank_and_deeper_paragraphs_follow_the_top_one_before_them ... ok
+test bidi::tests::detects_hebrew ... ok
+test bidi::tests::detects_arabic_and_kurdish ... ok
+test bidi::tests::honours_directional_marks ... ok
+test bidi::tests::skips_neutrals_numbers_and_whitespace ... ok
+test chart::chartex_tests::box_stats_use_exclusive_quartiles_and_fence_outliers ... ok
+test chart::chartex_tests::box_groups_follow_category_labels ... ok
+test chart::chartex_tests::histogram_bins_by_count_size_and_scott ... ok
+test chart::chartex_tests::histogram_fixed_bin_count_is_exact_despite_float_rounding ... ok
+test chart::chartex_tests::histogram_value_on_a_bin_edge_counts_in_that_bin ... ok
+test chart::chartex_tests::inclusive_quartiles_follow_quartile_inc ... ok
+test chart::chartex_tests::category_tree_groups_runs_and_fills_blank_parents ... ok
+test chart::chartex_tests::pareto_view_sorts_bins_and_adds_the_cumulative_line ... ok
+test chart::tests::a_forecast_grows_the_value_axis ... ok
+test chart::tests::automatic_axis_matches_office ... ok
+test chart::tests::automatic_axis_scales_like_powerpoint ... ok
+test chart::tests::automatic_axis_minimum ... ok
+test chart::tests::error_bar_ranges ... ok
+test chart::tests::combo_axis_ranges ... ok
+test chart::tests::degenerate_axes_are_finite ... ok
+test chart::tests::axis_labels_use_the_format_and_language ... ok
+test chart::tests::fixed_axis_limits_are_kept ... ok
+test chart::tests::log_axes_run_over_whole_powers ... ok
+test chart::tests::full_percent_axes_count_in_percent ... ok
+test chart::tests::nice_scale_covers ... ok
+test chart::tests::percent_axis_is_zero_to_one ... ok
+test chart::tests::sample_ranges ... ok
+test chart::tests::series_data_labels_override_the_chart_wide_setting ... ok
+test chart::tests::subnormal_data_gives_a_finite_scale ... ok
+test chart::tests::general_labels_keep_every_digit_the_data_has ... ok
+test chart::tests::tiny_data_keeps_its_own_scale ... ok
+test edit::tests::case_cycle ... ok
+test edit::tests::delete_within_and_across ... ok
+test edit::tests::insert_and_split ... ok
+test edit::tests::line_break_insert ... ok
+test edit::tests::format_splits_runs ... ok
+test edit::tests::lowercase_keeps_context_and_run_boundaries ... ok
+test edit::tests::ctrl_backspace_like_powerpoint ... ok
+test edit::tests::paragraph_moves ... ok
+test edit::tests::ctrl_delete_like_powerpoint ... ok
+test edit::tests::multiline_insert_splits_into_paragraphs ... ok
+test edit::tests::sentence_case_decimal_point_is_not_a_boundary ... ok
+test edit::tests::title_sigma_across_runs_is_not_final ... ok
+test edit::tests::replace_text_crlf_matches_from_text ... ok
+test edit::tests::replace_text_keeps_formatting ... ok
+test edit::tests::title_and_sentence_final_sigma ... ok
+test edit::tests::words_and_moves ... ok
+test table::tests::deleting_the_only_row_or_column_of_a_merge_removes_it ... ok
+test table::tests::merging_over_an_existing_merge_takes_it_in ... ok
+test table::tests::deleting_the_anchor_row_or_column_keeps_the_text ... ok
+test table::tests::insert_delete_merge_split ... ok
+test table::tests::split_ignores_spans_past_the_table ... ok
+test tests::hide_during_show_keeps_audio_hidden_while_playing ... ok
+test tests::colour_alpha_follows_alpha_mod_and_off ... ok
+test edit::tests::paste_matches_inserting_run_by_run ... ok
+test tests::builtin_themes_have_distinct_names ... ok
+test tests::group_find_and_walk ... ok
+test tests::only_web_and_mail_links_are_safe_to_open ... ok
+test tests::ink_width_follows_pressure_and_keeps_the_old_placeholder ... ok
+test table::tests::inserting_inside_a_merge_grows_it ... ok
+test tests::sibling_lists_and_parents_reach_into_groups ... ok
+test tests::text_body_helpers ... ok
+test text::bullet_size_tests::bullet_size_inheritance_keeps_percentage_and_points_as_one_mode ... ok
+test text::tests::alternate_language_inherits_and_native_input_is_bounded ... ok
+test tests::shape_style_fill_resolves_through_theme ... ok
+test text::tests::explicit_bullet_follow_text_resets_block_inheritance ... ok
+test trendline::tests::equation_keeps_tiny_coefficients ... ok
+test trendline::tests::exp_log_power_and_quadratic_round_their_points ... ok
+test trendline::tests::linear_fits_offset_but_narrow_x_range ... ok
+test trendline::tests::linear_fits_tiny_x_values ... ok
+test trendline::tests::linear_fixed_intercept_on_offset_narrow_x_range ... ok
+test trendline::tests::linear_fixed_intercept_rejects_overflowing_x ... ok
+test trendline::tests::linear_rejects_constant_x_with_large_offset ... ok
+test trendline::tests::linear_recovers_slope_and_a_fixed_intercept ... ok
+test trendline::tests::moving_average_and_forecast_span ... ok
+test trendline::tests::moving_average_shows_neither_equation_nor_r2 ... ok
+test trendline::tests::poly_fits_tiny_x_values ... ok
+test trendline::tests::poly_with_intercept_fits_offset_but_narrow_x_range ... ok
+test trendline::tests::poly_with_intercept_fits_tiny_x_values ... ok
+test trendline::tests::too_few_points_and_non_finite_input_fit_nothing ... ok
+test words::tests::cjk_each_character ... ok
+test tests::a_layout_colour_map_override_applies_to_its_slides ... ok
+test words::tests::delete_forward_extent ... ok
+test words::tests::double_click_word ... ok
+test table::tests::row_and_column_edits_keep_merges_consistent ... ok
+test tests::translucent_highlight_keeps_the_theme_hyperlink_colour ... ok
+test words::tests::hyphens_apostrophes_numbers ... ok
+test words::tests::marks_emoji_symbols ... ok
+test words::tests::next_and_prev ... ok
+test words::tests::rtl_words_in_logical_order ... ok
+test words::tests::punctuation_and_spaces ... ok
+test words::tests::tabs_breaks_and_other_spaces ... ok
+test tests::placeholder_inherits_position_and_styles ... ok
+test tests::hyperlinked_runs_take_the_theme_hyperlink_look ... ok
+test tests::four_by_three_master_scales ... ok
+test tests::exhausted_id_space_allocates_nothing ... ok
+test tests::body_levels_from_master ... ok
+test tests::placeholders_do_not_inherit_the_presentation_default_text_style ... ok
+test tests::other_themes_keep_their_hyperlink_colour_on_any_fill ... ok
+test tests::a_hyperlink_colour_the_user_picked_is_kept_with_built_in_accents ... ok
+test tests::ids_are_unique_and_fix_next_id ... ok
+test tests::new_presentation_is_valid ... ok
+test tests::table_text_takes_the_masters_other_style_and_shapes_the_default_text_style ... ok
+test tests::automatic_hyperlink_ink_rejects_transparent_theme_colours ... ok
+test tests::a_gradient_without_stops_takes_them_from_its_style ... ok
+test tests::linked_text_stays_readable_on_accent_filled_shapes_in_builtin_themes ... ok
+test tests::linked_text_uses_opaque_highlight_as_its_background ... ok
+test tests::serde_roundtrip ... ok
+test table::tests::merge_expansion_stops_at_its_work_bound ... ok
+test table::tests::overlapping_file_spans_rebuild_in_bounded_work ... ok
+test table::tests::merges_are_clipped_when_the_cap_drops_rows ... ok
+test table::tests::insert_past_the_cap_is_refused ... ok
+test chart::chartex_tests::large_box_hierarchy_and_stacked_charts_take_linear_work ... ok
+test table::tests::normalize_caps_a_sparse_grid_at_max_cells ... ok
+
+test result: ok. 116 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.71s
+
+   Doc-tests deckcraft_model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-anim/06d814a487f5acc4/out/deckcraft_anim-06d814a487f5acc4)
+
+running 119 tests
+test mesh::tests::degenerate_quads_do_not_blow_up ... ok
+test mesh::tests::rect_is_two_triangles ... ok
+test mesh::tests::trapezoid_is_subdivided_projectively ... ok
+test tests::a_geometry_match_does_not_leave_the_candidate_for_another_shape ... ok
+test tests::after_hide_on_next_click ... ok
+test tests::color_emphasis_tints ... ok
+test tests::by_paragraph_groups_sub_bullets_with_their_parent ... ok
+test tests::after_previous_chains ... ok
+test tests::auto_first_step ... ok
+test tests::default_state_is_identity ... ok
+test tests::compose_and_sanitize ... ok
+test tests::fade_and_push_shapes ... ok
+test tests::delays_shift_start ... ok
+test tests::easing_endpoints ... ok
+test tests::emphasis_returns_or_persists ... ok
+test tests::a_moved_group_on_a_duplicated_slide_still_pairs ... ok
+test tests::empty_slide ... ok
+test tests::desaturate_grays_the_text_of_a_placeholder_or_a_shape_with_text ... ok
+test tests::custom_path_offsets_in_points ... ok
+test tests::fly_starts_off_slide ... ok
+test tests::entrance_then_exit ... ok
+test tests::hidden_after_exit ... ok
+test tests::hidden_before_entrance ... ok
+test tests::locate_play_all_clock ... ok
+test tests::hostile_times_and_durations ... ok
+test tests::a_looping_show_plays_the_first_slide_again ... ok
+test tests::a_wheel_step_from_a_hidden_slide_counts_its_first_visible_neighbour ... ok
+test tests::morph_crop_moves_the_image_linearly ... ok
+test tests::morph_connector_with_matching_ends_wins_over_an_unresolved_one ... ok
+test tests::on_click_starts_steps ... ok
+test tests::custom_show_resolves_duplicate_ids_to_the_first_slide ... ok
+test tests::morph_frame_morphs_the_outline_of_a_changed_geometry ... ok
+test tests::media_in_the_click_sequence_cues_and_does_not_hold_the_click ... ok
+test tests::morph_connector_glue_preserves_order_and_matching_overrides ... ok
+test tests::morph_xfrm_interpolates ... ok
+test tests::a_slide_entered_going_forward_again_plays_its_animations_again ... ok
+test tests::motion_path_parse_and_eval ... ok
+test tests::negative_zero_content_still_pairs ... ok
+test tests::forced_name_cross_fades_changed_content ... ok
+test tests::morph_frame_morphs_a_picture_crop ... ok
+test tests::morph_pairs_by_name_text_and_geometry ... ok
+test tests::playing_a_custom_show_stays_on_its_slides ... ok
+test tests::morph_frame_moves_blends_and_fades ... ok
+test path::preset_path_tests::every_extra_motion_path_preset_starts_at_its_shape_and_moves ... ok
+test tests::morph_frame_lists_texts_for_words_and_characters ... ok
+test tests::preset_paths_move ... ok
+test tests::repeat_and_auto_reverse_extend_duration ... ok
+test tests::random_is_deterministic ... ok
+test tests::morph_pairs_leaves_unrelated_text_boxes_alone ... ok
+test tests::morph_pairs_take_the_first_unused_match_in_slide_order ... ok
+test tests::morph_uses_paired_shapes_for_connector_endpoints ... ok
+test tests::same_name_pairs_a_picture_after_an_incompatible_same_media_candidate ... ok
+test tests::rewind_reverts_entrance ... ok
+test tests::mid_transitions_mix_sources ... ok
+test tests::same_name_pictures_with_different_images_fade_in_place ... ok
+test tests::same_name_skips_an_incompatible_candidate ... ok
+test tests::show_auto_advance ... ok
+test tests::show_custom_show_and_range ... ok
+test tests::transitions_hostile_t ... ok
+test tests::trigger_sequences_keep_first_appearance_order_when_interleaved ... ok
+test tests::sink_down_and_peek_out_to_bottom_move_down ... ok
+test tests::text_build_by_paragraph ... ok
+test tests::triggered_sequences ... ok
+test tests::show_follows_links ... ok
+test tests::wipe_clips ... ok
+test tests::show_loops ... ok
+test tests::with_previous_joins_step ... ok
+test tests::show_back_leaves_a_slide_whose_first_step_is_automatic ... ok
+test tests::same_name_changed_text_fades_in_place ... ok
+test tests_interact::a_playing_main_step_is_finished_when_the_show_leaves ... ok
+test tests_interact::advance_on_click_off_still_plays_animation_steps ... ok
+test tests_interact::clocks_and_pointers_with_hostile_numbers_are_harmless ... ok
+test tests::morph_connector_follows_an_attached_shape_whose_text_changed ... ok
+test tests_interact::a_slide_entered_going_forward_again_starts_over ... ok
+test tests_interact::groups_answer_for_their_children ... ok
+test tests_interact::pointer_outside_a_shape_is_not_on_it ... ok
+test tests::start_of_seeks_the_play_all_clock_to_an_effect ... ok
+test tests::timeline_targets_the_first_shape_with_a_duplicate_id ... ok
+test tests_interact::show_without_animation_ignores_triggers ... ok
+test tests_interact::background_click_advances_when_the_slide_allows_it ... ok
+test tests::show_remembers_a_slide_was_reached_by_going_back ... ok
+test tests::same_text_morphs_even_by_objects ... ok
+test tests::show_empty_and_all_hidden ... ok
+test tests_interact::hidden_shapes_stay_hidden_when_the_show_comes_back ... ok
+test tests::show_steps_through_builds ... ok
+test tests::show_skips_hidden_slides ... ok
+test timeline::tests::indexes_keep_pane_order_and_media_cue_boundaries ... ok
+test transition_tests::cover_and_uncover_match_measured_positions ... ok
+test tests_interact::a_slide_comes_back_the_way_it_was_left ... ok
+test transition_tests::clock_hand_sweeps_at_constant_speed ... ok
+test transition_tests::dynamic_content_curves ... ok
+test transition_tests::fade_follows_powerpoints_s_curve ... ok
+test timeline::tests::playback_follows_pane_order_and_the_order_triggers_were_clicked ... ok
+test transition_tests::cube_turns_toward_the_option ... ok
+test transition_tests::push_moves_both_slides_with_an_eased_curve ... ok
+test tests::show_returns_to_the_zoom_slide ... ok
+test transition_tests::split_and_shape_open_from_the_middle ... ok
+test transition_tests::switch_swaps_the_cards_past_halfway ... ok
+test transition_tests::wipe_has_a_wide_soft_edge ... ok
+test tests::malformed_paths_dont_panic ... ok
+test tests_interact::a_ring_of_triggers_goes_round_and_round ... ok
+test tests::many_by_paragraph_animations_on_one_shape_share_paragraph_targets ... ok
+test tests_interact::a_shape_without_an_action_blocks_the_one_beneath_it ... ok
+test tests_interact::each_click_plays_one_step_of_a_trigger_and_a_click_completes_a_playing_step ... ok
+test transition_tests::hostile_aspects_are_safe ... ok
+test tests::honeycomb_cells_reach_the_bottom_before_the_slide_ends ... ok
+test tests_interact::a_shape_with_a_link_and_an_animation_follows_the_link_without_waiting ... ok
+test tests::every_animation_evaluates_finite ... ok
+test transition_tests::options_change_the_frame ... ok
+test tests::every_transition_finite_and_complete ... ok
+test tests_interact::a_link_is_followed_at_once_and_the_animation_goes_on_where_it_stopped ... ok
+test tests::repeated_same_named_pictures_pair_in_slide_order ... ok
+test tests::custom_show_with_many_entries_resolves_quickly ... ok
+test transition_tests::frames_stay_cheap ... ok
+test tests::paragraph_states_of_a_large_build_stay_linear ... ok
+test tests::many_distinct_triggers_past_the_effect_cap_build_in_order ... ok
+test tests::morph_of_large_slides_stays_linear ... ok
+test tests::many_same_name_pictures_with_distinct_alpha_stay_linear ... ok
+test tests::many_same_name_shapes_with_distinct_text_stay_linear ... ok
+
+test result: ok. 119 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+   Doc-tests deckcraft_anim
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-format/6541e5edf0c124c1/out/deckcraft_format-6541e5edf0c124c1)
+
+running 66 tests
+test rtf::tests::a_style_the_stylesheet_does_not_call_a_heading_is_a_body_paragraph ... ok
+test rtf::tests::escaped_literals_match_hex_escaped_trail_bytes ... ok
+test rtf::tests::formatting_words_preserve_a_pending_multibyte_character ... ok
+test rtf::tests::huge_left_indent_gives_the_deepest_level ... ok
+test rtf::tests::non_ascii_text_after_escapes_does_not_panic ... ok
+test rtf::tests::nul_escapes_do_not_drop_text_or_add_a_slide ... ok
+test rtf::tests::raw_ascii_trail_bytes_match_hex_escaped_trail_bytes ... ok
+test rtf::tests::shared_cp1252_preserves_all_bytes ... ok
+test rtf::tests::export_reads_back_as_the_same_outline ... ok
+test rtf::tests::every_title_paragraph_is_exported ... ok
+test rtf::tests::export_writes_heading_styles ... ok
+test tests::chart_sidecars_are_optional_for_older_native_files ... ok
+test rtf::tests::hex_escape_rejects_sign ... ok
+test rtf::tests::multibyte_control_symbol_keeps_character_and_following_text ... ok
+test rtf::tests::surrogate_pairs_bullets_and_binary_groups_survive_tokenization ... ok
+test rtf::tests::an_empty_title_after_an_inherited_heading_style_is_kept ... ok
+test rtf::tests::non_breaking_hyphen_is_kept ... ok
+test rtf::tests::word_list_bullets_are_not_text_and_keep_the_indent ... ok
+test tests::markdown_headings_and_list_items ... ok
+test rtf::tests::hex_escapes_decode_in_the_code_page_ansicpg_names ... ok
+test rtf::tests::unicode_fallback_control_symbols_are_skipped ... ok
+test rtf::tests::reads_word_style_rtf_by_indent_and_hex_escapes ... ok
+test rtf::tests::shared_escape_preserves_mixed_spans_and_append ... ok
+test rtf::tests::multibyte_escapes_respect_unicode_fallback_and_group_boundaries ... ok
+test rtf::tests::outline_rtf_without_heading_styles_keeps_unicode_and_caps_deep_levels ... ok
+test outline_table_rows_are_indented_and_do_not_become_slides ... ok
+test tests::outline_includes_table_text ... ok
+test tests::outline_export_keeps_multi_paragraph_title_on_one_line ... ok
+test golden_tests::a_save_writes_the_golden_package_bytes ... ok
+test rtf::tests::reads_powerpoint_outline_with_styles_and_empty_titles ... ok
+test tests::outline_roundtrip ... ok
+test tests::outline_keeps_leading_dash_text ... ok
+test rtf::tests::escaped_unicode_titles_and_levels_beyond_nine_survive_slide_import ... ok
+test chart_parts_tests::duplicate_physical_zip_names_are_indexed_and_inflated_once ... ok
+test tests::repair_bounds_the_notes_page_size ... ok
+test tests::other_damage_is_still_reported ... ok
+test tests::repair_fixes_missing_layout_and_size ... ok
+test golden_tests::a_load_of_a_damaged_package_gives_the_golden_report ... ok
+test tests::a_video_crop_is_repaired_like_a_picture_crop ... ok
+test tests::repair_keeps_a_duplicate_it_cannot_reid ... ok
+test chart_parts_tests::corrupt_chart_members_stop_before_reusing_the_inflation_budget ... ok
+test tests::degenerate_slide_sizes_are_repaired ... ok
+test tests::a_file_saved_with_non_finite_numbers_reopens ... ok
+test tests::garbage_is_an_error_not_a_panic ... ok
+test tests::corrupt_media_is_charged_for_what_it_inflated ... ok
+test chart_parts_tests::chart_payloads_in_every_shape_owner_get_distinct_entries ... ok
+test tests::oversized_manifest_is_refused_before_inflating ... ok
+test tests::roundtrip_with_media ... ok
+test tests::media_budget_is_cumulative ... ok
+test golden_tests::a_load_of_the_golden_package_gives_the_golden_presentation ... ok
+test tests::a_bare_normautofit_body_round_trips ... ok
+test tests::alternate_run_language_survives_two_native_saves_and_absence ... ok
+test tests::missing_or_corrupt_media_is_reported ... ok
+test tests::native_save_keeps_chart_relationships_and_payloads ... ok
+test tests::reflection_transform_survives_two_native_saves_and_absent_fields_stay_absent ... ok
+test chart_parts_tests::missing_or_corrupt_chart_payload_is_reported ... ok
+test tests::repeated_media_ids_are_read_once ... ok
+test tests::older_files_with_null_numbers_open ... ok
+test chart_parts_tests::chart_parts_share_media_byte_and_item_budgets ... ok
+test chart_parts_tests::legacy_inline_chart_bytes_are_budgeted_and_preserved ... ok
+test chart_parts_tests::large_chart_payload_is_a_referenced_zip_entry ... ok
+test tests::files_with_unreadable_slide_sizes_still_open ... ok
+test tests::many_slides_on_missing_layouts_are_repaired ... ok
+test tests::native_table_direction_and_column_text_survive_two_saves ... ok
+test chart_parts_tests::chart_references_cannot_alias_other_members_or_mix_inline_bytes ... ok
+test rtf::tests::shared_escape_preserves_every_unicode_scalar ... ok
+
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+   Doc-tests deckcraft_format
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.13s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-text/9a130ce8e3a86132/out/deckcraft_text-9a130ce8e3a86132)
+
+running 116 tests
+test bidi::tests::currency_signs_join_numbers_on_either_side_in_rtl_runs ... ok
+test bidi::tests::l1_resets_trailing_whitespace_and_tabs ... ok
+test bidi::tests::next_non_et_points_past_each_et_run ... ok
+test bidi::tests::run_language_decides_neutrals_like_powerpoint ... ok
+test bidi::tests::ltr_paragraph_fast_path_and_embedded_rtl ... ok
+test bidi::tests::mixed_arabic_latin_numbers_and_brackets ... ok
+test breaking::tab_tests::a_nan_position_takes_the_finite_default_stop ... ok
+test bidi::tests::visual_order_edge_cases ... ok
+test breaking::tab_tests::a_stop_past_the_edge_is_compared_with_the_hang_at_the_edge ... ok
+test breaking::tab_tests::a_stop_past_the_line_ends_at_its_edge ... ok
+test breaking::tab_tests::a_wide_centered_segment_keeps_its_configured_stop ... ok
+test breaking::tab_tests::an_offset_line_clamps_to_its_absolute_right_edge ... ok
+test breaking::tab_tests::clamped_aligned_stops_compete_with_the_hang_at_their_effective_position ... ok
+test datetime::tests::english_formats_of_every_type ... ok
+test breaking::tab_tests::inside_center_and_decimal_stops_keep_their_alignment_points ... ok
+test datetime::tests::language_orders_numeric_dates_and_keeps_names_english_only ... ok
+test datetime::tests::unknown_types_and_impossible_dates_give_nothing ... ok
+test datetime::tests::long_english_dates_follow_each_locale ... ok
+test datetime::tests::the_clock_reads_a_real_date ... ok
+test bidi::tests::matches_the_reference_on_random_mixed_text ... ok
+test bidi::tests::long_currency_and_neutral_runs_are_linear ... ok
+test tests::an_installed_symbol_font_draws_its_own_bullet ... ok
+test tests::a_right_tab_stop_past_the_margin_ends_the_text_at_the_margin ... ok
+test tests::capitals_keep_characters_whose_capital_is_a_sequence ... ok
+test tests::bullets_are_drawn_for_body_text ... ok
+test tests::a_tab_after_negative_spacing_on_a_later_line_keeps_the_default_stop ... ok
+test tests::alignment_center_and_right ... ok
+test tests::an_english_run_keeps_digits_and_brackets_left_to_right ... ok
+test tests::a_tab_does_not_move_with_a_segment_that_cannot_fit_at_the_fresh_default_stop ... ok
+test tests::a_tab_past_the_end_moves_to_the_next_line ... ok
+test tests::a_line_broken_at_a_soft_hyphen_shows_a_hyphen ... ok
+test tests::a_tab_on_a_wrapped_line_keeps_the_default_stop ... ok
+test tests::an_ordinary_hang_still_puts_the_text_at_the_margin ... ok
+test tests::a_bullet_the_text_font_lacks_falls_back_to_a_face_that_has_it ... ok
+test tests::caret_and_hit_roundtrip ... ok
+test tests::bidi_caret_stops_round_trip_through_hit_testing ... ok
+test tests::an_empty_last_line_is_sized_by_the_paragraph_mark ... ok
+test tests::an_empty_line_is_sized_by_the_break_that_ends_it ... ok
+test tests::an_empty_paragraph_keeps_its_paragraph_mark_height ... ok
+test tests::center_and_decimal_tab_stops_past_right_edge_align_without_wrapping ... ok
+test tests::a_space_after_a_symbol_font_character_keeps_the_runs_font ... ok
+test tests::ligatures_stay_for_scripts_that_need_them ... ok
+test tests::logical_movement_steps_over_harakat ... ok
+test tests::empty_numbered_paragraph_previews_the_next_number_without_consuming_it ... ok
+test tests::empty_plain_paragraphs_and_soft_breaks_have_no_bullet_preview ... ok
+test tests::insets_wider_than_the_shape_scale_down_within_the_shape_bounds ... ok
+test tests::exact_line_spacing_ends_at_the_last_descent ... ok
+test tests::latin_text_draws_no_ligatures ... ok
+test tests::no_break_after_a_zero_width_space_or_before_an_em_dash ... ok
+test tests::a_paragraph_with_its_own_start_at_restarts_the_count_there ... ok
+test tests::numbered_list_counts ... ok
+test tests::character_spacing_in_the_body_keeps_kerning ... ok
+test tests::hanging_indent_is_the_first_tab_stop ... ok
+test tests::paint_only_style_changes_keep_arabic_joining ... ok
+test tests::right_tab_stop_past_right_edge_aligns_at_margin_without_wrapping ... ok
+test tests::left_and_default_tabs_still_wrap_between_the_words_after_them ... ok
+test tests::only_the_first_character_of_a_bullet_is_drawn ... ok
+test tests::rtl_mixed_string_is_reordered_per_line ... ok
+test tests::a_hang_past_the_box_edge_keeps_its_width_on_the_first_line ... ok
+test tests::an_indented_paragraph_clamps_a_tab_stop_to_its_absolute_right_edge ... ok
+test tests::stacked_combining_marks_take_a_face_that_draws_them ... ok
+test tests::small_capitals_draw_smaller_than_the_capitals_beside_them ... ok
+test tests::signed_insets_are_preserved_when_they_fit ... ok
+test tests::selection_is_the_union_of_visual_boxes ... ok
+test tests::line_spacing_reduction_comes_off_the_percentage ... ok
+test tests::serbian_runs_draw_the_fonts_serbian_forms ... ok
+test tests::strikethrough_sits_at_the_font_strikeout_position ... ok
+test tests::pairs_are_kerned_only_from_the_kern_size ... ok
+test tests::rtl_paragraph_starts_at_the_right_with_the_bullet_outside ... ok
+test tests::space_before_the_first_paragraph_with_spc_first_last_para ... ok
+test tests::just_low_stretches_arabic_with_kashida ... ok
+test tests::superscript_glyphs_sit_inside_their_cells ... ok
+test tests::single_spaced_lines_are_1_2_times_the_size_apart_whatever_the_font ... ok
+test tests::superscript_and_subscript_advance_at_their_drawn_size ... ok
+test tests::empty_bullets_reserve_the_typed_indent_without_becoming_content ... ok
+test tests::symbol_fallback_does_not_draw_fragment_codes_as_ascii ... ok
+test tests::symbol_font_bullets_map_by_font ... ok
+test tests::symbol_unicode_maps_the_euro ... ok
+test tests::symbol_unicode_table_covers_the_adobe_encoding ... ok
+test tests::symbol_font_remaps_private_use_to_real_unicode ... ok
+test tests::symbol_font_draw_tries_apple_alternatives ... ok
+test tests::symbol_font_char_keeps_covered_non_symbol_bullets ... ok
+test tests::symbol_font_draw_falls_back_to_ascii ... ok
+test tests::symbol_char_maps_symbol_font_codes ... ok
+test tests::trailing_spaces_after_tab_do_not_force_line_break ... ok
+test tests::transparent_text_is_faded_once ... ok
+test tests::visual_movement_walks_the_line_left_to_right ... ok
+test tests::symbol_font_characters_draw_in_the_sym_font ... ok
+test tests::wraps_long_text_into_lines ... ok
+test tests::wrapped_rtl_lines_break_in_logical_order ... ok
+test tests::mongolian_lines_run_left_to_right_and_stacked_letters_stand_one_em_apart ... ok
+test tests::tab_moves_to_next_line_with_word_when_word_does_not_fit_remaining_space ... ok
+test tests::bare_normautofit_draws_at_full_size ... ok
+test tests::rtl_left_and_center_alignment ... ok
+test tests::trailing_spaces_cannot_move_a_zero_advance_tab_with_visible_text_that_fits ... ok
+test tests::underlines_sit_at_the_font_underline_in_their_style ... ok
+test tests::tab_stops_align_the_text_after_them ... ok
+test tests::thai_distributed_spreads_space_between_clusters ... ok
+test tests::anchorctr_centres_the_text_block ... ok
+test tests::shrink_on_overflow ... ok
+test tests::many_tabs_over_many_stops_lay_out_by_position ... ok
+test tests::saved_shrink_scale_is_drawn ... ok
+test tests::bullet_in_an_unavailable_unicode_symbol_font_keeps_its_character ... ok
+test tests::east_asian_vertical_text_marks_cjk_upright ... ok
+test tests::composition_is_underlined_per_line ... ok
+test tests::a_word_does_not_break_after_a_slash_or_backslash ... ok
+test tests::rtl_columns_start_on_the_right_and_just_anchoring_sits_at_the_bottom ... ok
+test tests::korean_wraps_between_words ... ok
+test tests::closing_punctuation_hangs_past_the_end_with_hanging_punct ... ok
+test tests::small_kana_and_closing_brackets_follow_powerpoint_kinsoku ... ok
+test tests::shrink_gives_up_at_once_when_even_the_smallest_scale_overflows ... ok
+test tests::hostile_bidi_input_never_panics ... ok
+test tests::emoji_take_a_colour_face_when_one_is_installed ... ok
+test tests::empty_and_hostile_bodies_never_panic ... ok
+test tests::fallback_faces_do_not_move_the_baseline ... ok
+test tests::symbols_after_an_emoji_keep_a_text_face ... ok
+
+test result: ok. 116 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+     Running tests/autocraft_regression_1916.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-text/5a221cd0abea60d6/out/autocraft_regression_1916-5a221cd0abea60d6)
+
+running 1 test
+test wingdings_arrow_without_the_sym_font_draws_the_unicode_arrow ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/autocraft_regression_1935.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-text/35ec3233e42b6703/out/autocraft_regression_1935-35ec3233e42b6703)
+
+running 2 tests
+test monotype_sorts_m_bullet_is_open_circle ... ok
+test wingdings_eth_bullet_is_right_arrow ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deckcraft_text
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.14s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-fonts/ea8865f0743bbda1/out/deckcraft_fonts-ea8865f0743bbda1)
+
+running 46 tests
+test fontdb::font_dir_tests::duplicate_collection_offsets_do_not_consume_face_cap ... ok
+test fontdb::font_dir_tests::faces_of_one_file_are_bounded_across_the_collection ... ok
+test fontdb::font_dir_tests::named_instance_limit_is_bounded_per_face ... ok
+test script::tests::joining_classes ... ok
+test fallback::tests::cascades_load_no_installed_family_when_system_fallback_is_off ... ok
+test script::tests::neutrals_take_the_surrounding_slot ... ok
+test fontdb::font_dir_tests::catalogue_added_bytes_resolve_without_a_directory_scan ... ok
+test script::tests::ranges_are_sorted_and_disjoint ... ok
+test fallback::tests::falling_back_to_the_default_face_does_not_deadlock ... ok
+test script::tests::scripts_and_slots ... ok
+test fontdb::font_dir_tests::user_font_registration_is_shared_with_the_adapter_catalogue_and_is_idempotent ... ok
+test fontdb::font_dir_tests::an_outline_past_the_element_limit_draws_nothing ... ok
+test fontdb::fallback_coverage_tests::preferred_fallback_skips_uncovered_family_and_rechecks_on_rescan ... ok
+test tests::craft_fonts_latin_when_present ... ok
+test tests::emoji_clusters_are_recognised ... ok
+test tests::colour_fonts_are_recognised ... ok
+test tests::last_resort_face_parses ... ok
+test tests::line_split_follows_the_windows_ascent_and_descent ... ok
+test tests::filtered_fallback_continues_after_a_rejected_loaded_face ... ok
+test fontdb::font_dir_tests::outline_cache_is_bounded_by_elements ... ok
+test tests::office_fonts_have_substitutes ... ok
+test tests::embedded_open_type_yields_the_font ... ok
+test shape::tests::long_items_are_shaped_in_bounded_pieces ... ok
+test tests::filtered_fallback_loads_an_eligible_system_face_and_does_not_cache_policy_misses ... ok
+test tests::catalog_rescan_discovers_new_families_and_retries_missing_styles ... ok
+test tests::faces_without_outlines_are_not_cataloged ... ok
+test tests::variable_font_instances_answer_to_their_windows_names ... ok
+test tests::disabling_system_fallback_gates_automatic_family_loads ... ok
+test tests::some_face_always_resolves ... ok
+test fontdb::font_dir_tests::linux_dirs_include_flatpak_host_fonts_without_duplicates ... ok
+test tests::windows_family_names_find_their_faces ... ok
+test tests::the_font_scan_skips_fifos_folders_and_link_loops ... ok
+test fontdb::font_dir_tests::fontconfig_dir_entries_are_read ... ok
+test fontdb::font_dir_tests::xdg_data_dirs_contribute_their_fonts_folders ... ok
+test tests::concurrent_lookups_all_find_an_installed_family ... ok
+test fallback::tests::ligature_carets_never_fail ... ok
+test tests::mapping_keeps_clusters ... ok
+test fallback::tests::arabic_cluster_falls_back_to_an_arabic_face ... ok
+test shape::tests::rtl_items_come_in_visual_order_and_mirror ... ok
+test shape::tests::clusters_point_into_the_whole_paragraph ... ok
+test fallback::tests::requested_face_wins_when_it_covers ... ok
+test tests::outlines_and_metrics ... ok
+test tests::shaping_produces_clusters_and_advances ... ok
+test shape::tests::long_items_keep_every_cluster_in_visual_order ... ok
+test tests::missing_monospace_fonts_keep_monospace_fallback ... ok
+test tests::missing_document_fonts_are_drawn_in_calibri ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/build_input.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-fonts/c3201421d64cbcaa/out/build_input-c3201421d64cbcaa)
+
+running 14 tests
+test build_script::tests::all_noto_cjk_families_are_excluded_from_every_platform ... ok
+test build_script::tests::broken_optional_manifest_preserves_the_main_fonts ... ok
+test build_script::tests::required_input_cannot_silently_disappear ... ok
+test build_script::tests::manifest_rejects_paths_outside_the_font_checkout ... ok
+test build_script::tests::native_opt_in_does_not_change_wasm_embedded_bytes ... ok
+test build_script::tests::optional_broken_latin_manifest_is_skipped_without_losing_core_or_chinese ... ok
+test build_script::tests::required_native_input_requires_the_chinese_manifest ... ok
+test build_script::tests::full_prior_latin_catalog_keeps_permitted_native_families ... ok
+test build_script::tests::required_builds_accept_static_or_variable_inter_with_biz ... ok
+test build_script::tests::required_native_chinese_manifest_must_emit_the_reviewed_face ... ok
+test build_script::tests::required_builds_need_the_latin_catalog_for_inter ... ok
+test build_script::tests::required_native_builds_need_biz_bold_but_wasm_does_not ... ok
+test build_script::tests::required_builds_need_biz_udpgothic_regular ... ok
+test build_script::tests::required_builds_reject_partial_or_unrelated_faces ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deckcraft_fonts
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.14s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-pptx/f57b8655b5420e47/out/deckcraft_pptx-f57b8655b5420e47)
+
+running 15 tests
+test cfb::tests::reads_directory_names ... ok
+test cfb::tests::a_password_protected_presentation_is_named_as_such ... ok
+test ole_reparse_guard_tests::identifies_ole_by_local_element_name_across_prefixes_and_nesting ... ok
+test ole_reparse_guard_tests::ignores_other_opaque_xml_and_text_that_mentions_oleobj ... ok
+test shape_owner_scoping_tests::patch_large_geom_adjs_does_not_leak_from_group_into_child_shape ... ok
+test shape_owner_scoping_tests::patch_pic_grp_fill_does_not_cross_into_following_pic ... ok
+test import_theme_tests::non_theme_packages_are_errors ... ok
+test cfb::tests::hostile_headers_never_panic ... ok
+test audio::tests::export_rejects_flac_over_a_small_conversion_budget ... ok
+test audio::tests::export_keeps_the_flac_bytes_over_the_conversion_budget ... ok
+test import_theme_tests::reads_the_theme_of_a_pptx_and_of_a_thmx ... ok
+test group_fill_roundtrip_tests::group_picture_fill_survives_a_pptx_round_trip ... ok
+test table_direction_tests::table_direction_and_column_order_survive_two_pptx_saves ... ok
+test table_direction_tests::over_cap_table_export_is_refused ... ok
+test table_direction_tests::over_cap_table_on_notes_and_handout_master_is_refused ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+     Running tests/autocraft_regression_1977.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-pptx/1fc2db67a72ed3c7/out/autocraft_regression_1977-1fc2db67a72ed3c7)
+
+running 1 test
+test series_dlbls_delete_hides_that_series_labels ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/chart_data_labels.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-pptx/4a9925148cdf1733/out/chart_data_labels-4a9925148cdf1733)
+
+running 5 tests
+test a_combo_chart_keeps_each_groups_own_label_setting ... ok
+test series_label_settings_round_trip ... ok
+test series_showval_false_hides_labels ... ok
+test bare_series_showval_shows_labels ... ok
+test chart_options_data_labels_on_overrides_series_off ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/header_footer_date.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-pptx/6c4929014ef3413b/out/header_footer_date-6c4929014ef3413b)
+
+running 2 tests
+test a_deck_without_a_date_placeholder_claims_no_format ... ok
+test an_automatic_dates_format_survives_a_round_trip ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-pptx/712f76a0018bb661/out/it-712f76a0018bb661)
+
+running 185 tests
+test comments::package_carries_both_parts_and_the_slide_anchor ... ok
+test comments::every_written_xml_part_binds_its_prefixes ... ok
+test anim_auto_reverse::grow_shrink_reads_auto_reverse_from_its_behaviour_node ... ok
+test comments::threads_and_resolved_round_trip ... ok
+test corpus_media::an_ink_content_part_still_uses_its_fallback_picture ... ok
+test comments::comments_on_several_slides_round_trip ... ok
+test comments::modern_only_package_imports ... ok
+test anim_auto_reverse::color_pulse_behaviour_auto_reverse_is_not_the_option ... ok
+test comments::legacy_only_package_imports ... ok
+test chart_embed::an_edited_chart_does_not_write_a_stale_workbook ... ok
+test chart_embed::an_unchanged_chart_keeps_its_embedded_workbook ... ok
+test corpus_style::text_and_group_3d_survive ... ok
+test fills::a_fill_overlay_round_trips ... ok
+test chart_embed::a_chart_past_the_point_budget_is_saved_whole ... ok
+test comments::owned_modern_part_still_suppresses_later_legacy ... ok
+test fills::a_gradient_without_stops_is_saved_without_stops ... ok
+test corpus_media::an_alternate_content_model_keeps_the_glb_and_its_poster ... ok
+test corpus_style::style_kinds_round_trip ... ok
+test locks::lock_writes_powerpoints_full_attribute_set ... ok
+test corpus_charts::chart_table_and_text_corpus_round_trips ... ok
+test fills::black_and_white_and_inverted_alpha_pictures_round_trip ... ok
+test default_text_style::an_empty_presentation_text_style_stays_empty_after_two_saves ... ok
+test chart_embed::an_unchanged_chartex_keeps_its_embedded_workbook ... ok
+test corpus_elements::comments_links_shows_groups_and_inherited_placeholders_round_trip ... ok
+test corpus_media::object_corpus_round_trips ... ok
+test locks::lock_and_hidden_round_trip ... ok
+test fills::a_gradient_tile_rect_is_read_and_round_trips ... ok
+test default_text_style::an_absent_presentation_text_style_stays_empty_after_two_saves ... ok
+test malformed::random_bytes_and_empty ... ok
+test fills::a_shape_picture_fill_without_stretch_or_tile_tiles ... ok
+test locks::partial_locks_are_not_lock ... ok
+test malformed::zip_without_presentation ... ok
+test malformed::truncated_zip ... ok
+test fills::a_table_naming_no_style_is_drawn_with_the_table_grid ... ok
+test malformed::a_shared_notes_part_is_read_once ... ok
+test chart_embed::an_unchanged_chart_with_deleted_series_labels_keeps_all_related_parts ... ok
+test malformed::huge_numbers_and_nonsense_attributes ... ok
+test corpus_themes::effects_and_links_survive_a_round_trip ... ok
+test locks::empty_locks_element_is_unlocked ... ok
+test malformed::export_of_odd_models_is_valid ... ok
+test corpus_media::audio_only_webm_saves_as_sound_alongside_webm_video ... ok
+test malformed::relationship_cycles_and_bad_targets ... ok
+test media_export_audio::unreadable_embedded_flac_aborts_pptx_export ... ok
+test media_export_audio::unreadable_transition_only_flac_aborts_pptx_export ... ok
+test media_export_audio::empty_unlinked_flac_still_exports ... ok
+test fills::an_upright_picture_fill_round_trips ... ok
+test master_text_styles::an_explicit_unbulleted_body_style_keeps_its_properties ... ok
+test master_text_styles::newly_authored_presentations_keep_their_populated_master_defaults ... ok
+test math_ns::math_namespace_declared_on_an_enclosing_wrapper_is_kept ... ok
+test media_export_audio::empty_linked_flac_stays_external_and_unreferenced_flac_is_omitted ... ok
+test math_ns::math_namespace_declared_on_the_slide_root_is_kept ... ok
+test master_text_styles::an_imported_empty_master_keeps_its_unbulleted_subtitle_after_two_saves ... ok
+test corpus_themes::themes_masters_and_layouts_survive_a_round_trip ... ok
+test chart_embed::editing_a_chart_with_deleted_series_labels_still_writes_the_changes ... ok
+test malformed::unreadable_slide_is_reported ... ok
+test media_export_audio::embedded_flac_exports_as_lossless_wav_without_changing_the_source ... ok
+test media_export_audio::transition_only_flac_exports_as_lossless_wav ... ok
+test corpus_style::paragraph_build_without_bld_lst_still_folds_into_by_paragraph ... ok
+test media_timing::muted_audio_has_no_volume_and_other_clips_keep_theirs ... ok
+test media_timing::video_settings_are_read_from_the_timing_tree ... ok
+test malformed::deep_nesting_is_bounded ... ok
+test ole::an_old_ole_object_shows_its_vml_preview ... ok
+test ole::an_ole_object_without_a_matching_vml_shape_has_no_preview ... ok
+test notes::notes_import_keeps_bold_levels_and_indents ... ok
+test ole_vml::a_declared_type_wins_over_its_extension ... ok
+test ole_vml::a_declared_octet_stream_wins_over_its_extension ... ok
+test ole_vml::a_vml_preview_inside_a_conditional_comment_is_found_by_its_o_spid ... ok
+test ole_vml::a_vml_preview_uses_the_packages_declared_content_type ... ok
+test ole_vml::activex_controls_show_their_pictures ... ok
+test ole_vml::a_vml_preview_without_a_known_type_keeps_octet_stream ... ok
+test ole_vml::a_vml_preview_without_a_declaration_falls_back_to_its_extension ... ok
+test malformed::missing_slide_relationships_are_reported ... ok
+test ole_vml::an_empty_declaration_falls_back_to_the_extension ... ok
+test ole_vml::an_ole_object_without_a_picture_shows_its_vml_preview ... ok
+test notes::empty_notes_slide_is_preserved_on_save_and_reopen ... ok
+test parent_delays::a_timeline_already_in_order_is_read_unchanged ... ok
+test parent_delays::a_delayed_click_effect_sorted_after_a_with_effect_keeps_the_click_on_the_group ... ok
+test notes::notes_formatting_survives_a_round_trip ... ok
+test parent_delays::effects_placed_by_parent_delay_play_when_powerpoint_plays_them ... ok
+test chart_embed::kept_chart_parts_never_collide_with_written_parts ... ok
+test placeholders::a_picture_placeholder_without_geometry_takes_its_layouts ... ok
+test roundtrip::a_picture_duotone_round_trips ... ok
+test roundtrip::bisect_slide_variants ... ok
+test roundtrip::bisect_variants ... ok
+test corpus::owned_corpus_round_trip_keeps_parts_and_text ... ok
+test roundtrip::a_table_fill_round_trips ... ok
+test ole_vml::many_objects_sharing_one_vml_drawing_each_get_their_preview ... ok
+test roundtrip::an_embedded_font_list_already_in_the_package_is_read ... ok
+test picture_backing::a_transparent_picture_keeps_its_inherited_group_backing ... ok
+test media_timing::media_only_slide_exports_and_round_trips_video_and_audio_timing_nodes ... ok
+test roundtrip::animation_rewind_survives ... ok
+test media_timing::media_autoplay_respects_ancestor_conditions_and_delays ... ok
+test picture_backing::an_object_saved_as_its_picture_preview_keeps_its_inherited_group_backing ... ok
+test placeholders::a_placeholder_without_geometry_takes_its_layouts ... ok
+test ole::an_ole_objects_fallback_picture_gives_it_its_fill_and_outline ... ok
+test roundtrip::bullet_size_in_points_survives_two_pptx_round_trips ... ok
+test roundtrip::colour_map_overrides_round_trip ... ok
+test roundtrip::default_durations_match_powerpoint ... ok
+test roundtrip::color_pulse_keeps_its_effect_colour_and_duration ... ok
+test roundtrip::alternate_run_language_survives_pptx_saves_and_absence ... ok
+test roundtrip::centered_cell_anchor_survives_two_pptx_round_trips ... ok
+test roundtrip::date_fields_keep_their_type_and_saved_text ... ok
+test ole_vml::a_vml_preview_without_a_declaration_falls_back_for_the_added_image_extensions ... ok
+test roundtrip::embedded_fonts_round_trip ... ok
+test roundtrip::compatible_line_spacing_mode_survives_two_pptx_round_trips ... ok
+test default_text_style::authored_presentation_text_styles_survive_two_saves ... ok
+test roundtrip::float_down_is_preset_47_both_ways ... ok
+test roundtrip::comments_round_trip ... ok
+test roundtrip::horizontal_ellipsis_is_not_written_because_only_vertical_overflow_has_it ... ok
+test roundtrip::bullet_follow_text_resets_survive_two_pptx_round_trips ... ok
+test roundtrip::darken_and_desaturate_write_powerpoints_hsl_shift ... ok
+test roundtrip::chartex_waterfall_reads_and_round_trips ... ok
+test roundtrip::linked_pictures_are_written_with_r_link ... ok
+test picture_backing::unfilled_and_directly_filled_pictures_keep_their_own_backing ... ok
+test roundtrip::every_animation_effect_survives ... ok
+test roundtrip::line_break_options_round_trip ... ok
+test roundtrip::deck_level_round_trip ... ok
+test roundtrip::legacy_ole_object_is_written_in_the_fallback_form ... ok
+test roundtrip::every_transition_kind_survives ... ok
+test roundtrip::hidden_media_controls_survive_save_and_reopen ... ok
+test ole_vml::conditional_vml_previews_keep_their_ole_associations_across_xml_encodings ... ok
+test roundtrip::pressured_ink_exports_at_its_mean_width ... ok
+test roundtrip::line_alignment_survives_two_pptx_round_trips ... ok
+test roundtrip::large_connector_adjustments_keep_their_elbows_through_two_saves ... ok
+test roundtrip::literal_line_ends_in_run_text_read_as_breaks_and_survive_save ... ok
+test malformed::zip_bomb_entry_is_capped ... ok
+test roundtrip::rich_deck_writes_to_dir ... ok
+test roundtrip::reflection_angles_and_skews_out_of_range_are_written_inside_the_schema ... ok
+test roundtrip::normalized_character_height_survives_two_pptx_round_trips ... ok
+test roundtrip::single_guide_names_follow_the_preset ... ok
+test roundtrip::notes_master_placeholders_and_colour_map_survive_save ... ok
+test roundtrip::line_miter_limit_survives_two_pptx_round_trips ... ok
+test roundtrip::text_transparency_round_trips ... ok
+test roundtrip::pictures_media_and_ink_round_trip ... ok
+test roundtrip::transition_sound_is_set_saved_and_removed ... ok
+test roundtrip::charts_round_trip ... ok
+test roundtrip::smartart_without_a_drawing_keeps_its_parts ... ok
+test roundtrip::rtl_paragraphs_script_fonts_and_just_low_round_trip ... ok
+test sample::external_file_imports ... ok
+test roundtrip::thai_distributed_alignment_survives_two_pptx_round_trips ... ok
+test roundtrip::tables_round_trip ... ok
+test roundtrip::text_overflow_policies_survive_two_pptx_round_trips ... ok
+test sniff::sniff_rejects_non_packages ... ok
+test roundtrip::chartex_levels_and_quartiles_round_trip ... ok
+test roundtrip::text_and_formatting_round_trip ... ok
+test roundtrip::shapes_fills_lines_effects_round_trip ... ok
+test roundtrip::transition_sound_options_round_trip ... ok
+test roundtrip::transition_xml_matches_powerpoints_elements ... ok
+test roundtrip::reuse_slides_from_another_presentation ... ok
+test roundtrip::radar_stock_and_combo_round_trip ... ok
+test roundtrip::wordart_warps_and_their_adjusts_round_trip ... ok
+test roundtrip::transitions_and_animations_round_trip ... ok
+test transition_xml::powerpoint_half_second_morph_without_spd ... ok
+test roundtrip::gradient_flip_mode_survives_two_pptx_round_trips ... ok
+test table_styles::table_styles_the_file_defines_are_read_used_and_kept ... ok
+test transition_xml::missing_spd_is_fast_for_a_plain_transition ... ok
+test roundtrip::chartex_new_charts_save_as_their_own_type ... ok
+test table_styles::table_style_no_table_uses_is_kept_on_save ... ok
+test transition_xml::spd_and_dur_still_apply ... ok
+test trigger_steps::triggered_paragraph_build_keeps_a_click_for_each_paragraph ... ok
+test trigger_steps::triggered_click_steps_survive_import_edit_save_reopen ... ok
+test roundtrip::templates_and_slide_shows_declare_their_own_main_content_type ... ok
+test roundtrip::pptx_potx_ppsx_export_parity_preserves_masters_charts_themes_and_timing ... ok
+test corpus_kinds::authored_kinds_round_trip_parts_and_text ... ok
+test export_scale::many_media_sections_and_table_styles_export ... ok
+test malformed::missing_parts_still_import ... ok
+test roundtrip::transition_defaults_read_like_powerpoint ... ok
+test malformed::notes_master_and_handout_master_shape_count_bounds ... ok
+test malformed::bad_xml_in_each_part ... ok
+test roundtrip::compress_pictures_shrinks_the_file_and_keeps_shared_originals ... ok
+test picture_bullets::picture_bullets_render_and_keep_hanging_indents_after_pptx_reopen ... ok
+test smartart::smartart_text_follows_tx_xfrm ... ok
+test roundtrip::zoom_inserts_linked_slide_pictures ... ok
+test picture_bullets::picture_bullets_follow_text_desaturation_and_only_preview_empty_markers_during_editing ... ok
+test sniff::sniff_accepts_content_types_anywhere_in_the_archive ... ok
+test tags::tags_survive_round_trip ... ok
+test kept_parts::custom_xml_label_and_custom_properties_survive_save ... ok
+test sample::sample_deck_round_trips ... ok
+test anchor::shapes_keep_their_middle_anchor_and_files_without_one_anchor_at_the_top ... ok
+test malformed::over_limit_slide_lists_are_refused ... ok
+test tags::a_tags_part_listed_many_times_is_copied_once_and_capped ... ok
+test tags::new_tag_parts_are_not_parsed_or_cached_after_the_budget_is_exhausted ... ok
+test tags::empty_tags_count_against_the_budget ... ok
+test malformed::oversized_table_warns_on_import_and_refuses_export ... ok
+test malformed::fuzz_mutations ... ok
+
+test result: ok. 185 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.67s
+
+   Doc-tests deckcraft_pptx
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.14s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-ppt/0a412e07a18a666e/out/deckcraft_ppt-0a412e07a18a666e)
+
+running 52 tests
+test blip::tests::a_blip_inside_its_fbse_is_read ... ok
+test blip::tests::a_dib_becomes_a_bmp_the_image_crate_reads ... ok
+test blip::tests::decodes_an_uncompressed_metafile ... ok
+test blip::tests::decodes_each_bitmap_kind ... ok
+test blip::tests::a_metafile_over_the_budget_is_refused ... ok
+test blip::tests::decodes_png_and_deflated_metafiles ... ok
+test blip::tests::the_store_decodes_lazily_within_a_budget ... ok
+test cfb::tests::a_looping_chain_stops ... ok
+test cfb::tests::reads_4096_byte_sectors ... ok
+test cfb::tests::reads_mini_streams ... ok
+test convert::tests::a_single_flip_mirrors_the_stored_legacy_rotation_back ... ok
+test convert::tests::shaded_fills_put_the_back_colour_at_the_focus ... ok
+test cfb::tests::reads_streams_back ... ok
+test draw::tests::boolean_properties_merge_flag_by_flag ... ok
+test draw::tests::a_complex_length_past_the_record_is_clipped ... ok
+test draw::tests::reads_groups_anchors_and_placeholders ... ok
+test draw::tests::reads_properties_and_complex_strings ... ok
+test record::tests::truncated_and_zero_length_records_end_the_walk ... ok
+test geom::tests::reads_a_freeform_triangle ... ok
+test record::tests::walks_nested_records ... ok
+test geom::tests::a_rounded_rectangle_keeps_its_corner ... ok
+test tests::an_encrypted_presentation_says_so ... ok
+test text::tests::styles_inherit_from_level_one_and_the_base_type ... ok
+test tests::a_later_edit_replaces_a_slide ... ok
+test tests::a_master_shape_id_is_looked_up_in_the_slides_own_master ... ok
+test text::tests::reads_a_text_block_with_runs ... ok
+test text::tests::later_character_fields_are_read_past ... ok
+test tests::other_files_are_not_ppt ... ok
+test text::tests::reads_exceptions_in_mask_order ... ok
+test text::tests::reads_numbering_entries ... ok
+test tests::headers_and_footers_become_footer_placeholders ... ok
+test tests::a_shadowed_run_keeps_its_shadow ... ok
+test tests::a_picture_held_in_the_fill_property_is_read ... ok
+test tests::a_slide_listed_again_is_imported_once ... ok
+test tests::encryption_is_found_in_the_edit_and_the_persist_directory ... ok
+test geom::tests::every_mapped_preset_is_one_deckcraft_draws ... ok
+test tests::a_picture_frame_has_no_fill_or_line_of_its_own ... ok
+test tests::a_damaged_current_user_falls_back_to_the_scan ... ok
+test tests::a_broken_edit_chain_is_recovered_from_every_edit ... ok
+test tests::placeholder_text_can_come_from_the_slide_list ... ok
+test tests::outline_numbering_from_the_ppt9_tag ... ok
+test tests::the_pps_fixture_is_a_built_presentation ... ok
+test tests::imports_a_presentation ... ok
+test tests::title_masters_and_slides_that_dont_follow_the_master ... ok
+test tests::a_slide_without_its_object_is_reported_lost ... ok
+test tests::a_slide_with_an_unknown_master_falls_back_the_same_way_every_time ... ok
+test cfb::tests::hostile_files_never_panic ... ok
+test cfb::tests::reads_fat_sectors_listed_in_the_difat ... ok
+test tests::nested_persist_directories_are_read_within_the_stream ... ok
+test tests::hostile_documents_never_panic ... ok
+test tests::many_character_runs_are_not_quadratic ... ok
+test tests::the_app_opens_a_ppt_and_save_asks_for_a_new_name ... ok
+
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+   Doc-tests deckcraft_ppt
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.13s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-render/fefd571f6736b3fa/out/deckcraft_render-fefd571f6736b3fa)
+
+running 252 tests
+test bevel::tests::bevels_are_read_from_kept_3d_xml ... ok
+test camera::tests::presets_turn_the_shape_as_powerpoint_does ... ok
+test camera::tests::a_perspective_camera_is_approximated_closely ... ok
+test chart::tests::caption_keeps_clear_of_a_line_into_the_top_right ... ok
+test chart::tests::clip_keeps_the_part_inside_the_plot ... ok
+test chart::tests::forecast_reserves_at_most_three_category_slots ... ok
+test chart::tests::category_by_series_cells_are_budgeted ... ok
+test bevel::tests::the_light_comes_from_the_upper_left ... ok
+test camera::tests::turning_about_the_vertical_axis_narrows_the_shape ... ok
+test chart::tests::overlay_does_not_shrink_the_plot ... ok
+test chart::bar_label_tests::missing_bar_values_have_no_label_but_explicit_zero_does ... ok
+test chart::tests::left_top_and_corner_positions ... ok
+test chart::tests::bottom_legend_keeps_the_old_row_layout ... ok
+test chart::tests::tiny_data_gets_several_ticks ... ok
+test chartex::tests::squarify_tiles_the_area_in_proportion ... ok
+test chartex::tests::squarify_handles_skewed_and_exhausted_rect ... ok
+test chartex::tests::waterfall_bars_float_and_totals_stand ... ok
+test chart::tests::scatter_x_is_a_value_scale_over_all_series ... ok
+test compound::tests::bands_split_the_width_like_powerpoint ... ok
+test chart::tests::right_legend_is_a_centred_column_and_narrows_the_plot ... ok
+test compound::tests::offsetting_a_circle_changes_its_radius ... ok
+test compound::tests::offsetting_a_rectangle_grows_or_shrinks_it ... ok
+test chart::tests::tiny_auto_plot_keeps_a_positive_height ... ok
+test extent::tests::scrolling_within_a_tile_keeps_the_region ... ok
+test extent::tests::the_region_is_the_slide_unless_something_off_it_is_in_view ... ok
+test extrude::tests::reads_depth_and_colour ... ok
+test extrude::tests::the_back_face_goes_away_from_the_viewer ... ok
+test images::tests::brightness_and_contrast_map_greys_like_powerpoint ... ok
+test images::tests::duotone_maps_luminance_between_its_two_colours ... ok
+test light::tests::rigs_and_materials_differ_as_named ... ok
+test images::tests::gif_frame_count_stops_at_the_cap_and_at_a_truncated_frame ... ok
+test images::tests::a_full_animation_cache_drops_the_oldest_entry_not_all_of_them ... ok
+test images::tests::opposite_brightness_and_contrast_are_cached_apart ... ok
+test light::tests::three_point_matte_is_the_measured_formula ... ok
+test images::tests::grayscale_black_and_white_and_inverted_alpha_like_powerpoint ... ok
+test pathgrad::tests::a_tile_reaching_past_the_shape_samples_only_the_shape ... ok
+test pathgrad::tests::an_inverted_focus_collapses_to_the_tiles_centre ... ok
+test pathgrad::tests::an_off_centre_tile_centres_the_focus_in_the_tile ... ok
+test pathgrad::tests::huge_cubics_are_refused_before_flattening ... ok
+test pathgrad::tests::many_contours_keep_every_contour_at_a_coarser_raster ... ok
+test morph_text::match_tests::each_source_token_is_used_once_in_reading_order ... ok
+test images::tests::invalid_pictures_fail_and_valid_ones_still_decode_and_cache ... ok
+test extent::tests::shapes_off_the_slide_grow_the_extent ... ok
+test images::tests::a_gif_of_many_tiny_frames_keeps_only_the_frame_cap ... ok
+test images::tests::rgba_conversion_is_refused_past_the_cap ... ok
+test pathgrad::tests::rect_paths_take_the_larger_axis_share ... ok
+test pathgrad::tests::shape_paths_follow_the_outline ... ok
+test pathgrad::tests::shape_paths_from_off_the_shape_or_a_focus_box ... ok
+test pathgrad::tests::the_ramp_runs_through_the_stops ... ok
+test pattern::tests::every_drawingml_preset_has_a_tile ... ok
+test pathgrad::tests::a_shape_gradient_focus_follows_its_tile ... ok
+test ramp::tests::expand_keeps_stops_and_hard_edges ... ok
+test pathgrad::tests::a_tile_reaching_past_the_shape_keeps_the_corner_preset ... ok
+test pattern::tests::percent_presets_get_denser ... ok
+test ramp::tests::black_to_white_follows_powerpoint ... ok
+test tests::a_retina_export_records_144_dpi_and_still_decodes ... ok
+test ramp::tests::colour_pairs_follow_powerpoint ... ok
+test ramp::tests::the_ends_are_the_stops_and_the_weight_is_symmetric ... ok
+test tests::a_shape_whose_outline_is_not_finite_is_not_drawable ... ok
+test extent::tests::a_slide_with_nothing_off_it_extends_no_further_than_the_slide ... ok
+test extent::tests::master_graphics_off_the_slide_count_but_not_master_placeholders ... ok
+test extent::tests::effects_count_towards_the_extent ... ok
+test images::tests::failed_sources_are_bounded_and_released ... ok
+test tests::a_background_is_laid_over_white ... ok
+test pathgrad::tests::dense_outlines_are_simplified_to_the_work_budget ... ok
+test extent::tests::hidden_shapes_and_hostile_boxes_do_not_grow_it ... ok
+test tests::a_gradient_with_a_stop_off_the_end_stays_linear ... ok
+test tests::a_linear_gradient_ramps_like_powerpoint ... ok
+test tests::a_shape_filled_with_the_background_shows_the_slide_background ... ok
+test tests::blank_slide_renders_white_background ... ok
+test tests::animated_gif_shows_the_frame_for_its_time ... ok
+test mt_tests::effects_render_with_threads_requested ... ok
+test tests::animation_state_skips_layout_and_master_shapes_sharing_a_slide_shape_id ... ok
+test tests::a_shape_far_larger_than_any_screen_is_skipped_not_flattened ... ok
+test tests::an_audio_clip_whose_picture_cannot_be_drawn_keeps_the_speaker_glyph ... ok
+test tests::blend_ends_match_the_slides_and_mixes_backdrops ... ok
+test tests::a_fill_overlay_blends_over_the_fill ... ok
+test tests::a_quick_style_fills_an_empty_placeholder ... ok
+test tests::a_transparent_background_leaves_the_slide_background_out ... ok
+test tests::an_audio_clips_own_picture_is_drawn_without_the_speaker_glyph ... ok
+test tests::crop_dest_math ... ok
+test tests::custom_path_parse ... ok
+test pathgrad::tests::a_tile_reaching_past_the_shape_keeps_its_detail ... ok
+test tests::an_object_deckcraft_doesnt_model_shows_its_preview_picture ... ok
+test tests::contours_band_the_outline_in_their_colour ... ok
+test pathgrad::tests::a_shape_gradient_with_no_usable_outline_paints_nothing ... ok
+test tests::a_turned_camera_in_a_one_to_one_group_draws_its_3d_sizes_as_outside_one ... ok
+test tests::a_picture_casts_its_shadow_from_its_pixels ... ok
+test tests::a_picture_in_a_placeholder_shows_the_layout_placeholders_fill_behind_transparent_pixels ... ok
+test tests::broken_metafiles_draw_nothing_and_never_panic ... ok
+test tests::a_cropped_picture_is_decoded_at_the_resolution_of_the_whole_image ... ok
+test tests::a_picture_and_an_embedded_objects_preview_draw_their_fill_behind_transparent_pixels ... ok
+test tests::compound_lines_draw_their_bands ... ok
+test tests::glow_of_a_shape_with_no_fill_and_no_line_is_not_drawn ... ok
+test tests::every_preset_renders_without_panic ... ok
+test tests::extrusions_show_their_sides_under_a_turned_camera ... ok
+test tests::group_child_scale_does_not_scale_3d_depth_contours_or_bevels ... ok
+test tests::group_child_scale_does_not_scale_line_widths ... ok
+test tests::glow_of_an_unfilled_shape_follows_its_line ... ok
+test pathgrad::tests::a_dense_shape_gradient_renders_promptly ... ok
+test tests::ink_pressure_tapers_the_stroke_and_a_flat_half_stays_full_width ... ok
+test tests::a_text_hyperlink_belongs_to_the_shape_that_holds_the_text ... ok
+test chart::tests::long_chart_title_keeps_a_positive_plot_height ... ok
+test chart::tests::chart_titles_wrap_and_report_their_actual_height ... ok
+test tests::metafile_clip_path_and_nondefault_pen_geometry_are_applied ... ok
+test tests::a_table_fill_shows_behind_cells_without_their_own ... ok
+test tests::metafile_intersect_clip_rect_hides_the_rest_of_the_picture ... ok
+test tests::metafile_dashed_pen_leaves_gaps ... ok
+test tests::empty_bullet_is_gray_only_while_editing_and_never_in_exports ... ok
+test tests::desaturate_grays_text_box_runs_without_recoloring_the_fill ... ok
+test tests::metafile_opaque_text_fills_its_cell ... ok
+test tests::metafile_scaled_viewport_places_each_sub_picture_in_its_half ... ok
+test tests::metafile_pattern_brush_tiles_and_averages_when_tiny ... ok
+test tests::a_file_defined_table_style_draws_its_parts ... ok
+test tests::metafile_skewed_bitmap_is_drawn_with_its_transform ... ok
+test tests::metafile_text_follows_its_dx_array ... ok
+test tests::morph_path_aligns_once_per_transition ... ok
+test tests::a_text_gradient_starts_over_on_every_line ... ok
+test tests::metafile_text_centre_baseline_and_escapement ... ok
+test tests::metafile_text_ink_lands_at_its_reference_point ... ok
+test tests::a_presentation_default_text_style_glow_needs_filters ... ok
+test tests::a_paragraph_default_text_glow_needs_filters ... ok
+test tests::morph_path_fades_a_fill_only_one_side_has ... ok
+test tests::combo_chart_draws_columns_and_a_line_on_its_own_axis ... ok
+test tests::master_graphics_off_the_slide_show_on_the_pasteboard ... ok
+test tests::morph_path_ends_match_the_slides ... ok
+test tests::pattern_fills_draw_powerpoints_tiles ... ok
+test tests::placed_shapes_give_the_click_boxes_of_a_slide_in_drawing_order ... ok
+test tests::metafile_symbol_text_draws_a_bullet_not_a_box ... ok
+test tests::placed_text_holds_the_field_value_not_the_saved_placeholder ... ok
+test tests::placed_text_takes_its_date_from_the_given_render_options ... ok
+test tests::morph_text_tokens_are_words_or_characters ... ok
+test tests::png_encodes ... ok
+test tests::colour_glyphs_paint_their_layers ... ok
+test tests::placeholder_prompts_only_in_edit_view ... ok
+test tests::render_an_emf_file_to_look_at ... ok
+test tests::picture_bullets_extend_the_pasteboard_to_their_painted_bounds ... ok
+test tests::render_shapes_draws_the_selection_on_a_transparent_canvas ... ok
+test tests::dotted_and_wavy_underlines_draw_their_pattern ... ok
+test tests::date_fields_show_the_date_in_their_format ... ok
+test tests::placeholder_prompts_are_drawn_through_the_prompt_translator ... ok
+test tests::hyperlinks_draw_in_the_hyperlink_colour_underlined ... ok
+test tests::desaturate_grays_painted_text_shadow_glow_and_highlight ... ok
+test tests::region_map_draws_tiles_on_its_colour_scale ... ok
+test tests::column_points_take_their_own_fill_and_smooth_lines_curve ... ok
+test tests::morph_text_ends_match_the_slides ... ok
+test tests::shows_exports_and_thumbnails_clip_to_the_slide ... ok
+test tests::shape_fill_uses_theme_accent ... ok
+test tests::rect_path_gradients_draw_x_shaped_contours ... ok
+test tests::rounded_corners_in_a_stretched_group_stay_round ... ok
+test tests::chart_axis_titles_are_drawn ... ok
+test tests::flipped_shapes_draw_readable_text ... ok
+test tests::table_light_and_dark_presets_give_their_own_header_and_body_looks ... ok
+test tests::horizontal_bars_list_the_first_category_at_the_bottom_unless_reversed ... ok
+test tests::text_transform_unmirrors_flips ... ok
+test tests::table_rows_of_zero_height_grow_to_fit_text ... ok
+test tests::multilevel_treemap_and_sunburst_draw_their_groups ... ok
+test tests::text_draws_ink ... ok
+test tests::single_series_column_chart_varies_colours_by_point ... ok
+test tests::text_spilling_out_of_its_box_below_the_slide_is_reported ... ok
+test tests::pie_data_labels_take_the_chart_text_colour_when_it_has_one ... ok
+test tests::table_picture_bullets_expand_the_pasteboard_only_when_painted ... ok
+test tests::the_editor_pasteboard_draws_shapes_off_the_slide ... ok
+test tests::a_line_label_sits_just_above_its_point ... ok
+test tests::office_2016_charts_draw_their_own_layouts ... ok
+test tests::morph_text_picture_bullets_crossfade_with_the_moving_text ... ok
+test tests::a_legend_entry_draws_its_own_text_colour_and_size ... ok
+test tests::every_warp_preset_renders_text_inside_the_slide ... ok
+test tests_effect_holes::donut_reflection_matches_golden ... ok
+test tests::soft_edges_fade_to_the_outline ... ok
+test tests::wordart_keeps_picture_bullets_visible_and_reports_their_paint_bounds ... ok
+test tests::histogram_pareto_and_box_charts_draw ... ok
+test tests_effect_holes::ellipse_reflection_matches_golden ... ok
+test tests::tiny_chart_does_not_blank_the_slide ... ok
+test tests::unknown_or_absent_warps_draw_flat_text ... ok
+test tests::shadow_and_glow_keep_an_even_odd_shapes_hole ... ok
+test tests_wild::a_3d_shapes_face_is_lit_even_without_a_bevel ... ok
+test tests::wordart_plain_stretches_the_ink_over_the_text_rect ... ok
+test tests_effect_holes::ellipse_shadow_matches_golden ... ok
+test tests::effects_tables_charts_render ... ok
+test tests_effect_holes::ellipse_glow_matches_golden ... ok
+test tests::table_body_text_is_dark_on_the_tinted_cells_of_a_dark_theme ... ok
+test tests_effect_holes::donut_glow_matches_golden ... ok
+test tests_wild::a_3d_pictures_border_stays_centred_on_its_edge ... ok
+test tests_effect_holes::donut_shadow_matches_golden ... ok
+test tests_wild::a_corner_radial_centres_on_the_corner_through_its_tile ... ok
+test tests::column_series_draw_their_pattern_fill_and_no_fill_with_their_outline ... ok
+test tests_wild::a_scaled_group_keeps_detail_across_a_narrow_gradient_tile ... ok
+test tests_wild::a_linear_gradient_spans_its_tile_rect ... ok
+test tests::radar_stock_and_combo_draw_their_own_layouts ... ok
+test tests_wild::a_gradient_not_rotating_with_its_shape_keeps_to_the_slide ... ok
+test tests_wild::a_tiles_first_copy_sits_on_the_point_its_alignment_names ... ok
+test tests_wild::a_see_through_line_and_its_arrowhead_are_one_shape ... ok
+test tests_wild::a_perspective_shadow_lies_along_the_edge_its_alignment_names ... ok
+test tests_wild::a_stretched_picture_on_a_group_spans_the_group_not_each_member ... ok
+test tests_wild::a_radial_gradient_off_centre_ends_on_the_circle_around_the_box ... ok
+test tests_wild::a_wide_line_stops_inside_its_arrowhead ... ok
+test tests_wild::a_bevelled_shape_is_lit_from_the_upper_left ... ok
+test tests_wild::arrowheads_are_sized_for_at_least_a_two_point_line ... ok
+test tests_wild::dash_lengths_make_room_for_round_and_square_caps ... ok
+test tests_placed_group::text_in_a_scaled_group_is_placed_as_drawn ... ok
+test tests_wild::custom_geometry_sub_paths_cut_holes_whichever_way_they_wind ... ok
+test tests_wild::a_rectangular_gradient_spans_its_tile_rect ... ok
+test tests_wild::a_groups_shadow_is_cast_by_its_children ... ok
+test tests_wild::children_filled_with_the_group_fill_show_one_fill_across_the_group ... ok
+test tests_wild::an_open_arrowheads_point_is_on_the_lines_end ... ok
+test tests_wild::a_pictures_border_lies_outside_the_picture ... ok
+test tests_wild::picture_resolution_sizes_tiles ... ok
+test tests::wordart_arch_up_lifts_the_middle_of_the_line ... ok
+test tests_wild::an_upright_picture_fill_stays_upright_in_a_turned_shape ... ok
+test tests_wild::a_tile_a_group_passes_to_its_members_keeps_its_size_inside_a_scaled_group ... ok
+test tests_wild::a_picture_reflects_its_pixels ... ok
+test tests_wild::a_picture_shapes_own_tile_keeps_its_size_inside_a_scaled_group ... ok
+test tests_wild::gradient_lines_and_their_heads_take_the_gradient ... ok
+test tests_wild::open_freeforms_take_arrowheads_even_when_filled ... ok
+test tests_wild::trimming_a_path_leaves_its_ends_off_by_arc_length ... ok
+test tests_wild::patterns_between_whole_pixel_cells_blend_neighbouring_cells ... ok
+test tests_wild::table_borders_take_their_dashes_and_diagonals_are_drawn ... ok
+test text_draw::line_index_tests::bisection_matches_the_scan ... ok
+test transition::tests::half_alpha_blends ... ok
+test transition::tests::missing_old_slide_is_black ... ok
+test tests_wild::narrow_rectangular_gradient_tiles_keep_their_horizontal_ramp ... ok
+test transition::tests::layers_composite_in_order ... ok
+test tests_wild::a_rectangular_gradient_reflects_alternate_tiles ... ok
+test warp::tests::warp_path_subdivides_and_maps_every_point ... ok
+test tests::text_glow_and_shadow_are_drawn ... ok
+test tests_wild::a_shape_gradient_spans_its_tile_rect ... ok
+test tests_wild::stars_and_right_arrows_have_sharp_corners_by_default ... ok
+test tests::text_in_a_scaled_group_keeps_its_point_size ... ok
+test tests_wild::small_rectangular_gradient_tiles_remain_distinct_in_a_large_shape ... ok
+test tests_wild::shadows_are_cast_by_what_is_drawn ... ok
+test tests_wild::a_tiny_dash_on_a_huge_shape_draws_without_running_out_of_memory ... ok
+test tests::trendlines_draw_through_the_points_with_a_label ... ok
+test tests_wild::round_dots_are_separate_circles_with_the_caps_inside_each_dash ... ok
+test tests_wild::a_tiled_pictures_reflection_keeps_the_tile_size_inside_a_scaled_group ... ok
+test tests_wild::a_tile_keeps_its_size_in_a_group_with_scaled_child_coordinates ... ok
+test transition::tests::dynamic_content_moves_contents_over_backgrounds ... ok
+test tests_wild::tiled_pictures_flip_align_and_skip_non_positive_scales ... ok
+test tests::shadows_and_glows_spread_like_powerpoints ... ok
+test tests::line_chart_value_labels_are_drawn_above_their_points ... ok
+test tests_wild::a_large_pictures_shadow_is_whole ... ok
+test tests::metafile_pictures_draw_their_vectors ... ok
+test tests::a_stacked_line_labels_each_point_with_its_own_value ... ok
+test tests_wild::an_upright_tile_in_a_turned_shape_keeps_its_size_in_points_at_any_zoom ... ok
+test tests::chart_text_follows_the_theme_when_it_has_no_colour_of_its_own ... ok
+test tests::east_asian_vertical_text_stands_ideographs_upright ... ok
+test tests::table_rows_below_the_slide_are_not_laid_out_and_the_slide_looks_the_same ... ok
+test transition::tests::frames_match_powerpoint_probes ... ok
+test tests::charts_in_degenerate_frames_draw_without_panicking ... ok
+test tests_wild::many_point_fills_and_sparse_scatter_x_render ... ok
+test images::tests::a_long_gif_keeps_every_frame_within_the_budget ... ok
+test transition::tests::every_transition_starts_old_and_ends_new ... ok
+
+test result: ok. 252 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+
+     Running tests/autocraft_regression_2028.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-render/9a58a56dad4ba79d/out/autocraft_regression_2028-9a58a56dad4ba79d)
+
+running 1 test
+test pie_legend_keys_take_the_point_colours ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/autocraft_regression_2029.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-render/8d462c97c142ac68/out/autocraft_regression_2029-8d462c97c142ac68)
+
+running 2 tests
+test line_chart_legend_key_is_a_stretch_of_the_line ... ok
+test line_with_markers_legend_key_has_a_marker_on_the_line ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+   Doc-tests deckcraft_render
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.15s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-pdf/e647621a5019d197/out/deckcraft_pdf-e647621a5019d197)
+
+running 22 tests
+test tests::handout_boxes_fit_the_paper ... ok
+test tests::glyph_ranges_follow_shaping_clusters ... ok
+test tests::raster_scale_caps_total_pixels_not_each_side ... ok
+test tests::transparent_content_pixels_take_the_backdrop_colour ... ok
+test tests::empty_range_is_an_error ... ok
+test tests::backdrop_and_content_pixels_convert_per_pixel ... ok
+test tests::unsafe_url_links_are_not_exported ... ok
+test tests::raster_text_layer_preserves_relative_glyph_baselines ... ok
+test tests::line_break_keeps_the_text_layer_aligned_with_the_layout ... ok
+test tests::huge_paper_and_long_notes_export_in_bounded_work ... ok
+test tests::slide_number_field_is_recovered_from_the_page_text_layer ... ok
+test tests::metadata_retains_values_and_omits_blank_fields ... ok
+test tests::text_layer_links_and_bookmarks_survive_serialization ... ok
+test tests::unembeddable_font_returns_error_instead_of_a_pdf_missing_text ... ok
+test tests::master_text_keeps_its_own_formatting ... ok
+test tests::supported_unicode_is_shaped_and_recovered_from_the_page_text_layer ... ok
+test tests::hidden_slides_skipped_unless_asked ... ok
+test tests::master_text_wraps_and_keeps_mixed_formatting ... ok
+test tests::exports_slides_notes_and_handouts ... ok
+test tests::notes_pages_and_handouts_follow_their_masters ... ok
+test tests::slides_share_one_backdrop_raster_and_keep_their_pixels ... ok
+test tests::notes_and_handouts_fit_any_paper_and_orientation ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+   Doc-tests deckcraft_pdf
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-media/477bcc4cc0fef10c/out/deckcraft_media-477bcc4cc0fef10c)
+
+running 30 tests
+test audio::tests::wma_is_reported_unsupported ... ok
+test audio::tests::resample_keeps_duration_and_shape ... ok
+test clip::tests::gain_fades_and_volume ... ok
+test clip::tests::from_ms_converts ... ok
+test feed::tests::seek_keeps_new_generation_frames_and_end_of_stream ... ok
+test clip::tests::long_fades_never_overlap ... ok
+test audio::tests::demux_duration_matches_decoded_length ... ok
+test mp4guard::tests::fragment_sample_sizes_must_fit_the_file ... ok
+test audio::tests::duration_and_playback_pick_the_same_track ... ok
+test clip::tests::range_applies_trims ... ok
+test mp4guard::tests::short_tails_and_cut_top_level_boxes ... ok
+test player::tests::a_failed_output_falls_back_to_the_wall_clock ... ok
+test player::tests::a_slow_device_that_answers_within_the_grace_is_not_a_stall ... ok
+test player::tests::a_stalled_output_falls_back_to_the_wall_clock ... ok
+test player::tests::an_idle_stream_without_callbacks_is_not_a_stall ... ok
+test player::tests::looping_wraps_within_the_trimmed_range ... ok
+test player::tests::device_clock_drives_position ... ok
+test player::tests::mixer_applies_volume_fade_and_channel_mapping ... ok
+test player::tests::play_retries_after_an_output_start_failure ... ok
+test player::tests::repeated_failures_give_up_on_the_device ... ok
+test probe::tests::hostile_asf_object_sizes_end_the_walk ... ok
+test player::tests::wall_clock_advances_pauses_and_seeks ... ok
+test yuv::tests::full_range_grey ... ok
+test yuv::tests::limited_range_black_white_and_red ... ok
+test yuv::tests::ten_bit_white ... ok
+test audio::tests::decode_stops_at_the_sample_cap ... ok
+test mp4guard::tests::a_prefixed_mp4_is_checked_where_symphonia_starts_it ... ok
+test tests::id3_tag_chains_do_not_recurse_the_stack ... ok
+test feed::tests::seek_unblocks_worker_when_stale_queue_is_full ... ok
+test player::tests::replacing_the_source_plays_the_new_audio_and_keeps_its_bytes ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-media/cde865ce6666230b/out/it-cde865ce6666230b)
+
+running 22 tests
+test decode::flac ... ok
+test decode::alac ... ok
+test decode::probe_rejects_damaged_stsz_without_header_duration ... ok
+test decode::aiff_written_in_code ... ok
+test decode::wma_is_probed_but_not_decoded ... ok
+test decode::mp3 ... ok
+test decode::ogg_opus ... ok
+test decode::aac_m4a_and_adts ... ok
+test decode::wav_written_in_code ... ok
+test decode::player_plays_decoded_audio_through_the_mixer ... ok
+test decode::garbage_is_an_error_not_a_panic ... ok
+test decode::mp4_sample_tables_that_overrun_the_file_are_corrupt ... ok
+test decode::ogg_opus_with_a_huge_granule_does_not_overflow ... ok
+test decode::ogg_vorbis ... ok
+test decode::damaged_media_neither_panics_nor_hangs ... ok
+test decode::video_feed_follows_the_clock ... ok
+test decode::hevc_mp4 ... ok
+test decode::h264_mp4_with_b_frames_and_aac_audio ... ok
+test decode::h264_mov ... ok
+test decode::vp9_webm_with_opus_audio ... ok
+test decode::av1_mkv ... ok
+test decode::video_feed_repeated_seeks_keep_the_requested_frame ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+   Doc-tests deckcraft_media
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.15s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-engine/ea2fad1bc2210b0b/out/deckcraft_engine-ea2fad1bc2210b0b)
+
+running 762 tests
+test cmd::animation::tests::direction_words_resolve_to_codes ... ok
+test cmd::background::tests::matte_clears_the_gradient_and_keeps_the_subject ... ok
+test cmd::animation::tests::an_unknown_text_build_is_refused_and_keeps_the_current_one ... ok
+test cmd::animation::tests::a_custom_path_takes_its_points ... ok
+test cmd::animation::tests::clear_rejects_invalid_index ... ok
+test cmd::animation::tests::a_raw_path_string_is_kept_and_options_edits_it ... ok
+test cmd::animation::tests::animation_painter_sticky_mode ... ok
+test cmd::animation::tests::invalid_index_is_an_error_not_the_selection ... ok
+test cmd::animation::tests::an_armed_animation_painter_can_disarm_without_a_source_but_cannot_rearm ... ok
+test cmd::animation::tests::animation_painter_copies_effects_between_shapes ... ok
+test cmd::arrange::guides_tests::add_move_delete_and_undo ... ok
+test cmd::design::slide_setup::header_footer_date_tests::an_apply_with_no_format_leaves_each_slides_own_format_alone ... ok
+test cmd::animation::tests::deleting_a_trigger_shape_clears_the_trigger ... ok
+test cmd::design::master_view_tests::a_master_view_command_with_toggle_closes_the_master_it_shows ... ok
+test cmd::arrange::guides_tests::drag_a_guide_drop_it_off_the_slide_and_snap_shapes_to_it ... ok
+test cmd::animation::tests::deleting_a_group_clears_triggers_of_its_children ... ok
+test cmd::design::slide_setup::table_scale_tests::maximize_scales_table_grid_with_the_shape_transform ... ok
+test cmd::compress::tests::huge_pictures_are_not_decoded ... ok
+test cmd::arrange::guides_tests::replacing_guides_validates_atomically_and_undoes_the_whole_vector ... ok
+test cmd::design::tests::background_picture_options_tile_transparency_and_copy ... ok
+test cmd::design::tests::civil_dates ... ok
+test cmd::design::slide_setup::header_footer_date_tests::the_automatic_date_takes_the_format_it_is_given ... ok
+test cmd::design::tests::background_rejects_invalid_index ... ok
+test cmd::animation::tests::a_bad_path_is_refused_and_changes_nothing ... ok
+test cmd::design::tests::background_copy_from_slide_following_master_preserves_master_and_layout_backgrounds ... ok
+test cmd::design::slide_setup::table_scale_tests::ensure_fit_scales_unsized_cell_text_by_the_other_style_size_at_its_level ... ok
+test cmd::design::tests::background_all_clears_layout_overrides_even_if_slides_and_master_match ... ok
+test cmd::design::slide_setup::header_footer_date_tests::a_fixed_date_turned_automatic_again_comes_back_on_the_remembered_format ... ok
+test cmd::file::tests::slide_range_rejects_plus_sign ... ok
+test cmd::design::tests::background_all_applies_to_master_and_new_slides_inherit ... ok
+test cmd::file::tests::write_file_does_not_touch_a_predictable_saving_sibling ... ok
+test cmd::find::tests::a_match_never_spans_a_line_break ... ok
+test cmd::find::tests::matching_honours_case_and_whole_words ... ok
+test cmd::background::tests::remove_background_replaces_the_picture_and_undoes ... ok
+test cmd::find::tests::offsets_count_a_line_break_as_one_char ... ok
+test cmd::find::tests::splice_across_runs_keeps_the_first_runs_format ... ok
+test cmd::find::tests::splice_after_a_line_break_keeps_the_break ... ok
+test cmd::find::tests::whole_word_boundaries_include_unicode_combining_marks ... ok
+test cmd::file::tests::write_file_failed_rename_keeps_destination_and_cleans_up ... ok
+test cmd::format::tests::an_armed_format_painter_can_disarm_without_a_source_but_cannot_rearm ... ok
+test cmd::design::slide_setup::table_scale_tests::master_text_keeps_its_size_while_master_table_text_scales ... ok
+test cmd::design::browse_theme_tests::effect_scheme_replaces_format_and_keeps_colours_and_fonts ... ok
+test cmd::design::tests::background_all_only_touches_used_masters ... ok
+test cmd::design::opened_theme_tests::restoring_an_opened_theme_keeps_a_picture_pasted_under_its_old_media_id ... ok
+test cmd::design::tests::background_reset_all_preserves_master_and_layout_backgrounds ... ok
+test cmd::design::tests::colors_dialog_apply_and_reject ... ok
+test cmd::design::tests::layout_commands_reject_invalid_index ... ok
+test cmd::design::browse_theme_tests::preserve_and_placeholders_edit_the_open_master_or_layout ... ok
+test cmd::design::opened_theme_tests::restoring_an_opened_theme_reuses_equivalent_media_under_a_different_id ... ok
+test cmd::animation::tests::add_and_timing_set_animation_easing_without_resetting_omitted_values ... ok
+test cmd::format::tests::font_dialog_applies_character_formatting_in_one_undo ... ok
+test cmd::format::tests::font_dialog_rejects_bad_fields_without_editing ... ok
+test cmd::format::tests::font_dialog_changes_only_the_fields_it_is_given ... ok
+test cmd::format::tests::font_dialog_color_mods_round_trip_and_unknown_ops_are_errors ... ok
+test cmd::format::tests::font_dialog_with_no_fields_asks_the_ui_to_open ... ok
+test cmd::format::tests::paragraph_dialog_applies_alignment_indent_and_spacing_in_one_undo ... ok
+test cmd::format::tests::columns_with_no_fields_open_the_dialog_with_the_shapes_values ... ok
+test cmd::format::tests::columns_set_the_number_and_spacing_and_a_left_out_key_keeps_its_value ... ok
+test cmd::format::tests::paragraph_dialog_rejects_bad_fields_without_editing ... ok
+test cmd::format::tests::columns_reject_a_bad_number_or_spacing_without_editing ... ok
+test cmd::ideas::tests::a_title_fill_set_by_the_user_survives_other_ideas ... ok
+test cmd::format::tests::font_dialog_ok_without_color_keeps_colors_a_command_cannot_give ... ok
+test cmd::format::tests::paragraph_dialog_first_line_and_exact_spacing_replace_only_those_fields ... ok
+test cmd::format::tests::paragraph_dialog_with_no_fields_asks_the_ui_to_open ... ok
+test cmd::format::tests::state_reads_paragraph_state_from_the_selected_table_cell ... ok
+test cmd::ideas::tests::an_empty_box_filled_through_its_style_blocks_ideas ... ok
+test cmd::file::color_at_tests::a_see_through_fill_gives_the_colour_it_is_drawn_with ... ok
+test cmd::ideas::tests::an_empty_box_with_an_explicit_no_fill_does_not_block_ideas ... ok
+test cmd::format::tests::tabs_dialog_sets_stops_in_one_undo_and_opens_with_no_fields ... ok
+test cmd::design::slide_setup::table_scale_tests::ensure_fit_scales_table_grid_cells_and_survives_undo_and_reopen ... ok
+test cmd::ideas::tests::an_invalid_slide_index_is_refused_not_replaced_by_the_selection ... ok
+test cmd::ideas::tests::cover_crop_matches_the_box_aspect ... ok
+test cmd::ideas::tests::an_empty_text_box_blocks_ideas_only_when_it_shows ... ok
+test cmd::ideas::tests::full_bleed_covers_the_slide_and_puts_the_title_on_a_band ... ok
+test cmd::ideas::tests::switching_from_full_bleed_removes_the_title_band ... ok
+test cmd::ideas::tests::switching_ideas_removes_a_band_saved_by_earlier_versions ... ok
+test cmd::ideas::tests::picture_left_puts_text_beside_the_picture_cropped_to_fill ... ok
+test cmd::format::tests::font_dialog_ok_keeps_the_text_color ... ok
+test cmd::ideas::tests::full_bleed_twice_keeps_the_band_and_undo_after_switching_brings_it_back ... ok
+test cmd::ideas::tests::the_band_goes_on_the_visible_title_not_a_hidden_one_before_it ... ok
+test cmd::ideas::tests::every_idea_keeps_shapes_on_the_slide_and_unknown_ideas_are_refused ... ok
+test cmd::insert::album::seed_tests::slide_level_settings_count_as_slide_content ... ok
+test cmd::ideas::tests::picture_slides_get_layout_ideas_and_text_slides_get_text_ideas ... ok
+test cmd::ideas::tests::two_visible_pictures_get_no_ideas_but_a_hidden_second_one_does_not_count ... ok
+test cmd::ideas::tests::slides_with_diagrams_or_other_graphics_get_no_ideas ... ok
+test cmd::insert::album::seed_tests::empty_svg_album_input_cannot_edit_the_document ... ok
+test cmd::insert::icon_and_picture_tests::edit_reflows_the_album_in_one_undo ... ok
+test cmd::design::browse_theme_tests::a_preserved_master_stays_beside_the_template ... ok
+test cmd::insert::icon_and_picture_tests::bad_input_adds_no_slides ... ok
+test cmd::insert::icon_and_picture_tests::a_named_run_without_a_marker_still_reflows ... ok
+test cmd::insert::icon_and_picture_tests::edit_without_pictures_reopens_the_dialog ... ok
+test cmd::design::opened_theme_tests::restoring_an_opened_scheme_uses_the_current_master_and_leaves_the_other_scheme_alone ... ok
+test cmd::insert::icon_and_picture_tests::no_pictures_opens_the_dialog_without_editing ... ok
+test cmd::insert::icon_and_picture_tests::frames_set_the_picture_line ... ok
+test cmd::insert::picture::tests::audio_content_type_maps_every_audio_only_container ... ok
+test cmd::insert::icon_and_picture_tests::two_pictures_one_per_slide_are_one_undo ... ok
+test cmd::insert::icon_and_picture_tests::fit_is_larger_than_one_picture_and_four_up_is_one_slide ... ok
+test cmd::insert::icon_and_picture_tests::two_up_shares_one_slide ... ok
+test cmd::insert::icon_and_picture_tests::unknown_theme_and_a_plain_slide_change_nothing ... ok
+test cmd::design::opened_theme_tests::opened_themes_belong_to_their_masters_and_documents ... ok
+test cmd::design::tests::fonts_dialog_apply_and_reject ... ok
+test cmd::insert::tests::no_params_opens_the_dialog_and_edits_nothing ... ok
+test cmd::insert::tests::a_format_at_the_caret_is_one_updating_field ... ok
+test cmd::insert::icon_and_picture_tests::picture_options_and_theme_are_one_step ... ok
+test cmd::insert::tests::a_named_format_in_french_and_a_bad_value_change_nothing ... ok
+test cmd::insert::tests::a_long_british_date_puts_the_day_first ... ok
+test cmd::insert::icon_and_picture_tests::two_albums_stay_independent ... ok
+test cmd::inspect::tests::slide_actions_refuses_a_bad_index_instead_of_using_the_selection ... ok
+test cmd::insert::tests::update_false_inserts_plain_text_in_the_chosen_language ... ok
+test cmd::inspect::tests::slide_actions_returns_empty_array_for_slide_without_actions ... ok
+test cmd::compress::tests::grouped_pictures_use_their_displayed_size ... ok
+test cmd::insert::tests::without_a_caret_the_date_lands_on_this_slide_only ... ok
+test cmd::inspect::tests::slide_actions_lists_group_shape_and_text_actions ... ok
+test cmd::media::tests::insert_video_still_rejects_an_audio_only_file ... ok
+test cmd::media::tests::a_vp8_webm_is_playable_and_warns_that_only_the_audio_plays ... ok
+test cmd::media::tests::gif_play_pauses_and_resumes_an_animated_gif ... ok
+test cmd::media::tests::insert_audio_probes_and_play_requests_reach_the_host ... ok
+test cmd::media::tests::media_commands_need_media ... ok
+test cmd::merge::tests::boolean_ops_have_the_expected_areas ... ok
+test cmd::media::tests::unreadable_audio_is_still_refused ... ok
+test cmd::merge::tests::a_shape_in_a_group_is_refused ... ok
+test cmd::ideas::tests::switching_ideas_removes_the_band_after_a_pptx_round_trip ... ok
+test cmd::media::tests::wma_inserts_but_reports_unplayable ... ok
+test cmd::merge::tests::fragment_makes_ring_quadrants_independently_selectable ... ok
+test cmd::media::tests::audio_only_ogv_saves_as_sound ... ok
+test cmd::design::browse_theme_tests::a_template_brings_its_master_and_layouts_and_slides_follow ... ok
+test cmd::merge::tests::fragment_separates_a_disjoint_union_with_an_open_freeform ... ok
+test cmd::merge::tests::merge_cleans_animation_targets_and_triggers_for_every_operation_and_undo_restores_them ... ok
+test cmd::merge::tests::fragment_keeps_an_enclosed_hole_inside_one_result ... ok
+test cmd::media::tests::audio_only_asf_saves_as_sound ... ok
+test cmd::arrange::guides_tests::guides_round_trip_through_pptx ... ok
+test cmd::file::color_at_tests::a_point_in_a_shape_gives_its_fill_and_one_beside_it_the_background ... ok
+test cmd::design::browse_theme_tests::applies_the_theme_of_another_deck_and_undoes ... ok
+test cmd::media::tests::a_video_reopened_from_pptx_keeps_its_length_and_size ... ok
+test cmd::compress::tests::pack_deletes_cropped_areas_or_keeps_them ... ok
+test cmd::merge::tests::every_operation_keeps_a_donut_hole_empty ... ok
+test cmd::media::tests::a_video_container_inserted_as_video_stays_a_movie ... ok
+test cmd::review::accessibility_contrast_tests::accessibility_checks_list_style_and_whole_shape_link_labels ... ok
+test cmd::review::accessibility_contrast_tests::a_clip_named_after_its_file_is_reported ... ok
+test cmd::reuse::tests::reused_slides_bring_every_media_reference ... ok
+test cmd::reuse::tests::reuse_list_names_the_slides_and_the_picked_ones_come_in ... ok
+test cmd::review::accessibility_contrast_tests::accessibility_checks_the_complete_visible_label_of_each_text_link ... ok
+test cmd::review::accessibility_contrast_tests::spaced_file_names_are_recognised_by_shape ... ok
+test cmd::review::accessibility_contrast_tests::contrast_checks_mixed_runs_later_paragraphs_and_group_descendants_once ... ok
+test cmd::reuse::tests::reused_slides_link_to_each_others_copies ... ok
+test cmd::review::accessibility_contrast_tests::alt_text_that_is_a_file_name_is_reported ... ok
+test cmd::reuse::tests::reused_master_keeps_a_tags_part_per_owner ... ok
+test cmd::reuse::tests::reused_table_style_definitions_are_deduplicated_or_remapped_on_collision ... ok
+test cmd::review::accessibility_contrast_tests::a_decorative_picture_with_a_spaced_file_name_is_not_reported_after_a_pptx_round_trip ... ok
+test cmd::review::tests::delete_rejects_an_invalid_index_and_keeps_the_comments ... ok
+test cmd::review::tests::malformed_comment_navigation_index_does_not_change_selection ... ok
+test cmd::review::tests::replace_word_matches_the_in_place_version ... ok
+test cmd::review::tests::previous_and_next_comment_walk_the_deck ... ok
+test cmd::review::tests::show_media_controls_follow_setup ... ok
+test cmd::review::tests::setup_remembers_a_custom_show ... ok
+test cmd::review::tests::the_clock_is_not_empty ... ok
+test cmd::review::accessibility_contrast_tests::a_description_that_mentions_a_file_is_not_reported_after_a_pptx_round_trip ... ok
+test cmd::review::tests::timestamps_are_iso_utc ... ok
+test cmd::richclip::tests::a_huge_fragment_is_refused ... ok
+test cmd::richclip::tests::a_newline_in_html_text_is_a_space ... ok
+test cmd::richclip::tests::bare_ampersand_keeps_text_up_to_next_semicolon ... ok
+test cmd::richclip::tests::bold_italic_and_underline_round_trip ... ok
+test cmd::richclip::tests::google_docs_normal_weight_wrapper_is_not_bold ... ok
+test cmd::richclip::tests::multibyte_after_ampersand_is_kept ... ok
+test cmd::richclip::tests::numeric_tab_entity_decodes_to_tab ... ok
+test cmd::richclip::tests::pages_style_and_escapes ... ok
+test cmd::richclip::tests::signed_numeric_entities_are_kept_as_typed ... ok
+test cmd::richclip::tests::style_attribute_is_found_after_attributes_containing_style ... ok
+test cmd::richclip::tests::style_on_other_tags_ends_at_their_close ... ok
+test cmd::richclip::tests::text_before_opening_block_tag_is_separate_paragraph ... ok
+test cmd::reuse::tests::reused_slide_content_fits_destination_size ... ok
+test cmd::review::accessibility_contrast_tests::a_spaced_picture_file_name_is_still_reported_after_a_pptx_round_trip ... ok
+test cmd::insert::album::seed_tests::reopening_an_album_seeds_at_most_the_items_an_album_takes ... ok
+test cmd::selection::tests::eye_show_all_and_hide_all ... ok
+test cmd::selection::tests::bring_forward_and_send_backward_stay_inside_the_group ... ok
+test cmd::selection::tests::lock_cascades_through_groups_and_undoes ... ok
+test cmd::review::accessibility_contrast_tests::one_word_names_and_paths_are_still_reported_after_a_pptx_round_trip ... ok
+test cmd::selection::tests::lock_group_with_its_child_targeted_leaves_child_locked ... ok
+test cmd::review::accessibility_contrast_tests::a_spaced_media_file_name_is_still_reported_after_a_pptx_round_trip ... ok
+test cmd::shape::appearance::tests::gradient_parameters_keep_flip_mode ... ok
+test cmd::selection::tests::locked_objects_are_picked_on_the_canvas_but_not_dragged ... ok
+test cmd::shape::freeform::tests::a_segment_on_a_boundary_is_not_crossing ... ok
+test cmd::shape::freeform::tests::an_open_filled_path_is_judged_as_closed ... ok
+test cmd::shape::freeform::tests::separately_filled_paths_of_opposite_winding_do_not_cancel ... ok
+test cmd::shape::freeform::tests::boundary_distance_follows_the_curve_not_its_chord ... ok
+test cmd::selection::tests::reorder_is_the_drag_and_drop_among_siblings ... ok
+test cmd::selection::tests::rename_from_the_pane_undoes ... ok
+test cmd::selection::tests::locked_objects_refuse_moving_sizing_rotating_but_take_formatting ... ok
+test cmd::selection::tests::select_from_the_pane ... ok
+test cmd::shape::size::size_position_tests::bad_fields_do_not_edit ... ok
+test cmd::shape::size::size_position_tests::no_fields_opens_the_dialog_without_editing ... ok
+test cmd::shape::size::size_position_tests::lock_aspect_and_scale_share_one_step ... ok
+test cmd::shape::size::size_position_tests::partial_fields_leave_the_rest_and_a_repeat_does_not_undo ... ok
+test cmd::shape::size::size_position_tests::sets_position_size_and_rotation_in_one_undo ... ok
+test cmd::shape::tests::a_twist_is_one_undo_and_wraps_past_a_full_turn ... ok
+test cmd::shape::size::size_position_tests::scale_is_per_shape_and_nothing_selected_is_disabled ... ok
+test cmd::shape::tests::ending_a_twist_does_not_commit_a_drag ... ok
+test cmd::richclip::tests::oversized_escaped_rich_text_puts_no_html_on_the_clipboard ... ok
+test cmd::shape::tests::group_fill_transparency_keeps_each_members_inherited_colour ... ok
+test cmd::shape::tests::background_fill_skips_pictures ... ok
+test cmd::slide::tests::a_second_range_extends_from_the_original_anchor ... ok
+test cmd::shape::tests::background_fill_keeps_the_group_fill_a_picture_uses ... ok
+test cmd::slide::tests::consecutive_notes_edits_are_one_undo_step ... ok
+test cmd::slide::tests::delete_reports_only_slides_it_deleted ... ok
+test cmd::reuse::tests::reused_grouped_table_styles_survive_native_and_pptx_round_trips_and_undo ... ok
+test cmd::slide::tests::deleting_slides_prunes_sections_and_custom_shows_in_one_undo_step ... ok
+test cmd::slide::tests::duplicate_keeps_section_order_in_step_with_slides ... ok
+test cmd::slide::tests::invalid_index_params_are_rejected_not_defaulted_to_selection ... ok
+test cmd::slide::tests::layout_change_does_not_put_text_in_a_picture_placeholder ... ok
+test cmd::shape::tests::background_fill_shows_the_slide_background_and_survives_a_save ... ok
+test cmd::slide::tests::leftover_text_keeps_its_position_when_the_new_layout_has_only_a_picture ... ok
+test cmd::slide::tests::move_from_to_moves_one_slide ... ok
+test cmd::slide::tests::deleting_slide_prunes_every_custom_show_in_one_undo_step ... ok
+test cmd::slide::tests::moved_slides_join_the_section_before_them ... ok
+test cmd::slide::tests::moving_a_slide_drops_the_range_anchor ... ok
+test cmd::slide::tests::move_ids_lands_them_as_one_run_in_deck_order ... ok
+test cmd::slide::tests::new_slide_body_leading_tabs_become_levels ... ok
+test cmd::slide::tests::new_slide_body_skips_a_picture_placeholder ... ok
+test cmd::slide::tests::moving_several_slides_is_one_undo_step ... ok
+test cmd::slide::tests::new_slide_rejects_text_without_a_matching_placeholder ... ok
+test cmd::slide::tests::new_slide_rejects_body_when_only_a_picture_can_be_inserted ... ok
+test cmd::slide::tests::removing_a_section_with_its_slides_prunes_them_from_custom_shows ... ok
+test cmd::slide::tests::bad_ids_are_rejected_and_change_nothing ... ok
+test cmd::slide::tests::removing_an_earlier_section_with_its_slides_keeps_the_current_slide ... ok
+test cmd::slide::tests::removing_the_current_slides_section_moves_the_selection_to_the_new_current_slide ... ok
+test cmd::slide::tests::select_range_add_keeps_the_existing_selection ... ok
+test cmd::slide::tests::select_range_clears_a_table_cell_selection_and_returns_to_the_slides ... ok
+test cmd::slide::tests::select_range_rejects_an_invalid_from_instead_of_using_the_current_slide ... ok
+test cmd::smartart::tests::assistants_sit_beside_their_parent ... ok
+test cmd::slide::tests::select_range_covers_every_slide_between ... ok
+test cmd::smartart::tests::colour_variants_pick_accents ... ok
+test cmd::smartart::tests::layouts_map_nodes_to_shapes ... ok
+test cmd::slide::tests::select_range_rejects_out_of_range_slides ... ok
+test cmd::smartart::tests::long_words_shrink_to_fit_their_shape ... ok
+test cmd::tests::a_non_integer_colour_transform_is_skipped_not_zeroed ... ok
+test cmd::smartart::tests::outline_edits ... ok
+test cmd::tests::base64_rejects_a_single_character_tail ... ok
+test cmd::tests::base64_rejects_data_after_padding ... ok
+test cmd::tests::color_mods_lists_follow_keyed_transforms ... ok
+test cmd::tests::preset_and_system_colors_keep_their_base ... ok
+test cmd::tests::color_mods_lists_longer_than_the_cap_are_invalid ... ok
+test cmd::shape::tests::group_outline_reaches_members_without_resetting_their_other_properties ... ok
+test cmd::tests::shared_encoder_preserves_rfc4648_and_all_byte_remainders ... ok
+test cmd::tests::the_palette_skips_a_command_that_needs_a_value ... ok
+test cmd::text::editing::rtl_promote_tests::right_aligns_only_when_no_alignment_is_set_or_inherited ... ok
+test cmd::shape::tests::group_fill_reaches_nested_members_in_one_undo_step ... ok
+test cmd::smartart::tests::every_layout_shows_every_node_inside_its_area ... ok
+test cmd::compress::tests::ungrouped_picture_still_compresses_and_deletes_its_crop ... ok
+test cmd::text::formatting::replace_font_tests::nothing_to_replace_is_no_undo_step_and_bad_names_fail ... ok
+test cmd::tests::shared_decoder_preserves_command_transport_admission ... ok
+test cmd::text::ime::ime_surrounding_tests::a_non_composing_ime_deletion_is_one_undo_step ... ok
+test cmd::text::ime::ime_surrounding_tests::byte_counts_round_inward_to_whole_characters ... ok
+test cmd::text::ime::ime_surrounding_tests::out_of_range_counts_clamp_instead_of_truncating ... ok
+test cmd::text::ime::ime_surrounding_tests::paragraph_marks_are_deletable_logical_text ... ok
+test cmd::text::ime::ime_surrounding_tests::selected_text_survives_the_requested_characters_or_bytes_around_it ... ok
+test cmd::text::ime::ime_surrounding_tests::soft_line_breaks_read_as_newlines ... ok
+test cmd::three_d::tests::known_presets_round_trip ... ok
+test cmd::three_d::tests::unknown_presets_from_a_file_are_not_written_back ... ok
+test cmd::transition::tests::invalid_index_params_are_rejected_not_defaulted_to_selection ... ok
+test cmd::transition::tests::looping_without_a_transition_sound_is_refused ... ok
+test cmd::transition::tests::out_of_range_index_is_refused ... ok
+test compare::tests::a_flipped_shape_that_changed_shape_reports_both ... ok
+test compare::tests::a_flipped_shape_with_new_alt_text_reports_both ... ok
+test compare::tests::a_moved_and_rotated_shape_reports_both ... ok
+test cmd::file::color_at_tests::points_outside_the_slide_and_bad_parameters_are_errors ... ok
+test compare::tests::a_rejected_positional_revision_does_not_become_a_deletion_when_a_slide_is_inserted ... ok
+test compare::tests::a_rejected_positional_revision_stays_rejected_after_a_slide_is_inserted ... ok
+test compare::tests::a_reset_slide_is_not_rotated_against_its_earlier_copy ... ok
+test cmd::compress::tests::media_still_used_as_an_artistic_original_is_kept ... ok
+test compare::tests::accepting_an_inherited_box_takes_the_files_box ... ok
+test compare::tests::an_accepted_slide_keeps_its_cell_picture_background_and_sound ... ok
+test compare::tests::an_inherited_rotation_counts_when_compared ... ok
+test cmd::compress::tests::pack_downsamples_to_the_shown_size ... ok
+test cmd::compress::tests::anisotropic_nested_group_scaling_controls_sampling_dimensions ... ok
+test compare::tests::many_inserted_slides_and_same_named_pictures_compare_by_index ... ok
+test cmd::file::tests::broad_and_repeated_slide_ranges_expand_once ... ok
+test cmd::review::spelling_change_range_tests::spelling_change_huge_start_is_bad_params ... ok
+test cmd::text::caret::select_paragraph_tests::select_paragraph_huge_at ... ok
+test cmd::insert::icon_and_picture_tests::a_text_box_breaks_the_picture_row ... ok
+test cmd::design::slide_setup::table_scale_tests::ensure_fit_shrinks_empty_table_cells_so_rows_do_not_grow ... ok
+test drawtable::tests::eraser_merges_neighbours_and_keeps_text ... ok
+test drawtable::tests::pencil_splits_only_the_cells_it_crosses ... ok
+test file_access::tests::a_missing_root_is_an_error_and_none_is_no_confinement ... ok
+test file_access::tests::a_sibling_with_the_same_prefix_is_outside ... ok
+test file_access::tests::any_configured_root_grants_access ... ok
+test cmd::format::ruler_tests::ruler_reports_the_text_area_and_indents ... ok
+test cmd::insert::icon_and_picture_tests::captions_and_titles_use_the_file_stem ... ok
+test file_access::tests::device_names ... ok
+test cmd::merge::tests::text_merged_first_becomes_shapes_in_its_colour ... ok
+test cmd::insert::tests::on_a_page_master_the_date_fills_its_date_placeholder ... ok
+test file_access::tests::names_are_compared_exactly ... ok
+test cmd::merge::tests::a_picture_intersected_with_text_fills_the_letters ... ok
+test cmd::smartart::tests::command_eligibility_follows_the_selected_diagram_and_its_nodes ... ok
+test file_access::tests::parent_traversal_is_resolved_or_refused ... ok
+test file_access::tests::links_are_followed_before_comparing ... ok
+test file_access::tests::host_backed_reads_preserve_roots_regular_files_and_size_validation ... ok
+test file_access::tests::paths_inside_the_roots_pass_and_others_dont ... ok
+test file_access::tests::relative_paths_resolve_against_the_working_directory ... ok
+test cmd::shape::size::size_position_tests::dragging_handles_neither_rotates_nor_flips_tables_and_charts ... ok
+test cmd::shape::size::size_position_tests::refused_rotation_leaves_no_interaction_and_keeps_the_stored_angle_allowed ... ok
+test cmd::review::accessibility_contrast_tests::accessibility_reports_only_the_table_without_a_header_row ... ok
+test gif_export::tests::hostile_params_are_errors_not_panics ... ok
+test file_access::tests::scopes_nest_and_stay_on_their_thread ... ok
+test cmd::text::formatting::replace_font_tests::replaces_runs_tables_notes_and_theme_and_undoes ... ok
+test guard::tests::a_command_that_fails_after_editing_leaves_the_document_alone ... ok
+test guard::tests::a_failed_picture_change_adds_no_media ... ok
+test cmd::text::font_script_tests::format_font_rejects_an_unusable_typeface_name ... ok
+test guard::tests::a_panicking_command_is_an_error_and_keeps_the_document ... ok
+test guard::tests::a_panicking_command_keeps_the_remembered_point_type ... ok
+test gif_export::tests::sizes_are_bounded ... ok
+test inkshape::tests::scribbles_dots_and_garbage_stay_ink ... ok
+test inkshape::tests::rectangles_ellipses_triangles_and_lines ... ok
+test io::tests::read_file_rejects_directory ... ok
+test io::tests::write_file_overwrites_file_with_name_near_the_length_limit ... ok
+test io::tests::write_file_preserves_permissions_and_writes_content ... ok
+test inkshape::tests::ink_to_shape_command_converts_and_undoes ... ok
+test io::tests::write_file_to_the_write_root_itself_creates_no_sibling_outside_it ... ok
+test keys::tests::shortcut_parsing ... ok
+test media_refs::tests::kept_parts_of_unmodelled_objects_are_references ... ok
+test media_refs::tests::every_kind_of_reference_is_found ... ok
+test media_refs::tests::visit_mut_rewrites_every_reference ... ok
+test keys::tests::keys_drive_editing ... ok
+test cmd::review::spatial_order::tests::spatial_order_abstains_when_camera_turns_make_boxes_overlap ... ok
+test icons::tests::change_shape_clears_icon_identity_until_undone ... ok
+test cmd::insert::album::seed_tests::editing_an_album_the_editor_cannot_hold_is_refused ... ok
+test cmd::insert::album::seed_tests::editing_an_album_with_a_drawing_slide_past_the_limit_is_refused ... ok
+test soak_tests::soak_long ... ignored, long soak; set DECKCRAFT_SOAK_STEPS
+test recovery::tests::instance_identity_is_stable_nonzero_and_json_safe ... ok
+test recovery::tests::corrupt_entries_are_skipped ... ok
+test file_access::tests::commands_do_not_touch_the_file_system_themselves ... ok
+test cmd::shape::size::size_position_tests::tables_and_charts_refuse_rotation_and_flip ... ok
+test icons::tests::every_icon_converts_and_a_second_subpath_keeps_its_own_origin ... ok
+test compare::tests::unrelated_decks_match_by_position_and_bad_input_fails ... ok
+test recovery::tests::uids_are_unique_beyond_this_process ... ok
+test spell::tests::a_confined_client_cannot_write_the_user_dictionary_outside_its_roots ... ok
+test spell::tests::a_header_count_past_the_records_ends_with_them ... ok
+test spell::tests::a_language_tag_cannot_leave_the_dictionary_folders ... ok
+test spell::tests::a_first_part_before_a_hyphen_may_end_in_its_linking_s ... ok
+test spell::tests::a_mark_on_trailing_punctuation_is_trimmed_with_it ... ok
+test spell::tests::a_prefix_completes_a_suffix_that_needs_another_affix ... ok
+test spell::tests::a_script_is_read_only_from_a_script_subtag ... ok
+test spell::tests::a_word_longer_than_the_check_limit_is_not_checked ... ok
+test spell::tests::affixes_that_need_another_or_only_live_in_compounds_follow_hunspell ... ok
+test spell::tests::affixes_give_compound_parts_their_flags ... ok
+test spell::tests::an_affix_carrying_the_compound_end_flag_only_ends_a_compound ... ok
+test spell::tests::compounds_join_flagged_parts ... ok
+test spell::tests::curly_apostrophe_matches_ascii_entry ... ok
+test spell::tests::dictionaries_are_found_by_locale_then_language ... ok
+test spell::tests::long_and_numeric_flags_and_latin1 ... ok
+test spell::tests::mixed_case_before_a_hyphen_gets_no_lowercase_compound_fallback ... ok
+test cmd::insert::album::seed_tests::editing_an_album_with_a_notes_only_slide_past_the_limit_is_refused ... ok
+test spell::tests::nfd_word_not_split ... ok
+test spell::tests::repeated_words_and_no_proof_runs ... ok
+test spell::tests::roots_affixes_and_cross_products_check ... ok
+test spell::tests::all_caps_words_get_uppercase_suggestions ... ok
+test spell::tests::runs_give_words_their_language ... ok
+test recovery::tests::the_recovery_folder_is_owner_only ... ok
+test sounds::tests::every_builtin_sound_is_a_playable_wav ... ok
+test cmd::text::font_script_tests::format_font_sets_the_east_asian_and_complex_script_typefaces ... ok
+test templates::tests::briefing_keeps_notes_columns_and_outline_levels ... ok
+test templates::tests::search_matches_name_summary_and_theme ... ok
+test spell::tests::serbian_finds_the_dictionary_of_its_script ... ok
+test templates::tests::unknown_blank_and_theme_are_refused ... ok
+test templates::tests::pitch_comparison_fills_both_columns ... ok
+test tests::a_cancelled_move_leaves_no_smart_guide ... ok
+test spell::tests::suggestions_come_from_edits_and_replacements ... ok
+test tests::a_cancelled_drag_inserts_nothing_and_puts_a_resize_back ... ok
+test tests::a_failed_all_slides_export_says_what_was_written ... ok
+test spell::tests::overlapping_compound_roots_with_a_failing_ending_stay_cheap ... ok
+test tests::a_params_doc_spells_out_each_parameter ... ok
+test cmd::review::spatial_order::tests::spatial_order_ignores_decorative_objects_and_abstains_for_content_groups ... ok
+test tests::a_pasted_or_duplicated_placeholder_keeps_its_inherited_look ... ok
+test tests::a_pasted_placeholder_ignores_the_masters_font_reference ... ok
+test recovery::tests::another_running_instance_keeps_its_entries ... ok
+test tests::a_click_in_a_selected_table_enters_the_clicked_cell ... ok
+test tests::a_placeholder_duplicated_by_dragging_keeps_its_look ... ok
+test tests::a_pasted_placeholder_keeps_the_style_precedence_of_its_box ... ok
+test tests::a_picture_export_adds_the_formats_extension_when_the_path_has_none ... ok
+test compare::tests::accepted_slides_keep_sections_and_custom_shows_in_step ... ok
+test compare::tests::lists_inserted_deleted_and_changed_slides ... ok
+test compare::tests::reject_keeps_the_open_deck_and_accept_all_skips_rejected_revisions ... ok
+test templates::tests::a_starter_round_trips_through_pptx ... ok
+test compare::tests::accept_one_then_all_makes_the_decks_equal_and_undoes ... ok
+test tests::a_vertical_elbow_keeps_its_frame_when_its_middle_leg_passes_an_end ... ok
+test tests::a_shape_in_front_of_edited_text_takes_the_click ... ok
+test compare::tests::each_change_says_which_side_it_is_on ... ok
+test tests::a_slide_placeholder_pasted_in_slide_master_view_stays_a_placeholder ... ok
+test tests::action_button_fill_follows_the_theme ... ok
+test tests::align_and_distribute ... ok
+test tests::active_document_transitions_invalidate_captures_without_edits ... ok
+test tests::action_settings_set_click_and_hover ... ok
+test tests::an_exhausted_id_space_refuses_growth ... ok
+test tests::a_macos_hidden_system_font_is_not_reported_missing ... ok
+test tests::align_and_distribute_refuse_values_they_do_not_name ... ok
+test tests::a_shape_copied_from_a_group_pastes_where_it_was_drawn ... ok
+test cmd::review::spatial_order::tests::spatial_order_still_reports_the_first_stored_mismatch_after_pptx_reopen ... ok
+test tests::a_mismatched_export_leaves_the_destination_untouched ... ok
+test tests::base64_roundtrip ... ok
+test icons::tests::insert_icon_strokes_the_outline_and_round_trips_through_pptx ... ok
+test templates::tests::every_starter_opens_on_its_theme_and_is_a_clean_document ... ok
+test tests::bold_toggles_on_a_selected_table_cell ... ok
+test tests::bold_copy_is_html_and_pages_html_pastes_bold ... ok
+test recovery::tests::recovers_unsaved_presentations ... ok
+test tests::caret_moves_by_line_in_a_wrapped_cell ... ok
+test compare::tests::rejecting_one_revision_keeps_the_others_in_order ... ok
+test tests::cell_fill_walks_only_the_cells_a_huge_selection_covers ... ok
+test tests::chart_options_text_color_sets_clears_and_refuses ... ok
+test tests::click_into_placeholder_starts_editing ... ok
+test tests::clicking_the_frame_of_a_selected_plain_shape_still_takes_the_caret ... ok
+test tests::clicking_a_resize_handle_does_not_change_or_refit_selected_shapes ... ok
+test tests::cancelling_a_capped_freeform_drag_preserves_the_document ... ok
+test tests::clicking_the_frame_of_a_text_box_selects_it_whole ... ok
+test tests::autocorrect_superscripts_ordinals_as_you_type ... ok
+test tests::clipboard_copy_paste_shapes_and_slides ... ok
+test tests::clicks_in_flipped_shapes_hit_the_text_where_it_is_drawn ... ok
+test tests::a_long_ink_stroke_is_extended_in_place_and_capped ... ok
+test tests::cell_text_is_laid_out_where_the_cell_draws_it ... ok
+test tests::connector_default_sites_do_not_cross_either_box ... ok
+test tests::change_case_spans_formatting_runs ... ok
+test tests::align_and_distribute_refuse_dir_and_to_that_are_not_strings ... ok
+test tests::column_width_can_keep_the_table_width ... ok
+test tests::connectors_follow_glued_shapes ... ok
+test tests::copied_shapes_are_not_pasted_while_the_notes_are_being_edited ... ok
+test tests::copied_shapes_paste_as_shapes_while_a_text_box_is_being_edited ... ok
+test tests::copy_remap::a_slide_pasted_into_another_deck_keeps_its_table_pictures_and_transition_sound ... ok
+test tests::autocorrect_options_as_you_type ... ok
+test tests::connector_default_sites_keep_the_facing_pair_for_inset_sites ... ok
+test tests::connector_default_sites_keep_the_facing_pair_for_touching_boxes ... ok
+test tests::copy_remap::a_table_pasted_into_another_deck_keeps_its_cell_background_and_bullet_pictures ... ok
+test tests::copy_remap::copied_connectors_follow_copied_ends_and_detach_from_the_rest ... ok
+test tests::connector_default_sites_follow_the_dominant_direction ... ok
+test tests::copy_remap::paste_into_a_deck_with_a_colliding_media_id_shows_the_copied_picture ... ok
+test tests::cut_with_only_a_caret_changes_nothing ... ok
+test tests::a_png_export_can_leave_the_background_transparent ... ok
+test tests::deleting_one_glued_target_keeps_a_stationary_elbow_until_the_other_moves ... ok
+test tests::distribute_wide_middle_stays_in_selection_bounds ... ok
+test tests::copy_remap::pictures_inserted_after_a_paste_from_another_deck_get_media_ids_of_their_own ... ok
+test tests::double_click_edits_text_inside_group ... ok
+test tests::connector_default_sites_keep_the_facing_pair_with_nothing_in_the_way ... ok
+test tests::copy_remap::paste_as_picture_into_a_deck_with_a_colliding_media_id_draws_the_copied_picture ... ok
+test tests::background_loads_are_adopted_through_a_command ... ok
+test tests::clicks_while_editing_a_cell_move_the_caret_between_cells ... ok
+test cmd::format::ruler_tests::tabs_add_move_remove_clear_and_undo ... ok
+test tests::duplicate_numbers_from_the_shape_count_when_names_repeat ... ok
+test tests::artistic_effects_apply_change_remove_and_round_trip ... ok
+test tests::drawing_a_line_between_shapes_glues_it ... ok
+test tests::dragging_the_frame_of_edited_text_moves_the_box ... ok
+test tests::dragging_inside_edited_text_selects_text ... ok
+test tests::duplicate_gives_the_next_automatic_name_and_keeps_a_chosen_one ... ok
+test tests::duplicating_a_group_does_not_repeat_the_names_of_its_members ... ok
+test tests::duplicating_a_group_renames_its_automatic_children ... ok
+test icons::tests::missing_icon_alt_text_is_reported_after_round_trips ... ok
+test gif_export::tests::exports_one_frame_per_visible_slide ... ok
+test tests::dragging_a_border_while_editing_a_cell_keeps_editing ... ok
+test tests::copy_remap::duplicated_and_pasted_slides_retarget_animations_and_triggers ... ok
+test tests::double_click_in_table_uses_grown_row_heights ... ok
+test cmd::review::spatial_order::tests::spatial_order_leaves_ambiguous_geometry_and_text_direction_quiet ... ok
+test gif_export::tests::presets_ranges_hidden_slides_and_play_once ... ok
+test tests::dragging_a_row_border_sets_the_row_height ... ok
+test tests::double_click_in_a_cell_selects_the_word_clicked ... ok
+test tests::damaged_native_file_opens_as_repaired_copy ... ok
+test tests::autoformat_starts_bulleted_and_numbered_lists_as_you_type ... ok
+test tests::edit_points_conversion_is_one_undo_step ... ok
+test tests::edit_points_add_point_at_the_start_of_an_open_outline ... ok
+test tests::edit_points_add_and_delete_point_forget_the_point_type ... ok
+test tests::edit_points_delete_segment_opens_the_outline ... ok
+test tests::edit_points_escape_cancels_a_point_or_handle_drag ... ok
+test tests::duplicating_a_moved_copy_repeats_the_move ... ok
+test tests::edit_points_path_parse_and_write ... ok
+test tests::edit_points_escape_takes_back_the_point_type_of_a_modifier_drag ... ok
+test tests::edit_points_handle_drag_modifiers_set_the_point_type ... ok
+test tests::edit_points_straight_and_curved_segments ... ok
+test tests::duplicating_a_shape_in_a_group_copies_it_into_the_group ... ok
+test tests::edit_points_right_click_on_a_handle_keeps_the_picked_vertex ... ok
+test tests::edit_points_right_click_picks_the_point_or_the_segment ... ok
+test tests::edit_points_open_and_close_path ... ok
+test tests::editor_replacements_report_autocorrection_and_cancel_only_the_open_session ... ok
+test tests::editing_a_cell_ends_the_selected_cell_range ... ok
+test tests::editing_text_refits_a_saved_shrink ... ok
+test tests::every_command_id_is_registered_once ... ok
+test tests::escape_cancels_resize_but_keeps_ordinary_escape_behavior ... ok
+test tests::edit_points_types_and_handles ... ok
+test tests::edit_points_with_the_pointer_and_curves ... ok
+test tests::every_params_doc_names_its_keys ... ok
+test tests::escape_cancels_shape_move_without_committing_or_deselecting ... ok
+test tests::explicit_ltr_override_is_preserved_when_typing_rtl ... ok
+test tests::dragging_column_borders_resizes_columns ... ok
+test tests::edit_points_remembered_point_type_follows_undo_redo_and_its_shape ... ok
+test tests::escape_clears_line_end_sites_without_changing_attachments ... ok
+test tests::edit_points_right_click_records_the_place_on_the_segment ... ok
+test tests::find_and_replace_across_shapes_and_notes ... ok
+test tests::find_and_replace_whole_words_respects_unicode_combining_marks ... ok
+test tests::flipping_a_rotated_shape_mirrors_its_outline ... ok
+test tests::find_and_replace_after_a_line_break ... ok
+test tests::format_color_on_a_selected_chart_sets_its_text_color ... ok
+test tests::an_embedded_face_is_used_when_the_machine_lacks_it ... ok
+test tests::flip_is_refused_on_a_smartart_graphic_and_leaves_it_a_graphic ... ok
+test tests::format_language_marks_the_selected_text ... ok
+test tests::format_paragraph_align_names_match_format_align ... ok
+test tests::frame_of_rotated_edited_text_follows_the_rotation ... ok
+test tests::exporting_a_slide_again_overwrites_the_png_with_the_edit ... ok
+test tests::freeform_tools_and_command ... ok
+test tests::file_info_reports_the_presentation ... ok
+test tests::grouping_preserves_inherited_placeholder_text ... ok
+test tests::group_ungroup_roundtrip_positions ... ok
+test tests::explicit_export_format_must_match_the_path ... ok
+test tests::grouping_preserves_explicit_text_box_formatting ... ok
+test tests::header_footer_fixed_date_is_the_slides_own_text ... ok
+test tests::explicit_save_format_must_match_the_path ... ok
+test tests::edit_points_turns_a_preset_into_a_freeform_and_moves_adds_deletes ... ok
+test gif_export::tests::gif_is_also_a_save_format_and_inferred_from_the_path ... ok
+test tests::hyperlink_can_keep_highlight_click ... ok
+test tests::html_paste_with_a_source_newline_keeps_its_bold ... ok
+test tests::hyperlink_display_text_and_targets ... ok
+test tests::hyperlink_with_a_bare_caret_inserts_the_address ... ok
+test tests::highlight_with_an_invalid_colour_is_rejected_and_keeps_the_highlight ... ok
+test tests::html_paste_keeps_a_blank_nbsp_paragraph_and_the_rich_path ... ok
+test tests::grown_table_frame_covers_its_drawn_rows ... ok
+test tests::hyperlink_on_a_word_or_shape_links_it ... ok
+test tests::image_export_scale_fits_the_largest_picture ... ok
+test tests::ime_cancel_restores_the_text_and_selection ... ok
+test tests::ime_composition_replaces_its_preedit_and_commits_as_one_undo_step ... ok
+test tests::ime_on_a_selected_shape_replaces_its_text ... ok
+test drawtable::tests::grid_is_capped ... ok
+test tests::insert_smartart_answers_the_generated_shape_ids ... ok
+test tests::insert_answers_carry_editing_in_master_and_layout_view ... ok
+test tests::inserted_hyperlinks_look_like_links ... ok
+test tests::inserting_after_duplicating_a_group_does_not_repeat_a_member_name ... ok
+test tests::invalid_ids_array_never_falls_back_to_the_selection ... ok
+test tests::editing_shrink_text_stores_the_layout_scale ... ok
+test tests::dragging_across_cells_selects_a_range_of_cells ... ok
+test tests::insert_shape_and_format ... ok
+test tests::invalid_slide_index_never_falls_back_to_the_selection_in_export_commands ... ok
+test tests::handout_master_view_edits_and_round_trips ... ok
+test tests::glued_bent_connector_turns_off_vertical_sites_and_survives_pptx_reopen ... ok
+test tests::language_marks_text_and_no_proof_and_repeats_are_reported ... ok
+test tests::invalid_named_table_edits_keep_other_tables_selection_data_and_history ... ok
+test tests::keep_source_formatting_in_slide_master_view_ignores_the_slides_colour_map ... ok
+test tests::layout_change_keeps_text ... ok
+test tests::markdown_outlines_take_headings_as_slides_and_lists_as_bullets ... ok
+test tests::keep_source_formatting_maps_only_the_alias_colours ... ok
+test tests::language_all_marks_every_text_in_the_deck_with_nothing_selected ... ok
+test tests::new_presentation_and_slides ... ok
+test tests::moving_a_group_child_refits_the_group ... ok
+test tests::keep_source_formatting_uses_the_slides_colour_map ... ok
+test tests::no_fill_locked_shape_keeps_outline_selection_without_moving ... ok
+test tests::new_slide_body_tabs_match_text_set ... ok
+test tests::explicit_txt_format_is_allowed_for_a_txt_export_path ... ok
+test tests::no_fill_hit_testing_resolves_style_and_theme_fills ... ok
+test tests::editing_notes_keeps_their_formatting_through_pptx ... ok
+test tests::no_fill_text_shapes_keep_their_interior_text_target ... ok
+test tests::no_fill_shape_allows_selecting_and_editing_underlying_text ... ok
+test tests::no_fill_shape_hit_testing_respects_rotation_and_pointer_tolerance ... ok
+test tests::no_fill_shape_without_text_or_outline_passes_interior_clicks ... ok
+test tests::offscreen_placeholder_geometry_uses_its_slide_layout ... ok
+test tests::offscreen_geometry_edits_reroute_glued_connectors_without_changing_the_view ... ok
+test tests::named_table_indices_ignore_another_tables_range_or_caret ... ok
+test tests::md_export_keeps_lf ... ok
+test tests::motion_path_presets_have_paths_ids_and_round_trip ... ok
+test tests::outline_export_skips_footer_date_and_slide_number ... ok
+test tests::master_body_placeholder_format_keeps_per_level_formatting ... ok
+test tests::existing_unsupported_destination_is_untouched ... ok
+test tests::paragraph_commands_clamp_a_direct_hostile_text_selection ... ok
+test tests::named_table_cell_formatting_ignores_another_tables_range_or_caret ... ok
+test tests::outline_rtf_exports_and_opens_back ... ok
+test tests::opening_an_already_open_file_shows_the_open_copy_with_its_edits ... ok
+test tests::opening_a_file_gives_repeated_shape_ids_fresh_ones ... ok
+test tests::paragraph_commands_clamp_a_hostile_text_selection ... ok
+test tests::new_slide_body_goes_to_the_content_placeholder ... ok
+test tests::partial_alt_text_updates_preserve_mixed_descriptions_and_decorative_values ... ok
+test tests::outline_rtf_keeps_empty_and_dash_titles_through_file_open_and_open_bytes ... ok
+test tests::pasting_on_another_slide_keeps_names_so_morph_still_pairs_them ... ok
+test tests::pasting_after_a_deleted_shape_does_not_repeat_a_name ... ok
+test tests::pasted_shapes_get_the_next_automatic_name ... ok
+test tests::pdf_options_take_paper_and_orientation ... ok
+test tests::pdf_options_reject_unsupported_per_page ... ok
+test tests::pen_pressure_is_kept_and_a_mouse_draws_at_full_width ... ok
+test tests::pathless_save_rejects_export_formats_before_requesting_a_destination ... ok
+test tests::plain_outlines_are_unchanged ... ok
+test tests::picture_reset_keeps_the_frame_shape ... ok
+test tests::pointer_draw_move_resize ... ok
+test tests::paste_special_keeps_source_look_picture_or_text ... ok
+test tests::notes_master_view_edits_and_saves ... ok
+test tests::regluing_a_vertical_elbow_with_its_middle_leg_past_an_end_keeps_it_vertical ... ok
+test tests::master_layout_placeholder_format_inherits ... ok
+test tests::replace_accepts_find_locations_and_intentional_null_defaults ... ok
+test tests::opening_a_file_caps_absurd_effect_sizes ... ok
+test tests::pressing_a_table_outside_its_cells_with_a_range_selected_moves_the_table ... ok
+test tests::resizing_is_not_shifted_by_a_fixed_edge_near_a_line ... ok
+test tests::picture_recolor_and_transparent_color ... ok
+test tests::resizing_a_flipped_box_snaps_the_dragged_edge ... ok
+test tests::resize_handles_beat_the_frame_of_edited_text ... ok
+test tests::replace_rejects_malformed_explicit_locations_without_content_or_history_changes ... ok
+test tests::opening_a_file_lists_the_fonts_it_uses_that_are_missing ... ok
+test tests::picture_styles_replace_each_other_in_one_step ... ok
+test tests::resizing_selected_shapes_is_one_undo_step ... ok
+test tests::resizing_selected_shapes_refits_text_in_the_same_undo_step ... ok
+test tests::resizing_selected_shapes_does_not_snap_to_other_resize_targets ... ok
+test tests::resizing_snaps_the_dragged_edge_when_the_fixed_edge_is_already_aligned ... ok
+test tests::resizing_selected_shapes_still_snaps_to_stationary_shapes ... ok
+test tests::resizing_past_the_opposite_edge_snaps_the_dragged_edge ... ok
+test tests::resizing_selected_shapes_skips_locked_shapes_and_their_text_fit ... ok
+test tests::right_click_selects_the_shape_under_the_pointer ... ok
+test tests::right_to_left_paragraphs ... ok
+test tests::rtf_without_heading_paragraphs_opens_as_one_blank_slide ... ok
+test tests::right_click_in_edited_text_keeps_the_text_selection ... ok
+test tests::rotating_glued_rectangles_reroutes_an_elbow_with_the_same_box_and_flips ... ok
+test tests::rotated_tables_hit_the_cell_under_the_pointer ... ok
+test tests::resizing_selected_shapes_resizes_secondary_pictures ... ok
+test tests::select_all_slides_bad_scope_is_an_error ... ok
+test tests::select_all_slides_leaves_shape_select_all_alone ... ok
+test tests::shape_adjust_and_quick_style_reject_invalid_index ... ok
+test tests::select_all_slides_scope ... ok
+test tests::id_targeted_shape_commands_can_edit_an_offscreen_slide_without_changing_the_view ... ok
+test tests::shape_fill_documents_each_gradient_key_and_kind ... ok
+test tests::shape_connect_glues_to_a_shape_inside_a_group ... ok
+test tests::shape_geometry_commands_limit_size_and_position ... ok
+test tests::shape_effects_props_adjust_shadow_glow_and_reflection ... ok
+test tests::repeated_target_ids_edit_the_shape_once ... ok
+test tests::opening_a_pptx_with_an_unreadable_slide_says_so ... ok
+test tests::shape_line_sets_compound_and_arrow_sizes ... ok
+test tests::refused_presentation_saves_preserve_ime_until_an_accepted_save ... ok
+test tests::extensionless_export_with_an_explicit_format_still_writes ... ok
+test tests::shapes_off_the_slide_can_be_selected_and_moved ... ok
+test tests::shift_before_pointer_down_moves_both_selected_pictures ... ok
+test tests::shift_click_deselects_on_release_and_cancel_keeps_the_selection ... ok
+test tests::slide_master_view_rejects_invalid_indices ... ok
+test tests::slide_hide_and_layout_reject_invalid_index ... ok
+test tests::shrinking_a_large_font_steps_down_one_size_at_a_time ... ok
+test tests::slides_from_a_markdown_outline_file ... ok
+test tests::slides_from_outline_join_the_section_of_the_slide_they_follow ... ok
+test tests::smart_quotes_and_autocorrect ... ok
+test tests::smartart_colors_layout_and_style_answer_the_regenerated_ids ... ok
+test tests::shape_picture_fill_options_tile_offset_and_round_trip ... ok
+test tests::shape_three_d_format_and_rotation_round_trip ... ok
+test tests::saving_an_imported_outline_does_not_overwrite_it_or_clear_changes ... ok
+test tests::spelling_checks_each_run_in_its_language_and_learns_words ... ok
+test tests::smooth_corners_makes_a_squircle_outline ... ok
+test tests::spelling_without_a_dictionary_falls_back_to_common_misspellings ... ok
+test tests::spelling_uses_a_dictionary_suggests_and_changes ... ok
+test tests::smartart_round_trips_through_pptx_as_a_diagram ... ok
+test tests::a_png_export_records_the_slide_resolution ... ok
+test tests::freeform_command_keeps_points_up_to_the_gesture_cap ... ok
+test tests::groups_nest_only_as_deep_as_a_saved_file_reopens ... ok
+test tests::smartart_pictures_3d_styles_and_colour_variants ... ok
+test tests::presentation_save_refuses_export_destinations_without_losing_unsaved_work ... ok
+test tests::double_clicking_a_capped_freeform_keeps_its_vertices ... ok
+test spell::tests::a_long_paragraph_with_a_huge_language_is_checked_in_linear_work ... ok
+test tests::slide_ranges_parse_like_powerpoints_print_box ... ok
+test tests::numbering_takes_color_and_size ... ok
+test tests::ime_composition_is_kept_by_a_key_a_click_or_another_command ... ok
+test tests::style_commands_refuse_only_nulls_and_take_one_key ... ok
+test tests::shape_ids_beyond_u32_are_rejected_not_wrapped ... ok
+test tests::table_cell_commands_reject_an_invalid_cell_and_name_the_registered_command ... ok
+test tests::style_commands_given_nothing_to_set_are_refused ... ok
+test tests::table_cell_align_sets_the_horizontal_alignment ... ok
+test tests::table_dimension_edits_still_clamp_their_own_caret ... ok
+test tests::table_insert_column_refuses_a_keep_width_that_is_not_a_bool ... ok
+test tests::table_insert_column_near_the_slide_edge_grows_past_it_unless_it_keeps_its_width ... ok
+test tests::table_cell_range_ends_when_its_table_is_no_longer_selected ... ok
+test tests::tab_moves_between_cells_skipping_merged_ones ... ok
+test tests::table_insert_below_or_right_of_a_huge_index_appends_at_the_end ... ok
+test tests::sample_placeholders_paste_with_their_look ... ok
+test tests::table_insert_column_beside_a_two_row_merge_copies_the_anchor_format ... ok
+test tests::table_insert_column_beside_a_merge_copies_the_anchor_format ... ok
+test tests::table_resize_names_the_source_of_an_out_of_range_implicit_index ... ok
+test cmd::text::font_script_tests::a_cjk_run_takes_the_east_asian_typeface_and_each_script_is_set_on_its_own ... ok
+test tests::table_row_col_commands_reject_an_invalid_index ... ok
+test tests::text_editing_flow ... ok
+test tests::table_resize_in_range_still_works ... ok
+test tests::smartart_text_pane_edits_regenerate_the_diagram ... ok
+test tests::save_bytes_rejects_an_unknown_format ... ok
+test recovery::tests::hostile_recovery_folders_dont_stall_start_up ... ok
+test tests::text_insert_keeps_the_formatting_set_in_an_empty_editor ... ok
+test tests::table_merge_and_split_only_use_the_target_tables_selection ... ok
+test tests::smartart_converts_to_and_from_text_and_shapes ... ok
+test tests::text_transparency_keeps_the_colour_and_sets_alpha ... ok
+test tests::three_d_reset_and_flat_shapes_drop_the_xml ... ok
+test tests::text_set_keeps_the_formatting_of_an_empty_shape ... ok
+test tests::txt_export_does_not_double_existing_crlf ... ok
+test tests::text_set_crlf_makes_clean_paragraphs ... ok
+test tests::table_insert_and_delete_column_leave_other_widths_alone ... ok
+test tests::text_transform_sets_and_clears_a_warp ... ok
+test tests::transition_timing_invalid_after_keeps_value ... ok
+test tests::transparent_color_at_a_point_follows_the_pictures_3d_camera ... ok
+test tests::transparent_color_at_a_point_takes_the_pictures_own_pixel_there ... ok
+test tests::txt_export_replaces_a_lone_cr_with_a_space ... ok
+test tests::table_resize_rejects_a_row_or_column_past_the_table ... ok
+test tests::transparent_color_at_a_point_finds_a_grouped_picture_without_its_own_box ... ok
+test tests::transparent_color_at_a_point_takes_the_topmost_selected_picture ... ok
+test tests::txt_outline_export_round_trips_two_slides ... ok
+test tests::txt_outline_strips_utf8_bom_and_keeps_plain_utf8 ... ok
+test tests::undo_takes_back_only_the_autocorrect ... ok
+test tests::ungrouping_a_top_level_group_with_a_group_inside_it_frees_both ... ok
+test tests::ungrouping_nested_groups_in_any_order_returns_only_freed_shapes ... ok
+test tests::table_insert_column_with_keep_width_keeps_the_table_width_and_copies_the_neighbour_format ... ok
+test tests::ungrouping_drops_the_groups_animations ... ok
+test tests::ungrouping_a_nested_group_frees_its_shapes_into_the_outer_group ... ok
+test tests::save_and_reopen_native ... ok
+test tests::txt_outline_decodes_utf16_boms ... ok
+test tests::tables_with_a_file_defined_style_edit_and_resize ... ok
+test tests::typing_kurdish_or_arabic_auto_detects_rtl_and_advances_caret_smoothly ... ok
+test tests::writable_format_for_path_rejects_formats_deckcraft_does_not_write ... ok
+test tests::wordart_adjust_handle_drags_and_undoes ... ok
+test tests::txt_export_uses_crlf_even_with_explicit_outline ... ok
+test tests::themes_and_slide_size ... ok
+test tests_keys::alignment_keys ... ok
+test tests_keys::bold_italic_underline_and_clear_on_a_caret_in_a_word ... ok
+test tests_keys::ctrl_arrows_leave_a_selection_from_its_ends ... ok
+test tests::undo_history_counts_slide_notes ... ok
+test tests::theme_variants_apply_and_report_the_current_one ... ok
+test tests::sample_deck_builds_and_renders ... ok
+test tests_keys::ctrl_backspace_and_delete ... ok
+test tests_keys::font_size_keys ... ok
+test tests_keys::format_painter_applies_to_a_triple_clicked_paragraph ... ok
+test tests::unsupported_paths_are_refused_even_with_an_explicit_format ... ok
+test tests_keys::ctrl_shift_arrows_extend_by_words ... ok
+test tests_keys::ctrl_arrows_cross_paragraphs_line_breaks_and_tabs ... ok
+test tests_keys::format_painter_applies_to_a_dragged_text_selection ... ok
+test tests_keys::format_painter_ignores_a_shift_press_that_leaves_the_selection ... ok
+test tests::table_borders_margins_and_cell_alignment ... ok
+test tests_keys::ctrl_up_down_move_by_paragraph ... ok
+test tests_keys::format_painter_on_part_of_a_bulleted_line_keeps_its_bullet ... ok
+test tests_keys::format_painter_waits_for_a_range_on_a_plain_click ... ok
+test tests::table_borders_are_hit_where_they_are_drawn ... ok
+test tests_keys::format_painter_ignores_a_double_click_that_selects_nothing ... ok
+test tests_keys::select_into_another_body_settles_the_composition ... ok
+test tests_keys::select_into_another_table_cell_settles_the_composition ... ok
+test tests::save_to_image_path_is_an_error_not_zip_bytes ... ok
+test tests_keys::format_painter_paints_only_the_paragraphs_a_selection_covers ... ok
+test tools::tests::resize_corner_and_flip ... ok
+test tools::tests::resize_rotated_keeps_opposite_corner ... ok
+test thesaurus::tests::commands_look_up_and_replace_the_word_at_the_caret ... ok
+test thesaurus::tests::senses_endings_and_case ... ok
+test tests_keys::right_to_left_paragraphs_swap_left_and_right ... ok
+test tests_keys::mac_keys ... ok
+test thesaurus::tests::data_is_well_formed ... ok
+test tests_keys::shift_enter_and_word_and_paragraph_selection ... ok
+test tests_keys::home_end_and_ctrl_home_end ... ok
+test tests_keys::format_painter_triple_click_leaves_the_next_paragraph_alone ... ok
+test tests_keys::shift_f3_cycles_case ... ok
+test tests::txt_export_with_inferred_format_uses_crlf ... ok
+test tests_keys::ctrl_arrows_stop_where_powerpoint_does ... ok
+test tests::unsupported_extensionless_save_is_refused_even_with_an_explicit_format ... ok
+test tests::supported_paths_still_save ... ok
+test tests::unsupported_export_paths_are_refused ... ok
+test tests::what_a_command_acts_on_names_only_keys_it_takes ... ok
+test tests::a_half_glued_vertical_elbow_stays_put_after_pptx_reopen_with_fractional_positions ... ok
+test tests::unsupported_save_paths_are_refused_and_write_nothing ... ok
+test tests::table_cell_commands_refuse_a_malformed_cells_list ... ok
+test tests::undo_history_is_capped_by_memory_as_well_as_steps ... ok
+test tests::forward_delete_removes_whole_grapheme_cluster ... ok
+test tests::extensionless_and_alias_export_formats_still_write ... ok
+test tests_keys::ctrl_arrows_over_cjk_rtl_emoji_and_marks ... ok
+test soak_tests::undo_stack_stays_bounded_and_drains ... ok
+test tests_keys::keys_never_panic_on_any_text ... ok
+test tests::font_add_refuses_non_fonts_and_rescan_reports_the_catalog ... ok
+test drawtable::tests::pencil_refuses_a_row_past_the_cell_cap ... ok
+test tests::table_edits_past_the_cell_cap_are_refused_not_trimmed ... ok
+test tests::many_distinct_fonts_are_listed_once_each_without_a_quadratic_scan ... ok
+test tests::every_command_survives_empty_and_hostile_params ... ok
+test soak_tests::soak_random_edits_keep_the_document_valid ... ok
+
+test result: ok. 761 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.38s
+
+     Running tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-engine/e266630ea988b2dd/out/it-e266630ea988b2dd)
+
+running 10 tests
+test insert_metafile::a_plain_wmf_without_a_frame_keeps_the_fallback_size ... ok
+test insert_metafile::a_metafile_inserted_without_a_rect_takes_its_own_frame_size ... ok
+test insert_metafile::a_photo_album_lays_out_a_metafile_with_its_own_aspect ... ok
+test insert_metafile::standalone_emf_and_wmf_files_insert_as_pictures_and_save_as_metafile_parts ... ok
+test chart_native::editing_chart_after_native_reopen_does_not_export_a_stale_workbook ... ok
+test chart_native::pptx_native_edit_save_reopen_keeps_chart_parts ... ok
+test show_clicks::saved_trigger_reveals_then_hides_on_separate_clicks ... ok
+test show_clicks::a_game_board_hides_the_tiles_already_played ... ok
+test show_clicks::hidden_shapes_stay_hidden_and_dead_when_the_show_comes_back ... ok
+test show_clicks::a_score_ring_goes_round ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/show_paragraph_builds.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-engine/1cc4d21bda370ecb/out/show_paragraph_builds-1cc4d21bda370ecb)
+
+running 8 tests
+test a_by_paragraph_build_on_blank_text_saves_as_a_whole_shape_effect ... ok
+test a_reversed_build_keeps_its_order ... ok
+test a_whole_first_level_build_still_reads_as_one_by_paragraph_animation ... ok
+test a_paragraph_build_split_by_another_shapes_effect_takes_powerpoints_clicks ... ok
+test a_build_by_second_level_paragraphs_takes_a_click_per_paragraph ... ok
+test a_paragraph_with_its_own_duration_keeps_its_own_effect ... ok
+test paragraph_effects_save_as_powerpoint_writes_them_and_read_back_unchanged ... ok
+test a_by_paragraph_build_with_sub_points_survives_saving ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests deckcraft_engine
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: patch `eframe v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui-wgpu v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui-winit v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_glow v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_kittest v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `epaint v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `winit v0.30.13 (https://github.com/storytold/winit.git?rev=0dfcec0eb62fda5904137a63a6dd0c3d83295f45#0dfcec0e)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.10s
+     Running `apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/nekooffice-deckcraft-probe`
+PASS | pptx-roundtrip.sniff | bytes=37461
+PASS | pptx-roundtrip.slides | in=8 out=8
+PASS | pptx-roundtrip.validate | problems=0 masters=1 layouts=11
+PASS | pptx-roundtrip.titles-notes-shapes | title/notes/shape-kind/shape-text compared per slide
+PASS | pptx-roundtrip.geometry | max_diff=0.000000pt
+PASS | pptx-roundtrip.second-pass | slides=8 bytes2=37448
+PASS | odp.save-unsupported | saveBytes(format=odp) err=Some("unknown save format `odp`")
+PASS | odp.sniff-rejects | sniff=false
+PASS | odp.import-rejects | import err=Some("not a PPTX file: missing or unreadable ppt/presentation.xml")
+PASS | hidden-notes.slide-parts | slide_xml=3 show="0"=1
+PASS | hidden-notes.notes-parts | notes_xml=3 hidden_text_in_xml=true
+PASS | hidden-notes.hidden-flag | hidden_flags=[true, false, false]
+PASS | hidden-notes.text | hidden slide notes and visible notes retained
+PASS | hidden-notes.empty-slide | has_notes_slide=true notes_empty=true
+PASS | hidden-notes.second-pass | hidden flag, text and empty notes slide stable
+PASS | unknown-kept.custom-xml | kept_parts=[customXml/item1.xml, customXml/itemProps1.xml, customXml/_rels/item1.xml.rels]
+PASS | unknown-lost.unknown-rel-and-binary | scratch_dropped=true binary_blob_dropped=true
+PASS | unknown-saved.text-parts | item=true props=true rels=true ct=true rel=true
+PASS | unknown-saved.dropped-parts | scratch_gone=true blob_gone=true
+PASS | unknown-second-pass | kept_parts=3
+PASS | geometry.emu-roundtrip | checked=8 72pt_emu=914400
+PASS | geometry.xfrm | center=(112.562,79.500) bounds=(4.198,9.894,220.927,149.106)
+PASS | geometry.shape-pptx-roundtrip | max_diff=0.000039pt text=true
+PASS | geometry.text-layout | lines=7 runs=8 glyphs=68 width=168.99 height=211.68 overflow=false hit_ok=true
+PASS | slide-ops.initial | order=["", "Alpha", "Beta", "Gamma"]
+PASS | slide-ops.duplicate | order=["", "Alpha", "Alpha", "Beta", "Gamma"] unique_ids=true validate=true
+PASS | slide-ops.duplicate-state | copy(hidden,notes)=Some((true, "alpha notes"))
+PASS | slide-ops.move | order=["Gamma", "", "Alpha", "Alpha", "Beta"]
+PASS | slide-ops.delete | order=["Gamma", "", "Alpha", "Beta"] response={"deleted":1,"remaining":4}
+PASS | slide-ops.undo-delete | order=["Gamma", "", "Alpha", "Alpha", "Beta"]
+PASS | hit-testing.z-order | overlap=Some(Shape { id: ShapeId(270), text: true }) back_only=Some(Shape { id: ShapeId(269), text: true }) empty=None overlap_text=true
+PASS | hit-testing.hidden-shape-skipped | overlap_after_hide=Some(Shape { id: ShapeId(269), text: true })
+SUMMARY | passed=32 failed=0

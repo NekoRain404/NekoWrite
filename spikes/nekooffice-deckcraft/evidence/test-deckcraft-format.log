@@ -1,0 +1,137 @@
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 5 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling simd-adler32 v0.3.10
+   Compiling libc v0.2.190
+   Compiling zlib-rs v0.6.8
+   Compiling miniz_oxide v0.9.1
+   Compiling zopfli v0.8.3
+   Compiling getrandom v0.4.3
+   Compiling flate2 v1.1.10
+   Compiling zip v9.1.0
+   Compiling zip v3.0.0
+   Compiling craft-zip v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling craft-deckcraft-format v0.1.0 (https://github.com/storytold/craft-libs?rev=c7f3ca30aba60683533097983e3a3a18eace6348#c7f3ca30)
+   Compiling deckcraft-format v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/deckcraft/crates/format)
+    Finished `test` profile [optimized + debuginfo] target(s) in 10.11s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/build/deckcraft-format/6541e5edf0c124c1/out/deckcraft_format-6541e5edf0c124c1)
+
+running 66 tests
+test rtf::tests::a_style_the_stylesheet_does_not_call_a_heading_is_a_body_paragraph ... ok
+test rtf::tests::escaped_literals_match_hex_escaped_trail_bytes ... ok
+test rtf::tests::hex_escape_rejects_sign ... ok
+test rtf::tests::huge_left_indent_gives_the_deepest_level ... ok
+test rtf::tests::formatting_words_preserve_a_pending_multibyte_character ... ok
+test rtf::tests::multibyte_escapes_respect_unicode_fallback_and_group_boundaries ... ok
+test rtf::tests::multibyte_control_symbol_keeps_character_and_following_text ... ok
+test rtf::tests::export_writes_heading_styles ... ok
+test rtf::tests::an_empty_title_after_an_inherited_heading_style_is_kept ... ok
+test rtf::tests::non_ascii_text_after_escapes_does_not_panic ... ok
+test rtf::tests::nul_escapes_do_not_drop_text_or_add_a_slide ... ok
+test rtf::tests::raw_ascii_trail_bytes_match_hex_escaped_trail_bytes ... ok
+test rtf::tests::reads_word_style_rtf_by_indent_and_hex_escapes ... ok
+test rtf::tests::shared_cp1252_preserves_all_bytes ... ok
+test rtf::tests::non_breaking_hyphen_is_kept ... ok
+test rtf::tests::hex_escapes_decode_in_the_code_page_ansicpg_names ... ok
+test rtf::tests::shared_escape_preserves_mixed_spans_and_append ... ok
+test tests::markdown_headings_and_list_items ... ok
+test rtf::tests::reads_powerpoint_outline_with_styles_and_empty_titles ... ok
+test rtf::tests::outline_rtf_without_heading_styles_keeps_unicode_and_caps_deep_levels ... ok
+test rtf::tests::every_title_paragraph_is_exported ... ok
+test rtf::tests::unicode_fallback_control_symbols_are_skipped ... ok
+test rtf::tests::word_list_bullets_are_not_text_and_keep_the_indent ... ok
+test rtf::tests::export_reads_back_as_the_same_outline ... ok
+test rtf::tests::surrogate_pairs_bullets_and_binary_groups_survive_tokenization ... ok
+test tests::chart_sidecars_are_optional_for_older_native_files ... ok
+test rtf::tests::escaped_unicode_titles_and_levels_beyond_nine_survive_slide_import ... ok
+test outline_table_rows_are_indented_and_do_not_become_slides ... ok
+test tests::other_damage_is_still_reported ... ok
+test tests::outline_includes_table_text ... ok
+test tests::garbage_is_an_error_not_a_panic ... ok
+test chart_parts_tests::corrupt_chart_members_stop_before_reusing_the_inflation_budget ... ok
+test tests::repair_bounds_the_notes_page_size ... ok
+test tests::repair_fixes_missing_layout_and_size ... ok
+test golden_tests::a_save_writes_the_golden_package_bytes ... ok
+test tests::repair_keeps_a_duplicate_it_cannot_reid ... ok
+test tests::outline_keeps_leading_dash_text ... ok
+test golden_tests::a_load_of_a_damaged_package_gives_the_golden_report ... ok
+test chart_parts_tests::chart_payloads_in_every_shape_owner_get_distinct_entries ... ok
+test tests::oversized_manifest_is_refused_before_inflating ... ok
+test tests::a_video_crop_is_repaired_like_a_picture_crop ... ok
+test tests::degenerate_slide_sizes_are_repaired ... ok
+test tests::outline_roundtrip ... ok
+test tests::roundtrip_with_media ... ok
+test tests::outline_export_keeps_multi_paragraph_title_on_one_line ... ok
+test tests::corrupt_media_is_charged_for_what_it_inflated ... ok
+test chart_parts_tests::duplicate_physical_zip_names_are_indexed_and_inflated_once ... ok
+test tests::older_files_with_null_numbers_open ... ok
+test golden_tests::a_load_of_the_golden_package_gives_the_golden_presentation ... ok
+test tests::media_budget_is_cumulative ... ok
+test chart_parts_tests::chart_parts_share_media_byte_and_item_budgets ... ok
+test tests::native_save_keeps_chart_relationships_and_payloads ... ok
+test chart_parts_tests::legacy_inline_chart_bytes_are_budgeted_and_preserved ... ok
+test chart_parts_tests::missing_or_corrupt_chart_payload_is_reported ... ok
+test tests::alternate_run_language_survives_two_native_saves_and_absence ... ok
+test tests::a_bare_normautofit_body_round_trips ... ok
+test tests::missing_or_corrupt_media_is_reported ... ok
+test tests::a_file_saved_with_non_finite_numbers_reopens ... ok
+test tests::repeated_media_ids_are_read_once ... ok
+test tests::reflection_transform_survives_two_native_saves_and_absent_fields_stay_absent ... ok
+test chart_parts_tests::large_chart_payload_is_a_referenced_zip_entry ... ok
+test tests::many_slides_on_missing_layouts_are_repaired ... ok
+test tests::files_with_unreadable_slide_sizes_still_open ... ok
+test tests::native_table_direction_and_column_text_survive_two_saves ... ok
+test chart_parts_tests::chart_references_cannot_alias_other_members_or_mix_inline_bytes ... ok
+test rtf::tests::shared_escape_preserves_every_unicode_scalar ... ok
+
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+   Doc-tests deckcraft_format
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
