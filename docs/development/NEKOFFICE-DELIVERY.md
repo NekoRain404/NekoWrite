@@ -6901,6 +6901,15 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **矩阵 PASS**：`acceptance-x11` 与 `acceptance-wayland` 各 7 phases（en960 rich、ja420 truncated、zh_cn960 rich、es420 permission error、es960 rich、zh_cn960 reconciliation、zh_cn420 empty），共 72 张截图全部 hash/签名/尺寸通过；verify_fixture=0、POSTCHECK_OK、布局 all_ok；语义读 596、写 0、allowed/disallowed/mutations 0、无 settings/root 写；Reconciliation Check/Review 英文报告字节与剪贴板独立重算完全一致（1224/1236 B、1761/1781 B，match=true，feedback=requested），Recheck 清反馈。独立 accuracy 复核 **PASS WITH NOTES**（文字/计数/commit 数/marker 口径已修正，raw runroots 未改）。
 - **限制**：缺失 catalog/stale/block-char-unknown/size overflow/Busy/TicketExhausted 与真窗 live locale（仅按 LANG 分阶段）标 blocked；420 Check 面板既有布局部分行不可达（完整标签在 960 阶段验证）；420 权限错误正文需滚动可见（AT-SPI 精确匹配）；并发 target/debug 不用于验收，只读 pin 权威；Wayland KWin virtual+fake_input v6、X11 Xvfb+bwrap+xdotool，不称物理显示/IME；不宣称启动迁移全量本地化或 NKO-113。
 
+### 2026-12-26 · NKO-LOC[Localization message registry `.ids` slice/build 前置实现]（代码 3e97102；非作者代码审查四轮 GO；后续 slice 前置已落地）
+
+- **实现**：提交 `3e97102`（14 文件，+3089/-1152）：`build.rs` 76、`build_support/message_id_registry.rs` 277、`message_id_registry_files.rs` 270、`message_id_registry_files_tests.rs` 32、`message_id_registry_support.rs` 204、`src/message_id_slices/00_base_a.ids`/`00_base_b.ids` 各 285、`tests/fixtures/base_ids_570.txt` 570、`tests/message_registry_{slices 699,rebuild 168,order 222}.rs`；`message_id.rs` 改为 3 行 `include!(OUT_DIR)`；删除 `message_id_registry.rs`（578）与 `lib.rs` 对应 mod。
+- **基线/契约**：570 ID 取自 `737b88e`（`MessageId::ALL[..570]` 顺序不变）；base 精确 285+285；纯 std build（无新增依赖/锁变更）；目录项按 `EntryOrder`（SliceKind + 文件名）排序，错误与累计结果确定性。
+- **审查/修复**：四轮非作者代码审查 NO-GO×3 → GO：错误顺序（两阶段 base count 优先）、行上限覆盖注释/空白行、修改现有 `.ids` rerun 测试、缺 baseline fixture 测试、无界 `fs::read` → `read_limited` + `count_raw_file` 受限扫描、`read_dir` 顺序 → `EntryOrder` 排序、`build.rs` rerun 注入防护、symlink `(dev,ino)` TOCTOU 复核、原子写生成文件、多错误顺序与 1 GiB sparse base 回归等。
+- **主审接受并记入冻结卡**：超大 base（metadata 超 `MAX_FILE_BYTES` 或 `Read::take(MAX_FILE_BYTES+1)` 超限）在 base 计数前返回 `LimitExceeded{file,line:None,limit:65536,actual}`（防无界读取）；限制内仍保持计数优先。
+- **门禁**：主审 fresh `cargo fmt --all -- --check` exit0、`cargo clippy --locked --offline --workspace --all-targets -- -D warnings` exit0、`cargo test --locked --offline --workspace --all-targets` exit0；reviewer fresh localization all-targets（`message_registry_order` 6 / `message_registry_slices` 21 / `message_registry_rebuild` 2 passed）、workspace all-targets/doc/build exit0。
+- **边界**：非 Unix `metadata_identity=None` 跨平台限制已在代码注释；后续 slice（`20_engine_startup.ids`/`30_tex_compile.ids`/`40_agent.ids`/`50_lok_worker.ids`）落盘时须同时提交对应 `slice_baselines` fixture；不完成 NKO-113。
+
 ### NKO-120 · Linux LOK worker 生产资格与 supervisor 生产 seam（冻结卡 rev5；设计复审四轮 GO；未实现）
 
 > 冻自 `apps/desktop/src-tauri/target/nko-lok-qualification-design/proposal.md`（781 行）；四轮非作者设计复审 NO-GO → NO-GO → NO-GO → GO → 4 项 P2 收口；未实现，`ProductionUnlock` 仍 BLOCKED；实施前 HOLD：`nekooffice-lok-protocol`/`nekooffice-lok-supervisor` 新 crate 计划登记与 `Cargo.lock` 串行 owner、`unshare_unsafe` 安全审查、localization `.ids` 前置；不完成 NKO-120/116。
@@ -8843,7 +8852,7 @@ pub fn generate_from_root(root: &Path) -> Result<String, RegistryError>; // load
 ```
 
 - `load_slices` 检查目录真实存在且为目录（非 symlink）；读取顶层目录项，拒绝非 regular/symlink/其他扩展名；读取时再次以 `symlink_metadata` 拒绝 symlink/非普通文件；I/O 错误类型化不 panic。
-- `generate` 自行按 §2 规则校验并排序（输入顺序无关）；强制 base 精确 285+285/570；检查所有上限/关键字/重复；错误不 panic。判定顺序固定为：目录/项类型/文件名 → base 存在 → base 合计数（不是 570 → `TotalBaseCount`）→ 各 base 文件数（不是 285 → `BaseCount`）→ 行/标识符/重复/limits，因此每个畸形输入映射唯一错误。
+- `generate` 自行按 §2 规则校验并排序（输入顺序无关）；强制 base 精确 285+285/570；检查所有上限/关键字/重复；错误不 panic。判定顺序固定为：目录/项类型/文件名 → base 存在 → base 合计数（不是 570 → `TotalBaseCount`）→ 各 base 文件数（不是 285 → `BaseCount`）→ 行/标识符/重复/limits，因此每个畸形输入映射唯一错误。**实现补充（主审 2026-12-26 接受）**：为防无界读取，超大 base（metadata 超 `MAX_FILE_BYTES` 或受限扫描 `Read::take(MAX_FILE_BYTES+1)` 超限）在 base 计数前返回 `LimitExceeded { file, line: None, limit: 65536, actual }`；限制内的 base 仍保持上述计数优先顺序；目录项按 `EntryOrder`（`SliceKind` + 文件名，含非法/非 UTF-8 名）排序后再做校验与累计（`message_registry_order` 回归）。
 - 生成文本精确为：`// @generated ...` 注释、原 `#[derive(...)] pub enum MessageId { ... }`、`impl MessageId { pub const ALL: &'static [MessageId] = &[...]; }`；enum 与 `ALL` 使用同一排序序列，LF 行尾，无时间戳/绝对路径/随机内容。
 - `build.rs`（≤140 行，无新依赖）：
   1. 打印 `cargo:rerun-if-changed=build.rs`、`cargo:rerun-if-changed=build_support/message_id_registry.rs`、`cargo:rerun-if-changed=src/message_id_slices`，并对当前每个目录项/`.ids` 打印 `cargo:rerun-if-changed=...`；Cargo 目录监听必须覆盖新增/删除 `.ids` 的重跑。
