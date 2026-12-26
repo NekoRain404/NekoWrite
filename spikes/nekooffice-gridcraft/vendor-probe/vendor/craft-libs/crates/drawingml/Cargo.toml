@@ -1,0 +1,19 @@
+[package]
+name = "craft-drawingml"
+description = "DrawingML (ECMA-376 part 1, chapter 20) pieces shared by PPTX, DOCX and XLSX: EMU units and shape transforms, colours and colour transforms, preset shape geometry, custom geometry and text warps"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/storytold/craft-libs"
+
+[lints]
+workspace = true
+
+[dependencies]
+chrono = { workspace = true }
+craft-xml = { workspace = true }
+kurbo = { workspace = true }
+log = "0.4"
+serde = { workspace = true }
+

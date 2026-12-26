@@ -1,0 +1,14 @@
+--- original/vendor/gridcraft/crates/functions/Cargo.toml
++++ normalized/vendor/gridcraft/crates/functions/Cargo.toml
+@@ -1,8 +1,8 @@
+ [package]
+ name = "gridcraft-functions"
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
++version = "0.20.0"
++edition = "2024"
++license = "MIT OR Apache-2.0"
+ description = "GridCraft worksheet function library: math, statistics, text, dates, lookup, financial, engineering"
+ 
+ [lints]

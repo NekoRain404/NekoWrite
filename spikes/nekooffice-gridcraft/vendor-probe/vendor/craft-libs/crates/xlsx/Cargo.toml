@@ -1,0 +1,23 @@
+[package]
+name = "craft-xlsx"
+description = "Excel workbooks (.xlsx, .xlsm, SpreadsheetML in an OPC package) and binary workbooks (.xlsb): the workbook part, shared strings, the styles tables and a worksheet's rows and cells as a stream, with every other part reachable for the caller."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/storytold/craft-libs"
+
+[lints]
+workspace = true
+
+[features]
+# `testing`: writers of small workbooks and packages, for the tests of crates that read them.
+test-support = []
+
+[dependencies]
+craft-drawingml = { workspace = true }
+craft-opc = { workspace = true }
+craft-sheet = { workspace = true }
+craft-xml = { workspace = true }
+thiserror = { workspace = true }
+

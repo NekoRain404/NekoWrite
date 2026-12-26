@@ -1,0 +1,10 @@
+vendor-probe lock packages: 151
+vendor-probe lock registry packages: 129
+vendor-probe lock git packages: 
+local path packages: 22
+new name+version entries vs product Cargo.lock: 95
+vendor tree: 13M, 534 files
+probe target: 976M
+cargo-home: 738M
+build-final:     Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.96s
+check-final:     Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.68s

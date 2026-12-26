@@ -1,0 +1,173 @@
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> probe/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+13 ~ gridcraft-xlsx = { workspace = true }
+14 + [lints]
+15 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+13 ~ gridcraft-xlsx = { workspace = true }
+14 + [lints]
+   |
+warning: `vendor-probe` (manifest) generated 1 warning
+   Compiling memchr v2.8.3
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling siphasher v1.0.4
+   Compiling cmov v0.5.4
+   Compiling simd-adler32 v0.3.10
+   Compiling regex-syntax v0.8.11
+   Compiling adler2 v2.0.1
+   Compiling iana-time-zone v0.1.65
+   Compiling log v0.4.34
+   Compiling const-oid v0.10.3
+   Compiling cpufeatures v0.3.1
+   Compiling equivalent v1.0.2
+   Compiling hashbrown v0.17.1
+   Compiling bit-vec v0.8.0
+   Compiling bumpalo v3.20.3
+   Compiling serde_core v1.0.229
+   Compiling zlib-rs v0.6.8
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.190
+   Compiling zeroize v1.9.1
+   Compiling zmij v1.0.23
+   Compiling thiserror v1.0.69
+   Compiling tinyvec v1.13.3
+   Compiling itoa v1.0.18
+   Compiling typed-path v0.13.0
+   Compiling regex-lite v0.1.9
+   Compiling num-traits v0.2.19
+   Compiling arrayvec v0.7.8
+   Compiling cpubits v0.1.1
+   Compiling unicode-general-category v1.1.0
+   Compiling constant_time_eq v0.6.2
+   Compiling crc32fast v1.5.2
+   Compiling base64 v0.23.1
+   Compiling craft-sheet v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/sheet)
+   Compiling smallvec v1.16.2
+   Compiling cpufeatures v0.2.17
+   Compiling craft-cfb v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/cfb)
+   Compiling phf_shared v0.11.3
+   Compiling ctutils v0.4.8
+   Compiling miniz_oxide v0.9.1
+   Compiling bit-set v0.8.0
+   Compiling zopfli v0.8.3
+   Compiling phf_generator v0.11.3
+   Compiling polycool v0.4.0
+   Compiling phf_macros v0.11.3
+   Compiling kurbo v0.13.1
+   Compiling unicode-normalization v0.1.26
+   Compiling aho-corasick v1.1.5
+   Compiling quick-xml v0.41.0
+   Compiling roxmltree v0.21.2
+   Compiling quick-xml v0.42.0
+   Compiling craft-csv v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/csv)
+   Compiling indexmap v2.14.2
+   Compiling chrono v0.4.45
+   Compiling phf v0.11.3
+   Compiling hybrid-array v0.4.15
+   Compiling generic-array v0.14.7
+   Compiling getrandom v0.4.3
+   Compiling getrandom v0.3.4
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling inout v0.2.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling sha1 v0.10.7
+   Compiling md-5 v0.10.6
+   Compiling craft-xls v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/xls)
+   Compiling digest v0.11.3
+   Compiling cipher v0.5.2
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.1
+   Compiling hmac v0.13.0
+   Compiling regex-automata v0.4.18
+   Compiling aes v0.9.3
+   Compiling craft-xml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/xml)
+   Compiling ratex-types v0.1.14
+   Compiling gridcraft-core v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/gridcraft/crates/core)
+   Compiling ratex-lexer v0.1.14
+   Compiling ratex-font v0.1.14
+   Compiling gridcraft-formula v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/gridcraft/crates/formula)
+   Compiling gridcraft-numfmt v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/gridcraft/crates/numfmt)
+   Compiling craft-drawingml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/drawingml)
+   Compiling craft-math v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/math)
+   Compiling craft-offcrypto v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/offcrypto)
+   Compiling flate2 v1.1.10
+   Compiling zip v9.8.2
+   Compiling regex v1.13.1
+   Compiling fancy-regex v0.14.0
+   Compiling gridcraft-functions v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/gridcraft/crates/functions)
+   Compiling ratex-parser v0.1.14
+   Compiling craft-zip v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/zip)
+warning: unexpected `cfg` condition value: `lenient`
+  --> vendor/craft-libs/crates/zip/src/lib.rs:30:7
+   |
+30 | #[cfg(feature = "lenient")]
+   |       ^^^^^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `test-support`
+   = help: consider adding `lenient` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+   = note: `#[warn(unexpected_cfgs)]` on by default
+
+   Compiling craft-opc v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/opc)
+   Compiling craft-odf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/odf)
+warning: unexpected `cfg` condition value: `text`
+  --> vendor/craft-libs/crates/odf/src/lib.rs:51:7
+   |
+51 | #[cfg(feature = "text")]
+   |       ^^^^^^^^^^^^^^^^
+   |
+   = note: expected values for `feature` are: `js-sys`
+   = help: consider adding `text` as a feature in `Cargo.toml`
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+   = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition value: `text`
+   --> vendor/craft-libs/crates/odf/src/crypt.rs:333:17
+    |
+333 | #[cfg(all(test, feature = "text"))]
+    |                 ^^^^^^^^^^^^^^^^
+    |
+    = note: expected values for `feature` are: `js-sys`
+    = help: consider adding `text` as a feature in `Cargo.toml`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: `craft-zip` (lib) generated 1 warning
+   Compiling craft-ods v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/ods)
+warning: `craft-odf` (lib) generated 2 warnings
+   Compiling ratex-layout v0.1.14
+   Compiling gridcraft-math v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/gridcraft/crates/math)
+   Compiling craft-xlsx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/xlsx)
+   Compiling gridcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/gridcraft/crates/model)
+   Compiling gridcraft-xlsx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/gridcraft/crates/xlsx)
+   Compiling gridcraft-calc v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/gridcraft/crates/calc)
+   Compiling vendor-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/probe)
+warning: unused dependency `log`
+  --> vendor/gridcraft/crates/calc/Cargo.toml:17:1
+   |
+17 | log = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `log`
+warning: `gridcraft-calc` (manifest) generated 1 warning
+warning: unused dependency `thiserror`
+  --> vendor/gridcraft/crates/core/Cargo.toml:13:1
+   |
+13 | thiserror = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `thiserror`
+warning: `gridcraft-core` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.96s

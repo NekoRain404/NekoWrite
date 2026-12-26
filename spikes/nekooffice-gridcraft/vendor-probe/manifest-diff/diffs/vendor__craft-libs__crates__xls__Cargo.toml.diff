@@ -1,0 +1,26 @@
+--- original/vendor/craft-libs/crates/xls/Cargo.toml
++++ normalized/vendor/craft-libs/crates/xls/Cargo.toml
+@@ -1,11 +1,11 @@
+ [package]
+ name = "craft-xls"
+ description = "Clean-room Excel 97-2003 workbook (.xls, BIFF8) reader: sheets, cell values, formulas as text, cell formats, layout and defined names."
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
+-rust-version.workspace = true
+-repository.workspace = true
++version = "0.1.0"
++edition = "2024"
++license = "MIT OR Apache-2.0"
++rust-version = "1.95"
++repository = "https://github.com/storytold/craft-libs"
+ 
+ [lints]
+ workspace = true
+@@ -24,6 +24,3 @@
+ miniz_oxide = "0.9"
+ thiserror = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-xls = { path = ".", features = ["test-support"] }
+-miniz_oxide = "0.9"

@@ -1,0 +1,59 @@
+# vendor-probe PROVENANCE
+
+- Date: 2026-12-26
+- Scope: isolated feasibility spike under `spikes/nekooffice-gridcraft/vendor-probe/`; no product/docs/root manifest/reference worktree changes; no network fetch; no license decision.
+- Source revisions:
+  - Gridcraft `04a1d839658321eb0aececfcdccc437fe0491cec`
+  - craft-libs `d525cf04982a102cd219b437c96f4823b831d436` (local pin ref `refs/nekooffice-pins/gridcraft`)
+- Extraction: `git -C <reference> archive <rev> -- crates/<name>` (read-only; no checkout/worktree change).
+- Patch: `patches/xlsx-rowcol-ref.diff` copied from `spikes/nekooffice-gridcraft/patches/xlsx-rowcol-ref.diff`; SHA-256 `1e87cb91292e835bf298744bd653e1199439cf46b8e372ffa834883fcf0d67d5`; applied to vendored `craft-libs/crates/xlsx/src/sheet.rs`.
+- Headers/licenses copied verbatim from the same fixed commits: `LICENSE-APACHE`, `LICENSE-MIT`, `NOTICE` for each source tree. No license conclusion implied.
+
+## Vendored crate manifest
+
+- Gridcraft crates (8): core, model, formula, functions, calc, numfmt, math, xlsx.
+- craft-libs crates (13): cfb, csv, drawingml, math, ods, offcrypto, opc, xls, xml, xlsx, sheet, odf, zip.
+- Source archive SHA-256 per crate, normalized tree SHA-256, per-crate size/file count, and key file SHA-256 are in `PROVENANCE.hashes.txt`.
+- Original manifests are preserved under `manifest-diff/originals/`; normalized manifests live in `vendor/.../Cargo.toml`; unified diffs are in `manifest-diff/diffs/` and summarized by `manifest-diff/summary.txt`.
+
+## Normalization (all recorded as manifest diffs)
+
+1. Workspace-inherited package fields made explicit: Gridcraft `version 0.20.0`, craft-libs `version 0.1.0`, edition `2024`, license `MIT OR Apache-2.0`, rust-version `1.95`, repository per source.
+2. `[dev-dependencies]` removed from copied manifests (not needed to build library/probe; avoids missing testkit/test-only crates).
+3. `craft-odf`: removed unused optional `text` feature dependency sections; retained empty `[features] text = []` so source `cfg(feature="text")` stays warning-free.
+4. `craft-zip`: removed unused optional lenient dependencies (`miniz_oxide`, `bzip2-rs`, `lzma-rs`, `ruzstd`, `serde`); retained empty feature names (`test-support`, `lenient`, `lenient-bzip2`, `lenient-lzma`, `lenient-zstd`, `serde`) for cfg compatibility.
+5. `craft-xlsx`: uses upstream `d525cf04` workspace-inherited manifest (not the spike standalone manifest); craft dependencies are workspace path edges, not git sources; source patched with `xlsx-rowcol-ref.diff`.
+6. Root `Cargo.toml` maps all 21 vendor crates as path workspace members and pins external workspace dependencies to the exact locked versions from the fixed spike lock (notably `thiserror 2.0.21`, `serde 1.0.229`, `chrono 0.4.45`, `quick-xml 0.42.0`, `zip 9.8.2` with `default-features=false,features=["deflate"]`, `ratex-* 0.1.14`); craft-libs direct dependencies (`flate2`, `sha1` 0.10.7/0.11.0, `miniz_oxide` 0.9.1, etc.) remain as declared in their manifests and are locked by `Cargo.lock`.
+
+## Lockfile / build
+
+- `Cargo.lock` is present and final (`--locked --offline` build succeeded); 151 packages, 129 registry, 22 local project packages, 0 git sources.
+- `cargo generate-lockfile --offline` failed exit 101 because `serde 1.0.229` is yanked in the rsproxy sparse index. `Cargo.lock` was seeded from `spikes/nekooffice-gridcraft/Cargo.lock`, craft-libs git `source` lines removed for path packages, then `cargo check --offline --workspace` updated the path graph. The final build used `cargo build --locked --offline --workspace` (exit 0).
+- `cargo-home`: `references/nekooffice/.spike-gridcraft/cargo-home` (738 MiB); no download or git fetch occurred. `target` under project ignored target: `apps/desktop/src-tauri/target/nko-sheets-vendor-probe` (976 MiB).
+- Logs and exit codes: `logs/` (`generate-lockfile.exit-code=101`, `check-first=0`, `build=0`, `check-final=0`, `build-final=0`, sample runs=0). See also `logs/dependency-summary.txt`.
+
+## Probe
+
+`probe/src/main.rs` implements only a read-only preview model:
+
+- `gridcraft_xlsx::read_xlsx_with(bytes, (XLSX_FUNCTIONS, &gridcraft_calc::is_known_function as &dyn Fn(&str)->bool))` with `FunctionInfo` from `gridcraft_functions::lookup`/`is_scalar_arg`.
+- `Calc::new().recalc_all_with_saved_unavailable(&mut wb)` (display-only; no save).
+- visible sheets only; hidden rows/columns skipped; bounded up to 8 sheets / 100 rows / 20 cols / 2,000 cells per sheet; `gridcraft_numfmt::format_value_full(..., wb.date_system)`.
+- No UI, no write path, no network/process. Product warning policy (any `ReadReport.warnings` non-empty => reject) is intentionally not implemented in this feasibility probe.
+- Probe outputs on fixed samples: `tdf122336.xlsx` (22 stored cells = 19 non-empty + 3 empty strings, warnings 0), `3d-reference.xlsx` (2 sheets / 35 cells, cross-sheet formulas recalculated), `tdf121887.xlsx` (warnings 1 `no styles part`; illustrates the product's known benign-warning rejection case).
+
+## Reproducibility
+
+From repository root, using the existing offline cargo home:
+
+```bash
+ROOT=$PWD
+export CARGO_HOME="$ROOT/references/nekooffice/.spike-gridcraft/cargo-home"
+export CARGO_TARGET_DIR="$ROOT/apps/desktop/src-tauri/target/nko-sheets-vendor-probe"
+export CARGO_INCREMENTAL=0
+cd spikes/nekooffice-gridcraft/vendor-probe
+cargo build --locked --offline --workspace
+cargo run --locked --offline -p vendor-probe -- ../samples/tdf122336.xlsx
+```
+
+No product files, root manifest, docs, plan, DELIVERY, `references/nekooffice` worktree, or git metadata were changed by this spike.

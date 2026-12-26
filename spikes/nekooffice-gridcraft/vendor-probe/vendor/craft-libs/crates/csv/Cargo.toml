@@ -1,0 +1,15 @@
+[package]
+name = "craft-csv"
+description = "Delimited text (CSV, TSV) and SYLK: encoding detection, delimiter sniffing, a bounded record parser, field quoting, and a SYLK (.slk) reader."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/storytold/craft-libs"
+
+[lints]
+workspace = true
+
+[dependencies]
+memchr = "2.8"
+thiserror = { workspace = true }

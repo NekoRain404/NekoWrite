@@ -1,0 +1,26 @@
+[package]
+name = "craft-xls"
+description = "Clean-room Excel 97-2003 workbook (.xls, BIFF8) reader: sheets, cell values, formulas as text, cell formats, layout and defined names."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/storytold/craft-libs"
+
+[lints]
+workspace = true
+
+[features]
+# `testing`: a writer of small BIFF8 workbooks, plain or encrypted, for the tests of crates that read them.
+test-support = []
+
+[dependencies]
+craft-cfb = { workspace = true }
+craft-sheet = { workspace = true }
+# RC4 and RC4 CryptoAPI encryption ([MS-OFFCRYPTO] 2.3.5, 2.3.6).
+md5 = { workspace = true }
+sha1 = { version = "0.10", default-features = false }
+# zlib-wrapped metafiles in the drawing group.
+miniz_oxide = "0.9"
+thiserror = { workspace = true }
+

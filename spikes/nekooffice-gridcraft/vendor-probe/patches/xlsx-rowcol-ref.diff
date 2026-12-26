@@ -1,0 +1,91 @@
+--- a/crates/xlsx/src/sheet.rs
++++ b/crates/xlsx/src/sheet.rs
+@@ -357,6 +357,19 @@
+     w.close();
+ }
+ 
++/// Parses a cell address written as 1-based `column_row` with an underscore (`1_1` is A1).
++/// Some producers (for example the LibreOffice tdf122336.xlsx fixture) write these instead of
++/// A1. Both numbers must be positive and inside the sheet grid.
++fn parse_underscore_ref(a: &str) -> Option<CellRef> {
++    let (col, row) = a.split_once('_')?;
++    if col.is_empty() || row.is_empty() || !col.bytes().all(|b| b.is_ascii_digit()) || !row.bytes().all(|b| b.is_ascii_digit()) {
++        return None;
++    }
++    let col: u32 = col.parse().ok()?;
++    let row: u32 = row.parse().ok()?;
++    (col >= 1 && row >= 1 && col <= MAX_COLS && row <= MAX_ROWS).then(|| CellRef::new(row - 1, col - 1))
++}
++
+ /// Reads rows one at a time, remembering where the last one ended.
+ #[derive(Default)]
+ pub(crate) struct RowReader {
+@@ -398,14 +411,30 @@
+         };
+         let mut next_col = 0u32;
+         for c in e.children("c") {
+-            let at = match c.attr("r") {
+-                Some(a) => match CellRef::parse(a.trim()) {
++            let at = match c.attr("r").map(str::trim) {
++                Some(a) => match CellRef::parse(a) {
+                     Some(p) => p,
+-                    None => {
+-                        self.dropped += 1;
+-                        self.dropped_cells += 1;
+-                        continue;
+-                    }
++                    None => match parse_underscore_ref(a) {
++                        Some(p) if next_col < MAX_COLS => {
++                            // LibreOffice's SheetDataContext::importCell rejects this malformed
++                            // reference and falls back to the next column in the row. Its FODS
++                            // output for tdf122336.xlsx puts the row-2 values at A2..H2 under the
++                            // matching headers, not at the numbers' columns; follow that
++                            // reference fallback and keep the cell instead of dropping it.
++                            // Only a coordinate that already matches the row's wire order
++                            // (`1_1` in row 1) is used as written.
++                            if p.row == index && p.col == next_col {
++                                p
++                            } else {
++                                CellRef::new(index, next_col)
++                            }
++                        }
++                        _ => {
++                            self.dropped += 1;
++                            self.dropped_cells += 1;
++                            continue;
++                        }
++                    },
+                 },
+                 None if next_col < MAX_COLS => CellRef::new(index, next_col),
+                 None => {
+@@ -593,6 +622,30 @@
+     }
+ 
+     #[test]
++    fn underscore_refs_fall_back_like_the_reference_importer() {
++        assert_eq!(parse_underscore_ref("1_1"), Some(CellRef::new(0, 0)));
++        assert_eq!(parse_underscore_ref("4_2"), Some(CellRef::new(1, 3)));
++        assert_eq!(parse_underscore_ref("0_1"), None);
++        assert_eq!(parse_underscore_ref("1_0"), None);
++        assert_eq!(parse_underscore_ref("A_1"), None);
++        assert_eq!(parse_underscore_ref("1_1_1"), None);
++        let mut r = RowReader::default();
++        let row1 = craft_xml::Options::local()
++            .parse(br#"<row r="1"><c r="1_1" t="str"><v>h1</v></c><c r="2_1" t="str"><v>h2</v></c></row>"#)
++            .unwrap();
++        let row2 = craft_xml::Options::local()
++            .parse(br#"<row r="2"><c r="1_2" t="n"><v>1</v></c><c r="4_2" t="str"><v>x</v></c><c r="30_2" t="str"><v></v></c></row>"#)
++            .unwrap();
++        let kept1 = r.row(&row1).unwrap();
++        let kept2 = r.row(&row2).unwrap();
++        assert_eq!(r.dropped, 0);
++        assert_eq!(kept1.cells.iter().map(|c| c.at.a1()).collect::<Vec<_>>(), ["A1", "B1"]);
++        // A mismatched numeric coordinate follows LibreOffice's next-column fallback (`4_2` →
++        // B2 in this row), keeping the row's wire order instead of dropping the cell.
++        assert_eq!(kept2.cells.iter().map(|c| c.at.a1()).collect::<Vec<_>>(), ["A2", "B2", "C2"]);
++    }
++
++    #[test]
+     fn rows_write_back() {
+         let xml = r#"<row r="3" spans="1:9" ht="20" customHeight="1" s="4" customFormat="1" outlineLevel="2" collapsed="1" hidden="1" thickBot="1"><c r="B3" s="2" t="s"><v>7</v></c><c r="C3"><f t="shared" ref="C3:C9" si="0" aca="1">A1*2</f><v>4</v></c><c r="D3"><f t="shared" si="0"/><v>0.1</v></c><c r="E3" t="e"><v>#SPILL!</v></c><c r="G3" t="b"><v>0</v></c><c r="H3" t="inlineStr"><is><t xml:space="preserve">in_x000A_line </t></is></c><c r="J3" t="str"><f>"a"&amp;"b"</f><v>a_x0009_b</v></c><c r="K3" t="d"><v>2024-01-01</v></c><c r="L3" s="1" cm="1" vm="2" ph="1"/></row>"#;
+         let read = |xml: &str| RowReader::default().row(&craft_xml::Options::local().parse(xml.as_bytes()).unwrap_or_default()).unwrap_or_default();

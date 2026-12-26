@@ -1,0 +1,13 @@
+[package]
+name = "gridcraft-functions"
+version = "0.20.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "GridCraft worksheet function library: math, statistics, text, dates, lookup, financial, engineering"
+
+[lints]
+workspace = true
+
+[dependencies]
+gridcraft-core = { workspace = true }
+regex = { workspace = true }

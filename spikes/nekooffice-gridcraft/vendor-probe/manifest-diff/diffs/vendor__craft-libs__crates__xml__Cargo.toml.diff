@@ -1,0 +1,25 @@
+--- original/vendor/craft-libs/crates/xml/Cargo.toml
++++ normalized/vendor/craft-libs/crates/xml/Cargo.toml
+@@ -1,11 +1,11 @@
+ [package]
+ name = "craft-xml"
+ description = "Bounded XML for hostile input: an owned element tree, streaming of repeated elements, a pull reader, escaping and a writer. No DTDs, no entity expansion."
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
+-rust-version.workspace = true
+-repository.workspace = true
++version = "0.1.0"
++edition = "2024"
++license = "MIT OR Apache-2.0"
++rust-version = "1.95"
++repository = "https://github.com/storytold/craft-libs"
+ 
+ [lints]
+ workspace = true
+@@ -15,5 +15,3 @@
+ thiserror = { workspace = true }
+ serde = { workspace = true, features = ["derive"] }
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }

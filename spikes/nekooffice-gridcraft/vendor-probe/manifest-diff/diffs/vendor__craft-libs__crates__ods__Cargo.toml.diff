@@ -1,0 +1,26 @@
+--- original/vendor/craft-libs/crates/ods/Cargo.toml
++++ normalized/vendor/craft-libs/crates/ods/Cargo.toml
+@@ -1,11 +1,11 @@
+ [package]
+ name = "craft-ods"
+ description = "OpenDocument spreadsheets (.ods): the tables of content.xml with typed cell values, displayed text, formulas, repeats and merged cells, on craft-odf."
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
+-rust-version.workspace = true
+-repository.workspace = true
++version = "0.1.0"
++edition = "2024"
++license = "MIT OR Apache-2.0"
++rust-version = "1.95"
++repository = "https://github.com/storytold/craft-libs"
+ 
+ [lints]
+ workspace = true
+@@ -20,6 +20,3 @@
+ craft-xml = { workspace = true }
+ thiserror = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-odf = { workspace = true }
+-craft-ods = { path = ".", features = ["test-support"] }

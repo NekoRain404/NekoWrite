@@ -1,0 +1,23 @@
+--- original/vendor/gridcraft/crates/xlsx/Cargo.toml
++++ normalized/vendor/gridcraft/crates/xlsx/Cargo.toml
+@@ -1,8 +1,8 @@
+ [package]
+ name = "gridcraft-xlsx"
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
++version = "0.20.0"
++edition = "2024"
++license = "MIT OR Apache-2.0"
+ description = "GridCraft file formats: XLSX (SpreadsheetML) and CSV import/export"
+ 
+ [lints]
+@@ -33,8 +33,3 @@
+ zip = { workspace = true }
+ sha2 = { workspace = true }
+ 
+-[dev-dependencies]
+-# Every registered function name, for the formula file-spelling test.
+-gridcraft-functions = { workspace = true }
+-craft-gridcraft-format = { workspace = true }
+-serde_json = { workspace = true }

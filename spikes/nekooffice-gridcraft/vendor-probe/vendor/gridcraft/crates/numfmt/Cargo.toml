@@ -1,0 +1,12 @@
+[package]
+name = "gridcraft-numfmt"
+version = "0.20.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "GridCraft number formats: Excel format codes, General display, TEXT()"
+
+[lints]
+workspace = true
+
+[dependencies]
+gridcraft-core = { workspace = true }

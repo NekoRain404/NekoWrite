@@ -1,0 +1,81 @@
+[workspace]
+resolver = "3"
+members = [
+  "probe",
+  "vendor/gridcraft/crates/core",
+  "vendor/gridcraft/crates/model",
+  "vendor/gridcraft/crates/formula",
+  "vendor/gridcraft/crates/functions",
+  "vendor/gridcraft/crates/calc",
+  "vendor/gridcraft/crates/numfmt",
+  "vendor/gridcraft/crates/math",
+  "vendor/gridcraft/crates/xlsx",
+  "vendor/craft-libs/crates/cfb",
+  "vendor/craft-libs/crates/csv",
+  "vendor/craft-libs/crates/drawingml",
+  "vendor/craft-libs/crates/math",
+  "vendor/craft-libs/crates/ods",
+  "vendor/craft-libs/crates/offcrypto",
+  "vendor/craft-libs/crates/opc",
+  "vendor/craft-libs/crates/xls",
+  "vendor/craft-libs/crates/xml",
+  "vendor/craft-libs/crates/xlsx",
+  "vendor/craft-libs/crates/sheet",
+  "vendor/craft-libs/crates/odf",
+  "vendor/craft-libs/crates/zip",
+]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
+[workspace.lints.clippy]
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
+
+[workspace.dependencies]
+gridcraft-core = { path = "vendor/gridcraft/crates/core" }
+gridcraft-model = { path = "vendor/gridcraft/crates/model" }
+gridcraft-formula = { path = "vendor/gridcraft/crates/formula" }
+gridcraft-functions = { path = "vendor/gridcraft/crates/functions" }
+gridcraft-calc = { path = "vendor/gridcraft/crates/calc" }
+gridcraft-numfmt = { path = "vendor/gridcraft/crates/numfmt" }
+gridcraft-math = { path = "vendor/gridcraft/crates/math" }
+gridcraft-xlsx = { path = "vendor/gridcraft/crates/xlsx" }
+
+craft-cfb = { path = "vendor/craft-libs/crates/cfb" }
+craft-csv = { path = "vendor/craft-libs/crates/csv" }
+craft-drawingml = { path = "vendor/craft-libs/crates/drawingml" }
+craft-math = { path = "vendor/craft-libs/crates/math" }
+craft-ods = { path = "vendor/craft-libs/crates/ods" }
+craft-offcrypto = { path = "vendor/craft-libs/crates/offcrypto" }
+craft-opc = { path = "vendor/craft-libs/crates/opc" }
+craft-xls = { path = "vendor/craft-libs/crates/xls" }
+craft-xml = { path = "vendor/craft-libs/crates/xml" }
+craft-xlsx = { path = "vendor/craft-libs/crates/xlsx" }
+craft-sheet = { path = "vendor/craft-libs/crates/sheet" }
+craft-odf = { path = "vendor/craft-libs/crates/odf" }
+craft-zip = { path = "vendor/craft-libs/crates/zip" }
+
+thiserror = "=2.0.21"
+serde = { version = "=1.0.229", features = ["derive", "rc"] }
+serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+chrono = { version = "=0.4.45", default-features = false, features = ["std", "clock"] }
+log = "=0.4.34"
+regex = { version = "=1.13.1", default-features = false, features = ["std", "unicode", "perf"] }
+quick-xml = "=0.42.0"
+zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }
+sha1 = { version = "=0.11.0", default-features = false }
+sha2 = { version = "=0.11.1", default-features = false }
+md5 = { package = "md-5", version = "=0.10.6", default-features = false }
+kurbo = "=0.13.1"
+
+ratex-parser = "=0.1.14"
+ratex-layout = "=0.1.14"
+ratex-types = "=0.1.14"
+ratex-font = "=0.1.14"

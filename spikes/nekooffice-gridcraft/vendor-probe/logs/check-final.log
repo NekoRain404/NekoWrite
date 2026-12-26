@@ -1,0 +1,26 @@
+    Checking craft-zip v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/zip)
+    Checking craft-opc v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/opc)
+    Checking craft-odf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/odf)
+    Checking craft-xlsx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/xlsx)
+    Checking craft-ods v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/craft-libs/crates/ods)
+    Checking gridcraft-xlsx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/vendor/gridcraft/crates/xlsx)
+    Checking vendor-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft/vendor-probe/probe)
+warning: unused dependency `log`
+  --> vendor/gridcraft/crates/calc/Cargo.toml:17:1
+   |
+17 | log = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `log`
+warning: `gridcraft-calc` (manifest) generated 1 warning
+warning: unused dependency `thiserror`
+  --> vendor/gridcraft/crates/core/Cargo.toml:13:1
+   |
+13 | thiserror = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `thiserror`
+warning: `gridcraft-core` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.68s

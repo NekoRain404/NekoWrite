@@ -1,0 +1,26 @@
+--- original/vendor/craft-libs/crates/drawingml/Cargo.toml
++++ normalized/vendor/craft-libs/crates/drawingml/Cargo.toml
+@@ -1,11 +1,11 @@
+ [package]
+ name = "craft-drawingml"
+ description = "DrawingML (ECMA-376 part 1, chapter 20) pieces shared by PPTX, DOCX and XLSX: EMU units and shape transforms, colours and colour transforms, preset shape geometry, custom geometry and text warps"
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
+-rust-version.workspace = true
+-repository.workspace = true
++version = "0.1.0"
++edition = "2024"
++license = "MIT OR Apache-2.0"
++rust-version = "1.95"
++repository = "https://github.com/storytold/craft-libs"
+ 
+ [lints]
+ workspace = true
+@@ -17,6 +17,3 @@
+ log = "0.4"
+ serde = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+-serde_json = { workspace = true }

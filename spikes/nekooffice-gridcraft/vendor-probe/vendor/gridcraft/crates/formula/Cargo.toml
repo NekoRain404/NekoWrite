@@ -1,0 +1,15 @@
+[package]
+name = "gridcraft-formula"
+version = "0.20.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "GridCraft formula language: lexer, parser, printer and reference adjustment"
+
+[lints]
+workspace = true
+
+[dependencies]
+gridcraft-core = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+unicode-general-category = "1.1"

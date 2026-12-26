@@ -1,0 +1,22 @@
+[package]
+name = "craft-ods"
+description = "OpenDocument spreadsheets (.ods): the tables of content.xml with typed cell values, displayed text, formulas, repeats and merged cells, on craft-odf."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/storytold/craft-libs"
+
+[lints]
+workspace = true
+
+[features]
+# `testing`: small `.ods` packages built in code, for the tests of crates that read them.
+test-support = []
+
+[dependencies]
+craft-odf = { workspace = true }
+craft-sheet = { workspace = true }
+craft-xml = { workspace = true }
+thiserror = { workspace = true }
+

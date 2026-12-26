@@ -1,0 +1,17 @@
+[package]
+name = "gridcraft-calc"
+version = "0.20.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "GridCraft calculation engine: dependency graph, recalculation, evaluator, dynamic arrays"
+
+[lints]
+workspace = true
+
+[dependencies]
+gridcraft-core = { workspace = true }
+gridcraft-formula = { workspace = true }
+gridcraft-functions = { workspace = true }
+gridcraft-numfmt = { workspace = true }
+gridcraft-model = { workspace = true }
+log = { workspace = true }

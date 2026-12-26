@@ -1,0 +1,8 @@
+build	0
+build-final	0
+check-final	0
+check-first	0
+generate-lockfile	101
+run-3d-reference	0
+run-tdf121887	0
+run-tdf122336	0

@@ -1,0 +1,26 @@
+--- original/vendor/craft-libs/crates/xlsx/Cargo.toml
++++ normalized/vendor/craft-libs/crates/xlsx/Cargo.toml
+@@ -1,11 +1,11 @@
+ [package]
+ name = "craft-xlsx"
+ description = "Excel workbooks (.xlsx, .xlsm, SpreadsheetML in an OPC package) and binary workbooks (.xlsb): the workbook part, shared strings, the styles tables and a worksheet's rows and cells as a stream, with every other part reachable for the caller."
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
+-rust-version.workspace = true
+-repository.workspace = true
++version = "0.1.0"
++edition = "2024"
++license = "MIT OR Apache-2.0"
++rust-version = "1.95"
++repository = "https://github.com/storytold/craft-libs"
+ 
+ [lints]
+ workspace = true
+@@ -21,6 +21,3 @@
+ craft-xml = { workspace = true }
+ thiserror = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+-craft-xlsx = { path = ".", features = ["test-support"] }

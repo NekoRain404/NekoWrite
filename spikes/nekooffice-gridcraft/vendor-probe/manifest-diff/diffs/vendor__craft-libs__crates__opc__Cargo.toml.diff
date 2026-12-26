@@ -1,0 +1,27 @@
+--- original/vendor/craft-libs/crates/opc/Cargo.toml
++++ normalized/vendor/craft-libs/crates/opc/Cargo.toml
+@@ -1,11 +1,11 @@
+ [package]
+ name = "craft-opc"
+ description = "Open Packaging Conventions (ECMA-376 Part 2): the ZIP container of DOCX, XLSX and PPTX files, with bounded reads, part names, relationships and content types, and a package writer."
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
+-rust-version.workspace = true
+-repository.workspace = true
++version = "0.1.0"
++edition = "2024"
++license = "MIT OR Apache-2.0"
++rust-version = "1.95"
++repository = "https://github.com/storytold/craft-libs"
+ 
+ [lints]
+ workspace = true
+@@ -20,7 +20,3 @@
+ thiserror = { workspace = true }
+ craft-zip = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-zip = { workspace = true, features = ["test-support"] }
+-# The tests build hostile archives by hand.
+-zip = { version = "9", default-features = false, features = ["deflate-flate2"] }

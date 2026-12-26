@@ -1,0 +1,19 @@
+--- original/vendor/craft-libs/crates/sheet/Cargo.toml
++++ normalized/vendor/craft-libs/crates/sheet/Cargo.toml
+@@ -1,11 +1,11 @@
+ [package]
+ name = "craft-sheet"
+ description = "Spreadsheet vocabulary shared by the spreadsheet format crates: cell positions and A1 text, cell values and error values, sheet-name quoting, Excel's built-in number formats and indexed colour palette."
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
+-rust-version.workspace = true
+-repository.workspace = true
++version = "0.1.0"
++edition = "2024"
++license = "MIT OR Apache-2.0"
++rust-version = "1.95"
++repository = "https://github.com/storytold/craft-libs"
+ 
+ [lints]
+ workspace = true

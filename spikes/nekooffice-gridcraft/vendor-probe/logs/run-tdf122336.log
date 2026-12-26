@@ -1,0 +1,27 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nko-sheets-vendor-probe/debug/vendor-probe ../samples/tdf122336.xlsx`
+file=../samples/tdf122336.xlsx
+bytes=2561 sheets=1 warnings=0 cached_formula_count=0 recalculated=true
+sheet=0 name="Sheet 1" rows=2 cols=11 cells=22 truncated=false
+  cell=A1 r=0 c=0 kind=text display="Uitvoeringsdatum" formula=None
+  cell=B1 r=0 c=1 kind=text display="Starttijd" formula=None
+  cell=C1 r=0 c=2 kind=text display="Eindtijd" formula=None
+  cell=D1 r=0 c=3 kind=text display="Klantnaam" formula=None
+  cell=E1 r=0 c=4 kind=text display="Omschrijving" formula=None
+  cell=F1 r=0 c=5 kind=text display="Naam locatie" formula=None
+  cell=G1 r=0 c=6 kind=text display="Bevestigd via App?" formula=None
+  cell=H1 r=0 c=7 kind=text display="Toegewezen werknemers" formula=None
+  cell=I1 r=0 c=8 kind=text display="Toegewezen voertuigen" formula=None
+  cell=J1 r=0 c=9 kind=text display="Toegewezen materialen" formula=None
+  cell=K1 r=0 c=10 kind=text display="Info" formula=None
+  cell=A2 r=1 c=0 kind=number display="12/25/2018" formula=None
+  cell=B2 r=1 c=1 kind=text display="11:30" formula=None
+  cell=C2 r=1 c=2 kind=text display="14:30" formula=None
+  cell=D2 r=1 c=3 kind=text display="Van Rompaey Marcus" formula=None
+  cell=E2 r=1 c=4 kind=text display="Kantoor / W / VRP" formula=None
+  cell=F2 r=1 c=5 kind=text display="Van Rompaey Marcus" formula=None
+  cell=G2 r=1 c=6 kind=text display="Neen" formula=None
+  cell=H2 r=1 c=7 kind=text display=". ANNULATIE" formula=None
+  cell=I2 r=1 c=8 kind=text display="" formula=None
+  cell=J2 r=1 c=9 kind=text display="" formula=None
+  cell=K2 r=1 c=10 kind=text display="" formula=None

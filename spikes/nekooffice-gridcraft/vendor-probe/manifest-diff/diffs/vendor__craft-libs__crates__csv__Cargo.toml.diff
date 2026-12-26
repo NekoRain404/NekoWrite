@@ -1,0 +1,19 @@
+--- original/vendor/craft-libs/crates/csv/Cargo.toml
++++ normalized/vendor/craft-libs/crates/csv/Cargo.toml
+@@ -1,11 +1,11 @@
+ [package]
+ name = "craft-csv"
+ description = "Delimited text (CSV, TSV) and SYLK: encoding detection, delimiter sniffing, a bounded record parser, field quoting, and a SYLK (.slk) reader."
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
+-rust-version.workspace = true
+-repository.workspace = true
++version = "0.1.0"
++edition = "2024"
++license = "MIT OR Apache-2.0"
++rust-version = "1.95"
++repository = "https://github.com/storytold/craft-libs"
+ 
+ [lints]
+ workspace = true
