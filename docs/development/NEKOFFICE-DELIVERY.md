@@ -10039,6 +10039,13 @@ cargo build --locked --offline --workspace --all-targets
 
 ## 12. 修订记录
 
+### 2026-12-26 · NKO-010/301[Slides] 依赖落盘/patch 批准（主审批准 vendored 方案与目录；未实现）
+
+- **依据**：NKO-010/301 冻结卡 v1 主审决定 3 / §6 / §11 HOLD（"依赖 vendored/pinned 位置、四项 patch 与 `Cargo.lock` 变更待主审批准"）。固定 Deckcraft `cf4aeb02` + craft-libs `c7f3ca30`；不得 path 到 `references/`。
+- **批准目录（与 Writer 的 `vendor/craft-libs`（craft-libs `c09cc994`）分开，不得混用/覆盖）**：`vendor/deckcraft/`（8 crates：anim、color、fonts、geom、model、pptx、render、text + LICENSE/NOTICE/ATTRIBUTION/licenses）与 `vendor/deckcraft-craft-libs/`（19 crates：audio、behavior、cfb、craft、drawingml、font-catalog、host、i18n、keymap、media、metafile、opc、pptx、text、theme、tracked、ui-macros、xml、zip + licenses）；来源、裁剪/清单改写按 `spikes/nekooffice-deckcraft/vendor-probe/`（commit `6c7eb96`：27 crates / 1172 文件 / 16,910,806B）的脚本与 PROVENANCE；**必须从固定 archive 重建并应用当前四项 patch**（`craft-libs-preview-limits.diff` `b483a5f7…` 1877 行、`deckcraft-render-fallible.diff` `8d32fc2a…` 121 行、`deckcraft-preview-limits.diff` `531e977f…` 160 行、`deckcraft-isolated-fonts.diff` `1464bdee…` 35 行；`manifest.tsv` `c4867277…` 24 行——vendor-probe 记录的旧 patch SHA `de69d515…`/`46f2096b…` 属早轮修订，必须用当前 SHA 并重跑 manifest 校验；patch 应用失败或 `after_sha256` 不符立即停止）。四项 patch + manifest 同步复制到 `crates/nekooffice-slides/patches/`（卡 §6.1）。
+- **依赖/锁**：`crates/nekooffice-slides/Cargo.toml` 用 path 依赖指向 `vendor/deckcraft`/`vendor/deckcraft-craft-libs` 的公开 crate（直接边 `deckcraft-pptx`/`deckcraft-model`/`deckcraft-render` 等按卡）；根 `Cargo.toml` 仅加 workspace member `crates/nekooffice-slides`（`exclude` 已含 vendor）；根 `Cargo.lock` 仅加 local path packages（约 27 个）+ 相对当前（Writer 提交后）锁重算的新增 registry（vendor-probe 快照时为 118 个、须全部在仓库自有 cache）；不新增 git source、不出现 `references/` path、不升级/删除已有包、不改无关版本；若 lock diff 超出立即停止回报。离线构建用仓库自有 cache（`apps/desktop/src-tauri/target/nko-craft-cargo-home` 可合并来源 `references/nekooffice/.spike-deckcraft/cargo-home`，仅复制、不写 host `~/.cargo`），记录 cache 清单/SHA，`--locked --offline` 验证。
+- **限制/边界**：`cargo fmt --all` 会把 local path deps（vendor）纳入格式化；vendor 保持上游原字节不 rustfmt，门禁用逐 member fmt 形式；vendor 不计业务行数预算；许可证延后。**未实现**，不完成 NKO-010/301/120/116；字体真窗 gate 仍是实施前 gate；串行 owner = integration owner（primary agent）；Writer 提交后再落盘。
+
 ### 2026-12-26 · NKO-010/301[Slides 只读 PPTX 预览首片设计冻结（冻结卡 v1）]（设计复审 GO + round-12 确认；未实现）
 
 - **依据**：非作者设计复审多轮 NO-GO → 第 10 轮 GO → 第 11 轮 P2 收口（commit `04aac2f`，probe 34 passed）→ 第 12 轮聚焦确认 **GO**（P2-1/P2-2/P2-3 关闭；P2-4 字体真窗 gate 保留）；冻结卡正文见上文 `### NKO-010/301 · Slides 只读 PPTX 预览首片（冻结卡 v1…）`（680 行 proposal 原文回填，§11.1 记录 4 项 patch SHA/manifest/证据）。
