@@ -1,0 +1,18 @@
+CMD: rustc --edition=2024 -D warnings -O spikes/nekooffice-lok/ipc_probe.rs -o references/nekooffice/elyoffice/engines/prebuilt/worker-ipc-probe/ipc_probe
+RUSTC_VERSION: rustc 1.100.1 (20ddd0171 2026-11-25)
+DF_BEFORE_AVAIL_BYTES: 235235168256
+COMPILE_EXIT_CODE=0
+SRC_LINES: 1966
+SRC_SHA256: 2cdb56e51fdfa1ba98a4aff52e14182139f6cf0ea0fc7697ac851756161e1914  spikes/nekooffice-lok/ipc_probe.rs
+BIN_BYTES: 4869864
+BIN_SHA256: 9e81b2f9640e1461095ca778254f5c20288877be7274095737fa89ebf5a4661f  references/nekooffice/elyoffice/engines/prebuilt/worker-ipc-probe/ipc_probe
+WORKER_PATH: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker
+WORKER_BYTES: 5029368
+WORKER_SHA256: 29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee  references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker
+KERNEL_INSTALL: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program
+KERNEL_ID: 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+KERNEL_LIB_SHA256: 9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d  references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/libmergedlo.so
+INPUT_PATH: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx
+INPUT_BYTES: 1088
+INPUT_SHA256: 755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e  spikes/nekooffice-lok/fixtures/input.docx
+DF_AFTER_AVAIL_BYTES: 235240665088

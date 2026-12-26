@@ -1,0 +1,29 @@
+CMD: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-ipc-probe/ipc_probe edges /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-ipc-probe/run-edges /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx
+RUSTC: rustc 1.100.1 (20ddd0171 2026-11-25)
+DF_BEFORE_AVAIL_BYTES: 235233120256
+EDGES_SOURCE max_frame=67108864 reply_cap_tile=67108848 wire=0.1.22+wire13 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+CASE ids_echo_duplicate_mismatch pass=true id0_echo=true idmax_echo=true hello_after_handshake_err=true duplicate_pair_first=true duplicate_second_id=777 mismatch_error_kind=InvalidData third_id=778 unknown_tag_err=true alive=true status=code=0 socket_gone=true temp_gone=true
+CASE zero_length_and_short_payload pass=true zero_len_build_ok=true zero_len_unknown_err=true short_payload_err=true alive=true status=code=0 socket_gone=true temp_gone=true
+CASE oversized_length_prefix pass=true prefix=67108865 not_hung=true stream_closed=true status=code=1 elapsed_ms=41 log_frame_read_failed=true log_cap_mentioned=true socket_exists=false temp_exists=true
+CASE partial_frame_timeout_then_complete pass=true read_timed_out=true waited_ms=402 alive_during_partial=true completed_reply_ok=true alive=true status=code=0 socket_gone=true temp_gone=true
+CASE partial_frame_then_close pass=true status=code=1 elapsed_ms=40 log_frame_read_failed=true socket_exists=false temp_exists=true
+CASE flood_backpressure_bounded pass=true paint_requests=24 paint_bodies_ok=24 paint_order_ok=true paint_reply_bytes=1573248 paint_ms=103 paint_drain_ms=3 tiny_requests=512 tiny_ok=512 tiny_order_ok=true events_skipped=1 alive_while_outbound_blocked=true alive=true status=code=0 socket_gone=true temp_gone=true bounded_bytes~=1573248+6656
+CASE shutdown_behind_pending pass=true reply_order=[71, 72] paint_body=1048592B shutdown_body=0B pending_answered_before_shutdown=true elapsed_ms=18 status=code=0 socket_gone=true temp_gone=true
+CASE shutdown_then_queued_dropped pass=true replies=[(100, 81, 0)] queued_id_82_answered=false eof=true status=code=0 socket_gone=true temp_gone=true
+CASE release_private_endpoint pass=true reply_ok_before_exit=true replies=[(100, 91, 0)] status=code=1 log_release_error=true stream_error="" socket_exists=false temp_exists=true
+CASE limits_oversize_tile_geometry pass=true max_frame=67108864 tile_reply_cap=67108848 requested_pixels_bytes=67108864 rejected_bad_geometry=true reply="bad tile geometry" alive=true status=code=0 socket_gone=true temp_gone=true
+CASE abrupt_hangup_after_load pass=true branch=write_failure_exit1 status=code=1 event_write_failed=true torn_down=false socket_exists=false temp_exists=true log_tail="[6165806cb90bcaf4481c48c4dca69cc4 2026-12-26T01:21:51.379Z WARN  ely_lok::worker::events] lok-worker: event write failed: Broken pipe (os error 32) | [6165806cb90bcaf4481c48c4dca69cc4 2026-12-26T01:21:51.379Z INFO  ely_l..."
+CASE reconnect_new_generation_after_hangup pass=true gen1_pid=2964472 gen1_doc=2383306219025596417 gen1_events_drained=1 gen1_status=code=0 gen1_socket_gone=true gen1_temp_gone=true reconnect_old_socket=NotFound gen2_pid=2964483 pid_changed=true gen2_doc=203202315887312897 doc_changed=true kind2=0 stale_frames_on_new_stream=0 old_doc_refused=true alive=true gen2_status=code=0 gen2_socket_gone=true gen2_temp_gone=true
+CASE crash_new_generation_stale_doc pass=true gen1_pid=2964507 gen1_doc=1011636596899840001 gen1_status=signal=9 kill_called=true socket1_exists=false crashed_temp_left=true gen2_pid=2964531 shared_profile=true pid_changed=true gen2_doc=1760222041945931777 doc_changed=true kind2=0 old_doc_refused=true alive=true gen2_status=code=0 gen2_socket_gone=true gen2_temp_gone=true crashed_temp_left_after_gen2=true
+INPUT_UNTOUCHED=true bytes=1088
+EDGE_GAPS peer_identity="Linux XDG_RUNTIME_DIR 0700 socket 0600 + euid only; Peer::of does not verify a peer credential" windows_macos="not tested (named pipe ACL/path identity unproven)" cancellation="no cancel tag on wire; disconnect/shutdown/drop only" idle_release="idle hand_over/RELEASE success path not exercised; private RELEASE fails fast" queue_limit="unbounded inbound mpsc; no exposed backpressure cap"
+LEFTOVER_WORKER_PROCS=0
+WORKDIR_SOCKETS_LEFT=0 PROFILE_TMP_LEFTOVERS=5
+EDGES_TOTAL_MS=3023 EDGES_CASES=13/13
+EDGES_OK 13/13
+EXIT_CODE=0
+DF_AFTER_AVAIL_BYTES: 235233116160
+WORKDIR_BYTES: 2390473
+SHA256_INPUT: 755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e  spikes/nekooffice-lok/fixtures/input.docx
+SHA256_SRC: 2cdb56e51fdfa1ba98a4aff52e14182139f6cf0ea0fc7697ac851756161e1914  spikes/nekooffice-lok/ipc_probe.rs
+SHA256_BIN: 9e81b2f9640e1461095ca778254f5c20288877be7274095737fa89ebf5a4661f  references/nekooffice/elyoffice/engines/prebuilt/worker-ipc-probe/ipc_probe

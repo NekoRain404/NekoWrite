@@ -1,0 +1,36 @@
+CMD: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-ipc-probe/ipc_probe protocol /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-ipc-probe/run-protocol /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx
+RUSTC: rustc 1.100.1 (20ddd0171 2026-11-25)
+DF_BEFORE_AVAIL_BYTES: 235236708352
+PROTOCOL_SOURCE max_frame=67108864 wire=0.1.22+wire13 input_bytes=1088 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+SPAWN name=protocol_s1 ready_ok=true spawn_ms=1 ready_line="ely-lok-worker: listening"
+HANDSHAKE pid=2963633 hello_ms=0 version=0.1.22+wire13
+BUILD_ID ok=true ms=89 body_bytes=160
+LOAD doc_id=2175942711188652033 kind=0 load_ms=105 url=file:///home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx
+CASE real_worker_spawn_hello_build_load pass=true ready_ok=true spawn_ms=1 hello_ms=0 pid=2963633 build_ok=true kind=0 load_ms=105
+LOAD_EVENTS_DRAINED count=1 seqs=[209]
+PIPELINE_DISTINCT order=[1001, 1002, 1003, 1004] order_ok=true paint_body=1048592B rev=Some(1) event_frames=1 events_between_replies=true events_ok=true alive=true ms=7 frames=[R(id=1001:ok:0B),E(fid=0:seq=216:doc=2175942711188652033:rev=1:469B),R(id=1002:ok:1048592B),R(id=1003:ok:32B),R(id=1004:ok:164B)]
+CASE pipeline_distinct_ids_slow_paint_edit pass=true order=[1001, 1002, 1003, 1004] paint_bytes=1048592 rev=Some(1) events=1 events_between_replies=true events_ok=true alive=true ms=7
+PIPELINE_LARGE_REQUEST payload_bytes=2097192 order=[1101, 1102] first_err_no_doc=true second_build_ok=true alive=true ms=1 frames=[R(id=1101:err:20B),R(id=1102:ok:164B)]
+CASE pipeline_large_payload_request pass=true payload_bytes=2097192 order=[1101, 1102] first_err_no_doc=true second_build_ok=true alive=true ms=1
+MULTI_EVENTS_DRAINED replies=3 order=[1201, 1202, 1203] order_ok=true events=3 event_seqs=[221, 226, 230] events_ok=true seqs_ok=true rev=Some(4) rev_moved=true alive=true ms=206 frames=[R(id=1201:ok:0B),E(seq=221),R(id=1202:ok:0B),E(seq=226),R(id=1203:ok:0B),E(seq=230)]
+CASE multiple_events_drain_and_correlation pass=true replies=3 order=[1201, 1202, 1203] events=3 event_seqs=[221, 226, 230] events_ok=true seqs_ok=true rev=Some(4) rev_moved=true alive=true ms=206
+CASE wait_notes_swallowed_no_reply pass=true wait_no_reply_first=true wait_nonzero_id_and_malformed_swallowed=true id_ignored=true
+CASE clean_shutdown_and_cleanup pass=true reply_ms=3 exit_ms=14 status=code=0 socket_exists=false temp_exists=false events_total=5
+INPUT_UNTOUCHED=true bytes=1088 sha_compared=true
+PROTOCOL_FACT framing="u32le_len + u8_tag + u64le_id + payload; cap=67108864; len>cap rejected before allocation; zero-length valid"
+PROTOCOL_FACT ids="worker echoes request id verbatim; no dedup or validation; id=0 and u64::MAX accepted; HELLO reply id=0; HELLO after handshake is unknown request 38"
+PROTOCOL_FACT ordering="single kernel-loop answer() processes queued requests FIFO; replies observed in request order; no out-of-order completion"
+PROTOCOL_FACT events="EVENTS tag=13 id=0 (UNASKED) from separate push thread; may interleave between replies; client must skip by tag"
+PROTOCOL_FACT wait="WAIT tag=37 consumed by reader without reply; id ignored; payload u64 1/0 adjusts wait count; malformed value logged"
+PROTOCOL_FACT backpressure="inbound queue is unbounded mpsc; outbound write holds shared OUT lock and blocks on full socket; no server-side read timeout; no cancellation tag; SHUTDOWN FIFO and exits immediately dropping queued requests"
+PROTOCOL_FACT client="ely-lok request() is one synchronous round trip with monotonic asked id and check_reply(); mismatch InvalidData then broken() kills/reaps; wire supports pipelining but client does not use it"
+LEFTOVER_WORKER_PROCS=0
+WORKDIR_SOCKETS_LEFT=0 PROFILE_TMP_LEFTOVERS=0
+PROTOCOL_TOTAL_MS=925 PROTOCOL_CASES=6/6
+PROTOCOL_OK 6/6
+EXIT_CODE=0
+DF_AFTER_AVAIL_BYTES: 235235758080
+WORKDIR_BYTES: 208811
+SHA256_INPUT: 755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e  spikes/nekooffice-lok/fixtures/input.docx
+SHA256_SRC: 2cdb56e51fdfa1ba98a4aff52e14182139f6cf0ea0fc7697ac851756161e1914  spikes/nekooffice-lok/ipc_probe.rs
+SHA256_BIN: 9e81b2f9640e1461095ca778254f5c20288877be7274095737fa89ebf5a4661f  references/nekooffice/elyoffice/engines/prebuilt/worker-ipc-probe/ipc_probe
