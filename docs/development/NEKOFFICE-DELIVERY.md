@@ -6901,6 +6901,553 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **矩阵 PASS**：`acceptance-x11` 与 `acceptance-wayland` 各 7 phases（en960 rich、ja420 truncated、zh_cn960 rich、es420 permission error、es960 rich、zh_cn960 reconciliation、zh_cn420 empty），共 72 张截图全部 hash/签名/尺寸通过；verify_fixture=0、POSTCHECK_OK、布局 all_ok；语义读 596、写 0、allowed/disallowed/mutations 0、无 settings/root 写；Reconciliation Check/Review 英文报告字节与剪贴板独立重算完全一致（1224/1236 B、1761/1781 B，match=true，feedback=requested），Recheck 清反馈。独立 accuracy 复核 **PASS WITH NOTES**（文字/计数/commit 数/marker 口径已修正，raw runroots 未改）。
 - **限制**：缺失 catalog/stale/block-char-unknown/size overflow/Busy/TicketExhausted 与真窗 live locale（仅按 LANG 分阶段）标 blocked；420 Check 面板既有布局部分行不可达（完整标签在 960 阶段验证）；420 权限错误正文需滚动可见（AT-SPI 精确匹配）；并发 target/debug 不用于验收，只读 pin 权威；Wayland KWin virtual+fake_input v6、X11 Xvfb+bwrap+xdotool，不称物理显示/IME；不宣称启动迁移全量本地化或 NKO-113。
 
+### NKO-130 · 随包引擎启动校验、可恢复状态与修复说明最小纵切（冻结卡 v2；设计复审两轮 GO；未实现）
+
+> 冻自 `apps/desktop/src-tauri/target/nko-engine-startup-design/proposal.md`（543 行）；首轮非作者设计 review NO-GO → 修订 → 二轮 GO → P2 收口；未实现，不完成 NKO-130。
+
+
+- 状态：**设计提案 v2**（首轮非作者 review `review-1.md` NO-GO 后修订；待复审）；**不是实现**，不代表 NKO-130 完成。
+- 状态：**冻结卡 v2（设计复审 GO，P2 已收口）**；**未实现**，不代表 NKO-130 完成。起草 2026-12-26；修订 2026-12-26。
+- Owner：`A/engine_startup`、`A/home` 的状态/命令接线（启动入口与 Home/Settings 串行交接）。
+- 本卡定位：NKO-130 的**真实主窗口可达最小纵切**。复用已审 NKO-127 `nekooffice-engine-pack` 契约、NKO-119 Linux engine-pack 只读 adapter 与现有 NKO-129 已验证根显示流程，交付随包引擎清单/资源/兼容性检查、Home/Settings 状态与修复说明、取消/generation/旧结果拒收。**不接入 116/108 握手、101/102 占位签、124 更新/签名/修复安装、501 打包，也不宣称任何引擎能力已启用。**
+
+## 1. 既有证据与复用边界（先读事实）
+
+- NKO-127（`crates/nekooffice-engine-pack`，commit `b92c9bc`）：纯 std 契约；`check_pack(&dyn EnginePackDiscoveryPort, &dyn EnginePackResourceProbePort, &DiscoveryRequest, &CompatibilityQuery, &CancelFlag) -> PackCheckOutcome`；`PackCheckOutcome` 精确包含 `Valid(EnginePackManifest)`、`DiscoveryMissing/Unreadable/TooLarge`、`ManifestInvalid(ManifestDecodeError)`、`Incompatible(Incompatibility)`、`ResourcesInvalid(ResourceValidationFailure)`、`Cancelled`。`MAX_MANIFEST_BYTES = 2 MiB`。manifest 不含签名；兼容值由消费者注入，不硬编码 NKO-001/015。
+- NKO-119 Linux adapter（commit `5860cd4`，`crates/nekooffice-platform/src/linux_engine_pack.rs`）：`LinuxEnginePackScope::open(root: &OsStr, manifests: &[(EngineId, ResourcePath)])` / `from_directory(OwnedFd, ...)`；同一 scope 实现 `EnginePackDiscoveryPort` + `EnginePackResourceProbePort`（使用 `nekooffice_engine_pack::CancelFlag`）；根 fd 持有、openat2 无 BENEATH/无回退、叶 `NONBLOCK|NOFOLLOW|NOCTTY|CLOEXEC`、读取后 `O_PATH` 重解析与完整 stat 签名复核、`expected+1` 有界读取/流式 SHA-256、Debug/Display 不输出原始根路径。**当前是 reviewed platform seam，无生产 caller；本卡首次给它真实产品 consumer（NKO-130 app 侧）**，adapter 本身不改。
+- NKO-129/现有 app：`startup_migration::VerifiedRootPresentation::Ready { target }` 在 `apps/nekooffice/src/startup_migration/verified_root/flow.rs` 发布；`startup_migration/wiring.rs:115-125` 的 effect 已消费该 signal。数据根验证流程保留；本卡只消费 `Ready` 作为引擎检查启动门，不把数据根验证误写成新完成。
+- 现有 101/103/107 的 Home/source 界面、`SettingsUi` 面板、`LocaleService`/`LocaleSnapshot` 六语言渲染与 `SettingsUi` 的 root 生命周期是唯一 UI 注入面；所有 UI 文案必须走 `MessageId`，不缓存翻译句。
+- **不存在的部分（必须诚实标为仍阻塞）**：116 生产 LOK/视图握手（等 120 隔离资格）、108 TeX worker/编译器握手（等 120/107）、101/102 占位签结算、124 的 readiness 发布/签名/更新/真实修复安装动作、F5 worker 断连恢复与恢复副本加载、501 真实打包布局/manifest。本卡不创建这些端口，不伪造成功。
+
+## 2. 唯一用户行为与范围
+
+### 2.1 本片交付（真实主窗口可达）
+
+本片只检查两个随包引擎（可配置目标列表，固定两项）：
+
+| 引擎 | EngineId（切片内） | 包内 manifest（逻辑布局） | 说明 |
+|---|---|---|---|
+| Office/LOK | `office` | `share/nekooffice/engine.json` | 只做 manifest/资源/兼容性只读检查；不启动 LOK worker |
+| TeX | `tex` | `share/nekooffice/tex/tex.json` | 只做 manifest/资源/兼容性只读检查；不启动 TeX worker/编译器 |
+
+- **启动顺序**：Home 初始可用；在 `VerifiedRootPresentation::Ready` 之前，Home/Settings 的引擎状态区显示 `waiting_root`，所有引擎能力保持禁用，不发起文件 IO。数据根 Ready 后自动进入一次后台检查（两个引擎**并行**，共享同一代次与同一个 `CancelFlag`；不阻塞 UI、Home、源码编辑）。若数据根变为 `Invalid`/未就绪，取消在途检查并把**所有**引擎行（含已完成 `Valid`/`Failed`/`Cancelled`）无条件重置为 `waiting_root`，清空快照 generation；再次 Ready 开新代次。
+- **检查结果展示**：Home 显示 `engine-status-home` 卡片；Settings 显示同一快照的 `engine-status-settings` 区块。每个引擎一行显示本地化名称与结果：
+  - 检查中：`checking` + 可用的 `Cancel check` 按钮；`Retry check` 不可用。
+  - 通过：`pack_matched`（清单/资源/兼容性均通过）+ **明确说明 worker 启动握手本片不存在，引擎功能仍禁用**；不出现“引擎可用/已启用”文案。
+  - 失败：`missing`、`root_unavailable`、`root_unsafe`、`root_permission`、`root_unsupported`、`unreadable`、`too_large`、`corrupt`、`incompatible`、`resource_invalid`、`stopped`；文案给出对应修复说明（重装完整包/检查权限/检查系统支持）。
+  - 取消：`cancelled`；仍禁用，可 `Retry check`。
+  - 终态（通过或失败）在数据根 Ready 时显示 `Retry check`；点击重开新代次；旧代结果迟到不得覆盖新代状态。
+- **所有引擎能力保持禁用**：无论 `Valid` 还是任意失败，`EngineCapabilityState` 只有 `Disabled(...)` 构造路径；`Valid` 时禁用原因是 `HandshakeUnavailable`（116/108 未接入且 120 隔离资格未判）；其余状态为 `WaitingForDataRoot`/`Checking`/`PackInvalid`/`CheckStopped`/`Cancelled`。**不添加假的 Office/Sheets/Slides/DOC/PDF 或 TeX 编译按钮**；当前不存在可被本片启用的引擎命令；已有 Home/source/Note 操作全部保持可用。未来 101/103/107/108/116/126/201/301/401 通过查询同一 snapshot 的 `capability_for` 门控，不在本片伪造消费。
+- **取消与重试**：`Cancel check` 仅 `checking` 时可点；取消请求只取消**当前代同一个** `CancelFlag`、清空 active 代次、将进行中行标为 `cancelled`，迟到结果拒收。`Retry check` 仅在数据根 Ready 且非 `checking` 时生效；重复点击不叠加 worker；重试必须创建新 `CancelFlag`。窗口关闭/dispose 取消当前代在途工作并使后续完成失效，不留下 UI 更新。
+- **修复说明而非修复动作**：只显示本地化修复说明与行内重新检查入口；**不实现**下载、更新、安装、替换文件、启动安装器或“修复安装”伪按钮（真实修复入口待 124/501）。`Root(PermissionDenied)` 提示检查安装权限，`Root(Unsupported)` 提示检查系统/文件系统支持且说明未回退，不把它们都误写成“重装即可修复”。
+- **Home 位置与禁用容器**：engine 面板放在 `open_flow_view::home_section` 的既有 `.disabled(move || note.home_actions_disabled())` 容器**之外的同级节点**（既有 Home 动作包在内层 disabled view；engine 面板不继承 prompt/open/save/trash 的 disabled），因此 `prompt_live`/`open_pending`/`save_pending`/`trash_panel_busy` 不会连带禁用 `Cancel check`/`Retry check`；engine 自身按钮仅由 snapshot（`is_checking`、`root_ready`、plan）控制。
+
+### 2.2 明确非目标 / 仍阻塞（不得写成完成）
+
+- 不完成 NKO-130 全量：不接 116/108 握手，不启动任何 worker/进程，不判断隔离资格/ABI 握手成功，不发布 readiness 给 124，不处理 116 断连/F5 恢复，不结算 101/102 占位签，不阻止尚未存在的引擎命令。
+- 不完成 NKO-127/119/124/501：不改 `nekooffice-engine-pack`、`nekooffice-platform` 既有 API/行为；不做签名、下载、激活、回滚、打包、AppImage/deb/rpm 验证。
+- 不实现 Office/Sheets/Slides/DOC/PDF 格式命令或 TeX 编译/预览；不触碰旧 `apps/desktop`、`NekoWite_win`、`release`、外部脚本；不改 docs。
+- 不把 Wayland/X11 的 Linux GTK4 真窗证据写成 Windows/macOS 支持或跨平台完成。所有协调值（EngineId、manifest 路径、TargetId、ABI）在 §3.5 标记为切片占位，不冻结 NKO-001/015/501 发布值。
+
+### 2.3 检查谁、为什么仍全部禁用
+
+- 本片检查 `office` 与 `tex` 两个逻辑包清单，覆盖 `missing/corrupt/版本不符/取消/陈旧结果/并发/旧代迟到/不可读` 的状态与 UI 行为；这是 E-01–03 中“随包清单完整性/状态/修复说明”的部分证据，不是 E-01–03 全流程通过（Office/Sheets 按钮、占位签、worker 握手均未实现）。
+- **无 handshake 必须保持禁用**：即使 `PackCheckOutcome::Valid`，116（Office/LOK）和 108（TeX）握手端口均未在本片注入/未通过 NKO-120 目标隔离资格；因此 `capability_for(office/tex)` 必须是 `Disabled(HandshakeUnavailable)`，不得启用任何引擎能力。`116/108/120` 仍阻塞，不能在本片通过 fake port 宣称可用。
+
+## 3. 数据、API、状态机与错误类型（冻结提案）
+
+### 3.1 模块与依赖方向
+
+- 新增 app 模块 `apps/nekooffice/src/engine_startup.rs` 及子模块（见 §5）。纯状态机不依赖 NSH 信号；UI 层只订阅不可变 `EngineStartupSnapshot` 并翻译 `MessageId`；平台/引擎包均通过注入的 `Arc<dyn EngineStartupChecker>` 使用，UI/状态机不直接读文件、环境或全局变量。
+- `engine_startup` 复用 `nekooffice_engine_pack::{EngineId, ResourcePath, CompatibilityQuery, QueryError, VersionToken, BuildId, ManifestDecodeError, ManifestError, Incompatibility, ResourceValidationFailure, CancelFlag, check_pack}` 与 `nekooffice_platform::{LinuxEnginePackScope, LinuxEnginePackOpenError}`；不复制 manifest 解析、资源探测、openat2 或哈希逻辑。
+- app 新增本地 path 依赖 `nekooffice-engine-pack`（`apps/nekooffice/Cargo.toml`）；`Cargo.lock` 仅增加 `nekooffice-app -> nekooffice-engine-pack` 本地边，无外部依赖/版本变化。
+
+### 3.2 公开类型（`engine_startup::model` / `engine_startup::state`）
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct EngineStartupGeneration(NonZeroU64);
+impl EngineStartupGeneration {
+    pub fn get(self) -> u64;
+    pub fn next(self) -> Option<Self>; // checked_add; 溢出返回 None
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EngineStartupTargetError { QueryEngineMismatch { engine: EngineId, query_engine: EngineId } }
+impl std::fmt::Display + std::error::Error for EngineStartupTargetError {}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EngineStartupTarget {
+    engine: EngineId,
+    manifest: ResourcePath,
+    label: MessageId,          // EngineStatusOffice / EngineStatusTex
+    query: CompatibilityQuery, // query.engine() == engine 由构造器强制
+}
+impl EngineStartupTarget {
+    pub fn new(engine: EngineId, manifest: ResourcePath, label: MessageId,
+               query: CompatibilityQuery) -> Result<Self, EngineStartupTargetError>;
+    pub fn engine(&self) -> &EngineId;
+    pub fn manifest(&self) -> &ResourcePath;
+    pub fn label(&self) -> MessageId;
+    pub fn query(&self) -> &CompatibilityQuery;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EngineStartupPlanError {
+    NoTargets,
+    DuplicateEngine { engine: EngineId },
+    Target(EngineStartupTargetError),
+    Query(QueryError),
+}
+impl std::fmt::Display + std::error::Error for EngineStartupPlanError {}
+impl From<EngineStartupTargetError> for EngineStartupPlanError { /* Target(..) */ }
+impl From<QueryError> for EngineStartupPlanError { /* Query(..) */ }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EngineRootFailure {
+    InvalidRoot, NoManifests, DuplicateEngine,
+    Missing, NotDirectory, UnsafePath, PermissionDenied, Unsupported, Unavailable,
+} // 从 LinuxEnginePackOpenError 一对一映射；无原始路径（DuplicateEngine payload 丢弃）
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EngineStartupFailure {
+    Root(EngineRootFailure),
+    DiscoveryMissing,
+    DiscoveryUnreadable,
+    DiscoveryTooLarge { limit: usize },
+    ManifestInvalid(ManifestDecodeError),
+    Incompatible(Incompatibility),
+    ResourcesInvalid(ResourceValidationFailure),
+    Stopped,   // worker panic/join 失败
+    Exhausted, // generation 溢出，fail-closed
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EngineCheckOutcome {
+    Valid { version: VersionToken, build_id: BuildId },
+    Cancelled,
+    Failed(EngineStartupFailure),
+}
+
+pub trait EngineStartupCheckRun: Send + Sync {
+    fn check(&self, target: &EngineStartupTarget, cancel: &CancelFlag) -> EngineCheckOutcome;
+}
+pub trait EngineStartupChecker: Send + Sync {
+    fn begin_run(&self) -> Arc<dyn EngineStartupCheckRun>;
+}
+
+pub struct EngineStartupPlan { checker: Arc<dyn EngineStartupChecker>, targets: Vec<EngineStartupTarget> }
+impl EngineStartupPlan {
+    pub fn with_checker(checker: Arc<dyn EngineStartupChecker>, targets: Vec<EngineStartupTarget>)
+        -> Result<Self, EngineStartupPlanError>;
+    #[cfg(target_os = "linux")]
+    pub fn from_package_root(pack_root: Option<std::path::PathBuf>, targets: Vec<EngineStartupTarget>)
+        -> Result<Self, EngineStartupPlanError>;
+    pub fn targets(&self) -> &[EngineStartupTarget];
+    pub fn begin_run(&self) -> Arc<dyn EngineStartupCheckRun>;
+}
+impl std::fmt::Debug for EngineStartupPlan { /* target count + engine ids only */ }
+```
+
+- 上述所有公开错误/结果/模型类型均按块内派生 `Clone/Debug/PartialEq/Eq`（必要时 `Copy`），可直接 `assert_eq`；`EngineStartupGeneration` 另有 `PartialOrd/Ord`；`EngineStartupTargetError`/`EngineStartupPlanError` 实现 `Display + std::error::Error`。
+- `EngineStartupPlan::with_checker/from_package_root` 校验非空、unique EngineId；`EngineStartupTarget::new` 校验 `query.engine() == engine`；`profile::slice_targets()` 返回 `Result<Vec<EngineStartupTarget>, EngineStartupPlanError>` 并用 `?` 复用上述 `From<QueryError>/From<EngineStartupTargetError>`。`EngineStartupPlan`/`LinuxEngineStartupChecker`/CheckRun 的 `Debug` 只显示目标数/引擎 ID/脱敏根，不显示根路径；不实现 `Display` 输出路径。
+- **`EngineStartupUi` 为 Copy handle（仅构造于 Some plan）**：`#[derive(Clone, Copy)] pub(crate) struct EngineStartupUi { snapshot: Signal<EngineStartupSnapshot>, runtime: Stored<Runtime>, task_owner: Owner }`；`Runtime`（放在 `Stored` 内）持有 `plan: Arc<EngineStartupPlan>`、`state: EngineStartupState`、`active_run: Option<Arc<dyn EngineStartupCheckRun>>`。`EngineStartupUi::new(plan: Arc<EngineStartupPlan>)`（**不提供 Option 构造**；`build(None)->None` 时不创建 UI、不创建空 state/snapshot，也不存在 plan=None 的 `root_ready_changed`/`capability_for` 语义）；`snapshot_signal()`、`capability_for(&EngineId)`、`root_ready_changed(bool)`、`retry()`、`cancel()`、`dispose()` 均为 `pub(crate)`（面板/wiring 真实使用，不使用 `#[allow(dead_code)]`）。不把 `Arc` 直接放在 Copy handle 字段中；`NoteUi` 的 `Option<EngineStartupUi>` 仍满足 `Clone + Copy`。`state = EngineStartupState::new(plan.targets().to_vec())`（targets 已由 plan 保证非空/唯一）。
+- `AppProps` 新增 `engine_startup: Option<Arc<EngineStartupPlan>>`（默认 `None`）；`AppProps::PartialEq` 对该字段按 `(None,None)=>true; (Some(a),Some(b))=>Arc::ptr_eq(a,b); _=>false` 比较，与现有端口一致；builder `with_engine_startup(plan: Arc<EngineStartupPlan>)`；两个既有构造函数都初始化 `None`。
+
+### 3.3 不可变快照与状态/禁用原因
+
+```rust
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EngineStartupSnapshot {
+    generation: Option<EngineStartupGeneration>, // 当前展示代次；见下方语义
+    root_ready: bool,
+    entries: Vec<EngineStartupEntry>, // 固定 target 顺序
+}
+impl EngineStartupSnapshot {
+    pub fn entries(&self) -> &[EngineStartupEntry];
+    pub fn generation(&self) -> Option<EngineStartupGeneration>;
+    pub fn root_ready(&self) -> bool;
+    pub fn is_checking(&self) -> bool;
+    pub fn capability_for(&self, engine: &EngineId) -> EngineCapabilityState;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EngineStartupEntry {
+    engine: EngineId,
+    label: MessageId,
+    status: EnginePackStatus,
+}
+impl EngineStartupEntry {
+    pub fn engine(&self) -> &EngineId;
+    pub fn label(&self) -> MessageId;
+    pub fn status(&self) -> &EnginePackStatus;
+    pub fn capability(&self) -> EngineCapabilityState;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EnginePackStatus {
+    WaitingForDataRoot,
+    Checking { generation: EngineStartupGeneration },
+    Valid { generation: EngineStartupGeneration, version: VersionToken, build_id: BuildId },
+    Failed { generation: Option<EngineStartupGeneration>, failure: EngineStartupFailure },
+    Cancelled { generation: EngineStartupGeneration },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EngineCapabilityState { Disabled(EngineDisabledReason) }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EngineDisabledReason {
+    Unconfigured, WaitingForDataRoot, Checking, PackInvalid, CheckStopped,
+    Cancelled, HandshakeUnavailable,
+}
+```
+
+- `EngineStartupEntry::capability()` 是唯一映射：`WaitingForDataRoot -> WaitingForDataRoot`、`Checking -> Checking`、`Valid -> HandshakeUnavailable`、`Cancelled -> Cancelled`、`Failed(Stopped|Exhausted) -> CheckStopped`、其他 `Failed -> PackInvalid`。未知 EngineId 或无 plan 的查询 fail-closed 为 `Disabled(Unconfigured)`。**本片没有任何 `Enabled` 构造路径**；`EngineCapabilityState` 在本片只有 `Disabled` 变体（不添加 `Enabled` 变体以避免伪启用；未来添加 `Enabled` 是显式 API/行为扩展，必须经非作者 review 且等 116/108/120 通过后另卡接入）。
+- **快照 `generation` 语义冻结**：`snapshot.generation()` 等于 state 的 `current_generation`：初始/Waiting 为 `None`；`Start` 后 `Checking` 为 `Some(gen)`；全部/部分终态保留 `Some(gen)`；`cancel()` 后保留 `Some(gen)`（进行中行 `Cancelled{gen}`、已完成行保留同 gen 结果）；`root_ready(false)` 无条件重置全部 entries 为 `WaitingForDataRoot` 并将 `generation()` 设为 `None`；generation 溢出时为 `None`（entries `Failed { generation: None, failure: Exhausted }`）；`dispose()` 后不再发布快照，迟到 completion 返回 Stale。
+- **快照路径契约冻结**：快照不包含宿主根/绝对路径、根 fd、原始 manifest 字节或 `EnginePackManifest` 全文；**允许** engine-pack 结构化错误中的包内相对逻辑 `ResourcePath`（例如 `ManifestDecodeError::Validation(ManifestError::DuplicateResourcePath { path })`）保留在 `EngineStartupFailure::ManifestInvalid` 的 payload 与 `Debug` 中用于诊断（`ResourcePath` 非宿主路径）；**UI 永不渲染任何路径字段**。测试用唯一 token 根路径断言快照/Debug/UI 文本不含它，并用包内 `ResourcePath` 断言 payload 被保留且不进入 UI 文案。
+- `EngineStartupEntry::capability()` 与 `EngineStartupSnapshot::capability_for` 是公开 API；Home/Settings 面板真实调用 `entry.capability()` 决定 disabled reason/状态呈现（并作为测试/未来命令门控公开查询），不使用 `#[allow(dead_code)]`；`EngineStartupUi::capability_for` 供面板/测试真实使用。严格 clippy/rustc 下相关方法不得触发 dead_code。
+
+### 3.4 生产 checker（复用 Linux adapter，严格只读）
+
+`engine_startup/linux_checker.rs`（`#[cfg(target_os = "linux")]`）：
+
+- `LinuxEngineStartupChecker { package_root: Option<PathBuf>, manifests: Vec<(EngineId, ResourcePath)> }`（`Debug` 手动脱敏：`package_root: <redacted>`/manifest 数量）。`EngineStartupPlan::from_package_root(Some(root), targets)` 在构造 checker 时冻结 `manifests = targets.iter().map(|t| (t.engine().clone(), t.manifest().clone())).collect::<Vec<_>>()`（与 targets 一一对应；`from_package_root(None, targets)` 同样派生 manifests 但 root=None）；`with_checker` 不推断或改写 checker 内部映射。`begin_run()` 返回 `Arc<dyn EngineStartupCheckRun>`；`EngineStartupUi` 每个 generation 只调用一次 `begin_run()`，同一 generation 的两个引擎 worker 共享同一个 `Arc<dyn EngineStartupCheckRun>` 身份（测试断言 `Arc::ptr_eq` 与调用次数；stale/retry 代不复用旧 run；retry 创建新 run）。
+- `LinuxEngineStartupCheckRun` 持有 root/manifests + 共享的 `SharedRoot { state: Mutex<RootCache>, wake: Condvar }`：
+  ```rust
+  enum RootCache {
+      Unopened,
+      Opening,
+      Done(Result<Arc<LinuxEnginePackScope>, EngineRootFailure>),
+  }
+  ```
+  - **取消门在最前（P1-3）**：`check(target, cancel)` 第一行 `if cancel.is_cancelled() { return EngineCheckOutcome::Cancelled; }`，早于读取缓存与任何 root open；**预取消绝不发起 `openat2`、绝不返回/缓存 root 失败**。
+  - `root_scope(cancel) -> Result<Arc<LinuxEnginePackScope>, RootLookupError>`（`RootLookupError::{Cancelled, Failed(EngineRootFailure)}`）的等待循环冻结为：先查取消 → 锁内循环 `loop { if cancel.is_cancelled() -> Err(Cancelled); match state { Done(Ok(s)) => 最后一次查取消后返回 Ok/Err(Cancelled); Done(Err(f)) => 最后一次查取消后返回 Err(Failed(f))/Err(Cancelled); Opening => { guard = wake.wait_timeout(guard, 25ms) 的可中断等待; continue; } Unopened => { state=Opening; drop guard; 锁外 open; ... } } }`。`Opening` 等待使用 `wait_timeout`（约 20–25 ms）循环并每次醒来先查 `cancel.is_cancelled()`（`CancelFlag::cancel()` 无 notify，故不能依赖无超时 `wait` 即时唤醒）；opener 完成/放弃均 `notify_all`；waiter 醒来若缓存因取消被恢复为 `Unopened` 且自身未取消则回到循环竞争成为 opener（不会无结果离开）。`Unopened` 打开在锁外执行：`LinuxEnginePackScope::open(root.as_os_str(), &manifests)`（`root=None` 直接产生 `RootFailure::Unavailable`，不调用 open）；拿到结果后锁内**先在锁内查取消**：若已取消则恢复 `Unopened`、`notify_all`、返回 `Cancelled`（**不缓存失败也不缓存被取消的结果**）；否则缓存 `Done(Ok(Arc<Scope>))` / `Done(Err(root_failure))` 并 `notify_all`。所有路径（缓存命中 Ok/Err、open 返回 Ok/Err、wait 醒来）在返回前都做最终 `cancel.is_cancelled()` 检查并优先返回 `Cancelled`；该最终检查是取消线性化点，检查之后到达的取消按既有 `CancelFlag` 规则不追溯（不把已观察到取消的调用缓存为 root 失败）。锁内不持有 root open 或 `check_pack`；`check_pack` 始终在锁外并发执行。`openat2` 本身不可中断：opener 线程可能停在 kernel open 上直至返回；waiter 由 `wait_timeout` 约束在约 25 ms 内观察取消，不夸称 root open 即时取消（§9 记录延迟上界）。
+  - 缓存失败的语义：非取消调用观察到 `Done(Err(f))` 时返回 `Failed(Root(f))`；同一 run 的第二个引擎直接读缓存（不重复 open）；新 run/retry 重新 open，修复后恢复；打开失败不会缓存给未来代次。
+  - **同一 run 共享 root fd 锚定**：两个引擎使用同一个 `Arc<LinuxEnginePackScope>`，同一代次的两个检查锚定同一根目录 inode；即使检查中/第一引擎完成后根路径被重命名或替换，第二引擎仍读旧 inode（确定性测试见 §7）。取消发生在 open/wait 期间时返回 `Cancelled`，不把取消后的 root 失败写入缓存。
+- `check` 取得 scope 后再次检查 `cancel.is_cancelled()` → `Cancelled`，再走 `run_with_scope(&scope, target, cancel)`（`root_scope` 返回 Err 时 `check` 也先经返回前的取消检查，已观察取消返回 `Cancelled`，否则 `Failed(Root)`）：
+  ```rust
+  fn run_with_scope(scope: &LinuxEnginePackScope, target: &EngineStartupTarget,
+                    cancel: &CancelFlag) -> EngineCheckOutcome;
+  fn map_pack_check_outcome(outcome: PackCheckOutcome) -> EngineCheckOutcome;
+  fn map_root_error(error: LinuxEnginePackOpenError) -> EngineRootFailure;
+  ```
+  `run_with_scope` 内部调用 `check_pack(scope, scope, &DiscoveryRequest::new(target.engine().clone()), target.query(), cancel)` 并由 `map_pack_check_outcome` 映射：
+  - `Valid(manifest)` → `Valid { version: manifest.version().clone(), build_id: manifest.build_id().clone() }`（不保留完整 manifest）；`Cancelled` → `Cancelled`
+  - `DiscoveryMissing/Unreadable/TooLarge{limit}` → `Failed(DiscoveryMissing/DiscoveryUnreadable/DiscoveryTooLarge{limit})`
+  - `ManifestInvalid(error)` → `Failed(ManifestInvalid(error))`；`Incompatible(error)` → `Failed(Incompatible(error))`；`ResourcesInvalid(failure)` → `Failed(ResourcesInvalid(failure))`
+  `map_root_error` 一对一映射：`InvalidRoot→InvalidRoot`、`NoManifests→NoManifests`、`DuplicateEngine{..}→DuplicateEngine`（丢弃 engine payload）、`RootMissing→Missing`、`RootNotDirectory→NotDirectory`、`RootUnsafePath→UnsafePath`、`RootPermissionDenied→PermissionDenied`、`RootUnsupported→Unsupported`、`RootUnavailable→Unavailable`。
+- 生产组合边界（`identity.rs`）：冻结 `fn package_root_from_exe(exe: &Path) -> Option<PathBuf>`（返回**拥有所有权**的 `PathBuf`，不是借用临时值）：
+  - 要求 `exe.is_absolute()`；拒绝任一 `Component::CurDir`/`Component::ParentDir`；取 `exe.parent()?.parent()?`；根为空或 `/` 返回 `None`；返回 `Some(root.to_path_buf())`。
+  - `identity.rs`：`let package_root = std::env::current_exe().ok().and_then(|exe| package_root_from_exe(&exe));`；`let targets = profile::slice_targets().expect(...)`（静态常量 profile，单元测试验证合法，不来自用户输入）；`EngineStartupPlan::from_package_root(package_root, targets)`；`from_package_root(None, targets)` 仍返回合法 plan（checker 的 root 为 None → `Root(Unavailable)`，UI 显示两行 `root_unavailable`），不是“无 caller”。不在 UI/状态机读 `current_exe`/env。
+  - 不在生产环境读取任何新增测试环境变量；不修改 `apps/desktop` 旧端。
+- 生产 checker 只读：无写文件/临时文件/进程/网络/签名/环境读取；仅复用 `LinuxEnginePackScope::open` 与 `check_pack`。`run_with_scope`/`map_pack_check_outcome`/`map_root_error` 为 `pub(super)` 纯辅助（除 check_pack 外），测试可覆盖全部变体。**测试访问面冻结**：`tests_checker.rs` 是 crate 内 `#[cfg(test)] mod tests_checker;` 单元模块（不是集成测试），可调用 `pub(super)` 的 `run_with_scope`/`map_*` 及 `LinuxEngineStartupCheckRun` 的 `#[cfg(test)] pub(super) fn root_open_calls(&self) -> usize`（`root_open_calls: AtomicUsize` 字段仅 `#[cfg(test)]`，编译期裁剪，生产无状态/无 env 钩子）；`tests/engine_startup/real_pack.rs` 是集成测试（库不以 `cfg(test)` 编译），**只走公共 API**（`EngineStartupPlan::from_package_root`/`begin_run`/`check`/Headless App），不读取 counter 或调用 `pub(super)` helper。`EngineStartupState` 提供 `#[cfg(test)] pub(crate) fn with_last_generation_seed(targets, last_used: u64) -> Self` 供 state 单元测试 seed `u64::MAX` 溢出；生产构造只经 `new(targets)`（last_generation=0）。
+
+### 3.5 切片 profile（provisional，不冻结发布值）
+
+`engine_startup/profile.rs` 是唯一常量点：
+
+```text
+OFFICE_ENGINE_ID = "office"; OFFICE_MANIFEST = "share/nekooffice/engine.json"
+TEX_ENGINE_ID = "tex";       TEX_MANIFEST = "share/nekooffice/tex/tex.json"
+SLICE_TARGET_ID = "linux-x86_64"
+OFFICE_ABI = AbiContract(id="office-abi", version=1)
+TEX_ABI = AbiContract(id="tex-abi", version=1)
+required_capabilities = []
+```
+
+- `slice_targets() -> Result<Vec<EngineStartupTarget>, EngineStartupPlanError>` 用 `CompatibilityQuery::new(...)?` 与 `EngineStartupTarget::new(...)?` 构造两项；错误经 §3.2 的 `From` 转为 `EngineStartupPlanError`（不 panic/不 `?` 到不匹配错误类型）。单元测试断言静态 profile 构造成功、目标唯一、query engine 匹配。
+- **这些值是本切片的 provisional 逻辑 profile，不是 NKO-001/015 冻结的 target/ABI 数值，也不是实际 LOK/TeX 版本**；不写 `lok-wire=13`、semver 或包名推断。NKO-001/015 冻结后替换此文件常量；NKO-501 必须产出匹配此 profile 的 manifest 或由主审同步更新 profile（仅改这一处）。测试 fixture 使用该 profile（或显式注入的等价 profile）生成真实 manifest 字节。
+
+### 3.6 状态机（纯 `EngineStartupState`，与 NSH 解耦）
+
+内部状态：`targets`（顺序固定）、`root_ready: bool`、`alive: bool`、`last_generation: u64`（单调计数器，0 未用）、`current_generation: Option<Generation>`、`active: Option<ActiveGeneration { generation: EngineStartupGeneration, cancel: CancelFlag }>`、`entries: Vec<EnginePackStatus>`。`CancelFlag` 唯一所有权契约：**每代恰好创建一个 `CancelFlag::new()` 并存入 `active`；`Start` 命令携带其 clone 给 UI/两个 worker；`cancel()`/`root_ready(false)`/`dispose()` 只对该当前代 flag 调 `cancel()`（返回同一 flag clone 的 `Cancel` 命令用于观察/测试）；retry/root 重新 Ready 分配新 flag，绝不复用旧 flag；旧代 completion 因 `active` 不匹配/已清空返回 `Stale`，不发布快照。**
+
+命令类型（`pub(crate)`）：`EngineStartupCommand::{ None, Start { generation, targets: Vec<EngineStartupTarget>, cancel: CancelFlag }, Cancel { cancel: CancelFlag } }`。`complete` 返回 `CompleteResult::{ Stale, Accepted { finished: bool } }`；只有 `Accepted` 才更新/发布快照。
+
+| 事件 | 前置 | 状态变化 | 输出/副作用 |
+|---|---|---|---|
+| `new(targets)` | target 已校验 | 所有 entry `WaitingForDataRoot`；`root_ready=false`；`active=None`；`current_generation=None`；`alive=true` | 无 worker |
+| `root_ready(true)` | `alive`；`root_ready==false` | `root_ready=true`；分配下一非零 generation（checked_add 溢出见下）；`CancelFlag::new()` 唯一创建并存入 `active`；entries 全 `Checking{gen}`；`current_generation=Some(gen)` | 返回 `Start { generation, targets, cancel: flag.clone() }`；同代只启动一次；若已 true 则幂等 no-op |
+| `root_ready(false)` | `root_ready==true` | `root_ready=false`；若有 active，对当前 flag `cancel()` 并取走 active；**无条件**将**所有** entries（含终态 Valid/Failed/Cancelled）重置为 `WaitingForDataRoot`；`current_generation=None` | 若有 active 返回 `Cancel { cancel: same_flag }`；迟到 completion 全部 `Stale`，不再发布旧状态 |
+| `retry()` | `alive && root_ready && active.is_none()` | 分配下一非零 generation；创建**新** `CancelFlag::new()`；entries 全部 `Checking{gen}`；`current_generation=Some(gen)`；`active=Some(gen, new_flag)` | 返回 `Start { .., cancel: new_flag.clone() }`；若 `active.is_some()` / `!root_ready` / `!alive` → no-op；溢出见下 |
+| `cancel()` | `alive && active.is_some()` | 取走 active，对其当前 flag 调用 `cancel()`；把 `Checking{gen}` entry 置 `Cancelled{gen}`；已完成 entry 保留；`current_generation=Some(gen)`；`root_ready` 不变 | 返回 `Cancel { cancel: same_flag }`；`active=None`，同 gen 后续 completion 全部 `Stale`；无 active 时 no-op |
+| `complete(gen, engine, outcome)` | `alive`、`active==Some(gen)`、存在 engine 且 entry 为 `Checking{gen}` | `Valid -> Valid{gen,..}`；`Cancelled -> Cancelled{gen}`；`Failed(f) -> Failed{Some(gen), f}`；若所有 entry 非 Checking 则 `active=None`（保留 `current_generation=Some(gen)`） | `Accepted{finished}` 时 UI 发布新快照；重复/未知 engine/旧 gen/非 Checking entry 返回 `Stale`，不改状态、不发布快照 |
+| `dispose()` | 任意 | `alive=false`；若有 active 对当前 flag `cancel()`、取走 active、将 Checking entry 置 `Cancelled{gen}`；不再发布 UI 快照 | 返回 `Cancel { same_flag }`（若有）；之后 completion 全部 `Stale` |
+| generation 溢出 | start/retry 需要 `last_generation.checked_add(1)` 失败 | 不建 flag、不启动 worker；`current_generation=None`；所有 entry `Failed { generation: None, failure: Exhausted }`；`active=None`；**`root_ready` 保持为 true**（不改变 root Ready） | 无 `Start`；`root_ready_changed(true)` 因已 true 是幂等 no-op，不会反复重入；`retry()` 仍会 fail-closed 为同一 `Exhausted` 状态 |
+
+- **active_run 与快照发布冻结（P2-新2）**：`Runtime.active_run` 在每次 `Start` 时置为 `Some(plan.begin_run())`（每代只调用一次 `begin_run()`；retry/新 root Ready 的新 Start 使用新 run 替换旧 `None`）；在 `cancel()`/`root_ready(false)`/`dispose()` 的当前代转换中立即设为 `None`；在 `complete` 返回 `Accepted{finished:true}` 或 generation 溢出时设为 `None`。worker closure 自己仍持有 `Arc` clone 直到 `check` 返回；Runtime 不再保留旧 run；取消/root loss/dispose 后旧 run 的引用计数在 worker 返回后归零（测试用 `Weak`/strong count 断言无残留 Arc、无残留任务更新快照）。**每个有效状态转换**（`root_ready(true/false)` 引起状态变化、Start、每次 `Accepted` completion、cancel、dispose、溢出）都发布一个新快照（含 Waiting 重置/Cancelled/Exhausted）；幂等 no-op 或 `Stale` 不发布。
+- **并发**：每次 `Start` 对每个 target 各自启动一个 `nsh_core::element::blocking` worker，同时在 `task_owner` 下 `spawn` future 回 UI 线程；两个 worker 共享 `Start.cancel` 的 clone 和同一 `Arc<dyn EngineStartupCheckRun>`。一个引擎失败/取消不取消另一个引擎，除非显式 `Cancel`/root loss/dispose 的同一 flag。完成顺序无关；每完成一个即发布正确快照；`Stale` 不发布。
+- **触发**：根 Ready effect 固定在 `startup_migration/wiring.rs`（它已能访问 `pub(super)` 的 `DiscoveryUi`/`VerifiedRootPresentation`）；`engine_startup/wiring.rs` 只提供不引用私有类型的 helper（见 §3.8）。`effect` 对 `Ready` 调 `root_ready_changed(true)`，对 `Never/Invalid` 调 `false`；幂等，不新增 root 状态、不读 active tab/vault。
+- **UI 选择**：`is_checking()` 控制 Cancel 可见；`root_ready() && !is_checking()` 控制 Retry 可见；Home/Settings 只读同一 `snapshot_signal`，locale 切换按当前 `LocaleSnapshot` 重渲染 MessageId。
+
+### 3.7 错误/失败到 UI 的精确映射
+
+| 检查结果 | `EngineStartupFailure` / status / root failure | UI MessageId | capability reason |
+|---|---|---|---|
+| root `Missing` / `NotDirectory` | `Root(Missing|NotDirectory)` | `EngineStatusMissing` | `PackInvalid` |
+| root `UnsafePath` | `Root(UnsafePath)` | `EngineStatusRootUnsafe` | `PackInvalid` |
+| root `PermissionDenied` | `Root(PermissionDenied)` | `EngineStatusRootPermission` | `PackInvalid` |
+| root `Unsupported` | `Root(Unsupported)` | `EngineStatusRootUnsupported` | `PackInvalid` |
+| root `InvalidRoot` / `Unavailable` / `NoManifests` / `DuplicateEngine` | `Root(..)`（DuplicateEngine payload 丢弃） | `EngineStatusRootUnavailable` | `PackInvalid` |
+| discovery 缺失 | `DiscoveryMissing` | `EngineStatusMissing` | `PackInvalid` |
+| resource `Missing` | `ResourcesInvalid(Missing{..})` | `EngineStatusMissing` | `PackInvalid` |
+| discovery 不可读 / resource `Unreadable` | `DiscoveryUnreadable` / `ResourcesInvalid(Unreadable{..})` | `EngineStatusUnreadable` | `PackInvalid` |
+| discovery `TooLarge` | `DiscoveryTooLarge { limit }` | `EngineStatusTooLarge` | `PackInvalid` |
+| `ManifestDecodeError::TooLarge { .. }` | `ManifestInvalid(TooLarge{..})` | `EngineStatusTooLarge` | `PackInvalid` |
+| `ManifestDecodeError::Validation(ManifestError::TooLargeEncoding { .. })` | `ManifestInvalid(Validation(TooLargeEncoding{..}))` | `EngineStatusTooLarge` | `PackInvalid` |
+| `ManifestDecodeError::UnsupportedSchema { .. }` | `ManifestInvalid(UnsupportedSchema{..})` | `EngineStatusIncompatible` | `PackInvalid` |
+| `ManifestDecodeError::InvalidUtf8/InvalidJson/Validation(other)`（含 `DuplicateResourcePath { path }`、`ManifestError` 其他） | `ManifestInvalid(..)`（保留结构化 payload，包内相对路径可留在 payload/Debug，UI 不显示） | `EngineStatusCorrupt` | `PackInvalid` |
+| `Incompatible(_)` | `Incompatible(..)` | `EngineStatusIncompatible` | `PackInvalid` |
+| resource `Rejected/SizeMismatch/DigestMismatch` | `ResourcesInvalid(..)` | `EngineStatusResourceInvalid` | `PackInvalid` |
+| checker `Stopped` / generation `Exhausted` | `Stopped` / `Exhausted` | `EngineStatusStopped` | `CheckStopped` |
+| `Cancelled` | `Cancelled` / status `Cancelled` | `EngineStatusCancelled` | `Cancelled` |
+| `Valid` | `Valid { version, build_id }` | `EngineStatusPackMatched` | `HandshakeUnavailable` |
+| 未配置/未知 engine 查询 | — | — | `Unconfigured` |
+
+- `ManifestInvalid` 的 UI 分类由纯函数 `panel_copy::manifest_invalid_message(&ManifestDecodeError) -> MessageId` 冻结实现（逐 `ManifestDecodeError`/`ManifestError::TooLargeEncoding` 分支）；`DuplicateResourcePath` 等其余 `Validation` 归 `Corrupt`。`panel_copy` 产出全部 18 个新 MessageId 的唯一映射，测试逐变体断言。UI 只显示 MessageId，不渲染任何 payload 路径。
+
+### 3.8 UI 注入与 Home 位置（冻结可见性/接线）
+
+- `apps/nekooffice/src/startup_migration/wiring.rs`（有权访问 `pub(super)` 的 `DiscoveryUi`/`VerifiedRootPresentation`）内保留/扩展现有 `presentation` effect：计算 `ready = matches!(presentation.get(), VerifiedRootPresentation::Ready { .. })` 后调用 `if let Some(engine) = engine_startup { engine.root_ready_changed(ready); }`；不把 `DiscoveryUi`/`VerifiedRootPresentation` 传给 `engine_startup` 模块。`engine_startup/wiring.rs` 仅 `pub(crate) fn build(plan: Option<Arc<EngineStartupPlan>>) -> Option<EngineStartupUi>`（`None => None`，不创建 UI/空 state/snapshot；`Some(plan) => Some(EngineStartupUi::new(plan))`，后者只接受 `Arc<EngineStartupPlan>`）与 `pub(crate) fn dispose(ui: Option<EngineStartupUi>)`，不引用任何 `startup_migration` 私有类型。
+- `NoteUi` 新增 `engine_startup: Option<EngineStartupUi>` 字段（`NoteUi` 仍 `Clone, Copy`；builder `with_engine_startup`），默认 `None` 保持旧测试不变；`wiring.rs` 构造 NoteUi 时传入；窗口 `on_close_press` 调 `engine_startup.dispose()`。
+- Home：修改 `apps/nekooffice/src/note/open_flow_view.rs` 的 `home_section`，把既有 Home 动作组包进内层 `view().disabled(move || note.home_actions_disabled())`，engine 面板作为外层 `view().flex_col().gap(8)` 的**同级**子节点（不继承 disabled），`when(note.engine_startup.is_some(), ...)` 渲染 `engine_startup::home_panel`。`prompt_live/open_pending/save_pending/trash_panel_busy` 仍禁用既有动作，但不会禁用 engine 的 `Cancel check`/`Retry check`。
+- Settings：`settings_panel(ui, engine_startup: Option<EngineStartupUi>)` 在字体面板之后追加 `engine_startup::settings_section`；`SettingsUi` 结构/服务不变，面板读取 `ui.locale()`/`ui.appearance()` 的现有 snapshot。Home/Settings 使用不同 test id 前缀（`engine-status-home-*`/`engine-status-settings-*`），避免同时渲染冲突。
+
+## 4. 安全边界
+
+- **只读**：生产 checker 只调用 `LinuxEnginePackScope::open`（openat2 根 fd 保留，NO_SYMLINKS/NO_MAGICLINKS，无 BENEATH/无回退）与 `check_pack`；不写文件、不创建临时文件/目录、不修改设置/数据根/manifest；不读环境变量（根在 `identity.rs` 组合边界由 `current_exe` 得出，仅传入 checker）；不读 active tab/vault/全局状态。
+- **无执行**：不启动 worker/进程/编译器/网络/安装器，不验签、不下载、不激活；`PackCheckOutcome::Valid` 仅表示 manifest 自洽、资源大小/SHA-256 匹配当前兼容查询，**不代表已签名或已获隔离资格**，UI 文案使用“匹配随包清单”，不用“可信/已启用”。
+- **路径/符号链接边界全部沿用 NKO-119 adapter**：根路径词法、openat2 NO_SYMLINKS/NO_MAGICLINKS、叶非阻塞 NOFOLLOW、读取后 O_PATH 重解析/签名、资源 symlink/FIFO/替换/取消均不复制到 app；app 只处理安全错误枚举。`LinuxEnginePackScope::open` 失败时不回退普通 open/stat。`package_root_from_exe` 仅做无 IO 词法解析（拒绝相对、`.`/`..`、根）；`LinuxEnginePackScope` 拒绝 symlink/unsafe root，app 映射 `RootUnsafePath`，不绕过。
+- **权利/权限**：不绕过用户/文件权限，不提升权限；permission/unsafe/unsupported 分别显示 `EngineStatusRootPermission`/`RootUnsafe`/`RootUnsupported` 本地化说明；不把系统 PATH、系统 TeX 或旧根当随包引擎。
+- **陈旧/并发边界**：每代次恰好一个 `CancelFlag`，state 持有当前代 flag 的唯一所有权；Start 把同一 flag clone 交给两个 worker；cancel/root loss/dispose 只取消当前代同一 flag；retry 新 flag；旧代 completion `Stale` 不发布快照。同一 run 的两个引擎共享一次 root open 的 `Arc<Scope>`，锚定同一根 inode；锁只覆盖缓存状态与 Condvar 等待，root open 与 `check_pack` 在锁外并发；取消发生在 root open 期间时丢弃结果、不缓存失败，预取消不发起 open。generation 溢出 fail-closed；快照不暴露根 fd/宿主路径。
+- **UI 注入边界**：`EngineStartupUi` 不读 `current_exe`/env/FS；生产 plan 只在 `identity.rs` 构造；`AppProps` 默认 None；未配置时不渲染；不添加假的引擎动作按钮；engine 面板不在 Home 既有 disabled 容器内。
+- **隐私**：快照/错误/UI/Debug 均无宿主根路径/绝对路径；快照允许 engine-pack 包内相对 `ResourcePath` 仅作结构化诊断且 UI 不渲染；`LinuxEngineStartupChecker`/Run `Debug` 手动脱敏（`<redacted>`）；fixture 使用 `CARGO_TARGET_TMPDIR` 独占并清理，不写 `/tmp` 或用户目录；测试用唯一 token 根路径断言不出现在快照/Debug/UI 文本。
+
+## 5. 文件白名单与行数预算
+
+业务文件保持 `<400`（300 规划拆分，400 当前变更拆分）；测试文件 `<800` 按域拆分。既有 localization 注册文件已 >400 属既有登记例外，本片只在其中做最小枚举/键/注册接线，新文案全部放新 slice 文件。不得修改 `NekoWite_win`、`node_modules`、target 外的生成物、`release`、`test-results`、`.worktrees`、docs、旧 `apps/desktop`、scripts、packaging、根 workspace Cargo.toml、engine-pack/platform 既有源码/测试；许可证问题不处理。**不新增 `startup_migration/engine_wiring.rs`；根 Ready effect 固定在 `startup_migration/wiring.rs`。**
+
+| 文件 | 预算/修改 |
+|---|---|
+| `Cargo.lock` | 仅 `nekooffice-app` 增加 `nekooffice-engine-pack` 本地边（≤3 行） |
+| `apps/nekooffice/Cargo.toml` | 仅新增 `nekooffice-engine-pack` 本地 path 依赖（1 行） |
+| `apps/nekooffice/src/lib.rs` | 仅 `pub mod engine_startup;`（≤2 行） |
+| `apps/nekooffice/src/app.rs` | 新增可选 `engine_startup: Option<Arc<EngineStartupPlan>>`、builder/PartialEq（现 369 → ≤395） |
+| `apps/nekooffice/src/identity.rs` | `package_root_from_exe` + 构造 production plan（≤170） |
+| `apps/nekooffice/src/engine_startup.rs` | 模块声明/导出（≤140） |
+| `apps/nekooffice/src/engine_startup/model.rs` | 类型/错误/快照/capability/映射（≤380） |
+| `apps/nekooffice/src/engine_startup/state.rs` | 纯 `EngineStartupState`、`CancelFlag` 所有权/generation/cancel/stale 转换（≤340） |
+| `apps/nekooffice/src/engine_startup/ui.rs` | 响应式 `EngineStartupUi`（Copy handle）/worker 并发/取消/root gate（≤340） |
+| `apps/nekooffice/src/engine_startup/linux_checker.rs` | 复用 Scope/check_pack 的生产 checker/run、RootCache、map 函数（≤330，`cfg(target_os="linux")`） |
+| `apps/nekooffice/src/engine_startup/profile.rs` | provisional targets/profile 常量（≤200） |
+| `apps/nekooffice/src/engine_startup/wiring.rs` | 仅 `build(plan)->Option<Ui>`/`dispose` 辅助，不引用 startup_migration 私有类型（≤120） |
+| `apps/nekooffice/src/engine_startup/panel_copy.rs` | 状态/ManifestDecodeError/root failure→MessageId 辅助（≤200） |
+| `apps/nekooffice/src/engine_startup/home_panel.rs` | Home 卡片渲染（≤260） |
+| `apps/nekooffice/src/engine_startup/settings_section.rs` | Settings Engine 区块渲染（≤240） |
+| `apps/nekooffice/src/engine_startup/tests_state.rs` | `#[cfg(test)]` 纯状态机/映射/脱敏单测（≤700） |
+| `apps/nekooffice/src/engine_startup/tests_checker.rs` | `#[cfg(test)]` 真实 Linux checker/fixture/映射/取消单测（≤650） |
+| `apps/nekooffice/src/note/note_ui.rs` | 可选 `engine_startup: Option<EngineStartupUi>` 字段 + builder（现 361 → ≤395；仍 Copy） |
+| `apps/nekooffice/src/note/open_flow_view.rs` | split Home disabled inner view + 同级 engine panel（现 232 → ≤300） |
+| `apps/nekooffice/src/settings/panel.rs` | `settings_panel(..., Option<EngineStartupUi>)` 追加 Engine section（现 370 → ≤390） |
+| `apps/nekooffice/src/startup_migration/wiring.rs` | 创建/绑定 engine UI、复用现有 presentation effect 调 `root_ready_changed(ready)`、传给 note/settings/close dispose（现 380 → ≤395；只加接线，不引用新模块私有类型） |
+| `crates/nekooffice-localization/src/lib.rs` | **仅新增两行**：`mod message_keys_engine_startup;` 与 `mod message_criticality_engine_startup;`（≤+2 行） |
+| `crates/nekooffice-localization/src/message_id.rs` | 追加 18 个变体（现 575，既有例外，**≤+22 行**，新增后逐文件核对 ≤600） |
+| `crates/nekooffice-localization/src/message_id_registry.rs` | 追加 18 个 ALL 项（现 578，**≤+22 行**，新增后逐文件核对 ≤600；若实际超 600 则先拆独立注册模块并回报主审，不在本片扩容） |
+| `crates/nekooffice-localization/src/message_keys.rs` | 委托新键模块（≤+6 行） |
+| `crates/nekooffice-localization/src/message_keys_engine_startup.rs` | 新键表（≤160） |
+| `crates/nekooffice-localization/src/message_criticality.rs` | `|| self.is_non_critical_engine_startup()`（≤+5 行） |
+| `crates/nekooffice-localization/src/message_criticality_engine_startup.rs` | 非 critical 分类（≤110） |
+| `crates/nekooffice-localization/src/builtin/mod.rs` | **仅 `mod engine_startup;`（+1 行）** |
+| `crates/nekooffice-localization/src/builtin/engine_startup/mod.rs` | 六语言模块声明（≤40） |
+| `crates/nekooffice-localization/src/builtin/engine_startup/{en,zh_cn,zh_tw,ja,ko,es}.rs` | 每文件 ≤220（18 条文案） |
+| `crates/nekooffice-localization/src/builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` | 各 1 行 `entries.extend(super::engine_startup::<locale>::entries());`（6 条 extend 归此 6 个 locale 文件；各既有 >400 例外） |
+| `crates/nekooffice-localization/tests/engine_startup_contract.rs` | 六语言精确文案/键/非 critical 契约（≤450） |
+| `apps/nekooffice/tests/engine_startup.rs` | 测试模块入口（≤60） |
+| `apps/nekooffice/tests/engine_startup/support.rs` | fixture/scripted checker/root port 支持（≤350） |
+| `apps/nekooffice/tests/engine_startup/states.rs` | 状态/错误映射/Home+Settings/六语言/布局/disabled 容器（≤700） |
+| `apps/nekooffice/tests/engine_startup/stale.rs` | generation/cancel/旧代迟到/并发/root loss/dispose/溢出（≤650） |
+| `apps/nekooffice/tests/engine_startup/real_pack.rs` | 真实 Linux scope fixture 的端到端状态/取消/权限/锚定（≤650） |
+
+- 不修改 `crates/nekooffice-engine-pack/**`、`crates/nekooffice-platform/**`、其他 `crates/**`、`docs/**`、`scripts/**`、`packaging/**`、根 `Cargo.toml`、`apps/desktop/**`（旧端除外范围）。
+- **共享文件串行交接（P2-新6）**：当前 worktree 中并发 TeX/localization 切片已修改 `apps/nekooffice/src/note/note_ui.rs`、`crates/nekooffice-localization/src/{message_id.rs,message_id_registry.rs,message_keys.rs}`、`crates/nekooffice-localization/src/builtin/tex_project/*`、`tests/tex_project_contract.rs` 等共享文件；本片不得与其并行写入这些文件。实现前由集成 owner 等并发切片提交后按**新基线**重新领取 `note_ui.rs`、`message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs`、`message_criticality.rs`、`builtin/mod.rs`、`localization/src/lib.rs` 的写入权；重取行数并核对 localization contract，禁止两个 slice 同时修改；若新基线使 `message_id.rs`/`message_id_registry.rs` 超过 600 或其它业务文件超过 400，停下回报/按主审拆分，不自行扩预算。
+- 测试 fixture 使用 `CARGO_TARGET_TMPDIR`（独占目录，`Drop` 清理）；不写 `/tmp`、`~/.cache`、真实用户路径。
+
+## 6. 本地化新 MessageId：六语言精确表与 criticality
+
+全部新 ID **非 critical**（`EngineStatus*.critical() == false`）；全部无参数（`argument_names() == []`），不参与 plural；键前缀 `engine.status.*`。按钮复用已有非 critical `MessageId::StartupRetryCheck`（键 `startup.action.retry_check`，六语言已有）与 `MessageId::StartupCancelCheck`（键 `startup.action.cancel_check`），不新增重复 action ID；`Close` 等既有 ID 不变。**可见性冻结（P2-新7）**：`builtin/engine_startup/mod.rs` 以 `pub(super) mod en;` 等声明六语言模块；每个 `builtin/engine_startup/{en,zh_cn,zh_tw,ja,ko,es}.rs` 定义 `pub(in crate::builtin) fn entries() -> Vec<RawMessage>`（与既有 `tex_project/en.rs:3` 一致，供 `builtin/{en,...}.rs` 的 `entries.extend(super::engine_startup::<locale>::entries())` 访问）；`message_criticality_engine_startup.rs` 定义 `pub(crate) fn is_non_critical_engine_startup(self) -> bool`（供 `message_criticality.rs` 调用）；`message_keys_engine_startup.rs` 定义 `pub(super) fn engine_startup_key(id: MessageId) -> Option<&'static str>`（与 `message_keys_startup_migration.rs` 一致）。新增 `message_keys_engine_startup.rs` / `message_criticality_engine_startup.rs` 必须分别在 `crates/nekooffice-localization/src/lib.rs` 以 `mod` 声明（白名单仅允许这两行）。`message_criticality.rs` 的 `MessageId::critical()` 调用 `is_non_critical_engine_startup`；新 `message_keys_engine_startup.rs` 返回 key；`builtin/engine_startup/` 六语言文件精确提供以下 **18** 条文案，新 contract 测试逐项断言六语言、键、ALL 注册、无参数、非 critical。
+
+| Key | MessageId | en | zh-CN | zh-TW | ja | ko | es | critical |
+|---|---|---|---|---|---|---|---|---|
+| `engine.status.title` | `EngineStatusTitle` | Engine status | 引擎状态 | 引擎狀態 | エンジンの状態 | 엔진 상태 | Estado del motor | false |
+| `engine.status.office` | `EngineStatusOffice` | Office engine | Office 引擎 | Office 引擎 | Office エンジン | Office 엔진 | Motor de Office | false |
+| `engine.status.tex` | `EngineStatusTex` | TeX engine | TeX 引擎 | TeX 引擎 | TeX エンジン | TeX 엔진 | Motor de TeX | false |
+| `engine.status.waiting_root` | `EngineStatusWaitingRoot` | Engine check starts after the data folder is ready. Engine features stay disabled for now. | 数据文件夹就绪后才开始检查引擎。在此之前，引擎功能保持禁用。 | 資料資料夾就緒後才會開始檢查引擎。在此之前，引擎功能保持停用。 | データフォルダーの準備ができてからエンジンの確認を開始します。それまでエンジン機能は無効のままです。 | 데이터 폴더가 준비된 후에 엔진 확인을 시작합니다. 그때까지 엔진 기능은 비활성화된 상태로 유지됩니다. | La comprobación del motor comienza cuando la carpeta de datos está lista. Mientras tanto, las funciones del motor siguen desactivadas. | false |
+| `engine.status.checking` | `EngineStatusChecking` | Checking bundled engine files… | 正在检查随包引擎文件… | 正在檢查隨包引擎檔案… | 同梱エンジンファイルを確認しています… | 번들 엔진 파일을 확인하는 중… | Comprobando los archivos del motor incluidos… | false |
+| `engine.status.pack_matched` | `EngineStatusPackMatched` | Engine files match the bundled manifest. Worker startup is not available in this build, so engine features stay disabled. | 引擎文件与随包清单匹配。此版本不提供 worker 启动握手，因此引擎功能保持禁用。 | 引擎檔案與隨包清單相符。此版本不提供 worker 啟動握手，因此引擎功能保持停用。 | エンジンファイルは同梱マニフェストと一致します。このビルドでは worker の起動ハンドシェイクを提供していないため、エンジン機能は無効のままです。 | 엔진 파일이 번들 매니페스트와 일치합니다. 이 빌드에서는 worker 시작 핸드셰이크를 제공하지 않으므로 엔진 기능은 비활성화된 상태로 유지됩니다. | Los archivos del motor coinciden con el manifiesto incluido. Esta compilación no ofrece el protocolo de inicio del worker, por lo que las funciones del motor siguen desactivadas. | false |
+| `engine.status.missing` | `EngineStatusMissing` | Bundled engine files are missing. Reinstall NekoOffice from a complete package; source editing remains available. | 随包引擎文件缺失。请重新安装完整的 NekoOffice 包；源码编辑仍然可用。 | 隨包引擎檔案缺失。請重新安裝完整的 NekoOffice 套件；原始碼編輯仍可使用。 | 同梱エンジンファイルがありません。完全な NekoOffice パッケージを再インストールしてください。ソース編集は引き続き利用できます。 | 번들 엔진 파일이 없습니다. 전체 NekoOffice 패키지를 다시 설치하세요. 소스 편집은 계속 사용할 수 있습니다. | Faltan los archivos del motor incluidos. Reinstala el paquete completo de NekoOffice; la edición de código fuente sigue disponible. | false |
+| `engine.status.root_unavailable` | `EngineStatusRootUnavailable` | The bundled engine folder could not be opened. Reinstall NekoOffice from a complete package, then retry. | 无法打开随包引擎文件夹。请重新安装完整的 NekoOffice 包，然后重试。 | 無法開啟隨包引擎資料夾。請重新安裝完整的 NekoOffice 套件，然後重試。 | 同梱エンジンフォルダーを開けませんでした。完全な NekoOffice パッケージを再インストールしてから再試行してください。 | 번들 엔진 폴더를 열 수 없습니다. 전체 NekoOffice 패키지를 다시 설치한 후 다시 시도하세요. | No se pudo abrir la carpeta del motor incluida. Reinstala el paquete completo de NekoOffice y vuelve a intentarlo. | false |
+| `engine.status.root_unsafe` | `EngineStatusRootUnsafe` | The bundled engine folder could not be opened safely because of an unsafe path. Reinstall NekoOffice from a complete package, then retry. | 随包引擎文件夹因路径不安全而无法安全打开。请重新安装完整的 NekoOffice 包，然后重试。 | 隨包引擎資料夾因路徑不安全而無法安全開啟。請重新安裝完整的 NekoOffice 套件，然後重試。 | 同梱エンジンフォルダーは安全でないパスのため開けませんでした。完全な NekoOffice パッケージを再インストールしてから再試行してください。 | 번들 엔진 폴더가 안전하지 않은 경로라서 열 수 없습니다. 전체 NekoOffice 패키지를 다시 설치한 후 다시 시도하세요. | No se pudo abrir la carpeta del motor incluida de forma segura debido a una ruta no segura. Reinstala el paquete completo de NekoOffice y vuelve a intentarlo. | false |
+| `engine.status.root_permission` | `EngineStatusRootPermission` | The bundled engine folder could not be read because permission was denied. Check the installation permissions, then retry. | 无法读取随包引擎文件夹：权限被拒绝。请检查安装权限，然后重试。 | 無法讀取隨包引擎資料夾：權限被拒絕。請檢查安裝權限，然後重試。 | 同梱エンジンフォルダーを読み取れませんでした。権限が拒否されています。インストールの権限を確認してから再試行してください。 | 권한이 거부되어 번들 엔진 폴더를 읽을 수 없습니다. 설치 권한을 확인한 후 다시 시도하세요. | No se pudo leer la carpeta del motor incluida: permiso denegado. Comprueba los permisos de la instalación y vuelve a intentarlo. | false |
+| `engine.status.root_unsupported` | `EngineStatusRootUnsupported` | This system cannot safely open the bundled engine folder. Check system and filesystem support; no fallback was attempted. | 此系统无法安全打开随包引擎文件夹。请检查系统与文件系统支持；未尝试回退。 | 此系統無法安全開啟隨包引擎資料夾。請檢查系統與檔案系統支援；未嘗試回退。 | このシステムでは同梱エンジンフォルダーを安全に開けません。システムとファイルシステムの対応を確認してください。代替手段は試行されていません。 | 이 시스템에서는 번들 엔진 폴더를 안전하게 열 수 없습니다. 시스템 및 파일 시스템 지원을 확인하세요. 대체 수단은 시도되지 않았습니다. | Este sistema no puede abrir de forma segura la carpeta del motor incluida. Comprueba la compatibilidad del sistema y del sistema de archivos; no se intentó ninguna alternativa. | false |
+| `engine.status.unreadable` | `EngineStatusUnreadable` | Bundled engine files could not be read. Reinstall NekoOffice from a complete package, then retry. | 无法读取随包引擎文件。请重新安装完整的 NekoOffice 包，然后重试。 | 無法讀取隨包引擎檔案。請重新安裝完整的 NekoOffice 套件，然後重試。 | 同梱エンジンファイルを読み取れませんでした。完全な NekoOffice パッケージを再インストールしてから再試行してください。 | 번들 엔진 파일을 읽을 수 없습니다. 전체 NekoOffice 패키지를 다시 설치한 후 다시 시도하세요. | No se pudieron leer los archivos del motor incluidos. Reinstala el paquete completo de NekoOffice y vuelve a intentarlo. | false |
+| `engine.status.too_large` | `EngineStatusTooLarge` | The bundled engine manifest is larger than the supported limit. Reinstall NekoOffice from a complete package. | 随包引擎清单超过支持的大小上限。请重新安装完整的 NekoOffice 包。 | 隨包引擎清單超過支援的大小上限。請重新安裝完整的 NekoOffice 套件。 | 同梱エンジンマニフェストが対応するサイズ上限を超えています。完全な NekoOffice パッケージを再インストールしてください。 | 번들 엔진 매니페스트가 지원되는 크기 제한을 초과합니다. 전체 NekoOffice 패키지를 다시 설치하세요. | El manifiesto del motor incluido supera el límite de tamaño admitido. Reinstala el paquete completo de NekoOffice. | false |
+| `engine.status.corrupt` | `EngineStatusCorrupt` | The bundled engine manifest is damaged. Reinstall NekoOffice from a complete package. | 随包引擎清单已损坏。请重新安装完整的 NekoOffice 包。 | 隨包引擎清單已損壞。請重新安裝完整的 NekoOffice 套件。 | 同梱エンジンマニフェストが破損しています。完全な NekoOffice パッケージを再インストールしてください。 | 번들 엔진 매니페스트가 손상되었습니다. 전체 NekoOffice 패키지를 다시 설치하세요. | El manifiesto del motor incluido está dañado. Reinstala el paquete completo de NekoOffice. | false |
+| `engine.status.incompatible` | `EngineStatusIncompatible` | The bundled engine does not match this app build. Reinstall a complete NekoOffice package; engine features stay disabled. | 随包引擎与此应用版本不匹配。请重新安装完整的 NekoOffice 包；引擎功能保持禁用。 | 隨包引擎與此應用程式版本不相容。請重新安裝完整的 NekoOffice 套件；引擎功能保持停用。 | 同梱エンジンはこのアプリのビルドと一致しません。完全な NekoOffice パッケージを再インストールしてください。エンジン機能は無効のままです。 | 번들 엔진이 이 앱 빌드와 일치하지 않습니다. 전체 NekoOffice 패키지를 다시 설치하세요. 엔진 기능은 비활성화된 상태로 유지됩니다. | El motor incluido no coincide con esta compilación de la aplicación. Reinstala un paquete completo de NekoOffice; las funciones del motor siguen desactivadas. | false |
+| `engine.status.resource_invalid` | `EngineStatusResourceInvalid` | Bundled engine files failed the integrity check. Reinstall NekoOffice from a complete package; engine features stay disabled. | 随包引擎文件未通过完整性检查。请重新安装完整的 NekoOffice 包；引擎功能保持禁用。 | 隨包引擎檔案未通過完整性檢查。請重新安裝完整的 NekoOffice 套件；引擎功能保持停用。 | 同梱エンジンファイルが整合性チェックに失敗しました。完全な NekoOffice パッケージを再インストールしてください。エンジン機能は無効のままです。 | 번들 엔진 파일이 무결성 검사를 통과하지 못했습니다. 전체 NekoOffice 패키지를 다시 설치하세요. 엔진 기능은 비활성화된 상태로 유지됩니다. | Los archivos del motor incluidos no superaron la comprobación de integridad. Reinstala el paquete completo de NekoOffice; las funciones del motor siguen desactivadas. | false |
+| `engine.status.cancelled` | `EngineStatusCancelled` | Engine check was cancelled. Engine features stay disabled; retry the check when ready. | 引擎检查已取消。引擎功能保持禁用；准备好后请重试检查。 | 引擎檢查已取消。引擎功能保持停用；準備好後請重試檢查。 | エンジンの確認はキャンセルされました。エンジン機能は無効のままです。準備ができたら確認を再試行してください。 | 엔진 확인이 취소되었습니다. 엔진 기능은 비활성화된 상태로 유지됩니다. 준비되면 확인을 다시 시도하세요. | Se canceló la comprobación del motor. Las funciones del motor siguen desactivadas; vuelve a intentar la comprobación cuando estés listo. | false |
+| `engine.status.stopped` | `EngineStatusStopped` | The engine check stopped before it could finish. Engine features stay disabled; retry the check. | 引擎检查未能完成便已停止。引擎功能保持禁用；请重试检查。 | 引擎檢查未能完成便已停止。引擎功能保持停用；請重試檢查。 | エンジンの確認が完了する前に停止しました。エンジン機能は無効のままです。確認を再試行してください。 | 엔진 확인이 완료되기 전에 중지되었습니다. 엔진 기능은 비활성화된 상태로 유지됩니다. 확인을 다시 시도하세요. | La comprobación del motor se detuvo antes de terminar. Las funciones del motor siguen desactivadas; vuelve a intentar la comprobación. | false |
+
+- 新 contract 测试还应断言 `StartupRetryCheck`/`StartupCancelCheck` 的 non-critical 与六语言文案未被修改；键注册与 `MessageId::ALL` 一致；既有 `MessageId` 的 key/metadata 不变。
+
+## 7. 测试矩阵（先红/变异验证，再实现）
+
+所有测试使用独占 `CARGO_TARGET_TMPDIR` fixture（`Drop` 清理），无 `/tmp`；不访问真实用户路径；不对根 token/宿主路径做泄露。脚本化 checker 用 `Barrier`/`mpsc`/`Condvar` 做确定性并发与取消，不用 sleep 竞态。
+
+### 7.1 纯状态机 / 错误映射单测（`engine_startup/tests_state.rs`）
+
+- 初始 `WaitingForDataRoot`、`snapshot.generation()==None`、`root_ready==false`；capability 全部 `Disabled(WaitingForDataRoot)`；未知 EngineId → `Disabled(Unconfigured)`；无 plan 状态稳定。
+- **identity 路径 helper 单测（`identity.rs`/app 单测；P2-新1）**：`package_root_from_exe` 精确覆盖 `/usr/bin/nekooffice -> Some("/usr")`、`/opt/nekooffice/bin/nekooffice -> Some("/opt/nekooffice")`、`/usr/bin/../bin/nekooffice -> None`、`/usr/bin/./nekooffice -> None`、相对 `bin/nekooffice -> None`、`/nekooffice -> None`、`/ -> None`；returns owned `PathBuf`（编译期类型断言）；含 symlink 的根路径交给 `LinuxEnginePackScope::open` 得 `RootUnsafePath`→`EngineRootFailure::UnsafePath`/`EngineStatusRootUnsafe`；`from_package_root(None, targets)` 两引擎 `Failed(Root(Unavailable))`。
+- **每代 CancelFlag 所有权**：`root_ready(true)` 返回 Start 且 `cancel` 非取消；两个 worker 均收到同一 flag clone（`Arc::ptr_eq` 对内部 Arc 通过 clone 语义/取消观察验证）；同代只启动一次；重复 true 幂等无新 Start/无新 flag。
+- **取消/root loss**：`cancel()` 返回同一 flag 并置位（`is_cancelled()` true）；进行中 entry→`Cancelled{gen}`，完成行保留；`active=None`；同 gen 迟到 completion 返回 `Stale` 且不改快照/不发布；`root_ready(false)` 对**所有** entries（先构造 Valid、Failed、Cancelled 终态）无条件重置 `WaitingForDataRoot`、`capability` 变 `WaitingForDataRoot`、`snapshot.generation()==None`、取消当前 flag、旧 completion 全部 `Stale`；`dispose()` 取消当前 flag、后续 completion `Stale`、不发布。
+- `root_ready(false)` 无 active 时也能将终态重置（P1-4 回归）；`root_ready(true)` 再次启动新 gen，新 flag 与旧 flag 不同且旧 flag 已取消；旧代 completion 不覆盖新代。
+- `retry` 只在 `root_ready && !checking` 生效；checking 中 retry no-op；终态 retry 新 gen/新 flag 且旧结果 stale；重复点击不叠 worker；旧代 completion 先到/后到均 Stale。
+- **generation 溢出**：seed `last_generation=u64::MAX`；start/retry 不创建 flag、不启动 worker；entries 全部 `Failed{generation:None,failure:Exhausted}`、`snapshot.generation()==None`、`active=None`、`root_ready` 保持 true；再次 `root_ready(true)` 幂等 no-op（无反复重入）；retry 仍 fail-closed 同状态。
+- 完成顺序/并发：两个引擎任意顺序/同时完成，结果不丢失；重复同 engine 同 gen 完成 Stale；未知 engine Stale；一个引擎 Failed/Cancelled 不清除另一个 active（除显式 cancel/root loss）；`complete` 返回 `finished` 精确。
+- **类型派生/错误**：`assert_eq` 覆盖 errors/snapshots/outcomes；`EngineStartupTargetError`/`EngineStartupPlanError` Display+Error；`QueryError`/`EngineStartupTargetError` 转 `EngineStartupPlanError`；空 targets、重复引擎、query engine 不匹配拒绝且无路径。
+- **完整映射表**：`PackCheckOutcome` 全部变体；`ManifestDecodeError` 全部变体，显式断言 `Validation(ManifestError::DuplicateResourcePath { path })` 保留 payload 并映射 `EngineStatusCorrupt`（payload/Debug 含包内相对 path；根 token 不含；UI 文案不含 path）、`Validation(ManifestError::TooLargeEncoding { .. })` 映射 `EngineStatusTooLarge`；`UnsupportedSchema`→`EngineStatusIncompatible`；`Incompatible` 全部变体→`EngineStatusIncompatible`；`ResourceValidationFailure` 全部变体→`Missing/Unreadable/ResourceInvalid`；`EngineRootFailure` 全 9 项映射见 §3.7（`RootUnsafe/Permission/Unsupported` 各自独立 MessageId）；`Stopped/Exhausted`→`EngineStatusStopped`；`Valid`→`EngineStatusPackMatched` 且 capability `HandshakeUnavailable`；**任何输入都无 Enabled 状态**。
+- 长路径/根 token 脱敏：用唯一 token 根路径构造 checker/plan/run/快照/错误；断言 `Debug`/snapshot/Debug/UI MessageId 渲染结果不含 token/根路径；包内相对 ResourcePath 的允许行为按上一条断言。
+
+### 7.2 App Headless / 公共 AppProps 集成（`tests/engine_startup`）
+
+- 既有 `AppProps::new`/旧测试无 engine plan：Home/Settings DOM 不出现 engine 区块，原有按钮/布局/焦点测试不变；`AppProps::PartialEq` 覆盖 `None/None`、same `Arc`、different `Arc`、`None/Some`；`NoteUi` 仍 `Copy`（含 `Option<EngineStartupUi>`）。
+- 注入 scripted `EngineStartupPlan` + 既有验证根流程（fake `VerifiedRootPort` 走 Ready）：Home `engine-status-home` 从 Waiting → Checking → 各结果；Settings `engine-status-settings` 同步；Home 与 Settings 不重复触发检查；行顺序 Office/TeX；Retry/Cancel 可见性精确；Headless press 触发；`engine_startup::wiring::build(None)` 返回 None 不渲染。
+- 状态覆盖：missing、root_unavailable、root_unsafe、root_permission、root_unsupported、unreadable、too_large、corrupt、incompatible、resource_invalid（Missing/SizeMismatch/DigestMismatch/Rejected/Unreadable）、cancelled、stopped；每种断言精确本地化文案（en/zh-CN 真渲染）与 capability 禁用原因；Home/source New MD/MDX/LaTeX/Open 在全部状态保持可操作。
+- **Home disabled 容器**：在 `note.open_pending`/prompt/save_pending/trash busy 使既有 Home 动作禁用时，engine 的 `Cancel check`（checking）与 `Retry check`（终态）仍不被 disabled、可成功触发（P2-9）；不改变既有动作 disabled 语义。
+- **取消/陈旧/并发（Barrier 判别）**：scripted checker/run 用 Barrier 让 Office/TeX 同时进入 `check`；捕获 Start 的 cancel flag；在两者阻塞时点 `Cancel check`/root_ready(false)/dispose → 两 worker 的 `cancel.is_cancelled()` 均变 true，旧 gen completion 返回 Stale、快照不再更新；retry 新 gen 的 cancel flag 与旧不同（旧仍 true），旧完成/失败迟到不覆盖新结果；另一引擎成功不受一个失败影响；转换后 Runtime 清空 `active_run`，worker join 后旧 run 的 `Weak`/strong count 归零、无残留任务/无迟到快照。
+- **旧代迟到**：gen1 阻塞，root loss 重置 Waiting，旧结果释放后状态仍 Waiting；root 再 Ready 开 gen2 Checking/结果；gen1 迟到 Valid/Failed 不覆盖 gen2；gen2 结果正确发布。
+- generation 溢出：由 `tests_state.rs` 单元使用 `EngineStartupState::with_last_generation_seed`（`#[cfg(test)] pub(crate)`）seed `u64::MAX` 验证 no flag/worker、`Failed{None,Exhausted}`、root_ready 保持 true、幂等无重入、Retry 仍 fail-closed；UI 集成用 scripted `EngineCheckOutcome::Failed(Exhausted)` 验证 `stopped`/Disabled(CheckStopped) 渲染，不依赖生产 seed；窗口关闭 dispose 后迟到结果无更新。
+- Retry/恢复：失败后 Retry → Checking → Valid；修复 fixture 后 Retry 恢复；旧结果不污染。
+- **Disabled 状态/结构**：`EngineStartupEntry::capability`/`Snapshot::capability_for` 被 panel/test 真实使用；所有状态只能构造 Disabled；无 `#[allow(dead_code)]`（严格 clippy/rustc 通过）。
+- **真实 `LinuxEnginePackScope` 端到端（公共集成 `tests/engine_startup/real_pack.rs` + crate 内单元 `tests_checker.rs`；P2-新4）**：`tests_checker.rs` 是 `#[cfg(test)] mod tests_checker;` 单元模块，可调用 `pub(super)` 的 `run_with_scope`/`map_pack_check_outcome`/`map_root_error` 与 `LinuxEngineStartupCheckRun::root_open_calls()`；集成 `real_pack.rs`（库不以 `cfg(test)` 编译）只走公共 API（`from_package_root`/`begin_run`/`check`/Headless App），不读取 counter 或 `pub(super)` helper。以 profile/fixture 生成真实 `engine.json`/`tex.json` + 资源文件，`EngineStartupPlan::from_package_root(Some(fixture_root), targets)` 驱动：
+  - 两引擎 Valid（manifest matched + Disabled(HandshakeUnavailable)）；manifest missing；corrupt/truncated；schema=0/2 unsupported；target mismatch；ABI version mismatch；resource missing/size/digest；resource symlink/FIFO/目录（Rejected→resource_invalid）；root missing/notdir/unsafe(symlink root)；permission（非 root 下 EACCES；root 环境记录 blocked）。
+  - **P1-3 预取消**：公共 API 对 `Some(valid_root)` 与 `Some(missing_root)` 传入已取消 CancelFlag，`check` 返回 Cancelled；`#[cfg(test)] root_open_calls()==0`（证明未发起 open，且不把取消缓存为 Root 失败）在 `tests_checker.rs` 单元断言（集成不访问 counter）。
+  - **取消进入 check_pack**：`run_with_scope`（`pub(super)` helper，`tests_checker.rs`）对真实 `LinuxEnginePackScope` + 预取消 flag 返回 Cancelled；`map_pack_check_outcome(Cancelled)` 精确映射；`map_pack_check_outcome` 对全部 `PackCheckOutcome` 变体逐项断言（含 Valid 摘要、DiscoveryTooLarge limit、ManifestInvalid/Incompatible/ResourcesInvalid payload 保留）。
+  - **根映射**：`map_root_error` 全 9 个 `LinuxEnginePackOpenError` 变体一对一断言（`DuplicateEngine { engine }` 丢弃 payload→`EngineRootFailure::DuplicateEngine`）在 `tests_checker.rs`；真实 symlink root/missing/non-dir/permission 与 `from_package_root(None)` 两 check 均 `Failed(Root(Unavailable))` 由公共/单元测试覆盖。
+  - **共享 root fd 锚定**：同一 run 先 check Office（打开并缓存 scope，`root_open_calls()==1` 在 `tests_checker.rs` 断言）；随后重命名/替换 fixture 根目录路径（新路径放不同 manifest/资源）；再 check TeX 仍读旧 inode 的旧结果（与旧 root 一致），证明同一 run 共享同一 scope/root fd；新 run（retry）重新 open 可见修复后的新 root，`root_open_calls()` 增一（该行为可用公共 `begin_run().check` 在集成/单元分别验证）。
+  - **缓存/run 身份**：root missing 时同一 run 两次 check 均 Root(Missing) 且 `root_open_calls()==1`（单元）；新 run 重新 open；`EngineStartupUi` 每 generation 调 `begin_run()` 一次，两 worker 得到同一 `Arc<dyn EngineStartupCheckRun>`（`Arc::ptr_eq`）且 retry 得到新身份；`Debug` 脱敏 token 根路径。
+  - **权限/不可读**：非 root 的 root permission -> `Root(PermissionDenied)`/`EngineStatusRootPermission`；resource permission -> `ResourceInvalid(Unreadable)`/EngineStatusUnreadable；root 环境跳过并记录 blocked。
+  - **大文件取消说明**：app 不修改 platform crate，不能注入 NKO-119 内部 `test_seam`；确定性逐块取消由 NKO-119 既有 `multi_chunk_cancellation_stops_before_second_chunk`（20,000 字节 fixture）+ app scripted run 的 Barrier 取消覆盖；app 真实 checker 覆盖预取消/entry cancel/mapping；真窗用 §8 慢 fixture 做用户取消观测证据，不把 timing 作为唯一 CI 证明。
+- 布局/六语言：960×640 与 420×640 下 Home 卡片/Settings 区块不溢出、不裁剪、可滚动，长 ja/zh-tw/es 文案换行；六语言切换后状态/按钮文案随 `LocaleSnapshot` 更新，不重启、不重跑检查；键/值对照 §6（18 条）。
+- 测试注入/取消：scripted run 可阻塞/释放/记录调用；计数断言 begin_run/check 次数；无残留任务更新已 dispose UI；旧代 completion 不发布快照。
+
+### 7.3 Localization contract（`crates/nekooffice-localization/tests/engine_startup_contract.rs`）
+
+- 18 个新 ID 全部注册于 `ALL`、key 精确、无参数、非 critical；六语言逐字符串精确等于 §6；`StartupRetryCheck`/`StartupCancelCheck` 既有键/文案/非 critical 不变；`critical()` 对新增 ID 为 false、`Close` 仍 true；缺键/缺失 catalog 的既有 fallback 行为不变；`lib.rs` 两个新 `mod` 声明存在且能解析（编译本身验证）。
+
+### 7.4 命令与门禁（实现阶段执行，fresh exit 0）
+
+```bash
+CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"
+cargo test --locked --offline -p nekooffice-localization --test engine_startup_contract
+cargo test --locked --offline -p nekooffice-app --lib engine_startup
+cargo test --locked --offline -p nekooffice-app --test engine_startup
+cargo test --locked --offline -p nekooffice-app --all-targets
+cargo test --locked --offline -p nekooffice-platform --all-targets
+cargo test --locked --offline -p nekooffice-engine-pack --all-targets
+cargo fmt --all -- --check
+cargo clippy --locked --offline --workspace --all-targets -- -D warnings
+```
+
+- 合并前另跑主审 fresh workspace 门；按 AGENTS 发布前还需 `npx --yes pnpm typecheck / lint / test / build`。没有 fresh 输出不得声称通过。
+
+## 8. 真窗证据矩阵（Linux GTK4；Wayland 与 X11 分开）
+
+本片交付必须有真实主窗口证据（Headless 不算真窗；截图/窗口树/AT-SPI 名称/log 均保存在 ignored target 的本次证据目录，本地复核，不上传外部服务）。两种后端分别执行，**不互相替代**。**数据根与 package root 分离**：`<fixture-package>/` 含 staging 的 `<fixture-package>/bin/nekooffice` + `share/nekooffice/{engine.json,tex/tex.json}` + 资源（只读断言对象）；`<evidence-data-root>/`（独立目录，`XDG_DATA_HOME`/`HOME`/`XDG_STATE_HOME` 指向其下）是数据根/迁移记录/设置的可写区域，允许既有验证根流程写入；对 `<fixture-package>/` 做前后 hash/元信息比对（必须不变），不把数据根写入算作 fixture 变化。staging 只复制真实 binary 到 `<fixture-package>/bin/nekooffice`，不使用生产 env 测试钩子；`package_root_from_exe` 因此得到 `<fixture-package>`。
+
+**只读元信息比较字段冻结（P2-新8）**：包根只读断言采用与 NKO-119 `stat_signature` 一致的字段 `dev/ino/nlink/mode(type)/size/mtime(ns)/ctime(ns)` + 内容 SHA-256/大小（目录按条目名/类型/大小/内容摘要），**明确排除 atime**：Linux relatime/nodiratime 下检查读取慢稀疏文件可能更新 atime，不要求 atime 不变，也不得因 atime 变化判定“写入了文件”；记录挂载选项（relatime/noatime）与时间戳精度，断言读取前后 size/digest/签名字段不变、无新建/删除/内容修改。
+
+可执行的取消观测：准备 **慢 fixture**（例如每个引擎资源 `slow.bin` 为 1 GiB 稀疏文件，`set_len(1 GiB)`、已知 SHA-256 与精确 size 写入 manifest；在目标/project target 内用流式读取计算摘要；或等价明确 ≥1 GiB 资源，记录主机读取速度与预计耗时 ≥ 检查窗口）。真实窗口自动化在 AT-SPI 中等待 `engine-status-home-cancel` 出现（Checking 状态）后**立即**按 `Cancel check`，再等待 `engine-status-home` 渲染 `cancelled` 且不是 `pack_matched`；记录从开始到取消/完成的实际耗时。若主机快到无法捕获 Checking，则增大慢 fixture 或明确记录该场景 blocked，不得用 Headless 冒充真窗；不依赖固定 sleep。
+
+| 场景 | Wayland 真实合成器（KWin；非 XWayland/Xvfb） | X11（Xvfb + bwrap + xdotool） |
+|---|---|---|
+| 开始前：数据根未 Ready | 主窗口 Home 可见 `engine-status-home` 两行 `waiting_root`；`Retry` 不可用、`Cancel` 不可见；Home/源码（新建 MD/MDX/LaTeX、打开）可操作；无引擎检查文件访问/无 worker；验证根流程数据写在独立 data root | 同左，独立 X11 运行与截图/无障碍树 |
+| 缺失包（dev/无 `share/nekooffice`） | 完成数据根 Ready 后自动 Checking → 两行 `missing` + 修复说明；Settings `engine-status-settings` 同结果；Retry 可点；无 worker 进程；Home/source 仍可用；package root hash 不变 | 同左，独立 X11 运行；记录窗口尺寸/无障碍名称/无裁剪 |
+| 有效 fixture 包（`<fixture-package>/bin/nekooffice` + `share/nekooffice/{engine.json,tex/tex.json}` + 资源） | 状态 `pack_matched` 且明确显示“worker 启动握手不可用，功能禁用”；两行均 Disabled(HandshakeUnavailable)；无 Office/TeX 启用控件；Settings 同步；`/proc` 无新 worker；package root hash 不变 | 同左，独立 X11 截图/AT-SPI/进程核对 |
+| 损坏/版本不符 fixture（坏 JSON / 错 target 或 ABI / 缺资源 / symlink 根 / 权限拒绝） | 状态 `corrupt`/`incompatible`/`resource_invalid`/`root_unsafe`/`root_unsupported`/`root_permission` + 对应修复文案（permission 提示检查权限，unsupported 提示检查系统支持）；修复 fixture 后点 `Retry` 重新 Checking → `pack_matched`；旧代迟到不覆盖；无崩溃/无写入 fixture 预期之外文件；数据根与 package root 分离断言 | 同左，独立 X11；记录修复前后截图/日志 |
+| 取消（慢 fixture ≥1 GiB 稀疏资源；双引擎并发） | AT-SPI 捕获 `engine-status-home-cancel` 后立即点击 → `cancelled`，仍禁用；Retry 后新代恢复；窗口关闭/dispose 取消且无迟到 UI 更新；记录耗时与 fixture hash | 同左，独立 X11；记录耗时与 fixture hash |
+| Home 独立禁用规则 | 在 Home 触发 prompt/open pending/save pending/trash busy 等既有禁用状态时，engine 的 Cancel/Retry 仍按自身 snapshot 可用/不可用，不被 Home `.disabled` 容器连带禁用 | 同左，独立 X11 |
+
+- 每个后端场景至少记录：启动方式（真实 binary 路径、package_root 身份/hash、独立 data root 路径）、窗口截图、AT-SPI/窗口树中的 `test_id` 与本地化文本、服务/worker 进程不存在证据（无新进程）、package root 目录内容 hash/`stat_signature` 字段（`dev/ino/nlink/mode/size/mtime/ctime`，排除 atime）未变（只读断言，不含 data root 预期写入）、退出码/日志与慢 fixture 实测耗时。Wayland 证据必须来自真实合成器会话，不能把 Xvfb/XWayland 记作 Wayland；X11 单独列。物理显示、IME、无障碍全量、跨平台不在本片宣称范围。
+
+## 9. 回退、剩余风险与开放问题
+
+### 回退
+
+单/小提交（`feat:` 新模块+本地化+接线，`test:` 测试），不涉及持久化/迁移/用户数据/文件写入/进程/签名。回退按顺序：Home/Settings/wiring/AppProps 接线 → `engine_startup` 模块与测试 → localization 新 ID/键/criticality/builtin 文件及 `lib.rs` 两行 mod → `apps/nekooffice/Cargo.toml` 依赖与 `Cargo.lock` 本地边。无需清理用户数据；回退风险低；不覆盖并发用户改动，不碰 docs/旧端/其它 crate。
+
+### 剩余阻塞（必须随实现提交诚实报告，不能写“NKO-130 完成”）
+
+- **116 Office/LOK 握手**：等 NKO-120 对目标 OS worker 隔离资格；本片不启动/不握手 LOK，不启用 Office 能力。
+- **108 TeX 握手/编译**：等 NKO-108/NKO-120；本片不启动 TeX worker/编译器，不启用编译/预览。
+- **101/102 占位签与 E-01–03 全流程**：现有代码无 Office/Sheets/Slides/DOC/PDF 命令，不伪造；不结算待开占位签，不实现失败占位关闭/替换旧票据；E-01–03 仅覆盖清单/资源/状态/修复说明部分。
+- **124 readiness/签名/更新/修复安装**：不发布带代次就绪结果给 124，不验签/下载/激活/更新，不提供“修复安装”真实动作或安装器路径动作；修复安装入口留待 124/501。
+- **F5 断连/恢复**：116 断连→冻结→恢复面板→重握手→恢复副本未接入；本片不处理 worker 崩溃。
+- **501 打包/矩阵**：真实 `share/nekooffice/engine.json`/`tex/tex.json` 与包布局未产出；本片只验证 staged fixture；AppImage/deb/rpm 实际产物未验。
+- **跨平台**：仅 Linux GTK4（Wayland/X11）；Windows/macOS 无 adapter/证据，不推断。
+
+### 开放问题/风险
+
+1. **provisional profile/布局**：`office`/`tex`、manifest 路径、`linux-x86_64`、`office-abi:1`/`tex-abi:1` 是切片占位；NKO-001/015/501 冻结后必须更新 `profile.rs` 或同步更新（仅该文件），并在真实打包产物重验；不写入任何发布兼容声明。
+2. **包根解析**：`current_exe().parent().parent()` 依赖 `<prefix>/bin/nekooffice` 逻辑布局；若 AppImage/deb/rpm/Flatpak 最终安装前缀不同，修改 composition resolver 一处，不改状态机/adapter；真实窗口 fixture 与安装产物需分别验证。
+3. **完整检查耗时/超时**：NKO-127 `check_pack` 是同步无超时接口；大资源文件的流式 SHA-256 可能耗时；本片依靠后台 blocking + 取消 + 适配器逐块取消，不新增 EnginePack 超时契约。NKO-130 后续若需超时/资源上限策略，另立卡；本片记录风险。
+4. **真实引擎 manifest 未存在**：fixture 使用合成值，不代表真实 LOK/TeX ABI；`Valid` 仅为清单自洽/资源匹配，不是签名可信或隔离合格。
+5. **根 Ready 与启动序列**：本片只绑定现有 `VerifiedRootPresentation::Ready`；若 NKO-129/101 后续改变根授权/呈现 signal，必须保留同一根 Ready 门（`startup_migration/wiring.rs` 单一 effect），不得在 UI/状态机另读 active vault/root。
+6. **本地化既有大文件**：`message_id`/registry/keys/criticality/builtin locale 文件既有 >400 行登记例外；只允许最小接线新增（新文案新 slice 文件），不得借此重构/扩张；`localization/src/lib.rs` 仅两行 mod。
+7. **真窗自动化覆盖**：GTK/AT-SPI 与真实 Wayland 合成器环境可用性受环境限制；若 KWin/Xvfb 场景无法运行，必须记录 blocked 原因与命令，不能以 Headless 截图冒充真窗；慢 fixture 耗时依赖主机 I/O，需记录实测并必要时调大；不能宣称物理显示/IME/跨平台通过。
+8. **并发 worker 与真实 adapter 取消层次**：本片不占用现有 startup migration 的单 worker slot；若 NSH blocking 线程池资源紧张或窗口关闭时 blocking 任务尚未返回，UI 已 dispose/取消并拒收结果，线程退出时间仍取决于 adapter 取消门。app 层无法注入 NKO-119 内部 `test_seam`；逐块大文件取消的确定性证明由 NKO-119 既有测试承担，app 覆盖预取消/入口取消/mapping + scripted Barrier + 真窗慢 fixture 观测，不重复 adapter seam、不改 platform crate。
+9. **Snapshot 诊断 payload 的包内路径**：`ManifestError::DuplicateResourcePath` 等结构化 payload 会保留包内相对 `ResourcePath`（非宿主路径），UI 不渲染；若未来要求快照完全无路径字段，需要在 app 映射时丢弃/归一化 payload 并调整测试（本片选择保留结构化诊断信息，明确允许包内相对路径）。
+10. **`EngineCapabilityState` API 演进**：本片刻意不提供 `Enabled` 变体；未来添加 `Enabled` 是显式 API 扩展，必须等 116/108/120 并走设计 review，不在实现中偷偷加入。
+11. **root open 取消延迟上界（P2-新3）**：`openat2` syscall 本身不可中断，opener 线程可能停在 kernel open 上直到返回；waiter 通过 `Condvar::wait_timeout`（约 25 ms）醒来查取消，但 opener 的退出延迟受 root open 延迟影响，不夸称即时取消。`root_scope` 在返回 Ok/Err 前的最终取消检查是线性化点，检查之后到达的取消不追溯；任何已被观察到的取消不会缓存为 root 失败。
+12. **共享文件并发交接（P2-新6）**：`note_ui.rs`、`message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`builtin/*.rs` 当前与并发 TeX/localization 切片共享；实现前必须按 §5 由集成 owner 串行交接并在新基线重取行数/契约，禁止两个 slice 同时写。
+
+### 结论边界
+
+本提案提出的是 **NKO-130 的可用最小纵切设计**：真实主窗口 Home/Settings 可见的随包引擎检查状态/修复说明/禁用原因与 generation/cancel/stale 语义；不是 NKO-130 完成、不是引擎启用、不是签名/更新/安装、不是跨平台验证。实现前需主审指定唯一 owner 与非作者 reviewer，设计复审 GO 后按 §5 白名单与 §7 测试顺序执行。
+
+## 10. 修订记录（round 1 响应 `review-1.md`）
+
+| Finding | 处置 | 修订位置 |
+|---|---|---|
+| P1-1 本地化白名单缺口 | **接受并修复**：把 `crates/nekooffice-localization/src/lib.rs` 加入白名单，仅允许 `mod message_keys_engine_startup;` 与 `mod message_criticality_engine_startup;` 两行；`builtin/mod.rs` 仅允许 `mod engine_startup;`（+1 行）；6 条 `entries.extend(...)` 明确归入 6 个已列 locale 文件。 | §5 白名单行、§3.1、§6 说明 |
+| P1-2 共享 `CancelFlag` 所有权 | **接受并修复**：冻结每代唯一 `CancelFlag` 由 `EngineStartupState.active` 持有；`Start` 返回同一 flag clone 给 UI/两个 worker；`cancel()/root_ready(false)/dispose()` 只取消并取走当前代同一 flag；retry/root 重 Ready 必须 `CancelFlag::new()` 新 flag；旧 completion 因 active 不匹配为 Stale 且不发布快照；新增 Barrier 判别测试（两 worker flag 置位/旧 completion Stale/无快照发布/retry 新 flag）与 `Arc::ptr_eq` run 身份测试。 | §3.2、§3.6、§7.1、§7.2 |
+| P1-3 取消门在 root open 之前 | **接受并修复**：`LinuxEngineStartupCheckRun::check` 首行检查 `cancel.is_cancelled()` 返回 `Cancelled`；`root=None`/缓存/root open 之前均不发起 open；root open 期间观察到取消时丢弃结果并恢复缓存 `Unopened`，不把取消调用缓存为 root 失败；补预取消 + root valid/missing + `root_open_calls()==0` + `run_with_scope` 取消映射测试。 | §3.4、§4、§7.2 |
+| P1-4 `root_ready(false)` 语义 | **接受并修复**：无条件将所有 entries（含终态 Valid/Failed/Cancelled）重置 `WaitingForDataRoot`；`snapshot.generation()` 同时 `None`；新增终态后 root loss 全部变 Waiting/capability Waiting/旧 completion Stale 测试；`last_generation` 仅内部单调保留不复用 flag。 | §2.1、§3.3、§3.6、§7.1 |
+| P1-5 wiring 可见性/行预算 | **接受并修复**：不跨模块引用 `pub(super)` `DiscoveryUi`/`VerifiedRootPresentation`；根 Ready effect 固定在 `startup_migration/wiring.rs`（复用既有 effect 调 `engine.root_ready_changed(ready)`）；`engine_startup/wiring.rs` 仅 `build(plan)`/`dispose(ui)` 不命名私有类型；冻结 `engine_startup/wiring.rs ≤120`、`startup_migration/wiring.rs ≤395`（现 380）；不新增 `startup_migration/engine_wiring.rs`。 | §3.8、§5 白名单 |
+| P2-1 DuplicateResourcePath/TooLargeEncoding | **接受并明确**：更正文案为“无宿主路径；允许包内相对 ResourcePath 留 payload/Debug、UI 不渲染”；冻结 `Validation(TooLargeEncoding)`→`EngineStatusTooLarge`，`DuplicateResourcePath`/其余 Validation→`Corrupt`，`TooLarge`→TooLarge、`UnsupportedSchema`→Incompatible，并补逐变体/保留 payload/UI 无路径测试。 | §3.3、§3.7、§7.1 |
+| P2-2 公开类型派生/错误转换 | **接受并修复**：补全各类型 `Clone/Copy/Debug/PartialEq/Eq/PartialOrd/Ord`；`EngineStartupPlanError` 增加 `Target(EngineStartupTargetError)`/`Query(QueryError)` 与 `From`；profile 使用 `?`；测试 `assert_eq`/转换。 | §3.2、§3.5、§7.1 |
+| P2-3 `package_root_from_exe` | **接受并修复**：冻结 `fn package_root_from_exe(exe: &Path) -> Option<PathBuf>`（拥有所有权；要求绝对、拒绝 `.`/`..`、非空非 `/`、parent.parent）；补 `/usr/bin/nekooffice -> /usr`、相对/根/`.`/`..`→None、symlink 根经 adapter RootUnsafe、`from_package_root(None)`→Root(Unavailable) 测试。 | §3.4、§7.2 |
+| P2-4 `EngineStartupUi` Copy / AppProps PartialEq | **接受并明确**：`EngineStartupUi` `#[derive(Clone, Copy)]`，内部持有 `Signal`/`Stored<Runtime>`/`Owner`，`Arc` 仅在 `Stored<Runtime>` 内；`NoteUi` 字段保持 Copy；`AppProps` 新字段按 None/None 与 `Arc::ptr_eq` 实现 `PartialEq`，补测试。 | §3.2、§5、§7.2 |
+| P2-5 snapshot generation/溢出语义 | **接受并修复**：定义 `snapshot.generation()`=`current_generation` 在各状态值；`EnginePackStatus::Failed.generation` 变为 `Option`（正常 Some、Exhausted None）；溢出不建 flag/worker、`root_ready` 保持 true、幂等 no 重入、retry 仍 fail-closed；补状态/UI 测试。 | §3.3、§3.6、§7.1 |
+| P2-6 锁范围/共享 root fd 锚定 | **接受并修复**：冻结 `SharedRoot { Mutex<RootCache>, Condvar }` 三态；锁仅覆盖缓存/等待，root open 与 `check_pack` 锁外并发；同 run `Arc<Scope>` 共享；补同一 run 根路径 rename/替换后第二引擎仍读旧 inode、open 失败缓存 per-run/new run 重试、`begin_run` 每代一次/Arc 身份测试。 | §3.4、§7.2 |
+| P2-7 真实 checker 取消/权限/映射测试 | **接受并修复**：补预取消 no-open、`run_with_scope` entry Cancelled、`map_pack_check_outcome` 全变体、`map_root_error` 全 9 变体（含 DuplicateEngine payload 丢弃）、真实 root permission/unsafe/notdir/missing、`from_package_root(None)`、checker/run/plan Debug 脱敏、`PackCheckOutcome::Cancelled` 映射；明确大文件逐块取消由 NKO-119 既有测试确定性覆盖，app 不重复 adapter seam，真窗慢 fixture 观测用户取消。 | §3.4、§7.2、§8 |
+| P2-8 真窗取消/数据根隔离 | **接受并修复**：冻结慢 fixture（≥1 GiB 稀疏资源，记录已知摘要/大小/实测耗时，AT-SPI 捕获 Checking 后立即点 Cancel，不支持固定 sleep/Headless 冒充）；定义 package root `<fixture-package>` 与独立可写 data root 分离，只对 package root 做 hash/只读断言，记录两路径。 | §8 |
+| P2-9 Home 位置/disabled 祖先 | **接受并修复**：`home_section` 既有动作组放入内层 `.disabled(home_actions_disabled)`，engine 面板作为外层同级节点，不继承 disabled；补 prompt/open/save/trash 禁用时 engine Cancel/Retry 仍独立可用的测试；`open_flow_view.rs` 预算调整为 ≤300。 | §2.1、§3.8、§5、§7.2 |
+| P2-10 root 失败文案不精确 | **接受并修复**：新增 `EngineStatusRootUnsafe`/`EngineStatusRootPermission`/`EngineStatusRootUnsupported` 三个 MessageId（六语言完整表），`Root(Missing|NotDirectory)`→Missing，三类分别独立文案，其余 root→RootUnavailable；总额 15→18 条并补映射测试。 | §3.7、§5、§6、§7 |
+| P2-11 `Enabled` 缺失/无生产 consumer | **明确边界**：本片 `EngineCapabilityState` 仅 `Disabled` 变体；未来加 `Enabled` 是显式 API 扩展需 review 与 116/108/120；`entry.capability()`/`Snapshot::capability_for` 为公开 API 且被 panel/测试真实使用，`EngineStartupUi::capability_for` 由面板/测试使用，不添加 `#[allow(dead_code)]`；严格 clippy/rustc 需通过。 | §3.3、§4、§7.2、§9 |
+
+### Round 2 响应（`review-2.md` 的 P2-新* 收口）
+
+| Finding | 处置 | 修订位置 |
+|---|---|---|
+| P2-新1 `package_root_from_exe` 测试未落 §7 | **接受并落表**：§7.1 新增 identity 路径 helper 单测 bullet，显式列出 `/usr/bin/nekooffice -> Some("/usr")`、`/opt/nekooffice/bin/nekooffice -> Some("/opt/nekooffice")`、`/usr/bin/../bin/nekooffice -> None`、`/usr/bin/./nekooffice -> None`、相对 `bin/nekooffice -> None`、`/nekooffice -> None`、`/ -> None`、owned `PathBuf` 类型断言、symlink 根经 adapter `RootUnsafePath`/`EngineStatusRootUnsafe`、`from_package_root(None)` 两引擎 `Root(Unavailable)`。 | §7.1 |
+| P2-新2 `new(Option)`/`build` 语义与 `active_run` 生命周期 | **接受并冻结**：`EngineStartupUi::new(plan: Arc<EngineStartupPlan>)` 只接受 Arc，`build(None)->None` 不创建 UI/空 state/snapshot（不存在 plan=None 语义）；`Runtime.plan: Arc<...>`；§3.6 新增 `active_run` 生命周期 bullet：每次 Start 置/替换为 `Some(plan.begin_run())`（每代一次），cancel/root_ready(false)/dispose 立即清空，complete finished/溢出清空；worker closure 持有 clone 至返回；有效状态转换（含 Waiting/Cancelled/Exhausted）均发布快照，no-op/Stale 不发布；测试加 `Weak`/strong count 无残留/无迟到快照断言。 | §3.2、§3.6、§3.8、§7.2 |
+| P2-新3 `SharedRoot::Opening` 等待/取消唤醒/Err 竞态 | **接受并冻结**：`root_scope` 等待循环 `wait_timeout`（约 20–25 ms）每次醒来先查 cancel；waiter 被唤醒若缓存恢复 `Unopened` 且自身未取消则继续循环竞争 opener；缓存命中 Ok/Err、open 返回 Ok/Err、wait 醒来所有返回路径均先做最终取消检查并优先 `Cancelled`（线性化点，之后到达的取消不追溯）；open 期间观察到取消恢复 `Unopened`、不缓存失败；§9 明确 openat2 本身不可中断、opener 退出延迟受 kernel open 影响、不夸称即时。 | §3.4、§9 |
+| P2-新4 `manifests` 派生/测试访问 seam/seed API | **接受并冻结**：`from_package_root(Some(root), targets)` 在 checker 构造 `manifests = targets.iter().map(|t| (t.engine().clone(), t.manifest().clone())).collect()`，`from_package_root(None)` 同样派生但 root=None；`with_checker` 不改写映射；`run_with_scope`/`map_*` 为 `pub(super)`；`tests_checker.rs` 为 crate 内 `#[cfg(test)] mod tests_checker;` 单元模块，可通过 `#[cfg(test)] pub(super) fn root_open_calls()` 访问 counter；集成 `real_pack.rs` 只走公共 API；`EngineStartupState::with_last_generation_seed` 仅 `#[cfg(test)] pub(crate)` 供 state 单元 seed，UI 集成不依赖生产 seed。 | §3.4、§7.1、§7.2 |
+| P2-新5 localization 大文件预算 | **接受并收紧**：`message_id.rs`（575）与 `message_id_registry.rs`（578）预算从 `≤+30` 收紧为 `≤+22`（新增后逐文件核对 ≤600；578+22=600）；若实际超 600 先拆独立注册模块并回报主审；其余 locale 最大 es 587+1<600、keys 459+≤6、criticality 279+≤5 均安全。 | §5 |
+| P2-新6 共享文件串行交接 | **接受并写明**：§5 新增“共享文件串行交接”段落，列出当前并发 TeX/localization 修改的 `note_ui.rs`、`message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`builtin/tex_project/*` 等；实现前由集成 owner 等并发切片提交后按新基线领取相关共享文件写入权，重取行数/localization contract，禁止两 slice 同时写；新基线超预算则停下回报；§9 同样记录。 | §5、§9 |
+| P2-新7 locale slice 可见性 | **接受并冻结**：`builtin/engine_startup/{en,zh_cn,zh_tw,ja,ko,es}.rs` 使用 `pub(in crate::builtin) fn entries() -> Vec<RawMessage>`；`builtin/engine_startup/mod.rs` 用 `pub(super) mod ...`；`message_criticality_engine_startup.rs` 使用 `pub(crate) fn is_non_critical_engine_startup(self) -> bool`；`message_keys_engine_startup.rs` 使用 `pub(super) fn engine_startup_key(...)`（与既有 slice 一致）；contract/编译验证。 | §6、§5 |
+| P2-新8 真窗只读元信息/atime | **接受并冻结**：§8 增加只读元信息比较字段 `dev/ino/nlink/mode(type)/size/mtime(ns)/ctime(ns)` + 内容 SHA-256/大小（目录按条目名/类型/大小/摘要）；明确排除 atime，记录挂载 relatime/noatime 与时间戳精度，不因读取更新 atime 判写入；场景记录同步改为该字段集合。 | §8 |
+
 ### 2026-12-26 · NKO-009[Gridcraft `tdf122336.xlsx` 下划线 cell 引用修复隔离副本验证]（代码/证据 56cc79f；不完成 NKO-009）
 
 - **补丁/隔离验证**：`spikes/nekooffice-gridcraft/patches/xlsx-rowcol-ref.diff`（`crates/xlsx/src/sheet.rs`：新增 `parse_underscore_ref`（`1_1`→A1…）、`RowReader::row` 对 `CellRef::parse` 失败且 `n_n` 形式不再丢弃，按 LO `SheetDataContext::importCell` 的下一列回退；加单测）；`patched/craft-libs/crates/xlsx` 隔离副本（808K，无 `.git`）；spike `Cargo.toml` 加 `[workspace] exclude=["patched"]` 与 `[patch."https://github.com/storytold/craft-libs"] craft-xlsx` path，`Cargo.lock` 仅删 craft-xlsx git source 行；`src/main.rs` 新增 `probe_tdf122336_regression`（值/计数断言）与 evidence 重定向；参考 clone 未改，`git apply --check` exit0。
