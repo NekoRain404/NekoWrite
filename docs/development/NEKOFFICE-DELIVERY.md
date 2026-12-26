@@ -6901,6 +6901,644 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **矩阵 PASS**：`acceptance-x11` 与 `acceptance-wayland` 各 7 phases（en960 rich、ja420 truncated、zh_cn960 rich、es420 permission error、es960 rich、zh_cn960 reconciliation、zh_cn420 empty），共 72 张截图全部 hash/签名/尺寸通过；verify_fixture=0、POSTCHECK_OK、布局 all_ok；语义读 596、写 0、allowed/disallowed/mutations 0、无 settings/root 写；Reconciliation Check/Review 英文报告字节与剪贴板独立重算完全一致（1224/1236 B、1761/1781 B，match=true，feedback=requested），Recheck 清反馈。独立 accuracy 复核 **PASS WITH NOTES**（文字/计数/commit 数/marker 口径已修正，raw runroots 未改）。
 - **限制**：缺失 catalog/stale/block-char-unknown/size overflow/Busy/TicketExhausted 与真窗 live locale（仅按 LANG 分阶段）标 blocked；420 Check 面板既有布局部分行不可达（完整标签在 960 阶段验证）；420 权限错误正文需滚动可见（AT-SPI 精确匹配）；并发 target/debug 不用于验收，只读 pin 权威；Wayland KWin virtual+fake_input v6、X11 Xvfb+bwrap+xdotool，不称物理显示/IME；不宣称启动迁移全量本地化或 NKO-113。
 
+### NKO-119/124 · 引擎更新清单内容完整性验证 CLI + Linux engine-pack 受读包内文件/信任根 scope 扩展（冻结卡 v4；设计复审三轮 GO；未实现）
+
+> 冻自 `apps/desktop/src-tauri/target/nko-updater-design/proposal.md`（634 行，含卡 A `NKO-119 · Linux host-free 文件原语 + engine-pack/信任根 scope 共享层` 与卡 B `NKO-124 · 引擎更新清单内容完整性验证 CLI`）；三轮非作者设计复审 NO-GO → NO-GO → GO → P2 收口；**未实现，卡 A/B 实施前需 primary owner 计划落档，不完成 NKO-124/501**。
+
+
+- 日期：2026-12-26
+- 状态：**冻结卡 v4（设计复审三轮 GO；P2-A..E 已收口；卡 A/B 实施前 HOLD 待 primary owner 计划落档）**；未实现。设计日期 2026-12-26；修订 2026-12-26。
+- Model: Opus 5（设计修订）
+- Skills：无（设计文档；未调用 run/code-review/security-review，未引入无关 skill）
+- 位置：ignored 文件；不 git commit
+- 本轮依据：`apps/desktop/src-tauri/target/nko-updater-design/review-3.md`（第三轮 **GO**，无新 P1，附 P2-A..E 收口项 + 落档 HOLD）；同时保留 review-1/review-2 的历史处置；已读并发 `nko-engine-startup-design/proposal.md` 与相关源码/清单。
+
+> 本修订把安全文件原语抽到独立 host-free crate `nekooffice-platform-fs`，`nekooffice-platform` 既有 engine-pack adapter 改为消费该 crate 并保留原公开路径/行为，`nekooffice-update` 只依赖 host-free crate + `nekooffice-engine-pack` + `ring` + std。卡 A 先合并，卡 B 后合并；不修改任何计划/规范文档。
+
+## 0. 两轮审查处置摘要
+
+### 0.1 第二轮审查处置（review-2，本轮）
+
+| Finding | 处置 |
+|---|---|
+| P1-N1 传递 NSH/GTK 依赖 | 新独立 host-free crate **`crates/nekooffice-platform-fs`**（依赖仅 `nekooffice-engine-pack`、`rustix` fs、`sha2`、std）；将既有已审 `linux_engine_pack` adapter 实现及 `relative_file`/`stat_signature`/重解析迁入该 crate，`nekooffice-platform` 仅 re-export/消费并保持公开路径与行为；`nekooffice-update` 只依赖 `nekooffice-platform-fs` + `nekooffice-engine-pack` + `ring`；验收改为**完整 `cargo tree --edges normal`** 不得出现 `nsh-*`/`gtk4`/`pango`/`pangocairo`/`webkit*`/`nekooffice-platform`，再辅 `ldd`/符号检查。见 §2、§3.1、§4 |
+| P1-N2 公开库 API 未冻结 | 冻结完整库 API：`verify_engine_pack_content`、`EnginePackVerifyRequest`/`EnginePackVerifyRequestError`、`EnginePackVerifyOutcome`、`EnginePackVerifyError` 全部变体及 `cli_code()`、`SigningKeyId`/`DetachedSignature`/`TrustedEngineKey` 构造/访问器、所有 derives/Display/Error/脱敏；纯签名验证函数不公开；CLI 解析/报告模块仅 bin 私有；见 §3.3 |
+| P2-N1 安全逻辑复制 | 取消复制：`relative_file`/重解析/`stat_signature`/`LinuxEnginePackScope` 全部由 `nekooffice-platform-fs` 提供；卡 A 白名单含迁移既有 adapter 文件、平台 re-export 及共享 stat 签名；见 §2.1/2.6 |
+| P2-N2 code 可达性/参数优先级 | 冻结参数扫描/缺失/未知/重复/值校验/超限 ABI-cap 优先级；新增 `too-many-abi`/`too-many-capability`；删除 `invalid-query`（QueryError 逐项映射到已有 arg code）；`candidate/trust-root-unsupported`、`engine-scope-unavailable`、`cancelled` 用 Card A seam + 纯映射单测覆盖并逐 code 唯一测试；见 §3.6 |
+| P2-N3 workspace 元数据/串行 | 列出两个新 crate 的 root `Cargo.toml`、`Cargo.lock`、`workspace_metadata.rs` 三处精确数组、`fixture.rs` 常量/`minimal_lock`/`write_package` 具体改动；primary owner 合并前必须落档；与 NKO-130 唯一共享写点是 `Cargo.lock`，串行表见 §4 |
+| P2-N4 `PackageFileBytes`/seam/缓冲 | 冻结 `PackageFileBytes` derives（Clone/PartialEq/Eq，自写 Debug len）、`PackageFileOutcome` derives/Display；`Point` 补 `Entry`/`BeforePostFstat`/`BeforeReresolve` 并逐一对应 gate；固定读取探测字节缓冲，`Vec` capacity ≤ limit；见 §2.2/2.4/2.5 |
+| P2-N5 非 UTF-8 路径比较 | 在共享 crate 冻结 `LinuxRootOverlap`/`LinuxPackageRoot::path_relation`，按原始 `OsStr` 字节分段比较（非 UTF-8 lossy/非字符串前缀）；补非 UTF-8 同根/嵌套与 `/a` vs `/ab` 测试；见 §2.2/§2.8 |
+
+### 0.2 首轮处置（v2，仍有效）
+
+首轮 P1-1..P1-5、P2-1..P2-6 的关闭结论保持：拆卡 A/B、技术前置 CLI 定位、取消 gate/线性化、CLI 契约、`content_verified`、信封解析、key id 保留名、测试矩阵与 trust root 隔离均在 v2/v3 保留；本轮仅按 review-2 追加/修正，不撤销。
+
+## 1. 结论与定位
+
+**卡 B（NKO-124）交付受支持的离线只读 CLI `update_launcher verify-engine-pack`**，验证候选目录中的已签名引擎包：
+
+1. 复用 NKO-127 `EnginePackManifest`；不新增第二套引擎 manifest。
+2. 用 detached Ed25519（`ring 0.17.14`）验证 canonical manifest 字节；trust root 为独立目录 32 字节原始公钥。
+3. 用共享 crate 中现成的 `LinuxEnginePackScope` 校验 manifest 与全部资源大小/SHA-256。
+4. 用 NKO-127 `CompatibilityQuery`/`check_compatibility` 校验调用方注入的 target/ABI/capability 查询。
+5. 成功输出 `content_verified`；**不校验 version/build/下载/降级/更新资格**，不代表更新准入。
+
+**定位冻结：** 技术前置 CLI，不是主窗口可达产品纵切；无 Home/Settings 入口，不宣称用户可达、不完成 NKO-124、不声称 E-66。`update_launcher verify-engine-pack` 是**受支持的离线只读诊断/技术验证命令**（不是自动启动/检查更新/安装入口）。未来安装目标是 I-3 `<prefix>/libexec/nekooffice/update_launcher`，但本片不做 NKO-501 打包/安装/desktop/trust-root 安装接线。无 UI、无本地化 ID、无主窗口/Wayland/X11 窗口证据（真实路径证明见 §3.9）。
+
+### 1.1 明确不承担
+
+不做 app 更新清单/产物签名/替换、下载、暂存、独立启动器 trial、activation、journal、回滚、119 监督/受保护回执、129/101/130 接线、NKO-130 握手、NKO-501 打包、Windows/macOS；不改 docs、计划、scripts、packaging、旧端。不使用真实释放私钥/公钥/签名服务；测试 key 只在测试代码与临时 fixture 中。
+
+### 1.2 两卡依赖、串行与落档前提
+
+1. **卡 A（NKO-119 owner）先实施并合并**：新建 `crates/nekooffice-platform-fs`，迁移既有 engine-pack adapter 与 host-free 文件原语，新增 `LinuxPackageRoot`；更新 root `Cargo.toml`/`Cargo.lock`/workspace metadata 以登记平台共享 crate。现有 `nekooffice-platform` 公开 API/行为/测试保持。
+2. **卡 B（NKO-124 owner）后实施**：只消费 `nekooffice-platform-fs` + `nekooffice-engine-pack` + `ring`，不修改 `nekooffice-platform`、不依赖 `nekooffice-app`；新增 `crates/nekooffice-update` workspace 成员并同步 metadata。
+3. **合并前落档前提**：primary owner 必须先在计划/执行记录登记两个新 crate 名称/owner/白名单与 A→B 顺序及与 NKO-130 提案的 `Cargo.lock` 串行关系（本提案不改 docs；实现 agent 不得越权新增未登记 workspace 成员）。未落档前卡 A/B 均 HOLD。
+4. 串行写点：root `Cargo.toml`、`Cargo.lock`、`apps/nekooffice/tests/workspace_metadata.rs`、`workspace_metadata/fixture.rs` 由 integration owner 串行；NKO-130 提案只改 app `Cargo.toml` 与 `Cargo.lock`（不碰 root/metadata），与本提案唯一共享写点是 `Cargo.lock`（另有 app 集成汇合由 integration owner 统合）。详见 §4.3。
+
+### 1.3 实施前 HOLD gate（硬条件，P2-E）
+
+**primary owner 必须在任何实现/合并动作前完成落档**：在计划/§2.2（及执行记录）登记 `nekooffice-platform-fs` 与 `nekooffice-update` 两个新 crate 的**名称、owner、模块/文件域**，登记**卡 A → 卡 B** 的先后顺序，并**具名指定 `Cargo.lock` 串行 owner**（负责与 NKO-130 提案按 §4.3 排序/rebase 复核）。落档完成并经主审核验前：**卡 A/B 一律 HOLD**，不得新增 workspace 成员、不得改 root `Cargo.toml`/`Cargo.lock`/`workspace_metadata`、不得开始实现。落档不是可由实现 agent 代办的动作；本提案不修改 docs。
+
+---
+
+## 2. 卡 A：`NKO-119 · Linux host-free 文件原语 + engine-pack/信任根 scope 共享层`
+
+### 2.1 host-free crate 与迁移范围（冻结）
+
+- 新 crate：**`crates/nekooffice-platform-fs`**（名冻结）；`#![forbid(unsafe_code)]`；Linux-only（`#[cfg(not(target_os = "linux"))] compile_error!`）。
+- 依赖冻结：`nekooffice-engine-pack`（本地 path）、`rustix = { version = "=1.1.6", features = ["fs"] }`、`sha2 = { version = "=0.11.3", default-features = false }`、std。**不依赖** `nekooffice-platform`、NSH/GTK/font/appearance/fonts/localization/storage/office 等。
+- 迁移（不复制）：
+  - 现有 `crates/nekooffice-platform/src/linux_engine_pack.rs` 与 `linux_engine_pack/{open,error,relative_file,stat_signature,discovery,resource,test_seam}.rs` **整体移入** `crates/nekooffice-platform-fs/src/engine_pack*`（模块名可 `engine_pack`）；公开类型 `LinuxEnginePackScope`/`LinuxEnginePackOpenError` 保持名称、trait 实现、错误/SHA/取消/重解析语义不变。
+  - 现有 `linux_engine_pack/unit_tests.rs` 移入共享 crate（`src/engine_pack/unit_tests.rs`），同样 seam 测试不变；平台 `tests/linux_engine_pack*` 集成测试保留并继续通过 re-export 运行。
+  - `stat_signature` 职责冻结为**两个不同函数**（均在 `nekooffice-platform-fs/src/stat_signature.rs`）：
+    - `pub fn stat_signature(stat: &rustix::fs::Stat) -> String`：**严格 legacy 格式** `"{dev}:{ino}:{mode}:{size}:{mtime}.{mtime_nsec:09}:{ctime}.{ctime_nsec:09}"`，**不含 nlink**；平台 `src/linux_file_observation.rs` 以 `pub(crate) use nekooffice_platform_fs::stat_signature;` 保持 `crate::linux_file_observation::stat_signature` 调用/字符串不变。
+    - `pub(crate) fn stat_signature_with_nlink(stat: &rustix::fs::Stat) -> String`：明确命名的包装 `format!("{}:nlink={}", stat_signature(stat), stat.st_nlink)`；**仅供** `engine_pack` adapter 与 `LinuxPackageRoot::read_file` 使用；不得用 legacy 函数替代 `read_file` 的 post-fstat/重解析签名。
+  - 现有 `nekooffice-platform` 的 `lib.rs` 删除 `mod linux_engine_pack;`，改为从 `nekooffice_platform_fs` re-export `LinuxEnginePackScope`/`LinuxEnginePackOpenError`（以及新 `LinuxPackageRoot` 等可一并 re-export）；`Cargo.toml` 增加 `nekooffice-platform-fs` 本地 path 边。既有 `nekooffice-platform` 公开路径 `nekooffice_platform::{LinuxEnginePackScope, LinuxEnginePackOpenError}` 保持，NKO-130 提案无需改动。
+- 因为 `nekooffice-update` 只能依赖 host-free crate 且仍须做引擎资源探测，`LinuxEnginePackScope` 的实现整体迁入 `nekooffice-platform-fs`；`nekooffice-platform` 的 `linux_engine_pack` 改为 re-export 消费同一实现（这是“平台 adapter 消费共享 crate”的落地方式），公开路径/行为/测试/SHA 语义不变。
+- 卡 A 不再复制 openat2/重解析/stat 签名；所有安全策略只在 `nekooffice-platform-fs` 一份。
+
+### 2.2 共享 crate 公开 API（冻结）
+
+```rust
+pub const MAX_PACKAGE_FILE_BYTES: usize = 2 * 1024 * 1024;
+
+pub use engine_pack::{LinuxEnginePackOpenError, LinuxEnginePackScope};
+
+/// 严格 legacy 格式（dev:ino:mode:size:mtime.nsec:ctime.nsec），不含 nlink；platform re-export 使用。
+pub fn stat_signature(stat: &rustix::fs::Stat) -> String;
+
+/// 明确命名的 nlink 包装；仅 crate 内 engine_pack/read_file 使用（不随平台公开）。
+pub(crate) fn stat_signature_with_nlink(stat: &rustix::fs::Stat) -> String;
+
+pub struct LinuxPackageRoot { /* private OwnedFd + cached (dev, ino); Debug 只显示脱敏 */ }
+
+impl LinuxPackageRoot {
+    /// 纯词法校验（零 IO）；非法 -> InvalidRoot；允许非 UTF-8 原始 OsStr 字节。
+    pub fn validate_root_path(root: &std::ffi::OsStr) -> Result<(), LinuxPackageRootOpenError>;
+
+    /// 绝对路径；词法非法 InvalidRoot；openat2 失败按 2.3 表；持有根 fd。
+    pub fn open(root: &std::ffi::OsStr) -> Result<Self, LinuxPackageRootOpenError>;
+
+    /// 消费已授权目录 fd；fstat 必须目录；失败仍消耗 fd。
+    pub fn from_directory(root: std::os::fd::OwnedFd) -> Result<Self, LinuxPackageRootOpenError>;
+
+    /// 缓存 dev/ino 比较，不暴露路径/fd。
+    pub fn same_identity(&self, other: &Self) -> bool;
+
+    /// 按原始 OsStr 字节分段比较（不转 UTF-8、不用字符串前缀）；先做词法校验。
+    pub fn path_relation(
+        first: &std::ffi::OsStr,
+        second: &std::ffi::OsStr,
+    ) -> Result<LinuxRootOverlap, LinuxPackageRootOpenError>;
+
+    /// 用 dup 的 root fd 建只读 EnginePackScope；沿用 NoManifests/DuplicateEngine 语义。
+    pub fn engine_pack_scope(
+        &self,
+        manifests: &[(nekooffice_engine_pack::EngineId, nekooffice_engine_pack::ResourcePath)],
+    ) -> Result<LinuxEnginePackScope, LinuxEnginePackOpenError>;
+
+    /// 有界读取普通文件；精确 gate/errno 见 2.4。
+    pub fn read_file(
+        &self,
+        relative: &nekooffice_engine_pack::ResourcePath,
+        limit: usize,
+        cancel: &nekooffice_engine_pack::CancelFlag,
+    ) -> PackageFileOutcome;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinuxRootOverlap {
+    Disjoint,
+    Same,
+    FirstContainsSecond,
+    SecondContainsFirst,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LinuxPackageRootOpenError {
+    InvalidRoot, RootMissing, RootNotDirectory, RootUnsafePath,
+    RootPermissionDenied, RootUnsupported, RootUnavailable,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PackageFileOutcome {
+    Found(PackageFileBytes),
+    Missing,
+    Unreadable,
+    Rejected,
+    TooLarge { limit: usize },
+    Cancelled,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct PackageFileBytes(Vec<u8>); // 私有构造；手动 Debug 只显示 len；as_slice()/len()
+```
+
+- `PackageFileBytes` 实现 `Clone, PartialEq, Eq`（内容比较）；手动 `Debug` 显示 `len`，不显示 bytes、无公共构造器；提供 `as_slice()`/`len()`。`PackageFileOutcome` 派生 `Clone, Debug, PartialEq, Eq`，并实现 `Display + std::error::Error`（Display 不含路径/内容/字节）。
+- `LinuxRootOverlap::Same/FirstContainsSecond/SecondContainsFirst` 均视为重叠；`path_relation` 对 `/a` vs `/ab` 必须返回 `Disjoint`（按 `/` 分隔的原始字节段比较；非 UTF-8 原样比较；尾随 `/` 等非法路径返回 `InvalidRoot`）。
+- `LinuxPackageRoot` 缓存 `dev/ino`；`same_identity` 仅比较缓存值；`Debug` 只显示脱敏字段（不显示路径/fd/身份原值可选）。
+- `LinuxPackageRootOpenError`、`PackageFileOutcome` 等均不携带原始路径；`LinuxPackageRoot` 不实现 `EnginePackDiscoveryPort`/`EnginePackResourceProbePort`，避免 trust root 误用；需要 probe 必须显式 `engine_pack_scope`。
+
+### 2.3 根打开规则（冻结，沿用已审 adapter 策略）
+
+- 词法按原始 `OsStr` 字节：非空、绝对、非 `/`、无尾随 `/`、无 NUL、无空段/`.`/`..`；允许非 UTF-8。`validate_root_path` 零 IO。
+- `openat2(AT_FDCWD, root, O_RDONLY|O_DIRECTORY|O_CLOEXEC, Mode::empty(), NO_SYMLINKS|NO_MAGICLINKS)`；**不使用 `RESOLVE_BENEATH`（绝对路径）或 `NO_XDEV`**；无普通 `open/stat` 回退。
+- errno：`ENOENT -> RootMissing`；`ENOTDIR -> RootNotDirectory`；`ELOOP -> RootUnsafePath`；`EACCES|EPERM -> RootPermissionDenied`；`ENOSYS|EINVAL|EOPNOTSUPP -> RootUnsupported`；其它 -> `RootUnavailable`。`fstat` 非目录 -> `RootNotDirectory`，失败 -> `RootUnavailable`。
+- `from_directory` 做同样目录 `fstat`/缓存身份校验。
+- `engine_pack_scope`：`std::os::fd::OwnedFd::try_clone()`（或等效 dup）失败 -> `LinuxEnginePackOpenError::RootUnavailable`；随后原样调用既有 `LinuxEnginePackScope::from_directory`（保留 `NoManifests`/`DuplicateEngine`/root 错误）。
+
+### 2.4 `read_file` gate、errno、大小与线性化（冻结）
+
+- **limit 边界**：`limit > MAX_PACKAGE_FILE_BYTES` -> 入口取消门后 `Rejected`（打开/分配前）；`limit == 0` 合法（仅空文件 Found，非空 TooLarge{0}）；`limit+1` checked；`Vec` 容量永不超过 `limit`，超限探测只用单独的 1 字节栈探测缓冲（不扩大 Vec）；读取缓冲块固定有界（≤8192）。
+- **gate 顺序（每个操作：operation → 对应 cancel gate（已取消则 `Cancelled`，优先于该操作错误映射）→ 再映射错误/继续）**：
+  1. `Entry` gate；`limit` 上限检查（超限 `Rejected`）。
+  2. `openat2(root_fd, relative, O_RDONLY|O_CLOEXEC|O_NONBLOCK|O_NOCTTY|O_NOFOLLOW, BENEATH|NO_SYMLINKS|NO_MAGICLINKS)`（Point `LeafOpen`）→ `AfterLeafOpen` cancel gate → 映射 errno。
+  3. `fstat(fd)`（Point `LeafFstat`）→ `AfterLeafFstat` cancel gate → 映射 `Unreadable`/非普通或负/溢出 size `Rejected`。
+  4. 初始 size `> limit` -> `TooLarge { limit }`；否则按块读取：`BeforeChunk` gate → read → `AfterChunk` gate（取消优先）→ 映射错误/`total+n > limit` `TooLarge`/EOF 短读与初始 size 不等 `Rejected`；预算最多 `limit+1`（仅 1 字节栈探测，Vec capacity ≤ limit）。
+  5. `BeforePostFstat` gate → `fstat(fd)`（Point `PostFstat`）→ `AfterPostFstat` cancel gate → 映射 `Unreadable`/非普通或 `stat_signature_with_nlink`（dev/ino/nlink/type/size/mtime/ctime）变化 `Rejected`。
+  6. `BeforeReresolve` gate → 重解析相对路径（`O_PATH` 或同 flags，`BENEATH|NO_SYMLINKS|NO_MAGICLINKS`；Point `ReresolveOpen`）→ `AfterReresolve` cancel gate → 映射 errno（`ENOENT|ENOTDIR|ELOOP|ISDIR|NXIO|XDEV -> Rejected`；`EACCES|EPERM|EIO|ENOSYS|EINVAL|EOPNOTSUPP` 及其它 -> `Unreadable`）。
+  7. `fstat(reopened)`（Point `ReresolveFstat`）→ `AfterReresolveFstat` cancel gate → 映射 `Unreadable`/非普通或签名与初始不一致 `Rejected`。
+  8. `BeforeReturn` 最终 gate 为线性化点：取消已置 -> `Cancelled`；否则构造 `PackageFileBytes` 返回 `Found`。返回后的取消不追溯；其它非成功结果在映射前均经过对应 gate。
+- **errno 冻结**：叶 open：`ENOENT -> Missing`；`ENOTDIR|ELOOP|ISDIR|NXIO|XDEV -> Rejected`；`EACCES|EPERM|EIO|ENOSYS|EINVAL|EOPNOTSUPP -> Unreadable`；其余 -> `Unreadable`。重解析同表但 `ENOENT` 也 -> `Rejected`（打开后消失属于变化）。
+- **size 语义**：初始 size>limit / 读取中超过 limit -> `TooLarge`；读取中增长/缩短但未超 limit -> `Rejected`；同大小改写通过 stat 签名/重解析变化 -> `Rejected`；删除/替换/类型变化 -> `Rejected`；`Found` 仅稳定普通文件快照。
+- 无写、无 env/全局；Debug/Display 不泄露路径/内容；`PackageFileBytes` 只能由 adapter 构造。
+
+### 2.5 seam 与 gate/Point 一一映射（冻结）
+
+- `#[cfg(test)] mod test_seam`（生产 `NoFaults` 无状态、无 env/全局）点与 gate：
+  `Entry`（入口/limit 前）、`RootOpen`、`RootFstat`、`EngineScopeDup`（root 打开/派生）、`LeafOpen`、`AfterLeafOpen`、`LeafFstat`、`AfterLeafFstat`、`BeforeChunk`、`AfterChunk`、`BeforePostFstat`、`PostFstat`、`AfterPostFstat`、`BeforeReresolve`、`ReresolveOpen`、`AfterReresolve`、`ReresolveFstat`、`AfterReresolveFstat`、`BeforeReturn`。
+- 每个 Point 支持注入 `Errno`、设置 `CancelFlag`、同步 `Barrier`/文件替换动作；测试可证明每门取消优先与最终线性化；迁移的 engine-pack `test_seam` 保留原 Point/名字与现有测试语义。
+
+### 2.6 平台消费与既有测试保持
+
+- `nekooffice-platform` 的 `linux_engine_pack` 由实现改为 host-free crate 的 re-export；公开 `LinuxEnginePackScope`/`LinuxEnginePackOpenError` 名称/行为/SHA 语义不变；`nekooffice-platform` 现有集成测试 `tests/linux_engine_pack*` 不修改并继续通过（`-p nekooffice-platform --test linux_engine_pack` 27 passed 保持）。
+- 现有 `linux_engine_pack/unit_tests.rs`（9 lib tests）随实现迁入 `nekooffice-platform-fs`，断言/ seam 不改；`cargo test -p nekooffice-platform-fs --all-targets` 必须通过。
+- 平台其他模块继续通过 `crate::linux_file_observation::stat_signature` 得到 legacy 同格式字符串（不含 nlink）；`linux_tex_project/config.rs` 自行追加 `:nlink=` 的格式保持不变；`engine_pack` adapter 与 `read_file` 只使用 `stat_signature_with_nlink`。
+- 与 NKO-130 提案兼容：其 `nekooffice_platform::LinuxEnginePackScope`/`check_pack` 路径不变，无需改其文件。
+
+### 2.7 卡 A 文件白名单与预算（业务 ≤400，测试 ≤800）
+
+```text
+Cargo.toml                                                   workspace members 增加 crates/nekooffice-platform-fs
+Cargo.lock                                                   新增 nekooffice-platform-fs 本地包 + platform 边；无新 registry 包
+crates/nekooffice-platform-fs/Cargo.toml                     新包：engine-pack + rustix(fs) + sha2
+crates/nekooffice-platform-fs/src/lib.rs                     <= 180
+crates/nekooffice-platform-fs/src/stat_signature.rs          <= 120（legacy + nlink 格式）
+crates/nekooffice-platform-fs/src/engine_pack.rs             迁移，<= 210
+crates/nekooffice-platform-fs/src/engine_pack/{open,error,relative_file,stat_signature,discovery,resource,test_seam}.rs 迁移（各自 ≤400，原测试语义不变）
+crates/nekooffice-platform-fs/src/engine_pack/unit_tests.rs  迁移，<= 700
+crates/nekooffice-platform-fs/src/linux_package_root.rs      <= 220
+crates/nekooffice-platform-fs/src/linux_package_root/{error,open,read,test_seam}.rs <= 180/220/360/220
+crates/nekooffice-platform-fs/src/linux_package_root/unit_tests.rs <= 700
+crates/nekooffice-platform-fs/tests/linux_package_root.rs    <= 60
+crates/nekooffice-platform-fs/tests/linux_package_root/{scope,read,cancel,concurrency}.rs <= 400/700/450/300
+crates/nekooffice-platform/Cargo.toml                        增加 platform-fs 本地 path 边（engine-pack 保留给 tests）
+crates/nekooffice-platform/src/lib.rs                        删除旧 engine_pack mod；re-export fs 类型
+crates/nekooffice-platform/src/linux_file_observation.rs    stat_signature 改 re-export 共享实现；其余不变
+crates/nekooffice-platform/src/linux_engine_pack*            删除/迁出（内容移到 fs；不保留复制）
+apps/nekooffice/tests/workspace_metadata.rs                  三处精确列表加 platform-fs（见 §4.1）
+apps/nekooffice/tests/workspace_metadata/fixture.rs          LAYOUT_PLATFORM_FS_REL + minimal_lock + write_package
+```
+
+不修改 `apps/nekooffice` 其它源码/`tests/binary_target.rs`/docs/scripts/packaging；不改 `linux_file_observation` 除 stat_signature re-export 外行为。`rustix`/`sha2` 已是根锁包；无新 registry 依赖。
+
+### 2.8 卡 A 测试矩阵
+
+- 迁移 parity：原 engine-pack adapter 27 个 integration tests（平台 re-export 路径）与 9 个原 unit tests（fs crate）全过；`cargo test -p nekooffice-platform --all-targets` 与 `-p nekooffice-platform-fs --all-targets` 均过；SHA/错误/取消语义不变。
+- `stat_signature` 职责/格式 golden：`stat_signature` 必须逐字节等于 legacy `dev:ino:mode:size:mtime.mtime_nsec:ctime.ctime_nsec`（无 nlink）；`stat_signature_with_nlink` 必须等于 legacy + `:nlink=N`；由 `linux_file_observation` re-export 的 legacy 行为与 `linux_tex_project` 既有 `:nlink=` 不变；engine-pack adapter 仍使用 nlink 版。
+- 根：真实绝对根成功（无 BENEATH）、非 UTF-8 根成功、词法拒绝、缺失/非目录/符号链接/权限、`from_directory`、`validate_root_path` 零 IO；`openat2` `ENOSYS/EINVAL/EOPNOTSUPP` seam -> `RootUnsupported` 零回退。
+- 重叠：`path_relation` 按原始字节组件：同路径 `Same`、祖先/后代、`/a` vs `/ab` `Disjoint`、非 UTF-8 同根/嵌套、非法路径 `InvalidRoot`；`same_identity` 同 inode、`from_directory` 双开。
+- 派生/scope：`engine_pack_scope` 与原 root `same_identity`、discovery/probe 可用、`NoManifests`/`DuplicateEngine` 原错误保持、`EngineScopeDup` 失败 `RootUnavailable`；`LinuxPackageRoot` 不能传 `validate_resources`（类型层面）。
+- `read_file`：所有 errno/outcome 表、`limit 0/1/32/138/MAX/MAX+1/>MAX`、初始超限、读取中增长/缩短/超限、同大小改写、替换/删除/类型变化、ENOTDIR/符号链接/FIFO/目录、post-fstat/reresolve 失败、`Vec` 容量不超过 limit（含 limit=0 的空/非空）。
+- `read_file` nlink：在 `BeforePostFstat`/`AfterPostFstat` 之间创建硬链接或改变 nlink，`stat_signature_with_nlink` 变化 -> `Rejected`；未变化 -> `Found`；不得用 legacy 签名掩盖 nlink 变化。
+- 取消/并发/隐私：每个 Point 取消、入口预取消、取消优先同门失败、`BeforeReturn` 线性化后取消不追溯、两线程一取消一正常、fixture 不变、Debug/Display 无路径/内容、seam 无 env/全局。 特别是 `AfterPostFstat`/`AfterReresolve`/`AfterReresolveFstat` 分类期间取消必须返回 `Cancelled` 而非 `Rejected`/`Unreadable`。
+
+### 2.9 卡 A 回退
+
+撤新 crate、root 成员/lock 本地条目、platform `Cargo.toml`/`lib.rs`/`linux_file_observation.rs` 变更、恢复 `linux_engine_pack*` 实现文件与 workspace metadata 对应列表（撤 platform-fs 条目）；不触碰用户数据/其他 crate。平台既有行为由原测试保护。
+
+---
+
+## 3. 卡 B：`NKO-124 · 引擎更新清单内容完整性验证 CLI（独立 update_launcher 包，技术前置）`
+
+### 3.1 独立轻量包/二进制边界（冻结）
+
+- 新 workspace 包 `crates/nekooffice-update`（lib + `[[bin]] name = "update_launcher"`, `path = "src/bin/update_launcher/main.rs"`）。
+- **直接依赖仅**：std、`ring = "=0.17.14"`、`nekooffice-engine-pack`、`nekooffice-platform-fs`。**不依赖 `nekooffice-platform`**、`nekooffice-app`、NSH/GTK/WebKit/font。
+- 验收（完整树，非 depth 1）：
+  - `cargo tree --locked --offline -p nekooffice-update --edges normal` 全树不得出现 `nsh-*`、`gtk4`、`pango`、`pangocairo`、`webkit*`、`nekooffice-platform`（`nekooffice-platform-fs` 允许）。
+  - `cargo tree --locked --offline -p nekooffice-platform-fs --edges normal` 同样无上述 host 包（仅 engine-pack/rustix/sha2/std）。
+  - 对实际构建的 `update_launcher` 做 `ldd` 无 `libgtk`/`libwebkit`，并做 `nm`/符号检查无 `nekooffice_app`。
+- 未来安装目标是 I-3 `<prefix>/libexec/nekooffice/update_launcher`；本片不做 NKO-501 打包/安装/desktop/trust-root 安装接线，不创建安装目录。
+- `nekooffice-update` lib/bin Linux-only：`#![forbid(unsafe_code)]`；`#[cfg(not(target_os = "linux"))] compile_error!`；集成测试 `#![cfg(target_os = "linux")]`。
+- `verify-engine-pack` 是**受支持的离线只读诊断/技术验证命令**（见 §1）；不提供 `--help`（未知 flag -> `unknown-flag`），无位置参数，不做自动启动/网络。
+
+### 3.2 信任根、key、签名格式（冻结）
+
+- 角色：`engine`；`app` 为已知 role 但本片拒绝。目录 `<trust-root>/engine/<key_id>.pub`；`app/` 不读。
+- `SigningKeyId`：1..=64 字节、ASCII 小写稳定 id（`a-z0-9` + `.` `_` `-`，无空段/首尾分隔符），且 `ResourcePath::parse("engine/<id>.pub")` 必须成功（拒绝 `con/aux/nul/com1/lpt1/con.txt`、尾随点/空格等）；非法 `BadKeyId`。`trust_key_path() -> ResourcePath` 返回已验证路径。
+- 公钥文件：恰好 32 字节原始 Ed25519 public key；`TrustedEngineKey::parse` 精确长度；Debug 不显示 bytes；不解析 PEM/hex。
+- 签名文件二进制信封：`magic "NKOSIG01"`（8B）+ `role`（1B：1 app, 2 engine）+ `key_id_len`（1B：1..=64）+ `key_id`（ASCII）+ `signature`（64B）。
+- **解析优先级（冻结）**：`len < 10 -> Truncated`；`magic != NKOSIG01 -> BadMagic`；`role not in {1,2} -> UnsupportedRole(u8)`；`key_id_len == 0 || >64 -> BadKeyId`；`len < 10 + key_id_len -> Truncated`；key id 不满足规则（含保留名）-> `BadKeyId`；`len < 10 + key_id_len + 64 -> Truncated`；`len > 10 + key_id_len + 64 -> TrailingBytes`。无 signature length 字段，**无 `WrongSignatureLength` 变体**。App role 解析成 `UpdateRole::App`，验证层**在读取 key 之前**返回 `WrongRole(App)`。
+- 域分离：`NKO-ENGINE-MANIFEST-V1\0` + canonical manifest bytes；验签前不 decode/不返回 manifest。`DetachedSignature` 的 `parse/from_parts/encode/role/key_id()`；`encode` 不签名；Debug 只显示 role/key_id（不显示 64 字节签名）。
+- manifest：`EnginePackManifest::decode`；成功后必须 `encode_canonical() == manifest_bytes`（否则 `NonCanonicalManifest`）；不新增引擎 schema。
+- 信任根：CLI `--trust-root` 显式只读目录，**无默认、不读环境/配置/候选目录**，无激活授权；未来激活片必须固定包内路径，不接受任意调用方 trust root。生产公钥/签名/轮换吊销仍为 §5 开放问题。
+
+### 3.3 公开库 API（完全冻结）
+
+```rust
+// 公开类型均见下；未列出的内部 helper 不对外。
+pub enum UpdateRole { App, Engine } // Clone, Copy, Debug, PartialEq, Eq
+
+pub struct SigningKeyId(String);
+// Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash (Debug 可显示 id；非秘密)
+impl SigningKeyId {
+    pub fn parse(value: &str) -> Result<Self, SignatureError>;
+    pub fn as_str(&self) -> &str;
+    pub fn trust_key_path(&self) -> nekooffice_engine_pack::ResourcePath; // parse 时已验证
+}
+
+pub struct DetachedSignature { /* role, key_id, [u8;64] */ } // Clone, PartialEq, Eq, 手动 Debug(role/key_id only)
+impl DetachedSignature {
+    pub fn parse(bytes: &[u8]) -> Result<Self, SignatureError>;
+    pub fn from_parts(role: UpdateRole, key_id: SigningKeyId, signature: [u8; 64]) -> Self;
+    pub fn encode(&self) -> Vec<u8>;
+    pub fn role(&self) -> UpdateRole;
+    pub fn key_id(&self) -> &SigningKeyId;
+}
+
+pub struct TrustedEngineKey([u8; 32]); // Clone, PartialEq, Eq, 手动 Debug 脱敏
+impl TrustedEngineKey {
+    pub fn parse(bytes: &[u8]) -> Result<Self, TrustKeyError>;
+    pub fn as_bytes(&self) -> &[u8; 32];
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)] // + Display + std::error::Error（不含原始字节）
+pub enum SignatureError { Truncated, BadMagic, UnsupportedRole(u8), BadKeyId, TrailingBytes }
+
+#[derive(Clone, Debug, PartialEq, Eq)] // + Display + std::error::Error
+pub enum TrustKeyError { WrongLength { len: usize } }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EnginePackVerifyRequest {
+    engine: nekooffice_engine_pack::EngineId,
+    manifest_path: nekooffice_engine_pack::ResourcePath,
+    signature_path: nekooffice_engine_pack::ResourcePath,
+    query: nekooffice_engine_pack::CompatibilityQuery,
+    root_relation: nekooffice_platform_fs::LinuxRootOverlap,
+}
+impl EnginePackVerifyRequest {
+    pub fn new(
+        engine: nekooffice_engine_pack::EngineId,
+        manifest_path: nekooffice_engine_pack::ResourcePath,
+        signature_path: nekooffice_engine_pack::ResourcePath,
+        query: nekooffice_engine_pack::CompatibilityQuery,
+        root_relation: nekooffice_platform_fs::LinuxRootOverlap,
+    ) -> Result<Self, EnginePackVerifyRequestError>; // query.engine()==engine 必须成立
+    pub fn engine(&self) -> &nekooffice_engine_pack::EngineId;
+    pub fn manifest_path(&self) -> &nekooffice_engine_pack::ResourcePath;
+    pub fn signature_path(&self) -> &nekooffice_engine_pack::ResourcePath;
+    pub fn query(&self) -> &nekooffice_engine_pack::CompatibilityQuery;
+    pub fn root_relation(&self) -> nekooffice_platform_fs::LinuxRootOverlap;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)] // + Display + Error
+pub enum EnginePackVerifyRequestError { QueryEngineMismatch { engine: EngineId, query_engine: EngineId } }
+
+#[derive(Clone, Debug, PartialEq, Eq)] // + Display + Error
+pub enum DiscoveryFailure { Missing, Unreadable, TooLarge { limit: usize } }
+
+#[derive(Clone, Debug, PartialEq, Eq)] // + Display + Error
+pub enum PackageFileReadFailure { Missing, Unreadable, Rejected, TooLarge { limit: usize } }
+
+#[derive(Clone, Debug, PartialEq, Eq)] // + Display + std::error::Error；Debug 透传安全 payload
+pub enum EnginePackVerifyError {
+    EngineScopeUnavailable,
+    TrustRootOverlapsCandidate,
+    Discovery(DiscoveryFailure),
+    SignatureFile(PackageFileReadFailure),
+    Signature(SignatureError),
+    WrongRole(UpdateRole),
+    TrustKeyFile(PackageFileReadFailure),
+    TrustKey(TrustKeyError),
+    InvalidSignature,
+    Manifest(nekooffice_engine_pack::ManifestDecodeError),
+    NonCanonicalManifest,
+    Incompatible(nekooffice_engine_pack::Incompatibility),
+    ResourcesInvalid(nekooffice_engine_pack::ResourceValidationFailure),
+}
+impl EnginePackVerifyError {
+    /// 纯映射到 §3.6 的有限 CLI rejection code（无副作用）。
+    pub fn cli_code(&self) -> &'static str;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EnginePackVerifyOutcome {
+    ContentVerified { engine: EngineId, build_id: BuildId, key_id: SigningKeyId },
+    Rejected(EnginePackVerifyError),
+    Cancelled,
+}
+
+pub fn verify_engine_pack_content(
+    candidate: &nekooffice_platform_fs::LinuxPackageRoot,
+    trust_root: &nekooffice_platform_fs::LinuxPackageRoot,
+    request: &EnginePackVerifyRequest,
+    cancel: &nekooffice_engine_pack::CancelFlag,
+) -> EnginePackVerifyOutcome;
+```
+
+- `verify_engine_manifest`/纯签名函数**不公开**；内部 `pub(crate) fn verify_manifest_bytes(...)` 仅供 pipeline 与 crate 单测。公开入口只有 `verify_engine_pack_content`、上述类型/构造器/访问器与 `EnginePackVerifyError::cli_code()`。
+- `EnginePackVerifyError::cli_code` 映射见 §3.6 code 表；`Display` 只输出 code（或安全 payload，不含路径/bytes）；`Debug` 不显示原始 manifest/key/签名/路径。`EnginePackVerifyRequest` Debug 只显示 engine/相对路径/query/root_relation 字段（无绝对路径/秘密）。
+- CLI `args`/`report` 及 arg error code 类型**仅存在于 bin crate 私有模块**（`src/bin/update_launcher/{main,args}.rs` / `report.rs`），不属于库公开 API；CLI 黑盒测试只通过二进制与库公开 API。测试专用 `test_seam` 为 crate 内 `#[cfg(test)]`。
+- **根关系前置条件（P2-C）**：`EnginePackVerifyRequest::new(..., root_relation)` 的 `root_relation` 必须由调用方对打开这两个 `LinuxPackageRoot` 的**原始路径**调用 `LinuxPackageRoot::path_relation` 得到；仅 `Disjoint` 可调用 `verify_engine_pack_content`。`verify_engine_pack_content` 自动拒绝任何非 `Disjoint` 的 `root_relation` 以及 `candidate.same_identity(trust_root)`（均返回 `TrustRootOverlapsCandidate`）；由于 `LinuxPackageRoot` 不保存路径，库**不能**独立重做词法嵌套检查，只有 `same_identity` 可自动检查；不按此前置条件传递真实 `path_relation` 的调用方属于违反 API 前置条件。CLI 在打开 roots 后计算 `path_relation`：非 `Disjoint` 先 exit 3，传给 request 的恒为 `Disjoint`。公开库测试必须覆盖非 `Disjoint` request（Same/FirstContainsSecond/SecondContainsFirst）被拒、same_identity 被拒，以及 `path_relation` 对嵌套路径的负例。
+- **`EnginePackVerifyError::cli_code()` 完整穷举（P2-D，无通配符；`unit_tests.rs` 必须逐变体/子变体断言）**：
+
+```rust
+impl EnginePackVerifyError {
+    pub fn cli_code(&self) -> &'static str {
+        match self {
+            Self::EngineScopeUnavailable => "engine-scope-unavailable",
+            Self::TrustRootOverlapsCandidate => "trust-root-overlaps-candidate",
+            Self::Discovery(DiscoveryFailure::Missing) => "discovery-missing",
+            Self::Discovery(DiscoveryFailure::Unreadable) => "discovery-unreadable",
+            Self::Discovery(DiscoveryFailure::TooLarge { .. }) => "discovery-too-large",
+            Self::SignatureFile(PackageFileReadFailure::Missing) => "signature-missing",
+            Self::SignatureFile(PackageFileReadFailure::Unreadable) => "signature-unreadable",
+            Self::SignatureFile(PackageFileReadFailure::Rejected) => "signature-rejected",
+            Self::SignatureFile(PackageFileReadFailure::TooLarge { .. }) => "signature-too-large",
+            Self::Signature(SignatureError::Truncated) => "signature-truncated",
+            Self::Signature(SignatureError::BadMagic) => "signature-bad-magic",
+            Self::Signature(SignatureError::UnsupportedRole(_)) => "signature-unsupported-role",
+            Self::Signature(SignatureError::BadKeyId) => "signature-bad-key-id",
+            Self::Signature(SignatureError::TrailingBytes) => "signature-trailing-bytes",
+            Self::WrongRole(UpdateRole::App) => "signature-wrong-role",
+            // WrongRole(Engine) 在流水线不可达（role 先检查）；防御性返回同一 code，单测断言。
+            Self::WrongRole(UpdateRole::Engine) => "signature-wrong-role",
+            Self::TrustKeyFile(PackageFileReadFailure::Missing) => "key-missing",
+            Self::TrustKeyFile(PackageFileReadFailure::Unreadable) => "key-unreadable",
+            Self::TrustKeyFile(PackageFileReadFailure::Rejected) => "key-rejected",
+            Self::TrustKeyFile(PackageFileReadFailure::TooLarge { .. }) => "key-too-large",
+            Self::TrustKey(TrustKeyError::WrongLength { .. }) => "key-wrong-length",
+            Self::InvalidSignature => "invalid-signature",
+            Self::Manifest(ManifestDecodeError::TooLarge { .. }) => "manifest-too-large",
+            Self::Manifest(ManifestDecodeError::InvalidUtf8) => "manifest-invalid-utf8",
+            Self::Manifest(ManifestDecodeError::InvalidJson) => "manifest-invalid-json",
+            Self::Manifest(ManifestDecodeError::UnsupportedSchema { .. }) => "manifest-unsupported-schema",
+            Self::Manifest(ManifestDecodeError::Validation(_)) => "manifest-validation-failed",
+            Self::NonCanonicalManifest => "manifest-non-canonical",
+            Self::Incompatible(Incompatibility::EngineMismatch { .. }) => "incompatible-engine",
+            Self::Incompatible(Incompatibility::TargetMismatch { .. }) => "incompatible-target",
+            Self::Incompatible(Incompatibility::AbiMissing { .. }) => "incompatible-abi-missing",
+            Self::Incompatible(Incompatibility::AbiVersionMismatch { .. }) => "incompatible-abi-version",
+            Self::Incompatible(Incompatibility::CapabilityMissing { .. }) => "incompatible-capability-missing",
+            Self::ResourcesInvalid(ResourceValidationFailure::Missing { .. }) => "resource-missing",
+            Self::ResourcesInvalid(ResourceValidationFailure::Unreadable { .. }) => "resource-unreadable",
+            Self::ResourcesInvalid(ResourceValidationFailure::Rejected { .. }) => "resource-rejected",
+            Self::ResourcesInvalid(ResourceValidationFailure::SizeMismatch { .. }) => "resource-size-mismatch",
+            Self::ResourcesInvalid(ResourceValidationFailure::DigestMismatch { .. }) => "resource-digest-mismatch",
+        }
+    }
+}
+```
+
+### 3.4 版本/内容语义（冻结）
+
+- 成功统一为 `content_verified`：`EnginePackVerifyOutcome::ContentVerified { engine, build_id, key_id }`；CLI stdout 精确 `content_verified\n`。
+- 只验证内容完整性：签名真实性、canonical manifest 自洽、调用方 query 的 target/ABI/capability 兼容、全部资源 size/SHA-256。
+- **不校验** version/build 比较、升级/降级/同版本策略、下载来源、吊销时间、更新准入、启动成功率。调用方（未来激活片）必须另做版本/构建/降级策略；测试证明任意合成 version/build 只要签名与 query 匹配即 `content_verified`，不得当更新资格。
+
+### 3.5 内容验证流水线、gate 与线性化（冻结）
+
+顶层 `verify_engine_pack_content` 接收已打开的 `&LinuxPackageRoot` candidate/trust、已解析 request 与 `CancelFlag`；CLI 在调用前完成全参数/词法校验、打开根与重叠检查。
+
+```text
+0. CLI: parse/validate args (zero IO) -> open candidate -> open trust -> path_relation + same_identity overlap reject
+1. Entry gate -> Cancelled or continue
+2. overlap check: request.root_relation() != Disjoint || candidate.same_identity(trust_root) -> AfterRootOverlapCheck cancel gate -> Cancelled, else Rejected(TrustRootOverlapsCandidate), else continue
+3. BeforeEngineScope gate -> candidate.engine_pack_scope([(engine, manifest_path)]) -> AfterEngineScope cancel gate -> Cancelled, else map EngineScopeUnavailable, else continue
+4. BeforeDiscover gate -> scope.discover(DiscoveryRequest(engine)) -> AfterDiscover cancel gate -> Cancelled / map Found-Missing-Unreadable-TooLarge
+5. BeforeSignatureRead gate -> candidate.read_file(signature_path, 138, cancel) -> AfterSignatureRead cancel gate -> Cancelled / map file outcome
+6. BeforeSignatureParse gate -> DetachedSignature::parse -> AfterSignatureParse cancel gate -> Cancelled / map parse error
+7. role check -> AfterRoleCheck cancel gate -> Cancelled / WrongRole(App) / continue
+8. BeforeKeyRead gate -> trust_root.read_file(engine/<key_id>.pub, 32, cancel) -> AfterKeyRead cancel gate -> Cancelled / map file outcome
+9. BeforeKeyParse gate -> TrustedEngineKey::parse -> AfterKeyParse cancel gate -> Cancelled / TrustKey
+10. BeforeVerify gate -> Ed25519 verify(domain || manifest bytes) -> AfterVerify cancel gate -> Cancelled / InvalidSignature
+11. BeforeDecode gate -> EnginePackManifest::decode -> AfterDecode cancel gate -> Cancelled / Manifest
+12. BeforeCanonical gate -> canonical comparison -> AfterCanonical cancel gate -> Cancelled / NonCanonicalManifest
+13. BeforeCompatibility gate -> check_compatibility -> AfterCompatibility cancel gate -> Cancelled / Incompatible
+14. BeforeResources gate -> validate_resources(&manifest, &scope, cancel) -> AfterResources cancel gate -> Cancelled / ResourcesInvalid
+15. BeforeReturn final gate -> Cancelled or ContentVerified (linearization point; after return cancel not retroactive)
+```
+
+- 每个生产操作后、错误映射前执行取消 gate；取消优先于该操作失败；`read_file` 每块/后 stat/重解析 gate 见卡 A。
+- 确定性 `test_seam`（`#[cfg(test)]`，生产 `NoFaults` 无状态/无 env/全局）点：`Entry`, `AfterRootOverlapCheck`, `BeforeEngineScope`, `AfterEngineScope`, `BeforeDiscover`, `AfterDiscover`, `BeforeSignatureRead`, `AfterSignatureRead`, `BeforeSignatureParse`, `AfterSignatureParse`, `AfterRoleCheck`, `BeforeKeyRead`, `AfterKeyRead`, `BeforeKeyParse`, `AfterKeyParse`, `BeforeVerify`, `AfterVerify`, `BeforeDecode`, `AfterDecode`, `BeforeCanonical`, `AfterCanonical`, `BeforeCompatibility`, `AfterCompatibility`, `BeforeResources`, `AfterResources`, `BeforeReturn`。可在点设取消/`Barrier`，并在 `BeforeEngineScope` 注入 `EngineScopeUnavailable` 的 `RootUnavailable` 结果以确定性测试 scope 分类期间取消；覆盖 overlap/scope 分类、验签中/解码中/读中/最终前取消与取消优先。
+- 保证是“**验签通过前不 decode/不返回 manifest，且验签错误优先于 manifest 解码错误**”（manifest 字节必须先读取以便验签，不写“未读 manifest”）。
+
+### 3.6 CLI 契约（冻结）
+
+**命令**：`update_launcher verify-engine-pack <flags>`；首参必须精确该子命令；无参 `missing-command`，其他首参 `unknown-command`。
+
+- 单值 flag（各至多一次）：`--candidate-root <abs>`、`--trust-root <abs>`、`--engine <EngineId>`、`--manifest-path <ResourcePath>`、`--signature-path <ResourcePath>`、`--target <TargetId>`。
+- 可重复：`--abi <AbiId>=<u32>`（至少一次）、`--capability <CapabilityId>`（可 0 次）。按 AbiId/CapabilityId 升序排序；重复 id（ABI 即使版本不同）-> `duplicate-abi`/`duplicate-capability`。
+- **参数优先级（从左到右扫描，遇错即 exit 2）**：
+  1. 子命令检查（missing/unknown）。
+  2. 对每个 token：非 flag -> `unexpected-positional`；未知 -> `unknown-flag`（即使位于末尾无值，也先报 unknown-flag）；单值 flag 重复 -> `duplicate-flag`（先于缺失值）；缺少紧随值 -> `missing-value`；随即解析/校验值：非法 -> `invalid-*`；重复 ABI/capability id -> `duplicate-*`（解析后立即）。
+  3. 扫描完成后：任一必需单值 flag 缺失 -> `missing-required`（统一 code；优先于 missing-abi）；无任何 `--abi` -> `missing-abi`；排序 ABI/cap；ABI 数 > `MAX_ABI_CONTRACTS`(16) -> `too-many-abi`；capability 数 > `MAX_CAPABILITIES`(64) -> `too-many-capability`。
+  4. 构造 `CompatibilityQuery`；任何剩余 `QueryError` 按已有 code 映射（`NoAbiContract -> missing-abi`, `TooManyAbiContracts -> too-many-abi`, `DuplicateAbi -> duplicate-abi`, `UnsortedAbi -> invalid-abi`, `TooManyCapabilities -> too-many-capability`, `DuplicateCapability -> duplicate-capability`, `UnsortedCapability -> invalid-capability`）；无 `invalid-query` code。打开 roots 并确认 `path_relation == Disjoint` 后构造 `EnginePackVerifyRequest`，`root_relation` 传入该 `Disjoint` 结果；防御性的 `QueryEngineMismatch` 映射 `arg_error: invalid-engine`（纯映射单测覆盖，正常 CLI 不会触发）。
+- `--abi` 值：恰一个 `=`，`AbiId::parse` 成功；version 仅 ASCII 数字、非空、无正负号、u32、非零（`0`/溢出/非 ASCII/多 `=`/空 id/空值/负号/加号均 `invalid-abi`）。`--capability`/`--engine`/`--target`/相对路径用 NKO-127 newtype/`ResourcePath`；非法/非 UTF-8 -> 对应 `invalid-*`。
+- `--candidate-root`/`--trust-root` 为 `OsString`（允许非 UTF-8）；先用 `LinuxPackageRoot::validate_root_path`（零 IO）词法校验（相对/空/NUL/`/`/尾随 `/`/`.`/`..` -> `invalid-candidate-root`/`invalid-trust-root` exit 2）；通过后才 `LinuxPackageRoot::open`（实际根失败 exit 3）。所有参数/词法错误 exit 2 且零文件访问。
+- 根隔离：打开后，`LinuxPackageRoot::path_relation` 非 `Disjoint` 或 `same_identity` -> exit 3 `trust-root-overlaps-candidate`；在读取任何 manifest/signature/key 前拒绝。`path_relation` 结果（仅 `Disjoint`）传入 `EnginePackVerifyRequest::new(..., root_relation)`；词法嵌套检查由 CLI 前置 + request 传递，库只自动检查 `same_identity`。无默认 trust root；`env_clear` 且不传 `--trust-root` -> exit 2 `missing-required`。
+- 无 stdin/环境/网络/写入。命令是否受支持已冻结：**是，受支持的离线只读诊断/技术验证命令**；不是用户主窗口更新入口。
+
+**退出码/stdout/stderr 精确字节**：`0` = `content_verified`，stdout `b"content_verified\n"`，stderr 空；`2` = arg error，stdout 空，stderr `b"arg_error: <code>\n"`；`3` = 根/文件/adapter/验证拒绝，stdout 空，stderr `b"rejected: <code>\n"`；`4` = cancelled，stdout 空，stderr `b"cancelled\n"`（CLI 构造永不取消的 flag，本片不产生 4；库/映射单测覆盖；未来可取消入口保留）。
+
+**完整有限 code 表（每个 code 至少一条确定测试；arg exit 2 / rejected exit 3 / canceled exit 4）：**
+
+- **arg error**：`missing-command`, `unknown-command`, `unexpected-positional`, `unknown-flag`, `missing-value`, `duplicate-flag`, `missing-required`, `invalid-engine`, `invalid-target`, `invalid-manifest-path`, `invalid-signature-path`, `invalid-candidate-root`, `invalid-trust-root`, `invalid-abi`, `duplicate-abi`, `missing-abi`, `too-many-abi`, `invalid-capability`, `duplicate-capability`, `too-many-capability`。
+- **root/路径**：`candidate-root-missing`, `candidate-root-not-directory`, `candidate-root-unsafe-path`, `candidate-root-permission-denied`, `candidate-root-unsupported`, `candidate-root-unavailable`, `trust-root-missing`, `trust-root-not-directory`, `trust-root-unsafe-path`, `trust-root-permission-denied`, `trust-root-unsupported`, `trust-root-unavailable`, `trust-root-overlaps-candidate`, `engine-scope-unavailable`。
+- **发现/文件**：`discovery-missing`, `discovery-unreadable`, `discovery-too-large`；`signature-missing`, `signature-unreadable`, `signature-rejected`, `signature-too-large`；`key-missing`, `key-unreadable`, `key-rejected`, `key-too-large`。
+- **信封/key**：`signature-bad-magic`, `signature-truncated`, `signature-trailing-bytes`, `signature-bad-key-id`, `signature-unsupported-role`, `signature-wrong-role`, `key-wrong-length`, `invalid-signature`。
+- **manifest/compat/resources**：`manifest-too-large`, `manifest-invalid-utf8`, `manifest-invalid-json`, `manifest-unsupported-schema`, `manifest-validation-failed`, `manifest-non-canonical`；`incompatible-engine`, `incompatible-target`, `incompatible-abi-missing`, `incompatible-abi-version`, `incompatible-capability-missing`；`resource-missing`, `resource-unreadable`, `resource-rejected`, `resource-size-mismatch`, `resource-digest-mismatch`。
+- **取消**：`cancelled`（exit 4 映射单测；CLI 无取消源）。
+
+**code 覆盖方式（唯一测试）**：除下述外全部由 CLI 黑盒测试直接触发；`candidate-root-unsupported`/`trust-root-unsupported` 由卡 A `RootOpen` seam 的 ENOSYS/EINVAL/EOPNOTSUPP 单测 + bin `map_root_open_error` 单测；`engine-scope-unavailable` 由卡 A `EngineScopeDup` seam -> `RootUnavailable` 单测 + 卡 B `map_engine_scope_error` 单测；`cancelled` 由 `cli_report` 映射单测；`arg error` 全部黑盒（含 17 ABI/65 capability、乱序成功、重复、边界值、未知及缺失）。
+
+### 3.7 卡 B 文件白名单与预算（业务 ≤400，测试 ≤800）
+
+```text
+Cargo.toml                                                     workspace members 增加 crates/nekooffice-update
+Cargo.lock                                                     新增 nekooffice-update 本地包/边；无新 registry 包
+crates/nekooffice-update/Cargo.toml                            ring=0.17.14, engine-pack, platform-fs；[[bin]]
+crates/nekooffice-update/src/lib.rs                            <= 120（Linux-only compile_error; API re-export）
+crates/nekooffice-update/src/error.rs                          <= 280（公开错误/Outcome/cli_code）
+crates/nekooffice-update/src/signature.rs                      <= 260（SigningKeyId/DetachedSignature）
+crates/nekooffice-update/src/trust_key.rs                      <= 120
+crates/nekooffice-update/src/engine_manifest.rs                <= 260（内部 verify_manifest_bytes/canonical）
+crates/nekooffice-update/src/pipeline.rs                       <= 380
+crates/nekooffice-update/src/test_seam.rs                      <= 240  #[cfg(test)]
+crates/nekooffice-update/src/unit_tests.rs                     <= 700  #[cfg(test)]
+crates/nekooffice-update/src/bin/update_launcher/main.rs       <= 180
+crates/nekooffice-update/src/bin/update_launcher/args.rs       <= 300（bin 私有）
+crates/nekooffice-update/src/bin/update_launcher/report.rs     <= 220（bin 私有）
+crates/nekooffice-update/src/bin/update_launcher/report_tests.rs <= 300（bin 私有映射单测）
+crates/nekooffice-update/tests/update_launcher.rs              <= 60
+crates/nekooffice-update/tests/update_launcher/{support,valid,cli_args,signature_failures,content_failures,trust_and_paths,cancel_and_concurrency}.rs <= 450/300/700/650/650/650/500
+apps/nekooffice/tests/workspace_metadata.rs                    三处精确列表加 update（见 §4.2）
+apps/nekooffice/tests/workspace_metadata/fixture.rs            LAYOUT_UPDATE_REL + minimal_lock + write_package
+```
+
+不改 `apps/nekooffice/Cargo.toml`/`src/**`/`tests/binary_target.rs`、`crates/nekooffice-platform/**`、`docs/**`、`scripts/**`、`packaging/**`。测试哈希只用 `ring::digest`（不加 `sha2` dev-dep）。所有业务文件 ≤400；测试 ≤700；`args`/`report` 仅 bin 私有。
+
+### 3.8 卡 B 测试矩阵（含 CLI 黑盒）
+
+fixture 均位于 `CARGO_TARGET_TMPDIR`，Drop 清理；CLI 使用 `CARGO_BIN_EXE_update_launcher`、`Command::env_clear()`、真实绝对 roots/真实文件。
+
+| 类别 | 场景 | 断言 |
+|---|---|---|
+| 成功 | 合法 canonical manifest + 正确 key/sig + 匹配 query + 资源 | exit 0；stdout 精确 `content_verified\n`；stderr 空；fixture 快照不变；任意合成 version/build 仍 content_verified（不校验版本） |
+| arg 黑盒 | missing/unknown command、未知/重复/缺失 flag、missing value、unexpected positional、非法 engine/target/path、`--abi` 乱序成功、`--abi` 重复（同/不同版本）拒绝、capability 乱序成功/重复拒绝、空 capability 允许、空参数 `missing-required`、`--abi` `0`/溢出/非 ASCII/多 `=`/空 id/空值/负号/加号、17 ABI/65 capability 超限、16/64 边界 | exit 2；stdout 空；stderr 精确 `arg_error: <code>\n`；零文件访问（fixture 不变） |
+| 验签失败 | bad magic、截断、trailing、key_id_len 0/64/65、非法/保留名 key id、未知 role、App role（`signature-wrong-role` 且 key 缺失时仍先报它）、未知 key、错误 key 字节、签名字节篡改 | exit 3；精确 code；验签失败不 decode/不返回 manifest |
+| 长度边界 | signature 74/75/137/138/139；key 31/32/33；manifest `MAX`/`MAX+1`；resource `expected+1`；`limit` 0/1/32/138/MAX/MAX+1 | 精确接受/拒绝；`TooLarge` 仅超限 |
+| 篡改 | manifest 字节改；有效签名但非 canonical -> `manifest-non-canonical`；坏签名+坏 manifest -> `invalid-signature` 优先；资源缺/大小/摘要/symlink/FIFO/目录/替换 | 精确 code；无 content_verified；无写 |
+| 兼容性 | 错 engine/target/ABI 缺失/版本/capability | 精确 `incompatible-*`；资源检查前拒绝 |
+| 部分失败 | 多资源先过后失败；cancel during resources | 拒绝/Cancelled；无写 |
+| 根/信任根 | 同根、candidate 包含 trust、trust 包含 candidate、同 inode、非 UTF-8 同根/嵌套、`/a` vs `/ab` 不误判、缺 trust root、`env_clear` 无 `--trust-root`、非 UTF-8 root 成功、root 词法 vs FS 错误分类；公开库 request 传 Same/FirstContainsSecond/SecondContainsFirst 与 same_identity 负例 | 重叠 -> exit 3 `trust-root-overlaps-candidate`；缺省 -> exit 2 `missing-required`；非 UTF-8 成功；`/a` 与 `/ab` disjoint 成功路径；公开库非 Disjoint/同 inode 均 `TrustRootOverlapsCandidate` |
+| 路径/adapter | root 缺/符号链接/非目录/权限/不支持（seam+映射单测）；签名/key 缺/权限/symlink/FIFO/替换 | 精确 root/file code；无回退；`engine-scope-unavailable` 映射单测覆盖 |
+| 取消 | 预取消、overlap 分类（`AfterRootOverlapCheck`）、scope 分类（`BeforeEngineScope` 注入 RootUnavailable + `AfterEngineScope`）、验签中/后、decode 中/后、canonical、compat、resources、读每块、post-fstat/重解析（卡 A）、最终 `BeforeReturn`；取消优先；两线程取消 | 库 `Cancelled`（含 overlap/scope/post-fstat 分类期间）；CLI 无取消源；映射单测 `cancelled` exit4；返回后取消不追溯 |
+| 并发 | 两线程共享 roots 不同 CancelFlag；两实际进程并发；一取消一正常；trust key 文件替换（platform 层 seam） | 各自结果独立；替换 -> `key-rejected`/`key-*` |
+| 陈旧/轮换 | 删除旧 key、旧 key 不在 trust root、任意 version content_verified、双 key 共存 | 未知 key 拒绝；内容语义不校验版本；按 key id 接受现有 key |
+| 不变性 | 成功/失败前后 fixture 清单/大小/权限/哈希 | 完全一致；CLI 无输出文件 |
+
+### 3.9 真窗/真实路径证据
+
+- **无主窗口/无 UI**：不初始化 NSH/GTK，不创建窗口；Wayland/X11 窗口矩阵 **N/A**，不声称。
+- **真实可测路径**：构建真实 `update_launcher` 二进制；集成测试以 `Command::env_clear()` 启动，真实绝对 candidate/trust fixture + 真实文件；断言精确 exit/stdout/stderr、无默认 trust root、非 UTF-8 root、fixture 不变；额外做完整 `cargo tree`/`ldd`/符号检查（§3.1）。无安装/打包/主窗口可达声明。
+- 限制：仅 Linux 本机；未安装到 I-3 路径，未验证 NKO-501/502。
+
+### 3.10 验证命令
+
+```bash
+export CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"
+
+cargo test --locked --offline -p nekooffice-platform-fs --all-targets
+cargo test --locked --offline -p nekooffice-platform --all-targets
+cargo test --locked --offline -p nekooffice-update --all-targets
+cargo test --locked --offline -p nekooffice-update --doc
+cargo test --locked --offline -p nekooffice-engine-pack --all-targets
+cargo test --locked --offline -p nekooffice-app --test workspace_metadata
+cargo fmt --manifest-path Cargo.toml --all -- --check
+cargo clippy --locked --offline --manifest-path Cargo.toml \
+  -p nekooffice-platform-fs -p nekooffice-platform -p nekooffice-update --all-targets -- -D warnings
+cargo tree --locked --offline -p nekooffice-update --edges normal
+cargo tree --locked --offline -p nekooffice-platform-fs --edges normal
+cargo build --locked --offline --manifest-path Cargo.toml -p nekooffice-update --bin update_launcher
+```
+
+验收：上述 exit 0；完整 `cargo tree` 不含 `nsh-*`/`gtk4`/`pango`/`pangocairo`/`webkit*`/`nekooffice-platform`；`ldd`/符号检查通过；原 platform engine-pack integration tests 与迁移 unit tests 全过；每个 code 有唯一测试；无 fixture 外写入；无外部依赖/禁止路径/docs 改动。
+
+### 3.11 卡 B 回退
+
+删 `crates/nekooffice-update`、root `Cargo.toml`/`Cargo.lock` 对应条目、恢复 workspace metadata 中 update 条目；不改卡 A（需回退卡 A 按其 §2.9）。不涉及用户数据/真实 trust root/安装/槽位/网络。
+
+---
+
+## 4. workspace / lock / metadata / 落档精确改动
+
+### 4.1 卡 A（`nekooffice-platform-fs`）精确改动
+
+- root `Cargo.toml`：`workspace.members` 增加 `"crates/nekooffice-platform-fs"`（位置按现有字母/模块顺序；不改 exclude/resolver）。
+- `Cargo.lock`：新增 `[[package]] name = "nekooffice-platform-fs"`（deps：`nekooffice-engine-pack`, `rustix`, `sha2`）；`nekooffice-platform` 的 dependencies 增加 `nekooffice-platform-fs`；无 registry 包/版本变化。
+- `apps/nekooffice/tests/workspace_metadata.rs` 三处精确数组：
+  1. `product_root_metadata_contains_the_app_docs_note_storage_platform_and_migration_members`（约 `63-96`）：新增 `platform_fs_manifest = repo.join(LAYOUT_PLATFORM_FS_REL).join("Cargo.toml")` 并加入 `metadata_case` 的 manifest slice。
+  2. `self_contained_layout_keeps_workspace_ownership`（约 `149-161`）：首个 `member_rels`（对应 product root case）加入 `LAYOUT_PLATFORM_FS_REL`。
+  3. `root_exclude_entries_are_required_for_standalone_packages`（约 `238-266`）：新增 `layout_root.join(LAYOUT_PLATFORM_FS_REL).join("Cargo.toml")` 变量并加入 mutated root 的 `metadata_case` slice。
+- `apps/nekooffice/tests/workspace_metadata/fixture.rs`：新增 `pub const LAYOUT_PLATFORM_FS_REL = "crates/nekooffice-platform-fs";`；`build_workspace_layout` 的 `minimal_lock` 数组加入 `("nko100_fixture_platform_fs", &[])`；新增对应 `write_package(&layout_rel.join(LAYOUT_PLATFORM_FS_REL), "nko100_fixture_platform_fs", "2024", "", None)`。
+- `workspace_metadata.rs` 顶部 `use fixture::{...}` 加 `LAYOUT_PLATFORM_FS_REL`。
+
+### 4.2 卡 B（`nekooffice-update`）精确改动
+
+- root `Cargo.toml`：`workspace.members` 增加 `"crates/nekooffice-update"`。
+- `Cargo.lock`：新增 `[[package]] name = "nekooffice-update"`（deps：`nekooffice-engine-pack`, `nekooffice-platform-fs`, `ring`）；无新 registry 包/版本。
+- `apps/nekooffice/tests/workspace_metadata.rs` 同上三处：
+  1. `product_root_metadata_contains...` 新增 `update_manifest = repo.join(LAYOUT_UPDATE_REL).join("Cargo.toml")` 并加入 slice。
+  2. `self_contained_layout_keeps_workspace_ownership` 首个 `member_rels` 加入 `LAYOUT_UPDATE_REL`。
+  3. `root_exclude_entries_are_required_for_standalone_packages` 新增 `layout_root.join(LAYOUT_UPDATE_REL).join("Cargo.toml")` 并加入 mutated root slice。
+- `fixture.rs`：新增 `pub const LAYOUT_UPDATE_REL = "crates/nekooffice-update";`；`minimal_lock` 加入 `("nko100_fixture_update", &[])`；新增对应 `write_package` 调用。
+- `workspace_metadata.rs` 顶部 import 加 `LAYOUT_UPDATE_REL`。
+
+### 4.3 共享串行表（含 NKO-130 提案）
+
+| 文件 | 卡 A | 卡 B | NKO-130 提案 | 串行规则 |
+|---|---|---|---|---|
+| root `Cargo.toml` | add platform-fs member | add update member | 不改 | A→B，integration owner 单写 |
+| `Cargo.lock` | add fs package/edges | add update package/edges | 改 app Cargo 本地边（不新建 package） | A→B，且与 NKO-130 串行 rebase，不得并发 |
+| `workspace_metadata.rs` / `fixture.rs` | add platform-fs 三处+fixture | add update 三处+fixture | 不改 | A→B，integration owner 单写 |
+| `crates/nekooffice-platform/**` | 迁移/新增/re-export | 不改 | 不改 | A owner 先交付 |
+| app `Cargo.toml`/`src` | 不改 | 不改 | NKO-130 改 app Cargo/engine_startup | 与 A/B 无文件冲突；`Cargo.lock` 仍串行 |
+| `crates/nekooffice-platform-fs/**` | 新 crate | 只依赖不改 | 不改 | A 先冻结 |
+| `crates/nekooffice-update/**` | 不改 | 新 crate | 不改 | B after A |
+
+- **`Cargo.lock` 串行 owner**：由 primary owner 在 §1.3 落档时具名指定；未具名/未完成落档前 A/B HOLD；该 owner 负责与 NKO-130 提案按本表排序、rebase 并复核 lock 无 registry 包/版本变化。
+
+## 5. 开放问题 / 用户或主审决定
+
+1. **生产信任根**：真实 Ed25519 公钥、key id、私钥保管/签名服务、轮换/吊销策略；本片仅格式/验证/测试 fixture。
+2. **信任根安装位置/权限**：未来建议 `<install-prefix>/share/nekooffice/update-keys/{app,engine}/`；501/用户确认只读/AppImage 语义；本 CLI 的 `--trust-root` 仅离线验证、不具激活授权；未来激活入口不得接受任意调用方路径。
+3. **签名对象**：直接对 NKO-127 canonical `engine.json` 做 detached 签名，还是外层更新 manifest（URL/release notes/多 artifact）；需冻结避免双重清单。
+4. **app 更新清单/build identity**：app build id 来源、app 发布产物形态（AppImage 自管、deb/rpm 系统管理边界）、app 清单格式均未定；本片不做 app 更新。
+5. **兼容性常量**：NKO-001/015 未冻结 target/ABI/capability 实际值；本片只接受 CLI 注入 query，fixture 合成值；真实来源/值需取证。
+6. **key 粒度**：按 role 目录（本提案）还是按 engine id/额外 signing policy；当前不细分。
+7. **下载/feed/自动检查/更新 UI**：不在本片；自动检查默认关、手动检查/更新源/版本降级策略属后续 124 激活片/501/发布基础设施。
+8. **跨平台**：仅 Linux；Windows/macOS 签名/包路径/权限/更新通道不在本片。
+9. **新 crate 计划落档（不是开放设计问题，已冻结为实施前 HOLD gate，见 §1.3）**：primary owner 必须在计划/§2.2 登记 `nekooffice-platform-fs` 与 `nekooffice-update` 的名称/owner/A→B 顺序，并具名指定 `Cargo.lock` 串行 owner；完成前 A/B HOLD。
+
+## 6. 引用与既有证据
+
+- `AGENTS.md`；`NEKOFFICE-0.1-PLAN.md` §8.5（`832-837`）、NKO-119（`937`）、NKO-124（`942`）、NKO-127（`945`）、NKO-130（`948`）、NKO-501（`960`）、I-3（`1495-1496`）。
+- `NEKOFFICE-DELIVERY.md`：NKO-127（`6840-6843`）、NKO-119 Linux engine-pack adapter（`6923-6927`，`5860cd4`，27+9 tests）、NKO-001/打包工具（`7061-7087`）、NKO-120 spike/未完成（`6846-6849`/`6989`/`6995`）、路线/无更新 caller（`7192-7206` 附近）。
+- 实际源码：`crates/nekooffice-engine-pack`；`crates/nekooffice-platform/Cargo.toml`、`src/lib.rs`、`src/linux_engine_pack*`、`src/linux_file_observation.rs`；`Cargo.lock` 中 `ring 0.17.14` 与 `nsh-platform-linux -> gtk4/pango` 链；`apps/nekooffice/tests/workspace_metadata.rs` 三处与 `workspace_metadata/fixture.rs`；`scripts/package-*.sh` 旧 NekoWite；`apps/nekooffice/src/{main,identity}.rs`、`startup_migration/wiring.rs`、`settings/panel.rs`。
+- `review-1.md`、`review-2.md` 全文；并发 `nko-engine-startup-design/proposal.md` 已读；`nko-tex-compile-design/proposal.md` 读取时仍不存在。
+
+## 7. 修订记录
+
+- **2026-12-26 v3（本修订）**：对照 `review-2.md` 全量修订；无 P0，两个新 P1 已按主审决定关闭。
+  - P1-N1：新增 host-free `crates/nekooffice-platform-fs`（engine-pack + rustix fs + sha2 + std），迁移既有 engine-pack adapter/relative_file/stat_signature/重解析；platform 仅 re-export 消费并保持原 API/测试；update 仅依赖 fs crate + engine-pack + ring + std；完整 `cargo tree` 负向验收 + ldd/符号检查；见 §2、§3.1、§4。
+  - P1-N2：冻结完整库 API（顶层函数、request/outcome/error 全变体、`cli_code`、构造/访问器、derives/Display/Error/脱敏），纯签名函数不公开，CLI 模块 bin 私有；见 §3.3。
+  - P2-N1：安全逻辑改为共享 crate 一份，平台 adapter 迁移并 re-export；卡 A 白名单含迁移文件，原测试保持；见 §2.1/2.6。
+  - P2-N2：冻结参数优先级/超限 ABI-cap/`too-many-*`/删除 `invalid-query`；每个 code 唯一测试并注明 seam/映射覆盖；见 §3.6/3.8。
+  - P2-N3：列出 root Cargo.toml、Cargo.lock、`workspace_metadata.rs` 三处数组、`fixture.rs` 的精确改动；修正 NKO-130 共享串行表（仅 Cargo.lock + 汇合）；落档为合并前前提；见 §4。
+  - P2-N4：`PackageFileBytes` derives/手动 Debug/比较语义，补 `Entry`/`BeforePostFstat`/`BeforeReresolve` Point 与 gate 映射，冻结 `limit+1` 探测缓冲/Vec 容量；见 §2.2/2.4/2.5。
+  - P2-N5：新增 `LinuxRootOverlap`/`path_relation` 原始字节组件比较；补非 UTF-8 同根/嵌套与 `/a` vs `/ab` 测试；见 §2.2/2.8。
+  - v2 的 P1-1..P1-5/P2-1..P2-6 处置保持；开放问题移除平台轻量链接 fallback（已由共享 crate 解决）。
+
+- **2026-12-26 v4（本轮收口，review-3 P2-A..E）**：
+  - P2-A：冻结 `stat_signature`（legacy 格式，不含 nlink，platform re-export 使用）与 `stat_signature_with_nlink`（显式 nlink 包装，仅 engine_pack/read_file 使用）；补两格式 golden/格式不变测试与 read_file nlink 变化 `Rejected` 测试；见 §2.1/2.2/2.4/2.6/2.8。
+  - P2-B：将 overlap、engine_pack_scope、post-fstat/reresolve 等 gate 文字统一为 `operation -> cancel gate (Cancelled) -> map error`，补齐 `AfterRootOverlapCheck`/`BeforeEngineScope`/`AfterEngineScope` Point 与 scope 故障注入；补 overlap/scope/post-fstat/reresolve 分类期间取消的确定性测试；见 §2.4/2.5/2.8/§3.5/3.8。
+  - P2-C：`EnginePackVerifyRequest` 新增 `root_relation: LinuxRootOverlap`（由调用方先 `path_relation` 得到）；`verify_engine_pack_content` 拒绝非 `Disjoint`/same_identity；明确库不能独立重做词法嵌套、只有 `same_identity` 自动检查；CLI 传入 `Disjoint`；补公开库层重叠负例测试；见 §3.3/3.5/3.6/3.8。
+  - P2-D：在 §3.3 列出 `EnginePackVerifyError::cli_code()` 完整穷举 match（含 SignatureError/TrustKeyError/ManifestDecodeError/Incompatibility/ResourceValidationFailure 全子变体、`WrongRole(Engine)` 防御分支），要求 `unit_tests.rs` 逐变体断言。
+  - P2-E：新增 §1.3 实施前 HOLD gate：primary owner 计划/§2.2 落档两个新 crate 名称/owner/A→B 顺序，并具名 `Cargo.lock` 串行 owner；落档+复核前 A/B HOLD；§5 第 9 项标注为非开放 gate。
+
 ### NKO-130 · 随包引擎启动校验、可恢复状态与修复说明最小纵切（冻结卡 v2；设计复审两轮 GO；未实现）
 
 > 冻自 `apps/desktop/src-tauri/target/nko-engine-startup-design/proposal.md`（543 行）；首轮非作者设计 review NO-GO → 修订 → 二轮 GO → P2 收口；未实现，不完成 NKO-130。
