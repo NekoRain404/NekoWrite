@@ -1,0 +1,20 @@
+RUNTIME cached=13 guests=["/lib64/ld-linux-x86-64.so.2", "/usr/lib/libc.so.6", "/usr/lib/libcom_err.so.2", "/usr/lib/libgcc_s.so.1", "/usr/lib/libgssapi_krb5.so.2", "/usr/lib/libk5crypto.so.3", "/usr/lib/libkeyutils.so.1", "/usr/lib/libkrb5.so.3", "/usr/lib/libkrb5support.so.0", "/usr/lib/libm.so.6", "/usr/lib/libresolv.so.2", "/usr/lib/libstdc++.so.6", "/usr/lib/libz.so.1"]
+CONCURRENT launched a_ready=true b_ready=true a_pid=Some(2700633) b_pid=Some(2700639)
+HANDSHAKE concurrent-a version=0.1.22+wire13 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 status_line="{ \"child-pid\": 2700633, \"cgroup-namespace\": 4026534720, \"ipc-namespace\": 4026534718, \"mnt-namespace\": 4026534716, \"net-namespace\": 4026534724, \"pid-namespace\": 4026534719, \"uts-namespace\": 4026534717 }" bwrap_child_pid=Some(2700633) worker_reported_pid=2 ms=0
+HANDSHAKE concurrent-b version=0.1.22+wire13 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 status_line="{ \"child-pid\": 2700639, \"cgroup-namespace\": 4026534839, \"ipc-namespace\": 4026534837, \"mnt-namespace\": 4026534835, \"net-namespace\": 4026534842, \"pid-namespace\": 4026534838, \"uts-namespace\": 4026534836 }" bwrap_child_pid=Some(2700639) worker_reported_pid=2 ms=0
+BUILD_ID concurrent-a ms=65 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+BUILD_ID concurrent-b ms=0 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD concurrent-a url=file:///in/input.docx doc_id=3963339131475460097 kind=0 ms=73
+LOAD concurrent-b url=file:///in/input.docx doc_id=4294472537242337281 kind=0 ms=77
+EDIT concurrent-a text.replace ms=1
+EDIT concurrent-b text.replace ms=8
+SAVE concurrent-a guest=/out/saved-copy.docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/run/concurrent-a/out/saved-copy.docx bytes=5126 zip=true ms=6
+SAVE concurrent-b guest=/out/saved-copy.docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/run/concurrent-b/out/saved-copy.docx bytes=5126 zip=true ms=4
+CLOSE concurrent-a ms=2
+CLOSE concurrent-b ms=2
+SHUTDOWN concurrent-a exit=code=0 elapsed_ms=11
+SHUTDOWN concurrent-b exit=code=0 elapsed_ms=11
+CLEANUP concurrent-a token_pids=[] socket_exists=false temp_exists=false runtime_dir_exists=true profile_tmp_exists=true
+CLEANUP concurrent-b token_pids=[] socket_exists=false temp_exists=false runtime_dir_exists=true profile_tmp_exists=true
+CONCURRENT result pass=true total_ms=286 sockets_unique=true ends=true
+CONCURRENT_OK

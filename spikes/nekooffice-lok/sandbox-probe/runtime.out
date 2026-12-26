@@ -1,0 +1,14 @@
+RUNTIME discovered=13 guests=["/lib64/ld-linux-x86-64.so.2", "/usr/lib/libc.so.6", "/usr/lib/libcom_err.so.2", "/usr/lib/libgcc_s.so.1", "/usr/lib/libgssapi_krb5.so.2", "/usr/lib/libk5crypto.so.3", "/usr/lib/libkeyutils.so.1", "/usr/lib/libkrb5.so.3", "/usr/lib/libkrb5support.so.0", "/usr/lib/libm.so.6", "/usr/lib/libresolv.so.2", "/usr/lib/libstdc++.so.6", "/usr/lib/libz.so.1"]
+RUNTIME_MOUNT /usr/lib/ld-linux-x86-64.so.2	/lib64/ld-linux-x86-64.so.2
+RUNTIME_MOUNT /usr/lib/libc.so.6	/usr/lib/libc.so.6
+RUNTIME_MOUNT /usr/lib/libcom_err.so.2.1	/usr/lib/libcom_err.so.2
+RUNTIME_MOUNT /usr/lib/libgcc_s.so.1	/usr/lib/libgcc_s.so.1
+RUNTIME_MOUNT /usr/lib/libgssapi_krb5.so.2.2	/usr/lib/libgssapi_krb5.so.2
+RUNTIME_MOUNT /usr/lib/libk5crypto.so.3.1	/usr/lib/libk5crypto.so.3
+RUNTIME_MOUNT /usr/lib/libkeyutils.so.1.10	/usr/lib/libkeyutils.so.1
+RUNTIME_MOUNT /usr/lib/libkrb5.so.3.3	/usr/lib/libkrb5.so.3
+RUNTIME_MOUNT /usr/lib/libkrb5support.so.0.1	/usr/lib/libkrb5support.so.0
+RUNTIME_MOUNT /usr/lib/libm.so.6	/usr/lib/libm.so.6
+RUNTIME_MOUNT /usr/lib/libresolv.so.2	/usr/lib/libresolv.so.2
+RUNTIME_MOUNT /usr/lib/libstdc++.so.6.0.36	/usr/lib/libstdc++.so.6
+RUNTIME_MOUNT /usr/lib/libz.so.1.4	/usr/lib/libz.so.1

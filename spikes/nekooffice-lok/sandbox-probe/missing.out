@@ -1,0 +1,9 @@
+RUNTIME cached=13 guests=["/lib64/ld-linux-x86-64.so.2", "/usr/lib/libc.so.6", "/usr/lib/libcom_err.so.2", "/usr/lib/libgcc_s.so.1", "/usr/lib/libgssapi_krb5.so.2", "/usr/lib/libk5crypto.so.3", "/usr/lib/libkeyutils.so.1", "/usr/lib/libkrb5.so.3", "/usr/lib/libkrb5support.so.0", "/usr/lib/libm.so.6", "/usr/lib/libresolv.so.2", "/usr/lib/libstdc++.so.6", "/usr/lib/libz.so.1"]
+MISSING_CASE missing_runtime exit=code=127 stdout=[] status_line="{ \"child-pid\": 2700542, \"cgroup-namespace\": 4026534719, \"ipc-namespace\": 4026534717, \"mnt-namespace\": 4026534714, \"net-namespace\": 4026534724, \"pid-namespace\": 4026534718, \"uts-namespace\": 4026534716 }" log=/app/ely-lok-worker: error while loading shared libraries: libgcc_s.so.1: cannot open shared object file: No such file or directory
+MISSING_CHECK missing_runtime pass=true exit=code=127 log_has_lib=true
+MISSING_CASE missing_kernel exit=code=1 stdout=[] status_line="{ \"child-pid\": 2700563, \"cgroup-namespace\": 4026534719, \"ipc-namespace\": 4026534717, \"mnt-namespace\": 4026534714, \"net-namespace\": 4026534720, \"pid-namespace\": 4026534718, \"uts-namespace\": 4026534716 }" log=[cce84ec50d653b7dbd23ced2362b80a5 2026-12-26T01:12:19.749Z ERROR ely_lok_worker] lok-worker: /opt/lo/program/ely-kernel-id: No such file or directory (os error 2) (scripts/kernel-id.sh writes it)
+MISSING_CHECK missing_kernel pass=true exit=code=1 ready_lines=0 log_has_id=true
+MISSING_CASE missing_worker exit=code=1 stdout=[] status_line="{ \"child-pid\": 2700568, \"cgroup-namespace\": 4026534719, \"ipc-namespace\": 4026534717, \"mnt-namespace\": 4026534714, \"net-namespace\": 4026534720, \"pid-namespace\": 4026534718, \"uts-namespace\": 4026534716 }" log=bwrap: execvp /app/missing-ely-lok-worker: No such file or directory
+MISSING_CHECK missing_worker pass=true exit=code=1 log_has_name=true
+MISSING failures=0
+MISSING_OK

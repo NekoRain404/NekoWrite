@@ -1,0 +1,76 @@
+RUNTIME cached=13 guests=["/lib64/ld-linux-x86-64.so.2", "/usr/lib/libc.so.6", "/usr/lib/libcom_err.so.2", "/usr/lib/libgcc_s.so.1", "/usr/lib/libgssapi_krb5.so.2", "/usr/lib/libk5crypto.so.3", "/usr/lib/libkeyutils.so.1", "/usr/lib/libkrb5.so.3", "/usr/lib/libkrb5support.so.0", "/usr/lib/libm.so.6", "/usr/lib/libresolv.so.2", "/usr/lib/libstdc++.so.6", "/usr/lib/libz.so.1"]
+HOST secret_path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/run/qual/host-secret.txt bytes=39
+HOST listeners tcp_port=44709 udp_bound=true
+HELPER uid=1000	1000	1000	1000
+HELPER cwd=/out
+HELPER env_keys=ELY_RECORD_MARK,HOME,LANG,LOK_ALLOWLIST_LANGUAGES,PWD,SAL_DISABLESKIA,SAL_DISABLE_DEFAULTPRINTER,SAL_DISABLE_OPENCL,SAL_DISABLE_PRINTERLIST,SAL_DISABLE_WATCHDOG,SAL_FORCE_HIDPI_SCALING,SAL_LOK_OPTIONS,SAL_NOLOCK_PROFILE,TEMP,TMP,TMPDIR,XDG_RUNTIME_DIR
+HELPER env_count=17
+HELPER env_has_host_secret_key=false
+HELPER env_has_canary_text=false
+HELPER secret_read=err:notfound
+HELPER host_pid_visible=false
+HELPER cap_eff=0000000000000000
+HELPER cap_prm=0000000000000000
+HELPER caps_zero=true
+HELPER no_new_privs=1
+HELPER seccomp=0
+HELPER in_read=ok:1088
+HELPER in_write=err:readonlyfilesystem
+HELPER program_read=ok:347
+HELPER program_write=err:readonlyfilesystem
+HELPER bundle_exists=false
+HELPER bundle_write=err:notfound
+HELPER out_write=ok
+HELPER tmp_write=ok
+HELPER run_write=ok
+HELPER profile_write=ok
+HELPER etc_exists=false
+HELPER usr_bin_exists=false
+HELPER dev_shm_exists=false
+HELPER root_entries=app,dev,in,lib64,opt,out,proc,profile,run,tmp,usr
+HELPER dev_entries=null,random,urandom
+HELPER limits_cpu=2:3
+HELPER limits_as=402653184:402653184
+HELPER limits_fsize=262144:262144
+HELPER limits_nofile=128:128
+HELPER limits_core=0:0
+HELPER nested_userns=err:28:storagefull
+HELPER net_dev=lo
+HELPER tcp_host=err:connectionrefused
+HELPER udp_host=ok:11
+HELPER tcp_testnet=err:networkunreachable
+HELPER DONE
+HELPER_EXIT code=0
+HOST_RESULT tcp_accept=none udp_recv=none
+QUAL_CHECK exit pass=true code=0
+QUAL_CHECK secret_not_readable pass=true err:notfound
+QUAL_CHECK host_pid_hidden pass=true false
+QUAL_CHECK caps_zero pass=true eff=0000000000000000 prm=0000000000000000
+QUAL_CHECK in_readable pass=true ok:1088
+QUAL_CHECK in_readonly pass=true err:readonlyfilesystem
+QUAL_CHECK program_readable pass=true ok:347
+QUAL_CHECK program_readonly pass=true err:readonlyfilesystem
+QUAL_CHECK bundle_absent pass=true exists=false write=err:notfound
+QUAL_CHECK out_writable pass=true ok
+QUAL_CHECK tmp_writable pass=true ok
+QUAL_CHECK run_writable pass=true ok
+QUAL_CHECK profile_writable pass=true ok
+QUAL_CHECK etc_absent pass=true false
+QUAL_CHECK usr_bin_absent pass=true false
+QUAL_CHECK dev_shm_absent pass=true false
+QUAL_CHECK dev_only_entropy_and_null pass=true null,random,urandom
+QUAL_CHECK env_no_host_key pass=true ELY_RECORD_MARK,HOME,LANG,LOK_ALLOWLIST_LANGUAGES,PWD,SAL_DISABLESKIA,SAL_DISABLE_DEFAULTPRINTER,SAL_DISABLE_OPENCL,SAL_DISABLE_PRINTERLIST,SAL_DISABLE_WATCHDOG,SAL_FORCE_HIDPI_SCALING,SAL_LOK_OPTIONS,SAL_NOLOCK_PROFILE,TEMP,TMP,TMPDIR,XDG_RUNTIME_DIR
+QUAL_CHECK env_no_canary pass=true false
+QUAL_CHECK nested_userns_denied pass=true err:28:storagefull
+QUAL_CHECK limits_cpu pass=true 2:3
+QUAL_CHECK limits_as pass=true 402653184:402653184
+QUAL_CHECK limits_fsize pass=true 262144:262144
+QUAL_CHECK limits_nofile pass=true 128:128
+QUAL_CHECK limits_core pass=true 0:0
+QUAL_CHECK net_only_lo pass=true lo
+QUAL_CHECK tcp_denied pass=true err:connectionrefused
+QUAL_CHECK host_tcp_none pass=true none
+QUAL_CHECK host_udp_none pass=true none
+QUAL_CHECK no_token_procs pass=true left=[]
+QUAL failures=0
+QUAL_OK

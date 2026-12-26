@@ -1,0 +1,17 @@
+RUNTIME cached=13 guests=["/lib64/ld-linux-x86-64.so.2", "/usr/lib/libc.so.6", "/usr/lib/libcom_err.so.2", "/usr/lib/libgcc_s.so.1", "/usr/lib/libgssapi_krb5.so.2", "/usr/lib/libk5crypto.so.3", "/usr/lib/libkeyutils.so.1", "/usr/lib/libkrb5.so.3", "/usr/lib/libkrb5support.so.0", "/usr/lib/libm.so.6", "/usr/lib/libresolv.so.2", "/usr/lib/libstdc++.so.6", "/usr/lib/libz.so.1"]
+LAUNCH name=matrix-fsize limits=fsize status_line="{ \"child-pid\": 2700214, \"cgroup-namespace\": 4026534719, \"ipc-namespace\": 4026534717, \"mnt-namespace\": 4026534714, \"net-namespace\": 4026534720, \"pid-namespace\": 4026534718, \"uts-namespace\": 4026534716 }" bwrap_child_pid=Some(2700214) ready="ely-lok-worker: listening" ready_ok=true
+HANDSHAKE matrix-fsize version=0.1.22+wire13 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 status_line="{ \"child-pid\": 2700214, \"cgroup-namespace\": 4026534719, \"ipc-namespace\": 4026534717, \"mnt-namespace\": 4026534714, \"net-namespace\": 4026534720, \"pid-namespace\": 4026534718, \"uts-namespace\": 4026534716 }" bwrap_child_pid=Some(2700214) worker_reported_pid=2 ms=0
+VM matrix-fsize:after-hello pids=2700211:bwrap:3428 kB:2440 kB|2700214:bwrap:3428 kB:1396 kB|2700215:ely-lok-worker:260088 kB:31036 kB
+BUILD_ID matrix-fsize ms=58 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+VM matrix-fsize:after-build-id pids=2700211:bwrap:3428 kB:2440 kB|2700214:bwrap:3428 kB:1396 kB|2700215:ely-lok-worker:461776 kB:94968 kB
+LOAD matrix-fsize url=file:///in/input.docx doc_id=1751591764726120449 kind=0 ms=74
+VM matrix-fsize:after-load pids=2700211:bwrap:3428 kB:2440 kB|2700214:bwrap:3428 kB:1396 kB|2700215:ely-lok-worker:544144 kB:193540 kB
+EDIT matrix-fsize text.replace ms=2
+VM matrix-fsize:after-edit pids=2700211:bwrap:3428 kB:2440 kB|2700214:bwrap:3428 kB:1396 kB|2700215:ely-lok-worker:544540 kB:194404 kB
+SAVE matrix-fsize guest=/out/saved-copy.docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/run/matrix-fsize/out/saved-copy.docx bytes=5126 zip=true ms=7
+VM matrix-fsize:after-save pids=2700211:bwrap:3428 kB:2440 kB|2700214:bwrap:3428 kB:1396 kB|2700215:ely-lok-worker:551496 kB:197688 kB
+CLOSE matrix-fsize ms=2
+SHUTDOWN matrix-fsize exit=code=0 elapsed_ms=11
+CLEANUP matrix-fsize token_pids=[] socket_exists=false temp_exists=false runtime_dir_exists=true profile_tmp_exists=true
+LIFECYCLE matrix-fsize status=code=0 events=3 total_ms=202
+LIFECYCLE_OK matrix-fsize

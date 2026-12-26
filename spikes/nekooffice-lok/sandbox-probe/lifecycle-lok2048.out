@@ -1,0 +1,17 @@
+RUNTIME cached=13 guests=["/lib64/ld-linux-x86-64.so.2", "/usr/lib/libc.so.6", "/usr/lib/libcom_err.so.2", "/usr/lib/libgcc_s.so.1", "/usr/lib/libgssapi_krb5.so.2", "/usr/lib/libk5crypto.so.3", "/usr/lib/libkeyutils.so.1", "/usr/lib/libkrb5.so.3", "/usr/lib/libkrb5support.so.0", "/usr/lib/libm.so.6", "/usr/lib/libresolv.so.2", "/usr/lib/libstdc++.so.6", "/usr/lib/libz.so.1"]
+LAUNCH name=matrix-lok2048 limits=lok2048 status_line="{ \"child-pid\": 2700377, \"cgroup-namespace\": 4026534718, \"ipc-namespace\": 4026534716, \"mnt-namespace\": 4026534713, \"net-namespace\": 4026534719, \"pid-namespace\": 4026534717, \"uts-namespace\": 4026534714 }" bwrap_child_pid=Some(2700377) ready="ely-lok-worker: listening" ready_ok=true
+HANDSHAKE matrix-lok2048 version=0.1.22+wire13 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 status_line="{ \"child-pid\": 2700377, \"cgroup-namespace\": 4026534718, \"ipc-namespace\": 4026534716, \"mnt-namespace\": 4026534713, \"net-namespace\": 4026534719, \"pid-namespace\": 4026534717, \"uts-namespace\": 4026534714 }" bwrap_child_pid=Some(2700377) worker_reported_pid=2 ms=0
+VM matrix-lok2048:after-hello pids=2700374:bwrap:3428 kB:2440 kB|2700377:bwrap:3428 kB:1396 kB|2700378:ely-lok-worker:260088 kB:31392 kB
+BUILD_ID matrix-lok2048 ms=188 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+VM matrix-lok2048:after-build-id pids=2700374:bwrap:3428 kB:2440 kB|2700377:bwrap:3428 kB:1396 kB|2700378:ely-lok-worker:461776 kB:94840 kB
+LOAD matrix-lok2048 url=file:///in/input.docx doc_id=199852490504536065 kind=0 ms=130
+VM matrix-lok2048:after-load pids=2700374:bwrap:3428 kB:2440 kB|2700377:bwrap:3428 kB:1396 kB|2700378:ely-lok-worker:543352 kB:192284 kB
+EDIT matrix-lok2048 text.replace ms=6
+VM matrix-lok2048:after-edit pids=2700374:bwrap:3428 kB:2440 kB|2700377:bwrap:3428 kB:1396 kB|2700378:ely-lok-worker:544540 kB:193888 kB
+SAVE matrix-lok2048 guest=/out/saved-copy.docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/run/matrix-lok2048/out/saved-copy.docx bytes=5126 zip=true ms=8
+VM matrix-lok2048:after-save pids=2700374:bwrap:3428 kB:2440 kB|2700377:bwrap:3428 kB:1396 kB|2700378:ely-lok-worker:551500 kB:197168 kB
+CLOSE matrix-lok2048 ms=4
+SHUTDOWN matrix-lok2048 exit=code=0 elapsed_ms=22
+CLEANUP matrix-lok2048 token_pids=[] socket_exists=false temp_exists=false runtime_dir_exists=true profile_tmp_exists=true
+LIFECYCLE matrix-lok2048 status=code=0 events=3 total_ms=455
+LIFECYCLE_OK matrix-lok2048
