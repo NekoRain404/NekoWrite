@@ -8204,6 +8204,14 @@ cargo build --locked --offline --workspace --all-targets
 
 - 修订 2（2026-12-26）：第二轮 non-author review GO 后完成 4 个 P2 收口；当前硬前置仍未满足（NKO-107 未提交、HEAD 562；NKO-130 冻结卡与 engine-startup 提案仍待 primary 更新）；仅在两者完成后回填 DELIVERY 冻结本前置卡。本轮只改本 ignored 提案文件，未改源码/规范/计划/DELIVERY，未 commit。
 
+### 2026-12-26 · NKO-120[真实 LOK worker peer identity spike：SO_PEERCRED + pidfd/starttime 核验]（代码/证据 peer-identity-probe；不完成 NKO-120/116）
+
+- **范围/位置**：`spikes/nekooffice-lok/sandbox-probe/peer-identity-probe/`（新 `src/{identity,peer_probe}.rs`、`run-peer.sh`、`evidence/`）；复用 hardened sandbox + `allow-clone` 1216B/152 BPF `0082c432…`；固定 worker/kernel/fixtures 未变；`run-manifest` 全部 rc=0（positive/client-check/negatives），无残留。
+- **正向**：host 连接 worker socket 后 `getsockopt(SOL_SOCKET, SO_PEERCRED)` 返回 worker pid/uid/gid 与 supervisor 记录一致；pre-open `pidfd_open` + `/proc/<pid>/stat` starttime_ticks/pgrp/comm/endpoint token 复核；`pidfd_send_signal(fd,0)` 确认同一进程；HELLO/BUILD_ID/LOAD/shutdown 成功；cleanup 后 token_pids=[]/socket/temp 不存在。
+- **负控 `NEGATIVES_OK`**：socket missing/symlink/非 socket/目录权限非 0700/socket 权限非 0600/owner mismatch 全 fail-closed；fake server `PidMismatch`/`UidMismatch`；合成 uid/gid/pid/pgrp/starttime mismatch 拒绝；worker 退出后 `ProcMissing`/pidfd ESRCH；post-connect socket 替换时已有连接仍绑定原 worker、新连接 NotFound。
+- **仍开放**：worker 不校验客户端（独立 raw-client 可 HELLO/BUILD_ID/SHUTDOWN；`Peer::of` 忽略 pid）——同 UID 任意进程可连接；真实 cross-UID 负控未做（无第二个宿主 UID）；worker `Listener::close()` 无条件 unlink 路径竞态；生产身份捕获不能依赖 `/proc` scan（须 supervisor spawn/pidfd 关系）；多客户端/重连/健康检查未覆盖；SO_PEERCRED 无 starttime，须 supervisor 记录 + pre-opened pidfd。
+- **结论**：peer identity 可登记为「host-side 有方案/部分关闭候选」（主审决定，未宣称关闭）；`ProductionUnlock` 仍 BLOCKED 直到 worker-side client auth（或主审明确接受单 UID 威胁模型）与残余项关闭；不完成 NKO-120/116。
+
 ### 2026-12-26 · NKO-107[TeX 项目树 `.tex` 成员行激活实现]（代码 737b88e；非作者代码审查两轮 GO；真窗证据待补；不完成 NKO-107）
 
 - **实现/文件**：按冻结卡 v5 提交 `737b88e`（33 文件，+4836/-468）：新 `note/tex_project/{baseline.rs 302,member.rs 197,baseline_tests.rs 161,worker_tests.rs 130}`、`note/tex_project_member_flow.rs 400`、`note/tex_project_member_guard.rs 746`、`note/note_session_tex_project_tests.rs 363`、`tests/tex_project/{member.rs 654,member_save.rs 602}`；改 `note/{tex_project.rs,tex_project/model.rs,tex_project/worker.rs,tex_project_flow.rs,tex_project_flow_guard.rs 682,tex_project_view.rs,note_session_tex_project.rs,note_ui.rs}`、`note.rs`、`tests/tex_project.rs 791`、`storage/src/tex_project/path.rs`、`storage/tests/tex_project.rs`、`platform/tests/linux_tex_project.rs`、localization（8 新 ID × 6 语、keys/registry/criticality/tex_project_contract）。
