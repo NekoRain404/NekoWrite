@@ -60,9 +60,12 @@ Upstream gaps observed
   - Legacy DOC is import-only (wordcraft-docbin); no writer. Two upstream docbin
     tests are intentionally #[ignore] for craft-doc-binary truncating at the
     character budget instead of refusing (#6359).
-  - No UI/application readback (Word/WPS/LibreOffice) or external real DOCX/ODT
-    sample round-trip in this spike; only upstream synthetic fixtures + the
-    added probe. NKO-008 gate is not claimed complete.
+  - Historical first-phase note: no UI/application readback or external real DOCX/ODT
+    sample round-trip was performed in the first phase. The follow-up extension (see
+    evidence/summary-external-lo.txt) adds 10 copied LibreOffice reference samples,
+    real DOCX/ODT roundtrips, and system LibreOffice 26.8.3.1 headless reference checks
+    (NOT NKO-015 kernel and NOT product evidence). NKO-008 gate is still not claimed
+    complete.
 
 Files added
   spikes/nekooffice-wordcraft/{Cargo.toml,Cargo.lock,src/main.rs,run-offline.sh,

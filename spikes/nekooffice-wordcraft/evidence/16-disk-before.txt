@@ -1,0 +1,2 @@
+/dev/nvme2n1p2 1019645747200 953370402816 66275344384  94% /home/nekorain/Documents
+202G	.

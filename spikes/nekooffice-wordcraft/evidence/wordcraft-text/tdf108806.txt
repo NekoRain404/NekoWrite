@@ -1,0 +1,1 @@
+First part of a line (before CRLF). Second part of the same line (after CRLF).

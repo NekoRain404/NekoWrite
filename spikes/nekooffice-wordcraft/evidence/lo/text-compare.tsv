@@ -1,0 +1,23 @@
+source	group	lo_file	wordcraft_chars	lo_chars	equal_normalized	wordcraft_preview	lo_preview
+comment-in-footnote	sample	comment-in-footnote.txt	3	-	missing		
+comment-in-footnote	roundtrip	comment-in-footnote.txt	3	-	missing		
+fdo60842	sample	fdo60842.txt	36	73	false	'This text should not appear'	'18/02/2012 USD 01/04/2012 500 000,00 25/03/2012 28/03/2012 500 000,00'
+fdo60842	roundtrip	fdo60842.txt	36	37	true	'This text should not appear'	'This text should not appear'
+fdo65632	sample	fdo65632.txt	9	11	false	'foobarbaz'	'foo1barbaz'
+fdo65632	roundtrip	fdo65632.txt	9	11	false	'foobarbaz'	'foo1barbaz'
+ofz592072640-1	sample	ofz592072640-1.txt	27	7	false	'One Two xThreeFour Five Six'	'e Six'
+ofz592072640-1	roundtrip	ofz592072640-1.txt	27	-	missing		
+sdt-picture-databinding	sample	sdt-picture-databinding.txt	0	1	true	''	''
+sdt-picture-databinding	roundtrip	sdt-picture-databinding.txt	0	1	true	''	''
+space	sample	space.txt	1539	1552	true	'According the ODF 1.2 specification, consecutive whitespace characters (space, tab, newline) should be collapsed to one '	'According the ODF 1.2 specification, consecutive whitespace characters (space, tab, newline) should be collapsed to one '
+space	roundtrip	space.txt	1539	1540	true	'According the ODF 1.2 specification, consecutive whitespace characters (space, tab, newline) should be collapsed to one '	'According the ODF 1.2 specification, consecutive whitespace characters (space, tab, newline) should be collapsed to one '
+tdf108806	sample	tdf108806.txt	78	79	true	'First part of a line (before CRLF). Second part of the same line (after CRLF).'	'First part of a line (before CRLF). Second part of the same line (after CRLF).'
+tdf108806	roundtrip	tdf108806.txt	78	79	true	'First part of a line (before CRLF). Second part of the same line (after CRLF).'	'First part of a line (before CRLF). Second part of the same line (after CRLF).'
+tdf108849	sample	tdf108849.txt	13	14	true	'Page 1 Page 2'	'Page 1 Page 2'
+tdf108849	roundtrip	tdf108849.txt	13	14	true	'Page 1 Page 2'	'Page 1 Page 2'
+tdf112123	sample	tdf112123.txt	0	10	false	''	'12/26/26'
+tdf112123	roundtrip	tdf112123.txt	0	9	false	''	'12/26/26'
+tdf45908_invoice	sample	tdf45908_invoice.txt	458	472	true	'2 SuperWidgets @ 100,00 € 200,00 Totaal excl. BTW [total excl. VAT] € 200,00 BTW [VAT] 19% € 38,00 Totaal te betalen [to'	'2 SuperWidgets @ 100,00 € 200,00 Totaal excl. BTW [total excl. VAT] € 200,00 BTW [VAT] 19% € 38,00 Totaal te betalen [to'
+tdf45908_invoice	roundtrip	tdf45908_invoice.txt	458	459	true	'2 SuperWidgets @ 100,00 € 200,00 Totaal excl. BTW [total excl. VAT] € 200,00 BTW [VAT] 19% € 38,00 Totaal te betalen [to'	'2 SuperWidgets @ 100,00 € 200,00 Totaal excl. BTW [total excl. VAT] € 200,00 BTW [VAT] 19% € 38,00 Totaal te betalen [to'
+wordcraft-styled	generated	wordcraft-styled.txt	92	93	true	'Wordcraft Styled Heading Plain body text with bold run and italic run. Centered colored line'	'Wordcraft Styled Heading Plain body text with bold run and italic run. Centered colored line'
+wordcraft-styled	generated	wordcraft-styled.txt	92	93	true	'Wordcraft Styled Heading Plain body text with bold run and italic run. Centered colored line'	'Wordcraft Styled Heading Plain body text with bold run and italic run. Centered colored line'

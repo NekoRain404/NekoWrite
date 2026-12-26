@@ -1,0 +1,3 @@
+file	kind	bytes	import	text_equal_exact	text_equal_normalized	validate	chars
+from-docx/wordcraft-styled.odt	odt	13019	ok	true	true	-	92
+from-odt/wordcraft-styled.docx	docx	5577	ok	true	true	Pass	92

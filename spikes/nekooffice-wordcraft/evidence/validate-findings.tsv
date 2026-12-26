@@ -1,0 +1,3 @@
+file	rule	severity	part	message
+comment-in-footnote.docx	COMMENT-RANGE-UNPAIRED	Warning	word/document.xml	w:commentRangeEnd with w:id 1 in word/document.xml has no matching w:commentRangeStart; Word anchors the comment at its commentReference instead of the range
+sdt-picture-databinding.docx	CT-MISMATCH	Error	customXml/itemProps1.xml	relationship rId1 (customXmlProps) in customXml/_rels/item1.xml.rels targets customXml/itemProps1.xml, whose content type application/xml is not the required application/vnd.openxmlformats-officedocument.customXmlProperties+xml

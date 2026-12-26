@@ -1,0 +1,95 @@
+NKO-008 Wordcraft read/write + external sample + system LibreOffice reference extension
+Date: 2026-12-26
+
+Scope / limits
+- Wordcraft fixed rev tested unchanged: 03aa92e062aef3b340476a6aca43a7f24d775e37,
+  craft-libs c09cc994ba803972cbf7ae7f0c911035a6f43ce4, craft-i18n
+  02f5956811881daad9ea25c87501671b1e140a97.
+- System LibreOffice 26.8.3.1 680(Build:1) headless is used ONLY as an independent reference
+  application for open/convert/readback/style inspection. It is NOT the fixed NKO-015 kernel
+  (ElyOffice/LO 26.2.6.3), is NOT product evidence, and no license decision is made here.
+- No product code, docs, root Cargo.toml/Cargo.lock, crates/ or apps/nekooffice changed by
+  this spike. All LibreOffice profile/HOME state stays in ignored
+  references/nekooffice/.spike-wordcraft/lo-ref/ (3.2M); its real profile is
+  references/nekooffice/.spike-wordcraft/lo-ref/{profile,home}.
+
+External samples
+Copied from references/nekooffice/libreoffice-core at commit
+d3fedb24534ac54b7888427ffced29b9bd330eb1; full blob/SHA256 table in
+spikes/nekooffice-wordcraft/samples/provenance.tsv.
+  DOCX: tdf108806.docx (1315B), tdf108849.docx (1360B),
+        sdt-picture-databinding.docx (2646B), comment-in-footnote.docx (1877B),
+        fdo65632.docx (12862B)
+  ODT:  fdo60842.odt (4300B), space.odt (3839B), tdf112123.odt (1673B),
+        tdf45908_invoice.odt (4780B)
+  DOC:  ofz592072640-1.doc (9728B, ww8/pass regression fixture; import only)
+
+Wordcraft external sample results (evidence/external-samples.tsv, 20-run log)
+- 10/10 imports ok; 9/9 exportable samples write + re-read with equal body text; no hangs.
+- Unknown/custom parts on real DOCX:
+  * sdt-picture-databinding.docx: media/image1.png + customXml/item1.xml +
+    customXml/itemProps1.xml preserved byte-exact; customXml rels only XML-declaration
+    line-ending change. validate input=Fail and output=Fail for the same pre-existing
+    CT-MISMATCH on customXml/itemProps1.xml (input content type lacks the required
+    customXmlProperties override); not introduced by Wordcraft.
+  * fdo65632.docx: customXml/item1.xml + itemProps1.xml byte-exact; 10 passthrough parts;
+    4 input parts byte-exact; validate Pass in and out.
+  * comment-in-footnote.docx: Wordcraft validate Pass in/out but output adds an unpaired
+    commentRangeEnd => warning COMMENT-RANGE-UNPAIRED (word/document.xml).
+- Real ODT/DOC findings:
+  * fdo60842.odt: Wordcraft model text round-trips equal, but typed table cell values are
+    LOST: office:date-value / office:value (float) / office:string-value with empty <text:p>
+    disappear; only explicit text "This text should not appear" remains. Wordcraft export
+    writes empty string cells. LO reference shows 18/02/2012, USD, 01/04/2012, 500000,
+    25/03/2012, 28/03/2012.
+  * tdf112123.odt: <text:date> field with no cached display text imports/exports empty;
+    LO computes 12/26/26. Date field value lost/not synthesized by Wordcraft.
+  * ofz592072640-1.doc: Wordcraft reads 5 paragraphs / 27 chars; system LO txt export yields
+    only "e Six" (regression/fieldmark fixture); DOC is import-only (no writer).
+  * space.odt, tdf45908_invoice.odt, tdf108806.docx, tdf108849.docx: normalized text
+    matches LO; Wordcraft roundtrip outputs also open in LO with matching text.
+  * fdo65632.docx: LO text differs only by the footnote marker "1" inserted by LO's txt
+    export ("foobarbaz" vs "foo1barbaz"); footnotes retained; validate Pass.
+
+Generated Wordcraft styled document + LO readback
+- Generated from Wordcraft Document: evidence/generated/wordcraft-styled.{docx,odt}
+  (7030B / 4607B; Wordcraft validate=Pass; exact expected text).
+- LO conversions all exit 0: docx/odt -> txt, -> fodt, docx->odt, odt->docx.
+- Style readback (evidence/lo/style-readback.tsv, 14/14 true) for both from-docx and
+  from-odt: heading outline level 1/20pt, bold run bold 14pt, italic run italic,
+  centered paragraph align center, colored line #c00000 bold (DOCX spans use T3, ODT P1).
+- Cross files read by Wordcraft (evidence/lo-cross-readback.tsv): from-docx .odt and
+  from-odt .docx both import with exact 92-char text; converted DOCX validate=Pass.
+
+Commands / exit codes
+- spikes/nekooffice-wordcraft/run-offline.sh -> exit 0 (log 20-run-offline-external.log):
+  docx roundtrip 72 passed; docx it 470 passed; formats 94 passed; docbin 3 passed/2
+  ignored; validate 352+606+4 passed; layout 1219+8 passed/2 ignored; wordcraft-cli build;
+  probe docs/odt/legacy/pagination + generated styled + 10 external + 2 lo-cross probes.
+- spikes/nekooffice-wordcraft/run-lo-reference.sh -> exit 1 (log 19-lo-reference-run.log):
+  35 LO conversions requested: 32 exit 0, 3 exit 134 (SIGABRT, "Unspecified Application
+  Error", 1.0-1.5s, no hang) on comment-in-footnote.docx original txt/fodt and Wordcraft
+  roundtrip txt. Text compare: 22 rows, 6 mismatches (listed above/report). Style readback:
+  14 rows all_ok=true. Cross readback: 2 rows bad=0. Exit 1 reflects those 3 LO rejections.
+- LO conversion table: evidence/lo-conversions.tsv; raw LO output: evidence/lo-run.log.
+
+Disk (evidence/16-disk-before.txt, 17-disk-after.txt)
+- Before phase: free 66,275,344,384 B, repo 202G, spike target dir absent.
+- After phase: free 47,152,197,632 B, repo 220G.
+- This spike's own artifacts: target/nekooffice-wordcraft-spike 6.4G (rebuilt offline after
+  deletion), cargo-home 971M + craft-i18n 59M (pre-existing phase-1 cache), lo-ref 3.2M,
+  spike tree 2.0M. Own phase delta ~6.4G (<=15G); the larger host-free delta also includes
+  unrelated concurrent work in the shared tree.
+
+Remaining NKO-008 blockers / risks
+- ODT typed table cell values (fdo60842) and ODT date field (tdf112123) are real loss/gaps;
+  must be fixed or explicitly narrowed before an ODT roundtrip gate.
+- Only small LO reference fixtures + one generated styled document; still need larger
+  real DOCX/ODT corpus (images/tables/lists/headers/footers/styles/comments/tracked changes)
+  and target-application readback (Word/WPS or accepted fixed engine), not only system LO.
+- Legacy DOC remains import-only; real sample extraction differs from LO; #6359 ignored tests.
+- Unknown-part coverage beyond customXml (webextensions, macros, embedded objects, themes)
+  and page/layout fidelity are not proven.
+- System LO 26.8.3.1 crashes on comment-in-footnote.docx (original and Wordcraft output);
+  treat as reference-app rejection, not product evidence, and investigate separately.
+- NKO-008 is NOT complete; no license decisions.

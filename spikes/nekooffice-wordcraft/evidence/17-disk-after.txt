@@ -1,0 +1,7 @@
+/dev/nvme2n1p2 1019645747200 972493549568 47152197632  96% /home/nekorain/Documents
+220G	.
+971M	references/nekooffice/.spike-wordcraft/cargo-home
+59M	references/nekooffice/.spike-wordcraft/craft-i18n
+2.9M	references/nekooffice/.spike-wordcraft/lo-home
+372K	references/nekooffice/.spike-wordcraft/lo-profile
+3.2M	references/nekooffice/.spike-wordcraft/lo-ref
