@@ -1,0 +1,45 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+COVERAGE_LAUNCH case=trace-viewinput ops=viewinput variant=hardened filter=None trace=true limits=hard4096 ready_ok=true bwrap_child_pid=Some(3891358) status_line="{ \"child-pid\": 3891358, \"cgroup-namespace\": 4026533515, \"ipc-namespace\": 4026533513, \"mnt-namespace\": 4026533511, \"net-namespace\": 4026533516, \"pid-namespace\": 4026533514, \"uts-namespace\": 4026533512 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(3891358) worker_pid=4 ms=0
+WORKER_STATUS ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO pid=3891361 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=10336 vmpeak_kb=260088 vmhwm_kb=10336
+WORKER_LIMITS ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO pid=3891361 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO pid=3891361 seccomp=0 filters=0 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=viewinput limits=hard4096 case=trace-viewinput phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+COVERAGE_ENV ops=viewinput limits=hard4096 case=trace-viewinput pid=3891361 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/profile/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=116 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=2442933022362697729 kind=0 ms=121
+COVERAGE_DOC_SIZE page_twips=12808x16408 client_scale=0x0
+COVERAGE_PAGES bytes=22 text=284, 284, 12240, 15840
+COVERAGE_PAGE_RECT first=(284, 284, 12240, 15840)
+COVERAGE_REVISION label=initial rev=0 gen=0 blind=1 heard=209
+COVERAGE_TILE label=zoom100_0_0 twips=0,0,3840,3840 pixels=256x256 bytes=262144 generation=0 rtl=false nonwhite=9971 dark=9852 light=55682 unique=204 alpha255=56169 ms=11
+COVERAGE_TILE label=zoom100_repeat twips=0,0,3840,3840 pixels=256x256 bytes=262144 generation=0 rtl=false nonwhite=9971 dark=9852 light=55682 unique=204 alpha255=56169 ms=0
+COVERAGE_TILE label=zoom100_adjacent twips=3840,0,3840,3840 pixels=256x256 bytes=262144 generation=0 rtl=false nonwhite=4864 dark=4864 light=60672 unique=6 alpha255=60672 ms=0
+COVERAGE_TILE label=zoom200_0_0 twips=0,0,3840,3840 pixels=512x512 bytes=1048576 generation=0 rtl=false nonwhite=39202 dark=39037 light=223103 unique=261 alpha255=224676 ms=2
+COVERAGE_TILE label=zoom200_repeat twips=0,0,3840,3840 pixels=512x512 bytes=1048576 generation=0 rtl=false nonwhite=39202 dark=39037 light=223103 unique=261 alpha255=224676 ms=2
+COVERAGE_PART part=0 pixels=256x256 bytes=262144 nonwhite=4912 dark=4605 light=60931 unique=113 alpha255=61005 ms=1
+COVERAGE_TILE_OK
+COVERAGE_SELECTION label=initial bytes=0 text=""
+COVERAGE_INPUT label=mouse_click rev_before=0 rev_after=2 delta=2
+COVERAGE_SELECTION label=after_click bytes=0 text=""
+COVERAGE_INPUT label=key_ctrl_a selection_bytes=20 contains_detail=true
+COVERAGE_INPUT label=key_type_ey_backspace rev_before=11 rev_after=14 delta=3
+COVERAGE_SELECTION label=after_input bytes=0 text=""
+COVERAGE_INPUT_OK rev=14
+COVERAGE_PDF guest=/out/export.pdf host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/seccomp-probe/.work/coverage/traces/trace-viewinput/out/export.pdf bytes=14388 sha256=244e5c21127479a6b3c32b0008d07a6512db809028742d0b82becfdc9b09ef73 header_pdf=true image_objects=0 width_160=false height_100=false ms=30
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/seccomp-probe/.work/coverage/traces/trace-viewinput/out/saved.docx bytes=5135 zip=true sha256=293820e2490447b21e25002aa876968be7a2be2d55bd7923563002157e72dbbe ms=8
+COVERAGE_SAVE bytes=5135 sha256=293820e2490447b21e25002aa876968be7a2be2d55bd7923563002157e72dbbe
+COVERAGE_VIEWINPUT_OK
+COVERAGE_CACHE ops=viewinput limits=hard4096 case=trace-viewinput out_cache_exists=false out_cache_files=0 out_cache_bytes=0 profile_cache_exists=true profile_cache_files=3 profile_cache_bytes=346176
+SHUTDOWN exit=code=0 ms=15
+CLEANUP trace-viewinput token_pids=[] socket_exists=false temp_exists=false
+TRACE_FILES case=trace-viewinput ops=viewinput count=6 bytes=854087 files=["trace.4", "trace.5", "trace.6", "trace.7", "trace.8", "trace.9"]
+RESULT ops=viewinput limits=hard4096 variant=hardened filter=None trace=true case=trace-viewinput status=code=0 total_ms=1322 events=19
+COVERAGE_OK case=trace-viewinput ops=viewinput

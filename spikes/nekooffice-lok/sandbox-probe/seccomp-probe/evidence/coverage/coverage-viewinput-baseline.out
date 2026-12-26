@@ -1,0 +1,35 @@
+COVERAGE_LAUNCH case=viewinput-baseline ops=viewinput variant=baseline filter=None trace=false limits=hard4096 ready_ok=true bwrap_child_pid=Some(3895829) status_line="{ \"child-pid\": 3895829, \"cgroup-namespace\": 4026533514, \"ipc-namespace\": 4026533512, \"mnt-namespace\": 4026533510, \"net-namespace\": 4026533515, \"pid-namespace\": 4026533513, \"uts-namespace\": 4026533511 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(3895829) worker_pid=2 ms=3
+WORKER_STATUS ops=viewinput limits=hard4096 case=viewinput-baseline phase=HELLO pid=3895830 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260224 rss_kb=37060 vmpeak_kb=260224 vmhwm_kb=37060
+WORKER_LIMITS ops=viewinput limits=hard4096 case=viewinput-baseline phase=HELLO pid=3895830 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_CHECK ops=viewinput limits=hard4096 case=viewinput-baseline phase=HELLO pid=3895830 seccomp=0 filters=0 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+COVERAGE_ENV ops=viewinput limits=hard4096 case=viewinput-baseline pid=3895830 env_keys=17 home=Some("/out") xdg_cache=None xdg_config=None xdg_data=None
+BUILD_ID ms=670 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=4231116108859441153 kind=0 ms=1015
+COVERAGE_DOC_SIZE page_twips=12808x16408 client_scale=0x0
+COVERAGE_PAGES bytes=22 text=284, 284, 12240, 15840
+COVERAGE_PAGE_RECT first=(284, 284, 12240, 15840)
+COVERAGE_REVISION label=initial rev=0 gen=0 blind=1 heard=209
+COVERAGE_TILE label=zoom100_0_0 twips=0,0,3840,3840 pixels=256x256 bytes=262144 generation=0 rtl=false nonwhite=9971 dark=9852 light=55682 unique=204 alpha255=56169 ms=41
+COVERAGE_TILE label=zoom100_repeat twips=0,0,3840,3840 pixels=256x256 bytes=262144 generation=0 rtl=false nonwhite=9971 dark=9852 light=55682 unique=204 alpha255=56169 ms=9
+COVERAGE_TILE label=zoom100_adjacent twips=3840,0,3840,3840 pixels=256x256 bytes=262144 generation=0 rtl=false nonwhite=4864 dark=4864 light=60672 unique=6 alpha255=60672 ms=6
+COVERAGE_TILE label=zoom200_0_0 twips=0,0,3840,3840 pixels=512x512 bytes=1048576 generation=0 rtl=false nonwhite=39202 dark=39037 light=223103 unique=261 alpha255=224676 ms=11
+COVERAGE_TILE label=zoom200_repeat twips=0,0,3840,3840 pixels=512x512 bytes=1048576 generation=0 rtl=false nonwhite=39202 dark=39037 light=223103 unique=261 alpha255=224676 ms=8
+COVERAGE_PART part=0 pixels=256x256 bytes=262144 nonwhite=4912 dark=4605 light=60931 unique=113 alpha255=61005 ms=34
+COVERAGE_TILE_OK
+COVERAGE_SELECTION label=initial bytes=0 text=""
+COVERAGE_INPUT label=mouse_click rev_before=0 rev_after=2 delta=2
+COVERAGE_SELECTION label=after_click bytes=0 text=""
+COVERAGE_INPUT label=key_ctrl_a selection_bytes=20 contains_detail=true
+COVERAGE_INPUT label=key_type_ey_backspace rev_before=11 rev_after=14 delta=3
+COVERAGE_SELECTION label=after_input bytes=0 text=""
+COVERAGE_INPUT_OK rev=14
+COVERAGE_PDF guest=/out/export.pdf host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/seccomp-probe/.work/coverage/cases/viewinput-baseline/out/export.pdf bytes=14388 sha256=92bc9cb863cdd893c5eacf90d5a782a6831f6cdedb3b156581a8ec48a54fd2e8 header_pdf=true image_objects=0 width_160=false height_100=false ms=45
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/seccomp-probe/.work/coverage/cases/viewinput-baseline/out/saved.docx bytes=5135 zip=true sha256=343d9ccc32d5a3e68ff5f7a765d0caafe4e7b4d88d25953abee1955cc77c0850 ms=14
+COVERAGE_SAVE bytes=5135 sha256=343d9ccc32d5a3e68ff5f7a765d0caafe4e7b4d88d25953abee1955cc77c0850
+COVERAGE_VIEWINPUT_OK
+COVERAGE_CACHE ops=viewinput limits=hard4096 case=viewinput-baseline out_cache_exists=true out_cache_files=3 out_cache_bytes=346176 profile_cache_exists=false profile_cache_files=0 profile_cache_bytes=0
+SHUTDOWN exit=code=0 ms=50
+CLEANUP viewinput-baseline token_pids=[] socket_exists=false temp_exists=false
+RESULT ops=viewinput limits=hard4096 variant=baseline filter=None trace=false case=viewinput-baseline status=code=0 total_ms=3474 events=18
+COVERAGE_OK case=viewinput-baseline ops=viewinput

@@ -7,11 +7,24 @@ use std::time::Duration;
 pub const VERSION: &str = "0.1.22+wire13";
 pub const T_BUILD_ID: u8 = 1;
 pub const T_LOAD: u8 = 2;
+pub const T_DOC_SIZE: u8 = 3;
 pub const T_SAVE_AS: u8 = 4;
 pub const T_CLOSE_DOC: u8 = 5;
 pub const T_SHUTDOWN: u8 = 6;
+pub const T_POST_MOUSE: u8 = 8;
+pub const T_POST_KEY: u8 = 11;
+pub const T_PAINT_TILE: u8 = 12;
 pub const T_EVENTS: u8 = 13;
 pub const T_POST_UNO: u8 = 14;
+pub const T_POST_TEXT: u8 = 15;
+pub const T_VALUES: u8 = 19;
+pub const T_PAGES: u8 = 20;
+pub const T_EXPORT_PDF: u8 = 22;
+pub const T_VISIBLE_AREA: u8 = 25;
+pub const T_SELECTION_TEXT: u8 = 26;
+pub const T_PAINT_PART: u8 = 31;
+pub const T_EXPECT: u8 = 33;
+pub const T_REVISION: u8 = 34;
 pub const T_HELLO: u8 = 38;
 pub const T_OK: u8 = 100;
 pub const T_ERR: u8 = 101;
@@ -24,6 +37,10 @@ pub enum Reply {
 }
 
 pub fn pack_u64(buf: &mut Vec<u8>, value: u64) {
+    buf.extend_from_slice(&value.to_le_bytes());
+}
+
+pub fn pack_i64(buf: &mut Vec<u8>, value: i64) {
     buf.extend_from_slice(&value.to_le_bytes());
 }
 
@@ -57,6 +74,12 @@ impl<'a> Unpack<'a> {
     }
     pub fn u64(&mut self) -> io::Result<u64> {
         Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
+    pub fn i64(&mut self) -> io::Result<i64> {
+        Ok(i64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
+    pub fn rest(&self) -> &'a [u8] {
+        self.bytes.get(self.at..).unwrap_or(&[])
     }
 }
 
@@ -130,6 +153,97 @@ pub fn payload_for_uno(doc_id: u64, name: &str, values: &[&str]) -> Vec<u8> {
     for value in values {
         pack_str(&mut buf, value);
     }
+    buf
+}
+
+pub fn payload_doc(doc_id: u64) -> Vec<u8> {
+    doc_id.to_le_bytes().to_vec()
+}
+
+pub fn payload_paint_tile(
+    doc_id: u64,
+    (x, y, w, h): (i64, i64, i64, i64),
+    (pw, ph): (i64, i64),
+) -> Vec<u8> {
+    let mut buf = Vec::new();
+    pack_u64(&mut buf, doc_id);
+    for value in [x, y, w, h, pw, ph] {
+        pack_i64(&mut buf, value);
+    }
+    buf
+}
+
+pub fn payload_paint_part(doc_id: u64, part: u64, master: bool, pw: u64, ph: u64) -> Vec<u8> {
+    let mut buf = Vec::new();
+    pack_u64(&mut buf, doc_id);
+    pack_u64(&mut buf, part);
+    pack_u64(&mut buf, u64::from(master));
+    pack_u64(&mut buf, pw);
+    pack_u64(&mut buf, ph);
+    buf
+}
+
+pub fn payload_visible_area(
+    doc_id: u64,
+    (x, y, w, h): (i64, i64, i64, i64),
+    (pixels, twips): (i64, i64),
+) -> Vec<u8> {
+    let mut buf = Vec::new();
+    pack_u64(&mut buf, doc_id);
+    for value in [x, y, w, h, pixels, twips] {
+        pack_i64(&mut buf, value);
+    }
+    buf
+}
+
+pub fn payload_mouse(
+    doc_id: u64,
+    kind: i64,
+    x: i64,
+    y: i64,
+    count: i64,
+    buttons: i64,
+    modifiers: i64,
+) -> Vec<u8> {
+    let mut buf = Vec::new();
+    pack_u64(&mut buf, doc_id);
+    for value in [kind, x, y, count, buttons, modifiers] {
+        pack_i64(&mut buf, value);
+    }
+    buf
+}
+
+pub fn payload_key(doc_id: u64, char_code: i64, key_code: i64) -> Vec<u8> {
+    let mut buf = Vec::new();
+    pack_u64(&mut buf, doc_id);
+    pack_i64(&mut buf, char_code);
+    pack_i64(&mut buf, key_code);
+    buf
+}
+
+pub fn payload_text(doc_id: u64, kind: i64, text: &str) -> Vec<u8> {
+    let mut buf = Vec::new();
+    pack_u64(&mut buf, doc_id);
+    pack_i64(&mut buf, kind);
+    pack_str(&mut buf, text);
+    buf
+}
+
+pub fn payload_for_export_pdf(doc_id: u64, url: &str) -> Vec<u8> {
+    let mut buf = Vec::new();
+    pack_u64(&mut buf, doc_id);
+    pack_str(&mut buf, url);
+    for _ in 0..6 {
+        pack_u64(&mut buf, 0);
+    }
+    pack_str(&mut buf, "");
+    buf
+}
+
+pub fn payload_expect(doc_id: u64, revision: u64) -> Vec<u8> {
+    let mut buf = Vec::new();
+    pack_u64(&mut buf, doc_id);
+    pack_u64(&mut buf, revision);
     buf
 }
 

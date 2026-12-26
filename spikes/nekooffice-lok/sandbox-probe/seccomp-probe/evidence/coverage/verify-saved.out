@@ -1,0 +1,11 @@
+## saved output marker verification
+docx case=docx-allow-clone bytes=5128 sha256=4634c126ea2197d33f5588a8fd4017fdb24eb1d0f5b7212c28aa8db2b8893b48 marker=ElySeccompEdit
+xlsx case=xlsx-allow-clone bytes=6050 sha256=8ce471294c78d7aa2f2dcc044e3b322399c79d0a0ccd09d5ebe12c463aa56fb8 marker=ElySeccompEdit
+pptx case=pptx-allow-clone bytes=136894 sha256=6f1360aea47485d0eb372a1fb52d23f1f1b7e27572f03fd116ffe06d2b6c2341 marker=ElySeccompEdit
+## viewinput saved content
+viewinput bytes=5135 sha256=07c70e0d7259329d832cb58863bae451966695d0ce34c7743c6b130089394e55 contains_X=1 contains_chinese=1 contains_Detail=1
+## media saved image
+media_saved bytes=69761 sha256=bae5869803ff327dd9f11bcc8da3c9e6f82aff5aa6b8fe437e1140b97c2217e2 image_entries=1 image_size=64168
+## pdf
+.work/coverage/cases/viewinput-allow-clone/out/export.pdf bytes=14388 sha256=ad014d06fbafeb1e550f20fb19df3699a32bfbcba1780e92d3a7fbeabe585297 header=%PDF
+.work/coverage/cases/media-allow-clone/out/export.pdf bytes=14082 sha256=7e83b150100cff3cef0ab1f0b8848c517ce2b8bb408650630b463aecf5857c51 header=%PDF

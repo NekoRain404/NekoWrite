@@ -1,0 +1,4 @@
+# Root .gitignore ignores coverage/ directories; re-include this spike evidence dir.
+!evidence/
+!evidence/coverage/
+!evidence/coverage/**

@@ -2,7 +2,9 @@
 // (in-sandbox strace, nested hardened mount namespace, hard4096 limits).
 // Union across all three formats (67 traced syscalls) plus rt_sigreturn (15),
 // which is required to return from a signal handler but was not exercised by
-// the signal-free lifecycle run. Numbers are x86_64 Linux syscall numbers.
+// the signal-free lifecycle run. Extended for tile/input/EXPORT_PDF/media-PNG
+// coverage ops: chown(92) (profile registrymodifications.xcu chown to gid 1000).
+// Numbers are x86_64 Linux syscall numbers.
 pub const ALLOWED: &[(u32, &str)] = &[
     (0, "read"),
     (1, "write"),
@@ -47,6 +49,7 @@ pub const ALLOWED: &[(u32, &str)] = &[
     (87, "unlink"),
     (89, "readlink"),
     (90, "chmod"),
+    (92, "chown"),
     (98, "getrusage"),
     (99, "sysinfo"),
     (102, "getuid"),

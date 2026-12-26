@@ -1,0 +1,103 @@
+NKO-120 seccomp default-deny coverage-extension spike (spike-only; does NOT complete NKO-120/116)
+
+Model: Opus 5 (claude-opus-5[500k])
+Host/tools unchanged from prior seccomp spike: Linux 7.3.9-zen1-1-zen x86_64; bwrap 0.13.1;
+prlimit util-linux 2.42.4; GNU libc 2.44; strace 7.3 (in-sandbox command); uid/gid 1000.
+Fixed worker/kernel/fixtures unchanged: worker 29e40c9c..., libmergedlo 9fcb8788...,
+kernel-id 6057ad26...; fixtures docx 755d23d7..., xlsx 8a78b752..., pptx 8d182eae...
+Hardening-probe was read-only; only media_fixture.rs was copied verbatim
+(sha256 b25bb9d339a2650ce81733141eda41b66b7e3ed4b0670177fe359f61ff884fd6). Old committed evidence
+files were not modified. Only this seccomp-probe/ directory was changed (no docs/product/other spike,
+no git commit).
+
+CHANGES
+- src/wire.rs: added DOC_SIZE/PAGES/VISIBLE_AREA/PAINT_TILE/PAINT_PART/POST_MOUSE/POST_KEY/
+  POST_TEXT/REVISION/EXPECT/EXPORT_PDF/SELECTION_TEXT tags and payload builders.
+- src/bwrap.rs: added Plan.home_in_profile -> HOME=/profile/home, XDG_CACHE_HOME=/profile/cache,
+  XDG_CONFIG_HOME=/profile/config, XDG_DATA_HOME=/profile/data (fontconfig cache redirection).
+- src/seccomp_probe.rs: new coverage mode (tile+input+EXPORT_PDF; embedded-PNG media DOCX;
+  in-sandbox strace tracing; env/mount/cache checks; cleanup).
+- src/allowlist.rs: added chown(92) found by coverage tracing; total 70 entries
+  (68 traced union: previous 67 + chown; plus rt_sigreturn(15) and wait4(61)).
+- Added run-coverage.sh and evidence/coverage/ (new evidence only).
+
+SYSCALL DISCOVERY / NEW ALLOWLIST / BPF (evidence/coverage/trace-summary.txt)
+- In-sandbox strace traces (hardened mounts, hard4096, no seccomp):
+  trace-viewinput: 6 files/9598 lines/67 unique syscalls (tile 100%/200%, PAINT_PART, mouse/key/
+    text input, REVISION/EXPECT, EXPORT_PDF, save, font/cache redirect).
+  trace-media: 31 files/9727 lines/66 unique syscalls (embedded-PNG DOCX load/edit/export-pdf/save).
+  Union 67, intersection 66. New vs prior lifecycle union: ONLY chown(92).
+  chown observed: chown("/profile/user/registrymodifications.xcu", -1, 1000) = 0.
+- New allowlist entries: chown (92). Previous entries retained (including clock_nanosleep from
+  old pptx trace). No other new syscalls were needed for all tested new operations.
+- New BPF (allowlist changed; all default-deny semantics retained; evidence/coverage/bpf/):
+  allow       1184B 148 insns sha256 149f101d27ac774535bb304bef6a44235403a6723c553582dc0f70c53f8ffdaf
+  allow-eperm 1184B 148 insns sha256 9f4039197d29f47a927b93a3c71ba875a09310c910dc4546b206f695ac897a0a
+  allow-inet  1160B 145 insns sha256 37cc6ba8e39eea005e41645907f7056951b2038e4436b264a152521af92af334
+  allow-clone 1216B 152 insns sha256 0082c432edcd2f54ebd0309b42c7dbbbabb12249ac878fed646ebbe3bf7fa57e
+  (prior allow-clone was 1200B/150 insns 6f9260db...; allow-clone still removes clone3(435) and
+  allows clone(56) only when (flags & (CLONE_VM|CLONE_THREAD)) == 0x10100; deny-list builder
+  unchanged; old 616B/77 e812c0a9... file remains in old evidence.)
+- Commands: rustc --edition=2024 -O -D warnings src/seccomp_probe.rs and src/syscall_check.rs
+  exit 0; bash run-coverage.sh exit 0; evidence/coverage/run-manifest.txt has all 13 commands
+  and RC=0 (trace-viewinput/media, probe none/allow/allow-eperm/allow-clone/allow-inet,
+  lifecycle docx/xlsx/pptx allow-clone, coverage viewinput/media allow-clone, coverage
+  viewinput baseline).
+
+POSITIVE CONTROLS (all real fixed worker, hardened mounts + hard4096, worker seccomp=2/filters=1,
+caps=0, cleanup token_pids=[] socket/temp=false)
+- Tile rendering (viewinput-allow-clone): DOCX page 12808x16408, VISIBLE_AREA 256/512 scales;
+  PAINT_TILE 256x256: 262144B, nonwhite=9971 dark=9852 light=55682; repeat identical;
+  adjacent tile differs; PAINT_TILE 512x512: 1048576B, nonwhite=39202 dark=39037 light=223103,
+  differs from 100%; PAINT_PART 256x256=262144B. COVERAGE_TILE_OK.
+- Input (same run): POST_MOUSE click (kinds 0,1) rev 0->2; POST_KEY Ctrl+A selection 20B contains
+  "Detail 1.1"; POST_TEXT compose/commit cancel+commit; POST_KEY X/Y/Backspace rev 11->14;
+  REVISION+EXPECT OK; saved DOCX contains "你"/"X"/"Detail 1.1" (sha256 07c70e0d...);
+  COVERAGE_INPUT_OK.
+- EXPORT_PDF (plain DOCX): /out/export.pdf 14388B, header %PDF, sha256 ad014d06...
+- Media DOCX (media-allow-clone): deterministic embedded-PNG DOCX 67025B (sha256 65d0f42f...),
+  PNG 160x100 64168B (sha256 bb9b5598...); export.pdf 14082B, header %PDF, image_objects=2,
+  width_160=true height_100=true; saved DOCX 69761B contains word/media/image1.png (64168B).
+- Font/cache redirect (hardened): COVERAGE_ENV HOME=/profile/home XDG_CACHE_HOME=/profile/cache
+  XDG_CONFIG_HOME=/profile/config XDG_DATA_HOME=/profile/data; COVERAGE_CACHE
+  out_cache_exists=false out_cache_bytes=0 profile_cache_exists=true profile_cache_bytes=346176.
+  Negative baseline control (viewinput-baseline): HOME=/out, no XDG_CACHE_HOME, out_cache_exists=true
+  out_cache_bytes=346176 profile_cache_exists=false.
+- Existing lifecycles under new allow-clone with redirect: DOCX 224ms, XLSX 242ms, PPTX 783ms,
+  all FORMAT_OK, saved ZIPs contain ElySeccompEdit (docx sha256 4634c126...,
+  xlsx 8ce47129..., pptx 6f1360ae...).
+
+NEGATIVE CONTROLS
+- probe-none baseline: socket_inet=ok, unshare=ENOSPC(28), mount=ENOENT(2), pivot_root=EFAULT(14),
+  chroot=EPERM(1), ptrace=ESRCH(3), bpf=EINVAL(22), setns=EBADF(9), keyctl=EINVAL(22),
+  vhangup=EPERM(1), quotactl=ENODEV(19), migrate_pages=EINVAL(22), clone_invalid=EINVAL(22),
+  clone3_null=EINVAL(22).
+- probe-allow-clone (new filter): seccomp=2/filters=1, caps=0, nnp=1, fds 0/1/2; socket_unix=ok,
+  socket_inet=EPERM(1); unshare/mount/pivot_root/chroot/ptrace/bpf/setns/keyctl/vhangup/
+  quotactl/migrate_pages all ENOSYS(38); clone_invalid=EPERM(1); clone3_null=ENOSYS(38);
+  PROBE_RESULT pass=true. (allow-eperm and allow-inet variants also pass helper controls.)
+- Pre-extension allowlist replay (case old-* in evidence/coverage/pre-extension-allowlist-*.out,
+  old 1200B/150 filter without chown): viewinput and media operations still exited 0 because
+  LibreOffice tolerates the chown ENOSYS on registrymodifications.xcu; chown was nevertheless
+  traced as called and added so the policy does not rely on an ignored error.
+
+OPEN GAPS / RESIDUAL RISKS (unchanged unless noted)
+- Only minimal fixture operations tested (tile/input/export on DOCX; embedded PNG media DOCX; small
+  XLSX/PPTX lifecycle). No PPTX/XLSX tile/input/export-PDF, no other media codecs/audio/video,
+  no real document corpus; media decoding beyond embedded PNG is not claimed.
+- x86_64-only arch check and syscall numbers; kernel 7.3 + glibc 2.44 only; AlmaLinux 8/glibc 2.28
+  and release kernels untested; clone3-ENOSYS -> clone fallback verified only on this host.
+- bwrap PID-1 reaper still requires wait4 under the filter; future bwrap changes may add syscalls.
+- execve must be allowed (bwrap loads seccomp before exec); path pointer, openat/execve paths,
+  mmap/mprotect PROT_EXEC, prctl/ioctl/fcntl arguments cannot be inspected by classic BPF; still
+  rely on mount namespace + ro/noexec (note: this spike did not stage /in noexec; prior hardening
+  extension evidence covers /in; old gap remains for this seccomp-probe configuration).
+- AF_UNIX only for sockets; peer identity remains unverified. Socket path/bind/accept not filtered.
+- Still open: unprivileged userns dependency for mount hardening, systemd/cgroup delegation,
+  other OS (Windows/macOS), NKO-116 production wiring, production seccomp policy/rollout,
+  docs unchanged and no commit; NKO-120/116 still incomplete.
+
+Artifacts: evidence/coverage/{SUMMARY.txt,run-manifest.txt,trace-summary.txt,verify-saved.out,
+hashes.out,traces.tar.gz,bpf/*.bpf,trace-*.out,probe-*.out,lifecycle-*.out,coverage-*.out,
+pre-extension-allowlist-*.out}. .work binaries/cases/traces removed after evidence capture.
+No old evidence files were modified. Model: Opus 5 (claude-opus-5[500k]).

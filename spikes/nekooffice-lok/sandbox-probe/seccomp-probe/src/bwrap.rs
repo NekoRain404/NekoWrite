@@ -297,6 +297,9 @@ pub struct Plan {
     // When set, /tmp is a bind mount of a supervisor-prepared tmpfs instead of
     // bwrap's own `--tmpfs` (whose mount flags bwrap 0.13.1 does not expose).
     pub tmpfs_bind: Option<PathBuf>,
+    // Redirect HOME/XDG cache dirs into /profile so fontconfig writes
+    // /profile/cache instead of /out/.cache.
+    pub home_in_profile: bool,
 }
 
 fn push_dir(dirs: &mut BTreeSet<PathBuf>, path: &Path) {
@@ -390,9 +393,14 @@ pub fn bwrap_args(plan: &Plan) -> Vec<OsString> {
     args.push(plan.runtime_dir.clone().into_os_string());
     args.push("/run".into());
     let tmp = format!("/profile/tmp/{}", plan.endpoint);
+    let home = if plan.home_in_profile {
+        "/profile/home"
+    } else {
+        "/out"
+    };
     let mut env = vec![
         ("PWD".to_string(), "/out".to_string()),
-        ("HOME".to_string(), "/out".to_string()),
+        ("HOME".to_string(), home.to_string()),
         ("TMPDIR".to_string(), tmp.clone()),
         ("TMP".to_string(), tmp.clone()),
         ("TEMP".to_string(), tmp.clone()),
@@ -412,6 +420,11 @@ pub fn bwrap_args(plan: &Plan) -> Vec<OsString> {
         ("SAL_DISABLE_DEFAULTPRINTER".to_string(), "1".to_string()),
         ("LOK_ALLOWLIST_LANGUAGES".to_string(), "en".to_string()),
     ];
+    if plan.home_in_profile {
+        env.push(("XDG_CACHE_HOME".to_string(), "/profile/cache".to_string()));
+        env.push(("XDG_CONFIG_HOME".to_string(), "/profile/config".to_string()));
+        env.push(("XDG_DATA_HOME".to_string(), "/profile/data".to_string()));
+    }
     env.sort();
     if let Some(tmpfs_bind) = &plan.tmpfs_bind {
         args.push("--bind".into());

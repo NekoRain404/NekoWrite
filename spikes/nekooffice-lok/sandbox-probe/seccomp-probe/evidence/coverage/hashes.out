@@ -1,0 +1,34 @@
+## worker/kernel/fixtures
+29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker
+9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/libmergedlo.so
+196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/ely-kernel-id
+kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/fixtures/docx/input.docx
+8a78b75275834a9f475015a943efcc265614e9a019bd95950d6020504d326723  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/fixtures/xlsx/input.xlsx
+8d182eae8a01b57b7a37045d513166ac250d14459fe05d4b1864b77a6f8b6912  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/fixtures/pptx/input.pptx
+## tools
+85bcfd28b6294b628c6c39038156983f134576d318d2b7fc11f5b1272be31b4c  /usr/bin/strace
+33516b9cd1fa6432307ad71f23765fa30604b0a8d769dac0d2ba054e85aeec83  /usr/bin/bwrap
+092bb6db10a743ecccfc7d6e72055007064abf8910c85d736832fb53697fff96  /usr/bin/prlimit
+## sources
+26e6ab425d1f4841722ff39df42202703f7b7d1d5b543152ee77950f444cf7ef  src/allowlist.rs
+3b876339ffd3d2cfa22e429d44f9e29d961dd7f21e4a15704b92909f16928c2f  src/bpf.rs
+71b30f6c7ba191159bb42ba0ef9660d38739fd94dd76bb5a63a4dec89f64fe67  src/bwrap.rs
+60a4e54c3b6b9541c7a608f7f601043ea2840462a32bec8ed87d5ab3d0bddb5f  src/hardening_check.rs
+b25bb9d339a2650ce81733141eda41b66b7e3ed4b0670177fe359f61ff884fd6  src/media_fixture.rs
+3514d5e73e8e43ee9d9b4c07211758680b3e304e7d9a7d96599bfbd526257188  src/seccomp_probe.rs
+d885e4ca5f8d0f6648d12cd3c158f2de2db97913bc1eb2d96e099771b25acc0d  src/syscall_check.rs
+9469c2e3dd4fd1c14f0cbc7c374bb2cdaa0cc7ab9228ce4b6f7fe2e739f4868f  src/wire.rs
+b5dd75c534dfa65237f7ad50eb7e0c85b8ae75d88e3159f094831655b9838169  run-coverage.sh
+6d01a701f4bb5e2eb76e938bc928e37680fb047e25f30dc8efed2ea9551c3c04  run-matrix.sh
+## binaries (built into .work/bin, removed after evidence)
+839490abd718946a72efe9b751411a3516fabaa3a0c35c14f4cc9143cb5cd4bd  .work/bin/seccomp_probe
+aaacaf052fb79d9bcdc6a884762f90a3f2922cdd1d05aee238478e3a04a70755  .work/bin/syscall_check
+## new coverage bpf
+0082c432edcd2f54ebd0309b42c7dbbbabb12249ac878fed646ebbe3bf7fa57e  evidence/coverage/bpf/allow-clone.bpf
+9f4039197d29f47a927b93a3c71ba875a09310c910dc4546b206f695ac897a0a  evidence/coverage/bpf/allow-eperm.bpf
+37cc6ba8e39eea005e41645907f7056951b2038e4436b264a152521af92af334  evidence/coverage/bpf/allow-inet.bpf
+149f101d27ac774535bb304bef6a44235403a6723c553582dc0f70c53f8ffdaf  evidence/coverage/bpf/allow.bpf
+## coverage traces archive
+e8fa97facc735e2d18435ed5efa675ec263e07d49c35d09e38ce1c771bd3ba15  evidence/coverage/traces.tar.gz
+note: old committed evidence files were not modified; hardening-probe was read-only (media_fixture.rs copied verbatim).

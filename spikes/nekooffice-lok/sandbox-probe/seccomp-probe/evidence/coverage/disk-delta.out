@@ -1,0 +1,8 @@
+## disk delta (coverage extension, final)
+1.3M	.
+source_bytes=130493
+evidence_total_bytes=956329
+evidence_coverage_bytes=313773
+total_bytes=1091433
+coverage_files=26
+/dev/nvme2n1p2  950G  736G  214G  78% /home/nekorain/Documents

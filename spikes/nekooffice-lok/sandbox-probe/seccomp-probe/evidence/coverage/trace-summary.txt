@@ -1,0 +1,12 @@
+# Coverage trace summary (in-sandbox strace 7.3 -f -ff -qq, hardened mounts, hard4096)
+trace-viewinput: trace_files=6 trace_lines=9598 unique_syscalls=67
+trace-media: trace_files=31 trace_lines=9727 unique_syscalls=66
+intersection=66 union=67
+new_vs_previous_lifecycle_union=['chown']
+absent_vs_previous_lifecycle_union=['clock_nanosleep']
+union_syscalls (nr:name): 0:read 1:write 3:close 5:fstat 7:poll 8:lseek 9:mmap 10:mprotect 11:munmap 12:brk 13:rt_sigaction 14:rt_sigprocmask 16:ioctl 17:pread64 18:pwrite64 21:access 28:madvise 32:dup 33:dup2 39:getpid 41:socket 44:sendto 45:recvfrom 49:bind 50:listen 59:execve 60:exit 63:uname 72:fcntl 74:fsync 77:ftruncate 79:getcwd 82:rename 83:mkdir 84:rmdir 86:link 87:unlink 89:readlink 90:chmod 92:chown 98:getrusage 99:sysinfo 102:getuid 107:geteuid 131:sigaltstack 137:statfs 138:fstatfs 157:prctl 158:arch_prctl 186:gettid 202:futex 204:sched_getaffinity 217:getdents64 218:set_tid_address 228:clock_gettime 231:exit_group 257:openat 262:newfstatat 263:unlinkat 273:set_robust_list 288:accept4 302:prlimit64 318:getrandom 332:statx 334:rseq 435:clone3 439:faccessat2
+allowlist total: 68 traced union (67 old + chown) + rt_sigreturn=15 + wait4=61 = 70 entries
+allow-clone still removes clone3=435 and allows clone=56 with (flags & (CLONE_VM|CLONE_THREAD)) == 0x10100
+trace-viewinput chown_calls=1
+trace-media chown_calls=0
+chown sample=['chown("/profile/user/registrymodifications.xcu", -1, 1000) = 0']

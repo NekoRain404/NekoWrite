@@ -1,5 +1,5 @@
 // Seccomp production-feasibility probe for the real ely-lok-worker.
-// Modes: trace | lifecycle | probe (spike-only; std-only).
+// Modes: trace | lifecycle | probe | coverage (spike-only; std-only).
 #[allow(dead_code)]
 #[path = "bwrap.rs"]
 mod bwrap;
@@ -8,6 +8,9 @@ mod bpf;
 #[path = "allowlist.rs"]
 mod allowlist;
 #[allow(dead_code)]
+#[path = "media_fixture.rs"]
+mod media_fixture;
+#[allow(dead_code)]
 #[path = "wire.rs"]
 mod wire;
 
@@ -15,6 +18,7 @@ use bwrap::{
     Launched, Plan, RuntimeFile, launch, make_private_dir, scan_token, status_text,
     wait_token_gone,
 };
+use std::collections::HashSet;
 use std::env;
 use std::ffi::{CString, c_char, c_int, c_ulong, c_void};
 use std::fs;
@@ -25,9 +29,12 @@ use std::process::ExitStatus;
 use std::thread;
 use std::time::{Duration, Instant};
 use wire::{
-    Conn, Reply, Unpack, VERSION, T_BUILD_ID, T_CLOSE_DOC, T_LOAD, T_POST_UNO, T_SAVE_AS,
-    T_SHUTDOWN, T_OK, expect_ok, file_url_of, pack_u64, parse_load, payload_for_load,
-    payload_for_save, payload_for_uno,
+    Conn, Reply, Unpack, VERSION, T_BUILD_ID, T_CLOSE_DOC, T_DOC_SIZE, T_EXPECT, T_EXPORT_PDF,
+    T_LOAD, T_PAGES, T_PAINT_PART, T_PAINT_TILE, T_POST_KEY, T_POST_MOUSE, T_POST_TEXT, T_POST_UNO,
+    T_REVISION, T_SAVE_AS, T_SELECTION_TEXT, T_SHUTDOWN, T_OK, T_VISIBLE_AREA, expect_ok,
+    file_url_of, pack_u64, parse_load, payload_doc, payload_expect, payload_for_export_pdf,
+    payload_for_load, payload_for_save, payload_for_uno, payload_key, payload_mouse,
+    payload_paint_part, payload_paint_tile, payload_text, payload_visible_area,
 };
 
 const READY: &str = "ely-lok-worker: listening";
@@ -516,6 +523,7 @@ fn launch_case(
         omit_guest: None,
         seccomp_bpf: filter_bytes,
         tmpfs_bind,
+        home_in_profile: variant.supervisor,
     };
     let mut launched = launch(&plan, limits, &dirs.log_path)?;
     let ready_line = launched.wait_ready(Duration::from_secs(20));
@@ -716,6 +724,693 @@ impl Case {
         let tail: Vec<&str> = text.lines().rev().take(lines).collect::<Vec<_>>().into_iter().rev().collect();
         println!("LOG {label} bytes={} tail={}", text.len(), tail.join(" | "));
     }
+}
+
+const TILE_TWIPS: i64 = 3840;
+const KEY_A: i64 = 512;
+const KEY_HOME: i64 = 1028;
+const KEY_BACKSPACE: i64 = 1283;
+const MOD1: i64 = 0x2000;
+
+struct Tile {
+    generation: u64,
+    rtl: bool,
+    pixels: Vec<u8>,
+    nonwhite: usize,
+    dark: usize,
+    light: usize,
+}
+
+fn tile_stats(pixels: &[u8]) -> (usize, usize, usize, usize, usize) {
+    let mut nonwhite = 0usize;
+    let mut dark = 0usize;
+    let mut light = 0usize;
+    let mut alpha255 = 0usize;
+    let mut unique = HashSet::new();
+    for px in pixels.as_chunks::<4>().0 {
+        let (b, g, r, a) = (px[0], px[1], px[2], px[3]);
+        if !(b == 255 && g == 255 && r == 255) {
+            nonwhite += 1;
+        }
+        let ink = u32::from(b) + u32::from(g) + u32::from(r);
+        if ink < 720 {
+            dark += 1;
+        } else if ink > 720 {
+            light += 1;
+        }
+        if a == 255 {
+            alpha255 += 1;
+        }
+        unique.insert(u32::from_le_bytes([b, g, r, a]));
+    }
+    (nonwhite, dark, light, unique.len(), alpha255)
+}
+
+fn count_bytes(haystack: &[u8], needle: &[u8]) -> usize {
+    if needle.is_empty() || haystack.len() < needle.len() {
+        return 0;
+    }
+    let mut count = 0;
+    let mut i = 0;
+    while i + needle.len() <= haystack.len() {
+        if &haystack[i..i + needle.len()] == needle {
+            count += 1;
+            i += needle.len();
+        } else {
+            i += 1;
+        }
+    }
+    count
+}
+
+fn dir_stats(path: &Path) -> (u64, u64) {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return (0, 0);
+    };
+    if meta.is_file() {
+        return (1, meta.len());
+    }
+    if !meta.is_dir() {
+        return (0, 0);
+    }
+    let mut files = 0u64;
+    let mut bytes = 0u64;
+    let Ok(entries) = fs::read_dir(path) else {
+        return (0, 0);
+    };
+    for entry in entries.flatten() {
+        let (f, b) = dir_stats(&entry.path());
+        files += f;
+        bytes += b;
+    }
+    (files, bytes)
+}
+
+fn worker_env(pid: u32) -> Vec<(String, String)> {
+    let raw = fs::read(format!("/proc/{pid}/environ")).unwrap_or_default();
+    raw.split(|b| *b == 0)
+        .filter_map(|chunk| {
+            let text = String::from_utf8_lossy(chunk);
+            let (k, v) = text.split_once('=')?;
+            Some((k.to_string(), v.to_string()))
+        })
+        .collect()
+}
+
+fn env_value(env: &[(String, String)], key: &str) -> Option<String> {
+    env.iter()
+        .find_map(|(k, v)| (k == key).then(|| v.clone()))
+}
+
+fn find_worker_pid(case: &Case) -> Option<u32> {
+    for pid in scan_token(&case.dirs.endpoint) {
+        let comm = fs::read_to_string(format!("/proc/{pid}/comm"))
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if comm == "ely-lok-worker" {
+            return Some(pid);
+        }
+    }
+    None
+}
+
+impl Case {
+    fn request(&mut self, tag: u8, payload: &[u8], what: &str) -> io::Result<Vec<u8>> {
+        expect_ok(self.reply(tag, payload)?, what)
+    }
+    fn doc_size(&mut self, doc_id: u64) -> io::Result<(i64, i64, i64, i64)> {
+        let body = self.request(T_DOC_SIZE, &payload_doc(doc_id), "DOC_SIZE")?;
+        let mut u = Unpack::new(&body);
+        Ok((u.i64()?, u.i64()?, u.i64()?, u.i64()?))
+    }
+    fn pages(&mut self, doc_id: u64) -> io::Result<String> {
+        let body = self.request(T_PAGES, &payload_doc(doc_id), "PAGES")?;
+        Unpack::new(&body).str()
+    }
+    fn visible_area(
+        &mut self,
+        doc_id: u64,
+        rect: (i64, i64, i64, i64),
+        scale: (i64, i64),
+    ) -> io::Result<()> {
+        self.request(
+            T_VISIBLE_AREA,
+            &payload_visible_area(doc_id, rect, scale),
+            "VISIBLE_AREA",
+        )?;
+        Ok(())
+    }
+    fn paint_tile(
+        &mut self,
+        doc_id: u64,
+        rect: (i64, i64, i64, i64),
+        (pw, ph): (i64, i64),
+        label: &str,
+    ) -> io::Result<Tile> {
+        let t = Instant::now();
+        let body = self.request(
+            T_PAINT_TILE,
+            &payload_paint_tile(doc_id, rect, (pw, ph)),
+            "PAINT_TILE",
+        )?;
+        let mut u = Unpack::new(&body);
+        let generation = u.u64()?;
+        let rtl = u.u64()? != 0;
+        let pixels = u.rest().to_vec();
+        let want = (pw as usize) * (ph as usize) * 4;
+        if pixels.len() != want {
+            return err(format!(
+                "tile pixel bytes {} != expected {want} ({pw}x{ph})",
+                pixels.len()
+            ));
+        }
+        let (nonwhite, dark, light, unique, alpha255) = tile_stats(&pixels);
+        println!(
+            "COVERAGE_TILE label={label} twips={},{},{},{} pixels={}x{} bytes={} generation={generation} rtl={rtl} nonwhite={nonwhite} dark={dark} light={light} unique={unique} alpha255={alpha255} ms={}",
+            rect.0, rect.1, rect.2, rect.3, pw, ph, pixels.len(), t.elapsed().as_millis()
+        );
+        Ok(Tile {
+            generation,
+            rtl,
+            pixels,
+            nonwhite,
+            dark,
+            light,
+        })
+    }
+    fn paint_part(&mut self, doc_id: u64, part: u64, pw: u64, ph: u64) -> io::Result<usize> {
+        let t = Instant::now();
+        let body = self.request(
+            T_PAINT_PART,
+            &payload_paint_part(doc_id, part, false, pw, ph),
+            "PAINT_PART",
+        )?;
+        let (nonwhite, dark, light, unique, alpha255) = tile_stats(&body);
+        println!(
+            "COVERAGE_PART part={part} pixels={}x{} bytes={} nonwhite={nonwhite} dark={dark} light={light} unique={unique} alpha255={alpha255} ms={}",
+            pw, ph, body.len(), t.elapsed().as_millis()
+        );
+        Ok(body.len())
+    }
+    fn revision(&mut self, doc_id: u64) -> io::Result<(u64, u64, u64, u64)> {
+        let body = self.request(T_REVISION, &payload_doc(doc_id), "REVISION")?;
+        let mut u = Unpack::new(&body);
+        Ok((u.u64()?, u.u64()?, u.u64()?, u.u64()?))
+    }
+    fn selection_text(&mut self, doc_id: u64) -> io::Result<String> {
+        let body = self.request(T_SELECTION_TEXT, &payload_doc(doc_id), "SELECTION_TEXT")?;
+        Unpack::new(&body).str()
+    }
+    fn post_mouse(
+        &mut self,
+        doc_id: u64,
+        kind: i64,
+        x: i64,
+        y: i64,
+        count: i64,
+        buttons: i64,
+        modifiers: i64,
+    ) -> io::Result<()> {
+        self.request(
+            T_POST_MOUSE,
+            &payload_mouse(doc_id, kind, x, y, count, buttons, modifiers),
+            "POST_MOUSE",
+        )?;
+        Ok(())
+    }
+    fn post_key(&mut self, doc_id: u64, char_code: i64, key_code: i64) -> io::Result<()> {
+        self.request(
+            T_POST_KEY,
+            &payload_key(doc_id, char_code, key_code),
+            "POST_KEY",
+        )?;
+        Ok(())
+    }
+    fn post_text(&mut self, doc_id: u64, kind: i64, text: &str) -> io::Result<()> {
+        self.request(
+            T_POST_TEXT,
+            &payload_text(doc_id, kind, text),
+            "POST_TEXT",
+        )?;
+        Ok(())
+    }
+    fn expect_ok_revision(&mut self, doc_id: u64, revision: u64) -> io::Result<()> {
+        self.request(T_EXPECT, &payload_expect(doc_id, revision), "EXPECT")?;
+        Ok(())
+    }
+    fn export_pdf(&mut self, doc_id: u64, guest: &str) -> io::Result<PathBuf> {
+        let t = Instant::now();
+        let reply = self.reply(
+            T_EXPORT_PDF,
+            &payload_for_export_pdf(doc_id, &file_url_of(Path::new(guest))),
+        )?;
+        expect_ok(reply, "EXPORT_PDF")?;
+        let host = self
+            .dirs
+            .out_dir
+            .join(Path::new(guest).file_name().ok_or_else(|| io::Error::other("no pdf name"))?);
+        let data = fs::read(&host)?;
+        let images = count_bytes(&data, b"/Subtype /Image") + count_bytes(&data, b"/Subtype/Image");
+        println!(
+            "COVERAGE_PDF guest={guest} host={} bytes={} sha256={} header_pdf={} image_objects={images} width_160={} height_100={} ms={}",
+            host.display(),
+            data.len(),
+            sha256_host(&host),
+            data.starts_with(b"%PDF"),
+            count_bytes(&data, b"/Width 160") > 0,
+            count_bytes(&data, b"/Height 100") > 0,
+            t.elapsed().as_millis()
+        );
+        if !data.starts_with(b"%PDF") || data.len() < 1000 {
+            return err(format!("export pdf invalid: bytes={}", data.len()));
+        }
+        Ok(host)
+    }
+    fn settle(&mut self, doc_id: u64) -> io::Result<()> {
+        thread::sleep(Duration::from_millis(80));
+        for _ in 0..2 {
+            let _ = self.revision(doc_id)?;
+            thread::sleep(Duration::from_millis(40));
+        }
+        Ok(())
+    }
+}
+
+fn run_viewinput_ops(case: &mut Case) -> io::Result<()> {
+    let (doc_id, _) = case.load("/in/input.docx")?;
+    let (width, height, scale_px, scale_twips) = case.doc_size(doc_id)?;
+    println!(
+        "COVERAGE_DOC_SIZE page_twips={width}x{height} client_scale={scale_px}x{scale_twips}"
+    );
+    let pages = case.pages(doc_id)?;
+    println!("COVERAGE_PAGES bytes={} text={pages}", pages.len());
+    let first_page = pages
+        .split(';')
+        .find(|part| !part.trim().is_empty())
+        .and_then(|part| {
+            let nums: Vec<i64> = part
+                .split(',')
+                .filter_map(|n| n.trim().parse().ok())
+                .collect();
+            (nums.len() == 4).then(|| (nums[0], nums[1], nums[2], nums[3]))
+        });
+    let page = first_page.unwrap_or((0, 0, width, height));
+    println!("COVERAGE_PAGE_RECT first={page:?}");
+    let rev0 = case.revision(doc_id)?;
+    println!(
+        "COVERAGE_REVISION label=initial rev={} gen={} blind={} heard={}",
+        rev0.0, rev0.1, rev0.2, rev0.3
+    );
+
+    // Tile rendering at 100% and 200% plus repeat/adjacent checks.
+    case.visible_area(doc_id, page, (256, TILE_TWIPS))?;
+    let (_, _, spx, stw) = case.doc_size(doc_id)?;
+    if (spx, stw) != (256, TILE_TWIPS) {
+        return err(format!("client scale after 100% VISIBLE_AREA is {spx}x{stw}"));
+    }
+    let rect = (0, 0, TILE_TWIPS, TILE_TWIPS);
+    let tile100 = case.paint_tile(doc_id, rect, (256, 256), "zoom100_0_0")?;
+    if tile100.nonwhite == 0 || tile100.dark == 0 || tile100.light == 0 {
+        return err(format!(
+            "zoom100 tile lacks ink/paper contrast: nonwhite={} dark={} light={}",
+            tile100.nonwhite, tile100.dark, tile100.light
+        ));
+    }
+    let tile100_repeat = case.paint_tile(doc_id, rect, (256, 256), "zoom100_repeat")?;
+    if tile100.pixels != tile100_repeat.pixels
+        || tile100.generation != tile100_repeat.generation
+        || tile100.rtl != tile100_repeat.rtl
+    {
+        return err("100% repeated PAINT_TILE was not deterministic");
+    }
+    let adjacent = case.paint_tile(
+        doc_id,
+        (TILE_TWIPS, 0, TILE_TWIPS, TILE_TWIPS),
+        (256, 256),
+        "zoom100_adjacent",
+    )?;
+    if adjacent.pixels == tile100.pixels {
+        return err("adjacent tile equals origin tile");
+    }
+    case.visible_area(doc_id, page, (512, TILE_TWIPS))?;
+    let (_, _, spx2, stw2) = case.doc_size(doc_id)?;
+    if (spx2, stw2) != (512, TILE_TWIPS) {
+        return err(format!("client scale after 200% VISIBLE_AREA is {spx2}x{stw2}"));
+    }
+    let tile200 = case.paint_tile(doc_id, rect, (512, 512), "zoom200_0_0")?;
+    if tile200.dark == 0 || tile200.light == 0 {
+        return err(format!(
+            "zoom200 tile lacks ink/paper contrast: dark={} light={}",
+            tile200.dark, tile200.light
+        ));
+    }
+    if tile200.pixels == tile100.pixels {
+        return err("200% tile pixels equal 100% tile pixels");
+    }
+    let tile200_repeat = case.paint_tile(doc_id, rect, (512, 512), "zoom200_repeat")?;
+    if tile200.pixels != tile200_repeat.pixels
+        || tile200.generation != tile200_repeat.generation
+    {
+        return err("200% repeated PAINT_TILE was not deterministic");
+    }
+    let part_bytes = case.paint_part(doc_id, 0, 256, 256)?;
+    if part_bytes != 256 * 256 * 4 {
+        return err(format!("PAINT_PART bytes {part_bytes} != 262144"));
+    }
+    println!("COVERAGE_TILE_OK");
+
+    // Input: mouse click, keyboard selection/edit, wire IME compose+commit.
+    let sel0 = case.selection_text(doc_id)?;
+    println!("COVERAGE_SELECTION label=initial bytes={} text={:?}", sel0.len(), sel0);
+    case.post_mouse(doc_id, 0, 1600, 1560, 1, 1, 0)?;
+    case.post_mouse(doc_id, 1, 1600, 1560, 1, 1, 0)?;
+    case.settle(doc_id)?;
+    let rev_click = case.revision(doc_id)?;
+    println!(
+        "COVERAGE_INPUT label=mouse_click rev_before={} rev_after={} delta={}",
+        rev0.0,
+        rev_click.0,
+        rev_click.0 as i64 - rev0.0 as i64
+    );
+    let sel_click = case.selection_text(doc_id)?;
+    println!(
+        "COVERAGE_SELECTION label=after_click bytes={} text={:?}",
+        sel_click.len(),
+        sel_click
+    );
+    let rev_pre_keys = case.revision(doc_id)?.0;
+    case.post_key(doc_id, 0, MOD1 | KEY_A)?;
+    case.settle(doc_id)?;
+    let sel_all = case.selection_text(doc_id)?;
+    println!(
+        "COVERAGE_INPUT label=key_ctrl_a selection_bytes={} contains_detail={}",
+        sel_all.len(),
+        sel_all.contains("Detail 1.1")
+    );
+    case.post_key(doc_id, 0, MOD1 | KEY_HOME)?;
+    case.settle(doc_id)?;
+    for (kind, text) in [(0i64, "ni"), (0, ""), (2, "")] {
+        case.post_text(doc_id, kind, text)?;
+    }
+    case.settle(doc_id)?;
+    for (kind, text) in [(0i64, "n"), (0, "ni"), (0, "你"), (2, "")] {
+        case.post_text(doc_id, kind, text)?;
+    }
+    case.settle(doc_id)?;
+    let rev_pre_type = case.revision(doc_id)?.0;
+    for (char_code, key_code) in [('X' as i64, 0i64), ('Y' as i64, 0i64), (0, KEY_BACKSPACE)] {
+        case.post_key(doc_id, char_code, key_code)?;
+    }
+    case.settle(doc_id)?;
+    let rev_after = case.revision(doc_id)?;
+    println!(
+        "COVERAGE_INPUT label=key_type_ey_backspace rev_before={rev_pre_type} rev_after={} delta={}",
+        rev_after.0,
+        rev_after.0 as i64 - rev_pre_type as i64
+    );
+    if rev_after.0 <= rev_pre_keys {
+        return err(format!(
+            "input edits did not bump revision: before={rev_pre_keys} after={}",
+            rev_after.0
+        ));
+    }
+    let sel_after = case.selection_text(doc_id)?;
+    println!(
+        "COVERAGE_SELECTION label=after_input bytes={} text={:?}",
+        sel_after.len(),
+        sel_after
+    );
+    case.expect_ok_revision(doc_id, rev_after.0)?;
+    println!("COVERAGE_INPUT_OK rev={}", rev_after.0);
+
+    // Export PDF on the edited plain DOCX.
+    let pdf = case.export_pdf(doc_id, "/out/export.pdf")?;
+    let pdf_meta = fs::metadata(&pdf)?;
+    if pdf_meta.len() < 1000 {
+        return err("exported pdf too small");
+    }
+    let saved = case.save("docx", doc_id, "/out/saved.docx")?;
+    println!(
+        "COVERAGE_SAVE bytes={} sha256={}",
+        fs::metadata(&saved.0)?.len(),
+        sha256_host(&saved.0)
+    );
+    println!("COVERAGE_VIEWINPUT_OK");
+    Ok(())
+}
+
+fn run_media_ops(case: &mut Case) -> io::Result<()> {
+    let (doc_id, _) = case.load("/in/input.docx")?;
+    let _ = case.edit("docx", doc_id)?;
+    let pdf = case.export_pdf(doc_id, "/out/export.pdf")?;
+    let data = fs::read(&pdf)?;
+    let images = count_bytes(&data, b"/Subtype /Image") + count_bytes(&data, b"/Subtype/Image");
+    let width = count_bytes(&data, b"/Width 160") > 0;
+    let height = count_bytes(&data, b"/Height 100") > 0;
+    println!(
+        "MEDIA_PDF bytes={} sha256={} image_objects={images} width_160={width} height_100={height}",
+        data.len(),
+        sha256_host(&pdf)
+    );
+    if !data.starts_with(b"%PDF") || data.len() < 1000 || images == 0 || !width || !height {
+        return err(format!(
+            "embedded PNG media export invalid: bytes={} images={images} width160={width} height100={height}",
+            data.len()
+        ));
+    }
+    let saved = case.save("docx", doc_id, "/out/saved.docx")?;
+    if fs::metadata(&saved.0)?.len() < 1000 {
+        return err("saved media docx too small");
+    }
+    println!("MEDIA_OPS_OK saved_sha256={}", sha256_host(&saved.0));
+    Ok(())
+}
+
+fn run_coverage_case(
+    workdir: &Path,
+    worker: &Path,
+    instdir: &Path,
+    fixture_dir: &Path,
+    limits: &str,
+    name: &str,
+    ops: &str,
+    variant: Variant,
+    filter_spec: FilterSpec,
+    strace_bin: Option<&Path>,
+) -> io::Result<()> {
+    enter_supervisor_if(variant)?;
+    let media_fixtures = if ops == "media" {
+        Some(media_fixture::write_fixtures(workdir)?)
+    } else {
+        None
+    };
+    let input_dir = media_fixtures
+        .as_ref()
+        .map(|f| f.dir.clone())
+        .unwrap_or_else(|| fixture_dir.to_path_buf());
+    if let Some(f) = &media_fixtures {
+        println!(
+            "MEDIA_FIXTURE dir={} docx={} bytes={} sha256={} png={} png_bytes={} png_sha256={}",
+            f.dir.display(),
+            f.input_docx.display(),
+            fs::metadata(&f.input_docx)?.len(),
+            sha256_host(&f.input_docx),
+            f.probe_png.display(),
+            f.png.len(),
+            sha256_host(&f.probe_png)
+        );
+    }
+    let extra_elfs: Vec<PathBuf> = strace_bin.map(|p| p.to_path_buf()).into_iter().collect();
+    let runtime = runtime_mounts(workdir, worker, instdir, &extra_elfs)?;
+    let kernel_id = fs::read_to_string(instdir.join("program/ely-kernel-id"))?
+        .trim()
+        .to_string();
+    let began = Instant::now();
+    let endpoint = format!("lok-sec-{}-{}", std::process::id(), name);
+    let (exec, args, extra_programs_setup) = match strace_bin {
+        Some(_) => (
+            "/app/strace",
+            vec![
+                "-f".into(),
+                "-ff".into(),
+                "-qq".into(),
+                "-s".into(),
+                "64".into(),
+                "-o".into(),
+                "/out/trace".into(),
+                "/app/ely-lok-worker".into(),
+                "/opt/lo/program".into(),
+                "/profile".into(),
+                endpoint,
+            ],
+            true,
+        ),
+        None => (
+            "/app/ely-lok-worker",
+            vec![
+                "/opt/lo/program".into(),
+                "/profile".into(),
+                endpoint,
+            ],
+            false,
+        ),
+    };
+    let mut case = launch_case(
+        workdir,
+        name,
+        worker,
+        instdir,
+        &input_dir,
+        &runtime,
+        limits,
+        variant,
+        filter_spec,
+        LaunchSpec {
+            exec,
+            args,
+            extra_programs_setup,
+            extra_elfs: &extra_elfs,
+        },
+    )?;
+    println!(
+        "COVERAGE_LAUNCH case={name} ops={ops} variant={} filter={filter_spec:?} trace={} limits={limits} ready_ok={} bwrap_child_pid={:?} status_line={:?}",
+        if variant.supervisor { "hardened" } else { "baseline" },
+        strace_bin.is_some(),
+        case.ready_ok(),
+        case.launched.child_pid,
+        case.launched.status_line
+    );
+    if !case.ready_ok() {
+        let status = case.launched.wait_exit(Duration::from_secs(10));
+        case.log_tail(name, 8);
+        case.cleanup(name);
+        return err(format!(
+            "worker did not listen; exit={:?}",
+            status.map(|s| status_text(&s))
+        ));
+    }
+    let ctx = format!("ops={ops} limits={limits} case={name}");
+    let outcome = (|| -> io::Result<()> {
+        case.hello(&kernel_id)?;
+        sample_worker(&case, &format!("{ctx} phase=HELLO"));
+        verify_worker(&case, filter_spec, &format!("{ctx} phase=HELLO"))?;
+        if let Some(pid) = find_worker_pid(&case) {
+            let env = worker_env(pid);
+            let home = env_value(&env, "HOME");
+            let xdg_cache = env_value(&env, "XDG_CACHE_HOME");
+            println!(
+                "COVERAGE_ENV {ctx} pid={pid} env_keys={} home={home:?} xdg_cache={xdg_cache:?} xdg_config={:?} xdg_data={:?}",
+                env.len(),
+                env_value(&env, "XDG_CONFIG_HOME"),
+                env_value(&env, "XDG_DATA_HOME")
+            );
+            if variant.supervisor
+                && (home.as_deref() != Some("/profile/home")
+                    || xdg_cache.as_deref() != Some("/profile/cache"))
+            {
+                return err(format!(
+                    "font/cache env redirect unexpected: HOME={home:?} XDG_CACHE_HOME={xdg_cache:?}"
+                ));
+            }
+        }
+        case.build_id()?;
+        match ops {
+            "viewinput" => run_viewinput_ops(&mut case)?,
+            "media" => run_media_ops(&mut case)?,
+            other => return err(format!("unknown ops {other}")),
+        }
+        let out_cache = case.dirs.out_dir.join(".cache");
+        let profile_cache = case.dirs.profile_dir.join("cache");
+        let (out_files, out_bytes) = dir_stats(&out_cache);
+        let (prof_files, prof_bytes) = dir_stats(&profile_cache);
+        println!(
+            "COVERAGE_CACHE {ctx} out_cache_exists={} out_cache_files={out_files} out_cache_bytes={out_bytes} profile_cache_exists={} profile_cache_files={prof_files} profile_cache_bytes={prof_bytes}",
+            out_cache.exists(),
+            profile_cache.exists()
+        );
+        if variant.supervisor && (out_cache.exists() && out_bytes > 0) {
+            return err(format!("fontconfig wrote /out/.cache: bytes={out_bytes}"));
+        }
+        if variant.supervisor && prof_bytes <= 100_000 {
+            return err(format!("profile cache missing/small: bytes={prof_bytes}"));
+        }
+        let status = case.shutdown()?;
+        let (left, socket, temp) = case.cleanup(name);
+        if strace_bin.is_some() {
+            let mut trace_files: Vec<String> = fs::read_dir(&case.dirs.out_dir)
+                .map(|it| {
+                    it.flatten()
+                        .filter_map(|e| {
+                            let n = e.file_name().to_string_lossy().to_string();
+                            n.starts_with("trace").then_some(n)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            trace_files.sort();
+            let bytes: u64 = trace_files
+                .iter()
+                .map(|n| fs::metadata(case.dirs.out_dir.join(n)).map(|m| m.len()).unwrap_or(0))
+                .sum();
+            println!(
+                "TRACE_FILES case={name} ops={ops} count={} bytes={bytes} files={trace_files:?}",
+                trace_files.len()
+            );
+        }
+        println!(
+            "RESULT ops={ops} limits={limits} variant={} filter={filter_spec:?} trace={} case={name} status={} total_ms={} events={}",
+            if variant.supervisor { "hardened" } else { "baseline" },
+            strace_bin.is_some(),
+            status_text(&status),
+            began.elapsed().as_millis(),
+            case.conn.as_ref().map_or(0, |c| c.events)
+        );
+        if !status.success() || !left.is_empty() || socket || temp {
+            return err(format!(
+                "cleanup failed: exit={} left={left:?} socket={socket} temp={temp}",
+                status_text(&status)
+            ));
+        }
+        println!("COVERAGE_OK case={name} ops={ops}");
+        Ok(())
+    })();
+    if let Err(error) = outcome {
+        case.fail_cleanup(name, &error);
+        return Err(error);
+    }
+    Ok(())
+}
+
+fn coverage_mode(args: &[String]) -> io::Result<()> {
+    let [worker, instdir, fixture_dir, workdir, limits, name, ops, variant_text, filter_text, rest @ ..] = args
+    else {
+        return err("usage: coverage <worker> <instdir> <fixture-dir> <workdir> <limits> <name> <viewinput|media> <variant> <filter> [strace-bin]");
+    };
+    let strace_bin = rest
+        .first()
+        .filter(|s| s.as_str() != "-")
+        .map(PathBuf::from);
+    let (worker, instdir, fixture_dir, workdir) = (
+        Path::new(worker),
+        Path::new(instdir),
+        Path::new(fixture_dir),
+        Path::new(workdir),
+    );
+    let variant = parse_variant(variant_text)?;
+    let filter_spec = parse_filter(filter_text)?;
+    run_coverage_case(
+        workdir,
+        worker,
+        instdir,
+        fixture_dir,
+        limits,
+        name,
+        ops,
+        variant,
+        filter_spec,
+        strace_bin.as_deref(),
+    )
 }
 
 fn run_format_lifecycle(
@@ -1022,6 +1717,7 @@ fn probe_mode(args: &[String]) -> io::Result<()> {
         omit_guest: None,
         seccomp_bpf: filter_bytes,
         tmpfs_bind,
+        home_in_profile: variant.supervisor,
     };
     let mut launched = launch(&plan, limits, &dirs.log_path)?;
     println!(
@@ -1132,7 +1828,8 @@ fn main() {
         Some("trace") => trace_mode(&args[1..]),
         Some("lifecycle") => lifecycle_mode(&args[1..]),
         Some("probe") => probe_mode(&args[1..]),
-        _ => err("usage: seccomp_probe <trace|lifecycle|probe> ..."),
+        Some("coverage") => coverage_mode(&args[1..]),
+        _ => err("usage: seccomp_probe <trace|lifecycle|probe|coverage> ..."),
     };
     if let Err(error) = result {
         eprintln!("seccomp_probe: {error}");
