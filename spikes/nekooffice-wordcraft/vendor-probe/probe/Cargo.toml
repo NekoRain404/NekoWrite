@@ -1,0 +1,11 @@
+[package]
+name = "nekooffice-wordcraft-vendor-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "NKO-401-W0 vendor feasibility read-only codec probe (no product integration)"
+
+[dependencies]
+wordcraft-doc = { path = "../vendor/wordcraft/crates/doc" }
+wordcraft-docx = { path = "../vendor/wordcraft/crates/docx" }
+wordcraft-formats = { path = "../vendor/wordcraft/crates/formats" }

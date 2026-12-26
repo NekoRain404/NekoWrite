@@ -1,0 +1,6 @@
+wordcraft	crates/geom/Cargo.toml
+craft-libs	crates/dds/Cargo.toml
+craft-libs	crates/flow/Cargo.toml
+craft-libs	crates/metafile/Cargo.toml
+craft-libs	crates/offcrypto/Cargo.toml
+craft-libs	crates/sheet/Cargo.toml

@@ -1,0 +1,36 @@
+--- a/wordcraft/crates/doc/Cargo.toml
++++ b/wordcraft/crates/doc/Cargo.toml
+@@ -31,6 +31,3 @@
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ url = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-zip = { workspace = true, features = ["test-support"] }
+-proptest = { workspace = true }
+
+--- a/wordcraft/crates/docx/Cargo.toml
++++ b/wordcraft/crates/docx/Cargo.toml
+@@ -17,11 +17,3 @@
+ serde_json = { workspace = true }
+ log = { workspace = true }
+ 
+-[dev-dependencies]
+-wordcraft-doc = { workspace = true, features = ["test-support"] }
+-wordcraft-geom = { workspace = true, features = ["image"] }
+-base64 = { workspace = true }
+-cfb = { workspace = true }
+-proptest = { workspace = true }
+-image = { workspace = true }
+-craft-zip = { workspace = true }
+
+--- a/wordcraft/crates/formats/Cargo.toml
++++ b/wordcraft/crates/formats/Cargo.toml
+@@ -38,8 +38,3 @@
+ log = { workspace = true }
+ chrono = { workspace = true }
+ # Password-protected ODT (ODF 1.3 Part 2 §3.4): AES-256-CBC, SHA-1/SHA-256, PBKDF2 (HMAC-SHA-1).
+-[dev-dependencies]
+-wordcraft-doc = { workspace = true, features = ["test-support"] }
+-craft-image-codecs = { workspace = true }
+-proptest = { workspace = true }
+-chardetng = { workspace = true }

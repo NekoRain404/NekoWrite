@@ -1,0 +1,11 @@
+Root manifests:
+  wordcraft-Cargo.toml.diff (trimmed members/workspace deps; craft-libs git -> path; patches removed)
+  craft-libs-Cargo.toml.diff (trimmed members/workspace deps; patches removed)
+Crate manifests:
+  changed: 28 (3 wordcraft + 25 craft-libs; details wordcraft-changed-crates.tsv, craft-libs-changed-crates.tsv)
+  unchanged: 6 (unchanged-crate-manifests.txt)
+  craft-image-codecs: optional craft-heif/craft-jxl/craft-video deps removed; feature names emptied
+  all changed manifests initially stripped [dev-dependencies]
+Lock:
+  Cargo.lock.diff (upstream pinned Wordcraft lock vs vendor-probe lock)
+Upstream roots kept under upstream/.

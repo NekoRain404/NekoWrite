@@ -1,0 +1,63 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/doc",
+  "crates/docx",
+  "crates/formats",
+  "crates/geom",
+]
+
+[workspace.package]
+version = "0.22.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/storytold/wordcraft"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
+
+[workspace.lints.clippy]
+cognitive_complexity = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "deny"
+type_complexity = "allow"
+
+[workspace.dependencies]
+base64 = "0.23"
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+craft-codepage = { version = "=0.1.0", path = "../craft-libs/crates/codepage" }
+craft-docx = { version = "=0.1.0", path = "../craft-libs/crates/docx" }
+craft-flow = { version = "=0.1.0", path = "../craft-libs/crates/flow" }
+craft-html = { version = "=0.1.0", features = ["flow"], path = "../craft-libs/crates/html" }
+craft-image-codecs = { version = "=0.1.0", path = "../craft-libs/crates/image-codecs" }
+craft-latex = { version = "=0.1.0", path = "../craft-libs/crates/latex" }
+craft-markdown = { version = "=0.1.0", path = "../craft-libs/crates/markdown" }
+craft-math = { version = "=0.1.0", path = "../craft-libs/crates/math" }
+craft-metafile = { version = "=0.1.0", path = "../craft-libs/crates/metafile" }
+craft-mime = { version = "=0.1.0", features = ["detect"], path = "../craft-libs/crates/mime" }
+craft-odf = { version = "=0.1.0", features = ["text"], path = "../craft-libs/crates/odf" }
+craft-ods = { version = "=0.1.0", path = "../craft-libs/crates/ods" }
+craft-rtf = { version = "=0.1.0", features = ["doc"], path = "../craft-libs/crates/rtf" }
+craft-sheet = { version = "=0.1.0", path = "../craft-libs/crates/sheet" }
+craft-tiff = { version = "=0.1.0", path = "../craft-libs/crates/tiff" }
+craft-wordmodel = { version = "=0.1.0", path = "../craft-libs/crates/wordmodel" }
+craft-xls = { version = "=0.1.0", path = "../craft-libs/crates/xls" }
+craft-xlsx = { version = "=0.1.0", path = "../craft-libs/crates/xlsx" }
+craft-xml = { version = "=0.1.0", path = "../craft-libs/crates/xml" }
+craft-zip = { version = "=0.1.0", path = "../craft-libs/crates/zip" }
+encoding_rs = "0.8"
+image = { version = "0.25", default-features = false }
+log = "0.4"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"
+unicode-segmentation = "1"
+url = "2.5"
+wordcraft-doc = { path = "crates/doc" }
+wordcraft-docx = { path = "crates/docx" }
+wordcraft-geom = { path = "crates/geom" }
+

@@ -1,0 +1,4 @@
+path	original_bytes	vendor_bytes	reason
+wordcraft/crates/doc/Cargo.toml	1267	1154	strip-dev-dependencies
+wordcraft/crates/docx/Cargo.toml	755	459	strip-dev-dependencies
+wordcraft/crates/formats/Cargo.toml	1710	1518	manifest-rewrite

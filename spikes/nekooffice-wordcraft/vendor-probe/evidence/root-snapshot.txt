@@ -1,0 +1,4 @@
+root Cargo.toml sha256=67741d2fb9e2fcf2ac6e6af70f239eec14cd191319ddf228f19e05bd2bf5fdc4
+root Cargo.lock sha256=9bdee0afcc5472ccf79049c7c37d7a88405d7dc5e28a3c3f476f75caa9e4c8ee
+vendor-probe Cargo.lock sha256=9d8cdd03efd814c5c3cecbc65128c4270bcbf7593128d5485e61c76864dd242a
+upstream wordcraft lock blob=1cf2ba33b4e829c75bcde7f5f84dee9842f019d7

@@ -1,0 +1,7 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nekooffice-wordcraft-vendor-probe/debug/nekooffice-wordcraft-vendor-probe`
+docx: bytes=1315 is_encrypted=false text_chars=78 preview="First part of a line (before CRLF). Second part of the same "
+encrypted-docx: bytes=6656 is_encrypted=true decrypt_ok=true wrong_password_error=true
+odt: bytes=3839 is_encrypted_by_docx_probe=false text_chars=1539 preview="According the ODF 1.2 specification, consecutive whitespace "
+malformed: rejected without panic
+vendor codec probe passed

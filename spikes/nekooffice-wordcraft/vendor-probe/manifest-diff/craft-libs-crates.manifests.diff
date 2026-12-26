@@ -1,0 +1,310 @@
+--- a/craft-libs/crates/cfb/Cargo.toml
++++ b/craft-libs/crates/cfb/Cargo.toml
+@@ -12,6 +12,3 @@
+ 
+ [dependencies]
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+-craft-media-testkit = { workspace = true }
+
+--- a/craft-libs/crates/cms/Cargo.toml
++++ b/craft-libs/crates/cms/Cargo.toml
+@@ -21,11 +21,5 @@
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ rayon = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+-moxcms = "0.8"
+-serde_json = { workspace = true }
+-sha2 = { version = "0.10", default-features = false, features = ["std"] }
+-
+ [features]
+ serde = ["dep:serde"]
+
+--- a/craft-libs/crates/codepage/Cargo.toml
++++ b/craft-libs/crates/codepage/Cargo.toml
+@@ -10,5 +10,3 @@
+ [lints]
+ workspace = true
+ 
+-[dev-dependencies]
+-encoding_rs = { workspace = true }
+
+--- a/craft-libs/crates/color/Cargo.toml
++++ b/craft-libs/crates/color/Cargo.toml
+@@ -13,5 +13,3 @@
+ [dependencies]
+ serde = { workspace = true }
+ 
+-[dev-dependencies]
+-proptest = { workspace = true }
+
+--- a/craft-libs/crates/color-transform/Cargo.toml
++++ b/craft-libs/crates/color-transform/Cargo.toml
+@@ -18,5 +18,3 @@
+ craft-cms = { workspace = true }
+ serde = { workspace = true }
+ 
+-[dev-dependencies]
+-serde_json = { workspace = true }
+
+--- a/craft-libs/crates/docx/Cargo.toml
++++ b/craft-libs/crates/docx/Cargo.toml
+@@ -26,13 +26,3 @@
+ unicode-bidi = "0.3"
+ zeroize = "1"
+ 
+-[dev-dependencies]
+-craft-flow = { workspace = true }
+-craft-cfb = { workspace = true }
+-craft-testkit = { workspace = true }
+-craft-opc = { workspace = true, features = ["test-support"] }
+-craft-wordmodel = { workspace = true, features = ["test-support"] }
+-image = { version = "0.25", default-features = false, features = ["png"] }
+-proptest = "1"
+-serde_json = "1"
+-zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+
+--- a/craft-libs/crates/drawingml/Cargo.toml
++++ b/craft-libs/crates/drawingml/Cargo.toml
+@@ -17,6 +17,3 @@
+ log = "0.4"
+ serde = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+-serde_json = { workspace = true }
+
+--- a/craft-libs/crates/html/Cargo.toml
++++ b/craft-libs/crates/html/Cargo.toml
+@@ -24,9 +24,6 @@
+ craft-wordmodel = { workspace = true, optional = true }
+ encoding_rs = { workspace = true, optional = true }
+ 
+-[dev-dependencies]
+-proptest = { workspace = true }
+-
+ [[test]]
+ name = "doc"
+ required-features = ["flow"]
+
+--- a/craft-libs/crates/image-codecs/Cargo.toml
++++ b/craft-libs/crates/image-codecs/Cargo.toml
+@@ -40,13 +40,13 @@
+ web-lean = []
+ sunraster = []
+ avif = ["image/avif", "dep:ravif", "dep:rav1e", "dep:avif-serialize"]
+-heif = ["dep:craft-heif"]
++heif = []
+ # JPEG XL decode via craft-jxl (jxl-oxide, pure Rust). Without it JPEG XL files are still detected
+ # and opening one is a clear unsupported error; export needs no feature.
+-jxl = ["dep:craft-jxl"]
++jxl = []
+ # AVIF decode: craft-video's clean-room pure-Rust AV1 decoder. Native targets only (on wasm32 a
+ # decoder panic aborts instead of becoming an error), so wasm32 builds leave AVIF unreadable.
+-avif-decode = ["dep:craft-video", "craft-video/av1-decode"]
++avif-decode = []
+ # `Image::source_profile` and `Image::to_display_rgba8`: convert an image's colors from its ICC
+ # profile or CICP description into a display profile with craft-cms.
+ cms = ["dep:craft-cms"]
+@@ -78,8 +78,6 @@
+ craft-tiff = { workspace = true, features = ["plain-rgba16"] }
+ zune-jpegxl = { version = "=0.5.2", default-features = false, features = ["std"], optional = true }
+ craft-cms = { workspace = true, optional = true }
+-craft-heif = { workspace = true, optional = true }
+-craft-jxl = { workspace = true, optional = true, features = ["decode"] }
+ ravif = { version = "0.13", default-features = false, optional = true }
+ rav1e = { version = "0.8", default-features = false, optional = true }
+ avif-serialize = { version = "0.8", optional = true }
+@@ -89,14 +87,5 @@
+ # DDS encodes rows of blocks on several threads, as the other parallel codecs here do on native targets.
+ craft-dds = { workspace = true, features = ["parallel"] }
+ rayon = { workspace = true }
+-craft-video = { workspace = true, optional = true }
+ exr = { version = "1.73", default-features = false, features = ["rayon"], optional = true }
+ 
+-[dev-dependencies]
+-proptest = { workspace = true }
+-image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+-craft-media-testkit = { workspace = true }
+-
+-[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+-craft-video = { workspace = true, features = ["av1-decode"] }
+-jxl-oxide = { version = "=0.12.6", default-features = false, features = ["rayon"] }
+
+--- a/craft-libs/crates/jpeg/Cargo.toml
++++ b/craft-libs/crates/jpeg/Cargo.toml
+@@ -15,13 +15,6 @@
+ thiserror = { workspace = true }
+ rayon = { workspace = true, optional = true }
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+-# Reference encoder and baseline decoder for the comparison tests.
+-jpeg-encoder = "0.6"
+-zune-jpeg = "0.5"
+-jpeg-decoder = "0.3"
+-
+ [features]
+ default = []
+ parallel = ["dep:rayon"]
+
+--- a/craft-libs/crates/latex/Cargo.toml
++++ b/craft-libs/crates/latex/Cargo.toml
+@@ -17,7 +17,3 @@
+ craft-mime = { workspace = true, features = ["detect"] }
+ craft-wordmodel = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-markdown = { workspace = true }
+-
+-proptest = { workspace = true }
+
+--- a/craft-libs/crates/markdown/Cargo.toml
++++ b/craft-libs/crates/markdown/Cargo.toml
+@@ -15,6 +15,3 @@
+ craft-html = { workspace = true }
+ craft-wordmodel = { workspace = true }
+ 
+-[dev-dependencies]
+-# A test writes imported Markdown to HTML, to check a list stays one there.
+-craft-html = { workspace = true, features = ["flow"] }
+
+--- a/craft-libs/crates/math/Cargo.toml
++++ b/craft-libs/crates/math/Cargo.toml
+@@ -17,6 +17,3 @@
+ roxmltree = "0.21"
+ serde = { workspace = true }
+ 
+-[dev-dependencies]
+-serde_json = { workspace = true }
+-proptest = { workspace = true }
+
+--- a/craft-libs/crates/metadata/Cargo.toml
++++ b/craft-libs/crates/metadata/Cargo.toml
+@@ -18,8 +18,3 @@
+ # JPEG XL `brob` metadata boxes
+ brotli-decompressor = { version = "6", default-features = false, features = ["std"] }
+ 
+-[dev-dependencies]
+-proptest = { workspace = true }
+-serde_json = { workspace = true }
+-# writes the `brob` boxes of the JPEG XL tests
+-brotli = { version = "9", default-features = false, features = ["std"] }
+
+--- a/craft-libs/crates/mime/Cargo.toml
++++ b/craft-libs/crates/mime/Cargo.toml
+@@ -23,6 +23,3 @@
+ # `detect`: is this text, and in which encoding, for bytes that name none.
+ detect = ["dep:chardetng"]
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+-proptest = { workspace = true }
+
+--- a/craft-libs/crates/odf/Cargo.toml
++++ b/craft-libs/crates/odf/Cargo.toml
+@@ -60,13 +60,6 @@
+ version = "0.4"
+ optional = true
+ 
+-[dev-dependencies]
+-# The tests build archives, hostile ones included, by hand.
+-zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+-# The `text` tests export ODT input to HTML and Markdown, to check list items stay whole there.
+-craft-html = { workspace = true, features = ["flow"] }
+-craft-markdown = { workspace = true }
+-
+ [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+ # The browser clock for tracked-change dates (`text` feature; `SystemTime::now()` panics there).
+ js-sys = { version = "0.3", optional = true }
+
+--- a/craft-libs/crates/ods/Cargo.toml
++++ b/craft-libs/crates/ods/Cargo.toml
+@@ -20,6 +20,3 @@
+ craft-xml = { workspace = true }
+ thiserror = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-odf = { workspace = true }
+-craft-ods = { path = ".", features = ["test-support"] }
+
+--- a/craft-libs/crates/opc/Cargo.toml
++++ b/craft-libs/crates/opc/Cargo.toml
+@@ -20,7 +20,3 @@
+ thiserror = { workspace = true }
+ craft-zip = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-zip = { workspace = true, features = ["test-support"] }
+-# The tests build hostile archives by hand.
+-zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+
+--- a/craft-libs/crates/rtf/Cargo.toml
++++ b/craft-libs/crates/rtf/Cargo.toml
+@@ -30,5 +30,3 @@
+ craft-wordmodel = { workspace = true, optional = true }
+ image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "tiff", "webp"], optional = true }
+ 
+-[dev-dependencies]
+-proptest = { workspace = true }
+
+--- a/craft-libs/crates/tiff/Cargo.toml
++++ b/craft-libs/crates/tiff/Cargo.toml
+@@ -18,6 +18,3 @@
+ thiserror = { workspace = true }
+ tiff = { version = "0.11", default-features = false, optional = true }
+ 
+-[dev-dependencies]
+-image = { version = "0.25", default-features = false, features = ["tiff"] }
+-proptest = { workspace = true }
+
+--- a/craft-libs/crates/wordmodel/Cargo.toml
++++ b/craft-libs/crates/wordmodel/Cargo.toml
+@@ -25,5 +25,3 @@
+ thiserror = { workspace = true }
+ unicode-segmentation = "1"
+ 
+-[dev-dependencies]
+-proptest = "1"
+
+--- a/craft-libs/crates/xls/Cargo.toml
++++ b/craft-libs/crates/xls/Cargo.toml
+@@ -24,6 +24,3 @@
+ miniz_oxide = "0.9"
+ thiserror = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-xls = { path = ".", features = ["test-support"] }
+-miniz_oxide = "0.9"
+
+--- a/craft-libs/crates/xlsx/Cargo.toml
++++ b/craft-libs/crates/xlsx/Cargo.toml
+@@ -21,6 +21,3 @@
+ craft-xml = { workspace = true }
+ thiserror = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+-craft-xlsx = { path = ".", features = ["test-support"] }
+
+--- a/craft-libs/crates/xml/Cargo.toml
++++ b/craft-libs/crates/xml/Cargo.toml
+@@ -15,5 +15,3 @@
+ thiserror = { workspace = true }
+ serde = { workspace = true, features = ["derive"] }
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+
+--- a/craft-libs/crates/zip/Cargo.toml
++++ b/craft-libs/crates/zip/Cargo.toml
+@@ -40,6 +40,3 @@
+ lenient-zstd = ["lenient", "dep:ruzstd"]
+ serde = ["dep:serde"]
+ 
+-[dev-dependencies]
+-craft-zip = { path = ".", features = ["test-support", "lenient-bzip2", "lenient-lzma", "lenient-zstd", "serde"] }
+-serde_json = { workspace = true }

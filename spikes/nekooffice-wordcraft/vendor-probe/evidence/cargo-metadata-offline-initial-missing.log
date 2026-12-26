@@ -1,0 +1,37 @@
+     Locking 30 packages to highest Rust 1.100.1 compatible versions
+      Adding craft-cfb v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/cfb)
+      Adding craft-cms v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/cms)
+      Adding craft-codepage v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/codepage)
+      Adding craft-color v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/color)
+      Adding craft-color-transform v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/color-transform)
+      Adding craft-dds v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/dds)
+      Adding craft-docx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/docx)
+      Adding craft-drawingml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/drawingml)
+      Adding craft-flow v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/flow)
+      Adding craft-html v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/html)
+      Adding craft-image-codecs v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/image-codecs)
+      Adding craft-jpeg v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/jpeg)
+      Adding craft-latex v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/latex)
+      Adding craft-markdown v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/markdown)
+      Adding craft-math v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/math)
+      Adding craft-metadata v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/metadata)
+      Adding craft-metafile v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/metafile)
+      Adding craft-mime v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/mime)
+      Adding craft-odf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/odf)
+      Adding craft-ods v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/ods)
+      Adding craft-offcrypto v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/offcrypto)
+      Adding craft-opc v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/opc)
+      Adding craft-rtf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/rtf)
+      Adding craft-sheet v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/sheet)
+      Adding craft-tiff v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/tiff)
+      Adding craft-wordmodel v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/wordmodel)
+      Adding craft-xls v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/xls)
+      Adding craft-xlsx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/xlsx)
+      Adding craft-xml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/xml)
+      Adding craft-zip v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft/vendor-probe/vendor/craft-libs/crates/zip)
+error: failed to download `crunchy v0.2.4`
+
+Caused by:
+  attempting to make an HTTP request, but --offline was specified
+META_EXIT:101
+0 evidence/metadata.json

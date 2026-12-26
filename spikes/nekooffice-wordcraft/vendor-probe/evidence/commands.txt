@@ -1,0 +1,29 @@
+NKO-401-W0 vendor-probe command record (all run from vendor-probe unless noted)
+
+1. Extraction (git archive, read-only against references):
+   - git -C references/nekooffice/wordcraft archive 03aa92e... <4 crates + license files> | tar -x -C vendor/wordcraft
+   - git -C references/nekooffice/craft-libs archive c09cc994... <30 crates + vendor/bzip2-rs + license files/licenses> | tar -x -C vendor/craft-libs
+   exit 0
+2. python3 scripts/prepare_vendor.py
+   exit 0
+3. cargo fetch --locked --manifest-path Cargo.toml (rsproxy mirror; populated 18 initial missing crates)
+   exit 0  (initial missing list: evidence/cache-populated.txt)
+4. cargo fetch --locked --offline --manifest-path Cargo.toml
+   exit 0  (evidence/cargo-fetch-offline.log)
+5. cargo metadata --locked --offline --manifest-path Cargo.toml
+   exit 0  (evidence/cargo-metadata-offline.log)
+6. Fresh-target build:
+   CARGO_HOME=<repo>/references/nekooffice/.spike-wordcraft/cargo-home
+   CARGO_TARGET_DIR=<repo>/apps/desktop/src-tauri/target/nekooffice-wordcraft-vendor-probe
+   CARGO_INCREMENTAL=0
+   cargo build --locked --offline --manifest-path Cargo.toml -p nekooffice-wordcraft-vendor-probe
+   exit 0; BUILD_EXIT=0 ELAPSED_MS=14516 (earlier fresh-target run 39139 ms; evidence/build.log, evidence/build-time.txt)
+7. Probe run:
+   cargo run --locked --offline --manifest-path probe/Cargo.toml
+   exit 0; PROBE_EXIT=0 ELAPSED_MS=1357 (evidence/probe-run.log, evidence/probe-time.txt)
+8. Warm locked offline rebuild after fetch:
+   cargo build --locked --offline --manifest-path Cargo.toml -p nekooffice-wordcraft-vendor-probe
+   exit 0 (evidence/build-locked-after-fetch.log)
+
+No network or git access is performed by steps 4-8; only step 3 used the rsproxy mirror.
+Host ~/.cargo was not used for this spike; cache is repo-local.
