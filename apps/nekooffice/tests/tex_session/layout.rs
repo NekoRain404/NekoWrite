@@ -117,8 +117,25 @@ fn assert_locale_fits(locale: &str, width: f32) -> Result<(), String> {
     app.press("id:tex-redo")?;
     assert_eq!(editor(&app), "内容");
     paste(&mut app, "bad\0text")?;
+    let edit_error = if locale == "ja" {
+        "編集が拒否されたため、ソースを最後に受け付けられたメモリ内テキストに戻しました。"
+    } else {
+        "编辑被拒绝；源码已恢复为上次接受的内存文本。"
+    };
+    wait_text(&mut app, "id:tex-edit-error", edit_error)?;
     assert_inside(&app, "id:tex-edit-error", width, 640.0)
         .map_err(|error| format!("{locale} error {error}"))?;
+    assert_eq!(editor(&app), "内容");
+    assert_eq!(
+        text(&app, "id:tex-dirty-status"),
+        if locale == "ja" {
+            "未保存の変更があります — メモリ内のみで、保存されていません"
+        } else {
+            "未保存的更改——仅在内存中，未保存到文件"
+        }
+    );
+    assert_inside(&app, "id:tex-editor", width, 640.0)
+        .map_err(|error| format!("{locale} error editor {error}"))?;
     Ok(())
 }
 

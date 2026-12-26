@@ -11,7 +11,7 @@ use crate::selector::text_for;
 
 use super::{
     ActiveTexView, BORDER, CompositionOutcome, EditOutcome, HistoryOutcome, NoteError, NoteUi,
-    PANEL, TEX_EDIT_ERROR, TEXT,
+    PANEL, TEXT,
 };
 
 pub(crate) fn document_panel(note: NoteUi) -> impl IntoElement {
@@ -173,13 +173,18 @@ fn tex_editor_view(doc: ReadSignal<(ActiveTexView, u64)>, note: NoteUi) -> AnyEl
             move || note.edit_error.get(),
             move || {
                 view().w_full().min_w(px(0.0)).child(
-                    text(TEX_EDIT_ERROR)
-                        .w_full()
-                        .min_w(px(0.0))
-                        .whitespace_normal()
-                        .text_size(px(12.0))
-                        .text_color(TEXT)
-                        .test_id("tex-edit-error"),
+                    text(move || {
+                        text_for(
+                            &note.locale_snapshot.get(),
+                            Message::new(MessageId::NoteEditRejected),
+                        )
+                    })
+                    .w_full()
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(TEXT)
+                    .test_id("tex-edit-error"),
                 )
             },
         ))

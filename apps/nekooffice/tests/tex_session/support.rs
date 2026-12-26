@@ -15,6 +15,26 @@ pub(super) fn start_english() -> Result<Headless, String> {
     start(Arc::new(FixedEnglish))
 }
 
+struct FixedLocale {
+    tag: &'static str,
+}
+
+impl SystemLocalePort for FixedLocale {
+    fn read(&self, _cancel: &SettingsCancelFlag) -> SystemLocaleRead {
+        SystemLocaleRead::Candidates(vec![
+            nekooffice_localization::LanguageTag::parse(self.tag).expect("tag"),
+        ])
+    }
+
+    fn refresh_capability(&self) -> LocaleRefreshCapability {
+        LocaleRefreshCapability::ManualOnly
+    }
+}
+
+pub(super) fn start_locale(tag: &'static str) -> Result<Headless, String> {
+    start(Arc::new(FixedLocale { tag }))
+}
+
 pub(super) fn start_chinese() -> Result<Headless, String> {
     start(Arc::new(FixedChinese))
 }
