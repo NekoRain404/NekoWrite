@@ -7468,6 +7468,7 @@ late dialog/worker (not matching active ticket/context) --> silent drop; no seco
   2. 根 `Cargo.lock`（仅 root owner 修改）必须记录上述 `git+https://github.com/storytold/wordcraft?rev=03aa92e…#03aa92e…` / `git+https://github.com/storytold/craft-libs?rev=c09cc994…#c09cc994…` 源；不得出现 `path+file://.../references/nekooffice/...`、不得用 `[patch]` 改写到 `references/nekooffice/`，不得复制 `spikes/nekooffice-wordcraft/Cargo.toml` 的 path 依赖写法。
   3. 离线构建要求：W0-T0 必须在仓库内准备**仓库自有、可审计的 Cargo 离线缓存**（独立的 `CARGO_HOME`，含两 rev 的 git db/checkout 与 lock 所需 registry crates；记录来源镜像/归档清单与 SHA；不写 host `~/.cargo`），并用 `CARGO_HOME=<repo-owned-cache> cargo test/build --manifest-path ... --locked --offline` 验证；不得在 manifest/config/脚本中引用 `references/nekooffice/` 作为产品构建输入。现有 `references/nekooffice/.spike-wordcraft/cargo-home` 只作为已存在证据来源，可经批准流程复制到仓库自有缓存，不能直接作为构建路径。
   4. W0-T0 仍必须由主审另批（依赖文件、`Cargo.lock`、缓存准备、`workspace_metadata` 夹具更新一起 review），在此之前所有 W0 实现保持 HOLD；未获批不得留下无 caller adapter。
+- **主审 W0-T0 批准（2026-12-26，替代上述 git 源方案）**：依据 `spikes/nekooffice-wordcraft/vendor-probe/`（commit `6fb4fb6`）的离线验证，批准采用 **vendored path 方案**：仓库内 `vendor/wordcraft/`（4 crates）与 `vendor/craft-libs/`（30 crates + craft-zip 等）+ 许可/归属文件（1212 文件 24.4MB）由固定 `03aa92e`/`c09cc994` `git archive` 提取；根 `Cargo.toml` 加 `exclude = ["vendor"]`（vendored crates 不作 workspace 成员），`crates/nekooffice-writer/Cargo.toml` 用 path 依赖指向 `../../vendor/...`（不出现 `references/` 或 git source）；根 `Cargo.lock` 记录 local path 包与 `vendor-probe/Cargo.lock` 的 92 个 registry 版本（全部已在仓内 cache）；不新增/升级无关 registry 版本；`workspace_metadata` 夹具同步新成员；实现前若 lock/cache 复核不通过则停回报。
 - 禁止：`references/nekooffice/` path 依赖；Wordcraft `write`/`export` API；`decrypt`/`read_with_password`；从 Wordcraft panic/字符串输出正文或路径；把 `odt-kept-bridge.diff` 当作本片依赖。
 
 ---
@@ -9349,6 +9350,14 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 
 
 ## 12. 修订记录
+
+### 2026-12-26 · NKO-120[AlmaLinux 8/glibc 2.28 release 内核/worker 重建 + seccomp 差异实测]（报告 nko-lok-release-kernel-feasibility；不完成 NKO-120/116）
+
+- **构建环境**：本地建成 `ely-office-linux-build:latest`（base `almalinux:8@sha256:8b469a3a…`，image ID `e383aa26…`，2,887,706,966B；AlmaLinux 8.10/glibc 2.28/gcc 15.2.1/Rust 1.100.1；Aliyun AlmaLinux/EPEL repo + rsproxy rustup；以 stock cargo 1.100.1 替代 huacnlee/cargo，base/gcc/Rust 版本与官方 Dockerfile 一致）与 `ely-office-linux-strace:latest`（+strace 5.18）。
+- **release 重建**：isolated reflink snapshot（HEAD `8221e31b…`，246 补丁，332 modified+17 untracked）；容器 `scripts/build-libreoffice.sh` `BUILD_EXIT=0` 约 16m38s；instdir 680MB/3458 文件+5 symlink；新产物：kernel-id 内容 `53d68120…`/文件 `a91b6cf2…`、`libmergedlo.so` 148,421,432B `668ab672…`、release `ely-lok-worker` 5,037,888B `4b3e61f6…`、`versionrc` 343B `de9f9efc…`（buildid `8221e31b…`，Vendor=1000）；171 ELF 符号地板全通过（最高 GLIBC 2.28/GLIBCXX 3.4.22/CXXABI 1.3.11，0 违规；libmergedlo 最高 GLIBC 2.27）；dev prebuilt 未变、references clean。
+- **glibc 2.28 运行/strace**：release worker 在 AlmaLinux 8 容器 `--network none` 完整生命周期 `LIFECYCLE_OK` exit0（HELLO/BUILD_ID/LOAD/DOC_SIZE/EDIT/REVISION/SAVE_AS/CLOSE/SHUTDOWN/重开导出 FODT）；PPTX formats_probe `FORMAT_OK`，DOCX/XLSX formats_probe 因 fixture 基线文本差异中止（非内核错误；DOCX 已由 worker_probe 通过）。strace（4 trace 合并 worker 子树）：65 syscall/61,159 调用；冻结 allow-clone 70 缺失且触发：`stat(4)`×1,407、`lstat(6)`×11,386、`connect(42)`×12（全 AF_UNIX `/var/run/nscd/socket` ENOENT）、`fadvise64(221)`×18；`fchmodat/accept/select/faccessat/gettimeofday/mkdirat/readlinkat/fchownat/renameat/renameat2/ppoll` 本轮未触发；`clone(56)` 93 次全 `CLONE_VM|CLONE_THREAD`、`clone3(435)` 0、socket 18 全 AF_UNIX。
+- **seccomp 候选实测**：冻结 70 BPF FAIL（HELLO 后 `lstat("/home")=ENOSYS`）；候选 `frozen+{4,6}` PASS `LIFECYCLE_OK` 1248B/156 `fd6d2298…`；`+{4,6,221}` PASS 1264B/158 `faf79098…`；`+{4,6,42,221}` PASS 1280B/160 `a34d8427…`。建议必须加入 `stat(4)+lstat(6)`，`fadvise64(221)` 可安全加入，`connect(42)` 仅 nscd 探测可保持拒绝。
+- **仍阻塞**：完整 release 资格矩阵（coverage/tile/input/export/media、XLSX/PPTX fixtures、RLIMIT/AS/FSIZE/NOFILE、`/cache`、timeout/teardown/concurrency）未在 release 内核重跑；`fchmodat/accept/select/faccessat` 等留待 coverage 轨迹；候选 BPF 仅容器 launcher 未接入 bwrap/supervisor mount-ns+peer identity harness；官方 Dockerfile huacnlee/cargo 镜像、`versionrc Vendor` 差异、13 runtime pin/full manifest digest 更新 pending；`ProductionUnlock` 仍 BLOCKED；镜像保留（base 284MB/build 2.89GB/strace 2.95GB），release-build 证据约 11G，磁盘 ~116G 可用；不完成 NKO-120/116。
 
 ### 2026-12-26 · NKO-008[Wordcraft/craft-libs vendored 依赖可行性 spike（Writer W0-T0 备料）]（代码/证据 wordcraft-vendor-probe；不完成 NKO-008/401）
 
