@@ -9350,6 +9350,13 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 
 ## 12. 修订记录
 
+### 2026-12-26 · NKO-009[Gridcraft/patched craft-libs vendored 依赖可行性 spike]（代码/证据 gridcraft-vendor-probe；不完成 NKO-009/201）
+
+- **位置/产物**：`spikes/nekooffice-gridcraft/vendor-probe/`（自包含 workspace：21 个 vendored crates + probe；`vendor/gridcraft/crates/{core,model,formula,functions,calc,numfmt,math,xlsx}`、`vendor/craft-libs/crates/{cfb,csv,drawingml,math,ods,offcrypto,opc,xls,xml,xlsx,sheet,odf,zip}`、patched `craft-xlsx` + `patches/xlsx-rowcol-ref.diff`、`manifest-diff/`、`PROVENANCE*`、`logs/`；vendor source 13MiB/534 files；根 Cargo/lock、references、产品未改）。
+- **命令/结果**：`cargo generate-lockfile --offline` exit101（`serde 1.0.229` 在 rsproxy index 已 yanked）；用固定 spike lock 为种子、移除 craft-libs git source 行后 `cargo build --locked --offline --workspace` exit0（24.96s，最终 16.96s），`check --offline --workspace` exit0（8.68s）。Probe exit0：`tdf122336.xlsx` warnings0/1 sheet/22 cells（19 非空）/A2=12/25/2018；`3d-reference.xlsx` 2 sheets/35 cells 跨表重算正确；`tdf121887.xlsx` warnings1（no styles part，probe 不拒绝，仅印证产品 fail-closed 负例）。
+- **依赖闭包**：151 packages = 129 registry + 22 local path + 0 git；相对产品根 lock 缺 95 个 name+version（22 local + 73 registry）；离线缓存 `references/nekooffice/.spike-gridcraft/cargo-home` 738MiB（无新下载）；probe target `target/nko-sheets-vendor-probe` 976MiB。许可文件已保留。
+- **阻塞/建议**：`serde 1.0.229` yanked 是实际 lock 阻塞 → 建议保留既有 lock、由 integration owner 合并 local/registry 边（否则需单独批准升级 serde）；本 spike 是单 vendor workspace 变体（非卡中双根），建议 HOLD 清单采用单根；manifest 归一化（继承字段显式化/剥 dev-deps/剥未用 optional feature）需批准（diff 在 `manifest-diff/`）；2 个非致命 warning（gridcraft-calc `log`、gridcraft-core `thiserror` unused_dependencies）；root 接入清单在 README §5 / `logs/local-packages.txt` / `logs/new-registry-or-local-vs-product.txt`；不完成 NKO-009/201。
+
 ### 2026-12-26 · NKO-126[craft-pdf 纯 Rust PDF 光栅化 spike（真实 PDF 样本 + 离线依赖闭包）]（代码/证据 nekooffice-pdf-probe；不完成 NKO-126）
 
 - **范围/位置**：`spikes/nekooffice-pdf-probe/`（自有 Cargo.toml/lock、`src/main.rs`；`.spike-cargo-home` 87MB 依赖缓存与 `out/*.rgba` 原始像素未入库；`out/` 保留 meta/dependency-tree/features/licenses/checksums/日志）。不改根 workspace/Cargo.lock、references、产品/docs。
