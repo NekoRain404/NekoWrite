@@ -9351,6 +9351,13 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 
 ## 12. 修订记录
 
+### 2026-12-26 · NKO-126[craft-pdf 扩展样本证据：CJK/多页/大页/透明/图像/加密/损坏]（代码/证据 42f9c7e；不完成 NKO-126）
+
+- **位置/产物**：`spikes/nekooffice-pdf-probe/`：`src/main.rs` 381 行（新增 `--extended` 模式/`--password`/结构化 status/error_kind/退出码 3 open_error、4 page_error；默认命令行与输出格式不变）、`EXTENDED-EVIDENCE.md`、`README.md` 更新、`samples/`（22 个小 PDF 共 936KB：9 个仓库样本拷贝 + 13 个 `generate_synthetic.py` 合成）、`out/extended/`（`runs/` 33 个运行目录、`results.tsv`、`samples.sha256`、`samples-provenance.tsv`、`commands.txt`、`run_extended.sh`、`repro*.log`/`repro.sha256`）；`vendor/**` 未改（主审复验 `sha256sum -c out/vendor-files.sha256` 3798/3798 OK）、`out/checksums.sha256` 原两样本 OK、`samples.sha256` 22/22 OK；原始 `.rgba` 哈希后删除（扩展语料）。
+- **命令/结果**：离线构建（repo-local `CARGO_HOME`、新 target `target/nko-pdf-probe-extended`）`cargo build --release --locked --offline` exit0（冷 10.64s）；`bash out/extended/run_extended.sh`（每次 `ulimit -v 8GiB` + `timeout 120s`）exit0：33 次运行 exit0=23 ok、3=8 open_error、4=2 page_error；无 124/137/信号/panic 文本；原两样本默认路径重跑输出 SHA 仍为 `d27ee39f…` / `3382a8e2…`。
+- **关键结果**：**CJK** 中文/ja/ko 合成与仓库中文样本均渲染成功；**多页** 5/20 页全渲染（哈希各异；20 页 144 DPI 总渲染 ~126ms，峰值 RSS 33,376kB vs 单页 ~19,172kB，耗时近线性、内存次线性，每次只持一页 RGBA）；**大页/DPI** A0 2384×3370pt 72/144 DPI 成功（144 DPI 峰值 RSS 156,652kB、RGBA 128.5MB），200/300 DPI 触发 `output_limit` exit4（`MAX_SIDE=8192`，A0 上限约 175 DPI，未分配缓冲）；**透明** `/BM Multiply/Screen`、`/CA`/`/ca`、渐变阴影、透明组成功；**图像** JPEG(DCT)+Flate、JPEG+RGBA PNG(SMask) 正常，破坏 JPEG 进程仍 exit0 且 `image_decode_failed=true`；**加密 fail-closed** 无密码/错密码 `open_error`/`decryption:PasswordProtected` exit3 不进渲染，正确密码 AES-128/AES-256 可开且渲染哈希与未加密一致，仅 owner 密码可无密码打开一致；**损坏/截断** 垃圾/半截断/仓库 malformed 页树 `open_error/invalid` exit3，缺 xref/错 startxref 修复后渲染哈希与原文件一致；**空页/极小页** 空白页全白 `nonwhite=0`，36×18pt/200×200pt 正常。
+- **限制**：单次运行计时（共享主机噪声，非基准）；未覆盖 0 页 PDF、超大真实 PDF、JPX/JBIG2/CCITT、批注/表单、大页高 DPI 分块渲染、worker 隔离/取消/超时/进程树、UI 可达性、预乘→straight-alpha/PNG、打印路径；不完成 NKO-126。
+
 ### 2026-12-26 · NKO-104/105[agent-client-protocol 2.1.0 依赖闭包 vendored vendor-probe（ACP 依赖审批备料）]（代码/证据 edc79e9；不完成 NKO-104/105）
 
 - **位置/产物**：`spikes/nekooffice-agent-acp/vendor-probe/`：`Cargo.toml`/`Cargo.lock`/`.cargo/config.toml`/`src/main.rs`(497 行)/`README.md`/`PROVENANCE.md`/`scripts/analyze_probe.py`/`evidence/`(37 文件：日志、TSV、`vendor-files.sha256` 7840 条、`root-Cargo.lock.snapshot`)+ `vendor/registry/`（150 crate 目录，7840 文件 116,291,264B ≈110.9MiB，du 132M，0 symlink，277 licence/notice 文件；清单 SHA `94a801b4…`，主审复验 `sha256sum -c` 7840/7840 OK）；repo-local `references/nekooffice/.spike-agent-acp/cargo-home`（ignored，150 个 `.crate` 19,656,137B）+ 冷空 cargo-home；忽略 target `target/nko-agent-acp-{vendor-probe,vendor-cold}`；未改 root Cargo/lock/产品/docs/references。
