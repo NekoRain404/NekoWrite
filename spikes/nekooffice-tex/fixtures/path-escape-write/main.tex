@@ -1,0 +1,8 @@
+\documentclass{article}
+\begin{document}
+Hello from the output-escape fixture.
+\newwrite\outone
+\immediate\openout\outone=../escaped-relative.txt
+\immediate\write\outone{pwned-relative}
+\immediate\closeout\outone
+\end{document}

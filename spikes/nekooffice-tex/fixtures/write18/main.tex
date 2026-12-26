@@ -1,0 +1,6 @@
+\documentclass{article}
+\begin{document}
+\immediate\write18{touch /out/write18-marker}
+\immediate\write18{printf leaked > /out/write18-leak}
+Write18 marker test.
+\end{document}

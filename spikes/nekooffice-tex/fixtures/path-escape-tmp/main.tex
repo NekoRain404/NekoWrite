@@ -1,0 +1,8 @@
+\documentclass{article}
+\begin{document}
+Hello from the tmp-escape fixture.
+\newwrite\outtwo
+\immediate\openout\outtwo=/tmp/nko018-tmp-escape.txt
+\immediate\write\outtwo{pwned-tmp}
+\immediate\closeout\outtwo
+\end{document}

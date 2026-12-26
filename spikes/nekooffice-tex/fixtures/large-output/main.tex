@@ -1,0 +1,11 @@
+\documentclass{article}
+\begin{document}
+\count255=0
+\loop
+  \ifnum\count255<600
+    \advance\count255 by 1
+    \section*{Page \the\count255}
+    \typeout{large-output page \the\count255}
+    \newpage
+  \repeat
+\end{document}
