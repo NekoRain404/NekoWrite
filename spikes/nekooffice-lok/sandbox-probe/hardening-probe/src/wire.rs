@@ -7,11 +7,21 @@ use std::time::Duration;
 pub const VERSION: &str = "0.1.22+wire13";
 pub const T_BUILD_ID: u8 = 1;
 pub const T_LOAD: u8 = 2;
+#[allow(dead_code)]
+pub const T_DOC_SIZE: u8 = 3;
 pub const T_SAVE_AS: u8 = 4;
 pub const T_CLOSE_DOC: u8 = 5;
 pub const T_SHUTDOWN: u8 = 6;
+#[allow(dead_code)]
+pub const T_PAINT_TILE: u8 = 12;
 pub const T_EVENTS: u8 = 13;
 pub const T_POST_UNO: u8 = 14;
+#[allow(dead_code)]
+pub const T_EXPORT_PDF: u8 = 22;
+#[allow(dead_code)]
+pub const T_REVISION: u8 = 34;
+#[allow(dead_code)]
+pub const T_WAIT: u8 = 37;
 pub const T_HELLO: u8 = 38;
 pub const T_OK: u8 = 100;
 pub const T_ERR: u8 = 101;
@@ -130,6 +140,18 @@ pub fn payload_for_uno(doc_id: u64, name: &str, values: &[&str]) -> Vec<u8> {
     for value in values {
         pack_str(&mut buf, value);
     }
+    buf
+}
+
+#[allow(dead_code)]
+pub fn payload_for_export_pdf(doc_id: u64, url: &str) -> Vec<u8> {
+    let mut buf = Vec::new();
+    pack_u64(&mut buf, doc_id);
+    pack_str(&mut buf, url);
+    for _ in 0..6 {
+        pack_u64(&mut buf, 0);
+    }
+    pack_str(&mut buf, "");
     buf
 }
 

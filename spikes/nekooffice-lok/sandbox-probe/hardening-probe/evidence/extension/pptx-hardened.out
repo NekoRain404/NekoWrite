@@ -1,0 +1,44 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+SUPERVISOR_MOUNTS out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/extension/pptx-hardened-ext/out profile=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/extension/pptx-hardened-ext/profile runtime=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/extension/pptx-hardened-ext/runtime input=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/extension/pptx-hardened-ext/input tmpfs=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/extension/pptx-hardened-ext/tmpfs-tmp
+LAUNCH case=pptx-hardened-ext format=pptx variant=hardened limits=hard4096 ready_ok=true bwrap_child_pid=Some(3676495) status_line="{ \"child-pid\": 3676495, \"cgroup-namespace\": 4026533514, \"ipc-namespace\": 4026533512, \"mnt-namespace\": 4026533510, \"net-namespace\": 4026533515, \"pid-namespace\": 4026533513, \"uts-namespace\": 4026533511 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(3676495) worker_pid=2 ms=1
+WORKER_STATUS format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO pid=3676496 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=265932 rss_kb=51664 vmpeak_kb=265932 vmhwm_kb=51664
+WORKER_LIMITS format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO pid=3676496 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO path=/ options=ro,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO path=/in options=ro,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs
+WORKER_CHECK format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO pid=3676496 seccomp=2 filters=1 nnp=1 caps_zero=true seccomp_ok=true
+WORKER_CHECK format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=pptx limits=hard4096 case=pptx-hardened-ext phase=HELLO mount=/in options=ro,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=71 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.pptx doc_id=3277607474789613569 kind=2 ms=1185
+WORKER_STATUS format=pptx limits=hard4096 case=pptx-hardened-ext phase=LOAD pid=3676496 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=812944 rss_kb=249304 vmpeak_kb=812944 vmhwm_kb=249304
+WORKER_LIMITS format=pptx limits=hard4096 case=pptx-hardened-ext phase=LOAD pid=3676496 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=LOAD path=/ options=ro,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=LOAD path=/in options=ro,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs
+EDIT format=pptx command=notes.set ms=8
+SAVE format=pptx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/extension/pptx-hardened-ext/out/saved.pptx bytes=136896 zip=true sha256=b836be3e77aa2b893e19f208e5a18379bb7f0b2a56754d7d1ea4de0f8108bc6f ms=393
+WORKER_STATUS format=pptx limits=hard4096 case=pptx-hardened-ext phase=SAVE pid=3676496 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=821884 rss_kb=252472 vmpeak_kb=890724 vmhwm_kb=252472
+WORKER_LIMITS format=pptx limits=hard4096 case=pptx-hardened-ext phase=SAVE pid=3676496 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=SAVE path=/ options=ro,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=SAVE path=/in options=ro,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=pptx limits=hard4096 case=pptx-hardened-ext phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs
+CLOSE ms=37
+SHUTDOWN exit=code=0 ms=23
+CLEANUP pptx-hardened-ext token_pids=[] socket_exists=false temp_exists=false
+CACHE format=pptx variant=hardened case=pptx-hardened-ext out_cache_exists=false out_cache_files=0 out_cache_bytes=0 profile_cache_exists=true profile_cache_files=3 profile_cache_bytes=346176
+RESULT format=pptx limits=hard4096 variant=hardened case=pptx-hardened-ext status=code=0 total_ms=1962 events=3
+FORMAT_OK case=pptx-hardened-ext format=pptx variant=hardened limits=hard4096

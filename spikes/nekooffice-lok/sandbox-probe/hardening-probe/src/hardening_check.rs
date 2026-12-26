@@ -18,6 +18,7 @@ unsafe extern "C" {
     fn unshare(flags: i32) -> i32;
     fn getrlimit(resource: i32, rlim: *mut Rlimit) -> i32;
     fn setrlimit(resource: i32, rlim: *const Rlimit) -> i32;
+    fn signal(sig: i32, handler: usize) -> usize;
 }
 
 #[repr(C)]
@@ -143,6 +144,26 @@ fn exec_test(dir: &str) -> String {
     result
 }
 
+fn exec_existing(path: &str) -> String {
+    match Command::new(path).arg("exec-child").output() {
+        Ok(out) => {
+            let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            format!("ok:status={}:stdout={}", out.status, stdout)
+        }
+        Err(e) => format!("err:{}:{}", e.raw_os_error().unwrap_or(-1), kind(&e)),
+    }
+}
+
+fn netcheck(port: u16) -> String {
+    match std::net::TcpStream::connect((std::net::Ipv4Addr::LOCALHOST, port)) {
+        Ok(mut stream) => match stream.write_all(&[b'N']) {
+            Ok(()) => "ok".to_string(),
+            Err(e) => format!("err:{}:{}", e.raw_os_error().unwrap_or(-1), kind(&e)),
+        },
+        Err(e) => format!("err:{}:{}", e.raw_os_error().unwrap_or(-1), kind(&e)),
+    }
+}
+
 fn read_write_test(dir: &str) -> String {
     let path = format!("{dir}/.hardening-write-test");
     match OpenOptions::new().write(true).create(true).truncate(true).open(&path) {
@@ -239,6 +260,52 @@ fn main() {
         thread::sleep(Duration::from_millis(150));
         return;
     }
+    if args.first().map(String::as_str) == Some("tree-child") {
+        loop {
+            thread::sleep(Duration::from_secs(60));
+        }
+    }
+    if args.first().map(String::as_str) == Some("tree-hold") {
+        // Ignore SIGTERM so the supervisor must escalate to SIGKILL for the
+        // whole descendant tree.
+        unsafe {
+            signal(15, 1);
+        }
+        let count = args
+            .get(1)
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(3);
+        let self_exe =
+            env::current_exe().unwrap_or_else(|_| PathBuf::from("/app/hardening_check"));
+        let mut children = Vec::new();
+        for _ in 0..count {
+            match Command::new(&self_exe).arg("tree-child").spawn() {
+                Ok(child) => children.push(child.id()),
+                Err(e) => {
+                    println!("TREE_HOLD spawn_error={e}");
+                    break;
+                }
+            }
+        }
+        println!(
+            "TREE_HOLD parent={} children={:?} children_len={}",
+            std::process::id(),
+            children,
+            children.len()
+        );
+        let _ = io::stdout().flush();
+        loop {
+            thread::sleep(Duration::from_secs(60));
+        }
+    }
+    if args.first().map(String::as_str) == Some("netcheck") {
+        let port = args
+            .get(1)
+            .and_then(|s| s.parse::<u16>().ok())
+            .unwrap_or(0);
+        println!("NETCHECK socket_inet={} connect={}", socket_test(AF_INET), netcheck(port));
+        return;
+    }
     if args.first().map(String::as_str) == Some("nproc-test") {
         let max = args
             .get(1)
@@ -263,6 +330,11 @@ fn main() {
         return;
     }
     let mode = args.first().map(String::as_str).unwrap_or("diag");
+    println!("env_home={}", env::var("HOME").unwrap_or_default());
+    println!(
+        "env_xdg_cache={}",
+        env::var("XDG_CACHE_HOME").unwrap_or_default()
+    );
     println!("uid={}", proc_status("Uid:"));
     println!("gid={}", proc_status("Gid:"));
     println!("nspid={}", proc_status("NSpid:"));
@@ -299,6 +371,10 @@ fn main() {
         if mode == "diag-full" {
             println!("exec_{}={}", dir.trim_start_matches('/'), exec_test(dir));
         }
+    }
+    if mode == "diag-full" {
+        println!("write_in={}", read_write_test("/in"));
+        println!("exec_in={}", exec_existing("/in/.hardening-exec-probe"));
     }
     println!("DONE");
 }

@@ -1,0 +1,9 @@
+MEDIA_VERIFY fixture_embedded_png pass=True bytes=64168 sha256=bb9b55987d29f6eb1cdf5f9ad5034dc0a196fde83dbe98934d4c9e516fce1a00
+MEDIA_VERIFY hardened_saved_embedded_png pass=True members=['word/media/image1.png'] sha256=bb9b55987d29f6eb1cdf5f9ad5034dc0a196fde83dbe98934d4c9e516fce1a00
+MEDIA_VERIFY hardened_saved_edit_marker pass=True marker=ElyHardeningEdit
+MEDIA_VERIFY hardened_pdf_decoded_image pass=True bytes=13968 image_objects=2 width160=True height100=True
+MEDIA_VERIFY direct_saved_embedded_png pass=True members=['word/media/image1.png'] sha256=bb9b55987d29f6eb1cdf5f9ad5034dc0a196fde83dbe98934d4c9e516fce1a00
+MEDIA_VERIFY direct_saved_edit_marker pass=True marker=ElyHardeningEdit
+MEDIA_VERIFY direct_pdf_decoded_image pass=True bytes=22665 image_objects=2 width160=True height100=True
+MEDIA_VERIFY_RESULT pass=True checks=7
+MEDIA_VERIFY_OK

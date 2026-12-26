@@ -80,3 +80,102 @@ results logs, saved outputs) and new spike copy spikes/nekooffice-lok/sandbox-pr
 (source + evidence logs). Commands/exit codes: results/run-manifest.txt; hashes: results/hashes.out;
 saved marker checks: results/verify-saved.out. Disk delta: workdir ~21M (bin 14M, results 6.5M, src
 107K); spike evidence copy 235842 bytes (du 304K); df /home avail remains 222G.
+
+================================================================================
+2026-12-26 NKO-120 HARDENING SPIKE EXTENSION (spike-only; does NOT complete NKO-120/116)
+Model: Opus 5 (claude-opus-5[500k])
+Host: same Linux 7.3.9-zen1-1-zen x86_64; fixed worker/kernel/fixtures unchanged:
+  worker 29e40c9c...; libmergedlo 9fcb8788...; ely-kernel-id 196a962c... (content 6057ad26...);
+  input fixtures docx/xlsx/pptx SHA unchanged (755d23d7/8a78b752/8d182eae).
+  Deterministic generated media fixture: DOCX 67025B sha 65d0f42f..., embedded 160x100 PNG
+  64168B sha bb9b5598... built by src/media_fixture.rs (stored ZIP + stored-deflate PNG); system
+  LibreOffice was NOT used as evidence.
+
+New/changed spike sources: src/media_fixture.rs, src/proc_monitor.rs, src/media_probe.rs,
+  src/timeout_probe.rs (new); extended src/hardening_probe.rs, src/hardening_check.rs,
+  src/bwrap.rs, src/wire.rs, src/budget_probe.rs; scripts run-extension.sh, verify-media.py.
+Commands/exit codes: rustc --edition=2024 -O -D warnings src/{hardening_check,hardening_probe,
+  budget_probe}.rs all exit 0; bash run-extension.sh exit 0 (EXTENSION_FAILS=0;
+  results/extension/run-manifest-extension.txt). Binary hashes: hardening_check ddb92fce...,
+  hardening_probe e8e65041..., budget_probe 807eef18...; source hashes in
+  evidence/extension/hashes-extension.out.
+
+1. Media decoding inside the hardened worker (positive + negative control)
+- Hardened (supervisor userns mounts + seccomp deny-sockets + hard4096 + profile HOME): LOAD
+  /in/input.docx kind0, EDIT text.replace, EXPORT_PDF 13968B %PDF with image_objects=2 and
+  /Width 160 + /Height 100, SAVE_AS /out/saved.docx 69763B zip. verify-media.py (7/7 pass) confirms
+  saved word/media/image1.png SHA bb9b5598... equals the fixture PNG and document.xml contains
+  ElyHardeningEdit.
+- Process tree / constraint monitor (233 samples during LOAD/EDIT/EXPORT_PDF/SAVE): worker
+  seccomp=2 filters=1 nnp=1 caps=0; /in ro,nosuid,nodev,noexec; /out,/tmp,/profile,/run
+  rw,nosuid,nodev,noexec; child_count=0, only ely-lok-worker, exe=/app/ely-lok-worker,
+  max_threads=6, max_rss 202268KiB; maps 437 regions/125 paths, host_paths=0, libmergedlo
+  mapped=true; fds host_paths=0 (supervisor-provided stderr worker.log fd excluded; other fds
+  confined to /in,/out,/profile,/run,/opt/lo); net tcp/tcp6/udp/udp6 all 0. Host-path LOAD of
+  absolute host-secret.docx refused ("type detection failed"); host PNG image.insert failed;
+  no external decoder process observed.
+- Negative control (direct/unconfined worker, no bwrap/seccomp): same embedded DOCX loaded by
+  absolute host path succeeded (506ms); PDF 22665B image_objects=2; saved DOCX 69767B; maps
+  host_paths=108, fd host_paths=9, host net namespace counters non-zero (tcp=157...); direct
+  helper netcheck socket_inet=ok connect=ok reached host listener (1 connection). Hardened helper
+  socket_inet/inet6 err:1 EPERM. Sandboxed vs unsandboxed host-file and network access are clearly
+  distinguishable.
+- Limits: embedded PNG image only; no audio/video, PPTX media, external media plugins, or
+  syscall-level exec audit; process sampling is periodic.
+
+2. Timeout / unresponsive process-tree stop and cleanup (positive + negative control)
+- New supervisor deadline prototype (300ms) on hardened:
+  * WAIT(37) no-reply: timed out 307ms while worker alive; SIGTERM to process groups killed
+    bwrap/worker (exit signal=15); pre temp=true profile 7 entries/589196B -> post socket/temp/
+    profile 0 entries/0B (umount error none), token_left=[]; old connection EOF; old socket
+    connect NotFound. Gen2 has new pid/doc id; old doc id -> "no such document"; new doc
+    loads/saves gen2.docx exit0.
+  * No-connect before HELLO: pre socket=true temp=true -> post socket/temp/profile clean; old
+    socket connect NotFound.
+  * SIGSTOP mid SAVE_AS: worker state T, reply timed out 303ms; previous old-result.docx 5074B
+    existed before timeout; in-flight stale target absent; cleanup removed both (post
+    old_result=false stale=false, out_entries=[]), profile/temp removed, late reply
+    ConnectionReset, old socket NotFound.
+  * Descendant tree: hardened helper held 4 children (6 descendants incl bwrap) and ignored
+    SIGTERM; alive_after_term=6, escalation SIGKILL pgrp -> exit code=137, all 6 gone, socket/
+    temp/profile clean.
+- Fresh teardown-hardened: hangup after LOAD -> worker exit=code=1, worker_self_clean=false
+  (EPIPE defect persists: "event write failed: Broken pipe (os error 32)"), pre_temp=true,
+  supervisor cleanup post socket/temp=false token_left=[]; SIGKILL pids 3/pgrps 2 signalled
+  status signal=9; no-HELLO alive 517ms exit=code=1 cleanup clean; TEARDOWN_HARDENED_OK. Pass is
+  supervisor cleanup, not worker self-clean. Negative evidence: pre-cleanup socket/temp/profile/
+  old result existed vs post-cleanup zeros, and old-generation rejection.
+
+3. /in noexec and fontconfig cache redirect (positive + negative control)
+- Supervisor mount namespace bind-remounts a per-case staged input dir ro,noexec,nosuid,nodev;
+  worker/helper see /in ro,nosuid,nodev,noexec. Hardened helper exec from /in fails EACCES
+  (exec_in=err:13), all rw dirs stay noexec/nosuid/nodev, exec_denied_* true. Baseline negative
+  control: /in ro,nosuid,nodev (no noexec), exec_in ok CHILD_EXEC_OK; helper pass.
+- HOME=/profile/home, XDG_CACHE_HOME=/profile/cache, XDG_CONFIG_HOME=/profile/config,
+  XDG_DATA_HOME=/profile/data. Baseline docx: /out/.cache exists 3 files 346176B, profile cache 0.
+  Hardened docx/xlsx/pptx: /out/.cache absent 0B, /profile/cache 3 files 346176B; all FORMAT_OK
+  exit0 under hard4096; /out remains rw,nosuid,nodev,noexec.
+- Seccomp BPF still loads in hardened helper and worker: Seccomp=2 Seccomp_filters=1; AF_UNIX
+  ok, AF_INET/AF_INET6 err:1 EPERM; nested userns denied; caps 0; NoNewPrivs=1.
+
+4. Remaining open gaps (still not production qualification)
+- Seccomp remains a spike x86_64 classic-BPF deny-list (77 instructions, 616B, sha e812c0a9...),
+  not default-deny/seccomp-notify and not portable across arches; no production policy decision.
+- RLIMIT_NPROC outer host-uid accounting blocker remains; cgroup v2 limiting depends on systemd
+  user delegation (TasksMax tested earlier; MemoryMax not pressure-tested); mount hardening needs
+  unprivileged userns and is blocked without it.
+- Peer identity/authentication still unproven (0700 dir/0600 socket/euid only; no SO_PEERCRED
+  check); no wire cancel protocol, no inbound queue bound/slow-reader backpressure in worker;
+  supervisor timeout is a spike prototype, not production supervisor or NKO-116 wiring.
+- Media evidence covers only embedded PNG image decode (DOCX); no audio/video, PPTX media,
+  PDF/other codecs, gstreamer/plugin paths, or syscall-level audit; process sampling can miss
+  sub-millisecond children.
+- Linux x86_64 only; Windows/macOS not validated; TeX/ACP/agent/editor workers not covered;
+  worker EPIPE self-clean defect remains; NKO-120 and NKO-116 remain incomplete; no product
+  source or docs changed; G-Isolation unchanged.
+
+Artifacts: ignored .../worker-hardening-probe/results/extension/ and spike copy
+spikes/nekooffice-lok/sandbox-probe/hardening-probe/evidence/extension/ (logs, manifest,
+hashes-extension.out, disk-delta-extension.out). No residual worker/socket/temp from extension
+runs. This extension supersedes the old residual lines for /in noexec, fontconfig cache, media
+decoding verification and timeout/tree stop.

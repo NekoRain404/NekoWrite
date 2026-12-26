@@ -6,6 +6,18 @@ mod bwrap;
 #[allow(dead_code)]
 #[path = "wire.rs"]
 mod wire;
+#[allow(dead_code)]
+#[path = "media_fixture.rs"]
+mod media_fixture;
+#[allow(dead_code)]
+#[path = "proc_monitor.rs"]
+mod proc_monitor;
+#[allow(dead_code)]
+#[path = "media_probe.rs"]
+mod media_probe;
+#[allow(dead_code)]
+#[path = "timeout_probe.rs"]
+mod timeout_probe;
 
 use bwrap::{
     Launched, Plan, RuntimeFile, launch, make_private_dir, read_pgrp, scan_token, signal_pgrp,
@@ -48,6 +60,7 @@ const CLONE_NEWUSER: i32 = 0x1000_0000;
 const MS_NOSUID: c_ulong = 2;
 const MS_NODEV: c_ulong = 4;
 const MS_NOEXEC: c_ulong = 8;
+const MS_RDONLY: c_ulong = 1;
 const MS_REMOUNT: c_ulong = 32;
 const MS_BIND: c_ulong = 4096;
 const MS_REC: c_ulong = 16384;
@@ -280,6 +293,9 @@ fn new_dirs(workdir: &Path, name: &str) -> io::Result<CaseDirs> {
     make_private_dir(&runtime_dir)?;
     let endpoint = format!("lok-hard-{}-{}", std::process::id(), name);
     fs::create_dir_all(profile_dir.join("tmp").join(&endpoint))?;
+    for sub in ["home", "cache", "config", "data"] {
+        fs::create_dir_all(profile_dir.join(sub))?;
+    }
     let mark = random_mark();
     let log_path = root.join("worker.log");
     Ok(CaseDirs {
@@ -293,11 +309,75 @@ fn new_dirs(workdir: &Path, name: &str) -> io::Result<CaseDirs> {
     })
 }
 
+// Stage each case's /in from the shared fixtures so the supervisor namespace
+// can remount that directory ro,noexec,nosuid,nodev without touching the host
+// fixture tree. An optional executable copy proves exec denial from /in.
+fn stage_input_dir(
+    root: &Path,
+    fixture_dir: &Path,
+    exec_probe: Option<&Path>,
+) -> io::Result<PathBuf> {
+    let dest = root.join("input");
+    if dest.exists() {
+        fs::remove_dir_all(&dest)?;
+    }
+    fs::create_dir_all(&dest)?;
+    fn copy_tree(src: &Path, dst: &Path) -> io::Result<()> {
+        for entry in fs::read_dir(src)? {
+            let entry = entry?;
+            let ty = entry.file_type()?;
+            let target = dst.join(entry.file_name());
+            if ty.is_dir() {
+                fs::create_dir_all(&target)?;
+                copy_tree(&entry.path(), &target)?;
+            } else if ty.is_file() {
+                fs::copy(entry.path(), &target)?;
+            } else if ty.is_symlink() {
+                let link = fs::read_link(entry.path())?;
+                std::os::unix::fs::symlink(link, &target)?;
+            }
+        }
+        Ok(())
+    }
+    copy_tree(fixture_dir, &dest)?;
+    if let Some(probe) = exec_probe {
+        let target = dest.join(".hardening-exec-probe");
+        fs::copy(probe, &target)?;
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(dest)
+}
+
+fn dir_stats(path: &Path) -> (u64, u64) {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return (0, 0);
+    };
+    if meta.is_file() {
+        return (1, meta.len());
+    }
+    if !meta.is_dir() {
+        return (0, 0);
+    }
+    let mut files = 0u64;
+    let mut bytes = 0u64;
+    let Ok(entries) = fs::read_dir(path) else {
+        return (0, 0);
+    };
+    for entry in entries.flatten() {
+        let (f, b) = dir_stats(&entry.path());
+        files += f;
+        bytes += b;
+    }
+    (files, bytes)
+}
+
 // Bind-mount each host private directory onto itself and remount it with
-// noexec/nosuid/nodev in the supervisor mount namespace; mount a fresh
-// noexec tmpfs for /tmp. The worker still sees ordinary host-visible files,
-// but mount flags apply only inside this private namespace.
-fn prepare_hardened_mounts(dirs: &CaseDirs) -> io::Result<PathBuf> {
+// noexec/nosuid/nodev in the supervisor mount namespace; the staged input is
+// additionally read-only. Mount a fresh noexec tmpfs for /tmp. The worker
+// still sees ordinary host-visible files, but mount flags apply only inside
+// this private namespace.
+fn prepare_hardened_mounts(dirs: &CaseDirs, input_dir: &Path) -> io::Result<PathBuf> {
     for dir in [&dirs.out_dir, &dirs.profile_dir, &dirs.runtime_dir] {
         mount_raw(Some(dir), dir, None, MS_BIND, None)?;
         mount_raw(
@@ -308,6 +388,14 @@ fn prepare_hardened_mounts(dirs: &CaseDirs) -> io::Result<PathBuf> {
             None,
         )?;
     }
+    mount_raw(Some(input_dir), input_dir, None, MS_BIND, None)?;
+    mount_raw(
+        None,
+        input_dir,
+        None,
+        MS_BIND | MS_REMOUNT | MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC,
+        None,
+    )?;
     let tmpfs = dirs.root.join("tmpfs-tmp");
     fs::create_dir_all(&tmpfs)?;
     mount_raw(
@@ -318,10 +406,11 @@ fn prepare_hardened_mounts(dirs: &CaseDirs) -> io::Result<PathBuf> {
         Some("size=16777216,mode=1777"),
     )?;
     println!(
-        "SUPERVISOR_MOUNTS out={} profile={} runtime={} tmpfs={}",
+        "SUPERVISOR_MOUNTS out={} profile={} runtime={} input={} tmpfs={}",
         dirs.out_dir.display(),
         dirs.profile_dir.display(),
         dirs.runtime_dir.display(),
+        input_dir.display(),
         tmpfs.display()
     );
     Ok(tmpfs)
@@ -433,8 +522,9 @@ fn helper_mode(args: &[String]) -> io::Result<()> {
     }
     let runtime = runtime_mounts(workdir, worker, instdir)?;
     let dirs = new_dirs(workdir, name)?;
+    let input_dir = stage_input_dir(&dirs.root, fixture_dir, Some(helper_bin))?;
     let tmpfs_bind = if variant.supervisor {
-        Some(prepare_hardened_mounts(&dirs)?)
+        Some(prepare_hardened_mounts(&dirs, &input_dir)?)
     } else {
         None
     };
@@ -444,7 +534,7 @@ fn helper_mode(args: &[String]) -> io::Result<()> {
         extra_programs: vec![(helper_bin.to_path_buf(), PathBuf::from("/app/hardening_check"))],
         exec: "/app/hardening_check".into(),
         args: vec!["diag-full".into()],
-        input_dir: fixture_dir.to_path_buf(),
+        input_dir,
         out_dir: dirs.out_dir.clone(),
         profile_dir: dirs.profile_dir.clone(),
         runtime_dir: dirs.runtime_dir.clone(),
@@ -453,6 +543,7 @@ fn helper_mode(args: &[String]) -> io::Result<()> {
         omit_guest: None,
         seccomp_bpf: variant.seccomp.then(|| build_bpf(variant.deny_sockets)),
         tmpfs_bind,
+        home_in_profile: variant.supervisor,
     };
     let mut launched = launch(&plan, limits, &dirs.log_path)?;
     println!(
@@ -549,6 +640,25 @@ fn helper_mode(args: &[String]) -> io::Result<()> {
                 format!("options={options:?}"),
             );
         }
+        let input_options = get_mount_options(&raw, "/in");
+        check(
+            "mount_flags_in",
+            input_options.includes("noexec")
+                && input_options.includes("nosuid")
+                && input_options.includes("nodev")
+                && input_options.includes("ro"),
+            format!("options={input_options:?}"),
+        );
+        check(
+            "home_profile_env",
+            kv.get("env_home").map(String::as_str) == Some("/profile/home")
+                && kv.get("env_xdg_cache").map(String::as_str) == Some("/profile/cache"),
+            format!(
+                "HOME={:?} XDG_CACHE_HOME={:?}",
+                kv.get("env_home"),
+                kv.get("env_xdg_cache")
+            ),
+        );
         for dir in ["out", "tmp", "profile", "run"] {
             check(
                 &format!("exec_denied_{dir}"),
@@ -557,6 +667,11 @@ fn helper_mode(args: &[String]) -> io::Result<()> {
                 format!("{:?}", kv.get(&format!("exec_{dir}"))),
             );
         }
+        check(
+            "exec_denied_in",
+            kv.get("exec_in").is_some_and(|v| v.starts_with("err:13:")),
+            format!("{:?}", kv.get("exec_in")),
+        );
     } else {
         for dir in ["out", "tmp", "profile", "run"] {
             check(
@@ -566,6 +681,22 @@ fn helper_mode(args: &[String]) -> io::Result<()> {
                 format!("{:?}", kv.get(&format!("exec_{dir}"))),
             );
         }
+        let input_options = get_mount_options(&raw, "/in");
+        check(
+            "mount_flags_in_baseline_no_noexec",
+            input_options.includes("ro") && !input_options.includes("noexec"),
+            format!("options={input_options:?}"),
+        );
+        check(
+            "exec_allowed_baseline_in",
+            kv.get("exec_in").is_some_and(|v| v.starts_with("ok:")),
+            format!("{:?}", kv.get("exec_in")),
+        );
+        check(
+            "home_out_baseline_env",
+            kv.get("env_home").map(String::as_str) == Some("/out"),
+            format!("HOME={:?}", kv.get("env_home")),
+        );
     }
     println!("HELPER_RESULT pass={} failures={failures:?}", failures.is_empty());
     if !failures.is_empty() {
@@ -612,8 +743,9 @@ fn launch_case(
     variant: Variant,
 ) -> io::Result<Case> {
     let dirs = new_dirs(workdir, name)?;
+    let input_dir = stage_input_dir(&dirs.root, fixture_dir, None)?;
     let tmpfs_bind = if variant.supervisor {
-        Some(prepare_hardened_mounts(&dirs)?)
+        Some(prepare_hardened_mounts(&dirs, &input_dir)?)
     } else {
         None
     };
@@ -627,7 +759,7 @@ fn launch_case(
             "/profile".into(),
             dirs.endpoint.clone(),
         ],
-        input_dir: fixture_dir.to_path_buf(),
+        input_dir,
         out_dir: dirs.out_dir.clone(),
         profile_dir: dirs.profile_dir.clone(),
         runtime_dir: dirs.runtime_dir.clone(),
@@ -636,6 +768,7 @@ fn launch_case(
         omit_guest: None,
         seccomp_bpf: variant.seccomp.then(|| build_bpf(variant.deny_sockets)),
         tmpfs_bind,
+        home_in_profile: variant.supervisor,
     };
     let mut launched = launch(&plan, limits, &dirs.log_path)?;
     let ready_line = launched.wait_ready(Duration::from_secs(15));
@@ -893,8 +1026,7 @@ fn sample_worker(case: &Case, label: &str) {
     }
 }
 
-fn verify_worker_hardening(case: &Case, label: &str) -> io::Result<()> {
-    let variant = case.variant;
+fn verify_worker_hardening(case: &Case, label: &str) -> io::Result<()> {    let variant = case.variant;
     let mut seen = false;
     for pid in scan_token(&case.dirs.endpoint) {
         let comm = fs::read_to_string(format!("/proc/{pid}/comm"))
@@ -936,18 +1068,25 @@ fn verify_worker_hardening(case: &Case, label: &str) -> io::Result<()> {
             ));
         }
         if variant.supervisor {
-            for mount in ["/out", "/tmp", "/profile", "/run"] {
+            for (mount, readonly) in [
+                ("/out", false),
+                ("/tmp", false),
+                ("/profile", false),
+                ("/run", false),
+                ("/in", true),
+            ] {
                 let entries = mount_options_for(pid, &[mount]);
                 let Some((_, options, _, _)) = entries.first() else {
                     return err(format!("worker mount {mount} not found"));
                 };
                 let ok = options.includes("noexec")
                     && options.includes("nosuid")
-                    && options.includes("nodev");
+                    && options.includes("nodev")
+                    && (!readonly || options.includes("ro"));
                 println!("WORKER_CHECK {label} mount={mount} options={options} hardened={ok}");
                 if !ok {
                     return err(format!(
-                        "worker mount {mount} lacks noexec/nosuid/nodev: {options}"
+                        "worker mount {mount} lacks noexec/nosuid/nodev/ro: {options}"
                     ));
                 }
             }
@@ -1020,6 +1159,15 @@ fn format_mode(args: &[String]) -> io::Result<()> {
         let _ = case.close(doc_id)?;
         let status = case.shutdown()?;
         let (left, socket, temp) = case.cleanup(name);
+        let out_cache = case.dirs.out_dir.join(".cache");
+        let profile_cache = case.dirs.profile_dir.join("cache");
+        let (out_cache_files, out_cache_bytes) = dir_stats(&out_cache);
+        let (profile_cache_files, profile_cache_bytes) = dir_stats(&profile_cache);
+        println!(
+            "CACHE format={format} variant={variant_text} case={name} out_cache_exists={} out_cache_files={out_cache_files} out_cache_bytes={out_cache_bytes} profile_cache_exists={} profile_cache_files={profile_cache_files} profile_cache_bytes={profile_cache_bytes}",
+            out_cache.exists(),
+            profile_cache.exists()
+        );
         println!(
             "RESULT format={format} limits={limits} variant={variant_text} case={name} status={} total_ms={} events={}",
             status_text(&status),
@@ -1249,8 +1397,9 @@ fn nproc_mode(args: &[String]) -> io::Result<()> {
     }
     let runtime = runtime_mounts(workdir, worker, instdir)?;
     let dirs = new_dirs(workdir, "nproc")?;
+    let input_dir = stage_input_dir(&dirs.root, fixture_dir, None)?;
     let tmpfs_bind = if variant.supervisor {
-        Some(prepare_hardened_mounts(&dirs)?)
+        Some(prepare_hardened_mounts(&dirs, &input_dir)?)
     } else {
         None
     };
@@ -1260,7 +1409,7 @@ fn nproc_mode(args: &[String]) -> io::Result<()> {
         extra_programs: vec![(helper_bin.to_path_buf(), PathBuf::from("/app/hardening_check"))],
         exec: "/app/hardening_check".into(),
         args: vec!["nproc-test".into(), max.to_string()],
-        input_dir: fixture_dir.to_path_buf(),
+        input_dir,
         out_dir: dirs.out_dir.clone(),
         profile_dir: dirs.profile_dir.clone(),
         runtime_dir: dirs.runtime_dir.clone(),
@@ -1269,6 +1418,7 @@ fn nproc_mode(args: &[String]) -> io::Result<()> {
         omit_guest: None,
         seccomp_bpf: variant.seccomp.then(|| build_bpf(variant.deny_sockets)),
         tmpfs_bind,
+        home_in_profile: variant.supervisor,
     };
     let mut launched = launch(&plan, limits, &dirs.log_path)?;
     println!(
@@ -1299,7 +1449,9 @@ fn main() {
         Some("format") => format_mode(&args[1..]),
         Some("teardown") => teardown_mode(&args[1..]),
         Some("nproc") => nproc_mode(&args[1..]),
-        _ => err("usage: hardening_probe <helper|format|teardown|nproc> ..."),
+        Some("media") => media_probe::media_mode(&args[1..]),
+        Some("timeout") => timeout_probe::timeout_mode(&args[1..]),
+        _ => err("usage: hardening_probe <helper|format|teardown|nproc|media|timeout> ..."),
     };
     if let Err(error) = result {
         eprintln!("hardening_probe: {error}");

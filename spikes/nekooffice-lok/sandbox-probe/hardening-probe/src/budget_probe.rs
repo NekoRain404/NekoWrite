@@ -333,6 +333,7 @@ fn launch_case(
         omit_guest: None,
         seccomp_bpf: None,
         tmpfs_bind: None,
+        home_in_profile: false,
     };
     let mut launched = launch(&plan, limits, &dirs.log_path)?;
     let ready_line = launched.wait_ready(Duration::from_secs(15));
