@@ -428,7 +428,6 @@ dependencies = [
 [[package]]
 name = "craft-xlsx"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04982a102cd219b437c96f4823b831d436"
 dependencies = [
  "craft-drawingml",
  "craft-opc",

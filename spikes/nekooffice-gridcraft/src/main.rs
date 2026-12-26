@@ -589,6 +589,24 @@ fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
+/// Where this run writes its evidence. The pinned run uses `evidence/`; the isolated patched-crate
+/// proof sets `NKOOFFICE_GRIDCRAFT_EVIDENCE_DIR=evidence/patched-xlsx-rowcol` so it never
+/// overwrites the original evidence files.
+fn evidence_root() -> PathBuf {
+    let base = manifest_dir();
+    match std::env::var_os("NKOOFFICE_GRIDCRAFT_EVIDENCE_DIR") {
+        Some(dir) => {
+            let path = PathBuf::from(dir);
+            if path.is_absolute() {
+                path
+            } else {
+                base.join(path)
+            }
+        }
+        None => base.join("evidence"),
+    }
+}
+
 fn escape_text(s: &str) -> String {
     s.replace('\\', "\\\\")
         .replace('\t', "\\t")
@@ -784,17 +802,18 @@ fn count_ods_formulas(bytes: &[u8]) -> usize {
 }
 
 fn probe_generated_styled() {
-    let dir = manifest_dir().join("evidence/generated");
+    let evidence = evidence_root();
+    let dir = evidence.join("generated");
     let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("create evidence/generated");
+    fs::create_dir_all(&dir).expect("create generated dir");
 
     // Styled/Chinese/merge/formula workbook used for the synthetic roundtrip and LO style check.
     let wb = styled_sample_workbook();
     let bytes = write_xlsx(&wb).expect("generated styled xlsx");
     fs::write(dir.join("gridcraft-styled.xlsx"), &bytes).expect("write generated styled xlsx");
     write_values_tsv(
-        &manifest_dir()
-            .join("evidence/gridcraft-values/generated/gridcraft-styled.xlsx.tsv"),
+        &evidence
+            .join("gridcraft-values/generated/gridcraft-styled.xlsx.tsv"),
         &wb,
     )
     .expect("write generated styled values");
@@ -816,8 +835,8 @@ fn probe_generated_styled() {
     fs::write(dir.join("gridcraft-date1904.xlsx"), &bytes4)
         .expect("write generated date1904 xlsx");
     write_values_tsv(
-        &manifest_dir()
-            .join("evidence/gridcraft-values/generated/gridcraft-date1904.xlsx.tsv"),
+        &evidence
+            .join("gridcraft-values/generated/gridcraft-date1904.xlsx.tsv"),
         &wb4,
     )
     .expect("write generated date1904 values");
@@ -831,9 +850,10 @@ fn probe_generated_styled() {
 fn probe_external_samples() -> (usize, usize) {
     let spike = manifest_dir();
     let samples = spike.join("samples");
-    let roundtrip_dir = spike.join("evidence/roundtrip");
-    let values_dir = spike.join("evidence/gridcraft-values");
-    let warnings_dir = spike.join("evidence/external-warnings");
+    let evidence = evidence_root();
+    let roundtrip_dir = evidence.join("roundtrip");
+    let values_dir = evidence.join("gridcraft-values");
+    let warnings_dir = evidence.join("external-warnings");
     let _ = fs::remove_dir_all(&roundtrip_dir);
     let _ = fs::remove_dir_all(&values_dir);
     let _ = fs::remove_dir_all(&warnings_dir);
@@ -1100,7 +1120,7 @@ fn probe_external_samples() -> (usize, usize) {
         tsv.push_str(r);
         tsv.push('\n');
     }
-    fs::write(spike.join("evidence/external-samples.tsv"), tsv)
+    fs::write(evidence.join("external-samples.tsv"), tsv)
         .expect("write external-samples.tsv");
     println!(
         "external-samples: passed={passed} failed={failed} rows={}",
@@ -1136,6 +1156,164 @@ fn same_value(kind: &str, a: &str, b: &str) -> bool {
         },
         _ => a == b,
     }
+}
+
+fn nonempty_cell_map(wb: &Workbook) -> BTreeMap<(String, String), (String, String)> {
+    let mut out = BTreeMap::new();
+    for sh in &wb.sheets {
+        for (c, cell) in sh.cells.iter() {
+            let empty_text = matches!(&cell.value, Value::Text(t) if t.is_empty());
+            if cell.value.is_empty() || empty_text {
+                continue;
+            }
+            out.insert(
+                (sh.name.clone(), c.a1().to_string()),
+                (value_kind(&cell.value).to_string(), value_string(&cell.value)),
+            );
+        }
+    }
+    out
+}
+
+fn tdf122336_expected_cells() -> BTreeMap<(String, String), (String, String)> {
+    let rows: [(&str, &str, &str); 19] = [
+        ("A1", "text", "Uitvoeringsdatum"),
+        ("B1", "text", "Starttijd"),
+        ("C1", "text", "Eindtijd"),
+        ("D1", "text", "Klantnaam"),
+        ("E1", "text", "Omschrijving"),
+        ("F1", "text", "Naam locatie"),
+        ("G1", "text", "Bevestigd via App?"),
+        ("H1", "text", "Toegewezen werknemers"),
+        ("I1", "text", "Toegewezen voertuigen"),
+        ("J1", "text", "Toegewezen materialen"),
+        ("K1", "text", "Info"),
+        ("A2", "number", "43459"),
+        ("B2", "text", "11:30"),
+        ("C2", "text", "14:30"),
+        ("D2", "text", "Van Rompaey Marcus"),
+        ("E2", "text", "Kantoor / W / VRP"),
+        ("F2", "text", "Van Rompaey Marcus"),
+        ("G2", "text", "Neen"),
+        ("H2", "text", ". ANNULATIE"),
+    ];
+    rows.into_iter()
+        .map(|(a1, kind, value)| (("Sheet 1".to_string(), a1.to_string()), (kind.to_string(), value.to_string())))
+        .collect()
+}
+
+fn assert_reference_cells(
+    label: &str,
+    actual: &BTreeMap<(String, String), (String, String)>,
+    expected: &BTreeMap<(String, String), (String, String)>,
+) {
+    let actual_keys: BTreeSet<_> = actual.keys().cloned().collect();
+    let expected_keys: BTreeSet<_> = expected.keys().cloned().collect();
+    assert_eq!(actual_keys, expected_keys, "{label}: cell addresses differ from the reference set");
+    for (key, (ek, ev)) in expected {
+        let (ak, av) = actual.get(key).expect("checked key set");
+        assert_eq!(ak, ek, "{label}: {key:?} kind differs");
+        assert!(same_value(ek, av, ev), "{label}: {key:?} value {av:?} != {ev:?}");
+    }
+}
+
+/// Regression for the P0 tdf122336.xlsx loss. It checks the **source** XML cell count and the
+/// reference values (LO FODS: 19 non-empty cells) before and after the export/re-read pass, so a
+/// model-to-model comparison can no longer hide a whole-sheet drop.
+fn probe_tdf122336_regression() {
+    let spike = manifest_dir();
+    let evidence = evidence_root();
+    fs::create_dir_all(&evidence).expect("evidence root");
+    let sample = spike.join("samples/tdf122336.xlsx");
+    let bytes = fs::read(&sample).expect("read tdf122336 sample");
+    let source_map = unzip_map(&bytes);
+    let source_sheet = String::from_utf8_lossy(
+        source_map
+            .get("xl/worksheets/sheet1.xml")
+            .expect("source sheet part"),
+    );
+    let source_cell_elements = source_sheet.matches("<x:c ").count();
+    let source_v_elements = source_sheet.matches("<x:v>").count();
+    let source_empty_v = source_sheet.matches("<x:v></x:v>").count();
+    assert_eq!(source_cell_elements, 22, "source XML has 22 cell elements");
+    assert_eq!(source_v_elements - source_empty_v, 19, "source XML has 19 non-empty values");
+
+    let (wb, report) = read_xlsx(&bytes).expect("read tdf122336 with patched craft-xlsx");
+    assert_eq!(wb.sheets.len(), 1);
+    assert_eq!(wb.sheet(0).expect("sheet").name, "Sheet 1");
+    let expected = tdf122336_expected_cells();
+    let imported = nonempty_cell_map(&wb);
+    assert_eq!(imported.len(), 19, "import should recover 19 non-empty cells, got {}", imported.len());
+    assert_reference_cells("import", &imported, &expected);
+    assert!(report.warnings.is_empty(), "no dropped-cell warning expected after fix: {:?}", report.warnings);
+    let imported_stored: usize = wb.sheets.iter().map(|s| s.cells.len()).sum();
+    assert!(imported_stored >= 19, "stored cells cover the 19 non-empty cells");
+
+    let exported = write_xlsx(&wb).expect("export tdf122336 like the probe does");
+    let (back, back_report) = read_xlsx(&exported).expect("re-read exported tdf122336");
+    let roundtrip = nonempty_cell_map(&back);
+    assert_eq!(roundtrip.len(), 19, "roundtrip should keep 19 non-empty cells, got {}", roundtrip.len());
+    assert_reference_cells("roundtrip", &roundtrip, &expected);
+    assert!(back_report.warnings.is_empty(), "roundtrip warnings: {:?}", back_report.warnings);
+    let roundtrip_stored: usize = back.sheets.iter().map(|s| s.cells.len()).sum();
+    let (model_diff, _model_preview) = compare_workbooks(&wb, &back);
+    // Style metadata is intentionally normalized on write (see overlapping-cell-styles), so the
+    // model-level Debug comparison is recorded rather than required zero; the value/count
+    // assertions above are the gate against a model-to-model false green.
+
+    let mut tsv = String::from("sheet\tcell\tkind\tvalue\tmatches_reference\n");
+    for ((sheet, cell), (kind, value)) in &imported {
+        tsv.push_str(&format!(
+            "{}\t{}\t{}\t{}\ttrue\n",
+            escape_text(sheet),
+            cell,
+            kind,
+            escape_text(value)
+        ));
+    }
+    fs::write(evidence.join("tdf122336-import.tsv"), &tsv).expect("write import values");
+    let mut roundtrip_tsv = String::from("sheet\tcell\tkind\tvalue\tmatches_reference\n");
+    for ((sheet, cell), (kind, value)) in &roundtrip {
+        roundtrip_tsv.push_str(&format!(
+            "{}\t{}\t{}\t{}\ttrue\n",
+            escape_text(sheet),
+            cell,
+            kind,
+            escape_text(value)
+        ));
+    }
+    fs::write(evidence.join("tdf122336-roundtrip.tsv"), &roundtrip_tsv)
+        .expect("write roundtrip values");
+    let summary = format!(
+        "source=spikes/nekooffice-gridcraft/samples/tdf122336.xlsx\n\
+         reference=spikes/nekooffice-gridcraft/evidence/lo/fods/samples/xlsx/tdf122336.fods (19 non-empty cells)\n\
+         source_cell_elements={source_cell_elements}\n\
+         source_nonempty_values={}\n\
+         import_stored_cells={imported_stored}\n\
+         import_nonempty_cells={}\n\
+         import_warnings={}\n\
+         export_bytes={}\n\
+         roundtrip_stored_cells={roundtrip_stored}\n\
+         roundtrip_nonempty_cells={}\n\
+         roundtrip_warnings={}\n\
+         model_diff={model_diff}\n",
+        source_v_elements - source_empty_v,
+        imported.len(),
+        report.warnings.len(),
+        exported.len(),
+        roundtrip.len(),
+        back_report.warnings.len(),
+    );
+    fs::write(evidence.join("tdf122336-summary.txt"), &summary).expect("write tdf122336 summary");
+    println!(
+        "tdf122336-regression: source_cells={source_cell_elements} source_nonempty={} import_stored={imported_stored} import_nonempty={} warnings={} export_bytes={} roundtrip_stored={roundtrip_stored} roundtrip_nonempty={} roundtrip_warnings={} model_diff={model_diff}",
+        source_v_elements - source_empty_v,
+        imported.len(),
+        report.warnings.len(),
+        exported.len(),
+        roundtrip.len(),
+        back_report.warnings.len()
+    );
 }
 
 fn probe_lo_readback() {
@@ -1249,7 +1427,7 @@ fn probe_lo_readback() {
     }
     let mut out = rows.join("\n");
     out.push('\n');
-    fs::write(spike.join("evidence/lo-cross-readback.tsv"), out)
+    fs::write(evidence_root().join("lo-cross-readback.tsv"), out)
         .expect("write lo-cross-readback.tsv");
     println!("lo-readback: files_bad={bad_total}");
 }
@@ -1264,6 +1442,7 @@ fn main() {
     probe_xlsx_unknown_parts();
     probe_ods_import_and_loss();
     probe_selection_and_ranges();
+    probe_tdf122336_regression();
     let (passed, failed) = probe_external_samples();
     probe_lo_readback();
     println!("external-samples-summary: passed={passed} failed={failed}");

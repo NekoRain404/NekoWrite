@@ -7,6 +7,9 @@ description = "NKO-009 Gridcraft fixed-revision build/format/recalc probe (no pr
 
 # Own workspace: keep the spike independent from NekoWite's root workspace.
 [workspace]
+# The NKO-009 P0 proof keeps its modified craft-xlsx copy outside this workspace; it is wired in
+# below as a [patch] for the same pinned craft-libs revision. The reference clones stay untouched.
+exclude = ["patched"]
 
 [dependencies]
 gridcraft-core = { path = "../../references/nekooffice/gridcraft/crates/core" }
@@ -17,3 +20,7 @@ gridcraft-calc = { path = "../../references/nekooffice/gridcraft/crates/calc" }
 gridcraft-xlsx = { path = "../../references/nekooffice/gridcraft/crates/xlsx" }
 gridcraft-engine = { path = "../../references/nekooffice/gridcraft/crates/engine" }
 zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }
+
+# The isolated P0 proof: only the copied craft-xlsx crate differs from craft-libs d525cf04.
+[patch."https://github.com/storytold/craft-libs"]
+craft-xlsx = { path = "patched/craft-libs/crates/xlsx" }

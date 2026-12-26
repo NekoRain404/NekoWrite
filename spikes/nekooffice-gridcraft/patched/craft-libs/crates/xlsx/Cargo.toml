@@ -1,0 +1,24 @@
+[package]
+name = "craft-xlsx"
+description = "Excel workbooks (.xlsx, .xlsm, SpreadsheetML in an OPC package) and binary workbooks (.xlsb): the workbook part, shared strings, the styles tables and a worksheet's rows and cells as a stream, with every other part reachable for the caller."
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/storytold/craft-libs"
+publish = false
+
+# Standalone manifest for the isolated NKO-009 patched-crate proof. The dependencies are the same
+# pinned craft-libs revision and registry versions as the fixed gridcraft/Cargo.lock; tests/ and
+# dev-dependencies of the upstream crate are not built by the spike workspace.
+[workspace]
+
+[features]
+test-support = []
+
+[dependencies]
+craft-drawingml = { git = "https://github.com/storytold/craft-libs", rev = "d525cf04982a102cd219b437c96f4823b831d436" }
+craft-opc = { git = "https://github.com/storytold/craft-libs", rev = "d525cf04982a102cd219b437c96f4823b831d436" }
+craft-sheet = { git = "https://github.com/storytold/craft-libs", rev = "d525cf04982a102cd219b437c96f4823b831d436" }
+craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "d525cf04982a102cd219b437c96f4823b831d436" }
+thiserror = "2"

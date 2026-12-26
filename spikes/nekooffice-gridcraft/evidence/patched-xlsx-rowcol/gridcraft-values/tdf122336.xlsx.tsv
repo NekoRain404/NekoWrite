@@ -1,0 +1,23 @@
+#meta	date_system	D1900
+Sheet 1	A1	text	Uitvoeringsdatum	
+Sheet 1	B1	text	Starttijd	
+Sheet 1	C1	text	Eindtijd	
+Sheet 1	D1	text	Klantnaam	
+Sheet 1	E1	text	Omschrijving	
+Sheet 1	F1	text	Naam locatie	
+Sheet 1	G1	text	Bevestigd via App?	
+Sheet 1	H1	text	Toegewezen werknemers	
+Sheet 1	I1	text	Toegewezen voertuigen	
+Sheet 1	J1	text	Toegewezen materialen	
+Sheet 1	K1	text	Info	
+Sheet 1	A2	number	43459	
+Sheet 1	B2	text	11:30	
+Sheet 1	C2	text	14:30	
+Sheet 1	D2	text	Van Rompaey Marcus	
+Sheet 1	E2	text	Kantoor / W / VRP	
+Sheet 1	F2	text	Van Rompaey Marcus	
+Sheet 1	G2	text	Neen	
+Sheet 1	H2	text	. ANNULATIE	
+Sheet 1	I2	text		
+Sheet 1	J2	text		
+Sheet 1	K2	text		

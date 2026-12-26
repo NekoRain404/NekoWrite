@@ -1,0 +1,12 @@
+source=spikes/nekooffice-gridcraft/samples/tdf122336.xlsx
+reference=spikes/nekooffice-gridcraft/evidence/lo/fods/samples/xlsx/tdf122336.fods (19 non-empty cells)
+source_cell_elements=22
+source_nonempty_values=19
+import_stored_cells=22
+import_nonempty_cells=19
+import_warnings=0
+export_bytes=4402
+roundtrip_stored_cells=22
+roundtrip_nonempty_cells=19
+roundtrip_warnings=0
+model_diff=11

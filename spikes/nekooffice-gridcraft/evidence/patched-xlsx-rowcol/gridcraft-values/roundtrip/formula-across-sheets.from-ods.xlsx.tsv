@@ -1,0 +1,53 @@
+#meta	date_system	D1900
+indiceOrga	A1	number	1.4965	
+indiceOrga	A2	number	-0.1459	
+Calculation	A1	text	Semi //	
+Calculation	B1	text	Colonne a	
+Calculation	D1	text	Colonne b	
+Calculation	G1	number	1.4965	
+Calculation	B2	text	bas (1)	
+Calculation	C2	text	haut (n)	
+Calculation	D2	text	bas (1)	
+Calculation	E2	text	haut (n)	
+Calculation	G2	number	-0.1459	
+Calculation	B3	text	L	
+Calculation	C3	text	L	
+Calculation	D3	text	L	
+Calculation	E3	text	L	
+Calculation	A4	text	Indice	
+Calculation	B4	number	1.4666	
+Calculation	C4	number	1.487	
+Calculation	E4	number	1.4907	
+Calculation	A5	text	titre	
+Calculation	B5	number	0.20493488690884	
+Calculation	C5	number	0.0651130911583265	
+Calculation	D5	number	0.0651130911583265	
+Calculation	E5	number	0.0397532556545581	
+Calculation	A6	text	rapport	
+Calculation	B6	number	0.257758620689653	
+Calculation	C6	number	0.069648093841641	
+Calculation	D6	number	0.069648093841641	
+Calculation	E6	number	0.0413990007137761	
+Calculation	A7	text	débit	
+Calculation	B7	number	12.0775862068965	
+Calculation	C7	number	10.2712609970674	
+Calculation	E7	number	10	
+Calculation	A9	text	Aexp	
+Calculation	B9	number	9.60246744345442	
+Calculation	D9	number	9.60246744345442	
+Data	A1	number	66	
+Data	B1	number	170	
+Data	C1	text	(b)	
+Data	D1	number	107	
+Data	A2	text	L0a	
+Data	B2	text	Lna	
+Data	C2	text	L0b	
+Data	D2	text	Lnb	
+Data	A3	number	1.4666	
+Data	B3	number	1.487	
+Data	C3	number	1.487	
+Data	D3	number	1.4907	
+Data	A4	number	12.0775862068965	
+Data	B4	number	10.2712609970674	
+Data	C4	number	10.2712609970674	
+Data	D4	number	10	

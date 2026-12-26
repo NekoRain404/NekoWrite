@@ -1,0 +1,9 @@
+#meta	date_system	D1900
+Sheet1	A1	text	Price	
+Sheet1	B1	text	Double	
+Sheet1	A2	number	1	
+Sheet1	B2	number	2	Table1[@Price]*2
+Sheet1	A3	number	2	
+Sheet1	B3	number	4	Table1[@Price]*2
+Sheet1	A4	number	3	
+Sheet1	B4	number	6	Table1[@Price]*2
