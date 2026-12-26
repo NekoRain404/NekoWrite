@@ -1,0 +1,18 @@
+fdo60842	contains	office:value-type="date"	true
+fdo60842	contains	office:date-value="2012-02-18T00:00:00.0Z"	true
+fdo60842	contains	office:date-value="2012-04-01T00:00:00.0Z"	true
+fdo60842	contains	office:date-value="2012-03-25T00:00:00.0Z"	true
+fdo60842	contains	office:date-value="2012-03-28T00:00:00.0Z"	true
+fdo60842	contains	office:value-type="float"	true
+fdo60842	contains	office:value="500000.00"	true
+fdo60842	contains	office:string-value="USD"	true
+fdo60842	contains	style:data-style-name="N10030"	true
+fdo60842	contains	style:data-style-name="N10004"	true
+fdo60842	contains	style:data-style-name="N10100"	true
+fdo60842	date-value-count	4
+fdo60842	float-value-count	2
+fdo60842	wordcraft-plain-text	\t\tThis text should not appear\t\t\t\t\t\t
+
+tdf112123	contains-text-date	true
+tdf112123	raw-empty-date-style-preserved	true
+tdf112123	wordcraft-plain-text-chars	0

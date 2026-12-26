@@ -1,0 +1,15 @@
+fodt	check	pass	detail
+from-docx	text_lines	true	['Wordcraft Styled Heading', 'Plain body text with bold run and italic run.', 'Centered colored line']
+from-docx	heading_outline_level	true	{'style-name': 'Heading_20_1', 'outline-level': '1'}
+from-docx	heading_style_20pt	true	font-size=20pt
+from-docx	bold_run_bold_14pt	true	font-weight=bold font-size=14pt
+from-docx	italic_run_italic	true	font-style=italic
+from-docx	centered_align	true	text-align=center
+from-docx	centered_color_bold	true	color=#c00000 font-weight=bold
+from-odt	text_lines	true	['Wordcraft Styled Heading', 'Plain body text with bold run and italic run.', 'Centered colored line']
+from-odt	heading_outline_level	true	{'style-name': 'Heading_20_1', 'outline-level': '1'}
+from-odt	heading_style_20pt	true	font-size=20pt
+from-odt	bold_run_bold_14pt	true	font-weight=bold font-size=14pt
+from-odt	italic_run_italic	true	font-style=italic
+from-odt	centered_align	true	text-align=center
+from-odt	centered_color_bold	true	color=#c00000 font-weight=bold

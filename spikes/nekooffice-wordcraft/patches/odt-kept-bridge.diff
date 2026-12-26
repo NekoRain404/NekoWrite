@@ -1,0 +1,187 @@
+--- a/crates/doc/src/kept.rs
++++ b/crates/doc/src/kept.rs
+@@ -77,6 +77,12 @@
+     /// The document's style definitions' [`styles_fingerprint`] when read: while it is the
+     /// same, the file's own style definitions can be written as they were.
+     pub styles_fp: Option<u64>,
++    /// What the ODT format would write for each style definition when read, by its kept key.
++    /// Shared-model kept markup carries this per-definition map; the WordCraft ODT writer uses
++    /// it to decide which common styles may be written as read.
++    pub style_prints: BTreeMap<String, u64>,
++    /// The document style id each kept style definition was read into, by kept key.
++    pub style_ids: BTreeMap<String, String>,
+     /// The document's page setup's [`pages_fingerprint`] when read: while it is the same, the
+     /// file's own page layouts and master pages can be written as they were.
+     pub pages_fp: Option<u64>,
+--- a/crates/docx/src/model_bridge.rs
++++ b/crates/docx/src/model_bridge.rs
+@@ -266,6 +266,7 @@
+         passthrough,
+         glossary,
+         missing_pictures,
++        kept,
+         ..
+     } = source;
+ 
+@@ -291,10 +292,77 @@
+     document.passthrough = passthrough;
+     document.glossary = glossary.into_iter().map(|g| glossary_value_from_shared(g, &mut graphics)).collect::<Result<_, _>>()?;
+     document.missing_pictures = missing_pictures_from_shared(missing_pictures)?;
++    document.kept = kept_from_shared(kept);
+     document.fit_state = fit_state;
+     Ok(document)
+ }
+ 
++/// The shared model's kept markup as WordCraft's. Both models key it by their own paragraph
++/// and table fingerprints, so this is a field-for-field copy and only valid while the shared
++/// model keeps the same content through the bridge.
++fn kept_from_shared(source: craft_wordmodel::kept::Kept) -> wordcraft_doc::kept::Kept {
++    let Some(k) = source.get() else { return Default::default() };
++    wordcraft_doc::kept::Kept::new(wordcraft_doc::kept::KeptXml {
++        format: k.format.clone(),
++        paras: k.paras.clone(),
++        tables: k.tables.clone(),
++        pending_tables: k.pending_tables.clone(),
++        wraps: k.wraps.clone(),
++        pending_wraps: k.pending_wraps.clone(),
++        twin_wraps: k.twin_wraps.clone(),
++        table_wraps: k.table_wraps.clone(),
++        pending_table_wraps: k.pending_table_wraps.clone(),
++        indexes: k.indexes.clone(),
++        pending_indexes: k.pending_indexes.clone(),
++        groups: k.groups.clone(),
++        pending_groups: k.pending_groups.clone(),
++        story_fps: k.story_fps.clone(),
++        comment_fps: k.comment_fps.clone(),
++        defs: k.defs.clone(),
++        pending: k.pending.clone(),
++        bytes: k.bytes,
++        order: k.order.clone(),
++        files: k.files.clone(),
++        styles_fp: None,
++        style_prints: k.style_prints.clone(),
++        style_ids: k.style_ids.clone(),
++        pages_fp: k.pages_fp,
++        section_masters: k.section_masters.clone(),
++    })
++}
++
++/// WordCraft's kept markup as the shared model's, preserving ODT's source markup across the
++/// format bridge.
++fn kept_to_shared(source: &wordcraft_doc::kept::Kept) -> craft_wordmodel::kept::Kept {
++    let Some(k) = source.get() else { return Default::default() };
++    craft_wordmodel::kept::Kept::new(craft_wordmodel::kept::KeptXml {
++        format: k.format.clone(),
++        paras: k.paras.clone(),
++        tables: k.tables.clone(),
++        pending_tables: k.pending_tables.clone(),
++        wraps: k.wraps.clone(),
++        pending_wraps: k.pending_wraps.clone(),
++        twin_wraps: k.twin_wraps.clone(),
++        table_wraps: k.table_wraps.clone(),
++        pending_table_wraps: k.pending_table_wraps.clone(),
++        indexes: k.indexes.clone(),
++        pending_indexes: k.pending_indexes.clone(),
++        groups: k.groups.clone(),
++        pending_groups: k.pending_groups.clone(),
++        story_fps: k.story_fps.clone(),
++        comment_fps: k.comment_fps.clone(),
++        defs: k.defs.clone(),
++        pending: k.pending.clone(),
++        bytes: k.bytes,
++        order: k.order.clone(),
++        files: k.files.clone(),
++        style_prints: k.style_prints.clone(),
++        style_ids: k.style_ids.clone(),
++        pages_fp: k.pages_fp,
++        section_masters: k.section_masters.clone(),
++    })
++}
++
+ // ---------------------------------------------------------------------------
+ // To Shared Model (from WordCraft Document)
+ // ---------------------------------------------------------------------------
+@@ -466,6 +534,7 @@
+     document.passthrough = source.passthrough.clone();
+     document.glossary = source.glossary.iter().map(glossary_value_to_shared).collect::<Result<_, _>>()?;
+     document.missing_pictures = missing_pictures_to_shared(&source.missing_pictures)?;
++    document.kept = kept_to_shared(&source.kept);
+ 
+     // Handle fit_state preservation through custom XML passthrough
+     if let Some(fit) = &source.fit_state {
+--- a/crates/formats/src/tests.rs
++++ b/crates/formats/src/tests.rs
+@@ -418,6 +418,52 @@
+     assert_eq!(back.core.creator, "Ada Writer");
+ }
+ 
++/// ODT source markup kept by `craft-odf` must survive the WordCraft shared-model bridge:
++/// typed table cells with empty text paragraphs and an empty live date field.
++#[test]
++fn odt_kept_markup_survives_the_shared_model_bridge() {
++    let content = concat!(
++        r#"<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" "#,
++        r#"xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" "#,
++        r#"xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" "#,
++        r#"xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" "#,
++        r#"xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0">"#,
++        r#"<office:automatic-styles><number:date-style style:name="N1"><number:year/></number:date-style>"#,
++        r#"<style:style style:name="ce1" style:family="table-cell" style:data-style-name="N1"/>"#,
++        r#"</office:automatic-styles><office:body><office:text><table:table table:name="T">"#,
++        r#"<table:table-column/><table:table-row>"#,
++        r#"<table:table-cell table:style-name="ce1" office:value-type="date" office:date-value="2012-02-18"><text:p/></table:table-cell>"#,
++        r#"<table:table-cell office:value-type="float" office:value="500000.00"><text:p/></table:table-cell>"#,
++        r#"<table:table-cell office:value-type="string" office:string-value="USD"><text:p/></table:table-cell>"#,
++        r#"</table:table-row></table:table><text:p><text:date style:data-style-name=""/></text:p>"#,
++        r#"</office:text></office:body></office:document-content>"#,
++    );
++    let mut zip = craft_zip::Writer::new();
++    zip.add("mimetype", crate::odt::TEXT_MIME.as_bytes(), craft_zip::Compression::Stored).unwrap();
++    zip.add("content.xml", content.as_bytes(), craft_zip::Compression::Stored).unwrap();
++    let bytes = zip.finish().unwrap();
++    let doc = import("odt", &bytes).unwrap().unwrap();
++    let saved = export("odt", &doc).unwrap().unwrap();
++    let mut archive = craft_zip::Archive::open(
++        &saved,
++        craft_zip::Limits { max_entries: 1000, max_total_bytes: 16 << 20 },
++    )
++    .unwrap();
++    let output = String::from_utf8(archive.read("content.xml", 16 << 20).unwrap().unwrap()).unwrap();
++    for expected in [
++        r#"office:value-type="date""#,
++        r#"office:date-value="2012-02-18""#,
++        r#"office:value-type="float""#,
++        r#"office:value="500000.00""#,
++        r#"office:value-type="string""#,
++        r#"office:string-value="USD""#,
++        r#"style:data-style-name="N1""#,
++        r#"<text:date style:data-style-name=""/>"#,
++    ] {
++        assert!(output.contains(expected), "ODT kept markup lost {expected}: {output}");
++    }
++}
++
+ #[test]
+ fn open_document_import_on_reports_section_conversion_errors() {
+     // Original synthetic ODT, OTT and FODT without a page layout, so they use the supplied paper size.
+--- a/crates/engine/tests/it/date_fields.rs
++++ b/crates/engine/tests/it/date_fields.rs
+@@ -284,3 +284,18 @@
+     let reopened = wordcraft_engine::io::open_bytes("reopened.docx", &written).unwrap();
+     assert_correct(&reopened);
+ }
++
++/// An ODT `text:date` with no cached result opens as a DATE field and the engine fills its
++/// display with today's date, as it does for DOCX date fields.
++#[test]
++fn an_empty_odt_date_field_refreshes_on_open() {
++    let content = r#"<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"><office:body><office:text><text:p><text:date style:data-style-name=""/></text:p></office:text></office:body></office:document-content>"#;
++    let mut zw = craft_zip::Writer::new();
++    zw.add("mimetype", b"application/vnd.oasis.opendocument.text", craft_zip::Compression::Stored).unwrap();
++    zw.add("content.xml", content.as_bytes(), craft_zip::Compression::Stored).unwrap();
++    let d = wordcraft_engine::io::open_bytes("date.odt", &zw.finish().unwrap()).expect("opens");
++    let got = fields(&d);
++    assert_eq!(got.len(), 1);
++    assert_eq!(got[0].0, "DATE");
++    assert_eq!(got[0].1, wordcraft_engine::cmd::insert::format_date(wordcraft_engine::cmd::insert::default_date_picture(None)));
++}

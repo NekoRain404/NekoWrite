@@ -4,18 +4,21 @@
 # NOT fixed NKO-015 kernel evidence and NOT product evidence: the system soffice is used only
 # as an independent reference application to open/convert files and read back text/styles.
 # All LibreOffice profile/HOME state stays under the ignored repo-local cache; outputs stay in
-# spikes/nekooffice-wordcraft/evidence/lo/.
+# spikes/nekooffice-wordcraft/evidence/lo/ (or NKO_WORDCRAFT_EVIDENCE_DIR/lo for a patched probe).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SPIKE="$ROOT/spikes/nekooffice-wordcraft"
+EVIDENCE="${NKO_WORDCRAFT_EVIDENCE_DIR:-$SPIKE/evidence}"
+PROBE_MANIFEST="${NKO_WORDCRAFT_PROBE_MANIFEST:-$SPIKE/Cargo.toml}"
 CACHE="$ROOT/references/nekooffice/.spike-wordcraft/lo-ref"
 PROFILE="$CACHE/profile"
 LO_HOME="$CACHE/home"
-OUT="$SPIKE/evidence/lo"
-LOG="$SPIKE/evidence/lo-run.log"
-CONV_TSV="$SPIKE/evidence/lo-conversions.tsv"
+OUT="$EVIDENCE/lo"
+LOG="$EVIDENCE/lo-run.log"
+CONV_TSV="$EVIDENCE/lo-conversions.tsv"
 SOFFICE="${SOFFICE:-soffice}"
+export NKO_WORDCRAFT_EVIDENCE_DIR="$EVIDENCE"
 
 mkdir -p "$PROFILE" "$LO_HOME/config" "$LO_HOME/cache"
 rm -rf "$OUT"
@@ -61,7 +64,7 @@ for f in "$SPIKE"/samples/*.docx "$SPIKE"/samples/*.odt "$SPIKE"/samples/*.doc; 
 done
 
 # 2. Wordcraft-exported real samples (readable roundtrip outputs).
-for f in "$SPIKE"/evidence/roundtrip/*.docx "$SPIKE"/evidence/roundtrip/*.odt; do
+for f in "$EVIDENCE"/roundtrip/*.docx "$EVIDENCE"/roundtrip/*.odt; do
   [ -f "$f" ] || continue
   base=$(basename "$f")
   stem=${base%.*}
@@ -69,7 +72,7 @@ for f in "$SPIKE"/evidence/roundtrip/*.docx "$SPIKE"/evidence/roundtrip/*.odt; d
 done
 
 # 3. Generated styled Wordcraft DOCX/ODT: text, style (FODT), and cross-format conversion.
-GEN="$SPIKE/evidence/generated"
+GEN="$EVIDENCE/generated"
 lo_convert "generated-docx-txt" "$GEN/wordcraft-styled.docx" "txt:Text" "$OUT/txt/from-docx" "wordcraft-styled.txt"
 lo_convert "generated-docx-fodt" "$GEN/wordcraft-styled.docx" "fodt" "$OUT/fodt/from-docx" "wordcraft-styled.fodt"
 lo_convert "generated-docx-to-odt" "$GEN/wordcraft-styled.docx" "odt" "$OUT/cross/from-docx" "wordcraft-styled.odt"
@@ -78,12 +81,13 @@ lo_convert "generated-odt-fodt" "$GEN/wordcraft-styled.odt" "fodt" "$OUT/fodt/fr
 lo_convert "generated-odt-to-docx" "$GEN/wordcraft-styled.odt" "docx" "$OUT/cross/from-odt" "wordcraft-styled.docx"
 
 # 4. Text comparison: Wordcraft plain_text vs LO txt export.
-python3 - "$SPIKE" <<'PY'
+python3 - "$SPIKE" "$EVIDENCE" <<'PY'
 import pathlib, sys
 
 spike = pathlib.Path(sys.argv[1])
-wc_dir = spike / "evidence/wordcraft-text"
-out = spike / "evidence/lo"
+evidence = pathlib.Path(sys.argv[2])
+wc_dir = evidence / "wordcraft-text"
+out = evidence / "lo"
 
 def norm(s: str) -> str:
     s = s.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
@@ -120,16 +124,17 @@ for expected_path in sorted(wc_dir.glob("*.txt")):
             f"{stem}\t{group}\t{lo_path.name}\t{len(expected)}\t{len(lo)}\t{str(eq).lower()}\t"
             f"{norm(expected)[:120]!r}\t{norm(lo)[:120]!r}"
         )
-(spike / "evidence/lo/text-compare.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+(evidence / "lo/text-compare.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
 print(f"text-compare: rows={len(rows)-1} mismatches={mismatches}")
 PY
 
 # 5. Style readback from LO's FODT output for the generated styled DOCX and ODT.
-if ! python3 - "$SPIKE" <<'PY'
+if ! python3 - "$SPIKE" "$EVIDENCE" <<'PY'
 import pathlib, sys
 import xml.etree.ElementTree as ET
 
 spike = pathlib.Path(sys.argv[1])
+evidence = pathlib.Path(sys.argv[2])
 NS = {
     "office": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
     "style": "urn:oasis:names:tc:opendocument:xmlns:style:1.0",
@@ -149,10 +154,10 @@ rows = ["fodt\tcheck\tpass\tdetail"]
 all_ok = True
 
 for name, rel in [
-    ("from-docx", "evidence/lo/fodt/from-docx/wordcraft-styled.fodt"),
-    ("from-odt", "evidence/lo/fodt/from-odt/wordcraft-styled.fodt"),
+    ("from-docx", "lo/fodt/from-docx/wordcraft-styled.fodt"),
+    ("from-odt", "lo/fodt/from-odt/wordcraft-styled.fodt"),
 ]:
-    path = spike / rel
+    path = evidence / rel
     if not path.exists():
         rows.append(f"{name}\tfile_exists\tfalse\t{path}")
         all_ok = False
@@ -239,7 +244,7 @@ for name, rel in [
     check("centered_color_bold", c_tp.get("color") == "#c00000" and c_tp.get("font-weight") == "bold",
           f"color={c_tp.get('color')} font-weight={c_tp.get('font-weight')}")
 
-(spike / "evidence/lo/style-readback.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+(evidence / "lo/style-readback.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
 print(f"style-readback: rows={len(rows)-1} all_ok={all_ok}")
 if not all_ok:
     sys.exit(1)
@@ -254,15 +259,16 @@ export CARGO_HOME="$ROOT/references/nekooffice/.spike-wordcraft/cargo-home"
 export CARGO_TARGET_DIR="$ROOT/apps/desktop/src-tauri/target/nekooffice-wordcraft-spike"
 export CRAFT_I18N_DIR="$ROOT/references/nekooffice/.spike-wordcraft/craft-i18n"
 export CARGO_INCREMENTAL=0
-cargo run --locked --offline --manifest-path "$SPIKE/Cargo.toml" \
-  2>&1 | tee "$SPIKE/evidence/lo-cross-probe-run.log" | grep -E "^lo-cross:|^external-samples|^all wordcraft" || failures=$((failures + 1))
+cargo run --locked --offline --manifest-path "$PROBE_MANIFEST" \
+  2>&1 | tee "$EVIDENCE/lo-cross-probe-run.log" | grep -E "^lo-cross:|^external-samples|^all wordcraft" || failures=$((failures + 1))
 
 # 7. Fail only on LO conversion failures, generated style check failures, or Wordcraft
 # readback of the cross-format files (real sample text differences are reported in TSVs).
-if ! python3 - "$SPIKE" <<'PY'
+if ! python3 - "$SPIKE" "$EVIDENCE" <<'PY'
 import pathlib, sys
 spike = pathlib.Path(sys.argv[1])
-rows = (spike / "evidence/lo-cross-readback.tsv").read_text(encoding="utf-8").splitlines()[1:]
+evidence = pathlib.Path(sys.argv[2])
+rows = (evidence / "lo-cross-readback.tsv").read_text(encoding="utf-8").splitlines()[1:]
 bad = []
 for line in rows:
     cols = line.split("\t")

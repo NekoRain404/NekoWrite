@@ -1,0 +1,3 @@
+﻿Wordcraft Styled Heading
+Plain body text with bold run and italic run.
+Centered colored line

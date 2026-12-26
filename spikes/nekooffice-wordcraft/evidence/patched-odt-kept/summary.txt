@@ -1,0 +1,75 @@
+NKO-008 Wordcraft ODT kept-bridge patch evidence
+Date: 2026-12-26
+
+Scope / fixed revisions
+- Reference clones under references/nekooffice/ remain unchanged at their fixed revisions
+  (Wordcraft 03aa92e062aef3b340476a6aca43a7f24d775e37; craft-libs
+  c09cc994ba803972cbf7ae7f0c911035a6f43ce4; craft-i18n
+  02f5956811881daad9ea25c87501671b1e140a97).
+- Patched validation uses a .git-less copy of Wordcraft crates at
+  spikes/nekooffice-wordcraft/patched/wordcraft and the probe copy at
+  spikes/nekooffice-wordcraft/patched-probe.
+- Patch: spikes/nekooffice-wordcraft/patches/odt-kept-bridge.diff
+  (WordCraft crates/doc/src/kept.rs, docx/src/model_bridge.rs, plus regression tests).
+- No product source, product docs, root Cargo.toml/Cargo.lock, AGENTS.md, design specs or
+  other spikes were changed. No license decisions.
+
+Patch result
+- WordCraft's shared-model bridge now copies craft_wordmodel::kept::Kept to/from
+  wordcraft_doc::kept::Kept; WordCraft's KeptXml gained the shared model's style_prints and
+  style_ids maps. The ODT source markup kept by craft-odf therefore survives import/export.
+- External 10-sample probe: passed=10 failed=0 rows=10 (same row counts as fixed baseline).
+- fdo60842.odt:
+  * exported <table:table> markup is byte-identical to the input table (1886 bytes);
+  * 4 office:date-value, 2 office:value="500000.00", office:string-value="USD",
+    office:value-type date/float/string and data styles N10030/N10004/N10100 preserved;
+  * LO txt of the patched roundtrip is byte-identical to LO txt of the original sample
+    (18/02/2012, USD, 01/04/2012, 500 000,00, 25/03/2012, 28/03/2012, 500 000,00);
+  * WordCraft model plain_text remains only the explicit cell text (formats API still has no
+    typed-cell model display value).
+- tdf112123.odt:
+  * exported paragraph is byte-identical to the input, including
+    <text:date style:data-style-name=""/>;
+  * LO txt of the patched roundtrip is byte-identical to the original sample (12/26/26 + space);
+  * formats API plain_text is still 0 chars (no clock); engine open_bytes test
+    date_fields::an_empty_odt_date_field_refreshes_on_open passes, confirming opened() ->
+    refresh_date_fields fills today's DATE result on the real engine open path.
+- space.odt and tdf45908_invoice.odt LO roundtrip txt now also match their original sample
+  txt exactly (previous model-generated outputs had whitespace/character-count differences).
+- All four ODT sample roundtrip txt outputs match the LO sample txt outputs byte-for-byte.
+
+Test / command results (patched copy, offline cache, repo-local target)
+- run-offline-patched.sh -> exit 0
+  * wordcraft-docx roundtrip::: 72 passed, 0 failed (same as fixed baseline)
+  * wordcraft-docx it: 470 passed, 0 failed (same)
+  * wordcraft-formats: 95 passed, 0 failed (94 baseline + 1 new kept-bridge regression)
+  * wordcraft-docbin: 3 passed, 2 ignored (same)
+  * wordcraft-validate -- --skip evidence_audit_tests: lib 309 passed, it 606 passed, 4 passed
+    (evidence_audit_tests 43 filtered; 10 audit tests require a git HEAD, impossible in the
+    required .git-less copied workspace; fixed baseline lib was 352 including those audit tests)
+  * wordcraft-layout: 1219 passed, 2 ignored; separate 8 passed (same)
+  * wordcraft-engine date_fields::an_empty_odt_date_field_refreshes_on_open: 1 passed
+  * patched probe: all probes passed, external-samples passed=10 failed=0
+- LO reference script against patched evidence:
+  NKO_WORDCRAFT_EVIDENCE_DIR=.../evidence/patched-odt-kept
+  NKO_WORDCRAFT_PROBE_MANIFEST=.../patched-probe/Cargo.toml
+  bash spikes/nekooffice-wordcraft/run-lo-reference.sh
+  -> exit 1 (same known 3 LO SIGABRT failures on comment-in-footnote.docx; original run also
+  exit 1 with the same 3): total 35 conversions, 32 exit 0, 3 exit 134; style readback 14/14
+  true; lo-cross-readback 2/2 ok; text-compare 7 mismatches (old 6): the extra mismatch is
+  fdo60842 roundtrip LO text now correctly showing typed values while WordCraft
+  model plain_text remains only explicit text; sample-vs-roundtrip LO text is byte-equal for
+  all ODT samples.
+- Fixed-revision reference logs and old evidence files remain untouched.
+
+Open items
+- WordCraft model cells still have no typed value/data-style fields; typed cell display text
+  and edits that force table regeneration still lose typed semantics. This patch only restores
+  no-edit ODT source-markup fidelity.
+- Empty live DATE formatting in the formats-only path remains unpopulated by design; engine
+  opened() refreshes it with WordCraft's default picture. LO uses its locale default.
+- comment-in-footnote.docx COMMENT-RANGE-UNPAIRED and system LO SIGABRT are separate DOCX
+  issues, not addressed here.
+- Patch is against the copied fixed Wordcraft 03aa92e; upstream merge/fork and pin bump are
+  still required before product integration. `kept` is in-memory only (serde-skipped) and is
+  not preserved through WordCraft native JSON.

@@ -1,0 +1,12 @@
+LO CONVERSION FAIL: sample-txt:comment-in-footnote.docx rc=134 produced=no
+LO CONVERSION FAIL: sample-fodt:comment-in-footnote.docx rc=134 produced=no
+LO CONVERSION FAIL: roundtrip-txt:comment-in-footnote.docx rc=134 produced=no
+text-compare: rows=22 mismatches=7
+style-readback: rows=14 all_ok=True
+external-samples: passed=10 failed=0 rows=10 validate_findings=2
+lo-cross: file=from-docx/wordcraft-styled.odt kind=odt bytes=13021 import=ok exact=true normalized=true validate=- chars=92
+lo-cross: file=from-odt/wordcraft-styled.docx kind=docx bytes=5577 import=ok exact=true normalized=true validate=Pass chars=92
+external-samples-summary: passed=10 failed=0
+all wordcraft probes passed
+lo-cross-readback: rows=2 bad=0
+LO reference checks failed: 3

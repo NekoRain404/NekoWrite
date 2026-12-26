@@ -1,0 +1,24 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running `apps/desktop/src-tauri/target/nekooffice-wordcraft-spike/debug/nekooffice-wordcraft-probe`
+docx-basic: bytes=6880 validate=Pass checks=58
+docx-unknown-part: preserved verbatim via rels+content-type over two saves
+odt: packaged=4303 flat=18573 round-trip text preserved
+patched-odt: fdo60842 date_values=4 float_values=2 tdf112123 has_date=true raw_empty_style=true
+legacy-doc: compressed+UTF-16 read; non-CFB rejected as error
+pagination: pages=7 body_pages=7 ms=45.00
+generated-styled: docx_bytes=7030 odt_bytes=4607 validate=Pass text="Wordcraft Styled Heading\nPlain body text with bold run and italic run.\nCentered colored line"
+external: file=comment-in-footnote.docx kind=docx bytes=1877 import=ok paras=3 tables=0 media=0 passthrough=0 chars=3 export=ok:9597 roundtrip=text-equal validate_in=Pass validate_out=Pass exact=0:- changed=6:[Content_Types].xml,_rels/.rels,word/_rels/document.xml.rels,word/comments.xml,word/document.xml,word/footnotes.xml dropped=0:- added=9:docProps/app.xml,docProps/core.xml,word/commentsExtended.xml,word/commentsExtensible.xml,word/commentsIds.xml,word/fontTable.xml,word/settings.xml,word/styles.xml,word/theme/theme1.xml customXml=0/0 note=
+external: file=fdo60842.odt kind=odt bytes=4300 import=ok paras=1 tables=1 media=0 passthrough=1 chars=36 export=ok:5249 roundtrip=text-equal validate_in=- validate_out=- exact=- changed=- dropped=- added=- customXml=- note=
+external: file=fdo65632.docx kind=docx bytes=12862 import=ok paras=1 tables=0 media=0 passthrough=10 chars=9 export=ok:9938 roundtrip=text-equal validate_in=Pass validate_out=Pass exact=4:customXml/item1.xml,customXml/itemProps1.xml,word/fontTable.xml,word/webSettings.xml changed=12:[Content_Types].xml,_rels/.rels,customXml/_rels/item1.xml.rels,docProps/app.xml,docProps/core.xml,word/_rels/document.xml.rels,word/document.xml,word/endnotes.xml,word/footnotes.xml,word/settings.xml,word/styles.xml,word/theme/theme1.xml dropped=0:- added=0:- customXml=2/3 note=customXml changed/dropped (2/3 exact)
+external: file=ofz592072640-1.doc kind=doc bytes=9728 import=ok paras=5 tables=0 media=0 passthrough=0 chars=27 export=- roundtrip=- validate_in=- validate_out=- exact=- changed=- dropped=- added=- customXml=- note=import only (no legacy DOC writer)
+external: file=sdt-picture-databinding.docx kind=docx bytes=2646 import=ok paras=1 tables=0 media=1 passthrough=4 chars=0 export=ok:8311 roundtrip=text-equal validate_in=Fail validate_out=Fail exact=3:customXml/item1.xml,customXml/itemProps1.xml,word/media/image1.png changed=5:[Content_Types].xml,_rels/.rels,customXml/_rels/item1.xml.rels,word/_rels/document.xml.rels,word/document.xml dropped=0:- added=6:docProps/app.xml,docProps/core.xml,word/fontTable.xml,word/settings.xml,word/styles.xml,word/theme/theme1.xml customXml=2/3 note=customXml changed/dropped (2/3 exact)
+external: file=space.odt kind=odt bytes=3839 import=ok paras=36 tables=0 media=0 passthrough=1 chars=1539 export=ok:6037 roundtrip=text-equal validate_in=- validate_out=- exact=- changed=- dropped=- added=- customXml=- note=
+external: file=tdf108806.docx kind=docx bytes=1315 import=ok paras=1 tables=0 media=0 passthrough=0 chars=78 export=ok:6878 roundtrip=text-equal validate_in=Pass validate_out=Pass exact=0:- changed=3:[Content_Types].xml,_rels/.rels,word/document.xml dropped=0:- added=7:docProps/app.xml,docProps/core.xml,word/_rels/document.xml.rels,word/fontTable.xml,word/settings.xml,word/styles.xml,word/theme/theme1.xml customXml=0/0 note=
+external: file=tdf108849.docx kind=docx bytes=1360 import=ok paras=2 tables=0 media=0 passthrough=0 chars=13 export=ok:6864 roundtrip=text-equal validate_in=Pass validate_out=Pass exact=0:- changed=3:[Content_Types].xml,_rels/.rels,word/document.xml dropped=0:- added=7:docProps/app.xml,docProps/core.xml,word/_rels/document.xml.rels,word/fontTable.xml,word/settings.xml,word/styles.xml,word/theme/theme1.xml customXml=0/0 note=
+external: file=tdf112123.odt kind=odt bytes=1673 import=ok paras=1 tables=0 media=0 passthrough=1 chars=0 export=ok:4337 roundtrip=text-equal validate_in=- validate_out=- exact=- changed=- dropped=- added=- customXml=- note=
+external: file=tdf45908_invoice.odt kind=odt bytes=4780 import=ok paras=9 tables=1 media=0 passthrough=0 chars=458 export=ok:6314 roundtrip=text-equal validate_in=- validate_out=- exact=- changed=- dropped=- added=- customXml=- note=
+external-samples: passed=10 failed=0 rows=10 validate_findings=2
+lo-cross: file=from-docx/wordcraft-styled.odt kind=odt bytes=13021 import=ok exact=true normalized=true validate=- chars=92
+lo-cross: file=from-odt/wordcraft-styled.docx kind=docx bytes=5577 import=ok exact=true normalized=true validate=Pass chars=92
+external-samples-summary: passed=10 failed=0
+all wordcraft probes passed
