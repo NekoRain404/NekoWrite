@@ -7107,7 +7107,7 @@ impl WriterCodecPort for WordcraftCodec {
         // 精确顺序见 §3.1.2；所有解析路径包在
         // std::panic::catch_unwind(AssertUnwindSafe(...)) 内；panic -> Unavailable。
         // 1. bytes.len() > MAX_WRITER_FILE_BYTES -> TooLarge
-        // 2. zip_preflight::check(bytes)?   // craft_zip::preflight + Archive 虚拟名称/大小（只读中央目录，不解压/不解析 XML）
+        // 2. zip_preflight::check(bytes)?   // craft_zip::preflight + Archive 虚拟名称/大小（只读中央目录，不解压/不解析 XML）；总是先执行；唯一例外：预检失败且 format==Docx 且 OLE magic 且 wordcraft_docx::is_encrypted 为真 → PasswordProtected（见 §3.1.2）
         // 3. encryption（主审 2026-12-26 code-review P2-5：预检先于加密检测，避免 is_encrypted 在 64MiB 预检前解压 manifest 到 256MiB）:
         //    Docx: wordcraft_docx::is_encrypted(bytes)
         //    Odt:  wordcraft_formats::odt::is_encrypted(bytes)
@@ -7132,7 +7132,7 @@ impl WriterCodecPort for WordcraftCodec {
 - DOCX：`wordcraft_docx::is_encrypted(bytes) -> bool`（`docx/src/lib.rs:21-23`，内部 `cfb_guard` + `craft_docx::is_encrypted`）；`wordcraft_docx::read(bytes) -> Result<wordcraft_doc::Document, DocxError>`（`docx/src/lib.rs:45-47`，转调 `craft_docx::read_with`）。
 - ODT：`wordcraft_formats::odt::is_encrypted(bytes) -> bool` 是 `craft_odf::text::is_encrypted` 的 re-export（`formats/src/odt.rs:12`），检查 ODF manifest 中是否有加密条目；`wordcraft_formats::import("odt", bytes) -> Option<Result<wordcraft_doc::Document, String>>`（`formats/src/lib.rs:125-142`）。**`None` 表示扩展不支持，`Some(Err)` 表示解析失败，`Some(Ok)` 才是文档**；实现不得对 `Option` 直接 `?`，也不得把 `Some(Err(String))` 原文传给 UI/日志。
 - Wordcraft 自身还会在 `read_with` 中检查加密；若 `is_encrypted` 未命中但 `DocxError::PasswordRequired`/`WrongPassword`/`Encryption(_)` 返回，统一映射 `PasswordProtected`，不尝试密码。
-- **主审裁定（2026-12-26，code-review P2-5）**：`zip_preflight` 提前到加密检测之前，冻结顺序 = 输入大小 → `zip_preflight::check` → 加密检测 → Wordcraft 解析。原因：`wordcraft_formats::odt::is_encrypted` 内部的 `craft_odf::crypt::is_encrypted` 以 `Limits::DEFAULT.max_entry = 256 MiB`/`max_total = u64::MAX` 读取 `META-INF/manifest.xml`，若在 64 MiB 声明总量预检前执行，≤8 MiB 的 ODT 可让阻塞 worker 分配至 256 MiB。`zip_preflight` 只读中央目录、不解压、不解析 XML，不违反“加密检测先于解析”；超限 zip 同时加密时应先得 `TooLarge`/`InvalidDocument` 而非 `PasswordProtected`。
+- **主审裁定（2026-12-26，code-review P2-5）**：`zip_preflight` 提前到加密检测之前，冻结顺序 = 输入大小 → `zip_preflight::check` → 加密检测 → Wordcraft 解析。原因：`wordcraft_formats::odt::is_encrypted` 内部的 `craft_odf::crypt::is_encrypted` 以 `Limits::DEFAULT.max_entry = 256 MiB`/`max_total = u64::MAX` 读取 `META-INF/manifest.xml`，若在 64 MiB 声明总量预检前执行，≤8 MiB 的 ODT 可让阻塞 worker 分配至 256 MiB。`zip_preflight` 只读中央目录、不解压、不解析 XML，不违反“加密检测先于解析”；超限 zip 同时加密时应先得 `TooLarge`/`InvalidDocument` 而非 `PasswordProtected`。**唯一例外（2026-12-26 follow-up 补，来自 reviewer P1-NEW）**：`zip_preflight` 对所有输入总是先执行；仅当**预检失败**且 `format == Docx` 且输入以 OLE/CFB magic `D0 CF 11 E0 A1 B1 1A E1` 开头且 `wordcraft_docx::is_encrypted(bytes)` 为真时返回 `PasswordProtected`；ODT 不走该例外，**OLE magic 前缀 + ZIP 的 prefixed 输入不得跳过预检**（必须传播预检错误 `InvalidDocument`/`TooLarge`，不能被 `zip 9.8.2` `ArchiveOffset::Detect` 接受；加密 DOCX 仍是 CFB 无 EOCD，preflight `MissingEndRecord` 后再由 `is_encrypted` 分类）。
 
 `map_docx_error` 冻结为：
 
