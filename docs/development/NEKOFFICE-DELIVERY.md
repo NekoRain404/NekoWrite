@@ -9350,6 +9350,12 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 
 ## 12. 修订记录
 
+### 2026-12-26 · NKO-008[Wordcraft/craft-libs vendored 依赖可行性 spike（Writer W0-T0 备料）]（代码/证据 wordcraft-vendor-probe；不完成 NKO-008/401）
+
+- **位置/产物**：`spikes/nekooffice-wordcraft/vendor-probe/`：`vendor/wordcraft/crates/{doc,docx,formats,geom}` + `vendor/craft-libs/crates/<30>` + vendor bzip2-rs 占位 + 许可证/归属文件；共 1212 文件 24,448,679B（源码 35 dirs/1170 files/24,055,366B）；`manifest-diff/`、`evidence/`、scripts/prepare_vendor.py；固定 Wordcraft `03aa92e`、craft-libs `c09cc994`（craft-i18n 0 个包）；未改源码 `.rs`/references/根 Cargo.lock。
+- **构建/命令**：仓内 `CARGO_HOME=references/nekooffice/.spike-wordcraft/cargo-home`、target `target/nekooffice-wordcraft-vendor-probe`：`cargo fetch/metadata/build --locked --offline` 全 exit0（fresh 14.5s，冷 OS 39.1s）；probe exit0：docx/odt 导入+is_encrypted（docx 6656B encrypted=true decrypt_ok/wrong_password）、malformed 无 panic；lock 168 registry + 35 path，0 git source；原 pinned lock 570 无关包裁剪；168 registry 缓存全匹配。
+- **W0-T0 集成清单**：34 本地 path package + 86 内部边（`evidence/local-package-edges.tsv`）；相对根 lock 需加 34 local + 92 registry（全部已在 cache）；vendor 白名单 1212 文件；根 `Cargo.toml` 需显式接入（不能依赖 excluded 路径）；dev-deps 已删（vendored crate 测试不可直接跑）；若需 proofing/其它 wordcraft crates 需补 vendor（含 craft-i18n）；未做许可证决定；不完成 NKO-008/401。
+
 ### 2026-12-26 · NKO-130[随包引擎启动校验/状态/修复说明最小纵切实现]（代码 fc055f7；非作者代码审查两轮 GO（代码层面）；真窗证据待补；不完成 NKO-130）
 
 - **实现**：提交 `fc055f7`（48 文件，+5455/-7）：新 `apps/nekooffice/src/engine_startup.rs` + `engine_startup/{model,state,ui,linux_checker,profile,wiring,panel_copy,home_panel,settings_section,tests_state,tests_checker}.rs`、`tests/engine_startup.rs` + `tests/engine_startup/{support,states,stale,real_pack}.rs`；改 `app.rs`/`identity.rs`/`lib.rs`/`note/note_ui.rs`/`note/open_flow_view.rs`/`settings/panel.rs`/`startup_migration/wiring.rs` + app Cargo/Cargo.lock 本地 path 边；localization 新增 `message_id_slices/20_engine_startup.ids`(18) + `tests/fixtures/slice_baselines/20_engine_startup.ids.txt` + `message_keys_engine_startup.rs`/`message_criticality_engine_startup.rs`/`builtin/engine_startup/*` + 6 base builtin +1 extend + `builtin/mod.rs` + `localization/src/lib.rs` 两行 + `tests/engine_startup_contract.rs`。
