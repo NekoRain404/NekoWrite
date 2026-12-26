@@ -6395,6 +6395,15 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **验证命令**：`CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"`；定向 `cargo test --locked --offline -p nekooffice-storage --test tex_project`、platform `--lib linux_tex_project`/`--test linux_tex_project`、app `--lib tex_project`/`note_session_tex_project`/`tex_bound_save`、`--test tex_project`、`--test tex_session overwrite`；随后 `cargo fmt --all -- --check`、strict clippy workspace、workspace all-targets/doc/build、`npx --yes pnpm typecheck/lint/test/perf/build`。
 - **设计门/回退/非目标**：设计审查 **GO（附必改项）**，已并入 worker 映射、`bytes()` 签名、rollback 顺序/identity 语义、旧测试更新、writable/xattr/root-swap 前置、夹具约束、SaveTargetId 唯一性、多 tab 不 alias 与注释要求。回退单提交撤改动并恢复旧 memory-only 断言；无用户数据迁移、无 Cargo/doc 变更。非目标：编译/预览/日志/watch/SyncTeX、项目树成员打开、重命名/历史、新 MessageId、其他 OS、NKO-108。
 
+### NKO-101/113 · TeX 编辑拒绝反馈复用 `NoteEditRejected` 六语言显示（极小本地化纵切；不完成 NKO-113）
+
+- **唯一行为**：TeX 编辑器拒绝一次无效编辑（例如粘贴含 NUL 的内容）时，`id:tex-edit-error` 使用既有 `MessageId::NoteEditRejected` 的 render-time 本地化文本，不再固定英文；源码恢复为上次接受文本、dirty/撤销历史/绑定不变。无新 MessageId/localization/Cargo/lock 变更。
+- **实现（冻结）**：`apps/nekooffice/src/note/tex_editor.rs` 当前已有 `Message`/`MessageId` 与 `text_for` import；把 `text(TEX_EDIT_ERROR)` 改为响应式闭包 `text(move || text_for(&note.locale_snapshot.get(), Message::new(MessageId::NoteEditRejected)))`（`Signal::get` 在 reactive 计算内订阅，同 `note_editor.rs` 既有模式）；从 `super::{...}` 移除 `TEX_EDIT_ERROR`。删除 `note_constants.rs:13-16` 的过时常量及两行注释；不改其余共享 status 常量。复用英文 `NoteEditRejected`（与旧常量逐字节相同），不新增 ID。
+- **文件白名单**：`apps/nekooffice/src/note/tex_editor.rs`（当前 375，预算 ≤400）、`note_constants.rs`、`apps/nekooffice/tests/tex_session/create_edit.rs`（75）、`layout.rs`（314）；可选仅按需 `tests/tex_session/open_locale.rs`（154）或 `support.rs`（199）/`tex_session.rs`（233）加入 locale helper。禁止改 localization/crates/Cargo/docs/`NekoWite_win`。
+- **测试要求**：六语言（en/zh-CN/zh-TW/ja/ko/es）逐一触发 NUL 拒绝，断言 `id:tex-edit-error` 精确等于对应 `NoteEditRejected` 冻结译文、`tex-editor` 恢复 accepted、`tex-dirty-status` 仍 dirty、未写入拒绝文本；可用 `tex-undo`/undo-redo 代理确认拒绝未新增历史（TeX 无 revision selector）。错误显示期间切换 locale，文本更新而错误不消失、正文不变（`switch_locale`+`wait_text`）。合法输入清除错误节点。`layout.rs` 既有 420/960 ja/zh 场景补文本与 `tex-editor` inside 断言。missing-catalog 验证如实记为 non-critical `[unavailable]`/`text_for` 兜底与既有 Note helper 覆盖；不虚称集成注入缺失 catalog，若做内部 probe 需新小文件注册、不得把 397 行 helper 推过预算。
+- **验证命令**：`CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"`；`cargo test --locked --offline -p nekooffice-app --test tex_session create_edit`、`... --test tex_session layout`；随后 `cargo fmt --all -- --check`、strict clippy、workspace all-targets/doc/build 与 pnpm 门（按项目门禁）。设计审查 **GO（附必改项）**，已并入常量注释清理、可观测历史断言、路径/六语言/live switch/layout 与 missing 边界。
+- **回退/非目标**：单提交回退；无磁盘写入/迁移；非目标：改其它硬编码 status、新增 ID 或其他 TeX 功能。
+
 ## 4. 证据和变更登记
 
 每项记录任务、owner/reviewer、设计版本或源码标识、状态、实际命令和退出码、通过量/失败原因、剩余风险和下一个可执行条件。若更新用户决策，主审同次改 §11.2、受影响的 §10 依赖和专项契约，再审范围、迁移与回退；未决不得当作已确认。过期记录保留测量对象，另追加新结果。
