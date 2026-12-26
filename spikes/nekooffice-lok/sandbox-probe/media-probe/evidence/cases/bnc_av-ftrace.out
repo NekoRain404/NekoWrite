@@ -1,0 +1,48 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+CASE_LAUNCH case=bnc_av-ftrace format=pptx ops=full variant=hardened filter=None strace=filtered limits=hard4096 ready_ok=true bwrap_child_pid=Some(2532312) status_line="{ \"child-pid\": 2532312, \"cgroup-namespace\": 4026533470, \"ipc-namespace\": 4026533467, \"mnt-namespace\": 4026533464, \"net-namespace\": 4026533471, \"pid-namespace\": 4026533469, \"uts-namespace\": 4026533466 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2532312) worker_pid=4 ms=0
+WORKER_STATUS case=bnc_av-ftrace format=pptx ops=full phase=HELLO pid=2532315 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=11136 vmpeak_kb=260088 vmhwm_kb=11136
+WORKER_LIMITS case=bnc_av-ftrace format=pptx ops=full phase=HELLO pid=2532315 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=bnc_av-ftrace format=pptx ops=full phase=HELLO path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=bnc_av-ftrace format=pptx ops=full phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace format=pptx ops=full phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace format=pptx ops=full phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace format=pptx ops=full phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace format=pptx ops=full phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=bnc_av-ftrace format=pptx ops=full phase=HELLO pid=2532315 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=bnc_av-ftrace format=pptx ops=full phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=bnc_av-ftrace format=pptx ops=full phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=bnc_av-ftrace format=pptx ops=full phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=bnc_av-ftrace format=pptx ops=full phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+CASE_ENV case=bnc_av-ftrace format=pptx ops=full pid=2532315 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=89 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.pptx doc_id=4032555737791070209 kind=2 ms=200
+WORKER_STATUS case=bnc_av-ftrace phase=LOAD pid=2532315 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=774552 rss_kb=209944 vmpeak_kb=774552 vmhwm_kb=209944
+WORKER_LIMITS case=bnc_av-ftrace phase=LOAD pid=2532315 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=bnc_av-ftrace phase=LOAD path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=bnc_av-ftrace phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace phase=LOAD path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+DOC_SIZE doc_id=4032555737791070209 page_twips=14401x10801 client_scale=0x0
+PAGES doc_id=4032555737791070209 bytes=0 text=""
+EDIT format=pptx command=notes.set ms=0 result=ok
+EDIT_RESULT ok=true command=notes.set ms=0
+EXPORT_PDF guest=/out/export.pdf host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/bnc_av-ftrace/out/export.pdf bytes=16731 sha256=3cd583bb20c91e330f774c1099a7545214833011ff1008f21eb70f19ac6b02ac header_pdf=true ms=29
+EXPORT_PDF_RESULT ok=true bytes=16731 image_objects=3
+SAVE format=pptx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/bnc_av-ftrace/out/saved.pptx bytes=49694 zip=true sha256=b6348159107c9bcec8969dbfabf5be55cfba8e074884f42d8667226e817de241 ms=35
+WORKER_STATUS case=bnc_av-ftrace phase=SAVE pid=2532315 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=5 vmsize_kb=784996 rss_kb=217936 vmpeak_kb=831064 vmhwm_kb=217936
+WORKER_LIMITS case=bnc_av-ftrace phase=SAVE pid=2532315 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=bnc_av-ftrace phase=SAVE path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=bnc_av-ftrace phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace phase=SAVE path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=bnc_av-ftrace phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=4
+SHUTDOWN exit=code=0 ms=11
+CLEANUP bnc_av-ftrace token_pids=[] socket_exists=false temp_exists=false
+FORMAT_OK case=bnc_av-ftrace format=pptx saved_bytes=49694 saved_sha256=b6348159107c9bcec8969dbfabf5be55cfba8e074884f42d8667226e817de241
+TRACE_FILES case=bnc_av-ftrace count=33 bytes=1100460 files=["trace.10", "trace.11", "trace.12", "trace.13", "trace.14", "trace.15", "trace.16", "trace.17", "trace.18", "trace.19", "trace.20", "trace.21", "trace.22", "trace.23", "trace.24", "trace.25", "trace.26", "trace.27", "trace.28", "trace.29", "trace.30", "trace.31", "trace.32", "trace.33", "trace.34", "trace.35", "trace.36", "trace.4", "trace.5", "trace.6", "trace.7", "trace.8", "trace.9"]
+RESULT case=bnc_av-ftrace format=pptx ops=full limits=hard4096 variant=hardened filter=None strace=filtered total_ms=409 events=2

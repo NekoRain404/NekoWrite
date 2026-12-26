@@ -1,0 +1,48 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+CASE_LAUNCH case=xlsx_image-ftrace format=xlsx ops=full variant=hardened filter=None strace=filtered limits=hard4096 ready_ok=true bwrap_child_pid=Some(2533026) status_line="{ \"child-pid\": 2533026, \"cgroup-namespace\": 4026533470, \"ipc-namespace\": 4026533467, \"mnt-namespace\": 4026533464, \"net-namespace\": 4026533471, \"pid-namespace\": 4026533469, \"uts-namespace\": 4026533466 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2533026) worker_pid=4 ms=0
+WORKER_STATUS case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO pid=2533029 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=9880 vmpeak_kb=260088 vmhwm_kb=9880
+WORKER_LIMITS case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO pid=2533029 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO pid=2533029 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=xlsx_image-ftrace format=xlsx ops=full phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+CASE_ENV case=xlsx_image-ftrace format=xlsx ops=full pid=2533029 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=93 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.xlsx doc_id=2668774145226964993 kind=1 ms=139
+WORKER_STATUS case=xlsx_image-ftrace phase=LOAD pid=2533029 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=5 vmsize_kb=850120 rss_kb=204884 vmpeak_kb=908864 vmhwm_kb=204884
+WORKER_LIMITS case=xlsx_image-ftrace phase=LOAD pid=2533029 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=xlsx_image-ftrace phase=LOAD path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=xlsx_image-ftrace phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace phase=LOAD path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+DOC_SIZE doc_id=2668774145226964993 page_twips=21840x13005 client_scale=256x3840
+PAGES doc_id=2668774145226964993 bytes=0 text=""
+EDIT format=xlsx command=sheet.insert ms=1 result=ok
+EDIT_RESULT ok=true command=sheet.insert ms=1
+EXPORT_PDF guest=/out/export.pdf host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/xlsx_image-ftrace/out/export.pdf bytes=25344 sha256=450d2522df8bbc19baa73c4ec200a2d9d38c8213a8b52e46c1973bf82caee2ab header_pdf=true ms=47
+EXPORT_PDF_RESULT ok=true bytes=25344 image_objects=4
+SAVE format=xlsx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/xlsx_image-ftrace/out/saved.xlsx bytes=21856 zip=true sha256=d97cbd00499310edab9b2703a4b905256c96598afb3411d9aa88cc034de3b534 ms=65
+WORKER_STATUS case=xlsx_image-ftrace phase=SAVE pid=2533029 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=5 vmsize_kb=2449440 rss_kb=226756 vmpeak_kb=2690536 vmhwm_kb=226756
+WORKER_LIMITS case=xlsx_image-ftrace phase=SAVE pid=2533029 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=xlsx_image-ftrace phase=SAVE path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=xlsx_image-ftrace phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace phase=SAVE path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-ftrace phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=3
+SHUTDOWN exit=code=0 ms=11
+CLEANUP xlsx_image-ftrace token_pids=[] socket_exists=false temp_exists=false
+FORMAT_OK case=xlsx_image-ftrace format=xlsx saved_bytes=21856 saved_sha256=d97cbd00499310edab9b2703a4b905256c96598afb3411d9aa88cc034de3b534
+TRACE_FILES case=xlsx_image-ftrace count=135 bytes=1320092 files=["trace.10", "trace.100", "trace.101", "trace.102", "trace.103", "trace.104", "trace.105", "trace.106", "trace.107", "trace.108", "trace.109", "trace.11", "trace.110", "trace.111", "trace.112", "trace.113", "trace.114", "trace.115", "trace.116", "trace.117", "trace.118", "trace.119", "trace.12", "trace.120", "trace.121", "trace.122", "trace.123", "trace.124", "trace.125", "trace.126", "trace.127", "trace.128", "trace.129", "trace.13", "trace.130", "trace.131", "trace.132", "trace.133", "trace.134", "trace.135", "trace.136", "trace.137", "trace.138", "trace.14", "trace.15", "trace.16", "trace.17", "trace.18", "trace.19", "trace.20", "trace.21", "trace.22", "trace.23", "trace.24", "trace.25", "trace.26", "trace.27", "trace.28", "trace.29", "trace.30", "trace.31", "trace.32", "trace.33", "trace.34", "trace.35", "trace.36", "trace.37", "trace.38", "trace.39", "trace.4", "trace.40", "trace.41", "trace.42", "trace.43", "trace.44", "trace.45", "trace.46", "trace.47", "trace.48", "trace.49", "trace.5", "trace.50", "trace.51", "trace.52", "trace.53", "trace.54", "trace.55", "trace.56", "trace.57", "trace.58", "trace.59", "trace.6", "trace.60", "trace.61", "trace.62", "trace.63", "trace.64", "trace.65", "trace.66", "trace.67", "trace.68", "trace.69", "trace.7", "trace.70", "trace.71", "trace.72", "trace.73", "trace.74", "trace.75", "trace.76", "trace.77", "trace.78", "trace.79", "trace.8", "trace.80", "trace.81", "trace.82", "trace.83", "trace.84", "trace.85", "trace.86", "trace.87", "trace.88", "trace.89", "trace.9", "trace.90", "trace.91", "trace.92", "trace.93", "trace.94", "trace.95", "trace.96", "trace.97", "trace.98", "trace.99"]
+RESULT case=xlsx_image-ftrace format=xlsx ops=full limits=hard4096 variant=hardened filter=None strace=filtered total_ms=396 events=10

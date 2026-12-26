@@ -1,0 +1,37 @@
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.310Z INFO  ely_lok::endpoint::unix] lok-worker: listening on /run/ely-office/lok-sec-2531738-video_mp4-main.sock
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.310Z INFO  ely_lok::endpoint] lok-worker: app 0.1.22+wire13 connected on lok-sec-2531738-video_mp4-main
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.340Z INFO  ely_lok::ffi] lok: hooked /opt/lo/program: library in 8 ms, kernel in 21 ms
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.340Z INFO  ely_lok::worker::stages] lok-worker: start kernel hooked in 29 ms, 0 page-ins, 0 block reads
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.340Z INFO  ely_lok::worker] lok-worker: up, profile /profile
+Fontconfig error: Cannot load default config file: File not found
+warn:ely.vcl.fonts:2:2:vcl/unx/generic/fontmanager/fontconfig.cxx:233: 9dc911c338348783da7cb2f99625cedf no system fontconfig rules, fontconfig's built-in ones are used
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:384: 9dc911c338348783da7cb2f99625cedf read 1 other names of 58 font families in 0 ms
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (system substitute)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (system substitute)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (system substitute)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (metric-compatible)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:384: 9dc911c338348783da7cb2f99625cedf read 1 other names of 58 font families in 0 ms
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (system substitute)
+Allowlisted languages: en 
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (system substitute)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (metric-compatible)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (metric-compatible)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:327: 9dc911c338348783da7cb2f99625cedf a font lacks glyphs: took one from the fallback list
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:327: 9dc911c338348783da7cb2f99625cedf a font lacks glyphs: took one from the fallback list
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (metric-compatible)
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.540Z INFO  ely_lok::ffi] lok: loaded into view 0
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.540Z INFO  ely_lok::worker::stages] lok-worker: start first document loaded in 168 ms, 0 page-ins, 88 block reads
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.547Z INFO  ely_lok::worker] lok-worker: 1 documents open
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.547Z INFO  ely_lok::worker] lok-worker: loaded file:///in/input.pptx, filter options ""
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.554Z INFO  ely_lok::worker::input] lok-worker: ran notes.set
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.570Z INFO  ely_lok::worker::save] lok-worker: exported PDF pages 0-0, comments false, changes false, handouts 0
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (metric-compatible)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 9dc911c338348783da7cb2f99625cedf a font is missing: took another (metric-compatible)
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.602Z INFO  ely_lok::worker::save] lok-worker: saved as pptx to file:///out/saved.pptx (, with its password: false)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:327: 9dc911c338348783da7cb2f99625cedf a font lacks glyphs: took one from the fallback list
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:327: 9dc911c338348783da7cb2f99625cedf a font lacks glyphs: took one from the fallback list
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.612Z INFO  ely_lok::worker] lok-worker: 0 documents open
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.613Z INFO  ely_lok::worker::teardown] lok-worker: threads joined=true
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.613Z INFO  ely_lok::ffi] lok: destroyed
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.613Z INFO  ely_lok::worker::teardown] lok-worker: torn down
+[9dc911c338348783da7cb2f99625cedf 2026-12-26T08:19:59.613Z INFO  ely_lok::worker] lok-worker: shutdown

@@ -1,0 +1,52 @@
+AUDIT label=narration_m4a-trace mode=plain trace_files=34 trace_lines=10251
+SYSCALL_DISTINCT n=65
+SYSCALL_TOTAL n=10250
+SYSCALL_MISSING_FROM_ALLOWLIST count=0 names=[] expected_clone3_fallback=33
+ENOSYS_TOTAL n=0 unexpected=0
+EXEC_AUDIT total=1 distinct_targets=1 extra={}
+EXEC_CALL name=execve target=/app/ely-lok-worker count=1
+SOCKET_AUDIT domains={'AF_UNIX': 1} non_unix={} net_calls={'bind': 1, 'listen': 1, 'accept4': 1, 'recvfrom': 13, 'sendto': 15} non_unix_net={}
+PATH_AUDIT distinct=683
+PATH_EXTERNAL distinct=17 total=63
+PATH_EXTERNAL_ENTRY path=/etc/nsswitch.conf count=14 results={'ENOENT': 14}
+PATH_EXTERNAL_ENTRY path=/etc/passwd count=14 results={'ENOENT': 14}
+PATH_EXTERNAL_ENTRY path=/etc/ld.so.cache count=12 results={'ENOENT': 12}
+PATH_EXTERNAL_ENTRY path=/usr/local/share/fonts count=5 results={'ENOENT': 5}
+PATH_EXTERNAL_ENTRY path=/usr/share/fonts count=5 results={'ENOENT': 5}
+PATH_EXTERNAL_ENTRY path=/etc/localtime count=2 results={'ENOENT': 2}
+PATH_EXTERNAL_ENTRY path=//etc/fonts/fonts.conf count=1 results={'ENOENT': 1}
+PATH_EXTERNAL_ENTRY path=/etc/fonts/conf.d count=1 results={'ENOENT': 1}
+PATH_EXTERNAL_ENTRY path=/etc/ld.so.preload count=1 results={'ENOENT': 1}
+PATH_EXTERNAL_ENTRY path=/etc/utmp count=1 results={'ENOENT': 1}
+PATH_EXTERNAL_ENTRY path=/usr/local/ssl/openssl.cnf count=1 results={'ENOENT': 1}
+PATH_EXTERNAL_ENTRY path=/usr/share/hunspell count=1 results={'ENOENT': 1}
+PATH_EXTERNAL_ENTRY path=/usr/share/hyphen count=1 results={'ENOENT': 1}
+PATH_EXTERNAL_ENTRY path=/usr/share/locale/locale.alias count=1 results={'ENOENT': 1}
+PATH_EXTERNAL_ENTRY path=/usr/share/mythes count=1 results={'ENOENT': 1}
+PATH_EXTERNAL_ENTRY path=/usr/tmp count=1 results={'ENOENT': 1}
+PATH_EXTERNAL_ENTRY path=/var/tmp count=1 results={'ENOENT': 1}
+PATH_CODEC_PLUGIN distinct=0 total=0 paths=[]
+MMAP_EXEC total=63 anonymous=0 file_backed=63 distinct_files=63
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libLanguageToollo.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libanimcorelo.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libloglo.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libmozbootstraplo.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libnssckbi.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libpdffilterlo.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libscnlo.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libsdlo.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libsduilo.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libtextconversiondlgslo.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libucpdav1.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/../program/libxmlsecurity.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/libcairo-lo.so.2 count=1
+MMAP_EXEC_FILE path=/opt/lo/program/libclewlo.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/libclucene.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/libcurl.so.4 count=1
+MMAP_EXEC_FILE path=/opt/lo/program/libexslt.so.0 count=1
+MMAP_EXEC_FILE path=/opt/lo/program/libfontconfig-lo.so.1.16.1 count=1
+MMAP_EXEC_FILE path=/opt/lo/program/libfreeblpriv3.so count=1
+MMAP_EXEC_FILE path=/opt/lo/program/libgcc3_uno.so count=1
+MPROTECT_EXEC total=1 mmap_codec_plugin=[] mmap_external=[]
+CLONE_AUDIT clone=0 thread_like=0 non_thread={} clone3=33
+AUDIT_RESULT label=narration_m4a-trace mode=plain clean=True missing_allowlist=0 enosys_unexpected=0 exec_extra=0 non_unix_socket=0 external_paths=17 codec_plugin_paths=0 mmap_exec=63

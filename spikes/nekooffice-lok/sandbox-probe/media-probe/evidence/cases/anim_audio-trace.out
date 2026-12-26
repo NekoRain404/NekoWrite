@@ -1,0 +1,49 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+RUNTIME discovered=18
+CASE_LAUNCH case=anim_audio-trace format=pptx ops=full variant=hardened filter=None strace=plain limits=hard4096 ready_ok=true bwrap_child_pid=Some(2531681) status_line="{ \"child-pid\": 2531681, \"cgroup-namespace\": 4026533470, \"ipc-namespace\": 4026533467, \"mnt-namespace\": 4026533464, \"net-namespace\": 4026533471, \"pid-namespace\": 4026533469, \"uts-namespace\": 4026533466 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2531681) worker_pid=4 ms=0
+WORKER_STATUS case=anim_audio-trace format=pptx ops=full phase=HELLO pid=2531684 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=10284 vmpeak_kb=260088 vmhwm_kb=10284
+WORKER_LIMITS case=anim_audio-trace format=pptx ops=full phase=HELLO pid=2531684 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=anim_audio-trace format=pptx ops=full phase=HELLO path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=anim_audio-trace format=pptx ops=full phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace format=pptx ops=full phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace format=pptx ops=full phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace format=pptx ops=full phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace format=pptx ops=full phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=anim_audio-trace format=pptx ops=full phase=HELLO pid=2531684 seccomp=0 filters=0 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=anim_audio-trace format=pptx ops=full phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=anim_audio-trace format=pptx ops=full phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=anim_audio-trace format=pptx ops=full phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=anim_audio-trace format=pptx ops=full phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+CASE_ENV case=anim_audio-trace format=pptx ops=full pid=2531684 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=90 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.pptx doc_id=3656884771000156161 kind=2 ms=114
+WORKER_STATUS case=anim_audio-trace phase=LOAD pid=2531684 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=604484 rss_kb=185848 vmpeak_kb=604484 vmhwm_kb=185848
+WORKER_LIMITS case=anim_audio-trace phase=LOAD pid=2531684 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=anim_audio-trace phase=LOAD path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=anim_audio-trace phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace phase=LOAD path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+DOC_SIZE doc_id=3656884771000156161 page_twips=14401x10801 client_scale=0x0
+PAGES doc_id=3656884771000156161 bytes=0 text=""
+EDIT format=pptx command=notes.set ms=0 result=ok
+EDIT_RESULT ok=true command=notes.set ms=0
+EXPORT_PDF guest=/out/export.pdf host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/anim_audio-trace/out/export.pdf bytes=6379 sha256=dc675c271eeb8fbba749aac011eebb78edb2acca236dff8cf6ccdfa5771afcf5 header_pdf=true ms=15
+EXPORT_PDF_RESULT ok=true bytes=6379 image_objects=0
+SAVE format=pptx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/anim_audio-trace/out/saved.pptx bytes=10245 zip=true sha256=f6ec94798b6e9ba9898aee2e002339f56a3ecc67c30e8fc655bf6711da43b725 ms=9
+WORKER_STATUS case=anim_audio-trace phase=SAVE pid=2531684 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=618884 rss_kb=196500 vmpeak_kb=637508 vmhwm_kb=196500
+WORKER_LIMITS case=anim_audio-trace phase=SAVE pid=2531684 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=anim_audio-trace phase=SAVE path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=anim_audio-trace phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace phase=SAVE path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=anim_audio-trace phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=2
+SHUTDOWN exit=code=0 ms=12
+CLEANUP anim_audio-trace token_pids=[] socket_exists=false temp_exists=false
+FORMAT_OK case=anim_audio-trace format=pptx saved_bytes=10245 saved_sha256=f6ec94798b6e9ba9898aee2e002339f56a3ecc67c30e8fc655bf6711da43b725
+TRACE_FILES case=anim_audio-trace count=9 bytes=984469 files=["trace.10", "trace.11", "trace.12", "trace.4", "trace.5", "trace.6", "trace.7", "trace.8", "trace.9"]
+RESULT case=anim_audio-trace format=pptx ops=full limits=hard4096 variant=hardened filter=None strace=plain total_ms=781 events=3

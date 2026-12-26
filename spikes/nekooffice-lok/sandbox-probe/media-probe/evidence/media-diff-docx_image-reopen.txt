@@ -1,0 +1,6 @@
+MEDIA_INPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/stage-reopen/docx_image/input.docx zip_entries=12 bytes=9679 sha256=f87a6dccd02e65b2300869857afc5474be9712cdb2608be223c30fd1d3bf4668 media_entries=1
+MEDIA_OUTPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/docx_image-reopen/out/resaved.docx zip_entries=12 bytes=9686 sha256=ef3263a753531888d335bb4d7fd6dfede08e464db339c81d3124490145cce8fb media_entries=1
+MEDIA_INPUT_ENTRY path=word/media/image1.png bytes=3773 sha256=991424123b5c958e75c88f812d152bc4998ce2e793e37c04317bd08de3e472ad dims=1162x661
+MEDIA_OUTPUT_ENTRY path=word/media/image1.png bytes=3773 sha256=991424123b5c958e75c88f812d152bc4998ce2e793e37c04317bd08de3e472ad dims=1162x661
+MEDIA_MATCH kind=exact input=word/media/image1.png output=word/media/image1.png sha256=991424123b5c958e75c88f812d152bc4998ce2e793e37c04317bd08de3e472ad
+MEDIA_SUMMARY input_entries=1 output_entries=1 exact=1 renamed=0 reencoded=0 dropped=0 added=0

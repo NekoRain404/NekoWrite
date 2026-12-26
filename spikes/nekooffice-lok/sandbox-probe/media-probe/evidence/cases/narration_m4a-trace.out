@@ -1,0 +1,48 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+CASE_LAUNCH case=narration_m4a-trace format=pptx ops=full variant=hardened filter=None strace=plain limits=hard4096 ready_ok=true bwrap_child_pid=Some(2532051) status_line="{ \"child-pid\": 2532051, \"cgroup-namespace\": 4026533470, \"ipc-namespace\": 4026533467, \"mnt-namespace\": 4026533464, \"net-namespace\": 4026533471, \"pid-namespace\": 4026533469, \"uts-namespace\": 4026533466 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2532051) worker_pid=4 ms=0
+WORKER_STATUS case=narration_m4a-trace format=pptx ops=full phase=HELLO pid=2532054 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=10096 vmpeak_kb=260088 vmhwm_kb=10096
+WORKER_LIMITS case=narration_m4a-trace format=pptx ops=full phase=HELLO pid=2532054 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=narration_m4a-trace format=pptx ops=full phase=HELLO path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=narration_m4a-trace format=pptx ops=full phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace format=pptx ops=full phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace format=pptx ops=full phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace format=pptx ops=full phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace format=pptx ops=full phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=narration_m4a-trace format=pptx ops=full phase=HELLO pid=2532054 seccomp=0 filters=0 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=narration_m4a-trace format=pptx ops=full phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=narration_m4a-trace format=pptx ops=full phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=narration_m4a-trace format=pptx ops=full phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=narration_m4a-trace format=pptx ops=full phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+CASE_ENV case=narration_m4a-trace format=pptx ops=full pid=2532054 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=93 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.pptx doc_id=3691257965500694529 kind=2 ms=209
+WORKER_STATUS case=narration_m4a-trace phase=LOAD pid=2532054 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=773980 rss_kb=209784 vmpeak_kb=773980 vmhwm_kb=209784
+WORKER_LIMITS case=narration_m4a-trace phase=LOAD pid=2532054 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=narration_m4a-trace phase=LOAD path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=narration_m4a-trace phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace phase=LOAD path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+DOC_SIZE doc_id=3691257965500694529 page_twips=19201x10801 client_scale=0x0
+PAGES doc_id=3691257965500694529 bytes=0 text=""
+EDIT format=pptx command=notes.set ms=0 result=ok
+EDIT_RESULT ok=true command=notes.set ms=0
+EXPORT_PDF guest=/out/export.pdf host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/narration_m4a-trace/out/export.pdf bytes=55020 sha256=f7f83b37f4e266b776c1fe917751b05cf8ad1fbcd0530f4088898c8a0fda15c2 header_pdf=true ms=20
+EXPORT_PDF_RESULT ok=true bytes=55020 image_objects=2
+SAVE format=pptx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/narration_m4a-trace/out/saved.pptx bytes=83382 zip=true sha256=53b2b9d2ffdf6b549d007ed767004db325604cbdd1b7b0ba35502d244470e6b6 ms=34
+WORKER_STATUS case=narration_m4a-trace phase=SAVE pid=2532054 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=5 vmsize_kb=782608 rss_kb=215280 vmpeak_kb=823560 vmhwm_kb=215280
+WORKER_LIMITS case=narration_m4a-trace phase=SAVE pid=2532054 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=narration_m4a-trace phase=SAVE path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=narration_m4a-trace phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace phase=SAVE path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-trace phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=3
+SHUTDOWN exit=code=0 ms=11
+CLEANUP narration_m4a-trace token_pids=[] socket_exists=false temp_exists=false
+FORMAT_OK case=narration_m4a-trace format=pptx saved_bytes=83382 saved_sha256=53b2b9d2ffdf6b549d007ed767004db325604cbdd1b7b0ba35502d244470e6b6
+TRACE_FILES case=narration_m4a-trace count=34 bytes=1101439 files=["trace.10", "trace.11", "trace.12", "trace.13", "trace.14", "trace.15", "trace.16", "trace.17", "trace.18", "trace.19", "trace.20", "trace.21", "trace.22", "trace.23", "trace.24", "trace.25", "trace.26", "trace.27", "trace.28", "trace.29", "trace.30", "trace.31", "trace.32", "trace.33", "trace.34", "trace.35", "trace.36", "trace.37", "trace.4", "trace.5", "trace.6", "trace.7", "trace.8", "trace.9"]
+RESULT case=narration_m4a-trace format=pptx ops=full limits=hard4096 variant=hardened filter=None strace=plain total_ms=413 events=2

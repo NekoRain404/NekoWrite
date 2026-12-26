@@ -1,0 +1,55 @@
+NKO-120 media-probe samples (copies in ../samples/, read-only source references)
+Reference repo: references/nekooffice/libreoffice-core
+  HEAD d3fedb24534ac54b7888427ffced29b9bd330eb1 (2026-12-25)
+Selection rule: small real corpus files with embedded media parts (<= 5 MB each,
+total sample set <= 30 MB); excluded node_modules/target/release/test-results.
+
+1) animation-sound-embedded.pptx  format=pptx  size=4692
+   sha256=0c722d58248f1925bd2553a85e70c36ce17f2537604955cc67a2e30b21bdd342
+   source=references/nekooffice/libreoffice-core/sd/qa/unit/data/pptx/animation-sound-embedded.pptx
+   media: ppt/media/audio1.wav bytes=52 sha256=08662970568d4e2cf49988067bee006f7e8ded8c4cd93f4aa6ef4211b891d8af
+   coverage: animation sound, embedded WAV (tiny 52-byte test payload)
+
+2) video-loop-mute.pptx  format=pptx  size=44314
+   sha256=37627d5c2bb915bc97cacc5accac7ca083b87d5f15e27fb773be5c95a9a37d4d
+   source=references/nekooffice/libreoffice-core/sd/qa/unit/data/pptx/video-loop-mute.pptx
+   media: ppt/media/image1.png bytes=6793 sha256=99523571459f509326502ff86f2b2c2134758203a684955e0b224439d6296bb0
+          ppt/media/media1.mp4 bytes=5717 sha256=4d534ef2fde0833f574916a756bef65342197fe27c4fef0cc808e70eca60de5c
+   coverage: embedded MP4 video + poster PNG (loop+mute settings)
+
+3) narration.pptx  format=pptx  size=82099
+   sha256=7aee0f0b7e2f766c075817bbe2494219e4d0cc65fee4af676da70042d7b005c1
+   source=references/nekooffice/libreoffice-core/sd/qa/unit/data/pptx/narration.pptx
+   media: ppt/media/image1.png bytes=16169 sha256=c80c36306b0d543a00156f42052313b4d7277156a6dfc2f0ee8e5436d688e0ad
+          ppt/media/media1.m4a bytes=35631 sha256=9c1af2f1ae3165fc8762834bfc94878c7c7ab7f36190f7f0f033f571987dbe6d
+   coverage: narration audio (M4A) + PNG
+
+4) bnc591147.pptx  format=pptx  size=34591
+   sha256=3724fa0ecbf42e7380ee8528fe0f784b23247a69d897c434c5cc7643822ad0e2
+   source=references/nekooffice/libreoffice-core/sd/qa/unit/data/pptx/bnc591147.pptx
+   media: ppt/media/video.avi bytes=10 sha256=ea04bcaa0df3a822078f8731b0e5a0dbf61afe756e47932a01326f3d5091d579
+          ppt/media/image1.png bytes=12174 sha256=b390413b624c536641d53fc5a9781b19d03dab8b6c0f42155d0e59cafb818e1f
+          ppt/media/image2.png bytes=3072 sha256=68d01fb943173a7191afbbb9427cba20d242bf68f622095679bffff4c5023968
+          ppt/media/audio.mp3 bytes=10 sha256=16e9b0a44f8191ff22150d9911f25ee187694f8a2860ef566d65123c2b169cfa
+   coverage: embedded AVI video + MP3 audio + two PNGs (tiny 10-byte video/audio test payloads)
+
+5) as_char_image.docx  format=docx  size=6070
+   sha256=be303f659fdfa955b6e7a91ff5f5b85dfd59ff757db5495927b12c35144f84b1
+   source=references/nekooffice/libreoffice-core/sw/qa/core/objectpositioning/data/as_char_image.docx
+   media: word/media/image1.png bytes=3773 sha256=991424123b5c958e75c88f812d152bc4998ce2e793e37c04317bd08de3e472ad
+   coverage: image-media contrast (inline as-char image)
+
+6) cell-borders.xlsx  format=xlsx  size=20972
+   sha256=edd882ecf3faaea2950c95d347a22b907918e6e2f883891cdfac8945778c4df7
+   source=references/nekooffice/libreoffice-core/sc/qa/unit/data/xlsx/cell-borders.xlsx
+   media: xl/media/image2.png bytes=5238 sha256=bf0c30bb68ce91e5d5e18b6a755dc8d19af24b6e877851e09cce2a9e1c450f75
+          xl/media/image1.png bytes=3423 sha256=906242bcb9980c72cad86601232925b78c842c7db176632fe6434211d6d15447
+   coverage: image-media contrast (two sheet drawing PNGs)
+
+Notes:
+- Sources are copied byte-for-byte from references/nekooffice (read-only there).
+- Initial contrast candidates sc/qa/unit/data/xlsx/image-in-cell.xlsx (rich-data
+  in-cell image) and sw/qa/core/data/ooxml/pass/fdo80514.docx lost their media
+  part on LO SAVE_AS; they were replaced by as_char_image.docx and
+  cell-borders.xlsx, whose media parts LO preserves exactly.
+- Total sample directory size: 204723 bytes (6 files, well under 30 MB).

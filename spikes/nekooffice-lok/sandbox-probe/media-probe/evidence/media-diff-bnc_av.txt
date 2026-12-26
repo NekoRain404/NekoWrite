@@ -1,0 +1,15 @@
+MEDIA_INPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/stage/bnc_av/input.pptx zip_entries=43 bytes=34591 sha256=3724fa0ecbf42e7380ee8528fe0f784b23247a69d897c434c5cc7643822ad0e2 media_entries=4
+MEDIA_OUTPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/bnc_av-main/out/saved.pptx zip_entries=46 bytes=49692 sha256=7c4599e8edce4c22061d94ec1aacb5d2ee3a052ea2ad3e3ac8d5f28c51a113ef media_entries=4
+MEDIA_INPUT_ENTRY path=ppt/media/audio.mp3 bytes=10 sha256=16e9b0a44f8191ff22150d9911f25ee187694f8a2860ef566d65123c2b169cfa dims=-
+MEDIA_INPUT_ENTRY path=ppt/media/image1.png bytes=12174 sha256=b390413b624c536641d53fc5a9781b19d03dab8b6c0f42155d0e59cafb818e1f dims=1280x720
+MEDIA_INPUT_ENTRY path=ppt/media/image2.png bytes=3072 sha256=68d01fb943173a7191afbbb9427cba20d242bf68f622095679bffff4c5023968 dims=32x32
+MEDIA_INPUT_ENTRY path=ppt/media/video.avi bytes=10 sha256=ea04bcaa0df3a822078f8731b0e5a0dbf61afe756e47932a01326f3d5091d579 dims=-
+MEDIA_OUTPUT_ENTRY path=ppt/media/image2.png bytes=12174 sha256=b390413b624c536641d53fc5a9781b19d03dab8b6c0f42155d0e59cafb818e1f dims=1280x720
+MEDIA_OUTPUT_ENTRY path=ppt/media/image4.png bytes=2495 sha256=1b82b72f28019674eba7c3efd8a0c3f75539f04358ac7431c97e455dab5275f9 dims=32x32
+MEDIA_OUTPUT_ENTRY path=ppt/media/media1.avi bytes=10 sha256=ea04bcaa0df3a822078f8731b0e5a0dbf61afe756e47932a01326f3d5091d579 dims=-
+MEDIA_OUTPUT_ENTRY path=ppt/media/media3.mp3 bytes=10 sha256=16e9b0a44f8191ff22150d9911f25ee187694f8a2860ef566d65123c2b169cfa dims=-
+MEDIA_MATCH kind=renamed input=ppt/media/audio.mp3 output=ppt/media/media3.mp3 sha256=16e9b0a44f8191ff22150d9911f25ee187694f8a2860ef566d65123c2b169cfa
+MEDIA_MATCH kind=renamed input=ppt/media/image1.png output=ppt/media/image2.png sha256=b390413b624c536641d53fc5a9781b19d03dab8b6c0f42155d0e59cafb818e1f
+MEDIA_MATCH kind=reencoded input=ppt/media/image2.png output=ppt/media/image4.png input_sha256=68d01fb943173a7191afbbb9427cba20d242bf68f622095679bffff4c5023968 output_sha256=1b82b72f28019674eba7c3efd8a0c3f75539f04358ac7431c97e455dab5275f9 input_bytes=3072 output_bytes=2495
+MEDIA_MATCH kind=renamed input=ppt/media/video.avi output=ppt/media/media1.avi sha256=ea04bcaa0df3a822078f8731b0e5a0dbf61afe756e47932a01326f3d5091d579
+MEDIA_SUMMARY input_entries=4 output_entries=4 exact=0 renamed=3 reencoded=1 dropped=0 added=0

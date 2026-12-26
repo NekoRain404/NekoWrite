@@ -1,0 +1,36 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+CASE_LAUNCH case=narration_m4a-reopen format=pptx ops=reopen variant=hardened filter=AllowClone strace=off limits=hard4096 ready_ok=true bwrap_child_pid=Some(2532011) status_line="{ \"child-pid\": 2532011, \"cgroup-namespace\": 4026533470, \"ipc-namespace\": 4026533467, \"mnt-namespace\": 4026533464, \"net-namespace\": 4026533471, \"pid-namespace\": 4026533469, \"uts-namespace\": 4026533466 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2532011) worker_pid=2 ms=0
+WORKER_STATUS case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO pid=2532012 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=22584 vmpeak_kb=260088 vmhwm_kb=22584
+WORKER_LIMITS case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO pid=2532012 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO pid=2532012 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=narration_m4a-reopen format=pptx ops=reopen phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+CASE_ENV case=narration_m4a-reopen format=pptx ops=reopen pid=2532012 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=50 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.pptx doc_id=1968134974884282369 kind=2 ms=165
+WORKER_STATUS case=narration_m4a-reopen phase=LOAD pid=2532012 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=767760 rss_kb=203184 vmpeak_kb=808276 vmhwm_kb=203184
+WORKER_LIMITS case=narration_m4a-reopen phase=LOAD pid=2532012 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=narration_m4a-reopen phase=LOAD path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=narration_m4a-reopen phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-reopen phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-reopen phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-reopen phase=LOAD path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=narration_m4a-reopen phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+DOC_SIZE doc_id=1968134974884282369 page_twips=19201x10801 client_scale=0x0
+SAVE format=pptx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/narration_m4a-reopen/out/resaved.pptx bytes=83579 zip=true sha256=c8aa9606674cc939573338773f6c1157a898a0bd06f4a8405b7996b9b18d336c ms=32
+CLOSE ms=4
+SHUTDOWN exit=code=0 ms=11
+CLEANUP narration_m4a-reopen token_pids=[] socket_exists=false temp_exists=false
+REOPEN_OK case=narration_m4a-reopen format=pptx resaved_bytes=83579 resaved_sha256=c8aa9606674cc939573338773f6c1157a898a0bd06f4a8405b7996b9b18d336c
+FORMAT_OK case=narration_m4a-reopen format=pptx saved_bytes=83579 saved_sha256=c8aa9606674cc939573338773f6c1157a898a0bd06f4a8405b7996b9b18d336c
+RESULT case=narration_m4a-reopen format=pptx ops=reopen limits=hard4096 variant=hardened filter=AllowClone strace=off total_ms=293 events=1

@@ -1,0 +1,139 @@
+NKO-120 media-extension spike for the fixed hardened LOK worker
+(spike-only; does NOT implement product code and does NOT complete NKO-120/116)
+
+Model: Opus 5 (claude-opus-5[500k])
+Host: Linux 7.3.9-zen1-1-zen x86_64; uid/gid 1000; bwrap 0.13.1; prlimit util-linux 2.42.4;
+GNU libc 2.44; strace 7.4. Fixed worker/kernel/fixtures unchanged (evidence/fixed-hashes.out
+diff-identical to qualification-probe/evidence/fixed-hashes.out):
+  worker ely-lok-worker 29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee
+  libmergedlo.so 9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d
+  ely-kernel-id file 196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922
+               content 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+  fixtures docx 755d23d7..., xlsx 8a78b752..., pptx 8d182eae...
+Filter (unchanged; 6/6 main bwrap worker.seccomp.bpf + 6/6 filtered launcher BPF):
+  allow-clone 1216 B / 152 insns sha256 0082c432edcd2f54ebd0309b42c7dbbbabb12249ac878fed646ebbe3bf7fa57e
+Method: new spike dir media-probe/ (read-only copies of bwrap.rs/bpf.rs/allowlist.rs/wire.rs
+from qualification-probe; new case_sandbox.rs/media_probe.rs). Same hardened supervisor as
+qualification-probe: user+mount namespace, per-case rw mounts /out,/profile,/run,/cache
+remounted noexec/nosuid/nodev, 16 MiB tmpfs /tmp noexec/nosuid/nodev, hard4096 limits
+(cpu 2:3, as 4 GiB, fsize 8 MiB, nofile 128, core 0), canonical XDG_CACHE_HOME=/cache,
+HOME=/profile/home, worker seccomp=2/filters=1, caps=0, NoNewPrivs=1, cleanup clean.
+Runner wraps every case in `timeout 120s` + outer `prlimit --as=8589934592`; all probe/script
+exits are in evidence/run-manifest.txt (run-media-probe.sh exit 0, RUN_FAILS=0).
+
+1. SAMPLES (evidence/samples-provenance.txt; copies in samples/, total 192,738 B << 30 MB)
+All from references/nekooffice/libreoffice-core@d3fedb24534ac54b7888427ffced29b9bd330eb1
+(read-only source; small real corpus files):
+  anim_audio    pptx animation-sound-embedded.pptx 4,692 B; ppt/media/audio1.wav 52 B
+  video_mp4     pptx video-loop-mute.pptx 44,314 B; ppt/media/image1.png + media1.mp4 5,717 B
+  narration_m4a pptx narration.pptx 82,099 B; ppt/media/image1.png + media1.m4a 35,631 B
+  bnc_av        pptx bnc591147.pptx 34,591 B; ppt/media/video.avi 10 B + audio.mp3 10 B +
+                image1.png 12,174 B + image2.png 3,072 B (multi-media)
+  docx_image    docx as_char_image.docx 6,070 B; word/media/image1.png 3,773 B (contrast)
+  xlsx_image    xlsx cell-borders.xlsx 20,972 B; two xl/media/*.png (contrast)
+  (two initial contrast candidates, image-in-cell.xlsx and fdo80514.docx, lost their media
+  part on save; replaced by as_char_image.docx / cell-borders.xlsx which preserve it.)
+
+2. PER-SAMPLE LIFECYCLE (main case: hardened + allow-clone; fresh-worker reopen; see
+evidence/cases/*.out and evidence/media-diff-*.txt)
+All 6 samples: LOAD -> DOC_SIZE -> generic edit (pptx notes.set; docx text.append;
+xlsx sheet.insert; all EDIT_RESULT ok=true) -> EXPORT_PDF (ok=true for all) -> SAVE_AS ->
+CLOSE -> SHUTDOWN exit code=0 -> cleanup token_pids=[] socket_exists=false temp_exists=false.
+Fresh-worker reopen of the saved file: LOAD -> DOC_SIZE -> SAVE_AS -> CLOSE -> SHUTDOWN exit 0.
+  sample        LOAD      EXPORT_PDF      saved      VmPeak at SAVE  VmHWM    reopen  media(out vs in)
+  anim_audio    90ms      6,379B img=0    10,247B    637,504 KiB     196,100  204ms   exact (audio1.wav)
+  video_mp4     174ms     15,542B img=1   42,004B    825,492 KiB     215,640  289ms   exact mp4 + png renamed
+  narration_m4a 170ms     55,020B img=2   83,379B    823,576 KiB     214,764  293ms   exact m4a + png renamed
+  bnc_av        171ms     16,731B img=3   49,692B    831,064 KiB     218,360  298ms   3 renamed same sha,
+                                                                                   1 png re-encoded (32x32)
+  docx_image    100ms     20,600B img=1    9,679B    752,208 KiB     205,584  210ms   exact
+  xlsx_image    109ms     25,344B img=4   21,856B  2,690,532 KiB     227,204  247ms   2 exact
+  (LOAD ms from main, total_ms 204-781 ms across all 24 probe invocations; no timeouts/limits.
+  No memory pressure: max VmPeak 2.57 GiB (xlsx) < 4 GiB AS; max VmHWM ~222 MiB; threads 4-5.)
+
+MEDIA RETENTION / RENAME DETAIL (evidence/media-diff-<sample>.txt)
+- anim_audio: ppt/media/audio1.wav same name and sha256 (52 B) after SAVE_AS.
+- video_mp4: media1.mp4 same name+sha256; image1.png -> image2.png same sha256 (renamed).
+- narration_m4a: media1.m4a same name+sha256; image1.png -> image2.png same sha256.
+- bnc_av: video.avi -> media1.avi (same sha256); audio.mp3 -> media3.mp3 (same sha256);
+  image1.png -> image2.png (same sha256); image2.png -> image4.png re-encoded by LO
+  (same 32x32 dimensions, 3,072 -> 2,495 B, sha differs). No media part dropped or added.
+- docx_image: word/media/image1.png exact same name+sha256.
+- xlsx_image: both xl/media/image*.png exact same name+sha256.
+- Reopen from saved file: all media entries exact vs previous saved (0 renamed/reencoded/
+  dropped/added) for all 6 samples.
+=> LO preserves all embedded audio/video/image parts across LOAD/EDIT/SAVE_AS; PPTX media
+   part names are NOT stable (LO renumbers and may re-encode images); product code must not
+   key on media part names or byte hashes. Audio/video payloads stayed byte-identical in
+   this corpus (they are stored opaque bytes; no transcoding).
+=> EXPORT_PDF succeeded for every sample (PDF header, size); image_objects 0/1/2/3/1/4
+   respectively; audio-only animation-sound slide still exported a valid PDF with 0 images.
+
+3. SYSCALL / EXEC / PLUGIN AUDIT (evidence/trace-audit-*-{plain,filtered}.txt, trace-union.txt)
+Method: in-sandbox strace 7.4 for the same full ops, twice per sample:
+- plain: hardened mounts, no seccomp, /app/strace -> /app/ely-lok-worker (65-66 distinct
+  syscalls; union 66);
+- filtered: bwrap has no seccomp; /app/strace -> /app/media_probe seccomp-exec (installs the
+  exact allow-clone BPF, then execve /app/ely-lok-worker) so the tracer is unfiltered and
+  denied syscalls show as ENOSYS (67-68 distinct; union 68 incl. launcher seccomp + clone3).
+Findings (all 6 samples, both modes):
+- NEW SYSCALLS / ALLOWLIST: 0 syscalls outside the production allow-clone allowlist
+  (union plain 66; union filtered 68 minus launcher-only `seccomp` and expected clone3
+  fallback). No allowlist extension needed for these media workflows.
+- ENOSYS (filtered): only clone3 (nr 435) count=1 expected_fallback=True per sample;
+  unexpected ENOSYS = 0. clone3 denial is the intended glibc clone fallback; clone calls
+  are all thread-like (CLONE_VM|CLONE_THREAD, 8-134 calls), non-thread clones = 0.
+- EXEC: plain = 1 execve (/app/ely-lok-worker). filtered = 2 execve (/app/media_probe
+  launcher + /app/ely-lok-worker). No extra/child exec, no shell, no soffice/ffmpeg/
+  gstreamer/vlc invocation (exec_extra=0).
+- SOCKET/NET: only AF_UNIX (1 socket per run: bind/listen/accept4, sendto/recvfrom frames);
+  non-AF_UNIX sockets = 0, AF_INET/INET6/netlink = 0, connect = 0.
+- PATHS: 17 distinct external path probes per sample, all ENOENT (fontconfig/locale probes:
+  /etc/ld.so.cache, /etc/ld.so.preload, //etc/fonts/fonts.conf, /etc/fonts/conf.d, /etc/passwd,
+  /etc/nsswitch.conf, /etc/localtime, /etc/utmp, /usr/share/fonts, /usr/local/share/fonts,
+  /usr/share/hunspell, /usr/share/hyphen, /usr/share/mythes, /usr/share/locale/locale.alias,
+  /usr/local/ssl/openssl.cnf, /var/tmp, /usr/tmp). No external file opened.
+  Codec/plugin path matches (gstreamer/gst/ffmpeg/libav/vlc/pulse/pipewire/alsa) = 0.
+- MMAP/MProtect: mmap PROT_EXEC is file-backed only (63 plain / 65-74 filtered per run; all
+  files are /opt/lo/program/*lib*.so or /usr/lib/libc.so.6, libgcc_s.so.1; anonymous = 0).
+  mprotect PROT_EXEC = 1 per run. No codec/plugin-backed executable mapping.
+- instdir has no gstreamer/ffmpeg/vlc libs; libavmedialo.so is a 21-byte "invalid - merged
+  lib" stub (merged into libmergedlo.so). LOK did not load/attempt any AVMedia codec backend:
+  import/save/export of these embedded media parts only carries opaque media bytes and
+  poster images. (Playback/decoding was not invoked by this worker protocol/ops.)
+
+4. RELATION TO PRIOR EVIDENCE / OPEN ITEMS
+- Prior hardening-probe/qualification-probe media evidence covered only an embedded-PNG
+  generated DOCX (cache-media: PDF image_objects=2, width_160/height_100, saved
+  word/media/image1.png exact). This spike adds real-corpus embedded WAV/MP4/M4A/AVI/MP3 +
+  PNG PPTX (four formats) and real DOCX/XLSX image contrast, plus fresh-worker reopen,
+  media-part diff and syscall-level audit. Results are consistent: hardened allow-clone
+  worker handles all six; no new syscalls demanded; no external codec/plugin/exec.
+- Still open / not claimed:
+  * No audio/video decode or playback path was exercised (LOK protocol used here has
+    LOAD/EDIT/EXPORT_PDF/SAVE_AS only); system codec/gstreamer backend remains untested
+    behind a playback API if production adds one.
+  * External-linked media (animation-sound-external.pptx) not included; only 6 small
+    samples (every embedded payload <= 36 KB, files <= 83 KB); large media / many assets /
+    malformed media containers not covered.
+  * One PPTX image was re-encoded (same dims) and media part names were renumbered; any
+    downstream consumer must treat media names/bytes as unstable.
+  * Only Linux x86_64 7.3/glibc 2.44; release kernel/glibc (AlmaLinux 8 / glibc 2.28) and
+    other architectures untested; allow-clone BPF is still x86_64 classic BPF and cannot
+    inspect execve/openat path arguments (exec restriction relies on noexec mounts).
+  * Trace uses strace 7.4 inside the sandbox; strace itself is not under seccomp in plain
+    mode and the filtered audit's seccomp-exec launcher is a spike helper (same BPF bytes,
+    hash verified 6/6). In-sandbox /in has ro,nosuid,nodev (noexec not added in this
+    qualification-probe harness; hardening-probe's /in noexec evidence applies separately).
+  * No product code, BPF, allowlist or docs changes; NKO-120 and NKO-116 remain incomplete.
+
+Artifacts (all under spikes/nekooffice-lok/sandbox-probe/media-probe/):
+  run-media-probe.sh, src/{media_probe.rs,case_sandbox.rs,bwrap.rs,bpf.rs,allowlist.rs,wire.rs},
+  inspect_media.py, audit_trace.py, syscall_union.py, samples/* (6 copies),
+  evidence/fixed-hashes.out (+ .diff empty), kernel-id-content.out, filter-hash.out,
+  filter-hash-filtered.out, samples-hashes.out, samples-provenance.txt,
+  media-diff-*.txt, trace-audit-*.txt, trace-union.txt, traces.tar.gz (1,768,284 B),
+  cases/*.out + *.worker.log, saved/*, run-manifest.txt (RUN_FAILS=0, CLEANUP_WORK_ABSENT=true,
+  ALL CHECK ok=1), hashes.out, disk-delta.out, cleanup-check.out (all LEFTOVER lists empty).
+`.work` removed after capture; no residual worker/probe/trace/socket/temp process.
+Model: Opus 5.

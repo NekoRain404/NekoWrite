@@ -1,0 +1,15 @@
+MEDIA_INPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/stage-reopen/bnc_av/input.pptx zip_entries=46 bytes=49692 sha256=7c4599e8edce4c22061d94ec1aacb5d2ee3a052ea2ad3e3ac8d5f28c51a113ef media_entries=4
+MEDIA_OUTPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/bnc_av-reopen/out/resaved.pptx zip_entries=46 bytes=49896 sha256=0f5e1894c34d712ab2e64ba100a01d4a8a698633dc43948cf9cad167eade5592 media_entries=4
+MEDIA_INPUT_ENTRY path=ppt/media/image2.png bytes=12174 sha256=b390413b624c536641d53fc5a9781b19d03dab8b6c0f42155d0e59cafb818e1f dims=1280x720
+MEDIA_INPUT_ENTRY path=ppt/media/image4.png bytes=2495 sha256=1b82b72f28019674eba7c3efd8a0c3f75539f04358ac7431c97e455dab5275f9 dims=32x32
+MEDIA_INPUT_ENTRY path=ppt/media/media1.avi bytes=10 sha256=ea04bcaa0df3a822078f8731b0e5a0dbf61afe756e47932a01326f3d5091d579 dims=-
+MEDIA_INPUT_ENTRY path=ppt/media/media3.mp3 bytes=10 sha256=16e9b0a44f8191ff22150d9911f25ee187694f8a2860ef566d65123c2b169cfa dims=-
+MEDIA_OUTPUT_ENTRY path=ppt/media/image2.png bytes=12174 sha256=b390413b624c536641d53fc5a9781b19d03dab8b6c0f42155d0e59cafb818e1f dims=1280x720
+MEDIA_OUTPUT_ENTRY path=ppt/media/image4.png bytes=2495 sha256=1b82b72f28019674eba7c3efd8a0c3f75539f04358ac7431c97e455dab5275f9 dims=32x32
+MEDIA_OUTPUT_ENTRY path=ppt/media/media1.avi bytes=10 sha256=ea04bcaa0df3a822078f8731b0e5a0dbf61afe756e47932a01326f3d5091d579 dims=-
+MEDIA_OUTPUT_ENTRY path=ppt/media/media3.mp3 bytes=10 sha256=16e9b0a44f8191ff22150d9911f25ee187694f8a2860ef566d65123c2b169cfa dims=-
+MEDIA_MATCH kind=exact input=ppt/media/image2.png output=ppt/media/image2.png sha256=b390413b624c536641d53fc5a9781b19d03dab8b6c0f42155d0e59cafb818e1f
+MEDIA_MATCH kind=exact input=ppt/media/image4.png output=ppt/media/image4.png sha256=1b82b72f28019674eba7c3efd8a0c3f75539f04358ac7431c97e455dab5275f9
+MEDIA_MATCH kind=exact input=ppt/media/media1.avi output=ppt/media/media1.avi sha256=ea04bcaa0df3a822078f8731b0e5a0dbf61afe756e47932a01326f3d5091d579
+MEDIA_MATCH kind=exact input=ppt/media/media3.mp3 output=ppt/media/media3.mp3 sha256=16e9b0a44f8191ff22150d9911f25ee187694f8a2860ef566d65123c2b169cfa
+MEDIA_SUMMARY input_entries=4 output_entries=4 exact=4 renamed=0 reencoded=0 dropped=0 added=0

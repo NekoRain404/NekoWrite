@@ -1,0 +1,48 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+CASE_LAUNCH case=xlsx_image-main format=xlsx ops=full variant=hardened filter=AllowClone strace=off limits=hard4096 ready_ok=true bwrap_child_pid=Some(2532571) status_line="{ \"child-pid\": 2532571, \"cgroup-namespace\": 4026533470, \"ipc-namespace\": 4026533467, \"mnt-namespace\": 4026533464, \"net-namespace\": 4026533471, \"pid-namespace\": 4026533469, \"uts-namespace\": 4026533466 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2532571) worker_pid=2 ms=0
+WORKER_STATUS case=xlsx_image-main format=xlsx ops=full phase=HELLO pid=2532572 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=19648 vmpeak_kb=260088 vmhwm_kb=19648
+WORKER_LIMITS case=xlsx_image-main format=xlsx ops=full phase=HELLO pid=2532572 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=xlsx_image-main format=xlsx ops=full phase=HELLO path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=xlsx_image-main format=xlsx ops=full phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main format=xlsx ops=full phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main format=xlsx ops=full phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main format=xlsx ops=full phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main format=xlsx ops=full phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=xlsx_image-main format=xlsx ops=full phase=HELLO pid=2532572 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=xlsx_image-main format=xlsx ops=full phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=xlsx_image-main format=xlsx ops=full phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=xlsx_image-main format=xlsx ops=full phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=xlsx_image-main format=xlsx ops=full phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+CASE_ENV case=xlsx_image-main format=xlsx ops=full pid=2532572 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=48 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.xlsx doc_id=2179126497430732801 kind=1 ms=109
+WORKER_STATUS case=xlsx_image-main phase=LOAD pid=2532572 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=5 vmsize_kb=850128 rss_kb=205104 vmpeak_kb=908864 vmhwm_kb=205104
+WORKER_LIMITS case=xlsx_image-main phase=LOAD pid=2532572 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=xlsx_image-main phase=LOAD path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=xlsx_image-main phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main phase=LOAD path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+DOC_SIZE doc_id=2179126497430732801 page_twips=21840x13005 client_scale=256x3840
+PAGES doc_id=2179126497430732801 bytes=0 text=""
+EDIT format=xlsx command=sheet.insert ms=1 result=ok
+EDIT_RESULT ok=true command=sheet.insert ms=1
+EXPORT_PDF guest=/out/export.pdf host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/xlsx_image-main/out/export.pdf bytes=25344 sha256=c279db4669e5a504a2fcd61f675fa76f89b5e977c616217534220523fd27e3b1 header_pdf=true ms=42
+EXPORT_PDF_RESULT ok=true bytes=25344 image_objects=4
+SAVE format=xlsx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/xlsx_image-main/out/saved.xlsx bytes=21856 zip=true sha256=12e631e7d50b7be2fe9175cec13a35a7f0aba3ccb0cc155c16f3a14cb09cc8ee ms=37
+WORKER_STATUS case=xlsx_image-main phase=SAVE pid=2532572 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=5 vmsize_kb=2449440 rss_kb=227204 vmpeak_kb=2690532 vmhwm_kb=227204
+WORKER_LIMITS case=xlsx_image-main phase=SAVE pid=2532572 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=xlsx_image-main phase=SAVE path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=xlsx_image-main phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main phase=SAVE path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=xlsx_image-main phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=3
+SHUTDOWN exit=code=0 ms=11
+CLEANUP xlsx_image-main token_pids=[] socket_exists=false temp_exists=false
+FORMAT_OK case=xlsx_image-main format=xlsx saved_bytes=21856 saved_sha256=12e631e7d50b7be2fe9175cec13a35a7f0aba3ccb0cc155c16f3a14cb09cc8ee
+RESULT case=xlsx_image-main format=xlsx ops=full limits=hard4096 variant=hardened filter=AllowClone strace=off total_ms=286 events=10

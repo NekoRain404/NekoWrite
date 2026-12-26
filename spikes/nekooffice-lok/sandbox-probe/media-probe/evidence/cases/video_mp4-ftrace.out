@@ -1,0 +1,48 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+CASE_LAUNCH case=video_mp4-ftrace format=pptx ops=full variant=hardened filter=None strace=filtered limits=hard4096 ready_ok=true bwrap_child_pid=Some(2531901) status_line="{ \"child-pid\": 2531901, \"cgroup-namespace\": 4026533470, \"ipc-namespace\": 4026533467, \"mnt-namespace\": 4026533464, \"net-namespace\": 4026533471, \"pid-namespace\": 4026533469, \"uts-namespace\": 4026533466 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2531901) worker_pid=4 ms=0
+WORKER_STATUS case=video_mp4-ftrace format=pptx ops=full phase=HELLO pid=2531904 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=10728 vmpeak_kb=260088 vmhwm_kb=10728
+WORKER_LIMITS case=video_mp4-ftrace format=pptx ops=full phase=HELLO pid=2531904 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=video_mp4-ftrace format=pptx ops=full phase=HELLO path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=video_mp4-ftrace format=pptx ops=full phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace format=pptx ops=full phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace format=pptx ops=full phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace format=pptx ops=full phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace format=pptx ops=full phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK case=video_mp4-ftrace format=pptx ops=full phase=HELLO pid=2531904 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK case=video_mp4-ftrace format=pptx ops=full phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=video_mp4-ftrace format=pptx ops=full phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=video_mp4-ftrace format=pptx ops=full phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK case=video_mp4-ftrace format=pptx ops=full phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+CASE_ENV case=video_mp4-ftrace format=pptx ops=full pid=2531904 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=90 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.pptx doc_id=3117298469006475265 kind=2 ms=203
+WORKER_STATUS case=video_mp4-ftrace phase=LOAD pid=2531904 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=774896 rss_kb=210700 vmpeak_kb=774896 vmhwm_kb=210700
+WORKER_LIMITS case=video_mp4-ftrace phase=LOAD pid=2531904 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=video_mp4-ftrace phase=LOAD path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=video_mp4-ftrace phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace phase=LOAD path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+DOC_SIZE doc_id=3117298469006475265 page_twips=19201x10801 client_scale=0x0
+PAGES doc_id=3117298469006475265 bytes=0 text=""
+EDIT format=pptx command=notes.set ms=0 result=ok
+EDIT_RESULT ok=true command=notes.set ms=0
+EXPORT_PDF guest=/out/export.pdf host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/video_mp4-ftrace/out/export.pdf bytes=15542 sha256=daca249a941148d38e81a53798b244b35f06d741e3e73f91c8e16ec35f2844a2 header_pdf=true ms=17
+EXPORT_PDF_RESULT ok=true bytes=15542 image_objects=1
+SAVE format=pptx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/video_mp4-ftrace/out/saved.pptx bytes=42007 zip=true sha256=bfcd4ee0957fe6654bd54542b98e8c8d02e8ebb36c37fcd01e961a2e296bcf33 ms=32
+WORKER_STATUS case=video_mp4-ftrace phase=SAVE pid=2531904 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=5 vmsize_kb=783516 rss_kb=216200 vmpeak_kb=825492 vmhwm_kb=216200
+WORKER_LIMITS case=video_mp4-ftrace phase=SAVE pid=2531904 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0
+WORKER_MOUNT case=video_mp4-ftrace phase=SAVE path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=false
+WORKER_MOUNT case=video_mp4-ftrace phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace phase=SAVE path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT case=video_mp4-ftrace phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=3
+SHUTDOWN exit=code=0 ms=11
+CLEANUP video_mp4-ftrace token_pids=[] socket_exists=false temp_exists=false
+FORMAT_OK case=video_mp4-ftrace format=pptx saved_bytes=42007 saved_sha256=bfcd4ee0957fe6654bd54542b98e8c8d02e8ebb36c37fcd01e961a2e296bcf33
+TRACE_FILES case=video_mp4-ftrace count=32 bytes=1100223 files=["trace.10", "trace.11", "trace.12", "trace.13", "trace.14", "trace.15", "trace.16", "trace.17", "trace.18", "trace.19", "trace.20", "trace.21", "trace.22", "trace.23", "trace.24", "trace.25", "trace.26", "trace.27", "trace.28", "trace.29", "trace.30", "trace.31", "trace.32", "trace.33", "trace.34", "trace.35", "trace.4", "trace.5", "trace.6", "trace.7", "trace.8", "trace.9"]
+RESULT case=video_mp4-ftrace format=pptx ops=full limits=hard4096 variant=hardened filter=None strace=filtered total_ms=398 events=2

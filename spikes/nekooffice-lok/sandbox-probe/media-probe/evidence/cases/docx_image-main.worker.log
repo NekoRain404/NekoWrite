@@ -1,0 +1,24 @@
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.114Z INFO  ely_lok::endpoint::unix] lok-worker: listening on /run/ely-office/lok-sec-2532364-docx_image-main.sock
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.114Z INFO  ely_lok::endpoint] lok-worker: app 0.1.22+wire13 connected on lok-sec-2532364-docx_image-main
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.145Z INFO  ely_lok::ffi] lok: hooked /opt/lo/program: library in 8 ms, kernel in 22 ms
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.145Z INFO  ely_lok::worker::stages] lok-worker: start kernel hooked in 30 ms, 0 page-ins, 0 block reads
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.145Z INFO  ely_lok::worker] lok-worker: up, profile /profile
+Fontconfig error: Cannot load default config file: File not found
+warn:ely.vcl.fonts:2:2:vcl/unx/generic/fontmanager/fontconfig.cxx:233: 011d4334ea4daef9c8a70d931c2f6c23 no system fontconfig rules, fontconfig's built-in ones are used
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:384: 011d4334ea4daef9c8a70d931c2f6c23 read 1 other names of 58 font families in 0 ms
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 011d4334ea4daef9c8a70d931c2f6c23 a font is missing: took another (system substitute)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 011d4334ea4daef9c8a70d931c2f6c23 a font is missing: took another (system substitute)
+Allowlisted languages: en 
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 011d4334ea4daef9c8a70d931c2f6c23 a font is missing: took another (system substitute)
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.273Z INFO  ely_lok::ffi] lok: loaded into view 0
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.273Z INFO  ely_lok::worker::stages] lok-worker: start first document loaded in 96 ms, 0 page-ins, 16 block reads
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.277Z INFO  ely_lok::worker] lok-worker: 1 documents open
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.277Z INFO  ely_lok::worker] lok-worker: loaded file:///in/input.docx, filter options ""
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.282Z INFO  ely_lok::worker::input] lok-worker: ran text.append
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.305Z INFO  ely_lok::worker::save] lok-worker: exported PDF pages 0-0, comments false, changes false, handouts 0
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.322Z INFO  ely_lok::worker::save] lok-worker: saved as docx to file:///out/saved.docx (, with its password: false)
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.332Z INFO  ely_lok::worker] lok-worker: 0 documents open
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.333Z INFO  ely_lok::worker::teardown] lok-worker: threads joined=true
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.333Z INFO  ely_lok::ffi] lok: destroyed
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.333Z INFO  ely_lok::worker::teardown] lok-worker: torn down
+[011d4334ea4daef9c8a70d931c2f6c23 2026-12-26T08:20:04.333Z INFO  ely_lok::worker] lok-worker: shutdown

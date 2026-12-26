@@ -1,0 +1,9 @@
+MEDIA_INPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/stage/xlsx_image/input.xlsx zip_entries=20 bytes=20972 sha256=edd882ecf3faaea2950c95d347a22b907918e6e2f883891cdfac8945778c4df7 media_entries=2
+MEDIA_OUTPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/xlsx_image-main/out/saved.xlsx zip_entries=22 bytes=21856 sha256=12e631e7d50b7be2fe9175cec13a35a7f0aba3ccb0cc155c16f3a14cb09cc8ee media_entries=2
+MEDIA_INPUT_ENTRY path=xl/media/image1.png bytes=3423 sha256=906242bcb9980c72cad86601232925b78c842c7db176632fe6434211d6d15447 dims=336x490
+MEDIA_INPUT_ENTRY path=xl/media/image2.png bytes=5238 sha256=bf0c30bb68ce91e5d5e18b6a755dc8d19af24b6e877851e09cce2a9e1c450f75 dims=460x705
+MEDIA_OUTPUT_ENTRY path=xl/media/image1.png bytes=3423 sha256=906242bcb9980c72cad86601232925b78c842c7db176632fe6434211d6d15447 dims=336x490
+MEDIA_OUTPUT_ENTRY path=xl/media/image2.png bytes=5238 sha256=bf0c30bb68ce91e5d5e18b6a755dc8d19af24b6e877851e09cce2a9e1c450f75 dims=460x705
+MEDIA_MATCH kind=exact input=xl/media/image1.png output=xl/media/image1.png sha256=906242bcb9980c72cad86601232925b78c842c7db176632fe6434211d6d15447
+MEDIA_MATCH kind=exact input=xl/media/image2.png output=xl/media/image2.png sha256=bf0c30bb68ce91e5d5e18b6a755dc8d19af24b6e877851e09cce2a9e1c450f75
+MEDIA_SUMMARY input_entries=2 output_entries=2 exact=2 renamed=0 reencoded=0 dropped=0 added=0

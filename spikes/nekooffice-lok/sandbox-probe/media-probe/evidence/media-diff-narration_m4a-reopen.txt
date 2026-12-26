@@ -1,0 +1,9 @@
+MEDIA_INPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/stage-reopen/narration_m4a/input.pptx zip_entries=42 bytes=83379 sha256=d79af6eb9210b6336772bfc217b350f212ae5ca5895f6e85bee817f17a982aec media_entries=2
+MEDIA_OUTPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/narration_m4a-reopen/out/resaved.pptx zip_entries=42 bytes=83579 sha256=c8aa9606674cc939573338773f6c1157a898a0bd06f4a8405b7996b9b18d336c media_entries=2
+MEDIA_INPUT_ENTRY path=ppt/media/image2.png bytes=16169 sha256=c80c36306b0d543a00156f42052313b4d7277156a6dfc2f0ee8e5436d688e0ad dims=256x256
+MEDIA_INPUT_ENTRY path=ppt/media/media1.m4a bytes=35631 sha256=9c1af2f1ae3165fc8762834bfc94878c7c7ab7f36190f7f0f033f571987dbe6d dims=-
+MEDIA_OUTPUT_ENTRY path=ppt/media/image2.png bytes=16169 sha256=c80c36306b0d543a00156f42052313b4d7277156a6dfc2f0ee8e5436d688e0ad dims=256x256
+MEDIA_OUTPUT_ENTRY path=ppt/media/media1.m4a bytes=35631 sha256=9c1af2f1ae3165fc8762834bfc94878c7c7ab7f36190f7f0f033f571987dbe6d dims=-
+MEDIA_MATCH kind=exact input=ppt/media/image2.png output=ppt/media/image2.png sha256=c80c36306b0d543a00156f42052313b4d7277156a6dfc2f0ee8e5436d688e0ad
+MEDIA_MATCH kind=exact input=ppt/media/media1.m4a output=ppt/media/media1.m4a sha256=9c1af2f1ae3165fc8762834bfc94878c7c7ab7f36190f7f0f033f571987dbe6d
+MEDIA_SUMMARY input_entries=2 output_entries=2 exact=2 renamed=0 reencoded=0 dropped=0 added=0

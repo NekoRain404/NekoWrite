@@ -1,0 +1,6 @@
+MEDIA_INPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/stage-reopen/anim_audio/input.pptx zip_entries=20 bytes=10247 sha256=9a4cab3227bc521eff92f93992e7979cefb242188de52e83c0a9b03b6e31eca2 media_entries=1
+MEDIA_OUTPUT_FILE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/media-probe/.work/cases/anim_audio-reopen/out/resaved.pptx zip_entries=21 bytes=10584 sha256=b594532071cbdf313777a1359fc729e579bb4914d1a03d1e3f7163413acb2d90 media_entries=1
+MEDIA_INPUT_ENTRY path=ppt/media/audio1.wav bytes=52 sha256=08662970568d4e2cf49988067bee006f7e8ded8c4cd93f4aa6ef4211b891d8af dims=-
+MEDIA_OUTPUT_ENTRY path=ppt/media/audio1.wav bytes=52 sha256=08662970568d4e2cf49988067bee006f7e8ded8c4cd93f4aa6ef4211b891d8af dims=-
+MEDIA_MATCH kind=exact input=ppt/media/audio1.wav output=ppt/media/audio1.wav sha256=08662970568d4e2cf49988067bee006f7e8ded8c4cd93f4aa6ef4211b891d8af
+MEDIA_SUMMARY input_entries=1 output_entries=1 exact=1 renamed=0 reencoded=0 dropped=0 added=0
