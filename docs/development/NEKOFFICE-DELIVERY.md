@@ -6873,6 +6873,16 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **测试/审查**：红绿：加测后 create_edit 2 failed/3 passed，实现后 5 passed；layout 8 passed、tex_session 97 passed；owner workspace fmt/clippy/all-targets **2324 passed**（并发高负载下两个偶发失败单独/最终重跑通过）；主审 fresh 定向 create_edit **5 passed**、layout **8 passed**（退出 0）。原非作者 reviewer 代码审查 **GO**，无阻断；仅 P3 备注（missing-catalog 仍为 helper-only、dirty 期望取 catalog、重复断言无害）。
 - **限制/未覆盖**：不含真窗证据；missing-catalog 只按既有 non-critical `[unavailable]`/`text_for` helper 覆盖，不声称 TeX 集成注入缺失 catalog；不宣称 NKO-113 完成。
 
+### 2026-12-26 · NKO-015/003[固定 246 补丁 LOK 内核 + 配套 worker 本地构建与最小加载探针]（阻塞项实质推进；不完成 NKO-015/003/116/120）
+
+- **固定版本/构建**：未找到发布的精确 246 补丁预构建（ElyOffice v0.1.22 AppImage 内核 buildid 同但只有 238 补丁，0247–0254 不在该 tag，已留 staged 非候选说明）。从固定 LibreOffice core tag `libreoffice-26.2.6.3`（buildid `8221e31b3ac356a1623c672912a3d2b492f7e3d1`）+ ElyOffice `ff46e5a6...` 的 246/246 补丁本地构建成功（patch series SHA-256 `7816e770...`，`BUILD_RC=0`；日志确认 246 of 246 patches）。产物在 ignored `references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir`（678M，3458 文件 + 5 链接）：
+  - `program/libmergedlo.so` 150,053,520 B，SHA-256 `9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d`；
+  - `program/versionrc` `buildid=8221e31b...`（SHA `94fd75d7...`），`program/ely-kernel-id` 内容/独立重算 `6057ad26...`（文件 SHA `196a962c...`）；
+  - 配套 `ely-lok-worker`（`cargo build --locked --release -p ely-lok --bin ely-lok-worker`，exit 0，15.46s）`.../engines/prebuilt/worker-target/release/ely-lok-worker` 5,029,368 B，SHA-256 `29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee`。
+  - 构建使用宿主 Arch gcc 16.2.1/glibc 2.44，**不是** ElyOffice 发布用 AlmaLinux 8/glibc 2.28 容器；kernel-id/哈希与官方发布不同，发布/打包仍需在 `packaging/linux/container.sh` 重建。
+- **验证**：`spikes/nekooffice-lok/discover.rs` 16/16 tests 通过；精确配对输出在 `.../engines/prebuilt/nko015/discover-exact-pair.txt`（ELY_LOK_DIR PRESENT、libmergedlo PRESENT、versionrc MATCHED、ely-kernel-id FORMAT VALID、worker PRESENT；verdict 仍 `CANDIDATE UNVERIFIED (static only)`、`NKO-003: LOCKED`，strict `ELY_REQUIRE_ENGINES=1` exit 1 符合预检设计）。最小真实 LOK init/load probe（`.../prebuilt/probe/lok_probe.c`，exit 0）：dlopen 构建的 libmergedlo、调用 `libreofficekit_hook_2`，返回 `ProductVersion 26.2/.6.3` 与 `BuildId 8221e31b...`，加载 FODT `DOC_LOADED type=0`。未使用系统 LibreOffice 26.8.3.1。
+- **边界/后续**：仅静态预检 + 最小加载探针；未证明真实 worker 握手/ABI、编辑保存、取消/恢复、tile/输入、NKO-120 沙箱隔离/撤权/进程树停止或 NKO-116 生产接线；下一步复用该内核做真实 worker 握手/打开/保存 spike。磁盘峰值曾满载，已清理非候选 AppImage；当前 ~50–54G 可用，ignored prebuilt 约 11G（含 5.9G workdir/678M instdir/171M worker-target）。模型未由报告声明，记为未知。
+
 ### 2026-12-26 · NKO-008[Wordcraft 外部真实样本 + 系统 LO 参考应用扩展 spike]（代码/证据 d9591da、02d61b8；发现真实 ODT 丢失；不完成 NKO-008）
 
 - **样本/范围**：从 `references/nekooffice/libreoffice-core@d3fedb245` 复制 10 个小样本到 `spikes/nekooffice-wordcraft/samples/`（5 DOCX、4 ODT、1 旧 DOC；provenance/SHA 在 `provenance.tsv`）。系统 `soffice` **LibreOffice 26.8.3.1 680(Build:1)** 仅作独立参考应用（profile/HOME 隔离在 ignored `references/nekooffice/.spike-wordcraft/lo-ref/`），其转换/样式仅参考，不是 NKO-015 固定内核/产品证据/许可证决定。
