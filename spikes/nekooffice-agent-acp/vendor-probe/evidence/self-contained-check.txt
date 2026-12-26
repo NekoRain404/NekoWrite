@@ -1,0 +1,5 @@
+cargo metadata --locked --offline packages=151
+path packages=1
+  path nekooffice-agent-acp-vendor-probe 0.1.0 /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-agent-acp/vendor-probe/Cargo.toml
+path packages outside spike=0
+rg references/nekooffice|/home/nekorain in Cargo.toml Cargo.lock .cargo src vendor: exit=1 (0 matches)

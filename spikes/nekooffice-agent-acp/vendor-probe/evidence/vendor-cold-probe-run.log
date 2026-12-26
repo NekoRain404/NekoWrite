@@ -1,0 +1,5 @@
+types: init/new-session/config/permission/prompt/notification/cancel roundtrip ok
+typed-config: select={"sessionId":"sess-1","configId":"mode","value":"fast"} boolean={"sessionId":"sess-1","configId":"yolo","type":"boolean","value":true}
+roundtrip: initialize=1 session=sess-1 config_options=2 select_set=ok toggle_set=ok prompt=end_turn
+roundtrip: notifications=2 permission=selected(allow-once) cancel_notifications=1
+agent-client-protocol 2.1.0 vendor probe passed

@@ -1,0 +1,4 @@
+    Updating `rsproxy-sparse` index
+     Locking 150 packages to highest Rust 1.100.1 compatible versions
+      Adding agent-client-protocol v2.1.0 (available: v2.2.0)
+      Adding agent-client-protocol-schema v1.7.0 (available: v1.26.1)

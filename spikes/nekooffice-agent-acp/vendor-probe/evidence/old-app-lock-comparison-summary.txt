@@ -1,0 +1,5 @@
+old app Cargo.lock packages=639; old ACP closure (registry)=145
+probe registry same name+version as old ACP closure=67
+probe registry same name different version=76
+probe registry new vs old ACP closure=7
+old ACP closure packages absent from probe lock=78

@@ -1,0 +1,80 @@
+name	version	kind	root_versions
+agent-client-protocol	2.1.0	new_name	
+agent-client-protocol-derive	2.2.0	new_name	
+agent-client-protocol-schema	1.7.0	new_name	
+anyhow	1.0.105	new_name	
+async-channel	2.5.0	new_name	
+async-io	2.7.0	new_name	
+async-lock	3.5.0	new_name	
+async-process	2.6.0	new_name	
+async-signal	0.2.15	new_name	
+async-task	4.8.0	new_name	
+atomic-waker	1.1.2	new_name	
+blocking	1.7.0	new_name	
+bs58	0.5.1	new_name	
+cc	1.16.0	same_name_different_version	1.15.0
+concurrent-queue	2.5.0	new_name	
+convert_case	0.10.0	new_name	
+darling	0.24.1	new_name	
+darling_core	0.24.1	new_name	
+darling_macro	0.24.1	new_name	
+deranged	0.5.9	new_name	
+derive_more	2.1.1	new_name	
+derive_more-impl	2.1.1	new_name	
+dyn-clone	1.0.20	new_name	
+event-listener	5.4.2	new_name	
+event-listener-strategy	0.5.4	new_name	
+fastrand	2.5.0	new_name	
+fixedbitset	0.5.9	new_name	
+futures	0.3.34	new_name	
+futures-concurrency	7.7.1	new_name	
+futures-lite	2.7.0	new_name	
+getrandom	0.4.4	same_name_different_version	0.2.17,0.3.4,0.4.3
+hashbrown	0.12.3	same_name_different_version	0.17.2
+hermit-abi	0.5.3	new_name	
+hex	0.4.3	new_name	
+ident_case	1.0.1	new_name	
+indexmap	1.9.3	same_name_different_version	2.15.0
+jiff	0.2.46	same_name_different_version	1.1.1
+jiff-core	0.1.8	same_name_different_version	1.1.1
+jiff-static	0.2.46	same_name_different_version	1.1.1
+jiff-tzdb	0.1.10	new_name	
+jiff-tzdb	1.0.0	new_name	
+jiff-tzdb-platform	0.1.3	new_name	
+jiff-tzdb-platform	1.0.0	new_name	
+js-sys	0.3.108	same_name_different_version	0.3.107
+num-conv	0.2.2	new_name	
+parking	2.2.1	new_name	
+pin-project	1.2.0	new_name	
+pin-project-internal	1.2.0	new_name	
+piper	0.2.5	new_name	
+polling	3.12.0	new_name	
+powerfmt	0.2.1	new_name	
+proc-macro2	1.0.109	same_name_different_version	1.0.107
+r-efi	7.2.0	same_name_different_version	5.3.0,6.0.0
+ref-cast	1.0.27	new_name	
+ref-cast-impl	1.0.27	new_name	
+rustix	1.1.7	same_name_different_version	1.1.6
+schemars	0.9.0	new_name	
+schemars	1.2.3	new_name	
+schemars_derive	1.2.3	new_name	
+serde_derive_internals	0.30.0	new_name	
+serde_with	3.25.0	new_name	
+serde_with_macros	3.25.0	new_name	
+shell-words	1.1.1	new_name	
+signal-hook-registry	1.4.9	new_name	
+strsim	0.11.1	new_name	
+strum	0.28.0	new_name	
+strum_macros	0.28.0	new_name	
+time	0.3.55	new_name	
+time-core	0.1.9	new_name	
+time-macros	0.2.32	new_name	
+tracing	0.1.45	new_name	
+tracing-attributes	0.1.32	new_name	
+tracing-core	0.1.37	new_name	
+unicode-xid	0.2.6	new_name	
+uuid	1.30.0	new_name	
+wasm-bindgen	0.2.131	same_name_different_version	0.2.130
+wasm-bindgen-macro	0.2.131	same_name_different_version	0.2.130
+wasm-bindgen-macro-support	0.2.131	same_name_different_version	0.2.130
+wasm-bindgen-shared	0.2.131	same_name_different_version	0.2.130

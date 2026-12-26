@@ -1,0 +1,6 @@
+root snapshot: packages=470; snapshot sha256 recorded in root-snapshot.txt
+probe lock: packages=151 registry=150 path=1 git=0
+registry same name+version as root=71
+registry new pairs vs root=79 (new_name=64, same_name_different_version=15)
+path packages not in root=1 (probe itself)
+impact estimate (standalone lock merge): up to 79 new registry lock entries + 1 local path package; a root merge may reuse existing compatible root versions, but 64 package names are new to root

@@ -1,0 +1,206 @@
+nekooffice-agent-acp-vendor-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-agent-acp/vendor-probe)
+├── agent-client-protocol v2.1.0
+│   ├── agent-client-protocol-derive v2.2.0 (proc-macro)
+│   │   ├── quote v1.0.47
+│   │   │   └── proc-macro2 v1.0.109
+│   │   │       └── unicode-ident v1.0.27
+│   │   └── syn v3.0.10
+│   │       ├── proc-macro2 v1.0.109 (*)
+│   │       ├── quote v1.0.47 (*)
+│   │       └── unicode-ident v1.0.27
+│   ├── agent-client-protocol-schema v1.7.0
+│   │   ├── anyhow v1.0.105
+│   │   ├── derive_more v2.1.1
+│   │   │   └── derive_more-impl v2.1.1 (proc-macro)
+│   │   │       ├── convert_case v0.10.0
+│   │   │       │   └── unicode-segmentation v1.14.0
+│   │   │       ├── proc-macro2 v1.0.109 (*)
+│   │   │       ├── quote v1.0.47 (*)
+│   │   │       ├── syn v2.0.119
+│   │   │       │   ├── proc-macro2 v1.0.109 (*)
+│   │   │       │   ├── quote v1.0.47 (*)
+│   │   │       │   └── unicode-ident v1.0.27
+│   │   │       └── unicode-xid v0.2.6
+│   │   ├── schemars v1.2.3
+│   │   │   ├── dyn-clone v1.0.20
+│   │   │   ├── ref-cast v1.0.27
+│   │   │   │   └── ref-cast-impl v1.0.27 (proc-macro)
+│   │   │   │       ├── proc-macro2 v1.0.109 (*)
+│   │   │   │       ├── quote v1.0.47 (*)
+│   │   │   │       └── syn v3.0.10 (*)
+│   │   │   ├── schemars_derive v1.2.3 (proc-macro)
+│   │   │   │   ├── proc-macro2 v1.0.109 (*)
+│   │   │   │   ├── quote v1.0.47 (*)
+│   │   │   │   ├── serde_derive_internals v0.30.0
+│   │   │   │   │   ├── proc-macro2 v1.0.109 (*)
+│   │   │   │   │   ├── quote v1.0.47 (*)
+│   │   │   │   │   └── syn v3.0.10 (*)
+│   │   │   │   └── syn v3.0.10 (*)
+│   │   │   ├── serde v1.0.230
+│   │   │   │   ├── serde_core v1.0.230
+│   │   │   │   └── serde_derive v1.0.230 (proc-macro)
+│   │   │   │       ├── proc-macro2 v1.0.109 (*)
+│   │   │   │       ├── quote v1.0.47 (*)
+│   │   │   │       └── syn v3.0.10 (*)
+│   │   │   └── serde_json v1.0.157
+│   │   │       ├── foldhash v0.2.0
+│   │   │       ├── indexmap v2.15.0
+│   │   │       │   ├── equivalent v1.0.3
+│   │   │       │   └── hashbrown v0.17.2
+│   │   │       ├── itoa v1.0.19
+│   │   │       ├── memchr v2.8.4
+│   │   │       ├── serde_core v1.0.230
+│   │   │       └── zmij v1.0.23
+│   │   ├── serde v1.0.230 (*)
+│   │   ├── serde_json v1.0.157 (*)
+│   │   ├── serde_with v3.25.0
+│   │   │   ├── schemars v1.2.3 (*)
+│   │   │   ├── serde_core v1.0.230
+│   │   │   ├── serde_json v1.0.157 (*)
+│   │   │   └── serde_with_macros v3.25.0 (proc-macro)
+│   │   │       ├── darling v0.24.1
+│   │   │       │   ├── darling_core v0.24.1
+│   │   │       │   │   ├── ident_case v1.0.1
+│   │   │       │   │   ├── proc-macro2 v1.0.109 (*)
+│   │   │       │   │   ├── quote v1.0.47 (*)
+│   │   │       │   │   ├── strsim v0.11.1
+│   │   │       │   │   └── syn v3.0.10 (*)
+│   │   │       │   └── darling_macro v0.24.1 (proc-macro)
+│   │   │       │       ├── darling_core v0.24.1 (*)
+│   │   │       │       ├── quote v1.0.47 (*)
+│   │   │       │       └── syn v3.0.10 (*)
+│   │   │       ├── proc-macro2 v1.0.109 (*)
+│   │   │       ├── quote v1.0.47 (*)
+│   │   │       └── syn v3.0.10 (*)
+│   │   ├── strum v0.28.0
+│   │   │   └── strum_macros v0.28.0 (proc-macro)
+│   │   │       ├── heck v0.5.0
+│   │   │       ├── proc-macro2 v1.0.109 (*)
+│   │   │       ├── quote v1.0.47 (*)
+│   │   │       └── syn v2.0.119 (*)
+│   │   └── tracing v0.1.45
+│   │       ├── pin-project-lite v0.2.19
+│   │       ├── tracing-attributes v0.1.32 (proc-macro)
+│   │       │   ├── proc-macro2 v1.0.109 (*)
+│   │       │   ├── quote v1.0.47 (*)
+│   │       │   └── syn v3.0.10 (*)
+│   │       └── tracing-core v0.1.37
+│   ├── async-io v2.7.0
+│   │   ├── cfg-if v1.0.5
+│   │   ├── concurrent-queue v2.5.0
+│   │   │   └── crossbeam-utils v0.8.23
+│   │   ├── futures-io v0.3.34
+│   │   ├── futures-lite v2.7.0
+│   │   │   ├── fastrand v2.5.0
+│   │   │   ├── futures-core v0.3.34
+│   │   │   ├── futures-io v0.3.34
+│   │   │   ├── parking v2.2.1
+│   │   │   └── pin-project-lite v0.2.19
+│   │   ├── parking v2.2.1
+│   │   ├── polling v3.12.0
+│   │   │   ├── cfg-if v1.0.5
+│   │   │   └── rustix v1.1.7
+│   │   │       ├── bitflags v2.13.2
+│   │   │       └── linux-raw-sys v0.12.1
+│   │   ├── rustix v1.1.7 (*)
+│   │   └── slab v0.4.12
+│   ├── async-process v2.6.0
+│   │   ├── async-channel v2.5.0
+│   │   │   ├── concurrent-queue v2.5.0 (*)
+│   │   │   ├── event-listener-strategy v0.5.4
+│   │   │   │   ├── event-listener v5.4.2
+│   │   │   │   │   ├── parking v2.2.1
+│   │   │   │   │   └── pin-project-lite v0.2.19
+│   │   │   │   └── pin-project-lite v0.2.19
+│   │   │   ├── futures-core v0.3.34
+│   │   │   └── pin-project-lite v0.2.19
+│   │   ├── async-io v2.7.0 (*)
+│   │   ├── async-lock v3.5.0
+│   │   │   ├── event-listener v5.4.2 (*)
+│   │   │   ├── event-listener-strategy v0.5.4 (*)
+│   │   │   └── pin-project-lite v0.2.19
+│   │   ├── async-signal v0.2.15
+│   │   │   ├── async-io v2.7.0 (*)
+│   │   │   ├── cfg-if v1.0.5
+│   │   │   ├── futures-core v0.3.34
+│   │   │   ├── futures-io v0.3.34
+│   │   │   ├── rustix v1.1.7 (*)
+│   │   │   └── signal-hook-registry v1.4.9
+│   │   │       ├── errno v0.3.15
+│   │   │       │   └── libc v0.2.192
+│   │   │       └── libc v0.2.192
+│   │   ├── async-task v4.8.0
+│   │   ├── cfg-if v1.0.5
+│   │   ├── event-listener v5.4.2 (*)
+│   │   ├── futures-lite v2.7.0 (*)
+│   │   └── rustix v1.1.7 (*)
+│   ├── blocking v1.7.0
+│   │   ├── async-channel v2.5.0 (*)
+│   │   ├── async-task v4.8.0
+│   │   ├── futures-io v0.3.34
+│   │   ├── futures-lite v2.7.0 (*)
+│   │   └── piper v0.2.5
+│   │       ├── atomic-waker v1.1.2
+│   │       ├── fastrand v2.5.0
+│   │       └── futures-io v0.3.34
+│   ├── futures v0.3.34
+│   │   ├── futures-channel v0.3.34
+│   │   │   ├── futures-core v0.3.34
+│   │   │   └── futures-sink v0.3.34
+│   │   ├── futures-core v0.3.34
+│   │   ├── futures-executor v0.3.34
+│   │   │   ├── futures-core v0.3.34
+│   │   │   ├── futures-task v0.3.34
+│   │   │   └── futures-util v0.3.34
+│   │   │       ├── futures-channel v0.3.34 (*)
+│   │   │       ├── futures-core v0.3.34
+│   │   │       ├── futures-io v0.3.34
+│   │   │       ├── futures-macro v0.3.34 (proc-macro)
+│   │   │       │   ├── proc-macro2 v1.0.109 (*)
+│   │   │       │   ├── quote v1.0.47 (*)
+│   │   │       │   └── syn v3.0.10 (*)
+│   │   │       ├── futures-sink v0.3.34
+│   │   │       ├── futures-task v0.3.34
+│   │   │       ├── memchr v2.8.4
+│   │   │       ├── pin-project-lite v0.2.19
+│   │   │       └── slab v0.4.12
+│   │   ├── futures-io v0.3.34
+│   │   ├── futures-sink v0.3.34
+│   │   ├── futures-task v0.3.34
+│   │   └── futures-util v0.3.34 (*)
+│   ├── futures-concurrency v7.7.1
+│   │   ├── fixedbitset v0.5.9
+│   │   ├── futures-core v0.3.34
+│   │   ├── futures-lite v2.7.0 (*)
+│   │   ├── pin-project v1.2.0
+│   │   │   └── pin-project-internal v1.2.0 (proc-macro)
+│   │   │       ├── proc-macro2 v1.0.109 (*)
+│   │   │       ├── quote v1.0.47 (*)
+│   │   │       └── syn v3.0.10 (*)
+│   │   └── smallvec v1.16.7
+│   ├── rustc-hash v2.1.5
+│   ├── rustix v1.1.7 (*)
+│   ├── schemars v1.2.3 (*)
+│   ├── serde v1.0.230 (*)
+│   ├── serde_json v1.0.157 (*)
+│   ├── shell-words v1.1.1
+│   ├── tracing v0.1.45 (*)
+│   └── uuid v1.30.0
+│       └── getrandom v0.4.4
+│           ├── cfg-if v1.0.5
+│           └── libc v0.2.192
+├── serde v1.0.230 (*)
+├── serde_json v1.0.157 (*)
+└── tokio v1.55.0
+    ├── bytes v1.12.2
+    ├── libc v0.2.192
+    ├── mio v1.2.6
+    │   └── libc v0.2.192
+    ├── pin-project-lite v0.2.19
+    ├── signal-hook-registry v1.4.9 (*)
+    ├── socket2 v0.6.7
+    │   └── libc v0.2.192
+    └── tokio-macros v2.7.2 (proc-macro)
+        ├── proc-macro2 v1.0.109 (*)
+        ├── quote v1.0.47 (*)
+        └── syn v3.0.10 (*)

@@ -1,0 +1,7 @@
+probe lock packages=151 registry=150 path=1 git=0
+path packages: [('nekooffice-agent-acp-vendor-probe', '0.1.0')]
+cached .crate bytes=19656137 missing=0 sha_mismatch=0
+vs root: shared=71 new=79 (new_name=64, diff_version=15)
+vs old ACP closure(145): same=67 diff_version=76 new=7 old_only=78
+path packages outside spike: 0
+vendored crate manifests: 150

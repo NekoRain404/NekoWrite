@@ -1,0 +1,151 @@
+name	version	license	origin
+agent-client-protocol	2.1.0	Apache-2.0	registry
+agent-client-protocol-derive	2.2.0	Apache-2.0	registry
+agent-client-protocol-schema	1.7.0	Apache-2.0	registry
+android_system_properties	0.1.7	MIT OR Apache-2.0	registry
+anyhow	1.0.105	MIT OR Apache-2.0	registry
+async-channel	2.5.0	Apache-2.0 OR MIT	registry
+async-io	2.7.0	Apache-2.0 OR MIT	registry
+async-lock	3.5.0	Apache-2.0 OR MIT	registry
+async-process	2.6.0	Apache-2.0 OR MIT	registry
+async-signal	0.2.15	Apache-2.0 OR MIT	registry
+async-task	4.8.0	Apache-2.0 OR MIT	registry
+atomic-waker	1.1.2	Apache-2.0 OR MIT	registry
+autocfg	1.5.2	Apache-2.0 OR MIT	registry
+base64	0.23.1	MIT OR Apache-2.0	registry
+bitflags	2.13.2	MIT OR Apache-2.0	registry
+blocking	1.7.0	Apache-2.0 OR MIT	registry
+bs58	0.5.1	MIT/Apache-2.0	registry
+bumpalo	3.20.4	MIT OR Apache-2.0	registry
+bytes	1.12.2	MIT	registry
+cc	1.16.0	MIT OR Apache-2.0	registry
+cfg-if	1.0.5	MIT OR Apache-2.0	registry
+chrono	0.4.46	MIT OR Apache-2.0	registry
+concurrent-queue	2.5.0	Apache-2.0 OR MIT	registry
+convert_case	0.10.0	MIT	registry
+core-foundation-sys	0.8.7	MIT OR Apache-2.0	registry
+crossbeam-utils	0.8.23	MIT OR Apache-2.0	registry
+darling	0.24.1	MIT	registry
+darling_core	0.24.1	MIT	registry
+darling_macro	0.24.1	MIT	registry
+deranged	0.5.9	MIT OR Apache-2.0	registry
+derive_more	2.1.1	MIT	registry
+derive_more-impl	2.1.1	MIT	registry
+dyn-clone	1.0.20	MIT OR Apache-2.0	registry
+equivalent	1.0.3	Apache-2.0 OR MIT	registry
+errno	0.3.15	MIT OR Apache-2.0	registry
+event-listener	5.4.2	Apache-2.0 OR MIT	registry
+event-listener-strategy	0.5.4	Apache-2.0 OR MIT	registry
+fastrand	2.5.0	Apache-2.0 OR MIT	registry
+find-msvc-tools	0.1.18	MIT OR Apache-2.0	registry
+fixedbitset	0.5.9	MIT OR Apache-2.0	registry
+foldhash	0.2.0	Zlib	registry
+futures	0.3.34	MIT OR Apache-2.0	registry
+futures-channel	0.3.34	MIT OR Apache-2.0	registry
+futures-concurrency	7.7.1	MIT OR Apache-2.0	registry
+futures-core	0.3.34	MIT OR Apache-2.0	registry
+futures-executor	0.3.34	MIT OR Apache-2.0	registry
+futures-io	0.3.34	MIT OR Apache-2.0	registry
+futures-lite	2.7.0	Apache-2.0 OR MIT	registry
+futures-macro	0.3.34	MIT OR Apache-2.0	registry
+futures-sink	0.3.34	MIT OR Apache-2.0	registry
+futures-task	0.3.34	MIT OR Apache-2.0	registry
+futures-util	0.3.34	MIT OR Apache-2.0	registry
+getrandom	0.4.4	MIT OR Apache-2.0	registry
+hashbrown	0.12.3	MIT OR Apache-2.0	registry
+hashbrown	0.17.2	MIT OR Apache-2.0	registry
+heck	0.5.0	MIT OR Apache-2.0	registry
+hermit-abi	0.5.3	MIT OR Apache-2.0	registry
+hex	0.4.3	MIT OR Apache-2.0	registry
+iana-time-zone	0.1.65	MIT OR Apache-2.0	registry
+iana-time-zone-haiku	0.1.2	MIT OR Apache-2.0	registry
+ident_case	1.0.1	MIT/Apache-2.0	registry
+indexmap	1.9.3	Apache-2.0 OR MIT	registry
+indexmap	2.15.0	Apache-2.0 OR MIT	registry
+itoa	1.0.19	MIT OR Apache-2.0	registry
+jiff	0.2.46	Unlicense OR MIT	registry
+jiff	1.1.1	Unlicense OR MIT	registry
+jiff-core	0.1.8	Unlicense OR MIT	registry
+jiff-core	1.1.1	Unlicense OR MIT	registry
+jiff-static	0.2.46	Unlicense OR MIT	registry
+jiff-static	1.1.1	Unlicense OR MIT	registry
+jiff-tzdb	0.1.10	Unlicense OR MIT	registry
+jiff-tzdb	1.0.0	Unlicense OR MIT	registry
+jiff-tzdb-platform	0.1.3	Unlicense OR MIT	registry
+jiff-tzdb-platform	1.0.0	Unlicense OR MIT	registry
+js-sys	0.3.108	MIT OR Apache-2.0	registry
+libc	0.2.192	MIT OR Apache-2.0	registry
+linux-raw-sys	0.12.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	registry
+log	0.4.35	MIT OR Apache-2.0	registry
+memchr	2.8.4	Unlicense OR MIT	registry
+mio	1.2.6	MIT	registry
+num-conv	0.2.2	MIT OR Apache-2.0	registry
+num-traits	0.2.19	MIT OR Apache-2.0	registry
+parking	2.2.1	Apache-2.0 OR MIT	registry
+pin-project	1.2.0	Apache-2.0 OR MIT	registry
+pin-project-internal	1.2.0	Apache-2.0 OR MIT	registry
+pin-project-lite	0.2.19	Apache-2.0 OR MIT	registry
+piper	0.2.5	MIT OR Apache-2.0	registry
+polling	3.12.0	Apache-2.0 OR MIT	registry
+portable-atomic	1.15.0	Apache-2.0 OR MIT	registry
+portable-atomic-util	0.2.8	Apache-2.0 OR MIT	registry
+powerfmt	0.2.1	MIT OR Apache-2.0	registry
+proc-macro2	1.0.109	MIT OR Apache-2.0	registry
+quote	1.0.47	MIT OR Apache-2.0	registry
+r-efi	7.2.0	MIT OR Apache-2.0 OR LGPL-2.1-or-later	registry
+ref-cast	1.0.27	MIT OR Apache-2.0	registry
+ref-cast-impl	1.0.27	MIT OR Apache-2.0	registry
+rustc-hash	2.1.5	Apache-2.0 OR MIT	registry
+rustc_version	0.4.1	MIT OR Apache-2.0	registry
+rustix	1.1.7	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	registry
+rustversion	1.0.23	MIT OR Apache-2.0	registry
+schemars	0.9.0	MIT	registry
+schemars	1.2.3	MIT	registry
+schemars_derive	1.2.3	MIT	registry
+semver	1.0.28	MIT OR Apache-2.0	registry
+serde	1.0.230	MIT OR Apache-2.0	registry
+serde_core	1.0.230	MIT OR Apache-2.0	registry
+serde_derive	1.0.230	MIT OR Apache-2.0	registry
+serde_derive_internals	0.30.0	MIT OR Apache-2.0	registry
+serde_json	1.0.157	MIT OR Apache-2.0	registry
+serde_with	3.25.0	MIT OR Apache-2.0	registry
+serde_with_macros	3.25.0	MIT OR Apache-2.0	registry
+shell-words	1.1.1	MIT/Apache-2.0	registry
+shlex	2.0.1	MIT OR Apache-2.0	registry
+signal-hook-registry	1.4.9	MIT OR Apache-2.0	registry
+slab	0.4.12	MIT	registry
+smallvec	1.16.7	MIT OR Apache-2.0	registry
+socket2	0.6.7	MIT OR Apache-2.0	registry
+strsim	0.11.1	MIT	registry
+strum	0.28.0	MIT	registry
+strum_macros	0.28.0	MIT	registry
+syn	2.0.119	MIT OR Apache-2.0	registry
+syn	3.0.10	MIT OR Apache-2.0	registry
+time	0.3.55	MIT OR Apache-2.0	registry
+time-core	0.1.9	MIT OR Apache-2.0	registry
+time-macros	0.2.32	MIT OR Apache-2.0	registry
+tinyvec	1.13.3	Zlib OR Apache-2.0 OR MIT	registry
+tokio	1.55.0	MIT	registry
+tokio-macros	2.7.2	MIT	registry
+tracing	0.1.45	MIT	registry
+tracing-attributes	0.1.32	MIT	registry
+tracing-core	0.1.37	MIT	registry
+unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	registry
+unicode-segmentation	1.14.0	MIT OR Apache-2.0	registry
+unicode-xid	0.2.6	MIT OR Apache-2.0	registry
+uuid	1.30.0	Apache-2.0 OR MIT	registry
+wasi	0.11.1+wasi-snapshot-preview1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	registry
+wasm-bindgen	0.2.131	MIT OR Apache-2.0	registry
+wasm-bindgen-macro	0.2.131	MIT OR Apache-2.0	registry
+wasm-bindgen-macro-support	0.2.131	MIT OR Apache-2.0	registry
+wasm-bindgen-shared	0.2.131	MIT OR Apache-2.0	registry
+windows-core	0.62.2	MIT OR Apache-2.0	registry
+windows-implement	0.60.2	MIT OR Apache-2.0	registry
+windows-interface	0.59.3	MIT OR Apache-2.0	registry
+windows-link	0.101.0	MIT OR Apache-2.0	registry
+windows-link	0.2.1	MIT OR Apache-2.0	registry
+windows-result	0.4.1	MIT OR Apache-2.0	registry
+windows-strings	0.5.1	MIT OR Apache-2.0	registry
+windows-sys	0.101.0	MIT OR Apache-2.0	registry
+windows-sys	0.61.2	MIT OR Apache-2.0	registry
+zmij	1.0.23	MIT	registry

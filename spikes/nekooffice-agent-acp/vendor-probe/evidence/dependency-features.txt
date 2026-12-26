@@ -1,0 +1,724 @@
+nekooffice-agent-acp-vendor-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-agent-acp/vendor-probe)
+├── agent-client-protocol feature "default"
+│   └── agent-client-protocol v2.1.0
+│       ├── agent-client-protocol-derive feature "default"
+│       │   └── agent-client-protocol-derive v2.2.0 (proc-macro)
+│       │       ├── quote feature "default"
+│       │       │   ├── quote v1.0.47
+│       │       │   │   └── proc-macro2 v1.0.109
+│       │       │   │       └── unicode-ident feature "default"
+│       │       │   │           └── unicode-ident v1.0.27
+│       │       │   └── quote feature "proc-macro"
+│       │       │       ├── quote v1.0.47 (*)
+│       │       │       └── proc-macro2 feature "proc-macro"
+│       │       │           └── proc-macro2 v1.0.109 (*)
+│       │       └── syn feature "default"
+│       │           ├── syn v3.0.10
+│       │           │   ├── proc-macro2 v1.0.109 (*)
+│       │           │   ├── quote v1.0.47 (*)
+│       │           │   └── unicode-ident feature "default" (*)
+│       │           ├── syn feature "clone-impls"
+│       │           │   └── syn v3.0.10 (*)
+│       │           ├── syn feature "derive"
+│       │           │   └── syn v3.0.10 (*)
+│       │           ├── syn feature "parsing"
+│       │           │   └── syn v3.0.10 (*)
+│       │           ├── syn feature "printing"
+│       │           │   └── syn v3.0.10 (*)
+│       │           └── syn feature "proc-macro"
+│       │               ├── syn v3.0.10 (*)
+│       │               ├── quote feature "proc-macro" (*)
+│       │               └── proc-macro2 feature "proc-macro" (*)
+│       ├── agent-client-protocol-schema feature "default"
+│       │   ├── agent-client-protocol-schema v1.7.0
+│       │   │   ├── tracing v0.1.45
+│       │   │   │   ├── tracing-core v0.1.37
+│       │   │   │   ├── pin-project-lite feature "default"
+│       │   │   │   │   └── pin-project-lite v0.2.19
+│       │   │   │   └── tracing-attributes feature "default"
+│       │   │   │       └── tracing-attributes v0.1.32 (proc-macro)
+│       │   │   │           ├── quote feature "default" (*)
+│       │   │   │           ├── proc-macro2 feature "default"
+│       │   │   │           │   ├── proc-macro2 v1.0.109 (*)
+│       │   │   │           │   └── proc-macro2 feature "proc-macro" (*)
+│       │   │   │           ├── syn feature "clone-impls" (*)
+│       │   │   │           ├── syn feature "extra-traits"
+│       │   │   │           │   └── syn v3.0.10 (*)
+│       │   │   │           ├── syn feature "full"
+│       │   │   │           │   └── syn v3.0.10 (*)
+│       │   │   │           ├── syn feature "parsing" (*)
+│       │   │   │           ├── syn feature "printing" (*)
+│       │   │   │           ├── syn feature "proc-macro" (*)
+│       │   │   │           └── syn feature "visit-mut"
+│       │   │   │               └── syn v3.0.10 (*)
+│       │   │   ├── anyhow feature "default"
+│       │   │   │   ├── anyhow v1.0.105
+│       │   │   │   └── anyhow feature "std"
+│       │   │   │       └── anyhow v1.0.105
+│       │   │   ├── derive_more feature "default"
+│       │   │   │   ├── derive_more v2.1.1
+│       │   │   │   │   └── derive_more-impl feature "default"
+│       │   │   │   │       └── derive_more-impl v2.1.1 (proc-macro)
+│       │   │   │   │           ├── quote feature "default" (*)
+│       │   │   │   │           ├── proc-macro2 feature "default" (*)
+│       │   │   │   │           ├── convert_case feature "default"
+│       │   │   │   │           │   └── convert_case v0.10.0
+│       │   │   │   │           │       └── unicode-segmentation feature "default"
+│       │   │   │   │           │           └── unicode-segmentation v1.14.0
+│       │   │   │   │           ├── syn feature "default"
+│       │   │   │   │           │   ├── syn v2.0.119
+│       │   │   │   │           │   │   ├── proc-macro2 v1.0.109 (*)
+│       │   │   │   │           │   │   ├── quote v1.0.47 (*)
+│       │   │   │   │           │   │   └── unicode-ident feature "default" (*)
+│       │   │   │   │           │   ├── syn feature "clone-impls"
+│       │   │   │   │           │   │   └── syn v2.0.119 (*)
+│       │   │   │   │           │   ├── syn feature "derive"
+│       │   │   │   │           │   │   └── syn v2.0.119 (*)
+│       │   │   │   │           │   ├── syn feature "parsing"
+│       │   │   │   │           │   │   └── syn v2.0.119 (*)
+│       │   │   │   │           │   ├── syn feature "printing"
+│       │   │   │   │           │   │   └── syn v2.0.119 (*)
+│       │   │   │   │           │   └── syn feature "proc-macro"
+│       │   │   │   │           │       ├── syn v2.0.119 (*)
+│       │   │   │   │           │       ├── quote feature "proc-macro" (*)
+│       │   │   │   │           │       └── proc-macro2 feature "proc-macro" (*)
+│       │   │   │   │           └── unicode-xid feature "default"
+│       │   │   │   │               └── unicode-xid v0.2.6
+│       │   │   │   │           [build-dependencies]
+│       │   │   │   │           └── rustc_version feature "default"
+│       │   │   │   │               └── rustc_version v0.4.1
+│       │   │   │   │                   └── semver feature "default"
+│       │   │   │   │                       ├── semver v1.0.28
+│       │   │   │   │                       └── semver feature "std"
+│       │   │   │   │                           └── semver v1.0.28
+│       │   │   │   └── derive_more feature "std"
+│       │   │   │       └── derive_more v2.1.1 (*)
+│       │   │   ├── derive_more feature "display"
+│       │   │   │   ├── derive_more v2.1.1 (*)
+│       │   │   │   └── derive_more-impl feature "display"
+│       │   │   │       ├── derive_more-impl v2.1.1 (proc-macro) (*)
+│       │   │   │       └── syn feature "extra-traits"
+│       │   │   │           └── syn v2.0.119 (*)
+│       │   │   ├── derive_more feature "from"
+│       │   │   │   ├── derive_more v2.1.1 (*)
+│       │   │   │   └── derive_more-impl feature "from"
+│       │   │   │       ├── derive_more-impl v2.1.1 (proc-macro) (*)
+│       │   │   │       └── syn feature "extra-traits" (*)
+│       │   │   ├── schemars feature "default"
+│       │   │   │   ├── schemars v1.2.3
+│       │   │   │   │   ├── dyn-clone feature "default"
+│       │   │   │   │   │   └── dyn-clone v1.0.20
+│       │   │   │   │   ├── ref-cast feature "default"
+│       │   │   │   │   │   └── ref-cast v1.0.27
+│       │   │   │   │   │       └── ref-cast-impl feature "default"
+│       │   │   │   │   │           └── ref-cast-impl v1.0.27 (proc-macro)
+│       │   │   │   │   │               ├── quote feature "default" (*)
+│       │   │   │   │   │               ├── proc-macro2 feature "default" (*)
+│       │   │   │   │   │               └── syn feature "default" (*)
+│       │   │   │   │   ├── schemars_derive feature "default"
+│       │   │   │   │   │   └── schemars_derive v1.2.3 (proc-macro)
+│       │   │   │   │   │       ├── quote feature "default" (*)
+│       │   │   │   │   │       ├── proc-macro2 feature "default" (*)
+│       │   │   │   │   │       ├── syn feature "default" (*)
+│       │   │   │   │   │       └── serde_derive_internals feature "default"
+│       │   │   │   │   │           └── serde_derive_internals v0.30.0
+│       │   │   │   │   │               ├── proc-macro2 v1.0.109 (*)
+│       │   │   │   │   │               ├── quote v1.0.47 (*)
+│       │   │   │   │   │               ├── syn feature "clone-impls" (*)
+│       │   │   │   │   │               ├── syn feature "derive" (*)
+│       │   │   │   │   │               ├── syn feature "parsing" (*)
+│       │   │   │   │   │               └── syn feature "printing" (*)
+│       │   │   │   │   ├── serde feature "alloc"
+│       │   │   │   │   │   ├── serde v1.0.230
+│       │   │   │   │   │   │   ├── serde_core feature "result"
+│       │   │   │   │   │   │   │   └── serde_core v1.0.230
+│       │   │   │   │   │   │   └── serde_derive feature "default"
+│       │   │   │   │   │   │       └── serde_derive v1.0.230 (proc-macro)
+│       │   │   │   │   │   │           ├── quote feature "proc-macro" (*)
+│       │   │   │   │   │   │           ├── proc-macro2 feature "proc-macro" (*)
+│       │   │   │   │   │   │           ├── syn feature "clone-impls" (*)
+│       │   │   │   │   │   │           ├── syn feature "derive" (*)
+│       │   │   │   │   │   │           ├── syn feature "parsing" (*)
+│       │   │   │   │   │   │           ├── syn feature "printing" (*)
+│       │   │   │   │   │   │           └── syn feature "proc-macro" (*)
+│       │   │   │   │   │   └── serde_core feature "alloc"
+│       │   │   │   │   │       └── serde_core v1.0.230
+│       │   │   │   │   └── serde_json feature "alloc"
+│       │   │   │   │       ├── serde_json v1.0.157
+│       │   │   │   │       │   ├── foldhash v0.2.0
+│       │   │   │   │       │   ├── indexmap v2.15.0
+│       │   │   │   │       │   │   ├── equivalent v1.0.3
+│       │   │   │   │       │   │   └── hashbrown v0.17.2
+│       │   │   │   │       │   ├── memchr v2.8.4
+│       │   │   │   │       │   ├── serde_core v1.0.230
+│       │   │   │   │       │   ├── itoa feature "default"
+│       │   │   │   │       │   │   └── itoa v1.0.19
+│       │   │   │   │       │   └── zmij feature "default"
+│       │   │   │   │       │       └── zmij v1.0.23
+│       │   │   │   │       └── serde_core feature "alloc" (*)
+│       │   │   │   ├── schemars feature "derive"
+│       │   │   │   │   ├── schemars v1.2.3 (*)
+│       │   │   │   │   └── schemars feature "schemars_derive"
+│       │   │   │   │       └── schemars v1.2.3 (*)
+│       │   │   │   └── schemars feature "std"
+│       │   │   │       └── schemars v1.2.3 (*)
+│       │   │   ├── serde feature "default"
+│       │   │   │   ├── serde v1.0.230 (*)
+│       │   │   │   └── serde feature "std"
+│       │   │   │       ├── serde v1.0.230 (*)
+│       │   │   │       └── serde_core feature "std"
+│       │   │   │           └── serde_core v1.0.230
+│       │   │   ├── serde feature "derive"
+│       │   │   │   ├── serde v1.0.230 (*)
+│       │   │   │   └── serde feature "serde_derive"
+│       │   │   │       └── serde v1.0.230 (*)
+│       │   │   ├── serde feature "rc"
+│       │   │   │   ├── serde v1.0.230 (*)
+│       │   │   │   └── serde_core feature "rc"
+│       │   │   │       └── serde_core v1.0.230
+│       │   │   ├── serde_json feature "default"
+│       │   │   │   ├── serde_json v1.0.157 (*)
+│       │   │   │   └── serde_json feature "std"
+│       │   │   │       ├── serde_json v1.0.157 (*)
+│       │   │   │       ├── serde_core feature "std" (*)
+│       │   │   │       └── memchr feature "std"
+│       │   │   │           ├── memchr v2.8.4
+│       │   │   │           └── memchr feature "alloc"
+│       │   │   │               └── memchr v2.8.4
+│       │   │   ├── serde_json feature "preserve_order"
+│       │   │   │   ├── serde_json v1.0.157 (*)
+│       │   │   │   ├── serde_json feature "alloc" (*)
+│       │   │   │   └── serde_json feature "indexmap"
+│       │   │   │       └── serde_json v1.0.157 (*)
+│       │   │   ├── serde_json feature "raw_value"
+│       │   │   │   └── serde_json v1.0.157 (*)
+│       │   │   ├── serde_with feature "default"
+│       │   │   │   ├── serde_with v3.25.0
+│       │   │   │   │   ├── schemars v1.2.3 (*)
+│       │   │   │   │   ├── serde_json v1.0.157 (*)
+│       │   │   │   │   ├── serde_core feature "result" (*)
+│       │   │   │   │   └── serde_with_macros feature "default"
+│       │   │   │   │       └── serde_with_macros v3.25.0 (proc-macro)
+│       │   │   │   │           ├── quote feature "default" (*)
+│       │   │   │   │           ├── proc-macro2 feature "default" (*)
+│       │   │   │   │           ├── syn feature "default" (*)
+│       │   │   │   │           ├── syn feature "extra-traits" (*)
+│       │   │   │   │           ├── syn feature "full" (*)
+│       │   │   │   │           ├── syn feature "parsing" (*)
+│       │   │   │   │           └── darling feature "default"
+│       │   │   │   │               ├── darling v0.24.1
+│       │   │   │   │               │   ├── darling_core feature "default"
+│       │   │   │   │               │   │   └── darling_core v0.24.1
+│       │   │   │   │               │   │       ├── quote feature "default" (*)
+│       │   │   │   │               │   │       ├── proc-macro2 feature "default" (*)
+│       │   │   │   │               │   │       ├── syn feature "default" (*)
+│       │   │   │   │               │   │       ├── syn feature "extra-traits" (*)
+│       │   │   │   │               │   │       ├── syn feature "full" (*)
+│       │   │   │   │               │   │       ├── ident_case feature "default"
+│       │   │   │   │               │   │       │   └── ident_case v1.0.1
+│       │   │   │   │               │   │       └── strsim feature "default"
+│       │   │   │   │               │   │           └── strsim v0.11.1
+│       │   │   │   │               │   └── darling_macro feature "default"
+│       │   │   │   │               │       └── darling_macro v0.24.1 (proc-macro)
+│       │   │   │   │               │           ├── quote feature "default" (*)
+│       │   │   │   │               │           ├── syn feature "default" (*)
+│       │   │   │   │               │           └── darling_core feature "default" (*)
+│       │   │   │   │               └── darling feature "suggestions"
+│       │   │   │   │                   ├── darling v0.24.1 (*)
+│       │   │   │   │                   └── darling_core feature "suggestions"
+│       │   │   │   │                       ├── darling_core v0.24.1 (*)
+│       │   │   │   │                       └── darling_core feature "strsim"
+│       │   │   │   │                           └── darling_core v0.24.1 (*)
+│       │   │   │   ├── serde_with feature "macros"
+│       │   │   │   │   └── serde_with v3.25.0 (*)
+│       │   │   │   └── serde_with feature "std"
+│       │   │   │       ├── serde_with v3.25.0 (*)
+│       │   │   │       ├── schemars feature "std" (*)
+│       │   │   │       ├── serde_core feature "std" (*)
+│       │   │   │       └── serde_with feature "alloc"
+│       │   │   │           ├── serde_with v3.25.0 (*)
+│       │   │   │           ├── serde_core feature "alloc" (*)
+│       │   │   │           └── serde_json feature "alloc" (*)
+│       │   │   ├── serde_with feature "json"
+│       │   │   │   ├── serde_with v3.25.0 (*)
+│       │   │   │   └── serde_with feature "alloc" (*)
+│       │   │   ├── strum feature "default"
+│       │   │   │   ├── strum v0.28.0
+│       │   │   │   │   └── strum_macros feature "default"
+│       │   │   │   │       └── strum_macros v0.28.0 (proc-macro)
+│       │   │   │   │           ├── quote feature "default" (*)
+│       │   │   │   │           ├── proc-macro2 feature "default" (*)
+│       │   │   │   │           ├── syn feature "default" (*)
+│       │   │   │   │           ├── syn feature "parsing" (*)
+│       │   │   │   │           └── heck feature "default"
+│       │   │   │   │               └── heck v0.5.0
+│       │   │   │   └── strum feature "std"
+│       │   │   │       └── strum v0.28.0 (*)
+│       │   │   └── strum feature "derive"
+│       │   │       ├── strum v0.28.0 (*)
+│       │   │       └── strum feature "strum_macros"
+│       │   │           └── strum v0.28.0 (*)
+│       │   └── agent-client-protocol-schema feature "schemars"
+│       │       ├── agent-client-protocol-schema v1.7.0 (*)
+│       │       └── serde_with feature "schemars_1"
+│       │           ├── serde_with v3.25.0 (*)
+│       │           ├── serde_with feature "alloc" (*)
+│       │           └── serde_with_macros feature "schemars_1"
+│       │               └── serde_with_macros v3.25.0 (proc-macro) (*)
+│       ├── agent-client-protocol-schema feature "tracing"
+│       │   └── agent-client-protocol-schema v1.7.0 (*)
+│       ├── schemars feature "default" (*)
+│       ├── schemars feature "derive" (*)
+│       ├── serde feature "default" (*)
+│       ├── serde feature "derive" (*)
+│       ├── serde feature "rc" (*)
+│       ├── serde_json feature "default" (*)
+│       ├── serde_json feature "preserve_order" (*)
+│       ├── serde_json feature "raw_value" (*)
+│       ├── tracing feature "default"
+│       │   ├── tracing v0.1.45 (*)
+│       │   ├── tracing feature "attributes"
+│       │   │   ├── tracing v0.1.45 (*)
+│       │   │   └── tracing feature "tracing-attributes"
+│       │   │       └── tracing v0.1.45 (*)
+│       │   └── tracing feature "std"
+│       │       ├── tracing v0.1.45 (*)
+│       │       └── tracing-core feature "std"
+│       │           └── tracing-core v0.1.37
+│       ├── async-io feature "default"
+│       │   └── async-io v2.7.0
+│       │       ├── futures-lite v2.7.0
+│       │       │   ├── fastrand v2.5.0
+│       │       │   ├── futures-core v0.3.34
+│       │       │   ├── pin-project-lite feature "default" (*)
+│       │       │   ├── futures-io feature "default"
+│       │       │   │   ├── futures-io v0.3.34
+│       │       │   │   └── futures-io feature "std"
+│       │       │   │       └── futures-io v0.3.34
+│       │       │   └── parking feature "default"
+│       │       │       └── parking v2.2.1
+│       │       ├── cfg-if feature "default"
+│       │       │   └── cfg-if v1.0.5
+│       │       ├── concurrent-queue feature "default"
+│       │       │   ├── concurrent-queue v2.5.0
+│       │       │   │   └── crossbeam-utils v0.8.23
+│       │       │   └── concurrent-queue feature "std"
+│       │       │       └── concurrent-queue v2.5.0 (*)
+│       │       ├── futures-io feature "std" (*)
+│       │       ├── parking feature "default" (*)
+│       │       ├── polling feature "default"
+│       │       │   └── polling v3.12.0
+│       │       │       ├── cfg-if feature "default" (*)
+│       │       │       ├── rustix feature "event"
+│       │       │       │   └── rustix v1.1.7
+│       │       │       │       ├── bitflags v2.13.2
+│       │       │       │       ├── linux-raw-sys feature "auxvec"
+│       │       │       │       │   └── linux-raw-sys v0.12.1
+│       │       │       │       ├── linux-raw-sys feature "elf"
+│       │       │       │       │   └── linux-raw-sys v0.12.1
+│       │       │       │       ├── linux-raw-sys feature "errno"
+│       │       │       │       │   └── linux-raw-sys v0.12.1
+│       │       │       │       ├── linux-raw-sys feature "general"
+│       │       │       │       │   └── linux-raw-sys v0.12.1
+│       │       │       │       ├── linux-raw-sys feature "ioctl"
+│       │       │       │       │   └── linux-raw-sys v0.12.1
+│       │       │       │       └── linux-raw-sys feature "no_std"
+│       │       │       │           └── linux-raw-sys v0.12.1
+│       │       │       ├── rustix feature "fs"
+│       │       │       │   └── rustix v1.1.7 (*)
+│       │       │       ├── rustix feature "pipe"
+│       │       │       │   └── rustix v1.1.7 (*)
+│       │       │       ├── rustix feature "process"
+│       │       │       │   ├── rustix v1.1.7 (*)
+│       │       │       │   └── linux-raw-sys feature "prctl"
+│       │       │       │       └── linux-raw-sys v0.12.1
+│       │       │       ├── rustix feature "std"
+│       │       │       │   ├── rustix v1.1.7 (*)
+│       │       │       │   ├── rustix feature "alloc"
+│       │       │       │   │   └── rustix v1.1.7 (*)
+│       │       │       │   └── bitflags feature "std"
+│       │       │       │       └── bitflags v2.13.2
+│       │       │       └── rustix feature "time"
+│       │       │           └── rustix v1.1.7 (*)
+│       │       ├── rustix feature "fs" (*)
+│       │       ├── rustix feature "net"
+│       │       │   ├── rustix v1.1.7 (*)
+│       │       │   ├── linux-raw-sys feature "if_ether"
+│       │       │   │   └── linux-raw-sys v0.12.1
+│       │       │   ├── linux-raw-sys feature "net"
+│       │       │   │   └── linux-raw-sys v0.12.1
+│       │       │   ├── linux-raw-sys feature "netlink"
+│       │       │   │   └── linux-raw-sys v0.12.1
+│       │       │   └── linux-raw-sys feature "xdp"
+│       │       │       └── linux-raw-sys v0.12.1
+│       │       ├── rustix feature "std" (*)
+│       │       └── slab feature "default"
+│       │           ├── slab v0.4.12
+│       │           └── slab feature "std"
+│       │               └── slab v0.4.12
+│       │       [build-dependencies]
+│       │       └── autocfg feature "default"
+│       │           └── autocfg v1.5.2
+│       ├── rustix feature "process" (*)
+│       ├── rustix feature "std" (*)
+│       ├── async-process feature "default"
+│       │   └── async-process v2.6.0
+│       │       ├── async-io feature "default" (*)
+│       │       ├── cfg-if feature "default" (*)
+│       │       ├── futures-lite feature "default"
+│       │       │   ├── futures-lite v2.7.0 (*)
+│       │       │   ├── futures-lite feature "race"
+│       │       │   │   ├── futures-lite v2.7.0 (*)
+│       │       │   │   └── futures-lite feature "fastrand"
+│       │       │   │       └── futures-lite v2.7.0 (*)
+│       │       │   └── futures-lite feature "std"
+│       │       │       ├── futures-lite v2.7.0 (*)
+│       │       │       ├── futures-lite feature "alloc"
+│       │       │       │   └── futures-lite v2.7.0 (*)
+│       │       │       ├── futures-lite feature "fastrand" (*)
+│       │       │       ├── futures-lite feature "futures-io"
+│       │       │       │   └── futures-lite v2.7.0 (*)
+│       │       │       ├── futures-lite feature "parking"
+│       │       │       │   └── futures-lite v2.7.0 (*)
+│       │       │       └── fastrand feature "std"
+│       │       │           ├── fastrand v2.5.0
+│       │       │           └── fastrand feature "alloc"
+│       │       │               └── fastrand v2.5.0
+│       │       ├── rustix feature "fs" (*)
+│       │       ├── rustix feature "process" (*)
+│       │       ├── rustix feature "std" (*)
+│       │       ├── async-channel feature "default"
+│       │       │   ├── async-channel v2.5.0
+│       │       │   │   ├── concurrent-queue v2.5.0 (*)
+│       │       │   │   ├── event-listener-strategy v0.5.4
+│       │       │   │   │   ├── event-listener v5.4.2
+│       │       │   │   │   │   ├── pin-project-lite feature "default" (*)
+│       │       │   │   │   │   └── parking feature "default" (*)
+│       │       │   │   │   └── pin-project-lite feature "default" (*)
+│       │       │   │   ├── futures-core v0.3.34
+│       │       │   │   └── pin-project-lite feature "default" (*)
+│       │       │   └── async-channel feature "std"
+│       │       │       ├── async-channel v2.5.0 (*)
+│       │       │       ├── concurrent-queue feature "std" (*)
+│       │       │       └── event-listener-strategy feature "std"
+│       │       │           ├── event-listener-strategy v0.5.4 (*)
+│       │       │           └── event-listener feature "std"
+│       │       │               ├── event-listener v5.4.2 (*)
+│       │       │               └── event-listener feature "parking"
+│       │       │                   └── event-listener v5.4.2 (*)
+│       │       ├── event-listener feature "default"
+│       │       │   ├── event-listener v5.4.2 (*)
+│       │       │   └── event-listener feature "std" (*)
+│       │       ├── async-lock feature "default"
+│       │       │   ├── async-lock v3.5.0
+│       │       │   │   ├── event-listener v5.4.2 (*)
+│       │       │   │   ├── event-listener-strategy v0.5.4 (*)
+│       │       │   │   └── pin-project-lite feature "default" (*)
+│       │       │   └── async-lock feature "std"
+│       │       │       ├── async-lock v3.5.0 (*)
+│       │       │       ├── event-listener-strategy feature "std" (*)
+│       │       │       └── event-listener feature "std" (*)
+│       │       ├── async-signal feature "default"
+│       │       │   └── async-signal v0.2.15
+│       │       │       ├── async-io feature "default" (*)
+│       │       │       ├── cfg-if feature "default" (*)
+│       │       │       ├── futures-io feature "default" (*)
+│       │       │       ├── futures-core feature "default"
+│       │       │       │   ├── futures-core v0.3.34
+│       │       │       │   └── futures-core feature "std"
+│       │       │       │       ├── futures-core v0.3.34
+│       │       │       │       └── futures-core feature "alloc"
+│       │       │       │           └── futures-core v0.3.34
+│       │       │       ├── rustix feature "process" (*)
+│       │       │       ├── rustix feature "std" (*)
+│       │       │       └── signal-hook-registry feature "default"
+│       │       │           └── signal-hook-registry v1.4.9
+│       │       │               ├── errno feature "default"
+│       │       │               │   ├── errno v0.3.15
+│       │       │               │   │   └── libc v0.2.192
+│       │       │               │   └── errno feature "std"
+│       │       │               │       ├── errno v0.3.15 (*)
+│       │       │               │       └── libc feature "std"
+│       │       │               │           └── libc v0.2.192
+│       │       │               └── libc feature "default"
+│       │       │                   ├── libc v0.2.192
+│       │       │                   └── libc feature "std" (*)
+│       │       └── async-task feature "default"
+│       │           ├── async-task v4.8.0
+│       │           └── async-task feature "std"
+│       │               └── async-task v4.8.0
+│       ├── blocking feature "default"
+│       │   └── blocking v1.7.0
+│       │       ├── futures-lite v2.7.0 (*)
+│       │       ├── futures-io feature "std" (*)
+│       │       ├── async-channel feature "default" (*)
+│       │       ├── async-task feature "default" (*)
+│       │       └── piper feature "default"
+│       │           ├── piper v0.2.5
+│       │           │   ├── fastrand v2.5.0
+│       │           │   ├── futures-io feature "default" (*)
+│       │           │   └── atomic-waker feature "default"
+│       │           │       └── atomic-waker v1.1.2
+│       │           └── piper feature "std"
+│       │               ├── piper v0.2.5 (*)
+│       │               ├── fastrand feature "std" (*)
+│       │               └── piper feature "futures-io"
+│       │                   └── piper v0.2.5 (*)
+│       ├── futures feature "default"
+│       │   ├── futures v0.3.34
+│       │   │   ├── futures-core v0.3.34
+│       │   │   ├── futures-executor v0.3.34
+│       │   │   │   ├── futures-core v0.3.34
+│       │   │   │   ├── futures-task v0.3.34
+│       │   │   │   └── futures-util v0.3.34
+│       │   │   │       ├── futures-core v0.3.34
+│       │   │   │       ├── futures-macro v0.3.34 (proc-macro)
+│       │   │   │       │   ├── quote feature "default" (*)
+│       │   │   │       │   ├── proc-macro2 feature "default" (*)
+│       │   │   │       │   ├── syn feature "default" (*)
+│       │   │   │       │   └── syn feature "full" (*)
+│       │   │   │       ├── futures-sink v0.3.34
+│       │   │   │       ├── futures-task v0.3.34
+│       │   │   │       ├── slab v0.4.12
+│       │   │   │       ├── memchr feature "default"
+│       │   │   │       │   ├── memchr v2.8.4
+│       │   │   │       │   └── memchr feature "std" (*)
+│       │   │   │       ├── pin-project-lite feature "default" (*)
+│       │   │   │       ├── futures-io feature "std" (*)
+│       │   │   │       └── futures-channel feature "std"
+│       │   │   │           ├── futures-channel v0.3.34
+│       │   │   │           │   ├── futures-core v0.3.34
+│       │   │   │           │   └── futures-sink v0.3.34
+│       │   │   │           ├── futures-core feature "std" (*)
+│       │   │   │           └── futures-channel feature "alloc"
+│       │   │   │               ├── futures-channel v0.3.34 (*)
+│       │   │   │               └── futures-core feature "alloc" (*)
+│       │   │   ├── futures-io v0.3.34
+│       │   │   ├── futures-sink v0.3.34
+│       │   │   ├── futures-task v0.3.34
+│       │   │   ├── futures-channel feature "sink"
+│       │   │   │   ├── futures-channel v0.3.34 (*)
+│       │   │   │   └── futures-channel feature "futures-sink"
+│       │   │   │       └── futures-channel v0.3.34 (*)
+│       │   │   └── futures-util feature "sink"
+│       │   │       ├── futures-util v0.3.34 (*)
+│       │   │       └── futures-util feature "futures-sink"
+│       │   │           └── futures-util v0.3.34 (*)
+│       │   ├── futures feature "async-await"
+│       │   │   ├── futures v0.3.34 (*)
+│       │   │   ├── futures-util feature "async-await"
+│       │   │   │   └── futures-util v0.3.34 (*)
+│       │   │   └── futures-util feature "async-await-macro"
+│       │   │       ├── futures-util v0.3.34 (*)
+│       │   │       ├── futures-util feature "async-await" (*)
+│       │   │       └── futures-util feature "futures-macro"
+│       │   │           └── futures-util v0.3.34 (*)
+│       │   ├── futures feature "executor"
+│       │   │   ├── futures v0.3.34 (*)
+│       │   │   ├── futures feature "futures-executor"
+│       │   │   │   └── futures v0.3.34 (*)
+│       │   │   ├── futures feature "std"
+│       │   │   │   ├── futures v0.3.34 (*)
+│       │   │   │   ├── futures-io feature "std" (*)
+│       │   │   │   ├── futures-core feature "std" (*)
+│       │   │   │   ├── futures feature "alloc"
+│       │   │   │   │   ├── futures v0.3.34 (*)
+│       │   │   │   │   ├── futures-core feature "alloc" (*)
+│       │   │   │   │   ├── futures-channel feature "alloc" (*)
+│       │   │   │   │   ├── futures-sink feature "alloc"
+│       │   │   │   │   │   └── futures-sink v0.3.34
+│       │   │   │   │   ├── futures-task feature "alloc"
+│       │   │   │   │   │   └── futures-task v0.3.34
+│       │   │   │   │   └── futures-util feature "alloc"
+│       │   │   │   │       ├── futures-util v0.3.34 (*)
+│       │   │   │   │       ├── futures-core feature "alloc" (*)
+│       │   │   │   │       ├── futures-task feature "alloc" (*)
+│       │   │   │   │       └── futures-util feature "slab"
+│       │   │   │   │           └── futures-util v0.3.34 (*)
+│       │   │   │   ├── futures-sink feature "std"
+│       │   │   │   │   ├── futures-sink v0.3.34
+│       │   │   │   │   └── futures-sink feature "alloc" (*)
+│       │   │   │   ├── futures-task feature "std"
+│       │   │   │   │   ├── futures-task v0.3.34
+│       │   │   │   │   └── futures-task feature "alloc" (*)
+│       │   │   │   ├── futures-util feature "channel"
+│       │   │   │   │   ├── futures-util v0.3.34 (*)
+│       │   │   │   │   ├── futures-util feature "futures-channel"
+│       │   │   │   │   │   └── futures-util v0.3.34 (*)
+│       │   │   │   │   └── futures-util feature "std"
+│       │   │   │   │       ├── futures-util v0.3.34 (*)
+│       │   │   │   │       ├── futures-core feature "std" (*)
+│       │   │   │   │       ├── slab feature "std" (*)
+│       │   │   │   │       ├── futures-task feature "std" (*)
+│       │   │   │   │       ├── futures-util feature "alloc" (*)
+│       │   │   │   │       └── futures-util feature "slab" (*)
+│       │   │   │   ├── futures-util feature "io"
+│       │   │   │   │   ├── futures-util v0.3.34 (*)
+│       │   │   │   │   ├── futures-util feature "futures-io"
+│       │   │   │   │   │   └── futures-util v0.3.34 (*)
+│       │   │   │   │   ├── futures-util feature "memchr"
+│       │   │   │   │   │   └── futures-util v0.3.34 (*)
+│       │   │   │   │   └── futures-util feature "std" (*)
+│       │   │   │   └── futures-util feature "std" (*)
+│       │   │   └── futures-executor feature "std"
+│       │   │       ├── futures-executor v0.3.34 (*)
+│       │   │       ├── futures-core feature "std" (*)
+│       │   │       ├── futures-task feature "std" (*)
+│       │   │       └── futures-util feature "std" (*)
+│       │   └── futures feature "std" (*)
+│       ├── futures-concurrency feature "default"
+│       │   ├── futures-concurrency v7.7.1
+│       │   │   ├── fixedbitset v0.5.9
+│       │   │   ├── futures-core v0.3.34
+│       │   │   ├── futures-lite v2.7.0 (*)
+│       │   │   ├── pin-project feature "default"
+│       │   │   │   └── pin-project v1.2.0
+│       │   │   │       └── pin-project-internal feature "default"
+│       │   │   │           └── pin-project-internal v1.2.0 (proc-macro)
+│       │   │   │               ├── quote feature "default" (*)
+│       │   │   │               ├── proc-macro2 feature "default" (*)
+│       │   │   │               ├── syn feature "clone-impls" (*)
+│       │   │   │               ├── syn feature "full" (*)
+│       │   │   │               ├── syn feature "parsing" (*)
+│       │   │   │               ├── syn feature "printing" (*)
+│       │   │   │               ├── syn feature "proc-macro" (*)
+│       │   │   │               └── syn feature "visit-mut" (*)
+│       │   │   └── smallvec feature "default"
+│       │   │       └── smallvec v1.16.7
+│       │   └── futures-concurrency feature "std"
+│       │       ├── futures-concurrency v7.7.1 (*)
+│       │       ├── futures-lite feature "std" (*)
+│       │       └── futures-concurrency feature "alloc"
+│       │           ├── futures-concurrency v7.7.1 (*)
+│       │           └── futures-lite feature "alloc" (*)
+│       ├── rustc-hash feature "default"
+│       │   ├── rustc-hash v2.1.5
+│       │   └── rustc-hash feature "std"
+│       │       └── rustc-hash v2.1.5
+│       ├── shell-words feature "default"
+│       │   ├── shell-words v1.1.1
+│       │   └── shell-words feature "std"
+│       │       └── shell-words v1.1.1
+│       ├── uuid feature "default"
+│       │   ├── uuid v1.30.0
+│       │   │   └── getrandom feature "default"
+│       │   │       └── getrandom v0.4.4
+│       │   │           ├── libc v0.2.192
+│       │   │           └── cfg-if feature "default" (*)
+│       │   └── uuid feature "std"
+│       │       └── uuid v1.30.0 (*)
+│       └── uuid feature "v4"
+│           ├── uuid v1.30.0 (*)
+│           └── uuid feature "rng"
+│               └── uuid v1.30.0 (*)
+├── agent-client-protocol feature "unstable"
+│   ├── agent-client-protocol v2.1.0 (*)
+│   ├── agent-client-protocol feature "unstable_end_turn_token_usage"
+│   │   ├── agent-client-protocol v2.1.0 (*)
+│   │   └── agent-client-protocol-schema feature "unstable_end_turn_token_usage"
+│   │       └── agent-client-protocol-schema v1.7.0 (*)
+│   ├── agent-client-protocol feature "unstable_llm_providers"
+│   │   ├── agent-client-protocol v2.1.0 (*)
+│   │   └── agent-client-protocol-schema feature "unstable_llm_providers"
+│   │       └── agent-client-protocol-schema v1.7.0 (*)
+│   ├── agent-client-protocol feature "unstable_mcp_over_acp"
+│   │   ├── agent-client-protocol v2.1.0 (*)
+│   │   └── agent-client-protocol-schema feature "unstable_mcp_over_acp"
+│   │       └── agent-client-protocol-schema v1.7.0 (*)
+│   ├── agent-client-protocol feature "unstable_plan_operations"
+│   │   ├── agent-client-protocol v2.1.0 (*)
+│   │   └── agent-client-protocol-schema feature "unstable_plan_operations"
+│   │       └── agent-client-protocol-schema v1.7.0 (*)
+│   ├── agent-client-protocol feature "unstable_session_compaction"
+│   │   ├── agent-client-protocol v2.1.0 (*)
+│   │   └── agent-client-protocol-schema feature "unstable_session_compaction"
+│   │       └── agent-client-protocol-schema v1.7.0 (*)
+│   ├── agent-client-protocol feature "unstable_session_fork"
+│   │   ├── agent-client-protocol v2.1.0 (*)
+│   │   └── agent-client-protocol-schema feature "unstable_session_fork"
+│   │       └── agent-client-protocol-schema v1.7.0 (*)
+│   └── agent-client-protocol feature "unstable_tool_call_name"
+│       ├── agent-client-protocol v2.1.0 (*)
+│       └── agent-client-protocol-schema feature "unstable_tool_call_name"
+│           └── agent-client-protocol-schema v1.7.0 (*)
+├── serde feature "default" (*)
+├── serde feature "derive" (*)
+├── serde_json feature "default" (*)
+├── tokio feature "default"
+│   └── tokio v1.55.0
+│       ├── mio v1.2.6
+│       │   └── libc feature "default" (*)
+│       ├── pin-project-lite feature "default" (*)
+│       ├── signal-hook-registry feature "default" (*)
+│       ├── libc feature "default" (*)
+│       ├── bytes feature "default"
+│       │   ├── bytes v1.12.2
+│       │   └── bytes feature "std"
+│       │       └── bytes v1.12.2
+│       ├── socket2 feature "all"
+│       │   └── socket2 v0.6.7
+│       │       └── libc feature "default" (*)
+│       ├── socket2 feature "default"
+│       │   └── socket2 v0.6.7 (*)
+│       └── tokio-macros feature "default"
+│           └── tokio-macros v2.7.2 (proc-macro)
+│               ├── quote feature "default" (*)
+│               ├── proc-macro2 feature "default" (*)
+│               ├── syn feature "default" (*)
+│               └── syn feature "full" (*)
+└── tokio feature "full"
+    ├── tokio v1.55.0 (*)
+    ├── tokio feature "fs"
+    │   └── tokio v1.55.0 (*)
+    ├── tokio feature "io-std"
+    │   └── tokio v1.55.0 (*)
+    ├── tokio feature "io-util"
+    │   ├── tokio v1.55.0 (*)
+    │   └── tokio feature "bytes"
+    │       └── tokio v1.55.0 (*)
+    ├── tokio feature "macros"
+    │   ├── tokio v1.55.0 (*)
+    │   └── tokio feature "tokio-macros"
+    │       └── tokio v1.55.0 (*)
+    ├── tokio feature "net"
+    │   ├── tokio v1.55.0 (*)
+    │   ├── tokio feature "libc"
+    │   │   └── tokio v1.55.0 (*)
+    │   ├── tokio feature "mio"
+    │   │   └── tokio v1.55.0 (*)
+    │   ├── tokio feature "socket2"
+    │   │   └── tokio v1.55.0 (*)
+    │   ├── mio feature "net"
+    │   │   └── mio v1.2.6 (*)
+    │   ├── mio feature "os-ext"
+    │   │   ├── mio v1.2.6 (*)
+    │   │   └── mio feature "os-poll"
+    │   │       └── mio v1.2.6 (*)
+    │   └── mio feature "os-poll" (*)
+    ├── tokio feature "process"
+    │   ├── tokio v1.55.0 (*)
+    │   ├── tokio feature "bytes" (*)
+    │   ├── tokio feature "libc" (*)
+    │   ├── tokio feature "mio" (*)
+    │   ├── tokio feature "signal-hook-registry"
+    │   │   └── tokio v1.55.0 (*)
+    │   ├── mio feature "net" (*)
+    │   ├── mio feature "os-ext" (*)
+    │   └── mio feature "os-poll" (*)
+    ├── tokio feature "rt"
+    │   └── tokio v1.55.0 (*)
+    ├── tokio feature "rt-multi-thread"
+    │   ├── tokio v1.55.0 (*)
+    │   └── tokio feature "rt" (*)
+    ├── tokio feature "signal"
+    │   ├── tokio v1.55.0 (*)
+    │   ├── tokio feature "libc" (*)
+    │   ├── tokio feature "mio" (*)
+    │   ├── tokio feature "signal-hook-registry" (*)
+    │   ├── mio feature "net" (*)
+    │   ├── mio feature "os-ext" (*)
+    │   └── mio feature "os-poll" (*)
+    ├── tokio feature "sync"
+    │   └── tokio v1.55.0 (*)
+    └── tokio feature "time"
+        └── tokio v1.55.0 (*)

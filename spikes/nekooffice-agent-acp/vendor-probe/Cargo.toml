@@ -1,0 +1,18 @@
+[package]
+name = "nekooffice-agent-acp-vendor-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "NKO-104/105 agent-client-protocol 2.1.0 dependency-closure vendor feasibility probe (spike only; no product integration)"
+
+[workspace]
+
+[dependencies]
+# Fixed to the old runtime's pinned SDK version, with the same feature set the
+# old runtime declares (features only gate schema fields; no extra packages).
+agent-client-protocol = { version = "=2.1.0", features = ["unstable"] }
+# Runtime dependencies proposed for the new crate, matching the old runtime's
+# declared features (serde derive; tokio full; serde_json default).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }

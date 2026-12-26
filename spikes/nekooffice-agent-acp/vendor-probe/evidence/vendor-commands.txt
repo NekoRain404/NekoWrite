@@ -1,0 +1,25 @@
+NKO-104/105 agent-client-protocol vendor-probe commands (2026-12-26, run from spike dir unless noted)
+
+Repository: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite
+Spike: spikes/nekooffice-agent-acp/vendor-probe
+Repo-local CARGO_HOME: references/nekooffice/.spike-agent-acp/cargo-home (rsproxy sparse mirror)
+Target dir: apps/desktop/src-tauri/target/nko-agent-acp-vendor-probe
+Cold target dir: apps/desktop/src-tauri/target/nko-agent-acp-vendor-cold
+Cold empty CARGO_HOME: references/nekooffice/.spike-agent-acp/vendor-cold-cargo-home
+
+1. cargo generate-lockfile (CARGO_HOME=repo-local, rsproxy online) EXIT=0; 150 registry + 1 path (log: generate-lockfile.log)
+2. cargo vendor --respect-source-config --locked --manifest-path Cargo.toml vendor/registry (CARGO_HOME=repo-local) EXIT=0; 150 crate dirs (log: vendor-respect-source.log)
+   Before vendoring: cargo fetch --locked (rsproxy online) EXIT=0 (log: cargo-fetch-online.log; 150 crates cached)
+3. .cargo/config.toml switched to vendored-sources + [net] offline=true
+4. cargo metadata --locked --offline --format-version 1 (cold empty CARGO_HOME) EXIT=0 (evidence/cargo-metadata-offline.json)
+5. cargo build --locked --offline (CARGO_HOME=repo-local, warm) EXIT=0; 1.09s / 1.10s (evidence/build.log, build-locked-after-vendor.log, build-time.txt)
+6. cargo build --locked --offline (cold empty CARGO_HOME + cold target) EXIT=0; 11.81s (evidence/vendor-cold-build.log)
+7. cold probe binary run EXIT=0 (evidence/vendor-cold-probe-run.log; 4ms)
+8. cargo tree --locked --offline -e normal / -e features (cold CARGO_HOME) EXIT=0 (evidence/dependency-tree.txt, dependency-features.txt)
+9. python3 scripts/analyze_probe.py EXIT=0 (evidence/analyze.log; TSVs + summaries)
+10. LC_ALL=C find vendor -type f -print0 | sort -z | xargs -0 sha256sum > evidence/vendor-files.sha256; 7840 entries; sha256(manifest)=94a801b48ce7f13e5072b7ca7caa474dddabff70f9d0635ff367a5cb29a37ad2
+11. rg -n "references/nekooffice|/home/nekorain" Cargo.toml Cargo.lock .cargo src vendor -> exit 1 (0 matches; evidence/self-contained-rg.txt)
+12. license inventory: find vendor ... LICENSE*/LICENCE*/COPYING*/NOTICE*/SOURCE.json/ATTRIBUTION* -> 277 files (evidence/vendor-licenses.txt)
+13. vendor size: files=7840 symlinks=0 bytes=116291264 du=132M (evidence/vendor-size.txt)
+14. lock/cache checks: registry=150 path=1 git=0; cached .crate bytes=19656137; 150/150 SHA-256 match lock (evidence/probe-lock-registry.tsv)
+15. root snapshot copied read-only at 2026-12-26T07:55:13Z: sha256=6581c402... (470 packages) -> evidence/root-Cargo.lock.snapshot, root-snapshot.txt
