@@ -1,6 +1,6 @@
 //! Localized text helpers for the FreshRoot creation and observation surfaces.
-//! They read the live locale snapshot inside text closures and leave row
-//! rendering on the shared English `location_rows_from` path.
+//! They read the live locale snapshot inside text closures; confirmation rows
+//! share the localized `location_rows_section` path.
 
 use nekooffice_localization::{Message, MessageId};
 use nsh_base::button;

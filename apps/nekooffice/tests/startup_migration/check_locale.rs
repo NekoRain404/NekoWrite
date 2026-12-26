@@ -1,5 +1,6 @@
 //! Six-language localization slice for the Home Check data locations panel.
-//! Only the read-only check surface is localized; sub-surfaces remain English.
+//! Fixed sub-panel copy and shared confirmation rows are localized; dynamic
+//! reports, paths, warnings and failure details remain English.
 
 use super::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -465,8 +466,8 @@ fn assert_visual_order(app: &Headless, order: &[&str]) -> Result<(), String> {
 }
 
 #[test]
-fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() -> Result<(), String>
-{
+fn negative_ja_and_zh_subpanels_keep_dynamic_data_english_while_fixed_copy_localizes()
+-> Result<(), String> {
     for locale in ["ja", "zh-CN"] {
         let copy = expected(locale);
         let (
@@ -545,7 +546,7 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         app.press("id:migration-intent-action")?;
         wait_present(&mut app, "id:migration-intent-confirm-title")?;
 
-        // Creation confirmation fixed copy is localized; shared rows stay English.
+        // Creation confirmation fixed copy and shared rows are localized.
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::AllAbsent)));
         let mut app = start_locale(
             AppProps::new(valid_plan(), probe_arc(&probe)),
@@ -564,7 +565,11 @@ fn negative_ja_and_zh_subpanels_remain_english_except_readonly_entry_labels() ->
         wait_text(&mut app, "id:create-root-confirm", confirm)?;
         wait_text(&mut app, "id:data-location-retry", retry_check)?;
         wait_text(&mut app, "id:data-location-cancel", cancel_check)?;
-        wait_text(&mut app, &status(NEW_ID), "absent")?;
+        wait_text(
+            &mut app,
+            &status(NEW_ID),
+            &translated(locale, MessageId::DataLocationStatusAbsent),
+        )?;
 
         // Observation entry and panel title are localized; check rows stay localized.
         let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::NewPresent)));

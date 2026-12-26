@@ -90,7 +90,7 @@ fn live_switch_updates_confirm_and_blocked_create_without_state_change() -> Resu
         gate: gate.clone(),
         reply: CreateReply::Indeterminate,
     }]);
-    let mut app = start_mutable(
+    let (mut app, probe) = start_mutable_with_probe(
         tag.clone(),
         calls.clone(),
         all_script(),
@@ -110,7 +110,16 @@ fn live_switch_updates_confirm_and_blocked_create_without_state_change() -> Resu
         &en,
         MessageId::StartupCreateTitle,
     )?;
+    assert_localized_row_labels(&app, &en)?;
+    assert_confirmation_paths(&app)?;
+    wait_id(
+        &mut app,
+        &status(NEW_ID),
+        &en,
+        MessageId::DataLocationStatusAbsent,
+    )?;
     assert_eq!(port.creates(), 0);
+    assert_eq!(probe.calls(), 3);
     switch_to(&tag, &mut app, "ja")?;
     wait_id(
         &mut app,
@@ -124,7 +133,20 @@ fn live_switch_updates_confirm_and_blocked_create_without_state_change() -> Resu
         &ja,
         MessageId::StartupCreateImpact,
     )?;
-    wait_text(&mut app, &status(NEW_ID), "absent")?;
+    wait_id(
+        &mut app,
+        &status(NEW_ID),
+        &ja,
+        MessageId::DataLocationStatusAbsent,
+    )?;
+    assert_localized_row_labels(&app, &ja)?;
+    assert_confirmation_paths(&app)?;
+    assert_eq!(
+        view_text(&app, "id:create-root-confirm-target"),
+        "/tmp/nko129-app-xdg/nekooffice"
+    );
+    assert_eq!(port.creates(), 0);
+    assert_eq!(probe.calls(), 3, "live switch must not rerun the probe");
     button_id(
         &app,
         "id:create-root-confirm",

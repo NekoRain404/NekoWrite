@@ -53,13 +53,13 @@ fn copy(res: &ResolvedCatalog, id: MessageId) -> String {
     res.render(&Message::new(id)).expect("message")
 }
 
-fn start_verified(
+fn start_verified_with_probe(
     locale_port: Arc<dyn SystemLocalePort>,
     base_path: &str,
     probe_script: Vec<ScriptedCall>,
     port: Arc<FakeVerifiedRootPort>,
     width: f32,
-) -> Result<Headless, String> {
+) -> Result<(Headless, Arc<ScriptedProbe>), String> {
     let probe = Arc::new(ScriptedProbe::new(probe_script));
     let props = app_props(plan_for_base(base_path), &probe, port_arc(&port))
         .with_system_locale_port(locale_port);
@@ -75,7 +75,33 @@ fn start_verified(
     };
     let mut app = Headless::start(config).map_err(|error| error.to_string())?;
     app.wait_for("id:bootstrap-root")?;
-    Ok(app)
+    Ok((app, probe))
+}
+
+fn start_verified(
+    locale_port: Arc<dyn SystemLocalePort>,
+    base_path: &str,
+    probe_script: Vec<ScriptedCall>,
+    port: Arc<FakeVerifiedRootPort>,
+    width: f32,
+) -> Result<Headless, String> {
+    start_verified_with_probe(locale_port, base_path, probe_script, port, width).map(|(app, _)| app)
+}
+
+fn fixed_start_with_probe(
+    locale: &'static str,
+    base_path: &str,
+    probe_script: Vec<ScriptedCall>,
+    port: Arc<FakeVerifiedRootPort>,
+    width: f32,
+) -> Result<(Headless, Arc<ScriptedProbe>), String> {
+    start_verified_with_probe(
+        Arc::new(FixedLocale(locale)),
+        base_path,
+        probe_script,
+        port,
+        width,
+    )
 }
 
 fn fixed_start(
@@ -98,134 +124,8 @@ fn button_text(app: &Headless, selector: &str, expected: &str) {
     assert_eq!(view_text(app, selector), expected, "{selector}");
 }
 
-#[test]
-fn confirm_copy_is_localized_for_both_modes_in_all_six_locales() -> Result<(), String> {
-    for locale in LOCALES {
-        let res = resolved(locale);
-        let base = fresh_base("locale-confirm-create");
-        let base_path = base_string(&base);
-        let port = FakeVerifiedRootPort::new(Vec::new(), Vec::new(), Vec::new());
-        let mut app = fixed_start(locale, &base_path, all_absent_script(), port.clone(), 960.0)?;
-        open_panel(&mut app)?;
-        for (row, id) in [
-            ("nekooffice", MessageId::DataLocationStatusAbsent),
-            ("dev.nekowite.app", MessageId::DataLocationStatusAbsent),
-            ("nekooffice.migration", MessageId::DataLocationStatusAbsent),
-        ] {
-            wait_text(
-                &mut app,
-                &format!("id:data-location-status-{row}"),
-                &copy(&res, id),
-            )?;
-        }
-        wait_text(
-            &mut app,
-            "id:data-location-summary",
-            &copy(&res, MessageId::DataLocationSummaryCheckedTargetsAbsent),
-        )?;
-        wait_text(
-            &mut app,
-            CREATE_ACTION,
-            &copy(&res, MessageId::VerifiedCreateEntry),
-        )?;
-        assert!(!app.screen().matches(VERIFY_ACTION)?);
-        app.press(CREATE_ACTION)?;
-        wait_present(&mut app, "id:verified-root-confirm-title")?;
-        for (selector, id) in [
-            (
-                "id:verified-root-confirm-title",
-                MessageId::VerifiedConfirmCreateTitle,
-            ),
-            (
-                "id:verified-root-confirm-impact",
-                MessageId::VerifiedConfirmCreateImpact,
-            ),
-            (
-                "id:verified-root-confirm",
-                MessageId::VerifiedActionCreateAndUse,
-            ),
-            (
-                "id:verified-root-confirm-cancel",
-                MessageId::DataLocationCancel,
-            ),
-        ] {
-            wait_text(&mut app, selector, &copy(&res, id))?;
-        }
-        assert_eq!(
-            view_text(&app, "id:verified-root-confirm-target"),
-            format!("{base_path}/nekooffice")
-        );
-        wait_text(&mut app, "id:data-location-status-nekooffice", "absent")?;
-        assert_eq!(
-            view_text(&app, "id:data-location-path-nekooffice"),
-            format!("{base_path}/nekooffice")
-        );
-        app.press("id:verified-root-confirm-cancel")?;
-        wait_present(&mut app, CREATE_ACTION)?;
-        assert_eq!(port.creates().len(), 0);
-
-        let base = fresh_base("locale-confirm-verify");
-        prepare_existing_root(&base);
-        let base_path = base_string(&base);
-        let port = FakeVerifiedRootPort::new(Vec::new(), Vec::new(), Vec::new());
-        let mut app = fixed_start(locale, &base_path, new_only_script(), port.clone(), 960.0)?;
-        open_panel(&mut app)?;
-        wait_text(
-            &mut app,
-            "id:data-location-status-nekooffice",
-            &copy(&res, MessageId::DataLocationStatusPresentUnverified),
-        )?;
-        wait_text(
-            &mut app,
-            "id:data-location-summary",
-            &copy(
-                &res,
-                MessageId::DataLocationSummaryNewLocationNeedsVerification,
-            ),
-        )?;
-        wait_text(
-            &mut app,
-            VERIFY_ACTION,
-            &copy(&res, MessageId::VerifiedVerifyEntry),
-        )?;
-        assert!(!app.screen().matches(CREATE_ACTION)?);
-        app.press(VERIFY_ACTION)?;
-        wait_present(&mut app, "id:verified-root-confirm-title")?;
-        for (selector, id) in [
-            (
-                "id:verified-root-confirm-title",
-                MessageId::VerifiedConfirmVerifyTitle,
-            ),
-            (
-                "id:verified-root-confirm-impact",
-                MessageId::VerifiedConfirmVerifyImpact,
-            ),
-            (
-                "id:verified-root-confirm",
-                MessageId::VerifiedActionVerifyAndUse,
-            ),
-            (
-                "id:verified-root-confirm-cancel",
-                MessageId::DataLocationCancel,
-            ),
-        ] {
-            wait_text(&mut app, selector, &copy(&res, id))?;
-        }
-        wait_text(
-            &mut app,
-            "id:data-location-status-nekooffice",
-            "present-unverified",
-        )?;
-        assert_eq!(
-            view_text(&app, "id:data-location-path-nekooffice"),
-            format!("{base_path}/nekooffice")
-        );
-        app.press("id:verified-root-confirm-cancel")?;
-        wait_present(&mut app, VERIFY_ACTION)?;
-        assert_eq!(port.verifies().len(), 0);
-    }
-    Ok(())
-}
+#[path = "locale/confirm.rs"]
+mod confirm;
 
 #[test]
 fn running_ready_and_invalid_are_localized_in_all_six_locales() -> Result<(), String> {
@@ -486,132 +386,6 @@ fn switch_to(tag: &Arc<Mutex<String>>, app: &mut Headless, locale: &str) -> Resu
     app.set_environment("locale.active", |environment| {
         environment.lifecycle = nsh_core::platform::Lifecycle::Active;
     })?;
-    Ok(())
-}
-
-#[test]
-fn live_switch_updates_confirm_running_outcome_and_persistent_without_state_change()
--> Result<(), String> {
-    let (en, ja, zh) = (resolved("en"), resolved("ja"), resolved("zh-CN"));
-    let base = fresh_base("locale-live");
-    let base_path = base_string(&base);
-    let tag = Arc::new(Mutex::new("en".to_owned()));
-    let calls = Arc::new(AtomicUsize::new(0));
-    let gate = VerifiedGate::new();
-    let _release = VerifiedReleaseOnDrop(gate.clone());
-    let port = FakeVerifiedRootPort::new(
-        vec![CallStep::Blocked {
-            gate: gate.clone(),
-            reply: Reply::RealIgnoringCancel,
-        }],
-        Vec::new(),
-        vec![CheckStep::Immediate(CheckReply::Stale)],
-    );
-    let mut app = start_verified(
-        Arc::new(MutableLocale {
-            tag: tag.clone(),
-            calls: calls.clone(),
-        }),
-        &base_path,
-        all_absent_script(),
-        port.clone(),
-        960.0,
-    )?;
-    app.wait_for("id:page-home")?;
-    open_panel(&mut app)?;
-    wait_text(
-        &mut app,
-        CREATE_ACTION,
-        &copy(&en, MessageId::VerifiedCreateEntry),
-    )?;
-    app.press(CREATE_ACTION)?;
-    wait_text(
-        &mut app,
-        "id:verified-root-confirm-title",
-        &copy(&en, MessageId::VerifiedConfirmCreateTitle),
-    )?;
-    switch_to(&tag, &mut app, "ja")?;
-    wait_text(
-        &mut app,
-        "id:verified-root-confirm-title",
-        &copy(&ja, MessageId::VerifiedConfirmCreateTitle),
-    )?;
-    wait_text(
-        &mut app,
-        "id:verified-root-confirm-impact",
-        &copy(&ja, MessageId::VerifiedConfirmCreateImpact),
-    )?;
-    wait_text(
-        &mut app,
-        "id:verified-root-confirm",
-        &copy(&ja, MessageId::VerifiedActionCreateAndUse),
-    )?;
-    button_text(
-        &app,
-        "id:verified-root-confirm-cancel",
-        &copy(&ja, MessageId::DataLocationCancel),
-    );
-    app.press("id:verified-root-confirm")?;
-    wait_text(
-        &mut app,
-        "id:verified-root-running-title",
-        &copy(&ja, MessageId::VerifiedRunningTitle),
-    )?;
-    assert!(gate.wait_entered(Duration::from_secs(5)));
-    switch_to(&tag, &mut app, "zh-CN")?;
-    wait_text(
-        &mut app,
-        "id:verified-root-running-title",
-        &copy(&zh, MessageId::VerifiedRunningTitle),
-    )?;
-    wait_text(
-        &mut app,
-        "id:verified-root-running-message",
-        &copy(&zh, MessageId::VerifiedRunningMessage),
-    )?;
-    switch_to(&tag, &mut app, "ja")?;
-    gate.release();
-    wait_text(
-        &mut app,
-        "id:verified-root-result-kind",
-        &copy(&ja, MessageId::StartupKindAuthorized),
-    )?;
-    wait_text(
-        &mut app,
-        READY_STATUS,
-        &copy(&ja, MessageId::VerifiedReadyStatus),
-    )?;
-    button_text(&app, RECHECK, &copy(&ja, MessageId::VerifiedRecheck));
-    assert_eq!(
-        view_text(&app, READY_TARGET),
-        format!("{base_path}/nekooffice")
-    );
-    assert_eq!(port.creates().len(), 1);
-    switch_to(&tag, &mut app, "zh-CN")?;
-    wait_text(
-        &mut app,
-        "id:verified-root-result-kind",
-        &copy(&zh, MessageId::StartupKindAuthorized),
-    )?;
-    wait_text(
-        &mut app,
-        READY_STATUS,
-        &copy(&zh, MessageId::VerifiedReadyStatus),
-    )?;
-    button_text(&app, RECHECK, &copy(&zh, MessageId::VerifiedRecheck));
-    app.press(RECHECK)?;
-    wait_text(
-        &mut app,
-        INVALID_STATUS,
-        &copy(&zh, MessageId::VerifiedInvalidStatus),
-    )?;
-    switch_to(&tag, &mut app, "ja")?;
-    wait_text(
-        &mut app,
-        INVALID_STATUS,
-        &copy(&ja, MessageId::VerifiedInvalidStatus),
-    )?;
-    assert!(calls.load(Ordering::SeqCst) >= 3);
     Ok(())
 }
 

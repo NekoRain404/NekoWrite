@@ -16,6 +16,33 @@ fn copy(res: &ResolvedCatalog, id: MessageId) -> String {
     res.render(&Message::new(id)).expect("message")
 }
 
+fn assert_row_labels(app: &Headless, res: &ResolvedCatalog) -> Result<(), String> {
+    for (row, id) in [
+        (NEW_ID, MessageId::DataLocationRowNekoOffice),
+        (LEGACY_ID, MessageId::DataLocationRowLegacy),
+        (MARKER_ID, MessageId::DataLocationRowMigrationMarker),
+    ] {
+        let row_text = view_text(app, &format!("id:data-location-row-{row}"));
+        let expected = copy(res, id);
+        assert!(
+            row_text.contains(&expected),
+            "{row}: {row_text:?} missing {expected:?}"
+        );
+    }
+    Ok(())
+}
+
+fn assert_row_paths(app: &Headless) -> Result<(), String> {
+    for row in [NEW_ID, LEGACY_ID, MARKER_ID] {
+        assert_eq!(
+            view_text(app, &format!("id:data-location-path-{row}")),
+            format!("{LEGACY_BASE}/{row}"),
+            "{row}"
+        );
+    }
+    Ok(())
+}
+
 fn signed_verifier_flow(locale: &'static str, res: &ResolvedCatalog) -> Result<(), String> {
     let probe = Arc::new(ScriptedProbe::new(fixture_script(Fixture::AllAbsent)));
     let mut app = start_locale(
@@ -56,11 +83,15 @@ fn signed_verifier_flow(locale: &'static str, res: &ResolvedCatalog) -> Result<(
         view_text(&app, "id:verified-root-confirm-target"),
         format!("{LEGACY_BASE}/{NEW_ID}")
     );
-    wait_text(&mut app, &status(NEW_ID), "absent")?;
-    assert_eq!(
-        view_text(&app, &format!("id:data-location-path-{NEW_ID}")),
-        format!("{LEGACY_BASE}/{NEW_ID}")
-    );
+    assert_row_labels(&app, res)?;
+    assert_row_paths(&app)?;
+    for (row, id) in [
+        (NEW_ID, MessageId::DataLocationStatusAbsent),
+        (LEGACY_ID, MessageId::DataLocationStatusAbsent),
+        (MARKER_ID, MessageId::DataLocationStatusAbsent),
+    ] {
+        wait_text(&mut app, &status(row), &copy(res, id))?;
+    }
     app.press("id:verified-root-confirm-cancel")?;
     wait_present(&mut app, "id:create-verified-root")?;
 
@@ -112,15 +143,22 @@ fn prepare_verify_fixture(locale: &'static str, res: &ResolvedCatalog) -> Result
         view_text(&app, "id:verified-root-confirm-target"),
         format!("{LEGACY_BASE}/{NEW_ID}")
     );
-    wait_text(&mut app, &status(NEW_ID), "present-unverified")?;
+    assert_row_labels(&app, res)?;
+    assert_row_paths(&app)?;
+    for (row, id) in [
+        (NEW_ID, MessageId::DataLocationStatusPresentUnverified),
+        (LEGACY_ID, MessageId::DataLocationStatusAbsent),
+        (MARKER_ID, MessageId::DataLocationStatusAbsent),
+    ] {
+        wait_text(&mut app, &status(row), &copy(res, id))?;
+    }
     app.press("id:verified-root-confirm-cancel")?;
     wait_present(&mut app, "id:verify-verified-root")?;
     Ok(())
 }
 
 #[test]
-fn ja_and_zh_cn_verified_entries_and_confirm_are_localized_with_english_rows() -> Result<(), String>
-{
+fn ja_and_zh_cn_verified_entries_and_confirm_rows_are_localized() -> Result<(), String> {
     for locale in ["ja", "zh-CN"] {
         signed_verifier_flow(locale, &res(locale))?;
     }

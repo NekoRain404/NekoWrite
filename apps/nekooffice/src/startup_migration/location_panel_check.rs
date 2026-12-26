@@ -111,7 +111,7 @@ pub(super) fn check_surface(
                 view()
                     .flex_col()
                     .gap(px(10.0))
-                    .child(location_rows_section(rows, locale)),
+                    .child(location_rows_section(move || rows.get(), locale)),
             ),
         )
         .child(

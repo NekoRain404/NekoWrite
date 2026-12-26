@@ -6,7 +6,7 @@ use nsh_base::button;
 use nsh_core::prelude::*;
 
 use super::discovery::DiscoveryUi;
-use super::location_rows::location_rows_from;
+use super::location_rows::location_rows_section;
 use super::verified_root_result::{VerifiedRootPresentation, VerifiedRootView};
 use super::{BORDER, MUTED, PANEL, TEXT};
 use crate::localization::LocaleService;
@@ -79,14 +79,13 @@ pub(super) fn confirm_surface(ui: DiscoveryUi, locale: LocaleService) -> impl In
             scroll()
                 .flex_1()
                 .min_h(px(0.0))
-                .child(
-                    view().flex_col().gap(px(10.0)).child(location_rows_from(
-                        move || match rows_view.get() {
-                            VerifiedRootView::Confirm(confirm) => confirm.rows,
-                            _ => Vec::new(),
-                        },
-                    )),
-                ),
+                .child(view().flex_col().gap(px(10.0)).child(location_rows_section(
+                    move || match rows_view.get() {
+                        VerifiedRootView::Confirm(confirm) => confirm.rows,
+                        _ => Vec::new(),
+                    },
+                    locale,
+                ))),
         )
         .child(surface_text(
             "verified-root-confirm-target",

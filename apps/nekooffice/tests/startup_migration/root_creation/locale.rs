@@ -1,5 +1,5 @@
 //! Six-language slice for FreshRoot creation and observation fixed copy.
-//! Shared confirmation rows remain English; only fixed UI copy is localized.
+//! Confirmation rows share the localized row renderer.
 
 use super::*;
 use std::collections::VecDeque;
@@ -114,6 +114,21 @@ fn start_fixed(
         fresh,
         width,
     )
+}
+
+fn start_fixed_with_probe_handle(
+    locale: &'static str,
+    fresh: Arc<dyn FreshRootPort>,
+    width: f32,
+) -> Result<(Headless, Arc<ScriptedProbe>), String> {
+    let probe = Arc::new(ScriptedProbe::new(all_script()));
+    let app = start_locale(
+        AppProps::new(valid_plan(), probe_arc(&probe)),
+        Arc::new(FixedLocale(locale)),
+        fresh,
+        width,
+    )?;
+    Ok((app, probe))
 }
 
 fn start_fixed_with_probe(
@@ -375,6 +390,36 @@ fn button_id(
     assert_button(app, selector, &copy(res, id))
 }
 
+fn assert_localized_row_labels(app: &Headless, res: &ResolvedCatalog) -> Result<(), String> {
+    for (row, id) in [
+        (NEW_ID, MessageId::DataLocationRowNekoOffice),
+        ("dev.nekowite.app", MessageId::DataLocationRowLegacy),
+        (
+            "nekooffice.migration",
+            MessageId::DataLocationRowMigrationMarker,
+        ),
+    ] {
+        let row_text = view_text(app, &format!("id:data-location-row-{row}"));
+        let expected = copy(res, id);
+        assert!(
+            row_text.contains(&expected),
+            "{row}: {row_text:?} missing {expected:?}"
+        );
+    }
+    Ok(())
+}
+
+fn assert_confirmation_paths(app: &Headless) -> Result<(), String> {
+    for row in ROW_IDS {
+        assert_eq!(
+            view_text(app, &format!("id:data-location-path-{row}")),
+            format!("/tmp/nko129-app-xdg/{row}"),
+            "{row}"
+        );
+    }
+    Ok(())
+}
+
 #[path = "locale/confirm.rs"]
 mod confirm;
 #[path = "locale/layout.rs"]
@@ -432,17 +477,27 @@ fn switch_to(tag: &Arc<Mutex<String>>, app: &mut Headless, locale: &str) -> Resu
     Ok(())
 }
 
+fn start_mutable_with_probe(
+    tag: Arc<Mutex<String>>,
+    calls: Arc<AtomicUsize>,
+    script: Vec<ScriptedCall>,
+    fresh: Arc<dyn FreshRootPort>,
+) -> Result<(Headless, Arc<ScriptedProbe>), String> {
+    let probe = Arc::new(ScriptedProbe::new(script));
+    let app = start_locale(
+        AppProps::new(valid_plan(), probe_arc(&probe)),
+        Arc::new(MutableLocale { tag, calls }),
+        fresh,
+        960.0,
+    )?;
+    Ok((app, probe))
+}
+
 fn start_mutable(
     tag: Arc<Mutex<String>>,
     calls: Arc<AtomicUsize>,
     script: Vec<ScriptedCall>,
     fresh: Arc<dyn FreshRootPort>,
 ) -> Result<Headless, String> {
-    let probe = Arc::new(ScriptedProbe::new(script));
-    start_locale(
-        AppProps::new(valid_plan(), probe_arc(&probe)),
-        Arc::new(MutableLocale { tag, calls }),
-        fresh,
-        960.0,
-    )
+    start_mutable_with_probe(tag, calls, script, fresh).map(|(app, _)| app)
 }

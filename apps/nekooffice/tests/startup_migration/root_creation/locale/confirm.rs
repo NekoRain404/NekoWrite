@@ -5,7 +5,8 @@ fn confirm_copy_is_localized_in_all_six_locales() -> Result<(), String> {
     for locale in LOCALES {
         let res = resolved(locale);
         let port = FakeFreshRootPort::new(vec![CreateStep::Immediate(CreateReply::Indeterminate)]);
-        let mut app = start_fixed(locale, arc_port(port.clone()), 960.0)?;
+        let (mut app, probe) =
+            start_fixed_with_probe_handle(locale, arc_port(port.clone()), 960.0)?;
         open_check(&mut app)?;
         wait_id(
             &mut app,
@@ -54,11 +55,16 @@ fn confirm_copy_is_localized_in_all_six_locales() -> Result<(), String> {
             view_text(&app, "id:create-root-confirm-target"),
             "/tmp/nko129-app-xdg/nekooffice"
         );
-        wait_text(&mut app, &status(NEW_ID), "absent")?;
-        assert_eq!(
-            view_text(&app, &format!("id:data-location-path-{NEW_ID}")),
-            "/tmp/nko129-app-xdg/nekooffice"
-        );
+        for row in ROW_IDS {
+            wait_id(
+                &mut app,
+                &status(row),
+                &res,
+                MessageId::DataLocationStatusAbsent,
+            )?;
+        }
+        assert_localized_row_labels(&app, &res)?;
+        assert_confirmation_paths(&app)?;
         for (selector, id) in [
             ("id:create-root-confirm", MessageId::StartupConfirm),
             (
@@ -75,6 +81,11 @@ fn confirm_copy_is_localized_in_all_six_locales() -> Result<(), String> {
         app.press("id:create-root-confirm-cancel")?;
         wait_present_local(&mut app, "id:create-empty-root")?;
         assert_eq!(port.creates(), 0, "{locale}: cancel must not create");
+        assert_eq!(
+            probe.calls(),
+            3,
+            "{locale}: cancel must not rerun the probe"
+        );
         assert_eq!(
             view_text(&app, "id:data-location-summary"),
             copy(&res, MessageId::DataLocationSummaryCheckedTargetsAbsent)

@@ -9,7 +9,7 @@ mod locale_view;
 
 use super::TEXT;
 use super::discovery::DiscoveryUi;
-use super::location_rows::location_rows_from;
+use super::location_rows::location_rows_section;
 use super::root_creation_result::{CreationOutcomeView, CreationView};
 use super::wiring::localized_panel_button;
 use crate::localization::LocaleService;
@@ -58,15 +58,13 @@ pub(super) fn confirm_surface(
                         "create-root-confirm-note",
                         MessageId::StartupCreateNote,
                     ))
-                    .child(
-                        view()
-                            .flex_col()
-                            .gap(px(10.0))
-                            .child(location_rows_from(move || match rows_view.get() {
-                                CreationView::Confirm(confirm) => confirm.rows,
-                                _ => Vec::new(),
-                            })),
-                    )
+                    .child(view().flex_col().gap(px(10.0)).child(location_rows_section(
+                        move || match rows_view.get() {
+                            CreationView::Confirm(confirm) => confirm.rows,
+                            _ => Vec::new(),
+                        },
+                        locale,
+                    )))
                     .child(
                         view()
                             .flex_col()
