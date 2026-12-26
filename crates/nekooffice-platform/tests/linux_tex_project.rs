@@ -1,18 +1,21 @@
 #![cfg(target_os = "linux")]
 
 use std::fs;
+use std::os::unix::ffi::OsStringExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use nekooffice_platform::CancelFlag;
-use nekooffice_platform::LinuxTexProjectPort;
 use nekooffice_platform::tex_project::{
     TEX_PROJECT_MAX_MAIN_BYTES, TexProjectConfigRead, TexProjectEntryKind, TexProjectFileSignature,
     TexProjectLookup, TexProjectMainOutcome, TexProjectMainRefusal, TexProjectMainRequest,
     TexProjectPort, TexProjectRelativePath, TexProjectRootPath, TexProjectSnapshot,
     TexProjectSnapshotOutcome, TexProjectSnapshotRefusal, TexProjectSnapshotRequest,
     TexProjectTruncation,
+};
+use nekooffice_platform::{
+    CancelFlag, ExistingFileCheckOutcome, ExistingFileCheckPort, ExistingFileCheckRequest,
+    LinuxExistingFilePort, LinuxTexProjectPort, SelectedFileTarget,
 };
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -227,8 +230,8 @@ fn snapshot_reads_config_tree_exclusions_and_main_without_writes() {
     let root = root_path(&fixture);
     let request = main_request(&snapshot, &root, "main.tex");
     match port.read_main(&request, &CancelFlag::new()) {
-        TexProjectMainOutcome::Main(bytes) => {
-            assert_eq!(bytes.bytes(), b"\\documentclass{article}\n")
+        TexProjectMainOutcome::Main(file) => {
+            assert_eq!(file.bytes(), b"\\documentclass{article}\n")
         }
         other => panic!("expected main, got {other:?}"),
     }
@@ -515,4 +518,84 @@ fn cancel_before_operations_and_default_unavailable() {
         TexProjectMainOutcome::Refused(TexProjectMainRefusal::Cancelled)
     );
     assert_eq!(tree_digest(&fixture.root), before_tree);
+}
+
+#[test]
+fn nested_main_baseline_matches_existing_check_and_debug_is_redacted() {
+    let fixture = project("nested-main");
+    fixture.write(
+        "nekooffice.toml",
+        config_for("chapters/main.tex").as_bytes(),
+    );
+    let raw = b"\xEF\xBB\xBF\\unknowncommand{secret}\r\nline\rlast";
+    fixture.write("chapters/main.tex", raw);
+    let port = LinuxTexProjectPort::new();
+    let snapshot = snapshot(&port, &fixture);
+    let root = root_path(&fixture);
+    let request = main_request(&snapshot, &root, "chapters/main.tex");
+    let file = match port.read_main(&request, &CancelFlag::new()) {
+        TexProjectMainOutcome::Main(file) => file,
+        other => panic!("expected nested main, got {other:?}"),
+    };
+    assert_eq!(file.bytes(), raw);
+    let debug = format!("{file:?}");
+    assert!(!debug.contains("unknowncommand"));
+    assert!(!debug.contains("secret"));
+    assert!(debug.contains("bytes_len="));
+    let target =
+        SelectedFileTarget::new_tex(fixture.path("chapters/main.tex").into_os_string()).unwrap();
+    let check = ExistingFileCheckRequest::new(target, file.baseline().clone(), 1).unwrap();
+    assert_eq!(
+        LinuxExistingFilePort::new().check_existing(&check, &CancelFlag::new()),
+        ExistingFileCheckOutcome::MatchesBaseline
+    );
+}
+
+#[test]
+fn non_utf8_project_root_reads_main_and_matches_existing_baseline() {
+    let fixture = project("non-utf8-root");
+    let raw_root = fixture
+        .root
+        .join(std::ffi::OsString::from_vec(b"pr\xFFoj".to_vec()));
+    fs::create_dir(&raw_root).unwrap();
+    fs::set_permissions(&raw_root, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::write(
+        raw_root.join("nekooffice.toml"),
+        config_for("main.tex").as_bytes(),
+    )
+    .unwrap();
+    let raw = b"\\section{raw}\r\n";
+    fs::write(raw_root.join("main.tex"), raw).unwrap();
+    let root = TexProjectRootPath::new(raw_root.as_os_str().to_os_string()).unwrap();
+    let port = LinuxTexProjectPort::new();
+    let request = TexProjectSnapshotRequest::new(root.clone(), 1).unwrap();
+    let snapshot = match port.read_snapshot(&request, &CancelFlag::new()) {
+        TexProjectSnapshotOutcome::Snapshot(snapshot) => snapshot,
+        other => panic!("expected snapshot, got {other:?}"),
+    };
+    let relative = TexProjectRelativePath::new_tex("main.tex").unwrap();
+    let node = match snapshot.tree().lookup(&relative) {
+        TexProjectLookup::Found(node) => node,
+        other => panic!("main lookup failed: {other:?}"),
+    };
+    let main = TexProjectMainRequest::new(
+        root,
+        snapshot.root_identity(),
+        relative,
+        node.size_bytes().unwrap(),
+        node.signature().unwrap().clone(),
+        1,
+    )
+    .unwrap();
+    let file = match port.read_main(&main, &CancelFlag::new()) {
+        TexProjectMainOutcome::Main(file) => file,
+        other => panic!("expected main, got {other:?}"),
+    };
+    assert_eq!(file.bytes(), raw);
+    let target = SelectedFileTarget::new_tex(raw_root.join("main.tex").into_os_string()).unwrap();
+    let check = ExistingFileCheckRequest::new(target, file.baseline().clone(), 1).unwrap();
+    assert_eq!(
+        LinuxExistingFilePort::new().check_existing(&check, &CancelFlag::new()),
+        ExistingFileCheckOutcome::MatchesBaseline
+    );
 }

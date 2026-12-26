@@ -304,10 +304,14 @@ fn explicit_save_copy_inside_project_leaves_main_untouched() -> Result<(), Strin
     )?;
     assert_eq!(fs::read(&target).unwrap(), b"body");
     assert_eq!(fs::read(fixture.path("main.tex")).unwrap(), before);
+    assert!(!present(&app, "id:tex-source-badge")?);
     assert_eq!(
-        text(&app, "id:tex-source-badge"),
-        "LaTeX source — memory only"
+        text(&app, "id:tex-dirty-status"),
+        "No unsaved changes (saved to file)."
     );
+    assert_eq!(text(&app, "id:tex-save-reason"), "No unsaved changes.");
+    assert!(!app.screen().enabled("id:tex-save")?);
+    assert!(present(&app, "id:tex-project-panel")?);
     Ok(())
 }
 
@@ -458,10 +462,9 @@ fn panel_open_and_dirty_prompt_clear_confirm_state() -> Result<(), String> {
 }
 
 #[test]
-fn explicit_first_save_inside_project_writes_new_file_and_leaves_main() -> Result<(), String> {
-    let fixture = project("first-save", "main.tex", b"body");
+fn edited_project_main_overwrites_main_without_picker() -> Result<(), String> {
+    let fixture = project("overwrite-main", "main.tex", b"body");
     let before = fs::read(fixture.path("main.tex")).unwrap();
-    let target = fixture.path("saved.tex");
     let mut app = start(
         "en",
         960.0,
@@ -473,15 +476,22 @@ fn explicit_first_save_inside_project_writes_new_file_and_leaves_main() -> Resul
     app.press("id:tex-project-confirm")?;
     app.wait_for("id:tex-editor")?;
     assert_eq!(fs::read(fixture.path("main.tex")).unwrap(), before);
-    app.on_pick_save_path(Some(target.clone()))?;
+    paste_tex(&mut app, "edited")?;
+    assert_eq!(
+        text(&app, "id:tex-dirty-status"),
+        "Unsaved changes — not saved to file."
+    );
+    let requests_before = app.screen().file_requests().len();
     app.press("id:tex-save")?;
-    wait_text(
-        &mut app,
-        "id:tex-save-status",
-        "Saved to the selected file.",
-    )?;
-    assert_eq!(fs::read(&target).unwrap(), b"body");
-    assert_eq!(fs::read(fixture.path("main.tex")).unwrap(), before);
+    wait_text(&mut app, "id:tex-save-status", "Saved to the file.")?;
+    assert_eq!(app.screen().file_requests().len(), requests_before);
+    assert_eq!(fs::read(fixture.path("main.tex")).unwrap(), b"bodyedited");
+    assert!(!present(&app, "id:tex-source-badge")?);
+    assert_eq!(
+        text(&app, "id:tex-dirty-status"),
+        "No unsaved changes (saved to file)."
+    );
+    assert_eq!(text(&app, "id:tex-save-reason"), "No unsaved changes.");
     assert!(present(&app, "id:tex-project-panel")?);
     Ok(())
 }

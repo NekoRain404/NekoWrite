@@ -23,6 +23,7 @@ pub use tree::{
 };
 
 use crate::fresh_root::CancelFlag;
+use crate::selected_file::CreatedFileBaseline;
 
 pub const TEX_PROJECT_CONFIG_LEAF: &str = "nekooffice.toml";
 pub const TEX_PROJECT_EXCLUDED_NAMES: &[&str] = &[".nekooffice", ".git", "node_modules", "target"];
@@ -283,9 +284,42 @@ pub enum TexProjectMainRefusal {
     Cancelled,
 }
 
+/// Validated main-file payload paired with the creation baseline recorded from
+/// the same read-only observation. Debug exposes lengths only.
+#[derive(Clone, PartialEq, Eq)]
+pub struct TexProjectMainFile {
+    bytes: TexProjectMainBytes,
+    baseline: CreatedFileBaseline,
+}
+
+impl TexProjectMainFile {
+    pub fn new(bytes: TexProjectMainBytes, baseline: CreatedFileBaseline) -> Self {
+        Self { bytes, baseline }
+    }
+
+    pub fn bytes(&self) -> &[u8] {
+        self.bytes.bytes()
+    }
+
+    pub fn baseline(&self) -> &CreatedFileBaseline {
+        &self.baseline
+    }
+}
+
+impl fmt::Debug for TexProjectMainFile {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "TexProjectMainFile(bytes_len={}, baseline={:?})",
+            self.bytes.bytes().len(),
+            self.baseline
+        )
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TexProjectMainOutcome {
-    Main(TexProjectMainBytes),
+    Main(TexProjectMainFile),
     Refused(TexProjectMainRefusal),
 }
 

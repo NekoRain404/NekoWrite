@@ -525,8 +525,8 @@ mod faults {
         let snapshot = snap(&port, &exact);
         let request = main_req(&snapshot, &exact);
         match port.read_main(&request, &CancelFlag::new()) {
-            TexProjectMainOutcome::Main(bytes) => {
-                assert_eq!(bytes.bytes().len(), TEX_PROJECT_MAX_MAIN_BYTES)
+            TexProjectMainOutcome::Main(file) => {
+                assert_eq!(file.bytes().len(), TEX_PROJECT_MAX_MAIN_BYTES)
             }
             other => panic!("exact 8 MiB: {other:?}"),
         }

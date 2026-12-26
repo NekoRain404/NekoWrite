@@ -10,6 +10,7 @@ use nekooffice_platform::tex_project::{
     TexProjectEntryKind, TexProjectFileSignature, TexProjectLookup, TexProjectRelativePath,
     TexProjectTree,
 };
+use nekooffice_platform::{CreatedFileBaseline, SelectedFileTarget};
 use nekooffice_tex::TexSource;
 use nsh_core::prelude::*;
 
@@ -134,14 +135,61 @@ impl PartialEq for TexProjectBaselineView {
 
 impl Eq for TexProjectBaselineView {}
 
+/// Bound save target and verified creation baseline for the project main file.
+/// Fields stay opaque: Debug reports lengths only.
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct TexProjectMainBinding {
+    target: SelectedFileTarget,
+    baseline: CreatedFileBaseline,
+}
+
+impl TexProjectMainBinding {
+    pub(crate) fn new(target: SelectedFileTarget, baseline: CreatedFileBaseline) -> Self {
+        Self { target, baseline }
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn target(&self) -> &SelectedFileTarget {
+        &self.target
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn baseline(&self) -> &CreatedFileBaseline {
+        &self.baseline
+    }
+
+    pub(crate) fn into_parts(self) -> (SelectedFileTarget, CreatedFileBaseline) {
+        (self.target, self.baseline)
+    }
+}
+
+impl core::fmt::Debug for TexProjectMainBinding {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        formatter
+            .debug_struct("TexProjectMainBinding")
+            .field("target_len", &self.target.as_os_str().len())
+            .field("baseline", &self.baseline)
+            .finish()
+    }
+}
+
 pub(crate) struct PreparedTexProject {
     baseline: TexProjectBaselineView,
     source: TexSource,
+    binding: TexProjectMainBinding,
 }
 
 impl PreparedTexProject {
-    pub(crate) fn new(baseline: TexProjectBaselineView, source: TexSource) -> Self {
-        Self { baseline, source }
+    pub(crate) fn new(
+        baseline: TexProjectBaselineView,
+        source: TexSource,
+        binding: TexProjectMainBinding,
+    ) -> Self {
+        Self {
+            baseline,
+            source,
+            binding,
+        }
     }
 
     pub(crate) fn baseline(&self) -> &TexProjectBaselineView {
@@ -158,8 +206,8 @@ impl PreparedTexProject {
         &self.source
     }
 
-    pub(crate) fn into_parts(self) -> (TexProjectBaselineView, TexSource) {
-        (self.baseline, self.source)
+    pub(crate) fn into_parts(self) -> (TexProjectBaselineView, TexSource, TexProjectMainBinding) {
+        (self.baseline, self.source, self.binding)
     }
 }
 

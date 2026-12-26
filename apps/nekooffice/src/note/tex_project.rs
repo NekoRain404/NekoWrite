@@ -6,5 +6,7 @@ mod worker;
 
 #[allow(unused_imports)]
 pub(crate) use model::TexProjectBaseline;
-pub(crate) use model::{PreparedTexProject, TexProjectBaselineView, TexProjectRow, TexProjectUi};
+pub(crate) use model::{
+    PreparedTexProject, TexProjectBaselineView, TexProjectMainBinding, TexProjectRow, TexProjectUi,
+};
 pub(crate) use worker::{WorkerFailure, confirm_failure_message, run_project_worker};

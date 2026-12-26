@@ -4,17 +4,21 @@ use std::fs::File;
 use std::io::Read;
 use std::os::fd::OwnedFd;
 
+use nekooffice_storage::Fingerprint;
 use nekooffice_storage::fresh_root::CancelFlag;
+use nekooffice_storage::selected_file::CreatedFileBaseline;
 use nekooffice_storage::tex_project::{
-    TEX_PROJECT_MAX_MAIN_BYTES, TexProjectMainBytes, TexProjectMainOutcome, TexProjectMainRefusal,
-    TexProjectMainRequest,
+    TEX_PROJECT_MAX_MAIN_BYTES, TexProjectMainBytes, TexProjectMainFile, TexProjectMainOutcome,
+    TexProjectMainRefusal, TexProjectMainRequest,
 };
 use rustix::fs::{FileType, Mode, OFlags, ResolveFlags, fstat, openat2};
+use sha2::{Digest, Sha256};
 
 use super::config::signature_string;
 use super::fault::{Fault, action, errno as fault_errno};
 use super::mapping::{identity_of, is_regular, main_open, main_reresolve, main_root_open};
 use super::open::open_project_root;
+use crate::linux_file_observation::{hex_encode, target_identity};
 
 macro_rules! boundary {
     ($point:ident, $cancel:ident, $returned:expr) => {{
@@ -26,7 +30,10 @@ macro_rules! boundary {
 }
 
 enum ReadOutcome {
-    Complete(Vec<u8>),
+    Complete {
+        bytes: Vec<u8>,
+        content: Fingerprint,
+    },
     TooLarge,
     Cancelled,
     Unavailable,
@@ -36,6 +43,7 @@ fn read_main_bytes(file: &mut File, initial_len: usize, cancel: &CancelFlag) -> 
     let mut bytes = Vec::with_capacity(initial_len.min(TEX_PROJECT_MAX_MAIN_BYTES));
     let mut buffer = [0u8; 16_384];
     let mut total = 0usize;
+    let mut hasher = Sha256::new();
     loop {
         if cancel.is_cancelled() {
             return ReadOutcome::Cancelled;
@@ -50,10 +58,16 @@ fn read_main_bytes(file: &mut File, initial_len: usize, cancel: &CancelFlag) -> 
         match file.read(&mut buffer[..limit]) {
             Ok(0) => break,
             Ok(read) => {
+                if cancel.is_cancelled() {
+                    return ReadOutcome::Cancelled;
+                }
+                // Only hash bytes accepted under the size/cancel gates; an
+                // over-limit read is refused before hashing or retaining it.
                 total = match total.checked_add(read) {
                     Some(next) if next <= TEX_PROJECT_MAX_MAIN_BYTES => next,
                     _ => return ReadOutcome::TooLarge,
                 };
+                hasher.update(&buffer[..read]);
                 bytes.extend_from_slice(&buffer[..read]);
             }
             Err(_) => return ReadOutcome::Unavailable,
@@ -62,7 +76,10 @@ fn read_main_bytes(file: &mut File, initial_len: usize, cancel: &CancelFlag) -> 
     if cancel.is_cancelled() {
         return ReadOutcome::Cancelled;
     }
-    ReadOutcome::Complete(bytes)
+    ReadOutcome::Complete {
+        bytes,
+        content: Fingerprint(hex_encode(hasher.finalize().as_slice())),
+    }
 }
 
 fn refused(refusal: TexProjectMainRefusal) -> TexProjectMainOutcome {
@@ -155,8 +172,8 @@ pub(super) fn read_main(
         cancel,
         refused(TexProjectMainRefusal::Cancelled)
     );
-    let bytes = match read_main_bytes(&mut file, initial_len, cancel) {
-        ReadOutcome::Complete(bytes) => bytes,
+    let (bytes, content) = match read_main_bytes(&mut file, initial_len, cancel) {
+        ReadOutcome::Complete { bytes, content } => (bytes, content),
         ReadOutcome::TooLarge => return refused(TexProjectMainRefusal::MainTooLarge),
         ReadOutcome::Cancelled => return refused(TexProjectMainRefusal::Cancelled),
         ReadOutcome::Unavailable => return refused(TexProjectMainRefusal::Unavailable),
@@ -237,8 +254,15 @@ pub(super) fn read_main(
     if identity_of(&final_root) != request.expected_root() {
         return refused(TexProjectMainRefusal::Changed);
     }
-    match TexProjectMainBytes::new(bytes) {
-        Ok(bytes) => TexProjectMainOutcome::Main(bytes),
-        Err(_) => refused(TexProjectMainRefusal::Unavailable),
-    }
+    // Only a fully verified, still-matching observation may mint the baseline
+    // that bound Save later compares against.
+    let bytes = match TexProjectMainBytes::new(bytes) {
+        Ok(bytes) => bytes,
+        Err(_) => return refused(TexProjectMainRefusal::Unavailable),
+    };
+    let baseline = match CreatedFileBaseline::new(target_identity(&reopen_stat), content) {
+        Ok(baseline) => baseline,
+        Err(_) => return refused(TexProjectMainRefusal::Unavailable),
+    };
+    TexProjectMainOutcome::Main(TexProjectMainFile::new(bytes, baseline))
 }

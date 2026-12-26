@@ -3,8 +3,9 @@
 #![cfg(target_os = "linux")]
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
@@ -19,7 +20,10 @@ use nekooffice_platform::tex_project::{
     TexProjectMainOutcome, TexProjectMainRequest, TexProjectPort, TexProjectSnapshotOutcome,
     TexProjectSnapshotRequest,
 };
-use nekooffice_platform::{LinuxSelectedFilePort, LinuxTexProjectPort};
+use nekooffice_platform::{
+    ExistingFileCheckPort, LinuxExistingFilePort, LinuxExistingFileReplacePort,
+    LinuxSelectedFilePort, LinuxTexProjectPort,
+};
 use nsh_core::file_dialog::{FileRequest, OpenDialogKind};
 use nsh_engine::{ColorScheme, EngineConfig, Environment, Idiom, Os, Points, Size};
 use nsh_testing::Headless;
@@ -55,8 +59,150 @@ impl Fixture {
 }
 impl Drop for Fixture {
     fn drop(&mut self) {
+        restore_permissions(&self.root);
         let _ = fs::remove_dir_all(&self.root);
     }
+}
+
+fn restore_permissions(path: &Path) {
+    let Ok(metadata) = fs::symlink_metadata(path) else {
+        return;
+    };
+    if metadata.is_dir() {
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o700));
+        if let Ok(entries) = fs::read_dir(path) {
+            for entry in entries.flatten() {
+                restore_permissions(&entry.path());
+            }
+        }
+    } else if metadata.is_file() {
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+    }
+}
+
+fn effective_uid() -> u32 {
+    let status = fs::read_to_string("/proc/self/status").expect("read /proc/self/status");
+    let line = status
+        .lines()
+        .find(|line| line.starts_with("Uid:"))
+        .expect("Uid line");
+    line.split_whitespace()
+        .nth(2)
+        .expect("effective uid")
+        .parse()
+        .expect("parse effective uid")
+}
+
+fn assert_no_xattrs(path: &Path, label: &str) -> Result<(), String> {
+    let output = match Command::new("getfattr")
+        .args(["-d", "-m", "-", "--absolute-names"])
+        .arg(path)
+        .output()
+    {
+        Ok(output) => output,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!(
+                "blocked: getfattr unavailable; skipping xattr fixture validation for {label}"
+            );
+            return Ok(());
+        }
+        Err(error) => return Err(format!("{label}: run getfattr: {error}")),
+    };
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if stderr.contains("not supported") || stderr.contains("Operation not supported") {
+            eprintln!("blocked: xattr unsupported for {label}: {stderr}");
+            return Ok(());
+        }
+        return Err(format!("{label}: getfattr failed: {stderr}"));
+    }
+    if !output.stdout.is_empty() {
+        return Err(format!(
+            "{label}: fixture has xattrs: {}",
+            String::from_utf8_lossy(&output.stdout)
+        ));
+    }
+    let acl = match Command::new("getfattr")
+        .args(["-n", "system.posix_acl_default", "--absolute-names"])
+        .arg(path)
+        .output()
+    {
+        Ok(acl) => acl,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!("blocked: getfattr unavailable; skipping ACL fixture validation for {label}");
+            return Ok(());
+        }
+        Err(error) => return Err(format!("{label}: run getfattr ACL: {error}")),
+    };
+    if acl.status.success() {
+        return Err(format!("{label}: fixture has a default POSIX ACL"));
+    }
+    let stderr = String::from_utf8_lossy(&acl.stderr);
+    if !(stderr.contains("No such attribute") || stderr.contains("not supported")) {
+        return Err(format!("{label}: getfattr ACL failed: {stderr}"));
+    }
+    Ok(())
+}
+
+fn assert_replace_fixture(parent: &Path, target: &Path) -> Result<(), String> {
+    let parent_meta =
+        fs::symlink_metadata(parent).map_err(|error| format!("parent stat: {error}"))?;
+    if !parent_meta.is_dir() {
+        return Err("replace fixture parent is not a directory".to_owned());
+    }
+    let euid = effective_uid();
+    if parent_meta.uid() != euid {
+        return Err(format!(
+            "replace fixture parent owner {} != effective uid {euid}",
+            parent_meta.uid()
+        ));
+    }
+    if parent_meta.mode() & 0o022 != 0 || parent_meta.mode() & 0o7000 != 0 {
+        return Err(format!(
+            "replace fixture parent mode unsafe: {:o}",
+            parent_meta.mode()
+        ));
+    }
+    assert_no_xattrs(parent, "replace fixture parent")?;
+    let output = Command::new("stat")
+        .args(["-f", "-c", "%T"])
+        .arg(parent)
+        .output()
+        .map_err(|error| format!("run stat -f: {error}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "stat -f failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+    let fs_type = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if !matches!(
+        fs_type.as_str(),
+        "ext2/ext3" | "ext4" | "btrfs" | "xfs" | "f2fs"
+    ) {
+        return Err(format!(
+            "replace fixture fs type {fs_type:?} is not ext/btrfs/xfs/f2fs"
+        ));
+    }
+    let target_meta =
+        fs::symlink_metadata(target).map_err(|error| format!("target stat: {error}"))?;
+    if !target_meta.is_file() || target_meta.nlink() != 1 {
+        return Err("replace fixture target is not one regular single-link file".to_owned());
+    }
+    if target_meta.uid() != euid {
+        return Err(format!(
+            "replace fixture target owner {} != effective uid {euid}",
+            target_meta.uid()
+        ));
+    }
+    if target_meta.mode() & 0o022 != 0 || target_meta.mode() & 0o7000 != 0 {
+        return Err(format!(
+            "replace fixture target mode unsafe: {:o}",
+            target_meta.mode()
+        ));
+    }
+    assert_no_xattrs(target, "replace fixture target")?;
+    Ok(())
 }
 
 fn project(name: &str, main: &str, body: &[u8]) -> Fixture {
@@ -71,6 +217,9 @@ fn project(name: &str, main: &str, body: &[u8]) -> Fixture {
     fixture.write(".nekooffice/marker", b"hidden");
     fixture.write(".github/workflow.yml", b"x");
     fixture.write("targets/keep.txt", b"x");
+    let target = fixture.path(main);
+    let parent = target.parent().expect("main parent").to_path_buf();
+    assert_replace_fixture(&parent, &target).expect("real replace fixture must be valid");
     fixture
 }
 
@@ -100,10 +249,32 @@ fn start(
     port: Arc<dyn TexProjectPort>,
     documents: Option<u64>,
 ) -> Result<Headless, String> {
+    start_with_ports(
+        locale,
+        width,
+        height,
+        port,
+        documents,
+        Arc::new(LinuxExistingFilePort::new()),
+        Arc::new(LinuxExistingFileReplacePort::new()),
+    )
+}
+
+fn start_with_ports(
+    locale: &'static str,
+    width: f32,
+    height: f32,
+    port: Arc<dyn TexProjectPort>,
+    documents: Option<u64>,
+    existing: Arc<dyn ExistingFileCheckPort>,
+    replace: Arc<dyn nekooffice_platform::existing_file_replace::ExistingFileReplacePort>,
+) -> Result<Headless, String> {
     let probe: Arc<dyn RootProbe + Send + Sync> = Arc::new(AbsentProbe);
     let mut props = AppProps::new(StartupPlan::empty(), probe)
         .with_system_locale_port(Arc::new(FixedLocale(locale)))
         .with_selected_file_port(Arc::new(LinuxSelectedFilePort::new()))
+        .with_existing_file_port(existing)
+        .with_existing_file_replace_port(replace)
         .with_tex_project_port(port);
     if let Some(documents) = documents {
         props = props.with_note_sequence_seed(documents, documents);
@@ -162,6 +333,17 @@ fn open_to_confirm(app: &mut Headless, fixture: &Fixture) -> Result<(), String> 
     Ok(())
 }
 
+fn open_project(app: &mut Headless, fixture: &Fixture) -> Result<(), String> {
+    open_to_confirm(app, fixture)?;
+    app.press("id:tex-project-confirm")?;
+    app.wait_for("id:tex-editor")?;
+    Ok(())
+}
+
+fn paste_tex(app: &mut Headless, text: &str) -> Result<(), String> {
+    app.paste("id:tex-editor", &nsh_core::PasteEvent::new(text))
+}
+
 #[test]
 fn home_folder_button_request_shape_cancel_and_error_disabled() -> Result<(), String> {
     let mut app = start(
@@ -212,7 +394,8 @@ fn home_folder_button_request_shape_cancel_and_error_disabled() -> Result<(), St
 }
 
 #[test]
-fn real_project_confirm_enabled_act_creates_tab_tree_and_memory_badge() -> Result<(), String> {
+fn real_project_confirm_enabled_act_creates_bound_tab_tree_and_no_memory_badge()
+-> Result<(), String> {
     let fixture = project(
         "happy",
         "main.tex",
@@ -249,10 +432,16 @@ fn real_project_confirm_enabled_act_creates_tab_tree_and_memory_badge() -> Resul
     app.press("id:tex-project-confirm")?;
     app.wait_for("id:tex-editor")?;
     assert_eq!(text(&app, "id:note-tab-1"), "#1 main.tex");
+    assert!(!present(&app, "id:tex-source-badge")?);
     assert_eq!(
-        text(&app, "id:tex-source-badge"),
-        "LaTeX source — memory only"
+        text(&app, "id:tex-dirty-status"),
+        "No unsaved changes (saved to file)."
     );
+    assert_eq!(text(&app, "id:tex-save"), "Save");
+    assert!(!app.screen().enabled("id:tex-save")?);
+    assert_eq!(text(&app, "id:tex-save-reason"), "No unsaved changes.");
+    assert!(present(&app, "id:tex-save-copy")?);
+    assert!(app.screen().enabled("id:tex-save-copy")?);
     assert_eq!(
         app.screen().input_field_text("id:tex-editor")?,
         Some(
@@ -590,3 +779,9 @@ fn navigating_away_during_confirm_clears_prepared_and_restores_home() -> Result<
 
 #[path = "tex_project/advanced.rs"]
 mod advanced;
+#[path = "tex_project/save.rs"]
+mod save;
+#[path = "tex_project/save_conflicts.rs"]
+mod save_conflicts;
+#[path = "tex_project/save_guards.rs"]
+mod save_guards;

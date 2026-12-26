@@ -305,10 +305,10 @@ impl NoteUi {
         if let Some(cancel) = self.disk_open_cancel.with(|slot| slot.take()) {
             cancel.cancel();
         }
-        let (baseline, source) = prepared.into_parts();
+        let (baseline, source, binding) = prepared.into_parts();
         match self
             .session
-            .with(|session| session.open_tex_project(baseline, source))
+            .with(|session| session.open_tex_project(baseline, source, binding))
         {
             Ok(_) => {
                 self.clear_tex_project_state();
@@ -355,3 +355,7 @@ pub(crate) fn bind_confirm_guard(note: NoteUi) {
         note.guard_tex_project_confirm();
     });
 }
+
+#[cfg(test)]
+#[path = "tex_project_flow_guard.rs"]
+mod tests;

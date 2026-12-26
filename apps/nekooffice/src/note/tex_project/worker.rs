@@ -1,17 +1,20 @@
 //! Worker, failure mapping and confirm error mapping for the project flow.
 
+use std::ffi::OsString;
+use std::os::unix::ffi::{OsStrExt, OsStringExt};
+
 use nekooffice_localization::MessageId;
-use nekooffice_platform::CancelFlag;
 use nekooffice_platform::tex_project::{
     TexProjectConfigRead, TexProjectMainOutcome, TexProjectMainRefusal, TexProjectMainRequest,
     TexProjectPort, TexProjectRelativePath, TexProjectSnapshotOutcome, TexProjectSnapshotRefusal,
     TexProjectSnapshotRequest,
 };
+use nekooffice_platform::{CancelFlag, SelectedFileTarget};
 use nekooffice_tex::{ProjectConfigError, TexOpenError, TexSource, parse_project_config};
 
 use super::model::{
-    PreparedTexProject, ProjectMainError, TexProjectBaselineView, build_baseline,
-    resolve_project_main,
+    PreparedTexProject, ProjectMainError, TexProjectBaselineView, TexProjectMainBinding,
+    build_baseline, resolve_project_main,
 };
 use crate::note::NoteError;
 
@@ -117,7 +120,7 @@ pub(crate) fn run_project_worker(
         return Err(WorkerFailure::Cancelled);
     }
     let main_request = TexProjectMainRequest::new(
-        root,
+        root.clone(),
         snapshot.root_identity(),
         relative.clone(),
         resolved.size_bytes,
@@ -133,7 +136,7 @@ pub(crate) fn run_project_worker(
         }
     })?;
     let main = match port.read_main(&main_request, cancel) {
-        TexProjectMainOutcome::Main(bytes) => bytes,
+        TexProjectMainOutcome::Main(file) => file,
         TexProjectMainOutcome::Refused(refusal) => return Err(main_failure(refusal)),
     };
     if cancel.is_cancelled() {
@@ -144,10 +147,19 @@ pub(crate) fn run_project_worker(
     }
     let source = TexSource::from_bytes(main.bytes())
         .map_err(|error| WorkerFailure::Message(source_failure(error)))?;
+    // Rebuild the absolute target from raw root bytes and the validated
+    // relative path; never round-trip the root through UTF-8 lossily.
+    let mut raw = root.as_os_str().as_bytes().to_vec();
+    raw.push(b'/');
+    raw.extend_from_slice(relative.as_str().as_bytes());
+    let target = SelectedFileTarget::new_tex(OsString::from_vec(raw))
+        .map_err(|_| WorkerFailure::Message(MessageId::TexProjectFailed))?;
+    let binding = TexProjectMainBinding::new(target, main.baseline().clone());
     let baseline = build_baseline(snapshot.tree(), &relative);
     Ok(PreparedTexProject::new(
         TexProjectBaselineView::new(baseline),
         source,
+        binding,
     ))
 }
 

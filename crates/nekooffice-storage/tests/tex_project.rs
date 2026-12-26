@@ -2,15 +2,17 @@
 mod tree;
 
 use nekooffice_storage::fresh_root::CancelFlag;
+use nekooffice_storage::selected_file::CreatedFileBaseline;
 use nekooffice_storage::tex_project::{
     TEX_PROJECT_MAX_CONFIG_BYTES, TEX_PROJECT_MAX_MAIN_BYTES, TexProjectConfigBytes,
     TexProjectConfigRead, TexProjectEntryKind, TexProjectEntryName, TexProjectFileSignature,
-    TexProjectMainBytes, TexProjectMainOutcome, TexProjectMainRefusal, TexProjectMainRequest,
-    TexProjectNode, TexProjectPort, TexProjectRelativePath, TexProjectRelativePathError,
-    TexProjectRequestError, TexProjectRootIdentity, TexProjectRootPath, TexProjectRootPathError,
-    TexProjectSnapshot, TexProjectSnapshotOutcome, TexProjectSnapshotRefusal,
-    TexProjectSnapshotRequest, TexProjectTree,
+    TexProjectMainBytes, TexProjectMainFile, TexProjectMainOutcome, TexProjectMainRefusal,
+    TexProjectMainRequest, TexProjectNode, TexProjectPort, TexProjectRelativePath,
+    TexProjectRelativePathError, TexProjectRequestError, TexProjectRootIdentity,
+    TexProjectRootPath, TexProjectRootPathError, TexProjectSnapshot, TexProjectSnapshotOutcome,
+    TexProjectSnapshotRefusal, TexProjectSnapshotRequest, TexProjectTree,
 };
+use nekooffice_storage::{Fingerprint, TargetIdentity};
 use std::ffi::OsString;
 
 #[test]
@@ -107,11 +109,24 @@ fn requests_errors_and_bytes_bounds() {
     assert!(TexProjectMainBytes::new(vec![0; TEX_PROJECT_MAX_MAIN_BYTES + 1]).is_err());
     let main = TexProjectMainBytes::new(b"abc".to_vec()).unwrap();
     assert!(!format!("{main:?}").contains("abc"));
+    let baseline = CreatedFileBaseline::new(
+        TargetIdentity("secret-identity".to_owned()),
+        Fingerprint("secret-content".to_owned()),
+    )
+    .unwrap();
+    let file = TexProjectMainFile::new(main, baseline.clone());
+    assert_eq!(file.bytes(), b"abc");
+    assert_eq!(file.baseline(), &baseline);
+    let debug = format!("{file:?}");
+    assert!(!debug.contains("abc"));
+    assert!(!debug.contains("secret"));
+    assert!(debug.contains("bytes_len=3"));
+    assert!(debug.contains("identity_len=15"));
     let _ = (
         TexProjectConfigRead::Absent,
         TexProjectSnapshotRefusal::RootMissing,
         TexProjectMainRefusal::MainMissing,
-        TexProjectMainOutcome::Main(main),
+        TexProjectMainOutcome::Main(file),
     );
 }
 
