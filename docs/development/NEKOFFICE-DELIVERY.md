@@ -6414,6 +6414,13 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **验证命令**：`CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"`；`cargo test --locked --offline -p nekooffice-app --test startup_migration root_creation::locale`、`... verified_root::locale`、`... check_locale`、`... diagnostic_copy`、`--lib startup_migration`；随后 fmt/strict clippy/workspace all-targets/doc/build 与 pnpm 门。设计审查 **GO（条件性）**，已并入 whitelist、测试拆分、可达态、缺失 catalog 边界与注释要求。
 - **回退/非目标**：单提交回退恢复英文 helper/旧断言；无 schema/持久化/迁移状态；非目标：改诊断报告、探测状态机、其他面板或新增 ID。
 
+### NKO-018.1 · Linux Tectonic provider 输出隔离/配额/原子发布 spike 门禁（spike-only；不完成 NKO-018/108/120）
+
+- **唯一行为**：在 `spikes/nekooffice-tex` 的既有固定静态 Tectonic 0.17.0 + 本地最小 TTB/format cache + bwrap/prlimit 沙箱上增加 provider 门禁包装：始终固定 argv（必须显式 `-b <local TTB>`、`--only-cached`、`--untrusted`、`--keep-logs`、`--outdir <private>`、`-- <main>`，无 PATH/auto/fallback），启动前校验固定二进制/TTB/format cache SHA，失败关闭；对私有输出目录实施输出白名单、文件数/总字节配额、普通文件/无 symlink 检查、PDF 头尾基本校验与日志限长；只有全部校验通过才用临时文件+原子 rename 发布到调用方私有目标且不覆盖既有目标；失败/取消/超时/SIGXFSZ/越界/配额超限不得发布任何 PDF 或部分产物。复用现有 NKO-120 风格 supervisor，不改产品 crate/平台端口，不实现 NKO-108 worker/preview/generation。
+- **文件白名单**：仅 `spikes/nekooffice-tex/**`（脚本/fixtures/README/可选小型独立 harness）与 ignored `apps/desktop/src-tauri/target/nko018-tex/evidence/**`；禁止改 docs、产品 crates、Cargo.toml/Cargo.lock、旧端、NekoWite_win、references 或其它 spike。新增分支/既有 `run-sandbox-cases.sh` 的共享执行逻辑可重构但必须保留原证据与可复现命令；fixture 小文件随 spike 提交，二进制/bundle/cache 留在 target ignored 路径。
+- **验收/负例矩阵**：7 类正例（minimal cold/warm、article、amsmath、CJK、image、citation）成功并经 gate 发布可回读完整 PDF；缺包/语法/`write18` 无 leak/path-escape-read/write/tmp/timeout/cancel/network/no-local-bundle 全部 fail-closed 且目标无发布文件；`RLIMIT_FSIZE` 截断输出（153）与故意超总字节/文件数/日志上限的 fixture 被 gate 拒绝且不发布；输出目录出现 symlink/FIFO/目录/未知文件被拒绝；TTB/format SHA 不匹配/缺失在启动前失败且不调用 Tectonic；目标已存在时不覆盖；timeout/cancel 后进程组确认消失；发布临时文件失败/中断不留半成品。`verify-artifacts.sh`/新增门禁脚本 exit 0，证据摘要记录每 case exit、发布路径、校验结果与遗留状态；保留已观察的 `/out` bind 无总配额、Tectonic 不校验 `\openout`、无 `/etc/fonts` fontconfig error 等真实风险说明。
+- **回退/非目标**：仅 spike 脚本/fixtures/文档 README 可回退；无用户数据写入或迁移；不宣称 NKO-018/120 资格完成、不接 NKO-108 或跨 OS。
+
 ## 4. 证据和变更登记
 
 每项记录任务、owner/reviewer、设计版本或源码标识、状态、实际命令和退出码、通过量/失败原因、剩余风险和下一个可执行条件。若更新用户决策，主审同次改 §11.2、受影响的 §10 依赖和专项契约，再审范围、迁移与回退；未决不得当作已确认。过期记录保留测量对象，另追加新结果。
