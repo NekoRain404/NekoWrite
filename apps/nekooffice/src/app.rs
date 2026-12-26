@@ -48,6 +48,7 @@ pub struct AppProps {
     pub(crate) selected_file_read: Arc<dyn SelectedFileReadPort>,
     pub(crate) tex_project: Arc<dyn TexProjectPort>,
     pub(crate) verified_root: Arc<dyn VerifiedRootPort>,
+    pub(crate) engine_startup: Option<Arc<crate::engine_startup::EngineStartupPlan>>,
     pub(crate) history_access: Option<Arc<dyn HistoryAccess>>,
     pub(crate) trash_provider: Option<Arc<dyn TrashProvider>>,
     pub(crate) system_locale: Option<Arc<dyn SystemLocalePort>>,
@@ -86,6 +87,7 @@ impl AppProps {
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
             tex_project: startup_migration::unavailable_tex_project_port(),
             verified_root: startup_migration::unavailable_verified_root_port(),
+            engine_startup: None,
             history_access: None,
             trash_provider: None,
             system_locale: None,
@@ -120,6 +122,7 @@ impl AppProps {
             selected_file_read: startup_migration::unavailable_selected_file_read_port(),
             tex_project: startup_migration::unavailable_tex_project_port(),
             verified_root: startup_migration::unavailable_verified_root_port(),
+            engine_startup: None,
             history_access: None,
             trash_provider: None,
             system_locale: None,
@@ -208,6 +211,14 @@ impl AppProps {
 
     pub fn with_verified_root_port(mut self, verified_root: Arc<dyn VerifiedRootPort>) -> Self {
         self.verified_root = verified_root;
+        self
+    }
+
+    pub fn with_engine_startup(
+        mut self,
+        plan: Arc<crate::engine_startup::EngineStartupPlan>,
+    ) -> Self {
+        self.engine_startup = Some(plan);
         self
     }
 
@@ -302,6 +313,11 @@ impl PartialEq for AppProps {
             && Arc::ptr_eq(&self.selected_file_read, &other.selected_file_read)
             && Arc::ptr_eq(&self.tex_project, &other.tex_project)
             && Arc::ptr_eq(&self.verified_root, &other.verified_root)
+            && match (&self.engine_startup, &other.engine_startup) {
+                (None, None) => true,
+                (Some(left), Some(right)) => Arc::ptr_eq(left, right),
+                _ => false,
+            }
             && match (&self.history_access, &other.history_access) {
                 (None, None) => true,
                 (Some(left), Some(right)) => Arc::ptr_eq(left, right),

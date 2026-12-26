@@ -4,6 +4,9 @@ use crate::message_id::MessageId;
 
 impl MessageId {
     pub fn key(self) -> &'static str {
+        if let Some(key) = super::message_keys_engine_startup::engine_startup_key(self) {
+            return key;
+        }
         if let Some(key) = super::message_keys_startup_migration::startup_migration_key(self) {
             return key;
         }

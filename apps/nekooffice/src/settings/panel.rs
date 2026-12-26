@@ -125,9 +125,14 @@ fn theme_unavailable_warning(ui: SettingsUi) -> impl IntoElement {
     .test_id("settings-theme-warning")
 }
 
-pub(crate) fn settings_panel(ui: SettingsUi) -> impl IntoElement {
+pub(crate) fn settings_panel(
+    ui: SettingsUi,
+    engine_startup: Option<crate::engine_startup::EngineStartupUi>,
+) -> impl IntoElement {
     let snapshot = ui.locale().snapshot_signal();
     let appearance = ui.appearance().snapshot_signal();
+    let engine_locale = ui.locale().snapshot_signal();
+    let engine_appearance = ui.appearance();
     let content = view()
         .flex_col()
         .gap(px(2.0))
@@ -346,7 +351,14 @@ pub(crate) fn settings_panel(ui: SettingsUi) -> impl IntoElement {
                 })
             },
         ))
-        .child(font_panel(ui));
+        .child(font_panel(ui))
+        .when_some(engine_startup, move |view, engine| {
+            view.child(crate::engine_startup::settings_section(
+                engine,
+                engine_locale,
+                engine_appearance,
+            ))
+        });
     view()
         .test_id("settings-panel")
         .flex_col()

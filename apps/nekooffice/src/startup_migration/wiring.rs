@@ -20,6 +20,7 @@ mod wiring_settings_focus_probe;
 pub fn app_view(props: AppProps) -> impl IntoElement {
     let font_port = fonts_wiring::system_font_port(&props);
     let locale_port = localization_wiring::system_locale_port(&props);
+    let engine_startup = crate::engine_startup::wiring::build(props.engine_startup.clone());
     let warning_texts: Vec<String> = props
         .plan
         .warnings
@@ -99,7 +100,8 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
         status,
         current_route,
     )
-    .with_locale_snapshot(locale.snapshot_signal());
+    .with_locale_snapshot(locale.snapshot_signal())
+    .with_engine_startup(engine_startup);
     crate::note::bind_tex_project_guard(note);
     let settings = crate::settings::SettingsUi::new(
         root_session,
@@ -122,6 +124,9 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
             return;
         }
         root_settings.sync_presentation(ready);
+        if let Some(engine) = engine_startup {
+            engine.root_ready_changed(ready);
+        }
     });
     let window_close_ui = ui.clone();
     app_window()
@@ -136,6 +141,13 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
             window_close_ui.reset_diagnostic_copy();
             window_close_ui.invalidate();
             note.close_requests.update(|count| *count += 1);
+        })
+        // Disposal belongs to actual window close, not the close button press:
+        // a blocked or cancelled close keeps the window and engine UI alive.
+        .on_open_change(move |change| {
+            if !change.open {
+                crate::engine_startup::wiring::dispose(engine_startup);
+            }
         })
         .content(move || {
             let win = nsh_core::element::desktop::current_window();
@@ -270,7 +282,8 @@ pub fn app_view(props: AppProps) -> impl IntoElement {
                     routes,
                     move || {
                         if panel_settings.panel_visible.get() {
-                            crate::settings::settings_panel(panel_settings).into_element()
+                            crate::settings::settings_panel(panel_settings, engine_startup)
+                                .into_element()
                         } else {
                             view()
                                 .flex_1()

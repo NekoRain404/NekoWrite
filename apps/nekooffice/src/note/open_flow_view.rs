@@ -30,7 +30,7 @@ fn localized_action_button(
 }
 pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
     let (md, mdx, open_disk) = (note, note, note);
-    view()
+    let actions = view()
         .flex_col()
         .w_full()
         .min_w(px(0.0))
@@ -212,7 +212,16 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                     .test_id("note-new-failed"),
                 )
             },
-        ))
+        ));
+    view()
+        .flex_col()
+        .w_full()
+        .min_w(px(0.0))
+        .gap(px(8.0))
+        .child(actions)
+        .when_some(note.engine_startup, move |view, ui| {
+            view.child(crate::engine_startup::home_panel(ui, note.locale_snapshot))
+        })
 }
 
 pub(crate) fn templates_notice(note: NoteUi) -> impl IntoElement {

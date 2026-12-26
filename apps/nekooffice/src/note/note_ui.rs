@@ -140,6 +140,7 @@ pub(crate) struct NoteUi {
     pub(crate) search_row_refs: [ElementRef; MAX_SEARCH_RESULTS],
     pub(crate) home_new_md_ref: ElementRef,
     pub(crate) templates_route_ref: ElementRef,
+    pub(crate) engine_startup: Option<crate::engine_startup::EngineStartupUi>,
 }
 
 pub(super) fn route_for_active(active: ActiveView) -> &'static str {
@@ -282,6 +283,7 @@ impl NoteUi {
             search_row_refs: std::array::from_fn(|_| element_ref()),
             home_new_md_ref: element_ref(),
             templates_route_ref: element_ref(),
+            engine_startup: None,
         };
         note.sync();
         note
@@ -289,6 +291,14 @@ impl NoteUi {
 
     pub(crate) fn with_locale_snapshot(mut self, snapshot: Signal<LocaleSnapshot>) -> Self {
         self.locale_snapshot = snapshot;
+        self
+    }
+
+    pub(crate) fn with_engine_startup(
+        mut self,
+        engine_startup: Option<crate::engine_startup::EngineStartupUi>,
+    ) -> Self {
+        self.engine_startup = engine_startup;
         self
     }
 

@@ -1740,6 +1740,7 @@ dependencies = [
  "env_logger",
  "nekooffice-appearance",
  "nekooffice-docs",
+ "nekooffice-engine-pack",
  "nekooffice-fonts",
  "nekooffice-localization",
  "nekooffice-migration",

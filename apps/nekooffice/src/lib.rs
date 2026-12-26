@@ -5,6 +5,7 @@
 pub mod app;
 pub mod appearance;
 pub mod command;
+pub mod engine_startup;
 pub mod fonts;
 pub mod identity;
 pub mod localization;

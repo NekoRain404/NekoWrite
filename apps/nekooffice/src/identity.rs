@@ -11,6 +11,29 @@ pub fn bootstrap_host_config() -> nekooffice_platform::host::HostConfig {
     }
 }
 
+#[cfg(target_os = "linux")]
+/// Derive the package prefix lexically from `<prefix>/bin/nekooffice` without
+/// touching the filesystem; symlink and openat2 policy stays in the adapter.
+pub(crate) fn package_root_from_exe(exe: &std::path::Path) -> Option<std::path::PathBuf> {
+    use std::os::unix::ffi::OsStrExt;
+    if !exe.is_absolute() {
+        return None;
+    }
+    let bytes = exe.as_os_str().as_bytes();
+    if bytes
+        .split(|byte| *byte == b'/')
+        .any(|segment| segment == b"." || segment == b"..")
+    {
+        return None;
+    }
+    let bin = exe.parent()?;
+    let root = bin.parent()?;
+    if root.as_os_str().is_empty() || root == std::path::Path::new("/") {
+        return None;
+    }
+    Some(root.to_path_buf())
+}
+
 /// Read the process environment once at the composition boundary, inject the
 /// read-only Linux probe and the already-parsed invocation, and build the
 /// single NSH app root.
@@ -46,6 +69,11 @@ pub fn bootstrap_app_root(
         std::sync::Arc::new(nekooffice_platform::LinuxVerifiedRootPort::new());
     let tex_project: std::sync::Arc<dyn nekooffice_platform::tex_project::TexProjectPort> =
         std::sync::Arc::new(nekooffice_platform::LinuxTexProjectPort::new());
+    let package_root = std::env::current_exe()
+        .ok()
+        .and_then(|exe| package_root_from_exe(&exe));
+    let engine_plan = crate::engine_startup::production_plan(package_root)
+        .expect("static engine startup profile must validate");
     crate::startup_migration::app_root(
         crate::AppProps::with_pending_open(plan, probe, pending)
             .with_fresh_root_port(fresh_root)
@@ -57,6 +85,7 @@ pub fn bootstrap_app_root(
             .with_selected_file_read_port(selected_file_read)
             .with_verified_root_port(verified_root)
             .with_tex_project_port(tex_project)
+            .with_engine_startup(std::sync::Arc::new(engine_plan))
             .with_system_appearance_port(std::sync::Arc::new(
                 nekooffice_platform::LinuxSystemAppearancePort::new(),
             )),
