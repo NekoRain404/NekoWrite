@@ -1,0 +1,77 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling bitflags v2.13.2
+   Compiling syn v2.0.119
+   Compiling nix v0.31.3
+   Compiling enumflags2_derive v0.7.12
+   Compiling enumflags2 v0.7.12
+   Compiling landlock v0.4.7
+   Compiling gridcraft-sandbox v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/sandbox)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2.60s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-sandbox/f6895a8727c8888a/out/gridcraft_sandbox-f6895a8727c8888a)
+
+running 19 tests
+test linux::tests::a_kernel_without_landlock_says_so ... ok
+test linux::tests::a_kernel_that_cant_refuse_truncating_a_file_is_not_accepted ... ok
+test linux::tests::the_calls_that_reach_another_process_have_rules ... ok
+test linux::tests::only_a_missing_or_disabled_landlock_says_it_is_not_enforced ... ok
+test linux::tests::the_numbers_written_here_are_the_kernels ... ok
+test linux::tests::the_x32_filter_refuses_numbers_with_the_x32_bit ... ok
+test linux::tests::what_landlock_has_no_right_for_is_refused_outright ... ok
+test linux::tests::the_filters_build_for_both_architectures ... ok
+test probe::tests::a_parent_that_changed_is_not_taken_for_the_one_looked_at ... ok
+test probe::tests::a_signal_that_fails_before_any_confinement_proves_nothing_after_it ... ok
+test probe::tests::a_missing_canary_proves_nothing ... ok
+test probe::tests::the_notification_probe_classifies ... ok
+test tests::only_the_sandbox_flags_are_handled ... ok
+test probe::tests::the_checks_on_the_canary_change_nothing_where_they_are_allowed ... ok
+test tests::a_launch_refused_for_its_arguments_closes_nothing ... ok
+test tests::the_canary_is_a_fresh_file_removed_on_drop ... ok
+test tests::a_checked_policy_is_canonical_and_executes_the_launcher_and_the_program ... ok
+test tests::what_a_policy_refuses ... ok
+test tests::the_launcher_reads_its_arguments_back ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests gridcraft_sandbox
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

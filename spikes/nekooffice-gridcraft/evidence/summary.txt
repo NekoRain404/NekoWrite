@@ -1,0 +1,92 @@
+NKO-009 Gridcraft fixed-revision spike (2026-12-26)
+
+Fixed revisions
+- gridcraft: 04a1d839 (HEAD, clean worktree); Cargo.lock pins craft-libs
+  d525cf04982a102cd219b437c96f4823b831d436.
+- Local pin ref refs/nekooffice-pins/gridcraft in craft-libs = d525cf04, preserved.
+- craft-libs git checkout used by Cargo: d525cf04; other workspace patch git checkouts:
+  craft-ai-integrations d94a3593, egui 2bb73d8a, winit 60d49bec,
+  winprint.rs 74f630be / ec999443.
+- No product code/docs/root manifest/reference worktree changed by this spike.
+
+Repo-local offline cache (all downloads under repo, host ~/.cargo not used by spike)
+- CARGO_HOME: references/nekooffice/.spike-gridcraft/cargo-home (738M total:
+  git 466M, registry 272M)
+- crates.io mirror: sparse+https://rsproxy.cn/index/
+  download URL pattern: https://rsproxy.cn/api/v1/crates/{name}/{version}/download
+- 324 registry crates fetched, 31,214,931 bytes compressed; every SHA-256 matches the
+  gridcraft / probe Cargo.lock checksum (evidence/dependencies.tsv).
+- Spike Cargo.lock is derived from gridcraft Cargo.lock (237 packages vs 791; all shared
+  name/version/source entries identical; only nekooffice-gridcraft-probe is added).
+
+Build/test results (cargo test --locked --offline; log 09-run-offline.log; script exit 0)
+crate                 passed  failed  ignored  notes
+gridcraft-core         76      0       0
+gridcraft-numfmt       73      0       0
+gridcraft-formula      71      0       1        adjust oracle needs env corpus
+gridcraft-functions   238      0       0
+gridcraft-model        81      0       0
+gridcraft-calc        263      0       3        timing/ignored upstream
+gridcraft-math         32      0       0
+gridcraft-chart       125      0       0
+gridcraft-dax         695      0       0        48 binaries
+gridcraft-xlsx        702      0       0
+gridcraft-sandbox      19      0       0
+gridcraft-pdf          71      0       0        CRAFT_FONTS_DIR unset (optional fonts)
+gridcraft-mcp          43      0       0
+gridcraft-engine     1789      0       1        measurement-only ignored
+UI-independent headless build also included gridcraft-engine/render deps via test targets.
+
+Probe (spikes/nekooffice-gridcraft/src/main.rs, --locked --offline, exit 0)
+- formula-dependencies: A1/A2 -> B1 -> C1 and SUM incremental (A1 edit -> B1=12,C1=24)
+  and full recalc agree.
+- formula-cross-sheet: Data!A1/A2 -> D1; edit Data!A2 updates D1=40.
+- formula-shared: raw XLSX shared formula master B1 `A1*2+$A$1` ref B1:B3; reader expands
+  B2=`A2*2+$A$1`, B3=`A3*2+$A$1`; recalc values 3/5/7; edit A2 -> B2=21.
+- formula-errors-cycles-volatile: #DIV/0!, #NAME?, error propagation, circular #CIRC! and
+  calc.circular; RAND/RANDBETWEEN/NOW/TODAY marked volatile; fixed_now controls TODAY/NOW
+  and volatile recalc on unrelated edit.
+- formula-date-systems: 1900/1904 date coercion, VALUE, DATEVALUE, DATE serials
+  (1900: 1462, 1904: 0).
+- xlsx-roundtrip: 4776-byte package, Chinese sheet name "数据 表" + Chinese cell text,
+  bold/italic/font color/fill/num-fmt/center/wrap style, merge C1:D2, formula A2*2 and
+  Other!A1+1, title; readback equals, warnings=0, entries=11.
+- xlsx-unknown-parts: customXml/item1.xml, customXml/itemProps1.xml, docProps/custom.xml
+  preserved byte-for-byte; arbitrary `xl/unknownPart.bin` + unknown relationship is DROPPED
+  (report warning only "no styles part", no explicit unknown-part warning).
+- ods-import-loss: crafted ODS typed values/merge/Chinese/percent/currency/date/error/
+  unavailable formula; read_ods succeeds, warnings=3 (data-only/no-recalc, unsupported
+  values, renamed invalid sheet "a/b"->"ab"); formula cache 85 becomes a constant (edits do
+  not recalc); source style-name ignored; extra Pictures/styles parts not imported; ODS write
+  is unsupported (write only XLSX; sniff ODS -> Format::Ods); encrypted ODS rejected.
+- selection-range: RangeRef geometry/contains/intersection/union/iter/cols; CellStore
+  used_range/iter_range/take_range; engine Selection merge expansion, extend_to, next_corner.
+
+Commands / exit codes
+- spikes/nekooffice-gridcraft/run-offline.sh -> exit 0 (09-run-offline.log):
+  all 14 crates tests + probe; exit 0.
+- initial fetch/build command (rsproxy + github): exit 0, log 02/04/06.
+- probe first compile attempt had 2 compile errors fixed; final --locked --offline run exit 0.
+- Disk: before free 240,038,899,712 B (01-disk-before.txt); after free 222,667,309,056 B
+  (17.3GB free delta, includes unrelated shared-tree work). Spike's own footprint:
+  target/nekooffice-gridcraft-spike 8.0G, cargo-home 738M, spike tree ~1.0M = ~8.7G
+  (<=15G). CARGO_INCREMENTAL=0; no incremental cache kept.
+
+Artifacts added
+- spikes/nekooffice-gridcraft/{Cargo.toml,Cargo.lock,src/main.rs,run-offline.sh,evidence/*}
+- references/nekooffice/.spike-gridcraft/** (ignored cache)
+- apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/** (ignored build)
+
+Remaining NKO-009/201 blockers / risks
+- ODS is data-only import: formulas become constants, no recalc, no styling/charts/images/
+  names, invalid sheet names renamed, no ODS writer. Needs explicit decision or conversion
+  path before any ODS write/roundtrip gate.
+- XLSX roundtrip is only our own/synthetic workbook; real-world Excel corpus and Excel
+  repair/readback are still unproven (upstream gaps #1/#3). Arbitrary unknown parts dropped,
+  only supported passthrough categories preserved; slicers/timelines/unmodelled extLst per docs.
+- Calc is single-threaded; large-workbook performance/100k-row scenarios not verified here
+  (upstream gap #2); no double-calculation check against a product engine was possible
+  because there is no product integration.
+- PDF tests ran without CRAFT_FONTS_DIR, so Arabic/Devanagari/Gujarati bundled-font shaping
+  coverage was not exercised. No UI/native selection, clipboard, print, or Excel/WPS readback.
+- NKO-009 and NKO-201 are NOT complete; no product integration and no license decision.

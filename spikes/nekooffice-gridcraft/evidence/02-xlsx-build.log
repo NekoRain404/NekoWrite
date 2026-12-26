@@ -1,0 +1,262 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+    Updating git repository `https://github.com/storytold/egui.git`
+    Updating git repository `https://github.com/storytold/craft-libs`
+    Updating git repository `https://github.com/storytold/winit.git`
+    Updating `rsproxy-sparse` index
+    Updating git repository `https://github.com/storytold/craft-ai-integrations`
+    Updating git repository `https://github.com/storytold/winprint.rs`
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+ Downloading crates ...
+  Downloaded block-buffer v0.10.4 (registry `rsproxy-sparse`)
+  Downloaded ctutils v0.4.8 (registry `rsproxy-sparse`)
+  Downloaded memchr v2.8.3 (registry `rsproxy-sparse`)
+  Downloaded aes v0.9.3 (registry `rsproxy-sparse`)
+  Downloaded aho-corasick v1.1.5 (registry `rsproxy-sparse`)
+  Downloaded polycool v0.4.0 (registry `rsproxy-sparse`)
+  Downloaded crypto-common v0.2.2 (registry `rsproxy-sparse`)
+  Downloaded getrandom v0.4.3 (registry `rsproxy-sparse`)
+  Downloaded quick-xml v0.42.0 (registry `rsproxy-sparse`)
+  Downloaded quote v1.0.47 (registry `rsproxy-sparse`)
+  Downloaded kurbo v0.13.1 (registry `rsproxy-sparse`)
+  Downloaded flate2 v1.1.10 (registry `rsproxy-sparse`)
+  Downloaded phf v0.11.3 (registry `rsproxy-sparse`)
+  Downloaded digest v0.11.3 (registry `rsproxy-sparse`)
+  Downloaded unicode-ident v1.0.26 (registry `rsproxy-sparse`)
+  Downloaded euclid v0.22.14 (registry `rsproxy-sparse`)
+  Downloaded quick-xml v0.41.0 (registry `rsproxy-sparse`)
+  Downloaded inout v0.2.2 (registry `rsproxy-sparse`)
+  Downloaded num-traits v0.2.19 (registry `rsproxy-sparse`)
+  Downloaded hmac v0.13.0 (registry `rsproxy-sparse`)
+  Downloaded miniz_oxide v0.9.1 (registry `rsproxy-sparse`)
+  Downloaded ratex-layout v0.1.14 (registry `rsproxy-sparse`)
+  Downloaded ratex-parser v0.1.14 (registry `rsproxy-sparse`)
+  Downloaded bit-vec v0.8.0 (registry `rsproxy-sparse`)
+  Downloaded rand v0.8.8 (registry `rsproxy-sparse`)
+  Downloaded sha1 v0.11.0 (registry `rsproxy-sparse`)
+  Downloaded fancy-regex v0.14.0 (registry `rsproxy-sparse`)
+  Downloaded getrandom v0.3.4 (registry `rsproxy-sparse`)
+  Downloaded typed-path v0.13.0 (registry `rsproxy-sparse`)
+  Downloaded const-oid v0.10.3 (registry `rsproxy-sparse`)
+  Downloaded phf_generator v0.11.3 (registry `rsproxy-sparse`)
+  Downloaded zeroize v1.9.1 (registry `rsproxy-sparse`)
+  Downloaded block-buffer v0.12.1 (registry `rsproxy-sparse`)
+  Downloaded arrayvec v0.7.8 (registry `rsproxy-sparse`)
+  Downloaded libc v0.2.190 (registry `rsproxy-sparse`)
+  Downloaded zip v9.8.2 (registry `rsproxy-sparse`)
+  Downloaded unicode-general-category v1.1.0 (registry `rsproxy-sparse`)
+  Downloaded simd-adler32 v0.3.10 (registry `rsproxy-sparse`)
+  Downloaded equivalent v1.0.2 (registry `rsproxy-sparse`)
+  Downloaded siphasher v1.0.4 (registry `rsproxy-sparse`)
+  Downloaded bumpalo v3.20.3 (registry `rsproxy-sparse`)
+  Downloaded thiserror v1.0.69 (registry `rsproxy-sparse`)
+  Downloaded cmov v0.5.4 (registry `rsproxy-sparse`)
+  Downloaded indexmap v2.14.2 (registry `rsproxy-sparse`)
+  Downloaded hybrid-array v0.4.15 (registry `rsproxy-sparse`)
+  Downloaded thiserror v2.0.21 (registry `rsproxy-sparse`)
+  Downloaded cpufeatures v0.2.17 (registry `rsproxy-sparse`)
+  Downloaded roxmltree v0.21.2 (registry `rsproxy-sparse`)
+  Downloaded thiserror-impl v1.0.69 (registry `rsproxy-sparse`)
+  Downloaded base64 v0.23.1 (registry `rsproxy-sparse`)
+  Downloaded ratex-types v0.1.14 (registry `rsproxy-sparse`)
+  Downloaded cfg-if v1.0.5 (registry `rsproxy-sparse`)
+  Downloaded version_check v0.9.5 (registry `rsproxy-sparse`)
+  Downloaded cpubits v0.1.1 (registry `rsproxy-sparse`)
+  Downloaded generic-array v0.14.7 (registry `rsproxy-sparse`)
+  Downloaded zopfli v0.8.3 (registry `rsproxy-sparse`)
+  Downloaded sha2 v0.11.1 (registry `rsproxy-sparse`)
+  Downloaded tinyvec v1.13.3 (registry `rsproxy-sparse`)
+  Downloaded serde_core v1.0.229 (registry `rsproxy-sparse`)
+  Downloaded rand_core v0.6.4 (registry `rsproxy-sparse`)
+  Downloaded bit-set v0.8.0 (registry `rsproxy-sparse`)
+  Downloaded typenum v1.20.1 (registry `rsproxy-sparse`)
+  Downloaded regex-automata v0.4.18 (registry `rsproxy-sparse`)
+  Downloaded phf_shared v0.11.3 (registry `rsproxy-sparse`)
+  Downloaded chrono v0.4.45 (registry `rsproxy-sparse`)
+  Downloaded zmij v1.0.23 (registry `rsproxy-sparse`)
+  Downloaded proc-macro2 v1.0.107 (registry `rsproxy-sparse`)
+  Downloaded serde_derive v1.0.229 (registry `rsproxy-sparse`)
+  Downloaded ratex-lexer v0.1.14 (registry `rsproxy-sparse`)
+  Downloaded regex-lite v0.1.9 (registry `rsproxy-sparse`)
+  Downloaded constant_time_eq v0.6.2 (registry `rsproxy-sparse`)
+  Downloaded adler2 v2.0.1 (registry `rsproxy-sparse`)
+  Downloaded regex-syntax v0.8.11 (registry `rsproxy-sparse`)
+  Downloaded sha1 v0.10.7 (registry `rsproxy-sparse`)
+  Downloaded syn v2.0.119 (registry `rsproxy-sparse`)
+  Downloaded itoa v1.0.18 (registry `rsproxy-sparse`)
+  Downloaded ratex-font v0.1.14 (registry `rsproxy-sparse`)
+  Downloaded crc32fast v1.5.2 (registry `rsproxy-sparse`)
+  Downloaded serde v1.0.229 (registry `rsproxy-sparse`)
+  Downloaded cpufeatures v0.3.1 (registry `rsproxy-sparse`)
+  Downloaded zeroize_derive v1.5.0 (registry `rsproxy-sparse`)
+  Downloaded smallvec v1.16.2 (registry `rsproxy-sparse`)
+  Downloaded phf_macros v0.11.3 (registry `rsproxy-sparse`)
+  Downloaded autocfg v1.5.1 (registry `rsproxy-sparse`)
+  Downloaded log v0.4.34 (registry `rsproxy-sparse`)
+  Downloaded thiserror-impl v2.0.21 (registry `rsproxy-sparse`)
+  Downloaded digest v0.10.7 (registry `rsproxy-sparse`)
+  Downloaded rustversion v1.0.23 (registry `rsproxy-sparse`)
+  Downloaded serde_json v1.0.154 (registry `rsproxy-sparse`)
+  Downloaded regex v1.13.1 (registry `rsproxy-sparse`)
+  Downloaded syn v3.0.6 (registry `rsproxy-sparse`)
+  Downloaded hashbrown v0.17.1 (registry `rsproxy-sparse`)
+  Downloaded iana-time-zone v0.1.65 (registry `rsproxy-sparse`)
+  Downloaded unicode-normalization v0.1.26 (registry `rsproxy-sparse`)
+  Downloaded cipher v0.5.2 (registry `rsproxy-sparse`)
+  Downloaded crypto-common v0.1.7 (registry `rsproxy-sparse`)
+  Downloaded md-5 v0.10.6 (registry `rsproxy-sparse`)
+  Downloaded zlib-rs v0.6.8 (registry `rsproxy-sparse`)
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.26
+   Compiling memchr v2.8.3
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling typenum v1.20.1
+   Compiling thiserror v2.0.21
+   Compiling cfg-if v1.0.5
+   Compiling libc v0.2.190
+   Compiling rustversion v1.0.23
+   Compiling crc32fast v1.5.2
+   Compiling autocfg v1.5.1
+   Compiling simd-adler32 v0.3.10
+   Compiling siphasher v1.0.4
+   Compiling adler2 v2.0.1
+   Compiling rand_core v0.6.4
+   Compiling cmov v0.5.4
+   Compiling version_check v0.9.5
+   Compiling zmij v1.0.23
+   Compiling regex-syntax v0.8.11
+   Compiling log v0.4.34
+   Compiling const-oid v0.10.3
+   Compiling getrandom v0.4.3
+   Compiling thiserror v1.0.69
+   Compiling bumpalo v3.20.3
+   Compiling iana-time-zone v0.1.65
+   Compiling equivalent v1.0.2
+   Compiling cpufeatures v0.3.1
+   Compiling zlib-rs v0.6.8
+   Compiling hashbrown v0.17.1
+   Compiling serde_json v1.0.154
+   Compiling bit-vec v0.8.0
+   Compiling itoa v1.0.18
+   Compiling miniz_oxide v0.9.1
+   Compiling ctutils v0.4.8
+   Compiling phf_shared v0.11.3
+   Compiling rand v0.8.8
+   Compiling typed-path v0.13.0
+   Compiling getrandom v0.3.4
+   Compiling tinyvec v1.13.3
+   Compiling bit-set v0.8.0
+   Compiling cpubits v0.1.1
+   Compiling regex-lite v0.1.9
+   Compiling aho-corasick v1.1.5
+   Compiling quick-xml v0.41.0
+   Compiling unicode-general-category v1.1.0
+   Compiling arrayvec v0.7.8
+   Compiling smallvec v1.16.2
+   Compiling craft-sheet v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling base64 v0.23.1
+   Compiling cpufeatures v0.2.17
+   Compiling craft-cfb v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling zopfli v0.8.3
+   Compiling roxmltree v0.21.2
+   Compiling polycool v0.4.0
+   Compiling quick-xml v0.42.0
+   Compiling unicode-normalization v0.1.26
+   Compiling phf_generator v0.11.3
+   Compiling hybrid-array v0.4.15
+   Compiling kurbo v0.13.1
+   Compiling indexmap v2.14.2
+   Compiling generic-array v0.14.7
+   Compiling num-traits v0.2.19
+   Compiling syn v3.0.6
+   Compiling syn v2.0.119
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling inout v0.2.2
+   Compiling constant_time_eq v0.6.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling regex-automata v0.4.18
+   Compiling chrono v0.4.45
+   Compiling digest v0.11.3
+   Compiling cipher v0.5.2
+   Compiling md-5 v0.10.6
+   Compiling sha1 v0.10.7
+   Compiling sha2 v0.11.1
+   Compiling sha1 v0.11.0
+   Compiling hmac v0.13.0
+   Compiling aes v0.9.3
+   Compiling flate2 v1.1.10
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling regex v1.13.1
+   Compiling fancy-regex v0.14.0
+   Compiling craft-csv v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-xls v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling zeroize_derive v1.5.0
+   Compiling phf_macros v0.11.3
+   Compiling thiserror-impl v1.0.69
+   Compiling craft-xml v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling ratex-types v0.1.14
+   Compiling gridcraft-core v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/core)
+   Compiling craft-gridcraft-format v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling gridcraft-formula v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/formula)
+   Compiling gridcraft-functions v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/functions)
+   Compiling craft-drawingml v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-math v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling phf v0.11.3
+   Compiling zeroize v1.9.1
+   Compiling ratex-font v0.1.14
+   Compiling zip v9.8.2
+   Compiling craft-offcrypto v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling ratex-lexer v0.1.14
+   Compiling ratex-parser v0.1.14
+   Compiling craft-zip v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-odf v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-opc v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-ods v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling ratex-layout v0.1.14
+   Compiling gridcraft-math v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/math)
+   Compiling gridcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/model)
+   Compiling craft-xlsx v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling gridcraft-xlsx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/xlsx)
+    Finished `test` profile [optimized + debuginfo] target(s) in 52.42s
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-xlsx/92ed087b76659c18/out/gridcraft_xlsx-92ed087b76659c18)

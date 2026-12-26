@@ -1,0 +1,139 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling regex-automata v0.4.18
+   Compiling fancy-regex v0.14.0
+   Compiling regex v1.13.1
+   Compiling ratex-parser v0.1.14
+   Compiling ratex-layout v0.1.14
+   Compiling gridcraft-math v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/math)
+   Compiling gridcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/model)
+    Finished `test` profile [optimized + debuginfo] target(s) in 14.07s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-model/756837a3b6f4cdfb/out/gridcraft_model-756837a3b6f4cdfb)
+
+running 81 tests
+test b64::tests::decoding_is_bounded_and_strict ... ok
+test b64::tests::roundtrip ... ok
+test custom_properties::tests::native_payload_is_bounded_and_optional ... ok
+test features::series_kind_tests::a_combo_supports_a_data_table_by_its_drawn_kinds ... ok
+test features::pivot::pivot_lookup_tests::index_round_trips_through_serde ... ok
+test features::pivot::pivot_lookup_tests::an_empty_lookup_is_saved_as_no_index ... ok
+test features::series_kind_tests::combo_series_of_one_type_on_one_axis_share_the_first_grouping ... ok
+test cellmap::tests::comments_and_hyperlinks_survive_json ... ok
+test features::series_kind_tests::a_leftover_kind_in_the_same_family_is_drawn ... ok
+test features::series_kind_tests::combo_series_default_to_a_column_then_lines_and_bars_and_pies_stand_upright ... ok
+test features::series_kind_tests::drawn_kinds_of_one_type_share_a_grouping_per_pair_of_axes ... ok
+test cell::tests::a_workbook_read_from_json_has_every_formula_tree ... ok
+test features::series_kind_tests::drawn_kinds_set_the_chart_and_its_series ... ok
+test features::series_kind_tests::outside_a_combo_a_series_keeps_only_its_own_markers_or_lines ... ok
+test features::pivot::pivot_lookup_tests::boolean_and_text_items_with_one_label_are_different_items ... ok
+test features::pivot::pivot_lookup_tests::labels_with_separator_characters_do_not_collide ... ok
+test features::tests::chart_without_hole_size_keeps_the_legacy_hole ... ok
+test cell::tests::formulas_read_from_json_keep_their_text_and_cache_the_tree ... ok
+test features::print::tests::first_page_number_is_saved_only_when_set ... ok
+test features::trendline_forecast_tests::clamp_forecast_bounds_hostile_values ... ok
+test paper::tests::every_size_reads_back_as_its_name ... ok
+test paper::tests::for_size_picks_the_nearest_paper ... ok
+test features::print::tests::excluded_is_saved_only_when_set_and_old_settings_load_included ... ok
+test paper::tests::names_and_sizes ... ok
+test features::equation_cache_tests::a_source_of_a_megabyte_is_looked_up_without_being_read ... ok
+test password::tests::legacy_hash_matches_the_published_example ... ok
+test features::print::tests::page_order_numbers_pages_and_old_settings_load_down_then_over ... ok
+test password::tests::sha256_digests_verify ... ok
+test password::tests::sha1_iterated_hash_verifies_the_correct_password ... ok
+test preserved::chart_sheets::tests::chart_relationships_match_the_owned_part_and_its_content_type ... ok
+test python::tests::finds_xl_literals ... ok
+test features::equation_cache_tests::sources_over_the_cap_are_not_copied_hashed_or_laid_out ... ok
+test python::tests::result_values ... ok
+test preserved::chart_sheets::tests::native_chart_sheet_graphs_share_part_and_byte_limits ... ok
+test python::tests::formula_round_trip_with_chunks_and_quotes ... ok
+test sheet::tests::geometry ... ok
+test features::equation_cache_tests::a_hash_collision_never_returns_another_sources_layout ... ok
+test preserved::chart_sheets::tests::chart_sheet_fields_from_a_newer_version_are_ignored ... ok
+test sheet::tests::last_contiguous_nonempty_formula_with_empty_value_ends_the_run ... ok
+test sheet::tests::a_sheet_keeps_its_identity_through_clones_and_a_new_sheet_gets_its_own ... ok
+test sheet::tests::last_contiguous_nonempty_spill_extends_a_style_only_stored_row ... ok
+test sheet::tests::last_contiguous_nonempty_spill_extends_an_unstored_row ... ok
+test preserved::chart_sheets::tests::native_chart_save_budget_omits_only_the_charts_that_do_not_fit ... ok
+test sheet::tests::object_anchor_accessors_visit_the_same_objects_in_the_same_order ... ok
+test store::tests::moved_blank_cell_clears_its_destination ... ok
+test store::tests::off_grid_cells_right_of_a_block_stay_put ... ok
+test store::tests::range_iteration_order ... ok
+test store::tests::set_get_remove ... ok
+test store::tests::shifting ... ok
+test preserved::chart_sheets::tests::native_chart_sheets_keep_ole_embeddings_and_hd_photos_where_their_kind_belongs ... ok
+test sheet::tests::line_index_matches_linear ... ok
+test style::tests::a_theme_saved_before_per_script_fonts_still_opens ... ok
+test style::tests::colors ... ok
+test store::tests::shifting_keeps_untouched_bands_shared ... ok
+test style::tests::interning ... ok
+test style::tests::reading_order_defaults_for_older_json_and_distinguishes_styles ... ok
+test style::tests::theme_json_keeps_ea_and_cs_and_reads_old_json ... ok
+test style::tests::padding_keeps_styles_apart_and_survives_json ... ok
+test style::tests::font_effects_make_distinct_styles ... ok
+test style::tests::locale_builtin_number_formats_keep_the_style_json_code_and_distinct_identity ... ok
+test workbook::name_parses::a_name_pushed_without_a_guard_is_parsed_and_moves_the_revision ... ok
+test preserved::chart_sheets::tests::native_chart_sheets_reject_package_paths_and_relationships_outside_their_graph ... ok
+test workbook::tests::free_object_ids_skip_a_form_controls_id ... ok
+test workbook::tests::object_ids_never_overflow_or_repeat ... ok
+test workbook::tests::rewrite_references_leaves_untouched_sheets_shared ... ok
+test workbook::tests::repeatedly_used_reference_names_have_one_expansion_budget ... ok
+test workbook::tests::sheet_names ... ok
+test workbook::tests::phonetics_are_additive_in_json ... ok
+test workbook::tests::text_defaults_round_trip_in_json_and_are_skipped_when_empty ... ok
+test workbook::tests::free_object_ids_come_from_below_when_nothing_is_free_above ... ok
+test store::tests::cow_snapshots ... ok
+test store::tests::diff_visits_changed_bands ... ok
+test sheet::tests::last_contiguous_nonempty_dense_run ... ok
+test workbook::name_parses::a_swap_that_keeps_the_length_keeps_the_later_names_trees ... ok
+test python::tests::the_size_limit_counts_the_encoded_formula ... ok
+test sheet::tests::last_contiguous_nonempty_matches_naive ... ok
+test password::tests::a_gridcraft_password_is_saved_so_older_versions_read_it ... ok
+test sheet::tests::visible_lines_match_a_line_by_line_check ... ok
+test password::tests::iterated_hash_verifies_and_refuses_what_it_cannot_check ... ok
+test password::tests::passwords_set_in_gridcraft_keep_both_forms ... ok
+test store::tests::structural_shifts_match_per_cell_shifts ... ok
+
+test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+   Doc-tests gridcraft_model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

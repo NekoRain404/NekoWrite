@@ -1,0 +1,100 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling syn v3.0.6
+   Compiling serde_derive v1.0.229
+   Compiling ratex-types v0.1.14
+   Compiling ratex-lexer v0.1.14
+   Compiling ratex-font v0.1.14
+   Compiling ratex-parser v0.1.14
+   Compiling ratex-layout v0.1.14
+   Compiling gridcraft-math v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/math)
+    Finished `test` profile [optimized + debuginfo] target(s) in 8.46s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-math/acf4e5c3808e7667/out/gridcraft_math-acf4e5c3808e7667)
+
+running 24 tests
+test tests::empty_source_is_an_empty_list ... ok
+test tests::an_injected_panic_is_an_error_not_a_crash ... ok
+test tests::boxes_of_a_simple_line ... ok
+test omml::tests::runs_carry_the_ink_colour_when_one_is_given ... ok
+test omml::tests::characters_xml_cannot_carry_are_dropped_from_runs ... ok
+test omml::tests::a_literal_space_in_text_mode_is_kept ... ok
+test tests::styled_letters_map_to_unicode_with_a_plain_fallback ... ok
+test omml::tests::an_underbrace_with_both_scripts_keeps_its_exponent ... ok
+test tests::errors_point_at_the_source ... ok
+test omml::tests::an_underbrace_without_a_label_keeps_its_superscript ... ok
+test tests::fractions_roots_and_scripts ... ok
+test omml::tests::scripts_operators_and_limits ... ok
+test omml::tests::only_a_trailing_empty_row_is_dropped ... ok
+test tests::colours_other_than_black_are_kept ... ok
+test omml::tests::runs_fractions_and_roots ... ok
+test tests::nested_colours_are_kept_per_glyph ... ok
+test omml::tests::every_gallery_example_converts ... ok
+test omml::tests::the_unsupported_subset_is_an_error ... ok
+test omml::tests::delimiters_matrices_accents_and_fonts ... ok
+test tests::newline_rows_count_toward_the_matrix_cap ... ok
+test tests::macro_definitions_are_refused_before_the_expander_runs ... ok
+test tests::the_gallery_lays_out_and_converts ... ok
+test tests::hostile_input_is_refused_without_panicking ... ok
+test tests::ragged_matrices_are_capped_by_their_padded_size ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/gate.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-math/4e447441e2c90146/out/gate-4e447441e2c90146)
+
+running 8 tests
+test nesting_built_by_macros_is_refused_by_the_parser ... ok
+test editor_syntax_is_covered ... ok
+test macro_bombs_and_huge_dimensions_stop ... ok
+test nesting_is_refused_before_the_stack_runs_out ... ok
+test the_guarded_entry_points_survive_hostile_input ... ok
+test random_token_soup_never_panics ... ok
+test mutated_valid_input_never_panics ... ok
+test pathological_source_at_the_cap_finishes_in_bounded_time ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.72s
+
+   Doc-tests gridcraft_math
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

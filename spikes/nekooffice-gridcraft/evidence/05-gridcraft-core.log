@@ -1,0 +1,139 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling memchr v2.8.3
+   Compiling serde_json v1.0.154
+   Compiling gridcraft-core v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/core)
+warning: unused dependency `thiserror`
+  --> crates/core/Cargo.toml:13:1
+   |
+13 | thiserror = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `thiserror`
+warning: `gridcraft-core` (manifest) generated 1 warning
+    Finished `test` profile [optimized + debuginfo] target(s) in 1.69s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-core/77c6f2ecc6791eb6/out/gridcraft_core-77c6f2ecc6791eb6)
+
+running 76 tests
+test addr::category_level_tests::a_wide_range_beside_a_column_of_values_is_a_multi_level_axis ... ok
+test addr::tests::areas_split_only_at_commas_outside_quoted_sheet_names ... ok
+test addr::tests::extreme_offsets ... ok
+test addr::tests::a_loaded_range_is_ordered_and_on_the_sheet ... ok
+test addr::tests::hostile_range_dimensions_saturate_instead_of_wrapping ... ok
+test addr::tests::offsets ... ok
+test addr::tests::parse_cells ... ok
+test addr::tests::letters_roundtrip ... ok
+test addr::tests::quote_unquote_and_split_sheet ... ok
+test addr::tests::range_parse_rejects_signed_rows ... ok
+test addr::tests::ranges ... ok
+test addr::tests::split_sheet_leaves_device_names_inert_in_the_body ... ok
+test addr::tests::sheet_quoting_follows_excel ... ok
+test addr::tests::top_left_spans_every_area_in_any_order ... ok
+test arith::tests::never_snaps_same_sign_zero_or_hostile_operands ... ok
+test arith::tests::snaps_below_two_to_the_e_minus_49_of_the_left_operand ... ok
+test arith::tests::sum_snaps_only_its_last_addition ... ok
+test date::tests::civil_conversions_exact_beyond_chrono_range ... ok
+test date::tests::fictitious_1900_02_29 ... ok
+test date::tests::hostile_month_and_day ... ok
+test date::tests::iso_dates_count_real_days ... ok
+test date::tests::leap_and_month_length_outside_chrono_range ... ok
+test date::tests::known_serials ... ok
+test date::tests::roundtrip ... ok
+test date::tests::serial_rounding_into_next_day_past_max_is_none ... ok
+test date::tests::serial_from_unix_time ... ok
+test date::tests::serials_unchanged_through_cycle_conversion ... ok
+test parse::tests::a_leading_sign_starts_a_formula_unless_the_entry_is_a_number ... ok
+test parse::tests::currency_follows_the_region ... ok
+test parse::tests::dates_and_times ... ok
+test parse::tests::accounting_parentheses ... ok
+test parse::tests::dates_in_the_regions_order ... ok
+test parse::tests::decimal_comma_regions_read_their_numbers ... ok
+test parse::tests::fictitious_1900_02_29 ... ok
+test parse::tests::group_separators_that_are_spaces ... ok
+test parse::tests::en_us_is_unchanged_by_the_region_parameter ... ok
+test parse::tests::mixed_fractions_read_their_whole_part_in_the_region ... ok
+test parse::tests::indian_grouping ... ok
+test parse::tests::month_name_short_year ... ok
+test parse::tests::non_digit_time_and_fraction_parts_stay_text ... ok
+test parse::tests::numbers ... ok
+test parse::tests::numbers_stored_as_text ... ok
+test parse::tests::month_names_in_local_words ... ok
+test parse::tests::texts_and_specials ... ok
+test parse::tests::updated_swiss_regions_parse_grouping_and_dates ... ok
+test parse::tests::signed_date_parts_stay_text ... ok
+test parse::tests::overlong_time_fields_stay_text ... ok
+test parse::tests::times_in_the_regions_words ... ok
+test region::tests::every_region_is_consistent ... ok
+test value::tests::arabic_indic_digits_sort_with_digits ... ok
+test value::tests::arabic_diacritics_sort_with_their_base_letter ... ok
+test parse::tests::overlong_digits_stay_text ... ok
+test value::tests::a_loaded_array_is_checked_by_is_well_formed ... ok
+test region::tests::lookup_accepts_system_and_browser_tags ... ok
+test region::tests::month_names_match_loosely ... ok
+test region::tests::space_like_and_apostrophe_groups_are_interchangeable ... ok
+test value::tests::display_of_an_array_shows_a_leading_error ... ok
+test value::tests::errors ... ok
+test value::tests::arrays ... ok
+test value::tests::coercion ... ok
+test value::tests::comparisons ... ok
+test value::tests::excel_compares_marks_letter_by_letter ... ok
+test value::tests::excel_skips_invisible_format_characters ... ok
+test value::tests::number_text ... ok
+test value::tests::number_text_rounds_up_to_scientific_boundary ... ok
+test value::tests::number_text_small_magnitudes ... ok
+test value::tests::numbers_compare_at_15_significant_digits ... ok
+test value::tests::excel_orders_a_letter_by_its_mark ... ok
+test value::tests::sort_orders_numbers_exactly ... ok
+test value::tests::excel_weighs_marks_and_digit_scripts_by_position ... ok
+test value::tests::tatweel_and_bidi_marks_do_not_move_sort_order ... ok
+test value::tests::cap_text_uses_utf16_units_without_splitting_surrogate_pairs ... ok
+test parse::tests::deeply_nested_parentheses_do_not_overflow ... ok
+test parse::tests::hostile_input_never_panics_in_any_region ... ok
+test value::tests::primary_ties_keep_equality_unchanged ... ok
+test parse::tests::typed_regional_entries_are_respelled_for_the_canonical_reader ... ok
+
+test result: ok. 76 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests gridcraft_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,142 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling dirs-sys v0.5.0
+   Compiling errno v0.3.14
+   Compiling inotify-sys v0.1.8
+   Compiling parking_lot_core v0.9.12
+   Compiling mio v1.2.4
+   Compiling sysinfo v0.39.6
+   Compiling signal-hook-registry v1.4.8
+   Compiling inotify v0.11.5
+   Compiling zip v9.8.2
+   Compiling craft-control-protocol v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-offcrypto v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling gridcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/model)
+   Compiling dirs v7.0.0
+   Compiling craft-ai-agents v0.1.0 (https://github.com/storytold/craft-ai-integrations?rev=d94a3593adcff504eaaad9e5aee4c84fd2f07a72#d94a3593)
+   Compiling craft-flags v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling async-signal v0.2.14
+   Compiling parking_lot v0.12.5
+   Compiling async-process v2.5.0
+   Compiling notify v9.0.0
+   Compiling craft-control v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling epaint v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)
+   Compiling zbus v5.19.0
+   Compiling craft-zip v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling egui v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)
+   Compiling craft-odf v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-opc v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-xlsx v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-ods v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling gridcraft-calc v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/calc)
+   Compiling gridcraft-xlsx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/xlsx)
+   Compiling gridcraft-chart v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/chart)
+   Compiling craft-host v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-cloud-ui v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-keymap v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-settings v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-platform v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling gridcraft-engine v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/engine)
+   Compiling craft-behavior v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-window v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-ui-contract v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-ui-widgets v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-ui-panels v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-ui-canvas v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-ui-patterns v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-ui-shell v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-ui v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-automation v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling gridcraft-mcp v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/mcp)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 12s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-mcp/fb20ee380db6a75c/out/gridcraft_mcp-fb20ee380db6a75c)
+
+running 43 tests
+test agents::transport_tests::does_not_retry_after_a_partial_write_or_incomplete_reply ... ok
+test agents::transport_tests::never_writes_the_request_again_after_a_reply_timeout ... ok
+test agents_tests::the_control_client_reaches_only_loopback ... ok
+test agents::transport_tests::retries_once_after_an_unsent_request ... ok
+test agents_tests::switch_off_serves_headless_without_the_apps_folders_or_a_start ... ok
+test agents_tests::agents_let_in_without_any_folder_may_open_and_save_nothing ... ok
+test agents_tests::a_closed_app_follows_the_closed_app_choice ... ok
+test folder_confinement_tests::folder_confinement_import_and_generic_commands_reject_existing_outside_files ... ok
+test agents_tests::remote_backend_does_not_retry_a_refused_handshake ... ok
+test tests::initialize_and_version_negotiation ... ok
+test folder_confinement_tests::folder_confinement_existing_temporary_file_survives_successful_save ... ok
+test tests::serve_loop_over_buffers ... ok
+test folder_confinement_tests::folder_confinement_symlinks_and_temporary_save_paths_are_checked ... ok
+test folder_confinement_tests::folder_confinement_all_exports_and_implicit_save_are_checked ... ok
+test folder_confinement_tests::folder_confinement_mcp_protocol_rejects_traversal_and_prefix_siblings ... ok
+test folder_confinement_tests::folder_confinement_read_only_and_in_memory_export ... ok
+test tests::stdio_cancel_and_batch_transcript ... ok
+test folder_confinement_tests::folder_confinement_nested_write_root_preserves_inputs ... ok
+test tests::tools_list_has_schemas ... ok
+test tests::write_range_can_store_strings_as_text ... ok
+test tests::invalid_sort_keys_are_invalid_params ... ok
+test tests::invalid_borders_are_invalid_params ... ok
+test tests::cell_set_without_input_is_error ... ok
+test tests::set_cell_invalid_ref_is_error ... ok
+test tests::sort_and_filter ... ok
+test tests::bad_ref_in_command_is_error ... ok
+test tests::a_window_argument_routes_tools_to_that_window ... ok
+test tests::text_to_columns_destination_follows_its_sheet ... ok
+test tests::other_sheet_prefix_is_error ... ok
+test tests::file_commands_without_a_file_fail ... ok
+test tests::resources ... ok
+test tests::malformed_input_never_panics ... ok
+test tests::save_and_open_roundtrip ... ok
+test tests::cell_ref_boundaries_still_work ... ok
+test tests::cross_sheet_cell_refs_resolve ... ok
+test tests::agent_builds_a_budget ... ok
+test tests::basic_tools ... ok
+test tests::every_tool_survives_hostile_arguments ... ok
+test agents_tests::switch_on_reaches_the_window ... ok
+test agents_tests::remote_backend_over_tcp ... ok
+test agents_tests::the_window_must_prove_it_holds_the_token_before_anything_is_sent ... ok
+test tests::a_line_without_newline_keeps_at_most_the_limit_in_memory ... ok
+test tests::serve_loop_bounds_a_line_without_newline ... ok
+
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+   Doc-tests gridcraft_mcp
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

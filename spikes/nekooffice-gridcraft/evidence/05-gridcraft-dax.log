@@ -1,0 +1,1023 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.13s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/db9ddf36a379360b/out/gridcraft_dax-db9ddf36a379360b)
+
+running 135 tests
+test eval::support::tests::date_text_parses_month_first_and_rejects_impossible_dates ... ok
+test eval::support::tests::extreme_months_saturate_instead_of_wrapping ... ok
+test eval::support::tests::date_text_round_trips_the_ampm_form_the_crate_prints ... ok
+test eval::information::tests::in_scope_reads_the_grouping_scope ... ok
+test eval::support::tests::plain_aggregations_ignore_text_logicals_and_blanks ... ok
+test eval::support::tests::out_of_range_months_and_days_roll_over_like_date ... ok
+test eval::support::tests::gcd_and_lcm_report_results_that_do_not_fit ... ok
+test eval::support::tests::serial_helpers_extend_past_chronos_year_range ... ok
+test eval::support::tests::rounding_snaps_binary_noise_at_fifteen_digits ... ok
+test eval::support::tests::serials_round_trip_through_chrono ... ok
+test eval::time_intelligence::totals::tests::nested_context_keeps_the_grouping_scope ... ok
+test eval::time_intelligence::totals::tests::nested_context_starts_outside_any_group ... ok
+test integrity::tests::a_chain_closing_through_a_bidirectional_reverse_edge_is_reported ... ok
+test integrity::tests::a_tree_of_bidirectional_links_is_not_a_chain ... ok
+test integrity::tests::a_duplicated_pair_and_a_self_relationship_are_chains ... ok
+test integrity::tests::one_bidirectional_link_is_not_a_chain ... ok
+test model::tests::metadata_naming_missing_columns_or_aggregates_is_rejected ... ok
+test model::tests::new_metadata_is_read_from_the_model_document ... ok
+test model::tests::summarize_by_names_match_loosely ... ok
+test model::tests::old_schema_json_loads_with_default_metadata ... ok
+test model_file::model_io::tests::a_hierarchy_id_range_beyond_the_record_cap_is_rejected ... ok
+test model_file::model_io::tests::a_long_dictionary_integer_entry_stays_exact ... ok
+test model_file::model_io::tests::a_log_entry_for_a_rewritten_file_without_a_size_is_an_error ... ok
+test model_file::model_io::tests::a_flipped_crc_is_corrupt_not_compression ... ok
+test model_file::model_io::tests::a_long_dictionary_refuses_non_finite_and_out_of_range_decimals ... ok
+test model_file::model_io::tests::a_long_dictionary_rejects_a_fractional_date ... ok
+test model_file::model_io::tests::a_real_dictionary_refuses_an_integer_it_cannot_hold_exactly ... ok
+test model_file::model_io::tests::a_sparse_hierarchy_id_is_still_mapped ... ok
+test model_file::model_io::tests::a_model_table_without_a_base_dimension_is_rejected ... ok
+test model_file::model_io::tests::an_unbounded_relationship_index_is_refused ... ok
+test model_file::model_io::tests::an_unbounded_row_count_is_refused_before_allocating ... ok
+test model_file::model_io::tests::part_name_suffixes_are_compared_as_bytes ... ok
+test model_file::model_io::tests::a_changed_column_whose_hierarchy_metadata_is_missing_is_an_error ... ok
+test model_file::model_io::tests::relationship_index_slots_follow_the_stored_ids ... ok
+test model_file::model_io::tests::write_model_rejects_an_invalid_measure_before_touching_the_container ... ok
+test model_file::model_io::tests::column_metrics_refuses_a_dimension_without_table_metadata_like_read_model ... ok
+test model_file::tests::a_log_entry_without_a_size_is_an_error ... ok
+test model_file::model_io::tests::hostile_header_counts_and_sizes_are_rejected ... ok
+test model_file::model_io::tests::table_entries_are_classified_by_prefix_not_substring ... ok
+test model_file::tests::a_measure_declaration_behind_a_comment_is_not_a_measure ... ok
+test model_file::model_io::tests::real_currency_dictionary_values_round_trip ... ok
+test model_file::model_io::tests::a_relationship_whose_key_column_is_not_stored_is_an_error ... ok
+test model_file::tests::crc_matches_known_vector ... ok
+test model_file::model_io::tests::a_column_segment_cannot_claim_more_rows_than_the_table_declares ... ok
+test model_file::tests::decodes_the_ms_xca_plain_lz77_example ... ok
+test model_file::tests::duplicate_measure_names_are_rejected ... ok
+test model_file::tests::a_files_section_past_the_first_page_survives_a_rewrite ... ok
+test model_file::model_io::tests::text_dictionary_folds_case_under_the_model_collation ... ok
+test model_file::model_io::tests::an_unchanged_column_is_kept_without_running_the_encoder ... ok
+test model_file::tests::a_case_only_rename_keeps_the_position_and_the_property ... ok
+test model_file::tests::decodes_literal_only_stream ... ok
+test model_file::tests::encoded_storage_path_still_updates_the_log_size ... ok
+test model_file::tests::entry_ranges_must_stay_in_the_data_section_and_not_partially_overlap ... ok
+test model_file::model_io::tests::writing_a_container_without_a_cube_is_all_or_nothing ... ok
+test model_file::tests::fixture_round_trip_when_configured ... ok
+test model_file::tests::a_files_section_inside_the_header_page_is_corrupt ... ok
+test model_file::tests::a_resubmitted_measure_updates_its_command_annotations ... ok
+test model_file::tests::a_prefixed_log_entry_is_updated_like_the_reader_matches_it ... ok
+test model_file::tests::a_backup_log_that_cannot_be_decoded_fails_the_write ... ok
+test model_file::tests::finds_a_prefixed_script_and_skips_a_comment_candidate ... ok
+test model_file::tests::bracketed_names_keep_their_spaces ... ok
+test model_file::tests::a_removed_measure_drops_its_property_whatever_the_case ... ok
+test model_file::tests::parser_survives_fuzzed_lengths ... ok
+test model_file::tests::measure_parser_ignores_semicolons_in_strings ... ok
+test model_file::tests::quoted_names_decode_as_utf8 ... ok
+test model_file::tests::rejects_truncated_stream ... ok
+test model_file::tests::xml_text_preserves_quotes ... ok
+test model_file::tests::a_retained_prefixed_property_is_not_prefixed_twice ... ok
+test model_file::model_io::tests::write_model_refuses_a_base_the_reader_refuses ... ok
+test model_file::tests::reads_and_writes_measures_round_trip ... ok
+test model_file::vertipaq::tests::a_string_holding_a_nul_is_refused_instead_of_read_back_truncated ... ok
+test model_file::vertipaq::tests::a_segment_claiming_more_rows_than_the_table_has_is_rejected ... ok
+test model_file::vertipaq::tests::a_dictionary_whose_handles_share_one_string_is_rejected ... ok
+test model_file::vertipaq::tests::bit_packing_uses_two_values_per_word_at_width_32 ... ok
+test model_file::vertipaq::tests::an_entry_declaring_more_rows_than_its_segment_is_rejected ... ok
+test model_file::vertipaq::tests::column_ids_round_trip_rle_and_bitpacked_runs ... ok
+test model_file::vertipaq::tests::dictionary_hash_block_follows_the_flag_it_is_written_with ... ok
+test model_file::tests::resubmitted_measures_keep_the_comment_above_them ... ok
+test model_file::tests::properties_of_kept_calculations_survive_a_measure_edit ... ok
+test model_file::tests::formulas_that_do_not_survive_the_statement_framing_are_rejected ... ok
+test model_file::tests::replacements_keep_the_script_order ... ok
+test model_file::tests::generated_nodes_keep_the_scripts_namespace ... ok
+test model_file::tests::dash_line_comments_do_not_swallow_the_terminator ... ok
+test model_file::tests::a_rewrite_keeps_the_scripts_declaration_comments_and_instructions ... ok
+test model_file::vertipaq::tests::hierarchy_hash_index_matches_the_observed_excel_layout ... ok
+test model_file::vertipaq::tests::bitpacked_ids_must_fit_the_declared_width ... ok
+test model_file::tests::a_malformed_measure_declaration_fails_the_write ... ok
+test model_file::vertipaq::tests::hierarchy_hash_index_rejects_a_chain_with_no_free_slot ... ok
+test model_file::vertipaq::tests::a_later_segment_past_the_row_count_is_rejected ... ok
+test model_file::vertipaq::tests::numeric_dictionary_round_trips ... ok
+test model_file::tests::retained_measures_keep_their_property_fields ... ok
+test model_file::vertipaq::tests::string_dictionary_round_trips ... ok
+test model_file::vertipaq::tests::empty_string_dictionary_round_trips ... ok
+test model_file::vertipaq::tests::value_encoding_keeps_a_stored_base_id_the_values_still_fit ... ok
+test model_file::vertipaq::tests::value_encoding_maps_the_minimum_to_id_three ... ok
+test model_file::vertipaq::tests::truncated_dictionary_and_idf_are_errors ... ok
+test model_file::vertipaq::tests::value_encoding_refuses_a_value_the_magnitude_cannot_hold ... ok
+test model_file::xpress8::tests::declines_incompressible_and_tiny_inputs ... ok
+test model_file::xpress8::tests::decodes_reference_stream ... ok
+test model_file::tests::formulas_ending_in_a_line_comment_round_trip ... ok
+test model_file::xpress8::tests::every_truncation_of_a_valid_stream_is_an_error ... ok
+test model_file::xpress8::tests::round_trips_short_and_periodic_inputs ... ok
+test model_file::vertipaq::tests::four_byte_real_dictionary_rejects_inexact_values ... ok
+test model_file::xpress8::tests::random_garbage_never_panics ... ok
+test pivot_table::tests::a_blank_key_is_an_orphan_on_the_model_row_path ... ok
+test references::tests::implicit_measures_count_non_blank_values ... ok
+test model_file::vertipaq::tests::four_byte_real_dictionary_round_trips_as_f32 ... ok
+test references::tests::references_quote_what_dax_needs_quoted ... ok
+test model_file::vertipaq::tests::no_split_subtracts_its_minimum_once ... ok
+test tests::binary_operators_associate_left ... ok
+test tests::comments_are_skipped ... ok
+test tests::comparison_and_concatenation_precedence ... ok
+test tests::leading_equals_is_accepted_for_expressions ... ok
+test tests::lexer_tokens_keywords_and_arrow ... ok
+test tests::every_operator_spelling_and_canonical_text ... ok
+test tests::arithmetic_precedence_parentheses_and_associativity ... ok
+test tests::error_spans_point_at_the_problem ... ok
+test tests::in_operator_with_lists_and_table_expressions ... ok
+test tests::query_parsing_and_printing ... ok
+test tests::quoted_and_bracketed_identifiers_preserve_escapes ... ok
+test tests::malformed_input_reports_errors ... ok
+test model_file::tests::mixed_commands_keep_their_non_measure_statements ... ok
+test tests::logical_operators_and_not_precedence ... ok
+test tests::table_and_row_constructors ... ok
+test value::tests::currency_text_keeps_every_fixed_point_digit ... ok
+test model_file::xpress8::tests::the_hash_table_does_not_live_on_the_stack ... ok
+test value::tests::distinct_keys_treat_one_number_as_one_value ... ok
+test tests::strings_numbers_booleans_and_calls ... ok
+test model_file::xpress8::tests::largest_block_round_trips ... ok
+test tests::spans_are_byte_offsets_and_ignored_by_ast_equality ... ok
+test value::tests::non_finite_values_survive_a_json_round_trip ... ok
+test value::tests::relationship_keys_normalize_only_what_is_exact ... ok
+test value::tests::negative_zero_prints_as_zero ... ok
+test tests::nesting_and_input_length_are_bounded ... ok
+test model_file::model_io::tests::empty_container_parses_and_every_truncation_fails ... ok
+
+test result: ok. 135 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/aggregation.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/47f863d699a75820/out/aggregation-47f863d699a75820)
+
+running 19 tests
+test blank_policy_metadata ... ok
+test catalog_has_every_aggregation_function_exactly_once_with_documented_arity ... ok
+test compatibility_flags_are_honest ... ok
+test column_only_arguments_must_be_bracketed_references ... ok
+test countrows_accepts_zero_or_one_table_argument ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test iterator_and_sugar_metadata ... ok
+test every_catalog_example_parses_and_validates ... ok
+test lookup_is_case_insensitive ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test overloads_model_the_documented_signatures ... ok
+test max_and_min_model_both_overloads ... ok
+test maxx_and_minx_accept_the_optional_variant_argument ... ok
+test return_type_metadata ... ok
+test every_documented_arity_boundary_is_enforced ... ok
+test unknown_functions_are_ignored_but_nested_calls_are_checked ... ok
+test table_arguments_reject_obvious_scalars_but_accept_dynamic_tables ... ok
+test validate_call_reports_arities_and_kinds ... ok
+test validate_expression_reports_every_error_with_a_span ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/binder.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/a50667488d58da4c/out/binder-a50667488d58da4c)
+
+running 22 tests
+test binds_qualified_columns_tables_and_measures ... ok
+test binds_var_return_with_sequential_scopes ... ok
+test bracketed_names_bind_measures_before_variables ... ok
+test an_interval_keyword_is_not_shadowed_by_a_model_name ... ok
+test an_interval_keyword_is_not_shadowed_by_a_table_or_measure_name ... ok
+test a_datatable_type_word_is_never_a_table_name ... ok
+test collapse_and_expand_bind_the_expression_position_as_a_value ... ok
+test collapseall_binds_an_expression_in_its_two_argument_form ... ok
+test measure_home_table_must_exist_in_the_model ... ok
+test documented_order_keywords_bind_at_their_argument_positions ... ok
+test documented_keyword_arguments_bind_instead_of_resolving_as_names ... ok
+test measures_and_dependencies_are_bound ... ok
+test dateadd_calendar_words_bind_by_slot ... ok
+test an_interval_keyword_is_not_shadowed_by_a_variable ... ok
+test model_json_deserializes_and_parses_measures ... ok
+test nameof_and_text_match_modes_bind_documented_words ... ok
+test model_validation_rejects_duplicates_and_missing_relationship_columns ... ok
+test concatenate_x_binds_a_bare_order_word_in_every_pair ... ok
+test pathitem_type_names_bind_as_keywords ... ok
+test reports_unknown_names_and_bad_arities ... ok
+test rank_ties_and_blanks_bind_their_documented_words ... ok
+test value_text_positions_do_not_bind_bare_words_as_keywords ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/catalog.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/fe2dd8469eb19b1a/out/catalog-fe2dd8469eb19b1a)
+
+running 3 tests
+test catalogued_zero_argument_functions_expose_their_return_type ... ok
+test every_category_has_functions_and_names_are_unique ... ok
+test records_have_consistent_signatures_and_parseable_examples ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/coverage.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/dbb02629db9771ab/out/coverage-dbb02629db9771ab)
+
+running 3 tests
+test catalog_counts_by_category ... ok
+test catalog_names_are_unique ... ok
+test every_catalogued_function_has_an_evaluator_path ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/data_types.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/d5b97a1766e17393/out/data_types-d5b97a1766e17393)
+
+running 19 tests
+test blank_and_table_are_pseudo_types_distinct_from_the_eight ... ok
+test blank_arithmetic_keeps_blank_polymorphic ... ok
+test boolean_literals_are_distinct_from_boolean_calls ... ok
+test blank_is_a_call_not_a_literal ... ok
+test datetime_literal_rejects_invalid_forms ... ok
+test datetime_literal_forms_are_accepted_and_canonicalised ... ok
+test documented_comparison_matrix_and_date_comparisons ... ok
+test eight_scalar_types_and_metadata ... ok
+test documented_arithmetic_result_matrices ... ok
+test incompatible_comparisons_and_coercions ... ok
+test integer_and_decimal_literals_are_distinct ... ok
+test lexer_emits_typed_literal_tokens ... ok
+test literal_classification ... ok
+test literal_operator_inference ... ok
+test numeric_literal_overflow_is_a_structured_error ... ok
+test table_calls_are_unknown_in_scalar_operand_positions ... ok
+test literal_printing_round_trips ... ok
+test unary_and_binary_type_helpers_reject_non_scalars ... ok
+test variant_and_binary_have_no_literals_or_operators ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eval_aggregation.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/4e8fb379a66be1fc/out/eval_aggregation-4e8fb379a66be1fc)
+
+running 8 tests
+test averagea_counts_text_booleans_and_blanks ... ok
+test averagea_respects_the_filter_context_and_is_blank_for_no_rows ... ok
+test distinctcountnoblank_excludes_blank ... ok
+test distinctcountnoblank_respects_the_filter_context ... ok
+test max_and_min_with_two_scalars_return_the_larger_or_smaller_value ... ok
+test maxa_and_mina_count_logical_values ... ok
+test the_a_variants_still_require_a_column ... ok
+test maxa_and_mina_follow_the_filter_context ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eval_audit_dispatch.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/447b5cc015ee38ef/out/eval_audit_dispatch-447b5cc015ee38ef)
+
+running 3 tests
+test context_functions_fail_with_a_context_error ... ok
+test catalog_shape_is_consistent ... ok
+test no_catalogued_function_reaches_a_stub ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eval_audit_semantics.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/08426961c6cc9fe7/out/eval_audit_semantics-08426961c6cc9fe7)
+
+running 7 tests
+test blank_compares_as_empty_text_and_as_zero ... ok
+test if_requires_a_boolean_condition ... ok
+test strict_equality_compares_values_and_keeps_blank_strict ... ok
+test calculate_applies_removal_modifiers_before_its_filters ... ok
+test blank_boolean_and_error_propagation ... ok
+test strict_equality_matches_a_decimal_column_against_an_integer_literal ... ok
+test calculate_filter_accepts_an_in_list ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eval_date_time.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/182750398d7aadc8/out/eval_date_time-182750398d7aadc8)
+
+running 27 tests
+test calendar_rejects_reversed_bounds ... ok
+test calendarauto_validates_arguments_and_model ... ok
+test calendar_builds_the_inclusive_date_column ... ok
+test clock_functions_track_the_system_clock ... ok
+test calendarauto_covers_whole_fiscal_years ... ok
+test calendarauto_reads_date_typed_columns ... ok
+test currency_and_large_numbers_concatenate_in_dax_form ... ok
+test datevalue_reads_the_common_text_dates ... ok
+test datevalue_rejects_invalid_text ... ok
+test edate_and_eomonth_survive_extreme_month_offsets ... ok
+test datediff_counts_boundaries_for_sub_day_and_week_intervals ... ok
+test mod_follows_the_divisor_sign ... ok
+test datediff_counts_interval_boundaries ... ok
+test networkdays_rejects_bad_weekend_codes ... ok
+test quarter_maps_month_to_calendar_quarter ... ok
+test networkdays_counts_working_days_with_weekends_and_holidays ... ok
+test roundup_and_rounddown_follow_the_sign ... ok
+test time_wraps_inside_one_day ... ok
+test timevalue_reads_the_common_text_times ... ok
+test timevalue_rejects_invalid_text ... ok
+test weekday_honours_the_return_type ... ok
+test weeknum_iso_weeks_cross_year_boundaries ... ok
+test weeknum_matches_excel_week_systems ... ok
+test yearfrac_rejects_unknown_bases ... ok
+test yearfrac_handles_calendar_boundaries_and_reversed_ranges ... ok
+test yearfrac_supports_every_basis ... ok
+test calendar_rejects_oversized_spans ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/eval_information.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/bb981a95d4ba87c0/out/eval_information-bb981a95d4ba87c0)
+
+running 33 tests
+test column_statistics_min_and_max_are_row_order_independent_for_mixed_types ... ok
+test column_statistics_reports_every_column ... ok
+test contains_row_needs_one_value_per_column ... ok
+test cross_filtered_follows_the_whole_chain_and_relationship_overrides ... ok
+test evaluate_and_log_returns_its_argument ... ok
+test is_empty_checks_result_rows ... ok
+test isafter_accepts_a_flag_after_every_pair ... ok
+test contains_and_containsrow ... ok
+test isafter_rejects_an_odd_argument_count ... ok
+test contains_string_variants ... ok
+test filter_context_predicates ... ok
+test scope_and_subtotal_predicates ... ok
+test selected_measure_functions_require_a_calculation_item ... ok
+test isafter_and_isonorafter_compare_groups ... ok
+test nameof_formats_and_escapes_names ... ok
+test distinct_values_fold_text_case ... ok
+test tableof_returns_the_containing_table ... ok
+test cross_filtered_follows_relationship_propagation ... ok
+test isafter_accepts_a_computed_order_flag ... ok
+test isafter_keeps_value_pairs_that_look_like_order_flags ... ok
+test text_similarity_does_not_alias_between_interleaved_evaluators ... ok
+test text_contains_match_modes ... ok
+test text_similarity_keeps_two_queries_apart_in_one_evaluation ... ok
+test user_and_connection_functions_return_defaults ... ok
+test text_similarity_keeps_each_model_s_corpus ... ok
+test text_similarity_sees_an_edited_corpus ... ok
+test text_similarity_scores_each_row_against_the_shared_corpus ... ok
+test text_similarity_scores_matches ... ok
+test type_predicates_are_strict ... ok
+test text_similarity_reports_an_oversized_column_instead_of_rescoring ... ok
+test text_similarity_error_leaves_no_stale_statistics ... ok
+test text_similarity_counts_numeric_text_exactly ... ok
+test text_similarity_rejects_a_column_whose_text_exceeds_the_budget ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/eval_logical.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/3fd42d42753bb30c/out/eval_logical-3fd42d42753bb30c)
+
+running 5 tests
+test bitwise_keeps_integers_above_the_f64_precision_limit ... ok
+test bitwise_rejects_out_of_range_values ... ok
+test if_eager_evaluates_both_branches ... ok
+test bitwise_and_or_xor ... ok
+test if_eager_selects_a_branch ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eval_math_trig.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/5ecd56aa92241d97/out/eval_math_trig-5ecd56aa92241d97)
+
+running 11 tests
+test cotangent_family ... ok
+test even_and_odd_round_away_from_zero ... ok
+test currency_rounds_to_four_decimals ... ok
+test hyperbolic_and_inverse_hyperbolic ... ok
+test ceiling_floor_and_trunc_use_their_second_argument ... ok
+test convert_data_types ... ok
+test sqrtpi_domain ... ok
+test quotient_truncates_toward_zero ... ok
+test inverse_trigonometry ... ok
+test mround_sign_and_multiples ... ok
+test random_functions_stay_in_range ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eval_model_info.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/f970431c5c2043d5/out/eval_model_info-f970431c5c2043d5)
+
+running 13 tests
+test expressions_list_measure_formulas ... ok
+test columns_describe_the_model_columns ... ok
+test measures_expose_name_formula_and_home_table ... ok
+test non_info_calls_are_left_to_other_modules ... ok
+test model_has_one_synthetic_row ... ok
+test tables_describe_the_model_tables ... ok
+test relationships_join_columns_by_id ... ok
+test partitions_cover_each_table ... ok
+test view_functions_decode_ids_to_names ... ok
+test restrictions_are_accepted_as_pairs ... ok
+test unrepresentable_objects_keep_their_columns_without_rows ... ok
+test functions_match_the_catalog ... ok
+test every_info_function_returns_its_documented_schema ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eval_storage_differential.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/e5c6d87fe5cb8956/out/eval_storage_differential-e5c6d87fe5cb8956)
+
+running 11 tests
+test filtered_pivot_matches_documented_values ... ok
+test a_blank_foreign_key_and_an_orphan_key_group_as_blank_with_an_empty_cell ... ok
+test filter_context_aggregates_match_documented_values ... ok
+test fixture_is_materialized_faithfully ... ok
+test iterator_aggregates_match_documented_values ... ok
+test column_aggregates_match_documented_values ... ok
+test measures_evaluate_through_storage ... ok
+test pivot_cross_tab_matches_documented_values ... ok
+test pivot_matches_documented_values ... ok
+test values_and_distinct_match_documented_values ... ok
+test related_joins_match_documented_values ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eval_storage_fallback.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/62c992135642f85b/out/eval_storage_fallback-62c992135642f85b)
+
+running 6 tests
+test countblank_counts_empty_text_in_both_paths ... ok
+test mixed_numeric_columns_promote_but_keep_their_sum ... ok
+test pivot_over_a_non_faithful_model_groups_rows ... ok
+test unmaterializable_models_still_evaluate ... ok
+test ragged_rows_keep_the_row_scan_semantics ... ok
+test promoted_columns_keep_the_row_scan_semantics ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eval_storage_scale.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/cb410d54a633b351/out/eval_storage_scale-cb410d54a633b351)
+
+running 3 tests
+test filtered_pivot_at_scale_counts_one_region ... ok
+test measures_at_scale_share_one_substrate ... ok
+test hundred_thousand_rows_evaluate_within_the_budget ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/eval_storage_wiring.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/f08752af51e674a1/out/eval_storage_wiring-f08752af51e674a1)
+
+running 8 tests
+test related_resolves_through_the_relationship_index ... ok
+test measures_share_one_substrate_across_evaluations ... ok
+test values_and_distinct_dedupe_through_storage ... ok
+test relatedtable_resolves_through_the_relationship_index ... ok
+test countrows_uses_the_filtered_row_id_set ... ok
+test pivot_cells_and_grouping_are_served_by_storage ... ok
+test filter_propagation_uses_the_relationship_index ... ok
+test sumx_runs_over_a_storage_column ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eval_time_ranges.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/808129da6023a055/out/eval_time_ranges-808129da6023a055)
+
+running 26 tests
+test blank_date_cells_are_not_axis_dates ... ok
+test nonblank_candidates_match_mixed_case_text_rows ... ok
+test same_day_timestamps_stay_in_the_date_axis ... ok
+test single_date_functions_pick_one_cell_of_a_day ... ok
+test single_date_functions_stay_inside_the_visible_cells ... ok
+test period_ends_pick_the_latest_timestamp_of_a_day ... ok
+test week_functions_accept_a_table_reference ... ok
+test single_date_results_are_scalars ... ok
+test multi_row_results_are_not_scalars ... ok
+test dateadd_does_not_expand_a_single_month_end_date_to_the_target_period ... ok
+test interval_keywords_reach_the_evaluator_as_keywords ... ok
+test fact_filters_do_not_narrow_the_date_axis ... ok
+test empty_filter_context_yields_empty_windows ... ok
+test dateadd_does_not_extend_a_selection_ending_on_the_penultimate_day ... ok
+test dateadd_does_not_extend_a_selection_ending_on_day_30_of_a_31_day_month ... ok
+test an_impossible_year_end_date_is_rejected_by_the_range_functions ... ok
+test datesbetween_is_inclusive_and_accepts_blanks ... ok
+test dateadd_and_sameperiodlastyear_keep_the_leap_day_of_a_full_month ... ok
+test to_date_windows ... ok
+test datesinperiod_moves_backwards_from_the_start_date ... ok
+test range_tables_drive_calculate ... ok
+test dateadd_rejects_a_non_contiguous_selection ... ok
+test dateadd_shifts_the_visible_period ... ok
+test period_boundaries ... ok
+test adjacent_periods ... ok
+test nonblank_scan_uses_the_value_expression ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/eval_time_totals.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/ce5c1a372728ae1c/out/eval_time_totals-ce5c1a372728ae1c)
+
+running 13 tests
+test a_calendar_date_column_declared_as_a_non_date_type_is_rejected ... ok
+test a_calendar_with_one_untyped_column_is_still_a_calendar ... ok
+test a_calendar_table_argument_uses_its_typed_date_column ... ok
+test balance_filters_intersect_the_boundary_day ... ok
+test fact_date_totals_match_cells_that_carry_a_time_of_day ... ok
+test fact_date_totals_keep_the_other_fact_filters ... ok
+test comparison_and_unqualified_column_filters_are_applied ... ok
+test all_clears_the_outer_filter_context ... ok
+test empty_window_and_invalid_arguments ... ok
+test related_dimension_filters_reach_the_visible_date_range ... ok
+test period_to_date_totals ... ok
+test first_and_last_non_blank_values ... ok
+test opening_and_closing_balances ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/evaluator.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/5c5cdafe0ff9fcef/out/evaluator-5c5cdafe0ff9fcef)
+
+running 28 tests
+test a_singleton_column_value_comes_from_the_visible_column ... ok
+test a_blank_dimension_member_drops_orphan_fact_rows ... ok
+test bidirectional_filters_do_not_recurse ... ok
+test bidirectional_filters_keep_orphan_rows ... ok
+test calculate_filters_replace_the_target_column_and_map_by_name ... ok
+test documented_keyword_arguments_bind ... ok
+test aggregates_and_measures ... ok
+test cyclic_measures_are_rejected_before_evaluation ... ok
+test distinct_count_folds_text_case ... ok
+test calculate_performs_context_transition ... ok
+test calculate_accepts_filter_table_arguments ... ok
+test filter_context_can_be_supplied ... ok
+test min_and_max_answer_the_text_extremum_of_a_text_column ... ok
+test filters_propagate_across_several_relationships ... ok
+test iterators_resolve_rows_of_filtered_tables ... ok
+test pivot_cross_puts_column_groups_in_columns ... ok
+test pivot_validates_fields_even_for_an_empty_measure_table ... ok
+test pivot_groups_and_evaluates_measures ... ok
+test logical_and_scalar_functions ... ok
+test scalar_keys_sort_numerically ... ok
+test scalar_json_round_trip_preserves_variants ... ok
+test relatedtable_returns_rows_from_the_many_side ... ok
+test relationship_modifiers_apply_inside_calculate ... ok
+test tables_filters_and_values ... ok
+test month_shifts_leave_the_date_when_the_offset_exceeds_excel_years ... ok
+test unbounded_scalar_functions_return_errors ... ok
+test userelationship_selects_the_matching_relationship_by_column ... ok
+test text_is_not_compared_with_numbers ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_date_time.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/66f6dd1fe1f2a854/out/functions_date_time-66f6dd1fe1f2a854)
+
+running 7 tests
+test every_record_has_consistent_signature_and_metadata ... ok
+test arity_boundaries_are_enforced_for_representative_functions ... ok
+test catalog_has_every_date_and_time_function_exactly_once_with_documented_arity ... ok
+test parameter_kinds_and_return_types_are_precise ... ok
+test lookup_is_case_insensitive ... ok
+test volatile_and_host_flags_are_honest ... ok
+test every_example_parses_as_an_expression ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_filter.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/bacb558c59ed6d7b/out/functions_filter-bacb558c59ed6d7b)
+
+running 11 tests
+test catalog_has_every_filter_function_exactly_once_in_dax_guide_order ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test parameter_kinds_track_the_dax_guide_signatures ... ok
+test lookup_is_case_insensitive ... ok
+test return_types_and_iterator_flags_are_documented ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test every_catalog_example_parses_and_validates ... ok
+test validate_call_reports_arities_and_kinds ... ok
+test validate_expression_reports_nested_filter_calls ... ok
+test statically_decidable_kinds_are_enforced ... ok
+test every_documented_arity_boundary_is_enforced ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_financial.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/f4f79e367c94a3bc/out/functions_financial-f4f79e367c94a3bc)
+
+running 8 tests
+test catalog_has_every_financial_function_exactly_once_in_index_order ... ok
+test every_accepted_arity_matches_its_overload_kinds ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test return_types_match_the_documented_values ... ok
+test lookup_is_case_insensitive ... ok
+test table_arguments_are_only_used_by_the_two_iterators ... ok
+test every_catalog_example_parses_and_validates ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_information.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/1aeaaa7f4730cc17/out/functions_information-1aeaaa7f4730cc17)
+
+running 8 tests
+test catalog_has_every_information_function_exactly_once_with_documented_arity ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test column_and_table_arguments_are_checked_statically ... ok
+test arity_boundaries_are_enforced ... ok
+test parameter_kinds_encode_what_each_predicate_inspects ... ok
+test return_types_match_the_documented_results ... ok
+test lookup_is_case_insensitive ... ok
+test every_example_parses_and_validates ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_logical.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/5e87ee25637fb5db/out/functions_logical-5e87ee25637fb5db)
+
+running 11 tests
+test boolean_combinators_reject_known_non_logical_arity_but_accept_expressions ... ok
+test documented_parameter_kinds_and_overloads ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test every_example_parses_and_validates ... ok
+test every_documented_finite_arity_boundary_is_enforced ... ok
+test catalog_has_every_logical_function_exactly_once_in_index_order ... ok
+test lookup_is_case_insensitive ... ok
+test return_types_and_flags_are_documented ... ok
+test not_is_an_operator_and_has_no_zero_argument_syntax ... ok
+test validate_call_reports_arity_without_expression_spans ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_math_trig.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/a9c8a05f3f8180a3/out/functions_math_trig-a9c8a05f3f8180a3)
+
+running 11 tests
+test flags_mark_volatile_functions_and_none_are_recommended_against ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test catalog_has_every_math_trig_function_exactly_once_with_documented_arity ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test every_catalog_example_parses_and_validates ... ok
+test lookup_is_case_insensitive ... ok
+test overloads_model_the_documented_signatures ... ok
+test nested_calls_are_checked_inside_math_expressions ... ok
+test return_types_match_the_documented_results ... ok
+test validate_call_reports_arities_and_kinds ... ok
+test every_documented_arity_boundary_is_enforced ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_other.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/f310f42be4bb91b1/out/functions_other-f310f42be4bb91b1)
+
+running 17 tests
+test catalog_has_every_other_function_exactly_once_with_documented_arity ... ok
+test empty_pair_variadic_overload_has_no_parameter_kinds ... ok
+test compatibility_flags_are_honest ... ok
+test column_only_arguments_must_be_bracketed_references ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test info_storagetables_repeats_restriction_pairs ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test lookup_is_case_insensitive ... ok
+test overloads_model_the_documented_signatures ... ok
+test every_catalog_example_parses_and_validates ... ok
+test return_type_metadata ... ok
+test rank_and_rownumber_keep_their_optional_clauses ... ok
+test validate_call_reports_arities_and_kinds ... ok
+test validate_expression_reports_every_error_with_a_span ... ok
+test table_arguments_reject_obvious_scalars_but_accept_dynamic_tables ... ok
+test variadic_functions_accept_repeatable_arguments ... ok
+test every_documented_arity_boundary_is_enforced ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_parent_child.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/c4d400cd6d47797e/out/functions_parent_child-c4d400cd6d47797e)
+
+running 12 tests
+test catalog_has_every_parent_child_function_exactly_once_in_index_order ... ok
+test compatibility_flags_are_honest ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test error_messages_name_the_function_and_expected_arity ... ok
+test lookup_is_case_insensitive ... ok
+test every_catalog_example_parses_and_validates ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test nested_calls_are_validated_through_unknown_functions ... ok
+test overloads_model_the_documented_signatures ... ok
+test return_type_metadata ... ok
+test path_arguments_must_be_column_references ... ok
+test return_types_reach_static_inference ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_relationships.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/b4c43636fac566e8/out/functions_relationships-b4c43636fac566e8)
+
+running 15 tests
+test catalog_has_every_relationship_function_exactly_once_with_documented_arity ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test crossfilter_accepts_every_documented_direction_argument ... ok
+test every_catalog_example_parses_and_validates ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test flags_are_honest ... ok
+test filter_modifiers_have_no_static_value_type ... ok
+test lookup_is_case_insensitive ... ok
+test column_arguments_must_be_bracketed_references ... ok
+test every_documented_arity_boundary_is_enforced ... ok
+test overloads_model_the_documented_signatures ... ok
+test return_type_metadata ... ok
+test nested_calls_report_every_argument_error ... ok
+test relatedtable_requires_a_table_expression ... ok
+test validate_call_reports_arities_and_kinds ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_statistical.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/7d91c34b72f23841/out/functions_statistical-7d91c34b72f23841)
+
+running 11 tests
+test catalog_has_every_statistical_function_once_in_index_order ... ok
+test lookup_is_case_insensitive ... ok
+test column_and_table_arguments_are_checked ... ok
+test overloads_model_the_documented_signatures ... ok
+test documented_arity_ranges_are_enforced_for_key_functions ... ok
+test open_ended_signatures_accept_extra_arguments ... ok
+test iterator_and_compatibility_flags_are_honest ... ok
+test every_catalog_example_parses_and_validates ... ok
+test return_type_metadata ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_table_manipulation.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/fb2ee78e8299657c/out/functions_table_manipulation-fb2ee78e8299657c)
+
+running 12 tests
+test catalog_has_every_table_manipulation_function_exactly_once_in_index_order ... ok
+test companion_functions_are_valid_only_in_their_documented_position ... ok
+test column_and_table_parameters_are_statically_checked ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test lookup_is_case_insensitive ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test return_types_and_flags_are_honest ... ok
+test overloads_model_the_documented_signatures ... ok
+test validate_call_reports_arities_and_kinds ... ok
+test every_catalog_example_parses_and_validates ... ok
+test unknown_functions_are_ignored_but_nested_calls_are_checked ... ok
+test every_documented_arity_boundary_is_enforced ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_text.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/ff29d9b3028b8a1a/out/functions_text-ff29d9b3028b8a1a)
+
+running 12 tests
+test catalog_has_every_text_function_exactly_once_in_index_order ... ok
+test descriptions_state_the_operation_and_the_case_or_locale_caveat ... ok
+test documented_parameter_kinds_and_overloads ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test lookup_is_case_insensitive ... ok
+test return_types_and_flags_are_documented ... ok
+test every_example_parses_and_validates ... ok
+test text_parameters_are_not_statically_restricted ... ok
+test table_parameters_reject_obvious_scalars_but_accept_dynamic_tables ... ok
+test validate_call_reports_arity_without_expression_spans ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test every_documented_finite_arity_boundary_is_enforced ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_time_intelligence.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/9d9fe36283504c82/out/functions_time_intelligence-9d9fe36283504c82)
+
+running 16 tests
+test catalog_has_every_time_intelligence_function_exactly_once_in_index_order ... ok
+test calendar_arguments_reject_date_columns_but_accept_calendars ... ok
+test compatibility_flags_are_honest ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test descriptions_name_the_window_and_the_date_table_caveat ... ok
+test column_only_arguments_must_be_bracketed_references ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test iterator_flags_are_honest ... ok
+test return_type_metadata ... ok
+test overloads_model_the_documented_signatures ... ok
+test lookup_is_case_insensitive ... ok
+test every_catalog_example_parses_and_validates ... ok
+test validate_call_reports_arities_and_kinds ... ok
+test unknown_functions_are_ignored_but_nested_calls_are_checked ... ok
+test validate_expression_reports_every_error_with_a_span ... ok
+test every_documented_arity_boundary_is_enforced ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/functions_visual_calculations.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/ca0748c089257947/out/functions_visual_calculations-ca0748c089257947)
+
+running 11 tests
+test catalog_has_every_visual_calculation_function_exactly_once_in_index_order ... ok
+test every_record_has_consistent_signature_and_metadata ... ok
+test column_parameters_must_be_bracketed_references ... ok
+test lookup_is_case_insensitive ... ok
+test arity_boundaries_accept_and_reject_the_right_calls ... ok
+test overloads_model_the_documented_signatures ... ok
+test return_types_and_flags_are_honest ... ok
+test every_catalog_example_parses_and_validates ... ok
+test unknown_functions_are_ignored_but_nested_calls_are_checked ... ok
+test validate_call_reports_arities_and_kinds ... ok
+test every_documented_arity_boundary_is_enforced ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/76047c2257f16654/out/it-76047c2257f16654)
+
+running 23 tests
+test model_file_vertipaq_read::every_sampled_truncation_is_an_error ... ok
+test model_file_vertipaq_read::opt_in_export_metrics ... ok
+test model_file_vertipaq_read::reads_the_reference_metrics_ranges ... ok
+test model_file_vertipaq_read::reads_an_excel_authored_model ... ok
+test model_file_vertipaq_valuews::a_no_op_rewrite_is_stable_and_touches_only_the_script ... ok
+test model_file_vertipaq_valuews::blank_and_non_blank_transitions_round_trip ... ok
+test model_file_vertipaq_valuews::changing_a_value_to_another_existing_value_round_trips ... ok
+test model_file_vertipaq_valuews::growing_a_value_encoded_column_rebuilds_the_coupled_structures ... ok
+test model_file_vertipaq_valuews::lowering_the_minimum_rebases_every_data_id ... ok
+test model_file_vertipaq_valuews::opt_in_excel_resaved_part_reads_back ... ok
+test model_file_vertipaq_valuews::opt_in_export_single_value_for_the_excel_oracle ... ok
+test model_file_vertipaq_write::adding_a_row_keeps_all_columns_aligned ... ok
+test model_file_vertipaq_write::every_sampled_truncation_of_the_rewritten_stream_is_an_error ... ok
+test model_file_vertipaq_write::opt_in_export_for_the_excel_oracle ... ok
+test model_file_vertipaq_write::relationship_and_table_metadata_edits_are_rejected ... ok
+test model_file_vertipaq_write::rewritten_values_are_visible_and_original_is_untouched ... ok
+test model_file_vertipaq_write::schema_changes_are_rejected_cleanly ... ok
+test model_file_vertipaq_write::write_read_round_trip_is_identical ... ok
+test model_file_vertipaq_read::rejects_non_model_input_without_panicking ... ok
+test model_file_vertipaq_xpress::rejects_oversized_and_empty_chunks ... ok
+test model_file_vertipaq_xpress::encoder_is_deterministic ... ok
+test model_file_vertipaq_xpress::truncation_never_panics_and_errors ... ok
+test model_file_vertipaq_xpress::round_trip_corpus ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/pivot_related_errors.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/473cee0995693d68/out/pivot_related_errors-473cee0995693d68)
+
+running 6 tests
+test a_cycle_in_the_relationship_graph_is_rejected_as_ambiguous ... ok
+test a_field_on_an_unrelated_table_is_rejected ... ok
+test an_inactive_relationship_is_rejected_and_named ... ok
+test a_field_reachable_only_from_the_one_side_is_rejected ... ok
+test two_relationships_between_the_same_tables_are_ambiguous ... ok
+test a_bidirectional_relationship_still_groups_by_lookup ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pivot_related_snowflake.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/6dca09fb8a01ef17/out/pivot_related_snowflake-6dca09fb8a01ef17)
+
+running 5 tests
+test a_dimension_row_without_fact_rows_is_not_a_group ... ok
+test the_grand_total_spans_the_fact_table_across_the_snowflake ... ok
+test a_filter_two_hops_away_restricts_the_fact_table ... ok
+test a_two_hop_related_field_groups_and_filters_through_both_hops ... ok
+test one_hop_and_two_hop_row_fields_mix ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pivot_related_star.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/5452a02f96b98f81/out/pivot_related_star-5452a02f96b98f81)
+
+running 8 tests
+test an_empty_dimension_table_groups_every_fact_row_as_blank ... ok
+test a_duplicate_dimension_key_resolves_to_the_lowest_row_and_never_doubles_a_fact_row ... ok
+test related_row_field_groups_by_the_dimension_value ... ok
+test two_dimensions_cross_tabulate_with_two_measures ... ok
+test same_table_fields_are_unchanged_by_the_relationships ... ok
+test a_filter_on_a_dimension_field_restricts_the_fact_table ... ok
+test related_grouping_survives_an_unfaithful_model ... ok
+test two_related_row_fields_order_blank_first_and_total_every_fact_row ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pivot_table.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/896e5a71ee1a5f5c/out/pivot_table-896e5a71ee1a5f5c)
+
+running 18 tests
+test blank_groups_are_their_own_group ... ok
+test empty_model_reports_unknown_measure ... ok
+test blank_column_groups_are_labeled ... ok
+test column_subtotals_and_grand_total_columns ... ok
+test compact_layout_collapses_row_fields_and_labels_blanks ... ok
+test compact_layout_indents_nested_rows ... ok
+test invalid_fields_are_reported_not_panicked ... ok
+test filters_keep_only_allowed_values ... ok
+test outline_layout_blanks_repeated_ancestors_and_names_subtotals ... ok
+test rendering_is_bounded_by_max_cells ... ok
+test row_and_column_cross_tab_puts_column_groups_in_columns ... ok
+test row_subtotals_and_grand_total ... ok
+test same_field_in_rows_and_columns_blanks_off_diagonal_cells ... ok
+test simple_rows_render_one_row_per_distinct_value ... ok
+test several_values_produce_one_column_per_measure ... ok
+test grand_total_row_is_skipped_without_row_fields ... ok
+test a_dense_relationship_graph_reports_ambiguity_instead_of_searching_forever ... ok
+test pivot_cross_is_bounded_by_max_cells ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/statements.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/458a2618bf9d7e06/out/statements-458a2618bf9d7e06)
+
+running 28 tests
+test comments_and_whitespace_do_not_separate_statements ... ok
+test define_requires_a_following_evaluate ... ok
+test define_function_takes_parameter_types_subtypes_modes_and_defaults ... ok
+test define_column_accepts_a_parenthesized_var_return ... ok
+test define_var_is_query_scoped_and_has_no_return ... ok
+test define_measure_column_and_table ... ok
+test definitions_are_only_allowed_inside_define_and_before_evaluate ... ok
+test expression_var_return_nests_and_accepts_parentheses ... ok
+test expression_var_return_parses_and_prints ... ok
+test densify_is_last_and_takes_a_string ... ok
+test evaluate_keeps_the_simple_form ... ok
+test function_definitions_accept_empty_parameter_lists_and_dotted_names ... ok
+test multiple_evaluate_statements_are_separated_by_keywords_only ... ok
+test mparameter_accepts_scalar_and_table_values ... ok
+test optional_trailing_semicolon_is_accepted ... ok
+test order_by_and_start_at_are_not_axes_and_vice_versa ... ok
+test order_by_takes_expressions_and_optional_directions ... ok
+test full_query_round_trips_and_keeps_every_clause ... ok
+test return_without_var_and_var_without_return_are_rejected ... ok
+test quoted_and_bracketed_names_keep_their_style ... ok
+test start_at_accepts_literals_and_parameters ... ok
+test start_at_literals_include_numbers_booleans_and_datetimes ... ok
+test start_at_requires_order_by_and_at_most_one_value_per_item ... ok
+test variable_names_cannot_be_delimited_and_parameter_types_are_checked ... ok
+test visual_shape_accepts_one_axis_and_omitted_densify ... ok
+test statement_keywords_are_case_insensitive ... ok
+test visual_shape_requires_table_and_valid_axis_clauses ... ok
+test visual_shape_with_both_axes_groups_totals_order_and_densify ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/storage.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/5ade68161b739db4/out/storage-5ade68161b739db4)
+
+running 9 tests
+test aggregates_skip_blanks_but_count_distinct_blanks ... ok
+test blank_columns_handle_every_aggregate ... ok
+test construction_and_lookup_failures_are_bounded ... ok
+test builds_tables_with_stable_ids_and_inferred_types ... ok
+test min_and_max_skip_nan_and_blank_cells ... ok
+test string_columns_are_dictionary_encoded ... ok
+test filters_by_value_set_including_blanks_and_duplicates ... ok
+test relationship_indexes_map_keys_to_row_ids ... ok
+test values_round_trip_for_every_representation ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/storage_compression_encoding.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/61aa62dba33a27e8/out/storage_compression_encoding-61aa62dba33a27e8)
+
+running 7 tests
+test short_columns_keep_the_plain_representation ... ok
+test low_cardinality_and_run_columns_compress_and_high_entropy_columns_do_not ... ok
+test for_each_value_scans_without_materializing_scalars ... ok
+test filters_and_distinct_paths_read_packed_codes ... ok
+test subset_sums_are_order_independent_and_match_scalar_arithmetic ... ok
+test aggregates_match_the_generator_for_run_and_packed_columns ... ok
+test every_value_decodes_exactly_including_blanks ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/storage_compression_footprint.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/ca9718e7548142f0/out/storage_compression_footprint-ca9718e7548142f0)
+
+running 5 tests
+test a_constant_column_costs_no_code_bytes ... ok
+test totals_are_the_sum_of_the_parts ... ok
+test a_high_entropy_column_does_not_grow_beyond_its_payload_and_bitmap ... ok
+test run_length_and_packed_columns_account_for_far_less_than_their_logical_size ... ok
+test accounting_is_reproducible ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/storage_integrity_cycles.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/0fcadf17cd28ee29/out/storage_integrity_cycles-0fcadf17cd28ee29)
+
+running 8 tests
+test a_bidirectional_relationship_adds_the_reverse_edge ... ok
+test a_three_table_cycle_is_reported_by_name ... ok
+test a_two_fact_model_with_shared_dimensions_has_no_cycle ... ok
+test an_acyclic_star_has_no_cycle_finding ... ok
+test an_inactive_relationship_cannot_close_a_chain ... ok
+test a_self_relationship_is_a_cycle ... ok
+test cycles_are_capped ... ok
+test a_long_acyclic_chain_is_walked_iteratively ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/storage_integrity_report.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/45f08e9d341cfa0a/out/storage_integrity_report-45f08e9d341cfa0a)
+
+running 10 tests
+test a_clean_star_schema_reports_nothing ... ok
+test duplicate_table_names_are_reported_first ... ok
+test one_to_one_and_reversed_relationships_are_warnings_not_errors ... ok
+test hostile_model_reports_orphans_duplicates_blanks_and_invalid_cardinality ... ok
+test big_orphan_sets_are_capped_but_counted_in_full ... ok
+test bidirectional_and_inactive_flags_are_reported_verbatim ... ok
+test unknown_endpoints_are_reported_instead_of_failing ... ok
+test the_storage_entry_point_agrees_with_the_model_entry_point ... ok
+test ragged_rows_treat_missing_cells_as_blank_keys_on_both_entry_points ... ok
+test report_accessors_group_the_findings ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/parse.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/222cc0dd9321d7c2/out/parse-222cc0dd9321d7c2)
+
+running 1 test
+test tests::query_only_keywords_stay_on_the_query_parser ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests gridcraft_dax
+
+running 2 tests
+test crates/dax/src/lib.rs - (line 13) ... ok
+test crates/dax/src/storage.rs - storage (line 72) ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.14s; merged doctests compilation took 0.14s

@@ -1,0 +1,19 @@
+[package]
+name = "nekooffice-gridcraft-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "NKO-009 Gridcraft fixed-revision build/format/recalc probe (no product integration)"
+
+# Own workspace: keep the spike independent from NekoWite's root workspace.
+[workspace]
+
+[dependencies]
+gridcraft-core = { path = "../../references/nekooffice/gridcraft/crates/core" }
+gridcraft-functions = { path = "../../references/nekooffice/gridcraft/crates/functions" }
+gridcraft-formula = { path = "../../references/nekooffice/gridcraft/crates/formula" }
+gridcraft-model = { path = "../../references/nekooffice/gridcraft/crates/model" }
+gridcraft-calc = { path = "../../references/nekooffice/gridcraft/crates/calc" }
+gridcraft-xlsx = { path = "../../references/nekooffice/gridcraft/crates/xlsx" }
+gridcraft-engine = { path = "../../references/nekooffice/gridcraft/crates/engine" }
+zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }

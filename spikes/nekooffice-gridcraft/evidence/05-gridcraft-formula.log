@@ -1,0 +1,135 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.11s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-formula/100193c7f4c4e1b7/out/gridcraft_formula-100193c7f4c4e1b7)
+
+running 52 tests
+test tests::column_starting_with_at_round_trips ... ok
+test tests::copy_shift ... ok
+test tests::errors ... ok
+test tests::delete_sheet_shrinks_3d_span ... ok
+test tests::combining_marks_in_unquoted_sheet_prefixes_keep_source_spans ... ok
+test tests::copy_transpose ... ok
+test tests::default_dialect_prints_excel_text_unchanged ... ok
+test tests::moves_and_renames ... ok
+test tests::insert_delete ... ok
+test tests::moves_between_sheets ... ok
+test tests::insert_delete_cells ... ok
+test tests::intersection_with_deleted_operand_reparses ... ok
+test tests::missing_closing_parentheses_are_closed_and_errors_describe_the_typed_text ... ok
+test tests::no_panic_on_garbage ... ok
+test tests::number_literal_too_large_for_f64_is_a_parse_error ... ok
+test tests::normalises ... ok
+test tests::precedence ... ok
+test tests::print_with_a_dialect ... ok
+test tests::quoted_sheet_qualified_name_keeps_quotes ... ok
+test tests::parse_tokens_accepts_only_what_prints_back ... ok
+test tests::r1c1 ... ok
+test tests::references ... ok
+test tests::range_end_repeating_sheet_name_round_trips ... ok
+test tests::parse_tokens_refuses_hostile_tokens ... ok
+test tests::rename_sheet_updates_qualified_names ... ok
+test tests::reference_shapes_print_unchanged ... ok
+test tests::single_is_the_implicit_intersection_operator ... ok
+test tests::spans ... ok
+test tests::sheet_names_excel_quotes_stay_quoted ... ok
+test tests::struct_column_keeps_edge_spaces ... ok
+test tests::roundtrips ... ok
+test tests::spill_operator ... ok
+test workbook_refs::tests::unquoted_sheet_names_accept_punctuation_without_crossing_operators ... ok
+test tests::three_d_span_and_cell_start_still_lex_as_span ... ok
+test tests::trim_references ... ok
+test tests::unbracketed_this_row_column ... ok
+test tests::parse_tokens_reads_another_syntaxs_tokens ... ok
+test tests::trim_references_adjust ... ok
+test tests::walk_is_preorder_and_map_is_postorder_left_to_right ... ok
+test workbook_refs::tests::implicit_intersection_keeps_its_string_operand_out_of_workbook_ordinals ... ok
+test workbook_refs::tests::recognises_workbook_ordinals_without_reading_text_or_table_columns ... ok
+test workbook_refs::tests::unquoted_sheet_names_can_contain_an_open_parenthesis_before_a_quote ... ok
+test workbook_refs::tests::unterminated_double_quotes_do_not_hide_later_workbook_ordinals ... ok
+test workbook_refs::tests::unquoted_sheet_names_keep_following_strings_out_of_workbook_ordinals ... ok
+test tests::wrappers_stacked_across_levels_are_bounded_as_a_whole ... ok
+test workbook_refs::tests::sheet_quotes_keep_double_quotes_out_of_string_delimiter_handling ... ok
+test workbook_refs::tests::unquoted_sheet_ranges_require_two_names_and_ignore_table_columns ... ok
+test tests::hostile_formulas_are_errors_not_stack_overflows ... ok
+test tests::formulas_longer_than_excel_allows_are_refused ... ok
+test tests::spanish_input_counts_left_operand_of_a_chain_at_the_same_depth ... ok
+test tests::longest_flat_chains_clone_compare_walk_and_adjust_without_deep_recursion ... ok
+test tests::prints_long_flat_chain_without_deep_recursion ... ok
+
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-formula/9b52968deeb6191f/out/it-9b52968deeb6191f)
+
+running 12 tests
+test adjust_oracle::adjust_corpus_matches_the_previous_implementation ... ignored, needs GRIDCRAFT_ADJUST_CORPUS
+test printer_roundtrip::number_near_f64_max_round_trips ... ok
+test adjust_oracle::unaffected_formula_is_returned_as_is ... ok
+test spanish_input::local_names_match_aliases_in_any_case_like_the_evaluator ... ok
+test spanish_input::locale_controls_decimal_list_array_separators_and_display ... ok
+test spanish_input::spanish_display_round_trips_text_containing_separators ... ok
+test spanish_input::spanish_input_preserves_defined_and_local_names ... ok
+test spanish_input::spanish_aliases_and_argument_separators ... ok
+test spanish_input::spanish_input_preserves_reference_and_array_syntax ... ok
+test spanish_input::spanish_input_accepts_flat_chains_as_long_as_excel ... ok
+test adjust_oracle::adjust_if_changed_reports_unchanged_exactly_when_nothing_moves ... ok
+test adjust_oracle::adjust_matches_the_previous_implementation_for_every_edit_kind ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/polish_input.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-formula/448457abeef352f8/out/polish_input-448457abeef352f8)
+
+running 8 tests
+test polish_bindings_match_non_ascii_case ... ok
+test polish_aliases_never_shadow_another_english_function ... ok
+test polish_table_specifiers_and_separator ... ok
+test polish_decimal_comma_arrays_and_display ... ok
+test polish_input_preserves_defined_names_and_files_stay_english ... ok
+test polish_error_values ... ok
+test polish_names_beyond_the_common_functions ... ok
+test polish_aliases_and_argument_separators ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests gridcraft_formula
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,177 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling gridcraft-chart v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/chart)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3.61s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-chart/5573d57f0238a676/out/gridcraft_chart-5573d57f0238a676)
+
+running 125 tests
+test raster::tests::fills_stop_when_the_work_allowance_is_spent ... ok
+test render::kinds::quartile_tests::box_whisker_default_quartiles_are_exclusive ... ok
+test render::kinds::quartile_tests::quartile_methods_and_short_samples ... ok
+test render::lines::smooth_tests::decimate_area_preserves_paired_vertical_strips ... ok
+test render::lines::smooth_tests::long_runs_are_smoothed_uniformly_within_the_cap ... ok
+test render::cartesian::tests::empty_series_get_no_span_entries ... ok
+test render::lines::smooth_tests::spline_overshoot_is_clamped_to_the_plot ... ok
+test render::perf_tests::a_multiline_label_keeps_its_fitting_prefix ... ok
+test render::perf_tests::fit_measures_logarithmically ... ok
+test render::lines::smooth_tests::decimate_area_preserves_extrema_across_3000_columns ... ok
+test tests::a_multi_level_category_block_draws_its_innermost_level ... ok
+test render::perf_tests::squarify_matches_reference ... ok
+test resolve::explicit_style_palette_tests::explicit_style_palette_boundaries ... ok
+test tests::a_huge_trendline_forecast_does_not_collapse_the_columns ... ok
+test render::perf_tests::legend_capacity_is_never_below_the_entries_drawn ... ok
+test tests::a_series_named_by_a_name_on_a_sheet_with_a_bang_resolves ... ok
+test tests::a_series_name_with_an_apostrophe_is_not_volatile ... ok
+test tests::a_series_named_by_a_name_on_a_sheet_with_an_apostrophe_resolves ... ok
+test tests::box_whisker_draws_each_series_quartile_method ... ok
+test tests::box_and_stock_charts_honour_the_gridlines_flag ... ok
+test tests::area_charts_draw_source_value_labels_only_when_enabled ... ok
+test raster::tests::many_short_edges_scan_only_their_rows ... ok
+test tests::dense_bar_sparklines_keep_a_hole_left_by_missing_values_and_zeros ... ok
+test tests::doughnut_legend_names_categories_and_matches_every_ring ... ok
+test tests::data_table::table_columns_align_with_plot_and_keep_missing_values_blank ... ok
+test tests::doughnut_one_pixel_rings_skip_the_separator_stroke ... ok
+test tests::budget::clean_data_is_rendered_without_a_copy ... ok
+test tests::doughnut_with_many_series_still_draws_the_outer_rings ... ok
+test tests::data_table::table_keys_for_100_percent_stacked_lines_use_line_swatches ... ok
+test tests::degenerate_trendlines_fit_nothing ... ok
+test render::perf_tests::side_legend_matches_old_column_width_and_stops_measuring_at_the_cap ... ok
+test tests::doughnut_draws_each_series_as_a_ring ... ok
+test tests::doughnut_first_slice_angle_rotates_the_start ... ok
+test render::lines::smooth_tests::gap_separated_runs_share_one_smoothing_budget ... ok
+test tests::drawing_and_resolving_agree_on_the_combo_plot_kind ... ok
+test tests::every_kind_renders_sanely ... ok
+test tests::axis_labels_use_number_format ... ok
+test tests::budget::trendlines_are_limited_per_chart ... ok
+test tests::budget::stacked_hairline_bars_do_not_fill_the_gap_between_disjoint_spans ... ok
+test tests::data_table::combo_table_keys_use_each_series_index ... ok
+test tests::excel_chart_styles_depend_on_series_count ... ok
+test tests::edge_cases_never_panic ... ok
+test tests::data_table::dense_and_tiny_tables_are_bounded_and_explicit ... ok
+test tests::excel_chart_styles_use_measured_point_palette ... ok
+test tests::dense_translucent_sparklines_keep_each_bar_for_compositing ... ok
+test tests::funnel_value_labels_follow_the_data_labels_flag ... ok
+test tests::hundred_percent_stacked_lines_end_each_category_at_its_total ... ok
+test tests::explicit_excel_styles_set_line_stroke_width ... ok
+test tests::line_chart_draws_trendline_forecast_and_labels ... ok
+test tests::histogram_boundary_values_match_interval_labels ... ok
+test tests::explicit_style_nine_draws_white_column_outlines ... ok
+test tests::data_table::table_borders_are_independent_and_multilevel_headers_are_kept ... ok
+test tests::long_series::merged_bars_leave_data_labels_visible ... ok
+test tests::computed_indirect_is_volatile_only_when_a_name_is ... ok
+test tests::explicit_chart_styles_preserve_custom_series_colors ... ok
+test tests::explicit_chart_styles_use_distinct_default_colors ... ok
+test tests::data_table::tables_draw_source_values_for_every_supported_chart_kind ... ok
+test tests::hundred_percent_stacked_areas_fill_each_category_to_its_total ... ok
+test tests::linear_trendline_matches_least_squares ... ok
+test tests::legend_counts ... ok
+test tests::long_series::marks_are_merged_only_closer_than_a_physical_pixel ... ok
+test tests::long_line_sparklines_keep_each_pixel_columns_highest_and_lowest_point ... ok
+test tests::long_series::thin_pie_slices_advance_the_next_visible_wedge ... ok
+test tests::negative_values_put_axis_below_zero ... ok
+test tests::nice_axis ... ok
+test tests::palette_beyond_six_series ... ok
+test tests::budget::clustered_hairline_series_keep_a_visible_strip ... ok
+test tests::narrow_style_9_bars_retain_visible_fill ... ok
+test tests::named_category_blocks_keep_their_levels_and_scope ... ok
+test raster::tests::dashed_geometry_stays_within_the_dash_budget ... ok
+test tests::pareto_bins_numbers_when_there_is_no_category_range ... ok
+test tests::moving_average_and_labels ... ok
+test tests::pareto_line_falls_back_to_the_second_theme_accent ... ok
+test tests::long_series::a_pie_legend_measures_only_the_entries_it_can_draw ... ok
+test tests::pareto_secondary_axis_is_fixed_at_100_percent ... ok
+test tests::parenthesized_name_titles_follow_cells_while_literal_titles_stay_literal ... ok
+test tests::budget::hairline_columns_are_merged_and_wide_ones_are_not ... ok
+test tests::pareto_skips_cumulative_line_for_signed_categories ... ok
+test tests::pareto_legend_uses_the_supplied_label ... ok
+test tests::scatter_trendlines_use_x_values_and_stay_in_the_plot ... ok
+test tests::pareto_sorts_categories_and_draws_the_cumulative_line ... ok
+test tests::rasterize_does_not_panic_on_negative_rect_extents ... ok
+test tests::rotated_wedges_cover_each_slice_once_without_overlap ... ok
+test tests::set_intercept_fits_through_it ... ok
+test tests::smooth_line_splits_at_gaps ... ok
+test tests::smooth_line_adds_interpolated_points_and_keeps_endpoints ... ok
+test tests::resolve_from_workbook ... ok
+test tests::scatter_with_text_x_values_numbers_the_points ... ok
+test tests::transformed_trendlines_recover_their_curves ... ok
+test tests::pie_points_follow_workbook_theme ... ok
+test tests::treemap_and_histogram_shapes ... ok
+test tests::pie_starts_at_twelve_clockwise ... ok
+test tests::polynomial_trendlines_are_stable ... ok
+test tests::union_series_references ... ok
+test tests::ticks_of_a_scale_off_the_step_grid_start_at_its_min ... ok
+test tests::two_level_categories_resolve_and_draw ... ok
+test tests::volatile_series_formulas_are_detected ... ok
+test tests::square_category_blocks_keep_their_declared_orientation_on_ties ... ok
+test raster::tests::oversized_polylines_build_no_segment_paths ... ok
+test trend::tests::moving_average_recomputes_a_window_whose_block_sums_overflow ... ok
+test trend::tests::fit_without_a_vec_per_point_is_bit_identical ... ok
+test tests::sparklines ... ok
+test tests::long_series::thin_pie_slices_with_visible_arcs_are_drawn ... ok
+test tests::rasterize_bar_center_has_bar_color ... ok
+test tests::volatile_defined_names_are_followed ... ok
+test trend::tests::linear_moving_average_matches_the_window_sums ... ok
+test tests::thousands_of_points_are_decimated ... ok
+test tests::pareto_caps_cumulative_line_and_markers ... ok
+test tests::slice_crossing_twelve_has_no_internal_seam ... ok
+test tests::volatile_names_are_followed_through_literal_indirect_and_question_marks ... ok
+test tests::dense_column_sparklines_merge_per_pixel_column_and_keep_their_tallest_bar ... ok
+test tests::doughnut_wedge_budget_bounds_many_series_and_categories ... ok
+test resolve::label_budget_tests::category_labels_share_one_byte_budget ... ok
+test tests::long_series::a_pie_of_slices_too_thin_to_draw_alone_still_closes ... ok
+test tests::fuzz_random_data_and_sizes ... ok
+test resolve::label_budget_tests::discarded_levels_do_not_spend_the_label_budget ... ok
+test tests::long_series::the_last_of_30000_points_is_drawn ... ok
+test tests::budget::the_point_budget_keeps_every_series_with_fewer_points ... ok
+test render::perf_tests::fit_matches_linear_reference ... ok
+test resolve::tests::a_long_reference_is_clipped_before_it_is_evaluated ... ok
+test tests::budget::multi_level_categories_keep_their_levels_under_the_point_cap ... ok
+test resolve::tests::clipping_does_not_change_the_points ... ok
+test tests::budget::multi_level_categories_longer_than_the_cap_are_cut_together_with_their_levels ... ok
+test tests::budget::resolve_keeps_every_series_within_the_point_budget ... ok
+test tests::long_series::merged_shapes_keep_the_picture_with_fewer_shapes ... ok
+
+test result: ok. 125 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+   Doc-tests gridcraft_chart
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

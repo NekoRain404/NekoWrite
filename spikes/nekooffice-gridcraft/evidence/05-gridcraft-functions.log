@@ -1,0 +1,294 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling regex-syntax v0.8.11
+   Compiling aho-corasick v1.1.5
+   Compiling regex-automata v0.4.18
+   Compiling regex v1.13.1
+   Compiling gridcraft-functions v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/functions)
+    Finished `test` profile [optimized + debuginfo] target(s) in 5.88s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-functions/6c2018cd2c7d125e/out/gridcraft_functions-6c2018cd2c7d125e)
+
+running 238 tests
+test criteria::tests::blank_criteria ... ok
+test criteria::tests::text_criteria ... ok
+test criteria::tests::wildcards ... ok
+test criteria::tests::typed_criteria ... ok
+test date::tests::construct ... ok
+test date::tests::date_lifting ... ok
+test database::tests::matching_stops_asking_computed_criteria_when_exhausted ... ok
+test date::tests::datedif_units ... ok
+test date::tests::system_1904 ... ok
+test date::tests::month_math ... ok
+test date::tests::day_counts ... ok
+test date::tests::date_text_arguments_use_the_workbook_date_system ... ok
+test date::tests::text_conversion ... ok
+test database::tests::dget_skips_empty_fields ... ok
+test date::tests::datevalue_uses_the_context_region ... ok
+test date::tests::regional_datevalue_and_timevalue_respect_the_date_system ... ok
+test database::tests::simple_criteria ... ok
+test database::tests::empty_string_criterion ... ok
+test date::tests::fictitious_1900_02_29 ... ok
+test date::tests::date_text_functions_share_regional_names_and_year_first_order ... ok
+test date::tests::edate_eomonth_early_1900 ... ok
+test date::tests::isoweek_at_calendar_start ... ok
+test date::tests::parts ... ok
+test date::tests::regional_date_text_does_not_change_other_functions_text_coercion ... ok
+test database::tests::orchard ... ok
+test database::tests::dget_and_empty ... ok
+test date::tests::weekdays ... ok
+test date::tests::time_negative ... ok
+test date::tests::working_days ... ok
+test date::tests::yearfrac_actual_average_year_ignores_fictitious_1900_leap_day ... ok
+test date::tests::yearfrac_bases ... ok
+test date::tests::yearfrac_basis0_feb_end_to_31 ... ok
+test date::tests::yearfrac_basis1_final_supported_year_counts_whole_year ... ok
+test date::tests::yearfrac_rejects_negative_fractional_basis ... ok
+test dynamic::tests::filter ... ok
+test dynamic::tests::groupby ... ok
+test dynamic::tests::pivotby ... ok
+test dynamic::tests::groupby_total_depth_adds_subtotals ... ok
+test dynamic::tests::sequence_and_rand ... ok
+test dynamic::tests::sort ... ok
+test dynamic::tests::sort_orders_numbers_exactly ... ok
+test dynamic::tests::sortby ... ok
+test dynamic::tests::stacking ... ok
+test dynamic::tests::take_drop_choose_expand ... ok
+test dynamic::tests::unique ... ok
+test dynamic::tests::wrapping ... ok
+test dynamic::tests::unique_keeps_rows_containing_separator_apart ... ok
+test engineering::tests::bits ... ok
+test engineering::tests::delta_gestep_erf ... ok
+test engineering::tests::base_conversions ... ok
+test engineering::tests::convert_units ... ok
+test engineering::tests::bessel ... ok
+test ets::tests::interpolation_preserves_gaps_and_endpoint_values ... ok
+test ets::tests::documented_errors ... ok
+test ets::tests::interpolation_lookahead_work_is_linear ... ok
+test ets::tests::timelines_continue_past_their_last_point ... ok
+test ets::tests::seasonal_series_is_detected_and_continued ... ok
+test financial::tests::accrint_calc_method_false_keeps_accrual_before_the_last_coupon ... ok
+test ets::tests::monthly_dates_missing_points_and_duplicates ... ok
+test ets::tests::straight_line_forecasts_exactly ... ok
+test financial::tests::accrint_calc_method_false_settling_before_the_start_matches_true ... ok
+test financial::tests::accrint_calc_method_false_starts_one_period_before_first_interest ... ok
+test financial::tests::accrint_calc_method_false_with_the_preceding_coupon_before_the_epoch ... ok
+test financial::tests::accrint_does_not_look_past_the_last_coupon_needed ... ok
+test financial::tests::accrintm_equal_dates_accrue_zero ... ok
+test financial::tests::amordegrc_does_not_accumulate_rounding ... ok
+test financial::tests::accrintm_scales_before_par_times_rate_overflows ... ok
+test financial::tests::amordegrc_first_period_stops_at_salvage ... ok
+test financial::tests::coupons ... ok
+test financial::tests::blank_cash_flows_follow_excel_for_xirr_and_xnpv ... ok
+test financial::tests::depreciation ... ok
+test engineering::tests::complex_numbers ... ok
+test financial::tests::disc_basis_1_across_years_matches_excel ... ok
+test financial::tests::discount_securities_reject_omitted_required_arguments ... ok
+test financial::tests::euroconvert ... ok
+test financial::tests::ipmt_ppmt_terminal_period ... ok
+test financial::tests::lifting ... ok
+test financial::tests::irr_follows_excel ... ok
+test financial::tests::maturity_securities_count_us_30_360_from_issue ... ok
+test financial::tests::odd_last_keeps_its_1904_results ... ok
+test financial::tests::odd_periods_on_actual_day_bases_follow_excel ... ok
+test financial::tests::odd_last_rejects_a_last_interest_before_the_first_maturity_anniversary_of_1900 ... ok
+test financial::tests::pmt_edge_cases_follow_excel ... ok
+test financial::tests::pmt_matches_excel_within_a_few_ulps ... ok
+test financial::tests::odd_periods ... ok
+test ets::tests::noisy_series_statistics_are_consistent ... ok
+test financial::tests::cash_flows ... ok
+test financial::tests::discount_securities_read_iso_date_text_in_the_1904_system ... ok
+test financial::tests::negative_fractional_basis_is_rejected ... ok
+test financial::tests::pricemat_discounts_before_overflowing ... ok
+test financial::tests::received_errors_at_a_non_positive_denominator ... ok
+test financial::tests::securities_read_dates_in_the_1904_system ... ok
+test financial::tests::securities ... ok
+test financial::tests::tbill_zero_price_discount_boundary_matches_excel ... ok
+test financial::tests::tbilleq_366_day_leap_year_matches_excel ... ok
+test financial::tests::thirty_360_counts_serial_0_as_day_0 ... ok
+test financial::tests::tvm ... ok
+test financial::tests::us_30_360_does_not_end_february_on_serial_60 ... ok
+test financial::tests::rate_follows_excel_iteration ... ok
+test financial::tests::xirr_rejects_a_boolean_guess ... ok
+test financial::tests::yieldmat_survives_intermediate_overflow ... ok
+test financial::tests::xirr_follows_excel_bisection ... ok
+test financial::tests::yieldmat_zero_30_360_days_is_zero ... ok
+test financial::tests::yield_is_num_where_newton_cannot_reach_a_negative_root ... ok
+test ets::tests::series_completes_a_long_gap_at_the_missing_point_limit ... ok
+test info::tests::conditionals ... ok
+test info::tests::is_functions ... ok
+test info::tests::logical ... ok
+test info::tests::type_error_n ... ok
+test info::tests::web_and_cube ... ok
+test lift::tests::broadcasts_row_and_column ... ok
+test lift::tests::lifted_array_results_count_against_the_budget ... ok
+test lift::tests::lifted_period_loops_do_not_charge_rejected_calls ... ok
+test lift::tests::lifted_period_loops_stop_past_their_work_budget ... ok
+test lift::tests::mismatched_sizes_pad_with_na ... ok
+test lookup::tests::index ... ok
+test lookup::tests::lookups_compare_numbers_exactly ... ok
+test lift::tests::value_arg_table_names_registered_scalar_positions ... ok
+test lookup::tests::match_fn ... ok
+test lookup::tests::shape_and_address ... ok
+test lookup::tests::xlookup ... ok
+test lookup::tests::xmatch_and_xlookup_treat_a_blank_reference_as_blank ... ok
+test lift::tests::value_params_reject_multi_cell_references ... ok
+test lookup::tests::hlookup ... ok
+test math::tests::combinatorics ... ok
+test dynamic::tests::pivotby_size_check_counts_column_header_rows ... ok
+test lookup::tests::xmatch ... ok
+test math::tests::criteria_cut_inside_a_surrogate_pair ... ok
+test lookup::tests::vlookup ... ok
+test math::tests::lifting ... ok
+test lookup::tests::xlookup_binary_search_observed ... ok
+test math::tests::matrices ... ok
+test math::tests::mod_quotient_limit ... ok
+test math::tests::minverse_tiny_pivot_keeps_unrelated_entries ... ok
+test math::tests::criteria_functions ... ok
+test math::tests::percentof ... ok
+test math::tests::random ... ok
+test math::tests::number_systems ... ok
+test lookup::tests::lookup_fn ... ok
+test math::tests::criteria_over_255_utf16_units_follow_excel ... ok
+test math::tests::arithmetic ... ok
+test math::tests::minverse_scale_relative ... ok
+test math::tests::sumproduct_scalar_arguments ... ok
+test math::tests::rounding ... ok
+test math::tests::sums ... ok
+test math::tests::roman_forms_two_and_three_match_excel ... ok
+test params::tests::signatures_give_optional_and_repeating_parameters ... ok
+test math::tests::criteria_over_255_chars_are_value_errors_with_one_pair_and_truncated_with_more ... ok
+test math::tests::minverse_times_matrix_is_identity ... ok
+test params::tests::blank_fields_at_the_end_are_left_out ... ok
+test params::tests::descriptions_ignore_the_index ... ok
+test params::tests::a_filled_last_instance_offers_another ... ok
+test params::tests::explicit_blank_arguments_of_a_given_call_are_written_back ... ok
+test special::tests::error_fn ... ok
+test special::tests::gamma_fn ... ok
+test special::tests::incomplete ... ok
+test stat::tests::binom_and_poisson_edge_cases ... ok
+test stat::tests::averages_and_counts ... ok
+test math::tests::gcd_and_lcm_reject_negative_fractions_before_truncation ... ok
+test stat::tests::f_distributions_accept_ten_billion_degrees ... ok
+test stat::tests::aggregate_helper ... ok
+test math::tests::trig ... ok
+test stat::tests::linest_drops_collinear_columns ... ok
+test stat::tests::linest_family ... ok
+test lift::tests::single_cell_unwraps_and_arity ... ok
+test stat::tests::binom_and_poisson_match_exact_decimal_references ... ok
+test stat::tests::continuous ... ok
+test stat::tests::linest_ill_conditioned_polynomial_is_exact ... ok
+test stat::tests::frequency_prob ... ok
+test stat::tests::gamma_density_at_zero_shape_one_is_num ... ok
+test stat::tests::hypgeom_dist_out_of_support_clamps ... ok
+test stat::tests::linest_large_offset_regressors_recover_the_line ... ok
+test stat::tests::logest_is_linest_of_ln_y ... ok
+test dynamic::tests::row_key_equality_matches_per_cell_equality ... ok
+test dynamic::tests::groupby_subtotals_past_the_size_limit_are_refused_before_they_are_built ... ok
+test math::tests::minverse_sparse_times_matrix_is_identity ... ok
+test stat::tests::discrete ... ok
+test stat::tests::linest_noisy_fits_match_exact_rational_least_squares ... ok
+test stat::tests::min_max_order ... ok
+test stat::tests::mode_scalar_arguments ... ok
+test stat::tests::mode_skips_typed_text_and_logicals ... ok
+test stat::tests::median_finite_midpoint_does_not_overflow ... ok
+test stat::tests::pairs_and_regression ... ok
+test stat::tests::normal ... ok
+test stat::tests::percentiles ... ok
+test stat::tests::spread ... ok
+test stat::tests::median_midpoint_keeps_small_values_and_argument_semantics ... ok
+test stat::tests::t_density_is_stable_for_large_degrees ... ok
+test stat::tests::t_dist_zero_degrees_error_depends_on_mode ... ok
+test stat::tests::t_inv_zero_probability_returns_div0 ... ok
+test stat::tests::t_inv_2t_zero_probability_depends_on_degrees_of_freedom ... ok
+test stat::tests::weibull_density_at_zero_is_zero ... ok
+test tests::nan_index_is_a_value_error ... ok
+test stat::tests::t_chi_f ... ok
+test text::tests::bahttext ... ok
+test tests::registry_is_consistent ... ok
+test text::tests::codes ... ok
+test text::tests::numbervalue_separator_only_and_currency ... ok
+test text::tests::before_after ... ok
+test lookup::tests::approximate_match_follows_bisection ... ok
+test text::tests::slicing ... ok
+test text::tests::split ... ok
+test text::tests::substitute_replace_rept ... ok
+test text::tests::dollar_keeps_negative_sign_when_nonnegative_precision_rounds_to_zero ... ok
+test text::tests::find_search ... ok
+test text::tests::fixed_and_dollar_output_limits ... ok
+test dynamic::tests::sort_unique_filter_match_row_copies ... ok
+test text::tests::numbers_from_text ... ok
+test util::tests::aggregate_numbers ... ok
+test text::tests::to_text ... ok
+test text::tests::numbervalue_percent_signs ... ok
+test text::tests::concat_family ... ok
+test util::tests::rounding ... ok
+test text::tests::value_observed ... ok
+test text::tests::case_and_cleanup ... ok
+test text::tests::regex ... ok
+test tests::regexreplace_bounds_its_result ... ok
+test text::tests::split_rejects_oversized_padded_grid ... ok
+test text::tests::template_expands_like_regex ... ok
+test text::tests::textjoin_stops_at_the_text_cap ... ok
+test stat::tests::binom_inv_huge_trials_returns ... ok
+test stat::tests::linest_family_caps_regressor_count ... ok
+test dynamic::tests::output_size_checked_before_padding ... ok
+test tests::hostile_inputs_never_panic ... ok
+test lift::tests::lifted_period_loops_charge_only_the_text_they_reach ... ok
+test lift::tests::lifted_criteria_aggregates_stop_past_their_work_budget ... ok
+test financial::tests::odd_periods_survive_hostile_input ... ok
+test math::tests::minverse_diagonal_skips_off_diagonal_factors ... ok
+test date::tests::workday_over_many_consecutive_holidays ... ok
+test lift::tests::lifted_lookups_stop_past_their_work_budget ... ok
+test database::tests::selection_work_is_bounded ... ok
+test dynamic::tests::sort_drops_repeated_sort_indices ... ok
+test stat::tests::selection_matches_full_sort_bit_for_bit ... ok
+test dynamic::tests::pivotby_totals_with_many_groups ... ok
+test text::tests::delimiter_matching_stays_bounded ... ok
+test stat::tests::frequency_and_mode_scale_with_their_inputs ... ok
+test dynamic::tests::unique_keeps_keys_per_distinct_row ... ok
+test lift::tests::lifted_period_loops_charge_the_text_they_parse ... ok
+
+test result: ok. 238 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.45s
+
+   Doc-tests gridcraft_functions
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,133 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling smallvec v1.16.2
+   Compiling bytemuck_derive v1.12.1
+   Compiling serde v1.0.229
+   Compiling craft-stream-codecs v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling craft-pdf v0.1.0 (https://github.com/storytold/craft-libs?rev=d525cf04982a102cd219b437c96f4823b831d436#d525cf04)
+   Compiling bytemuck v1.25.2
+   Compiling font-types v0.12.6
+   Compiling read-fonts v0.41.0
+   Compiling skrifa v0.44.0
+   Compiling harfrust v0.12.0
+   Compiling gridcraft-pdf v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/pdf)
+    Finished `test` profile [optimized + debuginfo] target(s) in 9.46s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-pdf/87cc1742cab3a2f6/out/gridcraft_pdf-87cc1742cab3a2f6)
+
+running 71 tests
+test arabic::tests::a_bold_request_served_by_a_static_regular_face_is_emboldened ... ok
+test arabic::tests::bundled_faces_match_the_requested_weight ... ok
+test arabic::tests::coverage_counts_dandas_and_leaves_out_removed_controls ... ok
+test arabic::tests::fallback_mirrors_only_paired_ansi_punctuation ... ok
+test arabic::tests::joiners_and_dandas_stay_with_the_indian_script_text_they_follow ... ok
+test arabic::tests::line_breaks_never_use_the_embedded_face ... ok
+test arabic::tests::only_faces_that_allow_outline_subsets_are_embedded ... ok
+test symbol::tests::maths_symbols_are_encoded_with_their_widths ... ok
+test symbol::tests::every_encoded_character_has_a_width ... ok
+test tests::a_paragraph_separator_keeps_right_to_left_latin_on_one_line ... ok
+test tests::a_picture_the_page_holds_is_drawn_again_after_the_budget_is_spent ... ok
+test tests::all_zero_dash_is_drawn_solid ... ok
+test tests::ascii_info_strings_stay_literal_and_escaped ... ok
+test tests::cjk_in_a_right_to_left_cell_keeps_the_cid_font ... ok
+test tests::colour_components_match_the_float_formatting ... ok
+test tests::different_images_are_not_merged ... ok
+test tests::cjk_text_is_not_replaced_by_question_marks ... ok
+test tests::drawing_and_text ... ok
+test tests::finish_closes_open_saves ... ok
+test tests::hostile_inputs_never_panic ... ok
+test tests::hash_collisions_do_not_merge_images ... ok
+test tests::images_with_alpha ... ok
+test tests::images_decode_to_their_pixels ... ok
+test tests::identical_images_are_stored_once ... ok
+test tests::every_draw_method_survives_hostile_numbers ... ok
+test tests::image_bytes_are_bounded_across_pages ... ok
+test tests::info_strings_with_non_ascii_are_utf16be ... ok
+test tests::join_does_not_leak_from_polylines ... ok
+test tests::latin_extended_letters_use_the_latin_font ... ok
+test tests::minimal_document ... ok
+test tests::info_strings_are_capped ... ok
+test tests::non_finite_image_size_stores_nothing ... ok
+test tests::latin_extended_letters_use_each_faces_own_resource ... ok
+test tests::shared_run_length_preserves_pixels_at_packet_boundaries ... ok
+test tests::latin_extended_resources_give_every_glyph_a_width ... ok
+test tests::spreadsheet_context_is_first_character_not_first_strong ... ok
+test tests::save_nesting_is_limited_to_28 ... ok
+test tests::opaque_images_have_no_soft_mask ... ok
+test tests::run_length_roundtrip ... ok
+test tests::negative_and_nan_stroke_widths_become_zero ... ok
+test tests::many_alternating_runs_share_one_text_matrix ... ok
+test tests::style_tracking_follows_save_restore_and_pages ... ok
+test tests::symbol_text_is_never_shaped_as_arabic ... ok
+test tests::symbol_font_draws_maths_in_its_own_encoding ... ok
+test tests::uri_and_page_links_are_real_pdf_annotations ... ok
+test tests::unchanged_style_is_emitted_once ... ok
+test tests::explicit_rtl_standard_text_reorders_without_an_arabic_font ... ok
+test tests::widths ... ok
+test tests::a_danda_with_no_indian_letters_still_uses_an_indian_script_face ... ok
+test arabic::tests::an_unreadable_font_file_does_not_end_the_search ... ok
+test tests::arabic_text_respects_the_save_nesting_limit ... ok
+test tests::line_breaks_in_arabic_text_draw_as_spaces ... ok
+test tests::arabic_fallback_sets_latin_extended_a_in_the_extended_font ... ok
+test tests::no_procset ... ok
+test tests::latin_inside_arabic_text_declares_its_page_font ... ok
+test tests::arabic_is_shaped_and_preserved_or_falls_back_without_a_font ... ok
+test tests::arabic_explicit_base_changes_visual_order_and_preserves_logical_text ... ok
+test tests::cjk_inside_arabic_text_uses_the_cid_font ... ok
+test tests::a_character_the_indic_face_lacks_is_reported_missing ... ok
+test tests::indic_text_is_shaped_in_an_embedded_face ... ok
+test arabic::tests::no_bundled_or_installed_face_is_not_an_error ... ok
+test tests::indic_text_keeps_latin_in_the_standard_font_and_is_drawn_bold ... ok
+test tests::arabic_joining_marks_styles_and_rotation ... ok
+test tests::a_refused_legacy_face_gives_way_to_another_or_is_reported_missing ... ok
+test tests::many_distinct_images_on_one_page_are_not_compared_pairwise ... ok
+test tests::rtl_marked_text_limit_fails_without_appending_partial_content ... ok
+test tests::oversized_arabic_text_is_an_error_instead_of_partial_pdf ... ok
+test tests::arabic_subsets_split_after_255_character_codes ... ok
+test tests::structure_is_valid_for_all_documents ... ok
+test tests::new_writer_is_equivalent_to_the_old_one ... ok
+test tests::text_width_does_not_overflow ... ok
+
+test result: ok. 71 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+   Doc-tests gridcraft_pdf
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

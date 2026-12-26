@@ -1,0 +1,139 @@
+warning: unused workspace dependency `gridcraft-dax`
+  --> Cargo.toml:19:1
+   |
+19 | gridcraft-dax = { path = "crates/dax" }
+   | ^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `gridcraft-dax`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:79:1
+   |
+79 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/gridcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 4 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=2bb73d8a200c75634e547460124e6ed1b280547f#2bb73d8a)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling syn v2.0.119
+   Compiling digest v0.11.3
+   Compiling gridcraft-dax v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/dax)
+   Compiling gridcraft-core v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/core)
+   Compiling gridcraft-numfmt v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/numfmt)
+   Compiling gridcraft-functions v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/functions)
+   Compiling gridcraft-formula v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/formula)
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.1
+   Compiling phf_macros v0.11.3
+   Compiling thiserror-impl v1.0.69
+   Compiling phf v0.11.3
+   Compiling ratex-font v0.1.14
+   Compiling thiserror v1.0.69
+   Compiling ratex-lexer v0.1.14
+   Compiling ratex-parser v0.1.14
+   Compiling ratex-layout v0.1.14
+   Compiling gridcraft-math v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/math)
+   Compiling gridcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/model)
+   Compiling gridcraft-calc v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/calc)
+   Compiling gridcraft-chart v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/gridcraft/crates/chart)
+warning: unused dependency `log`
+  --> crates/calc/Cargo.toml:17:1
+   |
+17 | log = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `log`
+warning: `gridcraft-calc` (manifest) generated 1 warning
+warning: unused dependency `thiserror`
+  --> crates/core/Cargo.toml:13:1
+   |
+13 | thiserror = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `thiserror`
+warning: `gridcraft-core` (manifest) generated 1 warning
+    Finished `test` profile [optimized + debuginfo] target(s) in 31.06s
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-calc/4764d4224dfedea8/out/gridcraft_calc-4764d4224dfedea8)
+  Executable tests/polish_function_names.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-calc/51234b6e736e7353/out/polish_function_names-51234b6e736e7353)
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-chart/38716ccdea53450e/out/gridcraft_chart-38716ccdea53450e)
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-core/01d53b5a2754b1d2/out/gridcraft_core-01d53b5a2754b1d2)
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/db9ddf36a379360b/out/gridcraft_dax-db9ddf36a379360b)
+  Executable tests/aggregation.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/47f863d699a75820/out/aggregation-47f863d699a75820)
+  Executable tests/binder.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/a50667488d58da4c/out/binder-a50667488d58da4c)
+  Executable tests/catalog.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/fe2dd8469eb19b1a/out/catalog-fe2dd8469eb19b1a)
+  Executable tests/coverage.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/dbb02629db9771ab/out/coverage-dbb02629db9771ab)
+  Executable tests/data_types.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/d5b97a1766e17393/out/data_types-d5b97a1766e17393)
+  Executable tests/eval_aggregation.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/4e8fb379a66be1fc/out/eval_aggregation-4e8fb379a66be1fc)
+  Executable tests/eval_audit_dispatch.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/447b5cc015ee38ef/out/eval_audit_dispatch-447b5cc015ee38ef)
+  Executable tests/eval_audit_semantics.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/08426961c6cc9fe7/out/eval_audit_semantics-08426961c6cc9fe7)
+  Executable tests/eval_date_time.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/182750398d7aadc8/out/eval_date_time-182750398d7aadc8)
+  Executable tests/eval_information.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/bb981a95d4ba87c0/out/eval_information-bb981a95d4ba87c0)
+  Executable tests/eval_logical.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/3fd42d42753bb30c/out/eval_logical-3fd42d42753bb30c)
+  Executable tests/eval_math_trig.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/5ecd56aa92241d97/out/eval_math_trig-5ecd56aa92241d97)
+  Executable tests/eval_model_info.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/f970431c5c2043d5/out/eval_model_info-f970431c5c2043d5)
+  Executable tests/eval_storage_differential.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/e5c6d87fe5cb8956/out/eval_storage_differential-e5c6d87fe5cb8956)
+  Executable tests/eval_storage_fallback.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/62c992135642f85b/out/eval_storage_fallback-62c992135642f85b)
+  Executable tests/eval_storage_scale.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/cb410d54a633b351/out/eval_storage_scale-cb410d54a633b351)
+  Executable tests/eval_storage_wiring.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/f08752af51e674a1/out/eval_storage_wiring-f08752af51e674a1)
+  Executable tests/eval_time_ranges.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/808129da6023a055/out/eval_time_ranges-808129da6023a055)
+  Executable tests/eval_time_totals.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/ce5c1a372728ae1c/out/eval_time_totals-ce5c1a372728ae1c)
+  Executable tests/evaluator.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/5c5cdafe0ff9fcef/out/evaluator-5c5cdafe0ff9fcef)
+  Executable tests/functions_date_time.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/66f6dd1fe1f2a854/out/functions_date_time-66f6dd1fe1f2a854)
+  Executable tests/functions_filter.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/bacb558c59ed6d7b/out/functions_filter-bacb558c59ed6d7b)
+  Executable tests/functions_financial.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/f4f79e367c94a3bc/out/functions_financial-f4f79e367c94a3bc)
+  Executable tests/functions_information.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/1aeaaa7f4730cc17/out/functions_information-1aeaaa7f4730cc17)
+  Executable tests/functions_logical.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/5e87ee25637fb5db/out/functions_logical-5e87ee25637fb5db)
+  Executable tests/functions_math_trig.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/a9c8a05f3f8180a3/out/functions_math_trig-a9c8a05f3f8180a3)
+  Executable tests/functions_other.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/f310f42be4bb91b1/out/functions_other-f310f42be4bb91b1)
+  Executable tests/functions_parent_child.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/c4d400cd6d47797e/out/functions_parent_child-c4d400cd6d47797e)
+  Executable tests/functions_relationships.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/b4c43636fac566e8/out/functions_relationships-b4c43636fac566e8)
+  Executable tests/functions_statistical.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/7d91c34b72f23841/out/functions_statistical-7d91c34b72f23841)
+  Executable tests/functions_table_manipulation.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/fb2ee78e8299657c/out/functions_table_manipulation-fb2ee78e8299657c)
+  Executable tests/functions_text.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/ff29d9b3028b8a1a/out/functions_text-ff29d9b3028b8a1a)
+  Executable tests/functions_time_intelligence.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/9d9fe36283504c82/out/functions_time_intelligence-9d9fe36283504c82)
+  Executable tests/functions_visual_calculations.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/ca0748c089257947/out/functions_visual_calculations-ca0748c089257947)
+  Executable tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/76047c2257f16654/out/it-76047c2257f16654)
+  Executable tests/pivot_related_errors.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/473cee0995693d68/out/pivot_related_errors-473cee0995693d68)
+  Executable tests/pivot_related_snowflake.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/6dca09fb8a01ef17/out/pivot_related_snowflake-6dca09fb8a01ef17)
+  Executable tests/pivot_related_star.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/5452a02f96b98f81/out/pivot_related_star-5452a02f96b98f81)
+  Executable tests/pivot_table.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/896e5a71ee1a5f5c/out/pivot_table-896e5a71ee1a5f5c)
+  Executable tests/statements.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/458a2618bf9d7e06/out/statements-458a2618bf9d7e06)
+  Executable tests/storage.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/5ade68161b739db4/out/storage-5ade68161b739db4)
+  Executable tests/storage_compression_encoding.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/61aa62dba33a27e8/out/storage_compression_encoding-61aa62dba33a27e8)
+  Executable tests/storage_compression_footprint.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/ca9718e7548142f0/out/storage_compression_footprint-ca9718e7548142f0)
+  Executable tests/storage_integrity_cycles.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/0fcadf17cd28ee29/out/storage_integrity_cycles-0fcadf17cd28ee29)
+  Executable tests/storage_integrity_report.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/45f08e9d341cfa0a/out/storage_integrity_report-45f08e9d341cfa0a)
+  Executable unittests examples/parse.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-dax/222cc0dd9321d7c2/out/parse-222cc0dd9321d7c2)
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-formula/100193c7f4c4e1b7/out/gridcraft_formula-100193c7f4c4e1b7)
+  Executable tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-formula/9b52968deeb6191f/out/it-9b52968deeb6191f)
+  Executable tests/polish_input.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-formula/448457abeef352f8/out/polish_input-448457abeef352f8)
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-functions/69f5c52237112747/out/gridcraft_functions-69f5c52237112747)
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-math/8c2dc40f923c50ad/out/gridcraft_math-8c2dc40f923c50ad)
+  Executable tests/gate.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-math/c905d2bc0da70ce0/out/gate-c905d2bc0da70ce0)
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-model/81064b61a0d9243a/out/gridcraft_model-81064b61a0d9243a)
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-numfmt/d16e43e6224012bd/out/gridcraft_numfmt-d16e43e6224012bd)
+  Executable tests/poi_number_format_approx.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-numfmt/6f5313c7f6b7ea66/out/poi_number_format_approx-6f5313c7f6b7ea66)
+  Executable tests/render_equality.rs (apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/build/gridcraft-numfmt/01f7bf2f1b1b7725/out/render_equality-01f7bf2f1b1b7725)
