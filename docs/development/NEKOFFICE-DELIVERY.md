@@ -9354,6 +9354,13 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 
 ## 12. 修订记录
 
+### 2026-12-26 · NKO-125[准备片] 依赖直接边 HOLD 解除（主审批准 `cairo-rs`/`pangocairo` 直接边；未实现）
+
+- **依据**：NKO-125[准备片] 冻结卡 v4 主审决定 3 与 §7.4（"实施前 HOLD 待主审批准依赖直接边"）。主审复核当前根 `Cargo.lock` 含 `cairo-rs 0.22.11` 与 `pangocairo 0.22.9`（已由既有 gtk 依赖闭包锁定）。
+- **批准范围**：仅允许 `crates/nekooffice-platform/Cargo.toml` 的 Linux target dependencies 增加直接边 `cairo-rs = { version = "=0.22.11", features = ["pdf"] }` 与 `pangocairo = "=0.22.9"`；不新增其它 dependency、不改 workspace/其他 crate manifest。`Cargo.lock` 只允许 `nekooffice-platform` package dependencies 列表增加这两条边；**不得新增/升级/删除任何 `[[package]]` 或版本**；若 diff 超出、需联网抓取或锁变化，立即停止回报主审。
+- **边界**：不允许 Chrome/WebView/PDF.js/Electron/LibreOffice/TeX 进程或 shell 替代 Pango/Cairo；许可证判断延后。**未实现**，不完成 NKO-125/126/E-57/E-67/E-68。
+- **串行**：Writer 提交后由 integration owner（primary agent，`Cargo.lock` 串行 owner）串行落此依赖边与 `90_pdf.ids` / app 集成；与 卡 A/B 等共享 `crates/nekooffice-platform/Cargo.toml` 的改动不得并发。
+
 ### 2026-12-26 · NKO-120[LOK 输出配额原型 / 小 FSIZE 部分输出 / 输出文件与 claim 边界 spike]（代码/证据 741552a；不完成 NKO-120/116）
 
 - **位置/产物**：`spikes/nekooffice-lok/sandbox-probe/output-quota-probe/`：`src/{allowlist,bpf,bwrap,wire}.rs`（从 qualification-probe 只读复制；`bwrap.rs` 增 probe-only `hard4096-fsize=<bytes>` preset）、`src/{output_quota_probe,probe_core,supervisor,modes,quota_check,out_scan,scan_tests}.rs`、`run-output-quota.sh`、`evidence/`（SUMMARY/run-manifest/hashes 35 项/fixed-hashes/filter-hash/kernel-id/baseline-*/fsize-*/target-exists-*/quota-selftest/cleanup-check）；编译产物在 `target/nko-lok-output-quota-probe`（ignored）；`.work` 已删；allow-clone BPF `0082c432…` 1216B/152 insns 未变；固定 worker/kernel/fixtures hash 全 ok。
