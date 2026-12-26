@@ -6908,6 +6908,703 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **修复前后**：D2 `tdf149865`/`tdf146223` `notes_text` 2 项失败→通过（输出含 `sldNum`/`slidenum`/`a:fld`）；D1 `animation-sound-embedded.pptx` media 0→1、`timing_audio_counts=[1]`、导出含 `p:audio`/`p:sndTgt`/audio 关系、音频字节 SHA 与原 `ppt/media/audio1.wav` 相同（路径按既有 writer 归一为 `ppt/media/media1.wav`）；D9 3 个真实 ODP 从 `not a PPTX file` 变为 `sniff_odp=true` + 明确 `.odp` unsupported 错误；其余 7 个真实 PPTX 与生成 deck 无回归。
 - **仍开放**：D3 VML 回退、D6 任意未知/二进制 OPC 部件、D7 OLE embedding 路径重写、D8 JPEG 扩展名归一化；D1 仅 timing-only 根音频（effect 级声音/完整 cMediaNode 属性未覆盖）；D2 仅保留 `sldNum`（notes 其他自定义 shape/页眉页脚仍丢）；D9 仅拒绝，ODP 无实现；craft-libs 独立 workspace 测试未跑（离线缓存缺其 dev-deps）；无真实 PowerPoint 重开（仅系统 LO 参考）；渲染/放映/E-08/平台媒体端口/E-69/NKO-120 他 OS/NKO-116 未验；不完成 NKO-010/301。
 
+### NKO-104/105 · 主窗口能力驱动 ACP 会话首纵切（受控进程范围；冻结卡；设计复审三轮 GO；未实现）
+
+> 冻自 `apps/desktop/src-tauri/target/nko-agent-acp-design/proposal.md`（693 行）；三轮非作者设计复审 NO-GO→NO-GO→GO→P2 收口；依赖独立 localization registry 前置卡（待批准，`nko-localization-registry-design/proposal.md`）。未实现，不完成 NKO-104/105/120。
+
+
+- 状态：**冻结卡（设计复审三轮 GO，P2 收口完成）**；未实现，不宣称 NKO-104/105 完成；前置 localization registry 卡待独立批准。日期 2026-12-26。
+- 日期：2026-12-26。
+- 首轮 review：`review-1.md` 结论 NO-GO（8 P1 + 6 P2）；第二轮 review：`review-2.md` 结论 NO-GO（3 P1 + 5 P2，无 P0）；第三轮 non-author review 结论 GO（无新 P0/P1，5 个 P2 已在本轮收口）；逐条处置见文末 §13，本文已原地更新。P2-6 文件域例外已在第二轮由主审接受。
+- 共享前置：localization registry slice/build 机制独立为 `apps/desktop/src-tauri/target/nko-localization-registry-design/proposal.md`；本卡只引用其批准结果，不 embedded 该机制。
+- 范围性质：真实 NSH 主窗口可达的最小 Agent 纵切；真实外部 Agent 进程仍受 NKO-120 阻塞，本卡不宣称解锁。
+- 设计依据：只读阅读 AGENTS.md、`docs/development/NEKOFFICE-0.1-PLAN.md` 的 NKO-104/105/109/110/122、§7 Agent、`NEKOFFICE-AGENT-DOCUMENT-BRIDGE.md`、`NEKOFFICE-DELIVERY.md` 最新 Agent/019/120 记录（含真实 LOK worker 加固、seccomp、Tectonic 0.17.0 记录）、`references/nekooffice/zed/`、旧 `apps/desktop/src-tauri/src/agent_runtime/`、两个隔离 spike、当前 `apps/nekooffice` 结构与两份同目录 sibling proposals。
+- 本提案不改任何已跟踪文件或文档，不 commit，不做许可证判断。
+
+## 1. 结论与选择
+
+**不先单独做 NKO-104，也不先做没有协议后端的 NKO-105。** 单独做 NKO-104 会得到只有 fake transport 测试、没有新主窗口调用者的库；单独做 NKO-105 会得到画在 mock/固定数据上的假 Agent UI。两者都违反本项目的真实调用者和真实主窗口规则。
+
+本卡选择 **NKO-104 的窄协议切片 + NKO-105 的窄 NSH 面板切片作为一个垂直纵切**，并保留两条明确边界：
+
+1. **发布组合的门**：没有目标 OS 的 NKO-120 Agent CLI 隔离资格时，`AgentProcessPort` 为 `Unavailable`。Home 的 Agent 入口仍可达，打开后只显示明确的不可用原因；**不显示可点的连接按钮、不启动任何子进程、不影响 Home/Note/TeX/Settings/本地化**。
+2. **本片可验证的会话范围**：只能在注入的**受控 ACP 进程端口**下完成协议与 UI 纵切。该端口只存在于**独立 test harness example 与测试支持模块**，走真实 stdio/JSON-RPC/ACP SDK 的完整路径，但进程不是获授权的真实 Agent CLI；结果必须如实标为“受控进程范围”，UI 始终显示 `AgentTestFixtureNotice`。**生产 `apps/nekooffice` 库/主二进制不包含 fixture 端口、环境变量路径或 `agent-test-fixture` feature。**
+3. **路径/隔离边界**：受控 harness 只接受编译期固定的 fixture 路径、文件名和内容摘要；环境变量、任意 program 参数、非 fixture 程序、直接 launch 均 fail-closed。生产默认 `UnavailableAgentProcessPort` 与全 feature/发布构建都不存在可用 fixture 入口。
+
+如果主审要求本片同时包含真实外部 Agent 会话，**本卡不可在其前置通过前冻结/完成**；前置是 NKO-120 的真实 ACP Agent CLI 资格、NKO-119 的进程监督/隔离端口以及一个固定 provider。此时应并行推进这些阻塞项，而不是绕过门禁。
+
+本片一句话：
+
+> 从真实主窗口 Home 打开 Agent 面板：无已验隔离端口时只显示不可用且绝不启动进程；在独立受控 ACP test harness 下（带始终可见的 fixture 标记），按 ACP 会话实际报告渲染类型化配置项，发送纯文本 prompt、流式显示、回答一次性权限请求、停止、关闭与重连；不接文档、不做提案/审查/应用。
+
+## 2. 既有证据与复用清单
+
+### 2.1 任务与依赖依据
+
+- `docs/development/NEKOFFICE-0.1-PLAN.md:922`：NKO-104 依赖 `100,019,120`，要求 fake transport 与真实协商、拒绝、迟到/恢复；OS sandbox/process ports 对每个目标验证，无能力即禁用。
+- `docs/development/NEKOFFICE-0.1-PLAN.md:923`：NKO-105 依赖 `101,104`，描述真实会话、流式、动态配置、取消/重连、审查状态；提交另验。
+- `docs/development/NEKOFFICE-0.1-PLAN.md:927-928`：NKO-109 才负责受限快照/文件包；NKO-110 才负责批准差异并提交。
+- `docs/development/NEKOFFICE-0.1-PLAN.md:940,946`：NKO-122 需要 `101,102,105,106,109[MD/MDX],110[MD/MDX]`；NKO-128 再依赖 122 与各格式 owner。本片不触碰这两项或其前置。
+- `docs/development/NEKOFFICE-0.1-PLAN.md:971`：先以 103 的真实文档命令端口完成 109/110[MD/MDX] 并冻结 110 公共部分；105 只提供会话和提案入口，不能以尚未完成的应用 UI 阻塞自身准入。本卡不反向前置 109/110。
+- `docs/development/NEKOFFICE-0.1-PLAN.md:938` 与 `docs/development/NEKOFFICE-DELIVERY.md` 的最新 NKO-120 记录（`真实 LOK worker 沙盒加固/noexec/seccomp/NPROC/cgroup`、`LOK default-deny seccomp`、`真实 Tectonic 0.17.0 加固沙盒`、`/in noexec`、`媒体在 worker 内`、`取消/超时/进程树`）：已有真实 LOK/TeX 的 **spike 资格证据与加固约束**可复用，但均未完成 NKO-120/116 生产 adapter；**真实 ACP/Agent CLI 仍没有隔离资格**，105/104 下游仍阻塞。不能再用“NKO-120 只有固定 fixture”概括现状。
+- `spikes/nekooffice-agent-host/process_policy.rs:1-5`：NKO-019 是固定 harmless fixture，`deliberately not a general command runner`。
+- `spikes/nekooffice-platform-sandbox/policy.rs:1-4`：NKO-120 的固定 fixture spike 不是生产 platform adapter，不证明真实 TeX/LOK/Agent 进程。
+- 2026-12-26 只读实测当前 `/usr/bin/opencode --version` 为 `v2.6.7`，`sha256(cff1806e924875ca92d97f15c9c50d3a61c85a8d7d5a6a5f1d5ab3e82ccab9f1)`；旧 runtime 的测量对象是 OpenCode 1.18.29。**“装了 CLI”不是 ACP 能力、版本或隔离资格**；本片不把任何当前 CLI 版本写成已固定 provider，也不沿用旧 adapter 的 capability 声明。
+
+### 2.2 直接复用的旧代码与参考
+
+新 `nekooffice-agent` 只移植/改造必要的协议与状态规则，不重写 JSON-RPC/SDK，也不把旧 Tauri 命令层搬入：
+
+| 新模块 | 复用的旧路径 | 复用内容 |
+|---|---|---|
+| `connection.rs` / `calls.rs` | `apps/desktop/src-tauri/src/agent_runtime/acp_transport.rs`、`acp_transport/calls.rs` | 使用 `agent-client-protocol = =2.1.0` 的 framing/request 关联；initialize/session new/load/set config/prompt/cancel；每个调用的独立超时；8 MiB 帧上限；**不继承旧 calls.rs 将 select/boolean 都包装成 `SessionConfigValueId(String)` 的错误** |
+| `events.rs` | `agent_runtime/events/{kinds,normalize,envelope}.rs` | 归一化后的 ACP 事件与序号/身份信封；只保留本片需要的子集 |
+| `config.rs` | `agent_runtime/events/normalize.rs:172-222` | select/toggle 映射、整表替换、未知类型不伪造；新增类型化写入与整表 revision |
+| `permissions.rs` | `agent_runtime/permissions.rs`、`permissions/payload.rs` | `Responder` 保存、prompt `toolCall`/content 投影、选项只来自对端、身份/请求/选项校验、只答一次、取消时 `Cancelled` 回包；按本卡策略过滤非一次性选项 |
+| `session.rs` | `agent_runtime/runs.rs`、`snapshot/session_log.rs`、`capabilities/negotiated.rs` | 运行状态、取消与结果竞态、会话能力由协商结果决定、不按引擎名硬编码；修正为 control actor 不被 RPC 阻塞 |
+| 测试 fixture | `apps/desktop/src-tauri/tests/fixtures/agent/fake_agent.sh` | 受控 ACP 进程与握手/配置/prompt/cancel/退出/回放等行为；记录来源 SHA 后复制到新测试/harness，补充无响应 initialize/load/prompt 与延迟 config response 行为；不改旧端文件 |
+
+不移植/不纳入本片：`fs_capability`、`live_notes`、registry/discovery/catalogue、profile/config_edit 写盘、skills、permission_grants 的 HTTP 撤销、会话历史列表、附件/图片、工具卡/差异审查、Tauri 命令层。旧 `apps/desktop/src-tauri/src/agent_runtime` 保持不动（84 个 `.rs`、18,618 行，不整体搬运）。
+
+Zed 参考（当前本地 `references/nekooffice/zed/` 为 `653d9b9`，其 manifest 的 `agent-client-protocol` 是 `=5.10.0`）只用于：
+
+- `crates/agent_ui/src/config_options.rs` 的物品化配置项思想：选项/名称/描述/值来自会话，不能固定成两个框；
+- `crates/agent_ui/src/conversation_view.rs` 的权限卡：显示引擎给出的选项并按实际选项答复；
+- `crates/agent_thread`/`acp_thread` 的会话/取消/重连概念。
+
+**本片不升级到 5.10.0，也不直接复制 Zed 的 unstable v2 API**；固定沿用旧 runtime 的 `=2.1.0`，只做能力协商。SDK 依赖加入新 workspace 是单独的依赖审批事项，本提案不预先改锁。
+
+### 2.3 当前 app 结构与接入点
+
+- 真实窗口入口：`apps/nekooffice/src/main.rs` → `identity::bootstrap_app_root` → `startup_migration::app_root` → `App::view` → `startup_migration/wiring.rs::app_view`。
+- Home 操作区当前在 `apps/nekooffice/src/startup_migration/wiring.rs` 与 `note/open_flow_view.rs`；Settings 面板通过共享 `panel_open` + content 区分支呈现；Home 底部操作行已用 `Settings…` / `Check data locations` 模式。
+- 本地化是 `LocaleService → LocaleSnapshot → text_for(...)` 运行时渲染（`apps/nekooffice/src/selector.rs`、`snapshot.rs`），不在 UI 缓存翻译句子；新增 ID 必须走同一路径。
+- 当前 `apps/nekooffice` 没有 Agent 模块、路由或本地化 key；workspace 没有 `nekooffice-agent` 依赖。`crates/nekooffice-note` 当前只有整篇 body/history，不是本片所需；本片**不读写文档内容**。
+
+### 2.4 复用但不越界的现成事实
+
+- `crates/nekooffice-docs` 已有文档会话/保存绑定，但本片不需要也不应借用活动标签。
+- NKO-102/106 的提交/恢复/存储基础存在，但本片不持久化会话；不能在未实现会话/提案存储时声称 106 完成。
+- `nsh_core::element::spawn` / `background` 与 `Stored`/`Signal` 可用于把 worker 事件投递到 UI；不在 UI 线程阻塞等待 ACP。
+
+## 3. 唯一用户行为与范围
+
+### 3.1 本片交付（本卡验收）
+
+1. 真实主窗口 Home 的现有操作行出现 `Agent` 入口（位于当前 `Settings…` 行，不另造 H5/原型布局；NKO-101 顶栏正式落位后迁移入口位置，不改本片 ID/面板）。
+2. 点击打开同窗 Agent 面板（复用现有 `panel_open` 互斥面板模式；同一时间只显示一个 Home 面板）。可通过面板 `Close` 或既有 Escape 关闭。
+3. 发布默认组合（`UnavailableAgentProcessPort`）：
+   - 面板显示 `AgentUnavailableIsolation`；
+   - 不显示可用的 Connect/Provider 输入，不启动任何进程；
+   - 不出现 `AgentTestFixtureNotice`；
+   - Home 的 Markdown/TeX/Settings/Check data locations 等行为不受影响。
+4. **独立受控 test harness example**（不是 app feature、不进入生产库/主二进制；通过 `AppProps` 注入固定 fixture 端口）：
+   - 面板始终显示 `AgentTestFixtureNotice`，明确不是实际 provider；
+   - 用户填写 ACP provider program 和可选参数（空格分隔，无 shell、无引号解析），点击 Connect；harness 端口只接受编译期固定 fixture 路径、文件名/内容摘要匹配的 program 和已知测试模式；
+   - 完成真实 ACP 握手与 `session/new`；显示引擎上报的 `agentInfo`（若有）；
+   - 以会话实际返回的 `configOptions` 动态渲染 select/toggle（无固定 Model/Mode 字段；空列表显示空态）；写入使用类型化 `SetConfigValue`，响应/通知按整表 revision 只接受不早于当前表的更新，失败保留旧表并提示；
+   - 发送纯文本 prompt，服务端流式文本进入时间线；完成后可再次发送；
+   - 当引擎发 `session/request_permission` 时显示标题、kind、目标摘要、`rawInput`/`content`（含 Diff 目标/内容）的安全预览、无详情显式标记及引擎提供且宿主策略允许的一次性选项；点击只发送一次 ACP permission answer，随后该请求移除；重复/过期/旧 run 答案被拒并显示 `AgentPermissionStale`；
+   - Stop：先把所有 pending permission 显式回 `RequestPermissionOutcome::Cancelled`，再发送 ACP `session/cancel`；进入取消态；取消期间/结束后的迟到文本、权限请求和结果不复活该 run；超时后停止受控进程并断开；
+   - 进程意外退出：进入 Disconnected，清空待答权限（取消式回包）；显式 Reconnect 会停止旧 worker/进程后启动新受控进程，只有握手声明 `loadSession` 且旧 session id 存在时才尝试 `session/load`，成功才恢复有界回放；不支持/失败/回放超限显示 `AgentSessionRestoreUnavailable` 或对应限制提示并允许 `New session`；
+   - Close/面板销毁/窗口销毁：先给 pending permission 回 `Cancelled`（如有活动 run 再发 cancel），停止 worker、关闭 stdin、停止受控进程，不留待答权限；不持久化任何会话、provider 或授权。
+5. 所有用户可见状态、按钮、错误使用 `nekooffice-localization` 的 `MessageId`，六语言表见 §6；英文/中文/日文等显示走现有 `LocaleSnapshot`，语言切换不缓存翻译句子。
+
+### 3.2 明确不在本片
+
+- 不接任何文档/当前标签/选区/符号/ `fs/*` 文件回调；不发送文档内容给 Agent。
+- 不做工具卡、diff、提案审查、批准、应用、撤销、快照/文件包（NKO-109/110/122/128）。
+- 不注册 host tool、MCP server、terminal；不处理 ACP `fs/*`、terminal 或其他非 permission reverse request。
+- 不做 provider registry/discovery/catalogue、登录/认证流程、模型 adapter 特判、会话历史列表/删除、skills、config 文件编辑、权限持久授予/撤销。
+- 不做跨重启的会话恢复或 provider 持久化；本片只在同一次 app 运行、面板打开期间保留 provider 文本和旧 session id。
+- 不声称同一进程支持多会话并发；面板内一次只有一个活动 ACP 会话/run。新建或重连会停止/替换当前 worker；旧 epoch 事件必须丢弃。
+- 不提供 app-level `agent-test-fixture` feature、环境变量路径或可发布的 fixture 端口；fixture 只在 `examples/`、`tests/support/` 测试代码中存在。
+
+## 4. 数据、API 与状态机
+
+### 4.1 执行门与进程端口
+
+```rust
+pub struct AgentLaunchSpec {
+    pub program: PathBuf,
+    pub args: Vec<String>, // UI 以 ASCII 空白切分，不经过 shell，不解析引号
+}
+
+pub enum AgentProviderTrust {
+    External,    // 未来 NKO-120 合格生产端口
+    TestFixture, // 仅独立测试 harness；UI 必须显示 AgentTestFixtureNotice
+}
+
+pub enum AgentAvailability {
+    Qualified(AgentProviderTrust),
+    Unavailable, // 无目标 OS 的 NKO-120 AgentCli 资格或生产端口未接入
+}
+
+pub struct AgentProcessHandle {
+    pub session_cwd: PathBuf, // 交给 session/new 的 cwd；由端口决定，核心不读写它
+    pub stdin: Box<dyn std::io::Write + Send>,
+    pub stdout: Box<dyn std::io::Read + Send>,
+    pub stderr: Box<dyn std::io::Read + Send>,
+    pub control: Box<dyn AgentProcessControl + Send>,
+}
+
+pub trait AgentProcessControl: Send {
+    fn stop(self: Box<Self>) -> AgentStopOutcome;
+}
+
+pub trait AgentProcessPort: Send + Sync {
+    fn availability(&self) -> AgentAvailability;
+    fn launch(
+        &self,
+        spec: &AgentLaunchSpec,
+        cancel: CancelFlag,
+    ) -> Result<AgentProcessHandle, AgentLaunchError>;
+}
+```
+
+- `launch` 的实现必须重新检查资格与 trust；**不能只依赖 UI 禁用**。无资格、空 program、非法 program/相对路径、spawn 失败都返回显式 `AgentLaunchError`；只有 `TestFixture` 或 `External` 才可产生 `AgentProcessHandle`。
+- 核心 crate 不直接 `Command::spawn`；生产默认是 `UnavailableAgentProcessPort`。未来 `nekooffice-platform` 的 NKO-120 合格适配器实现 `Qualified(External)` 后，主窗口 UI 不变即可接入。
+- `AgentProcessControl::stop` 的端口合同要求内部有界返回；worker 仍将其放入独立 blocking task/线程并以 `stop_ack_bound` 等待，超时记录 `Unconfirmed`，避免阻塞 control loop/UI；故意阻塞 stop 的测试也必须在 bound 内得到 ack 且不启动新 worker。
+- **测试 fixture 不是生产 feature**：`FixedFixtureAgentProcessPort` 只存在于 `apps/nekooffice/tests/support/` 并由 `apps/nekooffice/examples/agent_fixture_harness/` 独立 example 引用；它的 program 路径是编译期固定（`env!("CARGO_MANIFEST_DIR")` 下的 fixture 文件），运行时 canonicalize、确认 regular file、文件名/固定路径和字节摘要（与 `include_bytes!` 的预期 fixture 比较）完全匹配；只接受封闭的测试模式参数，不接受环境变量给出的路径。harness example 仅在 `debug_assertions` 下编译固定端口/窗口路径；release 分支是立即退出且不含 fixture 代码的 stub（不对 release `--all-targets` 制造编译失败），库/主二进制没有引用该模块或任何 fixture 环境变量。
+- **共享 production composition seam**：在 `apps/nekooffice/src/identity.rs` 提供单一 helper `bootstrap_app_root_with_agent_process(args, cwd, Option<Arc<dyn AgentProcessPort>>) -> Root`（或等价公开 `bootstrap_app_props` + `app_root` 组合）；**保留原 `identity::bootstrap_app_root(args, cwd)` 作为 `bootstrap_app_root_with_agent_process(args, cwd, None)` 的薄包装**，因此 `main.rs` 不修改、也不列入白名单。生产默认走 `None`/`UnavailableAgentProcessPort`，harness example 显式调用带固定 fixture port 的 helper；两边不复制 StartupPlan/Linux ports/待开队列组装。新增测试断言 `bootstrap_app_root(args,cwd)` 与 `bootstrap_app_root_with_agent_process(args,cwd,None)` 走同一 composition/相同 props。该共享 helper 由 integration owner 落盘，并与 engine-startup/tex-compile 的 identity 修改合并重算预算。
+- 开发/证据使用两组构建：默认 `cargo build -p nekooffice-app` 主二进制（Unavailable gate）与 `cargo build -p nekooffice-app --example agent_fixture_harness` 测试 harness example（不同二进制路径、分别记录 SHA）。没有 feature flag 可被误开；`--all-features` 与默认构建等价。构建门必须断言默认 app library/main 不引用 `FixedFixtureAgentProcessPort`/fixture 环境变量（example 是唯一消费者），release `--all-targets` 可成功且 example 只产生无 fixture stub；发布产物只含 Unavailable 路径。
+
+### 4.2 Worker 与事件 API
+
+`nekooffice-agent` 内有一个 worker thread 拥有 Tokio runtime/ACP 连接和进程句柄；UI 不阻塞。**worker 的控制命令不被 in-flight initialize/load/prompt 阻塞**：worker 主循环用 `tokio::select!` 同时处理命令通道、内部结果/事件通道和取消 deadline；initialize/new/load/set config/prompt 各自在子任务执行并把结果送回控制循环，cancel/shutdown 直接进入控制循环并触发中止/超时/进程停止。
+
+```rust
+pub enum SetConfigValue {
+    Select(String), // 必须匹配当前 option 的 Select 且 value 在 choices 中
+    Toggle(bool),   // 必须匹配当前 option 的 Toggle
+}
+
+pub fn start_worker(
+    port: Arc<dyn AgentProcessPort>,
+    spec: AgentLaunchSpec,
+    resume_from: Option<String>,
+    bounds: AgentBounds,
+    ids: AgentHostIds, // host nonce + process-global permission id counter 的来源，测试可注入
+) -> Result<(AgentHandle, AgentEvents), AgentStartError>;
+
+impl AgentHandle {
+    pub fn set_option(&self, option_id: String, value: SetConfigValue) -> Result<(), AgentCommandError>;
+    pub fn prompt(&self, text: String) -> Result<(), AgentCommandError>;
+    pub fn cancel(&self) -> Result<(), AgentCommandError>;
+    pub fn answer_permission(&self, ticket: PermissionTicket, option_id: String)
+        -> Result<(), AgentCommandError>;
+    pub fn new_session(&self) -> Result<(), AgentCommandError>;
+    pub fn shutdown(&self) -> AgentStopAck;
+}
+
+// AgentStopAck: 独立 oneshot/control channel 的 future，Output = AgentStopOutcome；
+// 不经过普通事件队列，队列满/UI pump 暂停仍可送达。可 await 也可由 controller 等待 timeout。
+pub struct AgentStopAck;
+
+impl AgentEvents {
+    // terminal channel 优先于 bounded data channel；terminal 不被 data queue 容量阻塞
+    pub async fn next(&mut self) -> Option<AgentEvent>;
+}
+```
+
+- `AgentHandle` 命令只是排队；权威数据结果通过 `AgentEvent` 返回。队列关闭/进程退出必须返回可诊断错误，不吞掉。
+- **停止确认是独立 API，不在事件队列里等**：`cancel`/`shutdown` 走独立的 control channel（unbounded/优先，不能排在 in-flight prompt/initialize/load 之后）；`shutdown()` 立即返回 `AgentStopAck` future。`AgentProcessControl::stop` 的端口合同要求内部有界返回；worker 仍把同步 `stop` 放入**独立 blocking task/线程**（`spawn_blocking`/专用线程）执行，控制循环以 `stop_ack_bound` await 其结果，超时立即记 `Unconfirmed`、通过独立 oneshot 完成 `AgentStopAck`，**不阻塞控制循环**；超时后的后台 stop 结果迟到也忽略。确认送达不依赖普通事件队列空余。controller 在后台 await 该 ack（不阻塞 UI 线程）；`Unconfirmed`/超时显示 `AgentErrorStopFailed`。
+- **worker 替换**：controller 的 `Reconnect`/`New session` 先调用当前 `AgentHandle::shutdown()` 并等待 `AgentStopAck`；只有 `Confirmed` 才启动唯一新 worker。`Unconfirmed`/超时保持 `AgentErrorStopFailed` 且绝不启动第二个 worker。对活动 run 触发 New session/Reconnect 时按同一路径先停止/替换旧 worker（UI 可禁用按钮，但 controller 仍强制）。
+- 每个 `AgentEvent` 带 `epoch: u64`、`sequence: u64`；涉及会话时带 `session_id`，涉及运行/权限时带 `run_id: RunId`。`epoch` 每次新 worker/重连递增；UI 只接受当前 epoch、当前 session、当前 run、递增 sequence 的事件，旧事件和旧答案丢弃。
+- 事件种类（内部枚举，不是 ACP 新消息）：
+  - `Connection(ConnectionPhase)`：`Starting | Ready { session_id: Option<String>, agent: Option<AgentInfo> } | Disconnected { reason } | Failed { notice }`；
+  - `SessionOpened { session_id, restored: bool }`；
+  - `Replay(SessionReplay)`：`session/load` 成功后一次性发布的 batch，**只含有界 transcript entries，不携带 config**；不按每帧占用队列槽；
+  - `Config { options: Vec<ConfigOption>, table_revision: u64 }`：恢复会话的初始配置唯一来源（`table_revision: 1`）；
+  - `Transcript(TranscriptDelta)`：`User { text } | Agent { text }`（首片只显示文本；其他 `session/update` 可忽略）；
+  - `Permission(PermissionUpdate)`：`Requested(PermissionPrompt) | Closed { ticket: PermissionTicket }`；
+  - `Run(RunPhase)`：`Idle | Prompting | Streaming | WaitingPermission | Cancelling | Completed | Cancelled | Failed { notice }`；
+  - `Notice(AgentNoticeCode)`：`IsolationUnavailable | ProviderRequired | SpawnFailed | ProtocolIncompatible | ProcessExited | Timeout | InvalidResponse | AuthRequired | PromptTooLarge | RestoreUnavailable | ConfigRejected | PermissionStale | UpdatesLimit | StopFailed`；
+  - `Terminal(AgentTerminal)`：`UpdatesLimit | Fatal(AgentNoticeCode)`，由独立 terminal channel 投递（不是普通 data queue）。
+- `AgentNoticeCode` 到用户文案只经 §6 的 `MessageId` 映射；核心不返回英文句子。
+- **bounded queue 与 replay 闭合**：
+  - `AgentEvents` 的 ordinary data channel 是 bounded（`MAX_EVENT_QUEUE = 256`）；另有独立的 `terminal` channel（每 worker 至多一个 terminal 事件；专用 capacity-1 通道或 unbounded 控制槽，永不因 data queue 满而阻塞），`next()` 优先取 terminal。**terminal 是终结事件**：`next()` 首次返回 `Terminal(_)` 时立即清空/丢弃 data receiver，此后 `next()` 永远返回 `None`，绝不再返回旧的 queued data；UI 收到 terminal 后也不再应用任何旧 data。worker 在 data queue 满/事件洪泛时向 terminal channel 发送 `Terminal(UpdatesLimit)`、关闭 data sender 并终止 worker/连接；即使 UI pump 暂停，恢复后第一项就是 terminal（随后 None），不先交出旧 data（测试“暂停 pump→满队列→terminal→恢复 pump”完整顺序）。
+  - `session/load` 回放先进入独立有界缓冲（`MAX_LOAD_REPLAY_EVENTS = 512`、`MAX_LOAD_REPLAY_BYTES = 4 MiB`），成功时**作为单个 `Replay(SessionReplay)` batch** 发布（1 个 data slot，不占 512 个 event queue 槽）；在 512/4MiB 内、UI pump 暂停也能排队并随后完整应用。超限中止加载、丢弃缓冲并向 terminal channel 发送 `Terminal(UpdatesLimit)`（不发布部分 batch）；data queue 满导致 batch 无法入队时同样发 terminal。256 queue 与 512 replay 不再矛盾。
+  - UI transcript 最多保留 `MAX_TRANSCRIPT_BYTES = 2 MiB` 的最新尾部，超出显示 `AgentTranscriptTruncated`；具体常量在 `limits.rs` 并测试边界值/超一值。
+
+### 4.3 能力与会话配置数据
+
+```rust
+pub struct ConfigOption {
+    pub id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub value: ConfigValue,
+}
+pub enum ConfigValue {
+    Select { current: String, choices: Vec<ConfigChoice> },
+    Toggle { current: bool },
+}
+pub struct ConfigChoice { pub value: String, pub name: String, pub description: Option<String> }
+```
+
+- `id`、`name`、`current`、`choice.value` 全部来自 `SessionConfigOption`；宿主不能生成/猜 `model`、`mode` 或 `provider/model` 字符串。
+- **类型化写回**：`SetConfigValue::Select(v)` 只允许用于当前表里的 `ConfigValue::Select` 且 `v` 是已上报 choice；`SetConfigValue::Toggle(b)` 只允许用于 `ConfigValue::Toggle`。kind 不匹配/未知 option 在 worker 内拒绝，不发送 wire。写到 ACP v1 `SetSessionConfigOptionRequest` 时必须使用 `SessionConfigOptionValue::ValueId`（select）或 `SessionConfigOptionValue::Boolean { value }`（toggle）；禁止旧 calls.rs 式的字符串包装。fixture 捕获原始 JSON 断言：select 为 SDK `ValueId` 形状，boolean 为 `{"type":"boolean","value":true|false}`。
+- 字段限制（防止坏引擎撑爆 UI）：最多 32 个 option、每个最多 128 个 choice、总配置文本最多 64 KiB；超出只省略/截断非关键展示并保留原始配置的错误状态，不能伪造选项。未知 `SessionConfigKind` 丢弃该 option 而非整体崩溃，且不能为它画一个假控件。
+- 初始表与 `session/load` 规则：`session/new` 的 response `configOptions` 成为初始整表（`table_revision = 1`；字段缺失视为空表）。`session/load` 期间所有 replay/update（包括 `config_option_update`）只进入有界缓冲、不发布；在 load response 到达前不改变 UI 当前表。load 成功时以 response 的 `configOptions` 作为最终基线（此前缓冲的 config 更新视为较旧，不覆盖 response），**配置只通过独立 `Config { options, table_revision: 1 }` 事件发布；`Replay(SessionReplay)` 只带 transcript，不重复携带 config**。worker 在 `SessionOpened { restored: true }` 后发布这两个事件且两者缺一不可；load response 之后才到达的 `config_option_update` 属正常更新，按后续 revision 覆盖。load 失败/回放超限不发布 Replay/Config、不保留部分表，进入对应失败/终止状态。
+- 恢复事件乱序/缺一处理：UI 进入 `Restoring` 后按 epoch/session 暂存 `Config(revision=1)` 与 `Replay`；二者**任意顺序**到达均可，只有两者都齐才原子提交 transcript/config 并离开 Restoring。重复其中任一、或二者未齐时收到 `Connection(Ready)`/`Run`/其他该 session 事件 → 判为协议序列错误，fail-closed 为 `AgentErrorInvalidResponse`，清空待恢复内容且不展示任何部分 transcript/config；仅收到一个而尚无后续事件时保持 Restoring 不显示部分内容。测试覆盖 Config/Replay 两种顺序、只收到其中一个后 Ready、重复其一、以及 load 响应/回放 config 通知交错。
+- 当前表带单调 `table_revision`（worker 控制循环唯一修改，UI 只接受 revision 不早于当前表的事件）；`config_option_update` 通知/响应按整表替换处理，空列表是空态。
+- **并发/迟到规则**：
+  1. 整个 session 的 `set_config_option` 统一串行——同一时刻只允许一个在途设置，其他设置命令拒绝（`ConfigRejected`/busy），不能 A/B 同时飞。
+  2. `set_option` 发出时记录 `issued_revision = 当前 table_revision`。等待期间若收到 `config_option_update`，先按到达顺序应用整表并 `table_revision += 1`；随后到达的旧 response（`issued_revision < current`）不得覆盖新表，只清 pending。
+  3. 没有更新插入时，成功 response 应用整表并递增 revision；失败 response 保留当前表（若期间无新表则保留旧表；若已有新通知则保留新表）并清 pending，显示 `AgentOptionsUpdateFailed`。
+  4. 只有当前 epoch/session/run 的表更新才能进入；旧 epoch/旧 session 不得覆盖；UI 收到旧 revision 丢弃。测试覆盖 A/B 乱序（并被串行拒绝或按规则处理）、通知/响应交错、失败保留旧表、旧 epoch 不覆盖。
+
+### 4.4 权限与宿主工具授权分离
+
+```rust
+pub struct PermissionTicket {
+    // 字段私有；由 worker 创建，包含 epoch、session_id、run_id、request_id
+    // 只允许作为不透明值从 UI 传回 answer_permission
+}
+
+pub struct PermissionPrompt {
+    pub ticket: PermissionTicket,
+    pub run_id: RunId,
+    pub tool_call_id: String,
+    pub title: String,     // 引擎 tool call title，空时按 tool_call_id 兜底
+    pub kind: Option<String>, // 引擎 tool kind（显示为数据）
+    pub targets: Vec<String>, // 受限 path/location 摘要
+    pub raw_input: Option<String>, // 受限 rawInput 文本
+    pub content: Vec<PermissionContentPreview>, // 请求自身 toolCall.content 的安全预览
+    pub details_truncated: bool,
+    pub options: Vec<PermissionOption>, // 只暴露宿主策略允许的一次性选项
+}
+pub struct PermissionOption {
+    pub option_id: String,
+    pub name: String,
+    pub kind: PermissionOptionKind, // 仅 AllowOnce / RejectOnce
+}
+pub enum PermissionContentPreview {
+    Diff { path: String, old_text: Option<String>, new_text: String },
+    Text { text: String },
+    Unrecognised, // 明确“有内容但本版本不能预览”
+}
+```
+
+- 只接受 `session/request_permission` reverse request。它是 ACP 的会话授权交互，**不是 OS 隔离，也不是宿主工具的文档访问许可**。
+- 本片不注册任何 host tool、不接文档、不在 `initialize` 声明 `fs.readTextFile`/`fs.writeTextFile` 或 terminal 能力。`fs/*`、terminal 或其他 reverse request 一律回显式 JSON-RPC 错误/拒绝，不转发、不读写宿主文件。
+- 权限卡必须逐项展示请求自身的 `title`、`kind`、目标摘要、`rawInput` 与 `content`（含 Diff 目标/内容）安全预览；不能只显示标题或从其他 frame 拼接缺失内容。内容都是不可信文本，不执行、不当作指令、不解析 Markdown/HTML；单条/总详情上限（`MAX_PERMISSION_DETAIL_BYTES = 16 KiB`）超出标记 `details_truncated` 并显示 `AgentPermissionDetailsTruncated`。没有任何可展示详情时明确显示 `AgentPermissionNoDetails`，不是空白。`content` 只取该 permission request 自带 `toolCall`。
+- 按本片宿主策略，**只暴露并接受 `allow_once` / `reject_once` 选项**；引擎给出的 `allow_always` / `reject_always` 不显示、不接受。若过滤后没有可用选项，显示 `AgentPermissionNoOptions` 并提供 Stop/Close，不自行编造允许/拒绝。
+- **pending 表保存 `Responder<RequestPermissionResponse>`**，并绑定：
+  - `epoch`（worker 世代）、`session_id`、`run_id`（当前活动 run）、宿主 `request_id`、允许的 option id 列表、策略过滤后的 prompt。
+  - 只有当前 run 处于 `Prompting/Streaming/WaitingPermission` 时到达的 permission 请求可以进入 pending；旧 run/无活动 run/Cancelling/已终结 run 的请求立即以 `RequestPermissionOutcome::Cancelled` 回包或错误拒绝，绝不显示。
+  - 当前 prompt 的 `run_id` 在 prompt 发出前由 worker 分配；旧 run 的 permission 因“前一个 prompt RPC 未终结前不启动新 run”规则不会映射到新 run。
+- **取消/终结顺序（硬要求）**：取消时先从 pending 表移除该 session/run 全部请求并对每个 `Responder` 显式发送 `RequestPermissionResponse::new(RequestPermissionOutcome::Cancelled)`，**全部 Cancelled 回包完成之后**再发送 `session/cancel` 通知。run 因非正常结束、连接关闭或面板关闭而终止时同样先对全部 pending 发送 `Cancelled`，再关闭连接/停止进程；如有活动 run，在 Cancelled 回包后发送 `session/cancel`。回包失败（连接已断）只记录并继续清理；绝不只是清空 UI 或丢弃 Responder。fixture 必须捕获 wire 上每个 Cancelled 回包及其在 `session/cancel` 之前的顺序，不能只断言 UI 清空。
+- **回答路径**：`answer_permission(ticket, option_id)` 必须校验 ticket 的 `epoch`、`session_id`、`run_id`、`request_id` 与当前待答项完全一致，且 `option_id` 是引擎实际提供且策略允许的选项；通过后先从 pending 表移除（使第二次答案无效），再发送唯一 `Selected` 回包。任何失败都返回 `AgentPermissionStale`/拒绝且不发送 wire；旧按钮回调、跨 epoch/session/run、旧请求 id 复用、重复点击都必须失败。
+- 宿主 request id 由**进程全局永不回退的原子计数 + 启动时 host nonce**组成（worker 重启不重置计数；`AgentHostIds` 可测试注入）；`PermissionTicket` 额外带 epoch/session/run。跨 app 重启无持久化 prompt/按钮，不保留旧授权。测试覆盖相同 request id、跨 epoch、跨 session、旧 run 迟到请求和旧按钮回调。
+- 宿主不保存任何 `allow_always`/permission grant；重连后旧授权不延续。后续 NKO-109/110 的 host tool 授权必须是独立服务/独立类型/独立校验点，不能复用 `PermissionPrompt`/`answer_permission` 的答复作为文档写入许可。边界文案 `AgentPermissionBoundary` 必须随卡片显示。
+
+### 4.5 会话/运行状态机
+
+```text
+连接：Disconnected → Starting → Ready(session)
+                         ├─→ Disconnected(process exit) → Starting(reconnect/load) → Ready(session|no-session)
+                         ├─→ Failed(error) → 仅显式 Reconnect/New session
+                         └─→ Starting(new session) → Ready(new session)
+
+运行：Idle → Prompting → Streaming → Completed
+                    ├─→ WaitingPermission → Streaming
+                    ├─→ (任意活动态) Cancelling → Cancelled
+                    └─→ Failed(error)（进程/连接丢失）
+
+权限：Requested → Answered | Cancelled(回包) | SessionEnded(回包)（后两者必须发 Cancelled 回包）
+```
+
+- 只有 `Connection=Ready` 且存在 session、`Run` 不处于 Prompting/Streaming/WaitingPermission/Cancelling 时才可发送新 prompt；UI 以此禁用发送。**前一个 prompt RPC 未终结（Cancelled/Completed/Failed）前不能启动新 run**，取消超时即停止进程/断开，避免旧 run 的 permission 映射到新 run。
+- `session/new` 与 `session/load` 都属于连接/会话切换，不是普通 run；恢复期间不接受 prompt，不把回放帧当新 run。
+- **取消**：从 Streaming/WaitingPermission 进入 Cancelling，按 §4.4 先发送全部 pending `Cancelled` 回包，再发送 ACP `session/cancel`。若 prompt 调用在 `cancel_settle_bound`（默认 10s，可由 `AgentBounds` 注入缩短）内结束，则 run 进入 Cancelled；超时则调用 `AgentProcessControl::stop` 并进入 Disconnected/失败态；控制循环计时独立于 prompt future，不被阻塞。取消不等于回滚；本片没有文件写入可回滚，且绝不声称取消已撤销引擎内部操作。
+- 取消/结束后的迟到文本、工具/权限、prompt 结果都因 run 已终结、run_id/epoch/sequence 不匹配被丢弃；同一 session 的新 run 不得接收旧 run 的 permission 或结果。迟到 permission 按 §4.4 回 `Cancelled`/拒绝，不显示。
+- **重连**：只由用户显式点击触发；自动重启禁止。controller 调用 `shutdown()` 并 await `AgentStopAck`，只有 `Confirmed` 才继续；`Unconfirmed`/超时显示 `AgentErrorStopFailed`、不启动新 worker。新 worker 的 `epoch` 递增；若旧 `session_id` 存在且 `initialize` 报告 `loadSession`，调用 `session/load` 并在有界回放缓冲内成功时以 `SessionOpened { restored: true }`、`Replay` batch 和回放文本替换时间线；否则发出 `AgentSessionRestoreUnavailable`，连接仍可 Ready 但无 session，用户可点 `New session`。重连不继承旧 pending permission、旧 config 更新 token 或旧回答；旧 epoch 事件/答案全部丢弃。跨 app 重启不恢复（没有持久化）。
+- 打开新 session 清空 transcript/config/pending permissions；旧 session 的事件按 session id/epoch/run 丢弃。`New session`/`Reconnect` 即使从活动 run 触发也先按 controller 规则等待 `AgentStopAck::Confirmed` 停止/替换旧 worker，再启动唯一新 worker。关闭面板/窗口调用 `shutdown()` 并 await `AgentStopAck`（不依赖事件队列）：先给 pending permission 回 `Cancelled`（有活动 run 则随后发 cancel），关闭 stdin、停止 worker/子进程，不留待答权限；`Unconfirmed` 时显示 `AgentErrorStopFailed`，不假装已停止；无自动清空其他 Home 状态。
+
+### 4.6 连接、超时与协议边界
+
+- `initialize` 必须声明协议 v1；响应 `protocolVersion != 1` 立即 `ProtocolIncompatible`，不继续发 `session/new`。
+- 使用旧 runtime 已验证的边界作为缺省，全部可由 `AgentBounds` 在测试缩短：initialize 20s、控制调用 30s、load 120s、prompt 30min、cancel settle 10s、stop ack bound 5s、frame 8 MiB、事件队列 256、load replay 512 事件/4 MiB、transcript 2 MiB。stop ack 超时/worker 已死统一解析为 `Unconfirmed`，不得无限等。
+- `initialize` 不声明宿主 fs/terminal 能力；只处理 permission reverse request。未知 `session/update` 不导致 run 失败；畸形的 JSON-RPC/帧超限/错 id/未匹配响应归 `InvalidResponse` 并终止连接，防止继续解析坏流。
+- ACP 命令与进程启动不得在 UI 线程执行；worker 通过 bounded data channel + 独立 terminal channel 发出 stamp 事件；stderr 必须被有界 drain/丢弃，不把潜在凭据原文渲染到 UI。
+- 操作子任务可被控制循环中止；取消/关闭/替换不依赖等待 prompt/initialize/load 的 30min/120s/20s 超时。
+
+### 4.7 App 侧状态与 API
+
+`apps/nekooffice/src/agent` 的 `AgentUi`（Copy 的 signal 句柄）+ controller：
+
+- 信号/状态：`panel_visible`、`provider_program`、`provider_args`、`prompt_text`、`prompt_composing`、`connection`、`run`、`transcript`、`config_options`、`pending_permissions`、`notice`、`active_epoch`、`session_id`、`option_pending`、`provider_trust` 等；所有 label 只存 `MessageId` 或引擎数据，渲染时用 `LocaleSnapshot`。
+- **availability/trust 初始化时机**：`AgentUi::new(port)` 在任何渲染前读取一次 `AgentProcessPort::availability()` 并初始化 `provider_trust`/`availability`；`open_panel()` 在把 `panel_visible` 置为 true 之前再次读取并写入 trust（同一次状态更新先 trust 后 visible），渲染分支只依据该 trust/availability。因此 TestFixture 打开面板后、尚未点击 Connect 就已显示 `AgentTestFixtureNotice`；生产默认打开面板即只显示 `AgentUnavailableIsolation`，不会先闪出 Provider 输入/Connect。`connect` 仍重新检查 availability（防御性）；trust 为 TestFixture 时 marker 不能关闭。
+- 公开动作（供视图调用）：`open_panel`、`close_panel`、`connect`、`send_prompt`、`cancel_run`、`set_option`、`answer_permission`、`new_session`、`reconnect`。
+- `connect`：
+  - 只有当前 availability 为 `Qualified(_)` 才显示/接受 Connect；Unavailable 设置 gate 状态，不创建 worker；`Qualified(TestFixture)` 的 marker 已在 open/初始化时设置；
+  - program 为空显示 `AgentErrorProviderRequired`；参数按 ASCII 空白分割；无 shell；
+  - 创建 worker 并保存 provider 文本（仅内存）；pump 任务用 `nsh_core::element::spawn` 实时接收 `AgentEvents::next()`；
+  - 设置 `prompt_composing` 与 `on_composition_change`，预编辑中不允许 Send，预编辑结束前不把预编辑文本当正文。
+- `close_panel` 与窗口销毁：调用 `shutdown()` 并 await `AgentStopAck`（独立于事件队列；超时视为 `Unconfirmed`）；`Confirmed` 才丢弃 events/worker handle/重置面板；`Unconfirmed` 显示 `AgentErrorStopFailed` 且不得假报 stopped/允许新 worker。不删除用户文件/设置。
+- `answer_permission` 只能由当前显示的 prompt 按钮触发并传回该 prompt 的 `PermissionTicket`；视图在点击后立刻禁用该 prompt，收到 `PermissionClosed` 才移除；拒绝/过期显示 `AgentPermissionStale`。
+- `new_session`/`reconnect` 由 controller 先 `shutdown()` 并等待 `AgentStopAck`，只有 `Confirmed` 才启动唯一新 worker；`Unconfirmed` 显示 `AgentErrorStopFailed` 且不启动第二个 worker。活动 run 期间 UI 可禁用按钮，但 controller API 仍强制执行停止/替换，不能遗留两个 worker。
+- 不受任何 `agent-test-fixture` feature/env 控制；生产库从未创建 fixture 端口。真窗受控路径只通过独立 example harness 调用共享 production composition helper（`identity::bootstrap_app_root_with_agent_process(..., FixedFixtureAgentProcessPort)`）注入；生产 `main` 不修改、继续调用保留的 `identity::bootstrap_app_root(args,cwd)` 薄包装（内部调用 helper 的 `None`），不复制 StartupPlan/Linux ports/待开队列；harness 不在默认主二进制中。事件 pump 收到 `Terminal` 后立即停止并丢弃剩余 data，不渲染旧事件。
+
+## 5. 安全边界与强制注释点
+
+以下位置必须有英文的“为什么”注释，且对应失败/负例测试：
+
+1. `launch.rs`/`worker.rs`：`availability()` + `launch()` 双重资格/trust 门；注释说明 ACP 权限不是 OS 隔离，无资格必须不 spawn；只有 `Qualified` 可产生句柄。
+2. `connection.rs::initialize`：不声明 host fs/terminal，不注册 `fs/*` handler；注释说明 cwd/ACP fs callback 不是 OS 边界，本片不提供任何宿主文件能力。
+3. `permissions.rs`：先校验 ticket（epoch/session/run/request_id/option_id/once policy），再消费 pending、再发送；注释说明拒绝的答案必须不消费可答项，第二次答案不能到 wire；取消/结束/关闭必须先对每个 pending `Responder` 发 `RequestPermissionOutcome::Cancelled` 再发 `session/cancel`/关连接；旧 run/无活动 run 请求直接 Cancelled/拒绝。
+4. `session.rs` 的取消/超时/进程退出路径：先标记 run 终结、清空 pending 并发送 Cancelled 回包，再发送 cancel/停止；注释说明迟到帧不得复活 run，超时停止不等于回滚，前一个 prompt RPC 未终结不得启动新 run；load 期间不发布 config/transcript，load response 才是基线。
+5. `worker.rs` 的控制循环：in-flight RPC 不在控制循环 await；select 处理独立 control channel（cancel/shutdown/deadline）并优先于 data queue；同步 `AgentProcessControl::stop` 放入独立 blocking task/线程，以 `stop_ack_bound` 等待，超时立即完成 `AgentStopAck::Unconfirmed`；注释说明控制命令不被 30min/120s RPC 或阻塞 stop 卡住，shutdown 先取消权限再关闭 stdin/停进程，不留下子进程/僵尸；`AgentStopAck` 不依赖普通事件队列。
+6. `controller.rs`/`view.rs` 事件应用：先检查 epoch/session/run/sequence 再改任何 signal；注释说明旧 runtime 的事件、旧 prompt 的 ticket 和旧 config revision 不得污染新会话；terminal channel 优先处理 `UpdatesLimit`。
+7. `examples/agent_fixture_harness`/`tests/support/fixed_fixture_port.rs`：仅测试 harness；编译期固定 fixture 路径 + canonical/regular file + 字节摘要/文件名校验，拒绝任意 env/program/args；只有 debug 构建包含 fixture 代码，release example 为立即退出的 stub（不含 fixture）；注释说明它不是生产端口、UI 从 open_panel 起必显 `AgentTestFixtureNotice`。
+8. `panel.rs`：permission 边界文案与 title/kind/targets/rawInput/content 安全预览同卡显示；无详情显示 `AgentPermissionNoDetails`，截断显示 `AgentPermissionDetailsTruncated`；注释说明 ACP answer 不产生 host tool grant，详情是不可信数据、不执行/不解析为指令。
+9. `config.rs`/`worker.rs`：单一控制循环修改整表 + `table_revision`；注释说明所有 config 写串行、旧 response 不得覆盖 newer notification、旧 epoch 不得覆盖、load response 是基线且 pre-response update 不覆盖。
+10. `events.rs`：data queue bounded 256，terminal channel 独立保留且 terminal 为终结事件；首次返回 `Terminal` 后清空/丢弃 data receiver，后续只返回 None；load replay 只以单个 `Replay` transcript batch + 独立 `Config(revision=1)` 发布；注释说明队列满/回放超限必须让 UI 收到 `UpdatesLimit`/明确终止，不得无界缓冲、静默丢弃或 terminal 后复活旧 data。
+
+## 6. 新 MessageId：六语言表与 criticality
+
+所有下表 ID **均 non-critical、argument-free**；缺失翻译按现有非关键消息返回 `[unavailable]`，不把新文案变成全局致命错误。复用现有 `Close`（关闭面板）与现有 `Retry` 语义中的可复用部分；下表只列新增，共 **44** 个。
+
+| MessageId / key | en | zh-CN | zh-TW | ja | ko | es |
+|---|---|---|---|---|---|---|
+| `AgentOpen` / `agent.open` | Agent | Agent | Agent | エージェント | 에이전트 | Agente |
+| `AgentProviderProgramLabel` / `agent.provider.program_label` | ACP provider program | ACP 提供程序 | ACP 提供程式 | ACP プロバイダーのプログラム | ACP 제공자 프로그램 | Programa del proveedor ACP |
+| `AgentProviderArgsLabel` / `agent.provider.args_label` | Arguments | 参数 | 參數 | 引数 | 인수 | Argumentos |
+| `AgentProviderArgsPlaceholder` / `agent.provider.args_placeholder` | Optional arguments, separated by spaces | 可选参数，以空格分隔 | 選用參數，以空格分隔 | 省略可能な引数（スペース区切り） | 선택적 인수(공백으로 구분) | Argumentos opcionales separados por espacios |
+| `AgentConnect` / `agent.action.connect` | Connect | 连接 | 連線 | 接続 | 연결 | Conectar |
+| `AgentNewSession` / `agent.action.new_session` | New session | 新会话 | 新增工作階段 | 新しいセッション | 새 세션 | Nueva sesión |
+| `AgentReconnect` / `agent.action.reconnect` | Reconnect | 重新连接 | 重新連線 | 再接続 | 다시 연결 | Reconectar |
+| `AgentPromptLabel` / `agent.prompt.label` | Message | 消息 | 訊息 | メッセージ | 메시지 | Mensaje |
+| `AgentPromptPlaceholder` / `agent.prompt.placeholder` | Ask the agent… | 向 Agent 提问… | 向 Agent 提問… | エージェントに尋ねる… | 에이전트에게 물어보기… | Pregunta al agente… |
+| `AgentSend` / `agent.action.send` | Send | 发送 | 傳送 | 送信 | 보내기 | Enviar |
+| `AgentStop` / `agent.action.stop` | Stop | 停止 | 停止 | 停止 | 중지 | Detener |
+| `AgentSessionOptionsTitle` / `agent.options.title` | Session options | 会话选项 | 工作階段選項 | セッションオプション | 세션 옵션 | Opciones de la sesión |
+| `AgentOptionsEmpty` / `agent.options.empty` | This session reported no configurable options. | 此会话未报告可配置选项。 | 此工作階段未回報可設定的選項。 | このセッションは設定可能なオプションを報告しませんでした。 | 이 세션은 구성 가능한 옵션을 보고하지 않았습니다. | Esta sesión no informó opciones configurables. |
+| `AgentOptionsUpdating` / `agent.options.updating` | Updating session options… | 正在更新会话选项… | 正在更新工作階段選項… | セッションオプションを更新しています… | 세션 옵션을 업데이트하는 중… | Actualizando las opciones de la sesión… |
+| `AgentOptionsUpdateFailed` / `agent.options.update_failed` | The agent rejected that session option change. | Agent 拒绝了该会话选项更改。 | Agent 拒絕了該工作階段選項變更。 | エージェントはそのセッションオプションの変更を拒否しました。 | 에이전트가 해당 세션 옵션 변경을 거부했습니다. | El agente rechazó ese cambio de opción de la sesión. |
+| `AgentStatusStarting` / `agent.status.starting` | Connecting to the agent… | 正在连接 Agent… | 正在連線 Agent… | エージェントに接続しています… | 에이전트에 연결하는 중… | Conectando con el agente… |
+| `AgentStatusReady` / `agent.status.ready` | Ready | 就绪 | 就緒 | 準備完了 | 준비됨 | Listo |
+| `AgentStatusStreaming` / `agent.status.streaming` | Agent is responding… | Agent 正在回复… | Agent 正在回覆… | エージェントが応答しています… | 에이전트가 응답하는 중… | El agente está respondiendo… |
+| `AgentStatusWaitingPermission` / `agent.status.waiting_permission` | Waiting for your permission… | 正在等待你的授权… | 正在等待你的授權… | 許可を待っています… | 권한을 기다리는 중… | Esperando tu permiso… |
+| `AgentStatusCancelling` / `agent.status.cancelling` | Stopping the current response… | 正在停止当前回复… | 正在停止目前回覆… | 現在の応答を停止しています… | 현재 응답을 중지하는 중… | Deteniendo la respuesta actual… |
+| `AgentStatusCancelled` / `agent.status.cancelled` | Response stopped. | 已停止回复。 | 已停止回覆。 | 応答を停止しました。 | 응답을 중지했습니다. | Respuesta detenida. |
+| `AgentStatusDisconnected` / `agent.status.disconnected` | Disconnected. | 已断开连接。 | 已中斷連線。 | 切断されました。 | 연결이 끊어졌습니다. | Desconectado. |
+| `AgentStatusFailed` / `agent.status.failed` | Agent failed. | Agent 失败。 | Agent 失敗。 | エージェントが失敗しました。 | 에이전트가 실패했습니다. | El agente falló. |
+| `AgentUnavailableIsolation` / `agent.unavailable.isolation` | Agent is unavailable: verified process isolation is not available on this system. | Agent 不可用：此系统没有通过验证的进程隔离。 | Agent 無法使用：此系統沒有通過驗證的程序隔離。 | エージェントは利用できません。このシステムには検証済みのプロセス分離がありません。 | 에이전트를 사용할 수 없습니다. 이 시스템에는 검증된 프로세스 격리가 없습니다. | El agente no está disponible: este sistema no tiene un aislamiento de procesos verificado. |
+| `AgentErrorProviderRequired` / `agent.error.provider_required` | Enter an ACP provider program first. | 请先输入 ACP 提供程序。 | 請先輸入 ACP 提供程式。 | 先に ACP プロバイダーのプログラムを入力してください。 | 먼저 ACP 제공자 프로그램을 입력하세요. | Introduce primero el programa del proveedor ACP. |
+| `AgentErrorSpawn` / `agent.error.spawn` | The agent process could not be started. | 无法启动 Agent 进程。 | 無法啟動 Agent 處理程序。 | エージェントのプロセスを開始できませんでした。 | 에이전트 프로세스를 시작할 수 없습니다. | No se pudo iniciar el proceso del agente. |
+| `AgentErrorProtocol` / `agent.error.protocol` | The agent is not compatible with this ACP client. | Agent 与此 ACP 客户端不兼容。 | Agent 與此 ACP 用戶端不相容。 | このエージェントはこの ACP クライアントと互換性がありません。 | 이 에이전트는 이 ACP 클라이언트와 호환되지 않습니다. | Este agente no es compatible con este cliente ACP. |
+| `AgentErrorExited` / `agent.error.exited` | The agent process exited unexpectedly. | Agent 进程意外退出。 | Agent 處理程序意外結束。 | エージェントのプロセスが予期せず終了しました。 | 에이전트 프로세스가 예기치 않게 종료되었습니다. | El proceso del agente terminó inesperadamente. |
+| `AgentErrorTimeout` / `agent.error.timeout` | The agent did not respond in time. | Agent 未及时响应。 | Agent 未及時回應。 | エージェントは時間内に応答しませんでした。 | 에이전트가 제때 응답하지 않았습니다. | El agente no respondió a tiempo. |
+| `AgentErrorInvalidResponse` / `agent.error.invalid_response` | The agent sent a response this client could not read. | Agent 发送了此客户端无法读取的响应。 | Agent 傳送了此用戶端無法讀取的回應。 | エージェントはこのクライアントが読み取れない応答を送信しました。 | 에이전트가 이 클라이언트가 읽을 수 없는 응답을 보냈습니다. | El agente envió una respuesta que este cliente no pudo leer. |
+| `AgentErrorAuthRequired` / `agent.error.auth_required` | The agent requires authentication before a session can start. | Agent 需要完成认证后才能启动会话。 | Agent 需要完成驗證後才能啟動工作階段。 | セッションを開始する前にエージェントの認証が必要です。 | 세션을 시작하기 전에 에이전트 인증이 필요합니다. | El agente requiere autenticación antes de iniciar una sesión. |
+| `AgentErrorPromptTooLarge` / `agent.error.prompt_too_large` | This message is too long to send. | 消息过长，无法发送。 | 訊息過長，無法傳送。 | このメッセージは長すぎて送信できません。 | 메시지가 너무 길어 보낼 수 없습니다. | Este mensaje es demasiado largo para enviarlo. |
+| `AgentErrorUpdatesLimit` / `agent.error.updates_limit` | The agent sent too many updates; the session was stopped. | Agent 发送的更新过多；会话已停止。 | Agent 傳送的更新過多；工作階段已停止。 | エージェントが送信した更新が多すぎるため、セッションを停止しました。 | 에이전트가 너무 많은 업데이트를 보내 세션이 중지되었습니다. | El agente envió demasiadas actualizaciones; la sesión se detuvo. |
+| `AgentErrorStopFailed` / `agent.error.stop_failed` | The agent process could not be stopped. The Agent panel stays unavailable. | 无法停止 Agent 进程。Agent 面板保持不可用。 | 無法停止 Agent 處理程序。Agent 面板保持無法使用。 | エージェントのプロセスを停止できませんでした。エージェントパネルは利用できないままです。 | 에이전트 프로세스를 중지할 수 없습니다. 에이전트 패널은 계속 사용할 수 없습니다. | No se pudo detener el proceso del agente. El panel del agente permanece no disponible. |
+| `AgentTestFixtureNotice` / `agent.test_fixture.notice` | Test harness: this session uses a controlled test fixture, not a real agent. | 测试组合：此会话使用受控测试 fixture，不是真实 Agent。 | 測試組合：此工作階段使用受控測試 fixture，不是真實 Agent。 | テストハーネス: このセッションは制御されたテスト用フィクスチャを使用しており、実際のエージェントではありません。 | 테스트 하네스: 이 세션은 제어된 테스트 픽스처를 사용하며 실제 에이전트가 아닙니다. | Arnés de pruebas: esta sesión usa un fixture de prueba controlado, no un agente real. |
+| `AgentSessionRestoreUnavailable` / `agent.session.restore_unavailable` | The previous session could not be restored. Start a new session. | 无法恢复上一会话。请开始新会话。 | 無法還原上一個工作階段。請開始新工作階段。 | 前のセッションを復元できませんでした。新しいセッションを開始してください。 | 이전 세션을 복원할 수 없습니다. 새 세션을 시작하세요. | No se pudo restaurar la sesión anterior. Inicia una nueva sesión. |
+| `AgentTranscriptTruncated` / `agent.transcript.truncated` | Earlier messages are no longer shown. | 较早的消息不再显示。 | 較早的訊息不再顯示。 | 以前のメッセージは表示されなくなりました。 | 이전 메시지는 더 이상 표시되지 않습니다. | Los mensajes anteriores ya no se muestran. |
+| `AgentPermissionTitle` / `agent.permission.title` | The agent requests permission | Agent 请求授权 | Agent 要求授權 | エージェントが許可を求めています | 에이전트가 권한을 요청합니다 | El agente solicita permiso |
+| `AgentPermissionDetails` / `agent.permission.details` | Request details | 请求详情 | 請求詳情 | リクエストの詳細 | 요청 세부 정보 | Detalles de la solicitud |
+| `AgentPermissionDetailsTruncated` / `agent.permission.details_truncated` | Only part of the request details is shown. | 仅显示请求详情的一部分。 | 僅顯示請求詳情的一部分。 | リクエストの詳細は一部のみ表示されています。 | 요청 세부 정보의 일부만 표시됩니다. | Solo se muestra parte de los detalles de la solicitud. |
+| `AgentPermissionNoDetails` / `agent.permission.no_details` | The agent did not provide any details for this request. | Agent 未提供此请求的详情。 | Agent 未提供此要求的詳情。 | エージェントはこのリクエストの詳細を提供しませんでした。 | 에이전트가 이 요청의 세부 정보를 제공하지 않았습니다. | El agente no proporcionó detalles para esta solicitud. |
+| `AgentPermissionBoundary` / `agent.permission.boundary` | This answer applies only to this agent request. It does not grant access to your documents. | 此答复仅适用于本次 Agent 请求，不代表允许访问你的文档。 | 此回覆僅適用於本次 Agent 要求，不代表允許存取你的文件。 | この回答は今回のエージェントのリクエストにのみ適用され、ドキュメントへのアクセスを許可するものではありません。 | 이 답변은 이번 에이전트 요청에만 적용되며 문서 접근 권한을 부여하지 않습니다. | Esta respuesta solo se aplica a esta solicitud del agente; no concede acceso a tus documentos. |
+| `AgentPermissionNoOptions` / `agent.permission.no_options` | The agent offered no one-time answer options. Stop the response or disconnect instead. | Agent 未提供一次性答复选项。请停止回复或断开连接。 | Agent 未提供一次性回覆選項。請停止回覆或中斷連線。 | エージェントは一度のみ有効な回答候補を提示しませんでした。応答を停止するか切断してください。 | 에이전트가 일회성 답변 선택지를 제공하지 않았습니다. 응답을 중지하거나 연결을 끊으세요. | El agente no ofreció opciones de respuesta de un solo uso. Detén la respuesta o desconéctate. |
+| `AgentPermissionStale` / `agent.permission.stale` | This permission request is no longer active. | 此授权请求已失效。 | 此授權要求已失效。 | この許可リクエストは無効になりました。 | 이 권한 요청은 더 이상 유효하지 않습니다. | Esta solicitud de permiso ya no está activa. |
+
+共 44 个新 ID（39 个原表 + 5 个 review 新增：fixture 标记、无详情、详情截断、更新超限、停止失败）。`MessageId::ALL`、key 表、metadata 与 criticality 契约测试必须证明：44 个 key 唯一、全部 argument-free、全部 non-critical、六语言均有精确拷贝；缺失非关键目录时返回 `[unavailable]`，共享 `Close` 仍保持 existing criticality。
+
+## 7. 文件白名单、共享集成与行数预算
+
+预算规则：新业务文件 ≤400（300 规划拆分，400 当前变更拆分）；测试文件按行为域拆、每个 <800；**新方案绝不再以“既有超额例外”扩大 `message_id.rs`/`message_id_registry.rs`**。共享 app 文件由主审指定的 **integration owner** 串行落盘；本卡实现 owner 只能写本节标注的 own files，不能直接改 shared files。
+
+### 7.1 共享前置：独立 localization registry 卡（不 embedded 在本卡）
+
+localization slice/build 机制已按主审决定拆为独立提案：`apps/desktop/src-tauri/target/nko-localization-registry-design/proposal.md`。本卡只**引用**其成果，不再复制 build.rs 细节、不自行设计/落盘该机制。
+
+- 前置卡定义 `00_base_a.ids`/`00_base_b.ids`（570 旧 ID 保序）、`build.rs` 生成 `MessageId`/`ALL`、删除 `message_id_registry.rs`、保留 570 旧 ID 顺序/内容的回归、失败条件、回退及与两 sibling 的同步。**只有主审批准并经 integration owner 先行落盘后**，本卡才可冻结/实现；未批准前不得退回扩大 `message_id.rs`/`message_id_registry.rs`，也不得把 codegen 当隐藏前置。
+- 本卡唯一新增的注册数据是 `crates/nekooffice-localization/src/message_id_slices/40_agent.ids`（44 个 ID，每行一个）；不直接编辑 `message_id.rs`/`message_id_registry.rs` 或生成器。
+- 本卡在 `crates/nekooffice-localization/src/lib.rs` 仅加 `mod message_keys_agent;` 与 `mod message_criticality_agent;` 两行；`message_keys.rs`/`message_criticality.rs` 只做最小委托/接入，由 integration owner 串行落盘。既有 localization 大文件只做最小增量并沿用已登记的最小改动规则，不扩张 registry。
+- 契约测试：前置卡落地后，既有 `message_keys_contract`/`contract`/formatting 全套在新生成枚举上重新通过；新 `agent_session_contract` 断言 44 个 ID 均在 `MessageId::ALL`、六语言完整、非 critical、无参数、key 唯一；测试通过 `MessageId::AgentOpen.key()`/`.critical()` 证明两个新模块确实被编入（而不仅是声明）。
+- 与 sibling 同步：前置卡要求 `nko-engine-startup-design` 改用 `20_engine_startup.ids`、`nko-tex-compile-design` 改用 `30_tex_compile.ids` 删除旧 registry const fn/行数例外；本卡使用 `40_agent.ids`。该同步由主审/integration owner 完成，非本卡修改 sibling 文件。
+
+### 7.2 共享 app 文件与 sibling 提案交接（integration owner）
+
+同目录两份提案的共享写点：
+
+- `apps/desktop/src-tauri/target/nko-engine-startup-design/proposal.md`：修改 `app.rs`（`AppProps` 可选 `engine_startup` 字段/PartialEq）、`startup_migration/wiring.rs`、`identity.rs`、app/根 Cargo；localization **只使用前置卡的 `20_engine_startup.ids`（18 个 ID）**，不再直接编辑 `message_id.rs`/`message_id_registry.rs` 或登记 line exception；合并后重算 `wiring.rs 380 → ...`、`app.rs 369 → ...`。
+- `apps/desktop/src-tauri/target/nko-tex-compile-design/proposal.md`：修改 `app.rs`（+20）、`identity.rs`（+18）、`wiring.rs`（+5）、app/根 Cargo；localization **只使用前置卡的 `30_tex_compile.ids`（23 个 ID）**，删除其原 `message_id_registry/tex_compile.rs` const fn 合并方案与 `message_id.rs` +23/registry 直接编辑；预算/白名单按前置重新核算。
+- 本卡也修改 `app.rs`（+~18）、`startup_migration/wiring.rs`（+~12–20）、`identity.rs`（共享 `bootstrap_app_root_with_agent_process` 小 helper，保留原 `bootstrap_app_root` 薄包装）、app/根 Cargo、localization（只提供 `40_agent.ids`）；fixture 端口本身仍由独立 example 注入，不经 production env/feature。两份 sibling 的 `.ids` 切换由主审/integration owner 在前置卡批准后同步更新，不由本卡改 sibling 文件。
+- `apps/nekooffice/src/main.rs` **不改、不列入白名单**：原 `identity::bootstrap_app_root(args,cwd)` 保留为 `bootstrap_app_root_with_agent_process(args,cwd,None)` 的薄包装；新增测试断言 production `bootstrap_app_root` 与 helper(None) 走同一 composition/相同 props。
+
+合并后不能按当前 HEAD 的数字假设预算。**集成顺序与强制重算**：
+
+1. integration owner 先按 §7.1/独立前置卡落 localization registry split（所有三卡共同前置，需主审批准）。
+2. integration owner 在同一串行 lane 中按实测合并 `app.rs`、`wiring.rs`、`identity.rs`、`apps/nekooffice/Cargo.toml`、`Cargo.toml`/`Cargo.lock`：三张卡的字段/接入都加到同一份合并树；每张卡落盘后 `wc -l` 重新计算。预计 `app.rs` 369 + engine ~20 + tex ~20 + agent ~18 > 400，`wiring.rs` 380 + 三者 helpers > 400，**在超过 400 前**由 integration owner 做行为不变的共享 seam 拆分：
+   - `AppProps` 字段/构造/PartialEq 可拆到 `apps/nekooffice/src/app_props.rs`（app.rs re-export `AppProps` 保持路径），各卡只加各自可选字段/`with_*`；若仍超过，按同文件内再拆构造 impl/PartialEq 方法，不改变外部 API。
+   - `startup_migration/wiring.rs` 的导航/面板选择 helper 可拆到 `startup_migration/wiring/`（或 `panel_wiring.rs`），现有 `app_view`/`app_root` 路径不变；本卡只通过 `agent_wiring` helper 添加 Agent slot/入口。
+   - `identity.rs` 由 engine/tex 两卡及本卡的共享 `bootstrap_app_root_with_agent_process` helper 共同修改；integration owner 合并后重算（预计低于 400）；本卡不得加入 fixture/env 路径，只接受显式注入的 port。
+   - `Cargo.toml`/`Cargo.lock` 只有 integration owner 写；先批依赖后一次合并，禁止多个 agent 并行改 lock。
+3. 推荐落盘次序（integration owner 可按实际依赖调整）：localization split → engine/tex/agent 的 shared seam 预拆 → agent 小切片 → 其余卡片；**顺序不是本卡实际插入的前置假设**。每步运行 fmt/clippy/测试/行数复算；任何 shared 文件超过 400 必须先拆，再让下一个卡落盘。所有 shared 文件的实际写入者是 integration owner，不是本卡实现 owner。
+
+### 7.3 本卡 own files（实现 owner 可写）
+
+新 crate：`crates/nekooffice-agent`（NKO-104 窄切片）
+
+| 文件 | 职责 | 上限 |
+|---|---|---:|
+| `Cargo.toml` | 新 workspace crate；`agent-client-protocol = =2.1.0`、`serde`、`serde_json`、`tokio` 等依赖审批后加入 | — |
+| `src/lib.rs` | 公开类型/模块导出 | 120 |
+| `src/limits.rs` | 帧/文本/选项/权限/超时/队列/replay/transcript 预算 | 140 |
+| `src/launch.rs` | `AgentLaunchSpec`、`AgentAvailability/Trust`、`AgentProcessPort`、句柄/control/错误 | 200 |
+| `src/connection.rs` | ACP SDK 连接、initialize/关闭、stderr 有界 drain、无 fs capability | 240 |
+| `src/connection/stdio.rs` | 注入 stdio 桥接、bounded frame reader、子任务 I/O 适配 | 180 |
+| `src/calls.rs` | initialize/new/load/set config(typed)/prompt/cancel 调用与 timeout | 280 |
+| `src/events.rs` | 受限归一化事件与 epoch/session/run/sequence stamp、bounded data/terminal/replay 规则 | 280 |
+| `src/config.rs` | 类型化 config value、整表 revision、load 基线、限制/冲突规则 | 280 |
+| `src/permissions.rs` | `Responder` pending 表、ticket、run 绑定、一次性过滤、Cancelled 回包 | 260 |
+| `src/permissions/preview.rs` | 权限 title/kind/targets/rawInput/content 投影、安全截断/无详情 | 220 |
+| `src/session.rs` | 连接/run 状态、取消/超时、load/config 基线、worker 停止规则 | 260 |
+| `src/session/reconnect.rs` | 重连、有界 replay、旧 epoch/session 丢弃 | 180 |
+| `src/worker.rs` | worker thread/runtime、control select、channel、shutdown/Drop | 260 |
+| `src/worker/control.rs` | 独立 control/terminal 通道、子任务中止、AgentStopAck、stop bound | 200 |
+| `tests/support/mod.rs` | controlled 端口、fixture 协议、等待/捕获 helper | 380 |
+| `tests/fixtures/fake_acp_agent.sh` | 从旧端 383 行 fixture 复制/派生（记录来源 SHA）；补无响应/延迟 config 等行为 | 520 |
+| `tests/connection.rs` | 握手/帧/超时/坏流/无 host fs | 650 |
+| `tests/config.rs` | 类型化 JSON、A/B 乱序、通知/响应/失败/旧 epoch | 700 |
+| `tests/permissions.rs` | ticket/run/epoch/session、Cancelled 顺序、content-only、无详情 | 750 |
+| `tests/cancel_stale.rs` | 取消/超时/迟到/旧 epoch/非响应 fixture | 700 |
+| `tests/reconnect.rs` | 进程退出、load 成功/失败/不支持/回放超限、替换旧 worker | 650 |
+| `tests/gate.rs` | 未资格不启动、启动错误、shutdown/停止失败 | 400 |
+
+App 侧本卡 own（除 shared 外）：
+
+| 文件 | 职责 | 上限 |
+|---|---|---:|
+| `apps/nekooffice/src/agent.rs` | 模块入口/导出 | 100 |
+| `apps/nekooffice/src/agent/view.rs` | `AgentPanelView`、纯 reducer shell、状态映射 | 240 |
+| `apps/nekooffice/src/agent/view/revision.rs` | epoch/session/run/sequence/table revision/terminal 过滤 | 180 |
+| `apps/nekooffice/src/agent/controller.rs` | worker 创建/事件 pump/命令/panel 生命周期 | 240 |
+| `apps/nekooffice/src/agent/controller/replace.rs` | `AgentStopAck` 等待、Reconnect/New session 停止/替换旧 worker、stop 超时 | 200 |
+| `apps/nekooffice/src/agent/panel.rs` | NSH 面板：入口/标题/provider/状态/时间线/fixture 标记 | 280 |
+| `apps/nekooffice/src/agent/options.rs` | 动态配置选项控件（generic select/toggle，类型化提交） | 260 |
+| `apps/nekooffice/src/agent/permission.rs` | 权限卡、详情预览、无详情/截断、边界文案、ticket 传回 | 280 |
+| `apps/nekooffice/src/agent/transcript.rs` | 用户/助手文本流、滚动、截断 | 240 |
+| `apps/nekooffice/src/startup_migration/agent_wiring.rs` | 创建/渲染 panel slot、Home 入口、与 Settings/位置面板互斥 | 180 |
+| `apps/nekooffice/examples/agent_fixture_harness/main.rs` | 独立 test harness example；调用共享 composition helper；debug 真实 harness / release 无 fixture stub | 160 |
+| `apps/nekooffice/tests/support/fixed_fixture_port.rs` | 固定路径/字节摘要/文件名校验、封闭模式、无 env 路径；测试共享 | 280 |
+| `apps/nekooffice/tests/fixtures/fake_acp_agent.sh` | harness fixture（固定路径内容对照；可复用 core fixture 来源） | 520 |
+| `apps/nekooffice/tests/agent_fixture_port.rs` | env 忽略、任意 program/路径/摘要/featureless 默认端口拒绝、marker | 450 |
+| `apps/nekooffice/tests/agent_panel_session.rs` | headless 面板会话/配置/状态 | 750 |
+| `apps/nekooffice/tests/agent_panel_permission.rs` | 权限/取消/迟到/关闭/详情 | 700 |
+| `apps/nekooffice/tests/agent_panel_gate.rs` | gate/Home 其余入口回归/生产默认无 marker | 450 |
+
+### 7.4 Shared files（本卡实现 owner 不直接写；integration owner 落盘）
+
+| 文件 | 本卡所需修改 | 预算/交接 |
+|---|---|---:|
+| `Cargo.toml` | 加入 `crates/nekooffice-agent` workspace member | integration owner；与 sibling 合批 |
+| `Cargo.lock` | 新 crate 与 ACP SDK 依赖；需独立依赖审批 | integration owner；一次合并 |
+| `apps/nekooffice/Cargo.toml` | path 依赖（无 feature） | integration owner |
+| `apps/nekooffice/src/lib.rs` | `pub mod agent;` | +1；integration owner |
+| `apps/nekooffice/src/app.rs` | `AppProps.agent_process`、默认 `UnavailableAgentProcessPort`、builder、PartialEq | 与 sibling 合并后重算；>400 先拆 `app_props.rs` |
+| `apps/nekooffice/src/identity.rs` | 共享 `bootstrap_app_root_with_agent_process(args, cwd, Option<Arc<dyn AgentProcessPort>>) -> Root`；main 默认 Unavailable，example 显式注入固定端口；不读 env | 与 sibling 合并后重算；≤400；integration owner |
+| `apps/nekooffice/src/startup_migration.rs` | 注册 `agent_wiring` | +1；integration owner |
+| `apps/nekooffice/src/startup_migration/wiring.rs` | 构造 `AgentUi`、panel slot、Home 入口 | 与 sibling 合并后重算；>400 先拆 wiring helper |
+| `apps/nekooffice/src/note/note_window.rs` | 把 Agent 面板纳入 Escape 关闭次序 | 当前 322；≤400；integration owner |
+| `crates/nekooffice-localization/src/lib.rs` | 两行 `mod message_keys_agent; mod message_criticality_agent;`（以及 prereq 的 registry mod 移除由 §7.1 做） | integration owner |
+| `crates/nekooffice-localization/src/message_id_slices/40_agent.ids` | 44 个 ID | 44 行；integration owner 汇编；不直接改 enum/registry |
+| `crates/nekooffice-localization/src/message_keys.rs` | 调用 `message_keys_agent::agent_key` | +少量；integration owner |
+| `crates/nekooffice-localization/src/message_keys_agent.rs` | 新 44 key 映射 | 150；own file |
+| `crates/nekooffice-localization/src/message_criticality.rs` | 纳入 `is_non_critical_agent` | +少量；integration owner |
+| `crates/nekooffice-localization/src/message_criticality_agent.rs` | 全 44 non-critical | 70；own file |
+| `crates/nekooffice-localization/src/builtin/mod.rs` | 注册/聚合 `agent_session` catalog entries（避免扩六个长 builtin 文件） | 当前 42；≤80；integration owner |
+| `crates/nekooffice-localization/src/builtin/agent_session/{mod.rs,en.rs,zh_cn.rs,zh_tw.rs,ja.rs,ko.rs,es.rs}` | 六语言 44 条 | 每文件 ≤180；own files |
+| `crates/nekooffice-localization/tests/agent_session_contract.rs` | 六语言/ID/key/args/非关键/缺失目录/编译入模组契约 | 600 |
+
+`message_metadata.rs` 不需要修改（全部 argument-free）。本卡**不修改** `message_id.rs`/`message_id_registry.rs` 手写内容、不修改六个既有 builtin 主文件、不在 product 创建 `agent-test-fixture` feature/`fixture_port.rs`。`identity.rs` 仅由 integration owner 加共享 composition helper（fixture 端口仍只由 example 显式传入，生产默认 `Unavailable`，无 env）；`message_keys.rs`/`message_criticality.rs` 等既有大文件只有最小委托/接入行，遵照既有最小改动规则单独记录，不扩大 registry/文件预算。
+
+### 7.5 不在白名单
+
+- 不改 `docs/development/*`、`AGENTS.md`、旧 `apps/desktop`、`spikes`、格式 owner（`crates/nekooffice-note`、`tex`、未来 sheets/slides/pdf 等）。
+- 不改 `references/nekooffice/zed`、不改上游锁文件、不新增 WebView/H5 代码。
+- 不创建 `nekooffice-providers`、MCP、会话存储、提案模块或独立 `agent-ui` crate（本片 UI 按现有 app-owned NSH 结构放置；主审第二轮已接受 P2-6 文件域例外，冻结记录回填）。
+
+## 8. 测试矩阵与命令
+
+### 8.1 行为域与必测反例
+
+| 域 | 成功路径 | 失败/取消/并发/陈旧状态 |
+|---|---|---|
+| Gate 与生命周期 | 未资格端口 → 面板显示隔离不可用；不调用 `launch`；Home 其他操作仍可用；默认端口 `Unavailable`；TestFixture 在 open_panel 时（Connect 前）即显示 marker；`bootstrap_app_root(args,cwd)` 与 `bootstrap_app_root_with_agent_process(args,cwd,None)` 走同一 composition/相同 props | 伪造绕过 UI 直接调用 worker 被 core 拒绝；空 program；启动错误；shutdown 后命令拒绝；面板关闭/root 丢失停止进程；无残留待答权限；stop 未确认显示 `AgentErrorStopFailed` 且不启动新 worker |
+| 握手/传输 | 共享 `bootstrap_app_root_with_agent_process` 组合的受控进程完成 initialize v1 + session/new；agentInfo/config 来自响应 | 错 protocolVersion、非 JSON、错 id、8 MiB+ 帧、超时、启动即退出、stderr 灌满/含秘密不入 UI、pre-initialize 消息、未知 update 不崩 |
+| 能力驱动配置 | 任意 `id/name/description` 的 select/toggle 按顺序渲染；空列表；响应与 `config_option_update` 整表替换；固定 Model/Mode 不出现 | 类型化 wire：select `ValueId`、boolean `{type:"boolean",value:true|false}`；kind/value 不匹配拒绝；未知 kind 不造控件；**A/B 同时设置被串行拒绝；通知先到后旧 response 不覆盖；失败保留旧/当前表；旧 epoch/session 不覆盖；UI 旧 table revision 丢弃**；load response 与 replay config 通知乱序/响应先到/通知先到：成功时 response 为基线、之后 update 覆盖，pre-response update 不覆盖；**恢复只走 Config(revision=1)+Replay(transcript-only) 两事件：任意顺序可缓冲，缺一/重复/Ready 提前 fail-closed InvalidResponse，不展示部分**；上限不撑爆 |
+| 权限 | 引擎提供 once/reject 选项；展示 title/kind/targets/rawInput/content（含 Diff）安全预览；content-only 无 rawInput 可见；点击一次后只发送一次匹配 option；request 从 pending 移除；取消/结束回包顺序 | 重复点击、未知 option、错 session/epoch/run/request、过期/取消/退出后答案不发送并 stale；always 类选项不暴露/不接受；无 once 选项显示专用文案；无 details 显示 NoDetails、超限显示 DetailTruncated；**取消/关闭前每个 pending 均先收到 Cancelled 回包再出现 session/cancel**；旧 run 迟到请求回 Cancelled/拒绝；旧请求 id 跨 worker 不冲突；权限答复不产生 host grant；fs/terminal reverse request 被拒且无文件访问 |
+| Prompt/流式 | 用户文本 + 流式文本按顺序追加；完成后可再次发送；空/composing 不发送 | 运行中重复 Send 被拒；超长提示拒绝；引擎错误归类；未知 update 不破坏；关闭后迟到 chunk 不写旧 transcript；事件队列满/load 回放超限/transcript 超限有界且明确 |
+| 取消/超时 | Streaming/WaitingPermission 点 Stop → Cancelling → Cancelled；先 Cancelled 回包后 session/cancel；取消期间不发送新 prompt | 取消后迟到文本/权限/结果不复活；取消 idle 为 no-op；**不响应 prompt fixture 下 cancel 在 bound 内完成**；超时停止进程并断开；取消期间 control 不被 prompt future 阻塞 |
+| 重连/恢复 | 进程退出 → Disconnected；显式 Reconnect 新 epoch；declares loadSession 时 session/load 成功恢复有界 replay batch/config；无旧授权 | 不支持 load/加载失败/回放超限 → RestoreUnavailable/UpdatesLimit + New session；replay 中/后迟到旧 epoch 事件丢弃；旧权限答案不能答新 session；不自动重连；无旧 session id 只开新 session；**运行中 Reconnect/New session 先等待 `AgentStopAck::Confirmed` 停止/替换旧 worker，不并发两个 worker** |
+| Worker 控制 | 独立 control loop 在 prompt/initialize/load in-flight 时接受 cancel/shutdown；`shutdown()` 返回 `AgentStopAck`（独立 oneshot）；stop 在独立 blocking task/线程执行 | `Confirmed`/`Unconfirmed` 都可达；`Unconfirmed`/timeout（含故意阻塞的 stop）在 `stop_ack_bound` 内返回 ack 且旧 worker 未停不启动新 worker；stop ack 在 data queue 满/UI pump 暂停时仍送达；非响应 initialize/load/prompt fixture 下 shutdown/cancel 在注入 bound 内完成且无残留进程；stop 先回权限 Cancelled |
+| 资源边界 | data queue 256、terminal 独立槽位、load replay 以单个 `Replay` transcript batch（≤512 event/4MiB）+ 独立 `Config` 事件、transcript 2MiB、config 32/128/64KiB、permission 16KiB 边界内正常 | **暂停 UI pump：256 正常、257 触发 terminal `AgentErrorUpdatesLimit`；恢复后第一项是 terminal、随后 None，且不返回/应用旧 data**；512 replay 作为单个 batch 成功排队、513/超 4MiB 触发 `UpdatesLimit`/明确回放终止；data queue 满时 batch/notice 不丢；transcript 截断；不无界增长 |
+| 本地化/UI/适配 | 44 语言表/缺失目录；语言切换重渲染；输入 composition pending 时 Send disabled；TestFixture marker 在 open_panel 即可见 | 所有错误码映射对应 ID；缺失翻译不 panic；未知引擎选项文本不本地化篡改；无硬编码英文状态；窄窗/键盘焦点可见；生产默认无 marker/无 Provider 输入 |
+| Fixture 隔离 | 独立 example harness 使用共享 composition helper + 固定路径/摘要/文件名/闭合模式；生产默认 Unavailable；harness 仅 debug 真实代码 | 任意环境变量路径、任意 program、错摘要/非 regular/改名、featureless/生产库调用 launch 全失败；release example 为无 fixture stub 且 `--release --all-targets` 可成功；UI marker 在 harness 显示、生产 default 不出现 |
+
+### 8.2 最小命令（依赖审批后）
+
+```bash
+CARGO_TARGET_DIR=$PWD/apps/desktop/src-tauri/target CARGO_NET_OFFLINE=true \
+  cargo test --locked -p nekooffice-localization --test agent_session_contract
+CARGO_TARGET_DIR=$PWD/apps/desktop/src-tauri/target CARGO_NET_OFFLINE=true \
+  cargo test --locked -p nekooffice-agent --all-targets
+CARGO_TARGET_DIR=$PWD/apps/desktop/src-tauri/target CARGO_NET_OFFLINE=true \
+  cargo test --locked -p nekooffice-app --test agent_fixture_port \
+    --test agent_panel_session --test agent_panel_permission --test agent_panel_gate
+```
+
+**两组构建/产物（P2-4）**：
+
+```bash
+export CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"
+export CARGO_NET_OFFLINE=true
+# 生产默认门：无 fixture 代码路径，二进制是 $CARGO_TARGET_DIR/debug/nekooffice
+cargo build --locked -p nekooffice-app
+# 独立受控 harness：不同产物 $CARGO_TARGET_DIR/debug/examples/agent_fixture_harness
+cargo build --locked -p nekooffice-app --example agent_fixture_harness
+sha256sum "$CARGO_TARGET_DIR/debug/nekooffice" \
+  "$CARGO_TARGET_DIR/debug/examples/agent_fixture_harness"
+```
+
+默认/ harness 分别运行、分别记录二进制 SHA；不共用同一产物路径，不需任何 feature flag。release `--all-targets` 必须成功且 example 只编译为**无 fixture 代码的立即退出 stub**（不会因 `compile_error!` 破坏 release all-targets gate；也不会产生可用 harness）；发布产物只含 Unavailable 路径。集成后按 AGENTS.md 重跑 fresh `cargo fmt --all -- --check`、strict Clippy、workspace all-targets 测试、doc 测试、build，以及既有 pnpm typecheck/lint/test/perf/build 门（本片不改前端但不跳过既有门）。
+
+## 9. 真窗证据矩阵（Wayland 合成器 + X11）
+
+统一要求：使用现有 native NSH 窗口与现有 harness/driver（X11：Xvfb + bwrap + xdotool；Wayland：KWin virtual compositor + fake_input，非 X11/XWayland）；截图/AT-SPI 可见名/test_id/捕获文件/退出码均留证据；不使用浏览器、H5 或 mock 截图。**生产主窗口**用默认 `nekooffice` 二进制（Unavailable gate）；**受控面板**只用独立 `agent_fixture_harness` example，通过共享 `bootstrap_app_root_with_agent_process(..., FixedFixtureAgentProcessPort)` 使用同一 `App`/Root 组合，且从打开面板起（Connect 前）始终显示 `AgentTestFixtureNotice`。两个二进制分别记录路径/SHA，不混用。
+
+| 场景 | 组合 | 步骤/断言 | X11 | Wayland |
+|---|---|---|---|---|
+| Gate 真实窗口 | 默认主二进制 | Home → Agent → 显示 `AgentUnavailableIsolation`；打开后、Connect 前即无 Provider 输入/Connect 按钮、无 fixture marker；Close/Escape 回 Home；New MD/TeX/Settings/Check data locations 仍可用；无子进程 | 必跑 | 必跑 |
+| Gate 绕过 | 默认端口 + 测试直接调用 | 即使直接尝试 connect，core 返回 unavailable；capture/进程表无子进程；env 变量值不改变默认行为；其他 Home 状态不变 | Headless/可兼 | 同左 |
+| 连接与动态配置 | example harness | 打开面板后、Connect 前即显示 `AgentTestFixtureNotice`；输入固定 fixture program/args → Connect → Starting → Ready；展示实际 agentInfo；fixture 返回两个任意 select/toggle（非 model/mode）按顺序渲染；空 options 另一实例显示空态 | 必跑 | 必跑 |
+| 配置变更 | 同上 | 选择 option → 显示更新中 → 新列表/当前值来自响应或 notification；A/B 串行/通知先到旧响应不覆盖；失败保留旧值+`AgentOptionsUpdateFailed`；验证 fixture capture 的 boolean JSON 为 `{"type":"boolean","value":true/false}` | 必跑 | 必跑 |
+| Prompt/流式/完成 | 同上 | 输入文字发送 → 用户行与流式助手文本；运行中 Send 禁用；完成后可再次发送；未知 update 不崩 | 必跑 | 必跑 |
+| 权限一次性答复 | 同上（fixture 注入含 title/kind/targets/content 的 permission frame + once/always 选项） | 只显示 once/reject；边界文案与详情（含 content-only/Diff）可见；点击后仅一次答复写入 capture；卡片移除；重复/过期点击 stale；无 host grant/文件访问；无详情时显式 NoDetails | 必跑 | 必跑 |
+| 取消/迟到/权限回包 | 同上（stream 行为 + 等待权限） | Stop → 先 capture 每个 pending 的 `Cancelled` 回包、后 `session/cancel` → `AgentStatusCancelling` → `AgentStatusCancelled`；迟到文本/权限不出现；取消期间不能 prompt；超时分支停止进程 | 必跑 | 必跑 |
+| 断连/重连 | 同上（退出/load 支持与失败两个 fixture） | 进程退出 → Disconnected/错误；Reconnect → 成功有界 replay batch 或 RestoreUnavailable+New session；旧 epoch 权限答案/迟到事件不出现；运行中替换旧 worker 无残留 | 必跑 | 必跑 |
+| 关闭/清理 | 同上，运行及等待权限中 | Close 面板/窗口 → 先 pending Cancelled、await AgentStopAck Confirmed、停止进程、无待答、无孤儿；重开显示 Disconnected；其他 Home 功能正常 | 必跑 | 必跑 |
+| Fixture 隔离 | 默认主二进制 + harness | 默认主二进制无 fixture 环境变量/任意路径入口；harness 拒绝非固定 path/args/摘要；harness 打开即显示 marker；生产无 marker；release example 为无 fixture stub 且可被 release all-targets 构建 | 必跑（gate/harness） | 必跑（同上） |
+| 本地化/窄窗 | 默认 gate 或 harness | 44 ID 六语言契约；真窗 en + 一个 CJK/长文案，可设置 live switch；420/960 关键操作可达；组合输入不发送 | 必跑（按现有 driver 能力） | 必跑（同上） |
+
+真窗证据边界：受控 fixture 的 session 是**受控测试进程**，且 UI 有可见 marker，不能作为真实 OpenCode/其他 CLI 已工作的证据；真实外部 Agent 需要 NKO-120 资格与 provider 固定，见 §10。物理键盘/IME、真实硬件显示器、其他 OS 不在本卡声称范围。
+
+## 10. 并行推进与阻塞项
+
+能并行的文件域：
+
+1. **Core 卡**：`crates/nekooffice-agent` 与自身测试；依赖 SDK/流依赖审批。可立即开始，不需 UI 完成。
+2. **Localization 卡**：`40_agent.ids`、`agent_session` 六语言、key/criticality 文件与 contract test；在独立 `nko-localization-registry-design` 前置卡获批并先行落盘后独立；`message_id*`/`message_keys*`/`lib.rs` 等共享写入仍由 integration owner 串行。
+3. **NKO-120.AgentCli 补证卡（并行阻塞项）**：在现有 `spikes/nekooffice-platform-sandbox` 及已有真实 LOK/Tectonic 加固经验上，用选定真实 ACP provider 验证文件/网络/资源、撤权、取消、树终止；当前 `/usr/bin/opencode` 实测 v2.6.7/SHA 已记录但不能当作已固定 provider；产出资格证据与未来 `AgentProcessPort` 适配器，不把 spike 称为生产 adapter。该卡不依赖本片 UI。
+4. **UI/接线卡**：`apps/nekooffice/src/agent*`、`startup_migration/agent_wiring.rs`、harness example 在 core API 与 MessageId 冻结后开始；共享 `app.rs`/`wiring.rs`/`Cargo.*` 由 integration owner 按 §7.2 串行落盘。可在早期用 view reducer + 固定 fixture 测试支架，但最终必须有真实 controller 调用者。
+5. **真窗证据准备**：复用现有 harness，在 core/UI 接线后跑；与格式轨不共享文件，可并行编写/验证场景驱动（不改产品源码）。
+
+仍阻塞，不在本片绕过：
+
+- **真实外部 ACP 会话**：需要 NKO-120 对目标 OS 的真实 ACP/Agent CLI 隔离资格 + NKO-119 的进程监督/sandbox port + 固定 provider；本片默认端口故意 `Unavailable`。当前真实 LOK/TeX 加固 spike 不等于 ACP 资格，不能因为本机有 CLI 就 open。
+- **NKO-104 父任务**：完整 runtime 迁移、registry/discovery/catalogue、认证/登录、配置写盘、会话列表/历史、attachments、MCP/host tools、skills、recovery、所有 provider 支持。
+- **NKO-105 父任务**：工作区文档上下文/mention、完整线程/工具卡/差异审查入口、提案状态、会话历史、持久化配置、正式 NKO-101 顶栏入口与全产品布局。
+- **NKO-109/110/122/128**：不开始，等待 103 真实文档命令端口、格式 owner、106 proposal/job 持久化与提交端口；本片不修改其文件。
+- **会话持久化/跨重启恢复**：没有 NKO-106 session/proposal 存储；本片不写 settings/session 文件，重启后 provider/session 不保留。
+- **provider 版本与 SDK 版本**：旧 runtime 固定 `agent-client-protocol=2.1.0`，Zed 参考为 5.10.0；本片不改依赖版本/能力合同，若主审要求迁移必须另卡。旧 OpenCode 1.18.29 与当前实测 2.6.7 的能力声明不同，本片不硬编码任何 adapter capability。
+- **依赖审批**：`agent-client-protocol`、`tokio` 等新增 workspace 依赖会改变根 `Cargo.lock`；本提案不授权该变化，须主审先批。
+- **共享文件/注册拆分**：独立前置卡 `apps/desktop/src-tauri/target/nko-localization-registry-design/proposal.md` 必须先获主审批准并由 integration owner 先落；§7.2 的共享 app 合并必须按合并后树重算；两 sibling 提案须同步改用 `.ids` slice（20/30）并重算预算。未满足前本卡不得冻结或实现。
+- **文件域例外 P2-6**：主审已在第二轮接受 `apps/nekooffice/src/agent*` 替代 `C/agent-ui` 的 pre-101 例外；冻结记录回填该决定即可，不再作为阻塞。
+
+## 11. 回退、非目标与未覆盖风险
+
+- **回退顺序**：撤销 app 入口/`agent` 模块与 `AppProps` 字段 → 撤销 `startup_migration/agent_wiring.rs`、`note_window.rs` Escape 接线、harness example/测试支持与 Cargo/锁新增（由 integration owner 跨卡协调）→ 删除 `crates/nekooffice-agent` 与测试 fixture → 移除 `40_agent.ids`/agent localization 文件与 key/criticality 委托（registry split 前置若已供其他卡使用则保留；仅移除本 card 的 slice）→ 删除 localization tests。无持久化文件/schema/用户数据需要迁移或清理；旧 app、spike、格式 owner、原型不动。回退必须保留无关并发工作的修改，不做 `git reset/checkout/restore`。
+- **本片不创建的文件**：不创建 `nekooffice-providers`、`nekooffice-agent-documents` snapshot/proposal、`agent-review/shell`、`agent-review/format-adapters`；不修改 `NEKOFFICE-*` 文档。
+- **已接受/披露风险**：
+  - 受控 harness 证据可能被误读成真实 Agent 可用；所有报告、UI marker、evidence 必须标注受控 fixture，真实 provider 阻塞。
+  - 旧 `fake_agent.sh` 复制后若未来 drift，测试不能证明旧行为；复制时记录来源 SHA，未来 NKO-104 全量迁移另处理。
+  - UI owner 使用 app 模块而非计划文本 `C/agent-ui`：主审第二轮已接受该 pre-101 文件域例外（冻结记录回填）；当前 NSH/本地化是 app-owned；若未来拆 crate，LocaleSnapshot/selector/theme 迁移另立任务，不得复制第二套 LocaleSnapshot。
+  - SDK `=2.1.0` 带 `unstable` 能力的旧用法不自动继承到新协议；只使用本卡列出的稳定方法；未知协议字段/响应不做猜测。
+  - 无 host tools/文档权限时，ACP permission 的影响被限制在受控测试进程/sandbox；真实外部进程没有 NKO-120 前永不启动。
+  - `allow_always` 等持久选项被过滤，可能令只提供持久选项的引擎无法被批准；按 `AgentPermissionNoOptions` 明确停止/关闭，而不是静默选择 always。
+  - `AgentProcessPort` 使用 stdio 桥接会引入线程/缓冲边界；worker control/ shutdown/Drop 与 frame/timeout 测试必须覆盖，未来 platform adapter 仍须 NKO-120 资格。
+  - 窗口最终关闭时的进程停止依赖 root/AgentUi 生命周期和 worker Drop；受控 harness 必须验证无残留，真实 sandbox 的进程树停止仍由 NKO-120 负责。
+  - event queue/load replay/transcript 上限会导致极端长答复/历史被停止或截断；已用可见 Notice/Truncated 文案，不静默丢数据。
+  - localization registry slice/build.rs 是三个提案共享的独立前置卡 `nko-localization-registry-design`，必须经主审批准/独立审查由 integration owner 先落；否则本卡不能通过扩大 enum/registry 文件绕过预算。
+
+## 12. 完成声明边界
+
+本卡即使实现并验收，也只允许报告：
+
+- 已实现一个真实主窗口可达的 gate + **独立 test harness** 条件下的窄 ACP 面板纵切；
+- 通过指定单测、44 个本地化契约、X11/Wayland 默认 gate 与 harness 受控组合真窗证据；
+- **不**报告 NKO-104/105 完成、NKO-120/G-Isolation 通过、真实外部 Agent 会话可用、文档提案/审查/应用可用或任何 NKO-109/110/122/128 完成。
+
+## 13. 非作者 review 逐条处置与修订记录
+
+首轮：`review-1.md`（NO-GO，8 P1 + 6 P2）；第二轮：`review-2.md`（NO-GO，3 P1 + 5 P2，无 P0）。P2-6 文件域例外已在第二轮由主审接受。以下保留首轮处置并追加第二轮处置。
+
+### P1
+
+| Finding | 处置 | 修订位置 |
+|---|---|---|
+| P1-1 Toggle 配置类型 | **接受并修复**：公开 `SetConfigValue::Select(String) | Toggle(bool)`；worker 校验 option kind/choice，select 发 `SessionConfigOptionValue::ValueId`，boolean 发 `Boolean`；fixture 断言实际 JSON（boolean `{"type":"boolean","value":...}`）；禁止继承旧 calls.rs 字符串包装 | §4.2、§4.3、§8 |
+| P1-2 取消权限回包 | **接受并修复**：pending 表保存 `Responder<RequestPermissionResponse>`；cancel/run 终结/关闭前对所有 pending 显式回 `RequestPermissionOutcome::Cancelled`，全部完成后再发 `session/cancel`/关连接；fixture 捕获每个回包与 wire 顺序 | §4.4、§4.5、§8、§9 |
+| P1-3 权限 epoch/run 绑定 | **接受并修复**：`PermissionPrompt`/事件/ticket 带 `run_id`/epoch/session；`answer_permission(ticket, option_id)` 校验全部身份与选项；旧/非活动 run 请求回 Cancelled/拒绝；host request id 进程全局计数+host nonce 不随 worker 重启复用；覆盖同 id、跨 epoch/session、旧按钮 | §4.2、§4.4、§8 |
+| P1-4 配置整表竞态 | **接受并修复**：session 全量串行 config 写（同时只一个 in-flight），整表 `table_revision` + `issued_revision`；通知先到后旧 response 不覆盖；UI 只接受不早于当前 revision；失败保留旧/当前表；A/B/通知/旧 epoch 测试 | §4.3、§8 |
+| P1-5 Worker 命令阻塞 | **接受并修复**：worker control loop 使用 `select!`，in-flight initialize/load/prompt/set 在子任务；cancel/shutdown 直接进入控制循环、可中止任务、按 bound 停进程；controller 的 Reconnect/New session 先 stop 旧 worker 再替换；无响应 fixture 测试 | §4.2、§4.5、§8 |
+| P1-6 localization 入口/预算 | **接受并修复（二轮再拆）**：§7.1 引用独立前置卡 `nko-localization-registry-design`（`00_base_a/b`+`40_agent.ids`、build 生成 enum/ALL）；本卡只加 `40_agent.ids`、`lib.rs` 两行 mod；contract test 证明模块被编入；不 embedded build 机制、无行数例外 | §7.1、§7.4、§8 |
+| P1-7 共享 app 文件/三提案 | **接受并修复**：增加 integration owner 串行落盘与合并重算章节；列明 engine-startup/tex-compile 共享写点，预计 app.rs/wiring.rs 超 400 时先拆 app_props/wiring helpers；Cargo/lock/localization 共享写入集中；不假设 HEAD 预算 | §7.2、§7.4、§10 |
+| P1-8 fixture feature 隔离 | **接受并修复**：删除 app feature、env 路径、product `fixture_port.rs` 与 `identity.rs` 注入；改独立 `examples/agent_fixture_harness` + `tests/support/fixed_fixture_port.rs`；编译期固定路径、canonical/regular/文件名/内容字节校验、闭合 args；debug harness/release 无 fixture stub；生产默认 Unavailable；测试任意 env/program/摘要/featureless 失败；新增可见 marker；共享 composition helper 由 integration owner 落盘 | §1、§4.1、§4.7、§5、§7.3、§8、§9 |
+
+### P2
+
+| Finding | 处置 | 修订位置 |
+|---|---|---|
+| P2-1 fixture UI 标记 | **接受并修复**：新增非关键 `AgentTestFixtureNotice`；`AgentAvailability::Qualified(TestFixture)` 时始终渲染；六语言表、harness 真窗截图验证；生产默认不出现 | §1、§4.1、§4.7、§6、§8、§9 |
+| P2-2 权限卡内容不足 | **接受并修复**：`PermissionPrompt` 增加 `tool_call_id/run_id/kind/targets/rawInput/content` 安全预览、截断标志；content-only 测试；无详情显示 `AgentPermissionNoDetails`，超限 `AgentPermissionDetailsTruncated`；不执行/不解析不可信内容 | §4.2、§4.4、§6、§8 |
+| P2-3 旧证据/版本过时 | **接受并修复**：§2.1 更新为最新 NKO-120 LOK/Tectonic 加固 spike 记录，明确真实 ACP 仍无资格；记录 opencode 实测 v2.6.7 与 SHA（非固定 provider） | §2.1、§10 |
+| P2-4 测试命令/构建混淆 | **接受并修复**：取消 feature；`CARGO_TARGET_DIR` export 后使用 `$CARGO_TARGET_DIR/debug/...` 记录默认主二进制与 example SHA；release `--all-targets` 成功、example 为无 fixture stub | §4.1、§8.2、§9 |
+| P2-5 事件队列/回放上限 | **接受并修复（二轮再修）**：data queue 256 + 独立 terminal channel；load replay 以单个 `Replay` batch（512/4MiB）发布；terminal/回放终止不丢；transcript 2MiB 截断；覆盖暂停 UI pump 256/257 与 512 replay 测试 | §4.2、§4.6、§6、§8、§13 |
+| P2-6 C/agent-ui 文件域例外 | **已接受**：主审第二轮明确接受本片 UI 位于 `apps/nekooffice/src/agent*` 的 pre-101 例外；冻结记录回填，不再阻塞 | §7.5、§10、§11 |
+
+### 修订记录摘要
+
+- 修订 1（2026-12-26）：首轮 non-author review 后原地修订；修复 P1-1–P1-8、P2-1–P2-5，P2-6 记录为待主审冻结确认；新增 5 个本地化 ID 至 44 个；新增 localization slice registry 前置（后拆出）、integration owner 共享文件方案、独立 harness 与可见 fixture 标记、权限取消回包/票证/run 绑定、类型化配置与 revision、worker 控制路径、有界队列/回放。此提案仍未实现、未改源码/规范/计划、未 commit。
+
+### 第二轮 review（review-2.md）逐条处置
+
+| Finding | 处置 | 修订位置 |
+|---|---|---|
+| R2-P1-1 共享 localization build.rs 越界/冲突 | **接受并修复**：把 build-script slice 机制拆为独立前置卡 `apps/desktop/src-tauri/target/nko-localization-registry-design/proposal.md`（570 base 保序/生成/失败/回退/预算/审批/集成顺序）；本卡删除 embedded build.rs 细节，只引用该卡并贡献 `40_agent.ids`；前置卡要求同步更新 engine-startup/tex-compile 到 20/30 `.ids`；未获批前本卡不冻结/不实现 | §7.1、§7.4、§10、§11、独立前置卡 |
+| R2-P1-2 shutdown 无公开 stop 确认 | **接受并修复**：新增 `AgentHandle::shutdown() -> AgentStopAck`（独立 control oneshot future，Output=`AgentStopOutcome`；不依赖普通事件队列，超时/worker dead 解析 Unconfirmed）；controller Reconnect/New session/Close 先 await ack，仅 Confirmed 启动新 worker/假报关闭；测试 Confirmed/Unconfirmed、queue 满/暂停 pump 仍送达、旧 worker 未停不启动新 worker | §4.2、§4.5、§4.7、§5、§8 |
+| R2-P1-3 256 queue 与 512 replay 不闭合 | **接受并修复**：ordinary data queue 256 + 独立 terminal channel（保留槽/控制槽）；queue 满/洪泛发 `Terminal(UpdatesLimit)` 且 UI pump 暂停仍可收；load replay 以单个 `Replay(SessionReplay)` batch 发布（≤512 event/4MiB 占 1 slot），超限/batch 入队失败发 terminal `UpdatesLimit`；测试暂停 pump 的 256/257 与 512/513 replay | §4.2、§4.6、§8、§9 |
+| R2-P2-1 example 无 production composition seam | **接受并修复**：在 `identity.rs` 增共享 `bootstrap_app_root_with_agent_process(args, cwd, Option<Arc<dyn AgentProcessPort>>) -> Root`（或等价 props+root 组合）；生产 main 传 None/Unavailable，example 显式传 FixedFixturePort；不复制 StartupPlan/Linux ports/待开队列；列入 shared/integration owner；不读 env | §4.1、§4.7、§7.2、§7.3、§7.4、§8 |
+| R2-P2-2 marker 初始化时机 | **接受并修复**：`AgentUi::new` 与 `open_panel()` 在 `panel_visible` 前读取 availability 并设置 provider_trust；打开面板后、Connect 前 TestFixture 即显示 marker，生产 default 即显示 unavailable 且不闪 Provider 输入/Connect；connect 仍防御性重查；真窗/测试覆盖 connect 前 | §4.7、§8、§9 |
+| R2-P2-3 sha256sum 路径 | **接受并修复**：命令块先 `export CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"`，`sha256sum "$CARGO_TARGET_DIR/debug/nekooffice" "$CARGO_TARGET_DIR/debug/examples/agent_fixture_harness"`；release `--all-targets` 可成功且 example 为无 fixture stub（不再 compile_error 冲突） | §4.1、§8.2、§9 |
+| R2-P2-4 session/load config revision 规则 | **接受并修复**：load 期间 replay/update 只进有界缓冲不发布；response 为完成时权威基线（`table_revision=1`），pre-response config update 不覆盖；response 后 update 按后续 revision 覆盖；成功一次发布 Replay batch + Config；响应/通知乱序测试 | §4.3、§8 |
+| R2-P2-5 >300 行无拆分计划 | **接受并修复**：所有原 380/320 行业务文件拆出子模块（connection/stdio、permissions/preview、session/reconnect、worker/control、view/revision、controller/replace），预算 ≤300；`message_keys.rs`/`message_criticality.rs` 只做最小委托/接入并遵循既有最小改动记录；无子模块 >300 | §7.3、§7.4、§10 |
+| R2-P2-6 文件域例外 | 已由主审第二轮接受；冻结记录回填，不再阻塞；本卡正文已移除“待主审确认” | §7.5、§10、§11 |
+
+- 修订 2（2026-12-26）：第二轮 review 后修订；关闭 R2-P1-1 独立前置卡、R2-P1-2 `AgentStopAck`、R2-P1-3 terminal channel + Replay batch，关闭 R2-P2-1..5；P2-6 回填已接受；新增共享 composition helper、open_panel 前 marker 初始化、load config 基线、300 行拆分计划、修正构建/sha 命令。此提案仍未实现、未改源码/规范/计划、未 commit。
+
+### 第三轮 non-author review（GO）后 P2 收口记录
+
+第三轮结论：GO；第二轮 3 个 P1 与 P2 全部关闭，无新 P0/P1；5 个非阻塞 P2 按主审决定全部收口（无否决项）：
+
+| 收口项 | 落地内容 | 位置 |
+|---|---|---|
+| P2-1 `main.rs` 白名单 | 采纳薄包装方案：保留 `identity::bootstrap_app_root(args,cwd)` 调用 `bootstrap_app_root_with_agent_process(args,cwd,None)`；`main.rs` 不改、不入白名单；新增 `bootstrap_app_root` 与 helper(None) 同 composition/相同 props 断言测试 | §4.1、§4.7、§7.2、§8 |
+| P2-2 Replay/Config 重复来源 | `Replay(SessionReplay)` 只带 transcript；恢复配置唯一走独立 `Config { table_revision: 1 }`；Restoring 期间两者任意顺序缓冲、必须两者齐全才原子提交；重复/缺一遇 Ready 或其他事件 fail-closed `AgentErrorInvalidResponse`，不展示部分；补乱序/只一个测试 | §4.2、§4.3、§5、§8 |
+| P2-3 terminal 顺序 | terminal 定义为终结事件：`next()` 首次返回 `Terminal` 即清空/丢弃 data receiver，此后只返回 None，旧 data 不再交付；测试暂停 pump→满队列→terminal→恢复完整顺序 | §4.2、§5、§8 |
+| P2-4 同步 stop 阻塞 | `AgentProcessControl::stop` 端口合同要求内部有界；worker 仍将其放入独立 blocking task/线程，以 `stop_ack_bound` 等待，超时立即 `Unconfirmed`、不阻塞 control loop；测试故意阻塞 stop 在 bound 内 ack 且不启新 worker | §4.1、§4.2、§5、§8 |
+| P2-5 §7.2 sibling 摘要 | 更新 engine-startup 使用 `20_engine_startup.ids`、tex-compile 使用 `30_tex_compile.ids`；明确两 sibling 不再直接编辑 `message_id.rs`/`message_id_registry.rs`（tex 删除旧 registry const fn 方案）；本卡仍只提供 `40_agent.ids` | §7.1、§7.2 |
+
+- 修订 3（2026-12-26）：第三轮 non-author review GO 后完成 P2-1..5 收口；仅改本 ignored 提案文件，未改源码/规范/计划、未 commit；待主审核验后回填 `DELIVERY` 冻结 Agent 卡。
+
 ### NKO-119/124 · 引擎更新清单内容完整性验证 CLI + Linux engine-pack 受读包内文件/信任根 scope 扩展（冻结卡 v4；设计复审三轮 GO；未实现）
 
 > 冻自 `apps/desktop/src-tauri/target/nko-updater-design/proposal.md`（634 行，含卡 A `NKO-119 · Linux host-free 文件原语 + engine-pack/信任根 scope 共享层` 与卡 B `NKO-124 · 引擎更新清单内容完整性验证 CLI`）；三轮非作者设计复审 NO-GO → NO-GO → GO → P2 收口；**未实现，卡 A/B 实施前需 primary owner 计划落档，不完成 NKO-124/501**。
