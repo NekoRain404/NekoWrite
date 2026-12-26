@@ -6901,6 +6901,791 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **矩阵 PASS**：`acceptance-x11` 与 `acceptance-wayland` 各 7 phases（en960 rich、ja420 truncated、zh_cn960 rich、es420 permission error、es960 rich、zh_cn960 reconciliation、zh_cn420 empty），共 72 张截图全部 hash/签名/尺寸通过；verify_fixture=0、POSTCHECK_OK、布局 all_ok；语义读 596、写 0、allowed/disallowed/mutations 0、无 settings/root 写；Reconciliation Check/Review 英文报告字节与剪贴板独立重算完全一致（1224/1236 B、1761/1781 B，match=true，feedback=requested），Recheck 清反馈。独立 accuracy 复核 **PASS WITH NOTES**（文字/计数/commit 数/marker 口径已修正，raw runroots 未改）。
 - **限制**：缺失 catalog/stale/block-char-unknown/size overflow/Busy/TicketExhausted 与真窗 live locale（仅按 LANG 分阶段）标 blocked；420 Check 面板既有布局部分行不可达（完整标签在 960 阶段验证）；420 权限错误正文需滚动可见（AT-SPI 精确匹配）；并发 target/debug 不用于验收，只读 pin 权威；Wayland KWin virtual+fake_input v6、X11 Xvfb+bwrap+xdotool，不称物理显示/IME；不宣称启动迁移全量本地化或 NKO-113。
 
+### NKO-120 · Linux LOK worker 生产资格与 supervisor 生产 seam（冻结卡 rev5；设计复审四轮 GO；未实现）
+
+> 冻自 `apps/desktop/src-tauri/target/nko-lok-qualification-design/proposal.md`（781 行）；四轮非作者设计复审 NO-GO → NO-GO → NO-GO → GO → 4 项 P2 收口；未实现，`ProductionUnlock` 仍 BLOCKED；实施前 HOLD：`nekooffice-lok-protocol`/`nekooffice-lok-supervisor` 新 crate 计划登记与 `Cargo.lock` 串行 owner、`unshare_unsafe` 安全审查、localization `.ids` 前置；不完成 NKO-120/116。
+
+
+- **状态**：**冻结卡 rev5（设计复审四轮 GO + 4 项 P2 收口）；未实现；实施前 HOLD（新 crate 计划登记/Cargo.lock 串行 owner/unshare_unsafe 安全审查/localization .ids 前置）；`ProductionUnlock` 仍 BLOCKED。**
+- **owner**：NKO-120（设计 owner）；实现 owner 建议 `C/platform`（Linux adapter + 独立 `nekooffice-lok-supervisor` crate），消费 owner `C/lok`/`C/lok-view`（NKO-116）与 `A/engine_startup`（NKO-130）、`A/home`（NKO-101 恢复面板）
+- **范围一句话**：仅冻结 Linux x86_64 真实固定 246 补丁 LOK 内核 + `ely-lok-worker` 的 NKO-120 资格记录与 `LokWorkerSupervisor` 生产 seam 契约，为 NKO-116 生产接线提供 fail-closed 资格门；不宣称 Windows/macOS、媒体全格式、NKO-116/130/101 完成。
+- **模型**：Opus 5（`claude-opus-5[500k]`）
+- **review 处置**：见文末 §10（review-1 P0-1..P0-5、P1-6..8、P2-9..11；review-2 P0/P1 1-10、P2-11；review-3 P0-1/P1-2/P2-3/P2-4；review-4 GO 的 P2-1..P2-4 逐条记录）。
+- **引用基线（只读，不改）**：
+  - `docs/development/NEKOFFICE-0.1-PLAN.md`：§1.5/F5 恢复、§2.3 启动/占位签/关闭、§2.4 错误类型、§3.1 版本构建、§3.2 Worker IPC、NKO-003/004/005/006/015/116/119/120/130/E-15/E-16/G-Isolation。
+  - `docs/development/NEKOFFICE-DELIVERY.md`：全部 NKO-120/LOK 条目（`827f7d8` 加固、`07f5cc1` 预算/多会话、`351a3cf` bwrap/prlimit、`754d862` 格式、`b0adeaa` 握手/负例、`1166c5e` IPC、`c5630d0` staging/commit、`cdf9933` view/input、`3b0b017` hardening 扩展、`ec13508` seccomp 可行性、`20d2004` seccomp coverage）。
+  - `spikes/nekooffice-lok/sandbox-probe/hardening-probe/` 与 `seccomp-probe/`、`peer-identity-probe/` 的实际源码、脚本、evidence；`spikes/nekooffice-tex/hardening/` 的 `/cache` 参考；`spikes/nekooffice-lok/{view_input_probe.rs,ipc_probe.rs,commit_probe.rs,formats_probe.rs,worker_probe.rs}` 及 evidence。
+  - `crates/nekooffice-platform/src/linux_engine_pack.rs` / `linux_engine_pack/{open,resource,stat_signature}.rs`、`print_service.rs` / `linux_print.rs`、`lib.rs` 的 reviewed platform seam 风格（scope bound fd、CancelFlag gate、stat identity 复核、显式 outcome/error、无全局/环境读取）；`crates/nekooffice-engine-pack/src/{lib,port,check}.rs`。
+  - `apps/desktop/src-tauri/target/nko-localization-registry-design/proposal.md`（`.ids` slice 前置卡）。
+
+## 1. 范围、非目标与「本片交付」
+
+### 1.1 唯一工程目标
+为 Linux x86_64 的真实固定 LOK 内核/worker 固化一份**可判定、不可伪造的资格记录**，并设计一个**生产 supervisor seam**：资格门通过时可由 `NekoOffice` 的平台 adapter 启动受加固约束的 worker、按代次管理取消/超时/崩溃/清理，失败时对 NKO-116/130 fail-closed 禁用该 target 的 LOK 引擎能力。
+
+### 1.2 本设计卡交付（proposal 本身）
+- 冻结候选：资格 matrix/常量、sealed 资格记录与 production permit、生产 seam 类型/API/进程/协议/退出/清理契约、NKO-116/130/101 接口、本地化 MessageId 方案（含 `.ids` 前置引用）、文件白名单与行数预算、测试矩阵、真路径/真窗证据矩阵、回退与非目标、开放证据清单。
+- **不交付**：任何产品源码、`crates/` 改动、docs 改动、其它 spike 改动、git commit；本文件位于 ignored
+  `apps/desktop/src-tauri/target/nko-lok-qualification-design/proposal.md`。
+- **实现门（P0-1/P2-10）**：`TestQualificationGate::SupervisorImplementation` 只存在于 `#[cfg(any(test, feature = "qualification-test"))]` 的独立 `qualification_test` wrapper/record；生产 public API 没有该变体/类型，`LokQualificationRecord.gate` 只能是 `ProductionUnlock`。`qualification-test` 是显式 Cargo feature（默认关闭），只供 `#[cfg(test)]` 与外部资格 harness；**生产 seam 只在 NKO-116 生产接线同一变更中公开**（public 导出与真实 caller 同批），在此之前不得在 `nekooffice-platform` 公开无 caller 端口；平台库保持 `#![forbid(unsafe_code)]`。
+
+### 1.3 非目标（不得从本提案或 Linux 证据外推）
+- Windows/macOS 任何资格或代码（另建独立资格矩阵与 adapter）。
+- TeX/ACP/Agent/外编/独立 media decoder worker（本提案只给 LOK；TeX 仅参考 `/cache` 已有加固证据，不代表 LOK 复用已验）。
+- 媒体全格式：只冻结已证的 embedded-PNG DOCX（160×100）在 worker 内解码/导出/保存边界；音频/视频/PPTX 媒体/外部插件/系统 codec 未覆盖。
+- NKO-005/006/116 生产 view/输入/IME/真窗、NKO-130 启动 UI、NKO-101 恢复面板实现、NKO-124 更新、NKO-501 打包。
+- 不改变 `ely-lok` WIRE=13 协议；不新增 wire cancel/健康检查/多客户端；不实现产品 peer identity 认证（`peer-identity-probe` 仅提供 host-side 方案证据，worker-side 认证仍列入生产解锁硬阻塞登记，见 §2.4/§8）。
+- 不宣称 NKO-120 完成或 G-Isolation 通过；不以系统 LibreOffice 作为证据；不处理许可证。
+
+## 2. 资格记录（冻结候选 matrix / 常量；逐项 YES/NO/未验 + 条件）
+
+### 2.0 QualificationGate / sealed 记录 / 不可绕过（P0-1、P2-10；rev3 修正 test gate 自洽）
+- **生产公开 API：gate 只有 `QualificationGate::ProductionUnlock`**，且 record 中只存该类型：
+  ```rust
+  #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+  pub enum QualificationGate { ProductionUnlock }
+  pub struct LokQualificationRequest { pub gate: QualificationGate, pub target: LokTarget }
+  ```
+- **测试/资格 harness gate 做成独立 test-only wrapper/record（不伪装成生产 record）**：
+  ```rust
+  #[cfg(any(test, feature = "qualification-test"))]
+  pub mod qualification_test {
+      use super::*;
+      #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+      pub enum TestQualificationGate { SupervisorImplementation }
+      pub struct LokQualificationTestRequest { pub gate: TestQualificationGate, pub target: LokTarget }
+      #[derive(Debug)] // 字段私有、无公开构造、无 Into<LokQualificationRecord>/LokProductionPermit
+      pub struct TestQualificationRecord { /* private fields */ }
+      pub enum TestQualificationOutcome {
+          Qualified(TestQualificationRecord),
+          Blocked(LokQualificationBlock),
+          Cancelled,
+      }
+      pub fn qualify_for_test(
+          request: &LokQualificationTestRequest,
+          cancel: &CancelFlag,
+      ) -> TestQualificationOutcome;
+  }
+  ```
+  - `qualification-test` 是 platform crate 的显式 Cargo feature，只供 `#[cfg(test)]` 与外部资格 harness 编译；生产构建（默认 features）不编译该模块；`TestQualificationRecord` 与公开 `LokQualificationRecord` 是**不同类型**，无转换函数，不能产生 `LokProductionPermit`，也不能传给 `start`（trait 参数类型是 `LokProductionPermit`，编译失败测试覆盖）。
+  - 单元测试/资格 harness 通过 `qualification_test::qualify_for_test(&LokQualificationTestRequest{gate: SupervisorImplementation, target: LinuxX86_64}, cancel)` 证明当前 dev host 的实现门检查可通过；同一 host 调用公开 `LokQualificationPort::qualify(&LokQualificationRequest{gate: ProductionUnlock, target: LinuxX86_64}, cancel)` 必须因 `PeerClientAuthUnverified`/`PeerIdentityUnproven` 等返回 `Blocked`。生产库不存在 `SupervisorImplementation` 变体/类型/构造路径；`LokQualificationRecord.gate` 永远只能是 `QualificationGate::ProductionUnlock`。`qualification-test` 不得被默认构建或生产依赖启用（CI 断言 `cargo check -p nekooffice-platform --no-default-features`/默认 features 不暴露 `qualification_test`，且无生产 caller）。
+- **sealed 记录与 permit 分离（消除自引用，P1-10）**：
+  - `LokQualificationRecord` 字段全部私有、无 `pub` 构造器；只能由 `LinuxLokWorkerScope::qualify` 内部创建；`Debug` 不回显路径/secret。
+  - `LokQualificationRecord` **不含 permit 字段**；`LokQualified` wrapper 把 record 与 permit 分开：
+    ```rust
+    pub struct LokQualified {
+        record: LokQualificationRecord,
+        permit: LokProductionPermit,
+    }
+    impl LokQualified {
+        pub fn record(&self) -> &LokQualificationRecord;
+        pub fn into_record_and_permit(self) -> (LokQualificationRecord, LokProductionPermit);
+    }
+    ```
+    只有 `ProductionUnlock` 且全部必选行 YES 时 `qualify` 才返回 `LokQualificationOutcome::Qualified(LokQualified)`；否则 `Blocked(...)`/`Cancelled`。
+  - **record digest 精确算法**（冻结，无自引用）：`record.digest() -> Sha256Digest` 对以下字段按固定顺序做长度前缀/小端编码后 SHA-256（所有整数 `u32`/`u64` 小端；字符串 `u32le len + UTF-8 bytes`；`Option<T>` 为 `0u8` 或 `1u8 + T`；bool 为 `0u8/1u8`；`Sha256Digest` 32 字节原样）：
+    `b"nko-lok-qualification-record-v1\0"` + `gate_tag(1B=1)` + `target_tag(1B=1)` +
+    `worker(size u64le, sha256 32B)` + `libmergedlo(size,sha)` + `kernel_id_file(size,sha)` +
+    `kernel_id_content(u32le len + 64 ASCII bytes)` + `manifest_digest(32B)` +
+    `runtime_count u32le` + 每项按固定 guest 表序 `guest_len+guest_utf8+size u64le+sha 32B` +
+    `seccomp(allowlist_len u16le, bpf_bytes u16le, insns u16le, sha 32B, default_errno i32le, socket_af_unix_only bool, clone_thread_only bool)` +
+    `limits(cpu_soft u64le, cpu_hard u64le, as_bytes u64le, fsize_bytes u64le, nofile u64le, core u64le, nproc Option<u64le>)` +
+    `mount_policy(in_ro_noexec bool, out_noexec bool, profile_noexec bool, run_noexec bool, tmp_tmpfs_bytes u64le, tmp_noexec bool, cache_noexec bool, cache_path_len+str)` +
+    `host_envelope_digest(32B)`（按 §3.1.3 固定编码；不重复散列原始字段） +
+    `provenance`：3 个 source_commit 各 str、evidence_manifest_digest 32B、policy_version u32le、captured_at_unix u64le +
+    `issuer` 32B（`LokScopeIdentity` 原始 32 字节，见 §3.1.3）。
+    digest 不包含 `LokProductionPermit`（record 本身没有该字段）；写测试覆盖 roundtrip、字段篡改导致 digest 变化、permit 绑定旧 digest 被 `ProvenanceStale` 拒绝。
+  - `LokProductionPermit` 字段私有、无公开构造、**不可 Clone/Copy**；由 `LokQualified`/scope 在 `ProductionUnlock` 成功时创建，绑定 `LokScopeIdentity + record_digest + host_envelope_digest + policy_version` 并带私有 `consumed: AtomicBool`；`host_envelope_digest` 采用 §3.1.3 冻结的 `LokHostEnvelope::digest()` 编码，`LokScopeIdentity` 为 §3.1.3 冻结的 32B 表示；`start` 按值消费 permit（见 §3.1.1/§3.1.3），实现再次校验 scope identity/record digest/当前 host envelope digest，否则 `Blocked(GateMismatch | ProductionPermitRequired | ProvenanceStale)`；不得用测试 record 启动生产 worker。
+  - 负向测试：①dev host 的 test gate 检查成功，但公开 `ProductionUnlock` 返回 `Blocked(...)`；②`TestQualificationRecord` 无到 `LokQualificationRecord`/`LokProductionPermit` 的转换、传入 `start` 编译失败；③外部模块不能构造 record/permit（sealed 字段 + 无公开构造，compile-fail 测试）；④旧 scope/旧 envelope digest/旧 record digest 的 permit 被拒；⑤permit 按值传入后无法再次使用（compile-fail）且并发共享不可表达；⑥`LokHostEnvelope::digest()` 与 `LokScopeIdentity` 32B 固定向量 roundtrip、逐字段篡改/跨进程一致性（见 §3.1.3/§5）。
+- `LokQualificationRecord` 必含 `LokEvidenceProvenance`：
+  ```rust
+  pub struct LokEvidenceProvenance {
+      pub source_commits: [&'static str; 3], // 2026-12-26 baseline: ["3b0b017", "ec13508", "20d2004"]
+      pub evidence_manifest_digest: Sha256Digest, // SHA-256 of canonical (relative_path,size,sha256) list of qualification evidence package
+      pub policy_version: u32,                    // starts at 1; bump forces re-qualification
+      pub captured_at_unix: u64,
+  }
+  ```
+  `evidence_manifest_digest` 由资格 harness 对 canonical evidence 清单排序后计算并随 sealed record 签发；不得只写“已验”无摘要；release/后续 spike 更新必须 bump `policy_version` 并重签，旧 permit 失效。
+- 评估函数必须为纯判定：**任何必选行不是 YES 就 fail-closed**；未验行不得被“Linux 已跑通”顺带标绿。`TestQualificationGate::SupervisorImplementation`（仅 test-only wrapper/record）与 `QualificationGate::ProductionUnlock` 的语义由**不同类型**（`TestQualificationRecord` vs `LokQualificationRecord`/`LokQualified`+`LokProductionPermit`）隔离，不是文档约定；生产 record 不携带 test gate。
+
+### 2.1 固定产物与工具常量（`LokQualificationConstants`，编译期 + 冻结 manifest）
+- 内核/worker（dev 路径仅作资格取证来源，生产路径由注入的 engine-pack scope fd 提供，不硬编码到 adapter）：
+  - 固定 LibreOffice tag `libreoffice-26.2.6.3` + ElyOffice `ff46e5a6`，局部构建 246/246 补丁（patch series SHA-256 `7816e770…`，`BUILD_RC=0`），BuildId `8221e31b3ac356a1623c672912a3d2b492f7e3d1`，ProductVersion `26.2`/Extension `.6.3`。
+  - dev kernel instdir：`references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir`
+  - dev worker：`references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker`
+  - worker `ely-lok-worker` SHA-256 `29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee`（5,029,368 B）
+  - `program/libmergedlo.so` SHA-256 `9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d`（150,053,520 B）
+  - `program/ely-kernel-id` 文件 SHA-256 `196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922`，内容 `6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4`
+  - 固定 fixtures：DOCX `755d23d7…`、XLSX `8a78b752…`、PPTX `8d182eae…`；确定性 media DOCX `65d0f42f…`（67,025 B，内嵌 160×100 PNG `bb9b5598…` 64,168 B）。
+- **13 个 runtime 文件固定 SHA-256/size（P1-6，按 guest 路径；宿主机 libc 2.44 包络）**：
+
+| guest | host（当前包络） | size | sha256 |
+|---|---|---:|---|
+| `/lib64/ld-linux-x86-64.so.2` | `/usr/lib/ld-linux-x86-64.so.2` | 263,152 | `2dcb0d5e2c3809af1b4dc9ed311d67d6d6541ace2519b36434797d2f20c14cb5` |
+| `/usr/lib/libc.so.6` | `/usr/lib/libc.so.6` | 2,215,072 | `79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13` |
+| `/usr/lib/libcom_err.so.2` | `/usr/lib/libcom_err.so.2.1` | 18,376 | `67ed8a11c44542ffdbaa04b3521f48729afddf936568632b6aa9d04c595316cd` |
+| `/usr/lib/libgcc_s.so.1` | `/usr/lib/libgcc_s.so.1` | 182,512 | `e618cb9c90c2eb3a1dad1cfea5b6c1eebcf2e799ad805976f4ae47bdd61c716a` |
+| `/usr/lib/libgssapi_krb5.so.2` | `/usr/lib/libgssapi_krb5.so.2.2` | 360,736 | `47a0a1ea968719aa9cdc8668250e6bebfefcb0f7ea341f890b494fa944050f28` |
+| `/usr/lib/libk5crypto.so.3` | `/usr/lib/libk5crypto.so.3.1` | 182,320 | `f7a020e2c9ff1166fea527f3af76e4b4f4095eb2d12defe0ae8902c66d08659e` |
+| `/usr/lib/libkeyutils.so.1` | `/usr/lib/libkeyutils.so.1.10` | 22,480 | `a82e692581b6215475c03538fa4b25681b5c71e8554c67afa7e34074b968b0d7` |
+| `/usr/lib/libkrb5.so.3` | `/usr/lib/libkrb5.so.3.3` | 845,896 | `d37a68e7a1fabeb637e2ca9c131b3478764fb23f6867f37d14306795104edf14` |
+| `/usr/lib/libkrb5support.so.0` | `/usr/lib/libkrb5support.so.0.1` | 55,544 | `279b2f6448216aa87029b48c596827d42aa2286cbfc43d02c8b5d07df2eec6d2` |
+| `/usr/lib/libm.so.6` | `/usr/lib/libm.so.6` | 1,268,336 | `c4ffbff821afaa0fdf871390db8b4e7dfed32a3f35b4fb5f66855009476971e8` |
+| `/usr/lib/libresolv.so.2` | `/usr/lib/libresolv.so.2` | 67,904 | `24d28958e4747427be51efe2b9e72724f09cfa032727efe1d8d3387ed30b80e7` |
+| `/usr/lib/libstdc++.so.6` | `/usr/lib/libstdc++.so.6.0.36` | 2,939,928 | `f5fc7380f2ae46fa4053a64be04e7b98109f1066a4bbfff3c37042488aa0be0e` |
+| `/usr/lib/libz.so.1` | `/usr/lib/libz.so.1.4` | 108,560 | `c2c5f54b3ec754b47e843ca661ada7448d73a33d7fa241f342550f1ed87c7f82` |
+
+  只允许这 13 个 basename（`ld-linux-x86-64.so.2`, `libc.so.6`, `libm.so.6`, `libgcc_s.so.1`, `libstdc++.so.6`, `libz.so.1`, `libcom_err.so.2`, `libgssapi_krb5.so.2`, `libk5crypto.so.3`, `libkeyutils.so.1`, `libkrb5.so.3`, `libkrb5support.so.0`, `libresolv.so.2`）且必须匹配上述 size+SHA；任何额外依赖/目录/symlink/内容不符即 `Blocked`。
+- **full instdir manifest digest（P1-6；由 NKO-127/资格冻结）**：
+  - 当前 dev instdir 统计：3459 个普通文件 + 5 个 symlink（`sdk/lib/libuno_*.so` 5 项）。冻结 digest 算法（字节序确定、无时间戳）：
+    ```bash
+    cd <instdir> && { find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum; \
+      find . -type l | LC_ALL=C sort | while IFS= read -r l; do \
+        printf 'symlink %s  %s\n' "$(readlink "$l")" "$l"; done; } | sha256sum
+    ```
+    当前结果：**`750cc830fd6573d82b9399bbba3be42fd3c2e2fbfcfb33b04c30ab01acc2ec8b`**。
+  - 注意仓库现有 `references/.../prebuilt/kernel-sums.txt` 仅有 3269 条（缺 190 个当前普通文件、349 个 hash 不一致），**不是可冻结的 full manifest**；生产资格必须从 NKO-127/打包 engine pack 重新生成并验证该 digest，不得复用旧 sums 文件。
+  - `LokQualificationBlock` 新增显式原因：`ManifestEntryMissing{path}`, `ManifestEntryUnexpected{path}`, `ManifestEntrySizeMismatch{path}`, `ManifestEntryDigestMismatch{path}`, `ManifestDigestMismatch{expected,actual}`, `RuntimeFileMissing{guest}`, `RuntimeFileSizeMismatch{guest,expected,actual}`, `RuntimeFileDigestMismatch{guest,expected,actual}`；同尺寸内容篡改、manifest 缺项/多项、stat 相同但内容不同都必须阻断，不得只比较 basename/stat。
+- 当前已验证宿主工具/内核包络（**只在该包络内声明 YES**）：
+  - arch `x86_64`；`uname -r` 7.3.9-zen1-1-zen；GNU libc 2.44；bwrap 0.13.1（`/usr/bin/bwrap` SHA-256 `33516b9c…`）；prlimit util-linux 2.42.4（`/usr/bin/prlimit` SHA-256 `092bb6db…`）；strace 7.3 仅用于开发追踪，不是运行时依赖。
+  - 宿主工具必须按固定绝对路径 `/usr/bin/bwrap`、`/usr/bin/prlimit` 校验 SHA/size/version，拒绝 PATH 查找/用户覆盖；`nekooffice-lok-supervisor` 程序经独立 `libexec` scope 校验 SHA（见 §3.1）；release 内核/AlmaLinux 8/glibc 2.28 **未验**，host envelope 不匹配 → `Blocked(UnverifiedHostEnvelope)`，不得降级运行。
+- 固定 seccomp 策略（`LokSeccompPolicy`，详见 §2.3）：
+  - `ALLOWLIST_LEN=70`；`ALLOW_CLONE_BPF_BYTES=1216`；`ALLOW_CLONE_BPF_INSNS=152`；`ALLOW_CLONE_BPF_SHA256=0082c432edcd2f54ebd0309b42c7dbbbabb12249ac878fed646ebbe3bf7fa57e`。
+  - 诊断/负控变体（非生产）：`allow` 1184B/148 `149f101d…`；`allow-eperm` 1184B/148 `9f403919…`；`allow-inet` 1160B/145 `37cc6ba8…`；旧 `deny` 616B/77 `e812c0a9…`。
+- 固定资源上限（`hard4096`）：CPU soft 2s / hard 3s；`RLIMIT_AS=4,294,967,296`（4096 MiB）；`RLIMIT_FSIZE=8,388,608`（8 MiB）；`RLIMIT_NOFILE=128`；`RLIMIT_CORE=0`。`nproc` 不在此 preset（见 §2.4）。
+
+### 2.2 挂载与权限资格
+
+| 项 | 已证事实（证据） | 状态 | 生产 seam 条件 |
+|---|---|---|---|
+| supervisor userns+mountns | `unshare(CLONE_NEWUSER\|CLONE_NEWNS)`，uid/gid 1000→1000，`/` `MS_REC\|MS_PRIVATE`，无宿主传播；无 unprivileged userns 时 blocked（`hardening-probe`、`seccomp-probe`） | YES（条件：宿主启 unprivileged userns） | 必须在独立 supervisor 进程内完成，不污染 app 进程 namespace；失败即 `Blocked` |
+| bwrap 隔离参数 | `--unshare-all --unshare-user --new-session --die-with-parent --cap-drop ALL --clearenv --disable-userns --assert-userns-disabled`（argv 冻结） | YES | 禁止 `--share-net`/`--cap-add`/`--not-a-security-boundary`；bwrap/prlimit 用固定绝对路径 |
+| capacities / userns | guest uid 1000；`CapEff/Prm/Bnd=0`；`NoNewPrivs=1`；嵌套 `unshare(CLONE_NEWUSER)` 被拒（ENOSPC/EPERM）；`Seccomp=2/filters=1` | YES | 启动后复核 `/proc/<pid>/status` + mountinfo；任一项不符 `Unconfirmed`/fail-closed |
+| `/in` | 每例 staging 输入目录；`ro,nosuid,nodev,noexec`；`/in` 复制件执行 EACCES（`hardening-probe` extension；seccomp-probe 自身未加 `/in` noexec，生产以 hardening 证据为准） | YES（生产必须 staging + 四 flag） | 输入以已打开的 `dir_fd + safe basename` 传入，不与输出/配置目录相交；不得直接 bind 宿主 fixture |
+| `/out` | 私有可写 host 目录 bind-self + `MS_REMOUNT\|NOSUID\|NODEV\|NOEXEC` → `rw,nosuid,nodev,noexec`；写成功、执行 EACCES | YES | 最终提交由 NKO-016/106 提交层负责；supervisor 不发布输出；启动后输出根只保留给 claim，不自动删除（见 §3.1/P0-5） |
+| `/profile` | 同上 `rw,nosuid,nodev,noexec`；worker profile/temp 位于其中 | YES | 每代独立 0700；退出/取消只清理 supervisor 创建的 temp；不删用户文件 |
+| `/run` | 私有 runtime dir `rw,nosuid,nodev,noexec`（0700）；Unix socket 位于 `/run/ely-office/<endpoint>.sock` 0600 | YES（路径/权限） | host-side peer scheme 已证（`peer-identity-probe`，§2.4）；worker-side client auth 未证→仍阻塞；socket/目录由 supervisor 清理 |
+| `/tmp` | 私有 tmpfs `size=16MiB, mode=1777` `rw,nosuid,nodev,noexec` | YES | 不 bind 宿主 `/tmp`；销毁由 supervisor 保证 |
+| `/cache` | 生产布局要求私有 `rw,nosuid,nodev,noexec` 缓存目录；现有 **Tectonic** 加固已验 `/cache` 五 flag，**LOK** 加固/coverage 实际使用 `/profile/cache`（346,176 B / 3 文件） | **部分未验**（LOK 直挂 `/cache` 未测） | 冻结生产路径二选一：统一 `XDG_CACHE_HOME=/cache` 并补 LOK 资格复验，或明确 `/profile/cache` 为 LOK canonical；未复验前不得标 `/cache` YES |
+| `/` 与设备 | `/` `ro,nosuid,nodev`（当前无 noexec）；`/dev` 仅 `dev-bind` `/dev/null,/dev/urandom,/dev/random`；`/dev/shm`、`/etc`、`/usr/bin`、`/home`、`/sys` 不存在 | YES（`/` 无 noexec 为残余） | 记录为残余；不得靠它替代其它 noexec |
+| 只读 runtime | 13 个精确 SHA/size 的逐文件 ro-bind；`/opt/lo/{program,share,presets}`、`/app/ely-lok-worker`、`/in` 只读 | YES（内容 SHA 已固定；见 §2.1） | 出现额外 runtime 依赖/symlink/目录级挂载/同尺寸改动即 fail-closed |
+
+### 2.3 default-deny seccomp 资格
+
+- **策略**：x86_64 classic BPF，经 bwrap `--seccomp 4` 加载；arch 非 x86_64 → `KILL_PROCESS`；**默认动作 ENOSYS(38)**；生成器语义：`default_errno=ENOSYS, socket_af_unix_only=true, clone_thread_only=true`。
+- **最终 allow-clone 70 项（冻结向量；生产不使用 raw 推导）**：
+  `0 read, 1 write, 3 close, 5 fstat, 7 poll, 8 lseek, 9 mmap, 10 mprotect, 11 munmap, 12 brk, 13 rt_sigaction, 14 rt_sigprocmask, 15 rt_sigreturn*, 16 ioctl, 17 pread64, 18 pwrite64, 21 access, 28 madvise, 32 dup, 33 dup2, 39 getpid, 41 socket, 44 sendto, 45 recvfrom, 49 bind, 50 listen, 56 clone（仅线程标志）, 59 execve, 60 exit, 61 wait4*, 63 uname, 72 fcntl, 74 fsync, 77 ftruncate, 79 getcwd, 82 rename, 83 mkdir, 84 rmdir, 86 link, 87 unlink, 89 readlink, 90 chmod, 92 chown, 98 getrusage, 99 sysinfo, 102 getuid, 107 geteuid, 131 sigaltstack, 137 statfs, 138 fstatfs, 157 prctl, 158 arch_prctl, 186 gettid, 202 futex, 204 sched_getaffinity, 217 getdents64, 218 set_tid_address, 228 clock_gettime, 230 clock_nanosleep, 231 exit_group, 257 openat, 262 newfstatat, 263 unlinkat, 273 set_robust_list, 288 accept4, 302 prlimit64, 318 getrandom, 332 statx, 334 rseq, 439 faccessat2`。
+- **raw ↔ final 变换（P1-8 冻结规则）**：seccomp-probe 的 `allowlist.rs::ALLOWED` raw 70 项含 `(435, clone3)`、不含 `(56, clone)`；最终 `ALLOW_CLONE_SYSCALLS` 70 项 = `RAW_ALLOWED \ {435} ∪ {56}`（其余 69 项逐一相同，按 syscall 号排序）；随后 `bpf.rs` 对 41 socket 与 56 clone 生成参数过滤块（socket 仅 AF_UNIX；clone 仅 `(flags & (CLONE_VM|CLONE_THREAD)) == 0x10100`），435 默认 ENOSYS 触发 glibc 回退 56。
+  - **`seccomp_policy.rs` 必须同时以字面量冻结 `RAW_ALLOWED: [u32;70]`、`ALLOW_CLONE_SYSCALLS: [u32;70]` 与最终 `ALLOW_CLONE_BPF: &[u8]`（或编译期常量）+ SHA/insn 常量；生产运行时直接加载冻结 BPF bytes，禁止运行时读取 raw 列表再自行推导/过滤。**
+  - golden 测试：两个 70 项向量逐一比对 + 变换关系断言；BPF 字节与 SHA-256 `0082c432…`、1216B/152 指令逐一断言；负控确认不在生产代码走 raw 推导。
+- **参数过滤**：`socket` 只允许 `AF_UNIX`（args[0] 检查），其他 domain → EPERM(1)；`clone` 只允许 `(flags & (CLONE_VM|CLONE_THREAD)) == 0x10100`，其余 EPERM(1)；其余指针参数不可检查。
+- **已证负控（helper）**：allow-clone 下 `socket_inet=EPERM(1)`；`unshare/mount/pivot_root/chroot/ptrace/bpf/setns/keyctl/vhangup/quotactl/migrate_pages` 全 `ENOSYS(38)`；`clone_invalid=EPERM(1)`；`clone3_null=ENOSYS(38)`；fds 仅 0/1/2；基线无 filter 返回普通内核错误（`ENOSPC/ENOENT/EFAULT/EPERM/ESRCH/EINVAL/EBADF/ENODEV`），可区分；`PROBE_RESULT pass=true`。
+- **已证正控（真实 worker）**：DOCX/XLSX/PPTX LOAD/EDIT/SAVE/CLOSE/SHUTDOWN 全部 `FORMAT_OK`（`allow-clone` 224/242/783 ms）；coverage：DOCX `PAINT_TILE` 256/512 非空/确定/缩放不同、`PAINT_PART` 262,144B、`POST_MOUSE`/`POST_KEY`/`POST_TEXT` revision 递增、`EXPORT_PDF` %PDF、embedded-PNG DOCX PDF `image_objects=2`/160×100、saved DOCX 含 `image1.png` 64,168B；fontconfig 重定向 `/profile/cache` 346,176B、`/out/.cache` 不存在（基线 346,176B）。
+- **限制/残余（必须记入资格记录的“条件”列）**：
+  - 仅 x86_64、Linux 7.3 + glibc 2.44、bwrap 0.13.1；发布内核/旧 glibc 未验；`clone3→clone` 回退仅本机验证。
+  - `execve` 必须允许（bwrap 在 exec 前加载 filter），路径指针不可检；依赖 mount ns/只读/noexec（`/opt/lo` 含可执行 ELF；root tmpfs 无 noexec）。
+  - classic BPF 不能检 `openat/execve` 路径、`mmap/mprotect PROT_EXEC`、`prctl/ioctl/fcntl` 参数；socket 仅 AF_UNIX 但 bind/accept 路径未过滤。
+  - 覆盖仅 DOCX tile/input/export + embedded-PNG media DOCX + 三格式最小 lifecycle；XLSX/PPTX 同面、音视频/其它 codec/真实语料未验。
+  - `allow-clone` 的 `clone` 缺 `clone3`/新 flag/新 syscall 兼容性未在其它内核验证。
+
+### 2.4 资源限制、NPROC、cgroup、缓存与 timeout/teardown
+
+| 项 | 已证事实 | 状态 | 生产 seam 条件 |
+|---|---|---|---|
+| RLIMIT CPU/AS/FSIZE/NOFILE/CORE | `hard4096` 在 `/proc/<worker>/limits` 实测精确；VmPeak DOCX 559,692 KiB(RSS~197 MiB)、XLSX 2,702,236 KiB(~210 MiB)、PPTX 890,716 KiB(~256 MiB)；media max_rss 202,268 KiB/max_threads 6 | YES | 必须由 supervisor 在 spawn 前 prlimit/setrlimit 并运行后复核；不得沿用旧 384MiB/8MiB FSIZE 假设（FSIZE 8MiB 覆盖 346KiB cache 与 ~137KiB PPTX） |
+| NPROC / fork 限制 | 外层 `prlimit --nproc=64` 因宿主 uid 任务数 >64 使 bwrap namespace 创建 EAGAIN；`--nproc=8192` 通过；bwrap userns 内 limit16 实测 14 子进程/14 线程后 EAGAIN | **未验/阻塞**（无生产级 NPROC 方案） | 外层 prlimit 不可用；需 cgroup pids.max 或 in-guest post-namespace setrlimit launcher；未固化前 ProductionUnlock 必选行不得标 YES |
+| cgroup v2 | `/sys/fs/cgroup` cgroup2；leaf 无 pids.max/memory.max；`systemd-run --user --scope -p TasksMax=16` 实测 15 子进程/线程后 EAGAIN；TasksMax=32 下 hardened DOCX 通过；MemoryMax=268435456 可设未压力测试 | **条件 YES（仅 systemd user 委派）** | 无 systemd 用户委派即 blocked；生产需在 supervisor 内/调用方注入 cgroup scope 并验证 pids.max + MemoryMax 压力；未实现前不得宣称 fork 防护 |
+| HOME/XDG 缓存重定向 | hardened: `HOME=/profile/home`, `XDG_CACHE_HOME=/profile/cache`, `XDG_CONFIG_HOME=/profile/config`, `XDG_DATA_HOME=/profile/data`，`/out/.cache` 不存在、`/profile/cache` 346,176B；基线 `HOME=/out` 时 `/out/.cache` 346,176B | YES（`/cache` 路径条件见 §2.2） | env 固定 20 键，无宿主变量；禁止 `HOME=/out`；缓存目录由 supervisor 创建/清理 |
+| 超时/取消/进程树 | supervisor prototype 300ms：WAIT 无回复 307ms alive→TERM 杀 bwrap/worker signal15；SIGSTOP SAVE_AS 303ms 超时清理 old-result + stale；4 子进程(6 后代)忽略 TERM→SIGKILL pgrp exit137 全部消失；旧连接 EOF/旧 socket NotFound；新代 pid/doc id 不同，旧 doc id `no such document` | YES（原型） | 生产 seam 必须实现 term→grace→KILL 全树、identity/starttime 复核、old-generation freeze/拒绝；超时/取消 budget 采用计划 §3.2 的 30s 普通/120s 开存、取消 grace 固定；健康检查/wire cancel 未验 |
+| abrupt hangup / EPIPE 自清 | worker exit code1、`worker_self_clean=false`（EPIPE 跳过 teardown）、pre_temp=true；**supervisor 清理后** socket/temp/token 全清 | **worker 缺陷 NO；supervisor 清理 YES** | 资格以 supervisor 清理为通过条件，不依赖 worker 自清；worker 缺陷保留开放；生产 seam 必须验证清理失败→`Unconfirmed` |
+| 清理/残留 | 全部本批 case `token_pids=[] socket_exists=false temp_exists=false`；`.work` 清理后无残留；EPIPE/SIGSTOP/descendant 场景均清 | YES（spike 范围） | 生产 supervisor 退出必须报告 cleanup 结果；禁止把“进程已退出”当清理成功；输出根 claim 语义见 §3.1 |
+| media 在 worker 内 | embedded PNG DOCX 160×100：PDF 14,082B `image_objects=2`、`/Width 160` `/Height 100`；saved DOCX 含 `word/media/image1.png` 64,168B；233 次进程树采样 child_count=0、maps/fd host_paths=0、net tcp/udp=0；宿主路径 LOAD/插入被拒；无外部 decoder | YES（仅内嵌 PNG/DOCX） | 生产资格只覆盖该子集；不得外推 audio/video/PPTX 媒体/插件；采样可漏极短子进程，需 syscall/exec 审计或更强监控 |
+| peer identity | 2026-12-26 `peer-identity-probe`（固定 worker + hardened supervisor + allow-clone）实测：host `SO_PEERCRED` 返回 worker host pid/uid/gid，与 supervisor `/proc` 记录的 worker pid/pgrp/session/starttime_ticks + cmdline endpoint token 比对通过；pre-open pidfd/starttime 复核；合成 uid/gid/starttime/pgrp/pid mismatch、pre-connect 同名 fake server、separate fake server 均 `PidMismatch/UidMismatch/...` 拒绝；路径 missing/symlink/非 socket/0755/0666/owner mismatch fail-closed；post-connect socket 替换下 existing connection 仍绑定 worker、HELLO/BUILD_ID 正常；worker `Listener::close()` 在 accept+greet 后 unlink path；after-exit `ProcMissing`/pidfd ESRCH。**语义更正**：bwrap JSON `child-pid` 实为 worker 的 parent/pgrp/session launcher（`worker_ppid=240043`、`worker_pgrp=240043`、`bwrap_child_pid=240043`），**不是 worker 子进程**；§3.1.3 改称 `bwrap_child` 并校验关系。**但 worker 不校验客户端**：独立进程 raw-client 成功 HELLO/BUILD_ID/SHUTDOWN（`worker_validates_client=false`）；源码 `Peer::of(_: u32, stream)` 忽略 pid；仅 0700 dir/0600 socket/euid；跨 UID 真实负控未做（合成 uid mismatch） | **部分有方案/部分关闭候选（主审决定；不自行关闭）**：host 验证 worker 身份有正/负控方案；worker-side client auth 仍 NO | **ProductionUnlock 仍必选且仍 BLOCKED**：采用 host-side `SO_PEERCRED + supervisor-recorded pid/pgrp/starttime + cmdline token + pidfd` 验证；同时必须满足 NKO-119 `AuthenticatedLocalEndpoint`/worker-side client 认证（或主审明确接受单 UID 威胁模型 + 128-bit endpoint/仅 supervisor 暴露路径/跨 UID 隔离复验），补齐真实 cross-uid 负控；否则不得标 PASS |
+| 多会话/多客户端/健康检查 | 仅 2 个独立 worker 并发、每 worker 单文档生命周期；未测同 worker 多客户端、多文档并发；WAIT 无回复；无 wire cancel/PING/health；入站队列无上限/慢读者背压未验 | **未验（生产解锁阻塞或限单会话）** | 生产解锁前需明确单 worker 单会话策略或补多会话/健康/背压证据；supervisor 仅做进程存活监控，不冒充 in-band health |
+| 写提交/输出安全 | 宿主 staging/原子 no-clobber/冲突/恢复有 NKO-016 spike（16/16）；LOK `SAVE_AS` 原语仍可覆盖已存在目标，必须由 host commit 层守卫 | 部分 YES（spike） | 生产 seam 不发布输出；NKO-116/106/016 负责 claim/commit；需真产品路径重验 |
+
+### 2.5 「真路径/真窗」证据矩阵（区分已证与缺失）
+
+| 层级 | 已证内容/证据 | 状态 |
+|---|---|---|
+| L1 固定 fixture/合成 | `spikes/nekooffice-platform-sandbox` 三 profile fixture 文件/网络/限制/取消/树停止（非真实引擎）；`seccomp-probe` helper 负控 | YES（仅资格夹具） |
+| L2 真实固定内核/worker + 真实 wire（无产品窗） | `hardening-probe`：真实 worker DOCX/XLSX/PPTX、media DOCX、timeout/树、teardown、`/in` noexec、fontconfig 重定向；`seccomp-probe`：default-deny allow-clone 70 项覆盖 tile/input/EXPORT_PDF/media/font；`view_input_probe`/`ipc_probe`/`formats_probe`/`commit_probe`/`worker_probe` 的协议/负例/提交；固定 SHA 与 evidence | YES（Linux 进程级，无产品窗） |
+| L3 产品 platform adapter + 注入 caller | 尚无本提案 seam 实现；现有 `nekooffice-platform` 仅有其它 NKO-119 seams（engine_pack/print/file），无 LOK supervisor/无 production caller | **NO（待实现/接线）** |
+| L4 真实 app/原生窗口（NKO-116/130/101） | 未开始：LOK tile view/输入/IME 真窗（Wayland 与 X11 分开，Xvfb 仅 X11）、启动 E-01–03、E-15 恢复面板、真实 vault/保存提交、真文件路径 | **NO（仍阻塞；不得用 L2 冒充）** |
+| 其它 OS/媒体扩展 | Windows/macOS 未验；媒体只 L1/L2 的 embedded PNG；音视频/PPTX 媒体/独立 decoder 未验 | **NO** |
+
+## 3. 生产 seam 设计（`crates/nekooffice-platform` Linux adapter + 独立 `crates/nekooffice-lok-supervisor`）
+
+### 3.1 冻结 API 类型、所有权、gate 与取消语义（P0-1/P0-2/P0-4/P0-5/P2-11）
+
+#### 3.1.1 Port trait、Gate、sealed 记录与 permit（P0-1/P1-5/P1-9/P1-10/P2-11）
+- **完整 trait 定义（P1-9）**：
+  ```rust
+  /// Bound at construction to one opened LinuxLokWorkerScope (engine + libexec
+  /// + host-tool roots); no path/env/global reads; synchronous + cooperative cancel.
+  pub trait LokQualificationPort: Send + Sync {
+      fn qualify(
+          &self,
+          request: &LokQualificationRequest,
+          cancel: &CancelFlag,
+      ) -> LokQualificationOutcome;
+  }
+  pub trait LokWorkerSupervisorPort: Send + Sync {
+      /// request and permit are consumed by value; a permit is single-use.
+      fn start(
+          &self,
+          request: LokStartRequest,
+          permit: LokProductionPermit,
+          cancel: &CancelFlag,
+      ) -> LokStartOutcome;
+  }
+  ```
+  `CancelFlag` 是 `nekooffice_storage::selected_file::CancelFlag`（见 §3.1.2）；`LinuxLokWorkerScope`（经注入的 `LokHostProbe`/supervisor 程序路径/工具校验构造）实现两 trait，绑定同一个不可变 scope；两个实现均可 `Send+Sync` 并支持多个独立 generation 并发 `start`（各自 request/permit）。`start` 必须 by-value 接收 `LokStartRequest` 与 `LokProductionPermit`（见下方所有权/取消契约）。
+- `QualificationGate` / `LokQualificationRequest` / `LokQualificationOutcome` / `LokQualified`：
+  ```rust
+  pub struct LokQualificationRequest { pub gate: QualificationGate, pub target: LokTarget }
+  pub enum QualificationGate { ProductionUnlock } // 公开只有此变体；test gate 见 §2.0 wrapper
+  pub enum LokQualificationOutcome {
+      Qualified(LokQualified), // wrapper：sealed record + sealed permit
+      Blocked(LokQualificationBlock),
+      Cancelled,
+  }
+  ```
+  `LokQualified` 持有 `LokQualificationRecord` + `LokProductionPermit`，无公开构造；只有 scope 在 `ProductionUnlock` 全部必选 YES 时创建。外部不能构造 `Qualified`/`LokQualified`/permit；`qualify` 在 dev 包络的 `ProductionUnlock` 必返回 `Blocked(...)`（当前 peer identity 仅有 host-side 方案、worker client auth 未证，仍为 BLOCKED，见 §2.4）。
+- `LokQualificationRecord`（sealed：字段私有、无公开构造/Clone/Debug 路径；**不含 permit**；所有 `Sha256Digest` 使用 §3.1.3 的 protocol 共享 32B newtype）：
+  ```rust
+  pub struct LokQualificationRecord {
+      gate: QualificationGate,              // 生产仅 ProductionUnlock
+      target: LokTarget,                    // 仅 LinuxX86_64
+      worker_digest: LokArtifactDigest,     // worker size+sha
+      kernel: LokKernelDigest,              // P1-5 拆分：libmergedlo + kernel-id 文件 + content
+      manifest_digest: Sha256Digest,        // full instdir digest (750cc830...)
+      runtime_files: Vec<LokRuntimeFileDigest>, // 13 项固定 guest/size/sha
+      seccomp: LokSeccompRecord,            // 70 项/Bpf 1216B/152/0082...
+      limits: LokLimits,                    // hard4096
+      mount_policy: LokMountPolicy,         // /in,/out,/profile,/run,/tmp,/cache flags
+      host_envelope: LokHostEnvelope,       // arch/kernel/glibc/bwrap/prlimit
+      provenance: LokEvidenceProvenance,    // source_commits/evidence_manifest_digest/policy_version/captured_at
+      issuer: LokScopeIdentity,             // 私有 scope id/nonce，绑定创建 scope
+  }
+  pub struct LokKernelDigest {
+      pub libmergedlo: LokArtifactDigest,     // size + sha256
+      pub kernel_id_file: LokArtifactDigest,  // size + sha256 (196a962c...)
+      pub kernel_id_content: [u8; 64],        // 校验为 64 hex ASCII，内容 6057ad26...
+  }
+  ```
+  公开访问器：`gate()`, `digest()`, `provenance()`, `host_envelope()`, `manifest_digest()`, `kernel()`, `worker_digest()`, `seccomp()`, `runtime_files()`, `limits()`, `mount_policy()`；record digest 算法见 §2.0（含所有字段，无 permit）；`digest()` 是 permit 绑定的唯一摘要。
+- `LokProductionPermit`（sealed、不可 Clone/Copy、**by-value 一次消费**）：
+  ```rust
+  pub struct LokProductionPermit {
+      scope_identity: LokScopeIdentity,
+      record_digest: Sha256Digest,
+      host_envelope_digest: Sha256Digest,
+      policy_version: u32,
+      consumed: AtomicBool, // 私有运行时复核；仅 start 内部 take
+  }
+  ```
+  无公开构造/Clone/Copy；`start` 按值消费并先检查 `consumed.swap(true)` 与 scope/digest/envelope；旧 permit 复用不可编译（已 move），内部重复 take 测试通过 `#[cfg(test)]` 的 `LokProductionPermit::consume_again_for_test(&self)`（复用同一 `AtomicBool` 检查，不扩大公共 API）返回 `ProductionPermitRequired`。并发共享同一 permit 不可表达（无 Clone/不暴露引用）；两个独立 permit 可并发 start。`LokProductionPermit` 不实现 `Debug` 输出敏感字段；`record_digest` 按 §2.0 算法，无自引用。
+- `LokQualificationBlock`（显式原因集合，逐项对应 artifact/tamper，禁止吞错）：
+  `UnsupportedTarget{expected}`, `UnverifiedHostEnvelope{component}`, `WorkerDigestMismatch{expected,actual}`, `LibmergedloDigestMismatch{expected,actual}`, `KernelIdFileDigestMismatch{expected,actual}`, `KernelIdContentMismatch{expected,actual}`, `ManifestEntryMissing{path}`, `ManifestEntryUnexpected{path}`, `ManifestEntrySizeMismatch{path}`, `ManifestEntryDigestMismatch{path}`, `ManifestDigestMismatch{expected,actual}`, `RuntimeFileMissing{guest}`, `RuntimeFileSizeMismatch{guest,expected,actual}`, `RuntimeFileDigestMismatch{guest,expected,actual}`, `RuntimeDependencyRejected`, `SupervisorProgramInvalid`, `SupervisorProgramDigestMismatch{expected,actual}`, `HostToolDigestMismatch{tool,expected,actual}`, `ScopeUnsafe`, `RandomUnavailable`, `UserNamespaceUnavailable`, `MountSetupFailed{stage}`, `MountFlagMissing{mount}`, `SeccompLoadFailed`, `SeccompStateMismatch`, `LimitSetupFailed`, `NprocLimitUnavailable`, `CgroupDelegationUnavailable`, `PeerIdentityUnproven`, `PeerClientAuthUnverified`, `MediaCoverageInsufficient`, `MultiSessionUnverified`, `HealthUnverified`, `GateMismatch`, `ProductionPermitRequired`, `ProvenanceStale`。
+  - `libmergedlo` 与 `kernel_id_file`/`kernel_id_content` 分别验证、分别报错；单独篡改任一 artifact（含同尺寸替换、仅 kernel-id 文件或仅 content 变化）必须命中对应错误且不 spawn（§5 测试）。
+
+#### 3.1.2 CancelFlag 类型与 Cancel 语义（P0-2/P2-9）
+- **CancelFlag 类型选择（P2-9 修正）**：本 seam 的公开 `qualify/start/stop` 统一使用 `nekooffice_storage::selected_file::CancelFlag`（`fresh_root::CancelFlag` 的 re-export，`Arc<AtomicBool>`，与 `print_service`/`linux_print` 一致）；`nekooffice_engine_pack` 使用其自身独立的 `nekooffice_engine_pack::CancelFlag`（同名不同类型），**不混用、不声称两者同一**。NKO-130 在组合 NKO-127 `check_pack`（engine-pack flag）与 LOK seam（storage flag）时必须显式桥接/分别触发（两边都观测取消后才算整体取消），不得用一个类型的实例强转/假设。取消语义统一：阶段门前后检查，观测到 cancel 优先于该阶段失败，结果返回后 cancel 不追溯。
+- `LokQualificationOutcome` 与 `LokStartOutcome` 都有显式 `Cancelled`；取消不得报告为 `Blocked`/`Failed`（NKO-130 将其视为 cancelled，不误判资格失败/禁用原因）。`qualify` 不创建资源，观测取消直接 `Cancelled`。
+  ```rust
+  pub enum LokStartOutcome {
+      Started(LokWorkerHandle),
+      Blocked(LokQualificationBlock),
+      Cancelled(LokStartCancelled),
+      Failed { failure: LokStartFailure, cleanup: LokCleanupOutcome },
+  }
+  pub struct LokStartCancelled { pub stage: LokStartStage, pub cleanup: LokCleanupOutcome }
+  pub enum LokStartStage { BeforePrepare, DuringPrepare, BeforeSpawn, DuringSpawn, AfterSpawn }
+  pub enum LokCleanupOutcome {
+      NotNeeded,
+      Confirmed(LokCleanupReport), // token_pids empty, socket/temp removed, profile/run/cache cleaned, output root state + leftover list (empty)
+      Unconfirmed(LokUnconfirmedReport), // reason + supervisor-owned leftover paths; no output root claim
+  }
+  pub struct LokUnconfirmedReport {
+      pub reason: LokUnconfirmedReason,
+      pub leftover_paths: LokLeftoverPaths, // opaque/脱敏容器；仅 supervisor 自有未清理路径；不含绝对 host path/用户/vault 路径
+  }
+  impl LokUnconfirmedReport {
+      pub(crate) fn from_verified_wire(wire: LokUnconfirmedReportWire) -> Self;
+  }
+  ```
+- **spawn 后保留的 output root 必须可交付 claim（P1-4）**：
+  - `LokCleanupReport` 含 `pub output_root: Option<LokOutputRoot>` 与 `pub leftover_paths: LokLeftoverPaths`（`LokLeftoverPaths` 冻结见 §3.1.3：仅存 `(owned_root_tag, relative components)`，`Debug`/`Display`/序列化摘要脱敏，不暴露绝对宿主路径；`Confirmed` 时 `leftover_paths.is_empty()` 必须为 true，非空只能是 `Unconfirmed`）；`LokUnconfirmedReport` 同样携带 reason 与 `LokLeftoverPaths` 取证。`LokOutputRoot` 仅在 spawn 后且 `/out` 保留时为 `Some`，在 spawn 前失败/取消且目录已删时为 `None`。
+  - 下文的 `Unconfirmed(X)` 简写指清理结果的 `Unconfirmed(LokUnconfirmedReport{reason: X, leftover_paths})` 或 `LokWaitError::Unconfirmed(X)`（按上下文）。`Cancelled(LokStartCancelled)` 与 `Failed{cleanup}` 的 `Confirmed(report)` 若 `worker 已 spawn` 则 `report.output_root` **必须为 `Some(LokOutputRoot)`**（交给 NKO-016/106 claim，不得声称无 root）；若 `Unconfirmed` 则**不返回 root**（`LokUnconfirmedReport` 无 `output_root`；该代冻结、不可 claim，按 reconciliation 处理），不得把未确认清理伪报为无残留。测试覆盖 prepare-before-fail/Cancelled(None)、spawn-after-Cancelled/Failed(Some root claimable)、Unconfirmed(no root claimable/no cleanup claim)、leftover_paths 脱敏/长度摘要/取证。
+- 取消规则：
+  - 在 prepare 前取消：不创建任何资源，`Cancelled{before, NotNeeded}`；
+  - prepare 中/后（已建目录/挂载/socket，尚未 spawn worker）：清理 supervisor 创建的所有路径（含 out，因 worker 从未启动）；成功 `Confirmed`（output_root=None），清理失败 `Unconfirmed`；仍返回 `Cancelled` 且不启动 worker；
+  - spawn 后但未完成 READY 时取消：走 `stop(Cancelled)`（TERM→grace→KILL 全树），清理 socket/temp/profile/run/cache，**保留已可能写出的 out 目录并放进 `LokCleanupReport.output_root = Some(root)`** 给 claim 规则；清理未确认则 `Cancelled{cleanup: Unconfirmed}`（无 root 可 claim）且该代失效、不得复用；
+  - 取消与完成竞态：`CancelFlag` 在阶段门被观测则取消胜出；已成功返回 `Started/Qualified` 后取消不追溯（不标记该结果取消）；任一取消产生的新代旧结果/旧句柄不得被认领；`start` 按值消费 request/permit，取消后的旧 request/permit 不可重用。
+  - 测试覆盖 cancel 在 before/during prepare、before/during spawn、spawn 后 READY 前、以及完成与 cancel 同时发生的 latch race。
+
+#### 3.1.3 完整 Start/Handle/Request/Output 类型与不透明所有权（P0-2/P0-4/P1-3/P1-4/P1-6/P2-11）
+```rust
+pub struct LokGeneration(u64); // 私有字段；仅注入的 LokGenerationSource::next() 产生；非零/单调/旧代重用拒绝
+pub trait LokGenerationSource: Send + Sync {
+    fn next(&self) -> Result<LokGeneration, LokStartRequestError>; // production: atomic counter+nonce；test: fake；拒绝零/重用/溢出
+}
+pub struct LokProcIdentity {
+    pub pid: u32, pub pgrp: u32, pub session: u32, pub ppid: u32, pub starttime_ticks: u64,
+}
+// --- protocol wire DTO（nekooffice-lok-protocol；可含 raw OwnedFd/PathBuf，无身份保证，须由 platform 验证后转换）---
+pub struct LokPidfdWire(OwnedFd); // raw fd DTO；不是安全不透明类型
+impl LokPidfdWire {
+    pub fn from_owned_fd(fd: OwnedFd) -> Self; // 仅 transport；无身份/生命周期保证
+    pub fn into_owned_fd(self) -> OwnedFd;
+}
+pub struct LokOutputRootWire { pub host_path: PathBuf } // raw path DTO；fd 另经 SCM_RIGHTS 传输；不是可信 root
+pub struct LokWorkerIdentityWire {
+    pub generation: LokGeneration,
+    pub supervisor: LokProcIdentity, pub worker: LokProcIdentity,
+    pub bwrap_child: Option<LokProcIdentity>, pub worker_descendants: Vec<LokProcIdentity>,
+    pub supervisor_pidfd: Option<LokPidfdWire>, pub worker_pidfd: Option<LokPidfdWire>,
+    pub uid: u32, pub gid: u32, pub comm: String, pub endpoint_token: LokEndpointToken,
+}
+pub struct LokCleanupReportWire {
+    pub token_pids_empty: bool, pub socket_removed: bool, pub temp_removed: bool,
+    pub profile_cleaned: bool, pub runtime_cleaned: bool, pub cache_cleaned: bool,
+    pub output_root: Option<LokOutputRootWire>, // raw path DTO；fd 另经 SCM_RIGHTS
+    pub leftover_paths: LokLeftoverPaths,
+}
+pub struct LokUnconfirmedReportWire { pub reason: LokUnconfirmedReason,
+    pub leftover_paths: LokLeftoverPaths }
+
+// --- platform 不透明类型（nekooffice-platform；字段私有、无公开构造/Clone）---
+pub struct LokPidfd(OwnedFd); // 不透明、无公开构造/Clone；Debug 不显示 fd/path
+impl LokPidfd {
+    pub(crate) fn from_verified_owned_fd(
+        fd: OwnedFd, expected: &LokProcIdentity,
+    ) -> Result<Self, LokPidfdError>; // 仅 adapter 在 pidfd/starttime/pgrp 复核后调用
+}
+pub struct LokWorkerIdentity { // 字段私有 + 只读访问器；仅 adapter 从 wire+已验证 fd 构造
+    generation: LokGeneration,
+    supervisor: LokProcIdentity, // supervisor_pid/pgrp/starttime_ticks (与 worker/bwrap_child 分开)
+    worker: LokProcIdentity,     // worker_pid/pgrp/session/ppid/starttime_ticks
+    bwrap_child: Option<LokProcIdentity>, // bwrap json-status child-pid = worker parent/pgrp/session launcher，非 worker 后代
+    worker_descendants: Vec<LokProcIdentity>, // 可选监控；仅 pidfd/ppid 关系采集；不得由 bwrap_child 填充
+    supervisor_pidfd: Option<LokPidfd>, // 经 starttime/pgrp 复核的 supervisor pidfd（watchdog 用）
+    worker_pidfd: Option<LokPidfd>,     // 经 starttime/pgrp 复核的 worker pidfd
+    uid: u32, gid: u32, comm: String, endpoint_token: LokEndpointToken,
+}
+impl LokWorkerIdentity {
+    pub(crate) fn from_verified_wire(
+        wire: LokWorkerIdentityWire,
+    ) -> Result<Self, LokPidfdError>; // 内部验证 worker.ppid/pgrp==bwrap_child.pid、拒绝 bwrap_child 进 descendants + 用 from_verified_owned_fd 包装 pidfd
+    pub fn supervisor(&self) -> &LokProcIdentity;
+    pub fn worker(&self) -> &LokProcIdentity;
+    pub fn bwrap_child(&self) -> Option<&LokProcIdentity>;
+    pub fn worker_descendants(&self) -> &[LokProcIdentity];
+    pub fn supervisor_pidfd(&self) -> Option<&LokPidfd>;
+    pub fn worker_pidfd(&self) -> Option<&LokPidfd>;
+}
+pub struct LokEndpoint { token: LokEndpointToken, socket_path: PathBuf } // 字段私有；仅 adapter/supervisor 派生，不接受 caller 路径
+pub struct LokWorkRoot { fd: OwnedFd, private_path: PathBuf } // P1-3：字段私有；仅 LinuxLokWorkerScope::create_work_root 构造并验证 dir/非symlink/0700/uid/gid/边界
+pub struct LokInputSource { directory_fd: OwnedFd, file_name: LokSafeFileName } // P1-3：字段私有；仅 scope::validated_input_source 构造并验证 dirfd/regular file/openat2 NO_SYMLINKS+BENEATH
+pub struct LokStartTimeouts { startup: Duration, stop_grace: Duration } // 私有；构造校验边界
+impl LokStartTimeouts {
+    pub fn new(startup: Duration, stop_grace: Duration) -> Result<Self, LokStartRequestError>;
+}
+pub struct LokStartRequest {
+    generation: LokGeneration,
+    work_root: LokWorkRoot,       // by-value 转移；字段私有；无任意 path 字符串
+    input: LokInputSource,        // by-value 转移；字段私有
+    endpoint: LokEndpointToken,   // 仅 token；worker socket 路径由 supervisor 派生
+    timeouts: LokStartTimeouts,   // 校验过的上下界
+}
+impl LokStartRequest {
+    pub fn new(
+        generation: LokGeneration, work_root: LokWorkRoot, input: LokInputSource,
+        endpoint: LokEndpointToken, timeouts: LokStartTimeouts,
+    ) -> Self; // 无公开字段构造；LokWorkRoot/LokInputSource 只能由 scope/adapter 创建
+}
+pub struct LokWorkerHandle {
+    generation: LokGeneration, identity: LokWorkerIdentity, endpoint: LokEndpoint,
+    output_root: Option<LokOutputRoot>, // 唯一 owner；可 take_output_root 或在 stop/exit claim 时移入 report
+    control: SupervisorControl,         // 私有控制连接
+}
+pub struct LokOutputRoot { host_path: PathBuf, fd: OwnedFd } // platform 不透明：字段私有；仅 from_verified_parts 创建；Debug 隐藏 path
+impl LokOutputRoot {
+    pub(crate) fn from_verified_parts(
+        host_path: PathBuf, fd: OwnedFd, work_root: &LokWorkRoot,
+    ) -> Result<Self, LokScopeError>; // 仅 adapter 验证 owned root/目录/owner/0700/beneath 且 host_path 与 fd dev/ino 一致后调用
+}
+pub struct LokReady { pub generation: LokGeneration, pub worker_pid: u32, pub line_bytes: usize }
+pub struct LokExit { pub generation: LokGeneration, pub status: LokExitStatus, pub cleanup: LokCleanupOutcome }
+pub enum LokExitStatus { Code(i32), Signal(i32) }
+pub enum LokWaitError { Timeout, Closed, ProtocolMismatch, Unconfirmed(LokUnconfirmedReason) }
+```
+- **不透明构造与验证（P1-3）**：
+  - `LokWorkRoot` 只能由 `LinuxLokWorkerScope::create_work_root(&self, base: BorrowedFd, name: &LokSafeFileName) -> Result<LokWorkRoot, LokScopeError>` 创建：在 supervisor 自有私有根内用 `openat2`/`mkdirat`+`O_DIRECTORY|O_NOFOLLOW` 打开，`fstat` 验证目录、非 symlink、owner uid/gid、mode=0700、位于 base 下且无越界；不接受 caller path 字符串；`Debug` 隐藏路径。supervisor 只接收验证后的 fd 与私有 path（通过 fd/帧传递），不信任 caller 文本路径。
+  - `LokInputSource` 只能由 `scope::validated_input_source(dir_fd: OwnedFd, file_name: &str) -> Result<LokInputSource, LokScopeError>` 创建：`fstat(dir_fd)` 必须目录、非 symlink、owner 预期；`file_name` 经 `LokSafeFileName` 单组件校验；用 `openat2(RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS|RESOLVE_NO_MAGICLINKS)` 验证目录下是普通文件且非 symlink；拒绝空/`..`/`/`/NUL/control。`work_root`/`input` 的字段无公开 setter/构造；supervisor 拒绝任何未通过 scope 验证的 fd/path（关闭 fd、错误 fd、错 root、symlink、0755 目录、越界均 `Blocked/Failed`，测试覆盖）。
+  - `LokStartTimeouts::new(startup, stop_grace)` 校验：`startup ∈ [1s, 60s]`、`stop_grace ∈ [100ms, 10s]`；默认 `DEFAULT_STARTUP_TIMEOUT=15s`、`DEFAULT_STOP_GRACE=2s`；超界 `LokStartRequestError::TimeoutOutOfRange` 拒绝。`LokGenerationSource` 注入（生产 atomic+nonce；测试 fake）；`LokGeneration` 非零/单调；source 拒绝重用/溢出/零值，adapter 在 start 前核对 generation 与当前 scope 记录不冲突。
+  - `LokEndpointToken` 校验 `[a-z0-9-]{1,64}`、无前导 `-`、无 `..`/`/`/NUL（`LokEndpointToken::new`）；`LokEndpoint` 仅 adapter/supervisor 构造（`LokEndpointToken` → socket_path 固定派生 `/run/ely-office/<token>.sock`），`LokStartRequest` 不接受任何 path。**worker path 关系**：`LokStartRequest` 也不接受 worker path；worker 路径由 scope 从已验证 engine root fd 的固定相对路径 `engines/.../ely-lok-worker`（资格常量）解析 + fstat/SHA 复核，supervisor 通过验证后的 argv 固定位置传入；caller 仅选 generation/token/work_root/input/timeouts。
+  - `LokWorkerIdentity` 分别记录 supervisor/worker/`bwrap_child`（bwrap JSON `child-pid` = worker 的 parent/pgrp/session launcher，**不是 worker 后代**）/可选 `worker_descendants`（仅经 worker pidfd/ppid 关系采集验证，绝不由 bwrap_child 填充）的 pid/pgrp/session/ppid/starttime_ticks；要求 `worker.ppid == bwrap_child.pid && worker.pgrp == bwrap_child.pid`（实测 session 亦同），不满足则 `Unconfirmed(IdentityRelationMismatch)`/身份无效；生产由 supervisor spawn 直接返回 pid + pidfd（不依赖 `/proc` 扫描），再以 `/proc` 读取与 cmdline endpoint token 复核（spike 的 `/proc` scan 只是证据方法，见 §8）。`supervisor_pidfd`/`worker_pidfd` 只能由 adapter 在打开并复核 `starttime_ticks`+`pgrp` 后经 `LokPidfd::from_verified_owned_fd`（`pub(crate)`）创建，wire DTO `LokPidfdWire` 无身份保证；外部 watchdog 只能经 `handle.try_shutdown/stop` 使用已验证 supervisor pidfd，发 SIGKILL 前再次核对 supervisor `pid/pgrp/starttime_ticks` 与 pidfd 存活；pidfd 打开失败或身份不符 → `Unconfirmed(LokUnconfirmedReport{reason: PidIdentityStale|PidfdOpenFailed, leftover_paths})`，不得向裸 pid 发信号。
+  - **`worker_descendants` 验证规则（P2-3）**：常量 `MAX_WORKER_DESCENDANTS=32`、`MAX_DESCENDANT_DEPTH=8`；列表必须按 `(pid, starttime_ticks)` 升序且无重复；每项 `pid>0`、pgrp/session/ppid/starttime_ticks 有效，且每个后代沿 `ppid` 链最终到达 `worker.pid`（不能以 `bwrap_child.pid` 为根；`bwrap_child` 及其 launcher 关系不得作为 descendant），父项必须在同一已验证列表内且父 `starttime_ticks` 已核对；禁止出现 supervisor/worker/自身/`bwrap_child`。逐项重新读取 `/proc/<pid>/stat` 校验 pid/pgrp/session/ppid/starttime_ticks 与捕获值一致；结构/数量/深度/cycle/重复/链根不符/bwrap_child 混入/关系不符 → `LokPidfdError::IdentityRelationMismatch`（运行时 `Unconfirmed(IdentityRelationMismatch)`）；`/proc` 缺失或 starttime/pgrp/ppid 变化 → `LokPidfdError::IdentityMismatch`（运行时 `Unconfirmed(PidIdentityStale)`）。`worker_descendants` 仅作监控/诊断，绝不作为 stop/cleanup 目标，也不得由 `bwrap_child` 填充；超限/伪造 descendant 不截断不忽略，直接 fail-closed。四类身份（supervisor/worker/`bwrap_child`/actual descendant）与伪造 descendant 负例见 §4.2/§5。
+  - **cross-crate 信任边界（P0-1）**：`nekooffice-lok-protocol` 只导出 raw wire DTO（`LokPidfdWire`/`LokOutputRootWire`/`LokWorkerIdentityWire`/`LokCleanupReportWire`/`LokUnconfirmedReportWire`）与纯值类型；不导出 `LokPidfd`/`LokOutputRoot`/`LokWorkerIdentity`/`LokCleanupReport` 等 opaque/平台类型。supervisor 只能构造 wire DTO 并经 SCM_RIGHTS 发 raw fd；`LinuxLokWorkerScope`/adapter 接收后复核并调用 `LokPidfd::from_verified_owned_fd`、`LokOutputRoot::from_verified_parts`（均为 `pub(crate)`，外部 crate 不可调用/不可字段构造）生成平台不透明类型；转换函数、`LokPidfdError`/`LokScopeError` 均为显式结果。编译契约测试：protocol 外部集成测试构造/编码 wire DTO 并编译失败地尝试导入 opaque 类型；platform 外部集成测试/compile-fail doctest 证明无公开构造；supervisor 集成测试只依赖 protocol 可构造 wire；依赖图断言无 platform 反向依赖。
+  - `LokWorkerHandle` 方法（同步、非 UI 线程调用）：`generation()`, `identity()`, `endpoint()`, `output_root() -> Option<&LokOutputRoot>`, `take_output_root(&mut self) -> Option<LokOutputRoot>`, `wait_ready(timeout) -> Result<LokReady, LokWaitError>`, `wait_exit(timeout) -> Result<LokExit, LokWaitError>`, `stop(reason, grace, cancel) -> LokStopOutcome`, `try_shutdown(timeout) -> LokStopOutcome`（Shutdown 原因；超时 `Unconfirmed(WatchdogTimeout)`），`supervisor_pidfd_status()`/`kill_supervisor_unconfirmed()`（仅内部复核 pidfd+starttime 后使用）。
+- 补齐的支撑类型/构造约束（P2-11）：
+  ```rust
+  pub enum LokTarget { LinuxX86_64 }
+  pub struct LokArtifactDigest { pub size: u64, pub sha256: Sha256Digest }
+  pub struct LokRuntimeFileDigest { pub guest: &'static str, pub size: u64, pub sha256: Sha256Digest }
+  pub struct LokSeccompRecord { pub allowlist_len: u16, pub bpf_bytes: u16, pub insns: u16,
+      pub sha256: Sha256Digest, pub default_errno: i32, pub socket_af_unix_only: bool, pub clone_thread_only: bool }
+  pub struct LokLimits { pub cpu_soft_s: u64, pub cpu_hard_s: u64, pub as_bytes: u64,
+      pub fsize_bytes: u64, pub nofile: u64, pub core: u64, pub nproc: Option<u64> }
+  pub struct LokMountPolicy { pub in_ro_noexec: bool, pub out_noexec: bool, pub profile_noexec: bool,
+      pub run_noexec: bool, pub tmp_tmpfs_bytes: u64, pub tmp_noexec: bool,
+      pub cache_noexec: bool, pub cache_path: &'static str }
+  #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+  pub struct Sha256Digest([u8; 32]); // protocol 共享 32B newtype；字段私有；平台 re-export
+  impl Sha256Digest {
+      pub const fn from_bytes(bytes: [u8; 32]) -> Self;
+      pub fn as_bytes(&self) -> &[u8; 32];
+      pub fn to_hex(&self) -> String; // 64 小写 hex
+  }
+  pub struct LokHostEnvelope { pub arch: &'static str, pub kernel_release: String,
+      pub glibc_version: String, pub bwrap_version: String, pub bwrap_sha256: Sha256Digest,
+      pub prlimit_version: String, pub prlimit_sha256: Sha256Digest } // protocol 共享值类型
+  impl LokHostEnvelope { pub fn digest(&self) -> Sha256Digest; } // 编码冻结见下
+  pub struct LokScopeIdentity([u8; 32]); // platform 私有字段；仅 scope open 从注入 LokScopeIdSource 构造
+  pub trait LokScopeIdSource: Send + Sync {
+      fn next_scope_id(&self) -> Result<[u8; 32], LokScopeError>;
+  }
+  impl LokScopeIdentity { pub fn as_bytes(&self) -> [u8; 32]; }
+  pub struct LokSafeFileName(String);         // 构造校验：单组件、非空、无 /、.、..、NUL/control
+  pub struct LokEndpointToken(String);        // 构造校验：[a-z0-9-]{1,64}，无前导 -、无 ..
+  impl LokSafeFileName { pub fn new(raw: &str) -> Result<Self, LokStartRequestError>; }
+  impl LokEndpointToken { pub fn new(raw: &str) -> Result<Self, LokStartRequestError>; }
+  pub enum LokOwnedRoot { Runtime, Temp, Profile, Cache, WorkRoot } // wire tag 固定 Runtime=0,Temp=1,Profile=2,Cache=3,WorkRoot=4
+  pub struct LokLeftoverPaths { /* private: Vec<(LokOwnedRoot, relative bytes)> */ } // protocol 共享脱敏容器
+  impl LokLeftoverPaths {
+      pub fn empty() -> Self;
+      pub fn from_owned_entries(
+          entries: Vec<(LokOwnedRoot, &str)>,
+      ) -> Result<Self, LokLeftoverError>; // 校验相对组件/UTF-8/长度/数量上限；拒绝绝对路径/.. /NUL；按 (root_tag, bytes) 升序规范排序并拒绝重复
+      pub fn len(&self) -> usize;
+      pub fn is_empty(&self) -> bool;
+      pub fn total_bytes(&self) -> u64;      // 仅相对 path 字节长度之和
+      pub fn digest(&self) -> Sha256Digest;
+      pub fn summary(&self) -> String;       // 固定脱敏格式，见下
+      pub fn encode_wire(&self) -> Vec<u8>;  // canonical wire bytes，见下
+      pub fn decode_wire(bytes: &[u8]) -> Result<Self, LokLeftoverError>; // 严格拒绝见下
+  }
+  pub struct LokCleanupReport { pub token_pids_empty: bool, pub socket_removed: bool,
+      pub temp_removed: bool, pub profile_cleaned: bool, pub runtime_cleaned: bool,
+      pub cache_cleaned: bool, pub output_root: Option<LokOutputRoot>,
+      pub leftover_paths: LokLeftoverPaths }
+  impl LokCleanupReport {
+      pub(crate) fn from_verified_wire(
+          wire: LokCleanupReportWire, output_root: Option<LokOutputRoot>,
+      ) -> Self; // adapter 已验证 wire 与 fd 后构造
+  }
+  pub enum LokStartFailure { RequestInvalid(LokStartRequestError), ScopeInvalid, StatChanged,
+      SupervisorProgramInvalid, SupervisorProgramDigestMismatch,
+      HostToolDigestMismatch { tool: &'static str }, SupervisorHandshakeTimeout,
+      MountSetupFailed { stage: &'static str }, SeccompUnavailable, LimitSetupFailed,
+      WorkerExitedBeforeReady { status: LokExitStatus }, ProtocolMismatch,
+      WatchdogTimeout, Internal }
+  pub enum LokStartRequestError { TimeoutOutOfRange, EndpointInvalid, GenerationInvalid, SourceInvalid, WorkRootInvalid, InputInvalid }
+  pub enum LokScopeError { NotDirectory, Symlink, Mode, Owner, OutsideBase, OpenFailed, FileNotRegular, StatChanged, RandomUnavailable, Io }
+  pub enum LokPidfdError { FdInvalid, OpenFailed, IdentityMismatch, IdentityRelationMismatch }
+  pub enum LokLeftoverError { TooManyEntries, PathTooLong, TotalTooLong, InvalidComponent,
+      DuplicateEntry, InvalidUtf8, UnknownRootTag, VersionMismatch, Truncated, TrailingBytes, WireTooLong }
+  pub enum LokFrameError { FdCountMismatch, MissingFd, ExtraFd, FdRoleMismatch, TooManyFds, Truncated, TrailingBytes, UnknownTag }
+  pub const MAX_FDS_PER_FRAME: u8 = 4;
+  pub const MAX_WORKER_DESCENDANTS: usize = 32;
+  pub const MAX_DESCENDANT_DEPTH: usize = 8;
+  ```
+  构造约束：`DocumentIdentity` 字段私有（由 NKO-116/格式 owner 凭当前打开身份构造，无 path）；`RecoveryVersion` 只能来自 106/101 已持久化恢复点（不得伪造）；`LokCapabilities` 只来自 HELLO 能力交集（caller 不能设置）；`LokScopeIdentity` 仅 `LinuxLokWorkerScope::open` 从注入 `LokScopeIdSource` 生成；`LokSafeFileName`/`LokEndpointToken`/`LokStartTimeouts`/`LokStartRequest` 只能经校验构造器创建；`LokEndpoint` 仅 adapter/supervisor 派生；`LokOutputRoot` 只能由 adapter 经 `from_verified_parts` 从验证后的 raw fd/path 创建并可选移入 `LokCleanupReport.output_root`（唯一 owner，不得重复 claim）。
+- **`Sha256Digest` 类型/依赖（P2-1）**：protocol `src/sha256.rs` 定义唯一共享 32B newtype `#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)] pub struct Sha256Digest([u8; 32])`（字段私有；`from_bytes`/`as_bytes`/`to_hex`）；protocol `Cargo.toml` 固定唯一第三方依赖 `sha2 = { version = "=0.11.3", default-features = false }`（与 platform 现有版本一致；无 `sha2` feature 变体）。`LokHostEnvelope::digest()`、`LokLeftoverPaths::digest()`、`record.digest()` 与所有 `LokArtifactDigest` 均调用同一 protocol `Sha256` 辅助并返回 `Sha256Digest`；platform re-export 该类型，不另建 SHA-256 类型/版本；supervisor 不直接依赖 `sha2`（仅通过 protocol 类型）。依赖图断言：protocol 直接依赖仅 `sha2`（无 platform/nsh/gtk/fontdb/localization/tauri/rng），platform 的 sha2 版本必须等于 `=0.11.3`，supervisor 直接依赖仅 protocol+rustix。
+- **`LokHostEnvelope::digest()` 冻结编码与固定向量（P2-1/P2-3）**：`Sha256Digest = sha2::Sha256::digest(input)`；输入为
+  `b"nko-lok-host-envelope-v1\0"` +
+  `str(arch)` + `str(kernel_release)` + `str(glibc_version)` + `str(bwrap_version)` +
+  `bwrap_sha256(32B)` + `str(prlimit_version)` + `prlimit_sha256(32B)`；
+  其中 `str` 为 `u32le len + UTF-8 bytes`，字段顺序固定，不含时间戳/policy_version；`LokProductionPermit.host_envelope_digest` 必须等于该 digest；`record.digest()` 嵌入这 32B（见 §2.0）；adapter 在 `start` 前用当前 `LokHostEnvelope` 重算并比对，不符 `Blocked(ProvenanceStale/UnverifiedHostEnvelope)`。**固定向量**：`arch="x86_64"`, `kernel_release="7.3.9-zen1-1-zen"`, `glibc_version="2.44"`, `bwrap_version="0.13.1"`, `bwrap_sha256=[0x00..0x1f]`, `prlimit_version="2.42.4"`, `prlimit_sha256=[0x20..0x3f]` → 输入 147B，digest `c2a89fb6b140f1bf2fdb76a882f3ce1687573a46d37f60ef76cdb5eb7d91387f`（protocol 外部集成测试与 platform 测试各自重算比对）。
+- **`LokScopeIdentity` 32B 表示/生成来源（P2-2/P2-3）**：布局固定为私有 `[u8; 32]`；`LinuxLokWorkerScope::open` 必须接受注入的 `LokScopeIdSource`。**OS random 依赖冻结**：platform 现有 `rustix = "=1.1.6"` 增加 feature `"rand"`（features = `["fs","process","rand"]`；不新增 `getrandom` crate、不增加 Cargo.lock 包），`OsRandomScopeIdSource` 仅调用 rustix 安全封装 `rustix::rand::getrandom(&mut [0u8; 32], GetRandomFlags::empty())`；platform 库保持 `#![forbid(unsafe_code)]`，禁止 raw syscall/libc 直接调用。`getrandom` 返回 I/O/短读错误、或结果全 `0x00`/全 `0xFF` → 统一返回 `LokScopeError::RandomUnavailable`（`qualify` 映射 `Blocked(RandomUnavailable)`；`scope.open` 失败不构造 scope/不签发 permit），**不降级**到时间、PID、计数器、路径或重试其它来源；每个 scope 打开只调用一次 source 并不可重用。`as_bytes()` 返回原 32B 用于契约/固定向量；`Debug`/`Display` 仅显示 `scope:<前 8 hex>…`，不输出完整 bytes/path；外部不能从 `[u8;32]` 构造（仅 source 注入/test fixture 经 scope open）。固定向量：source 返回 `[0x00,0x01..0x1f]` → `as_bytes()` 与 record issuer(32B)/permit.scope identity 一致；测试全 0/全 FF/source 错误均 `RandomUnavailable`，并断言不调用任何 fallback。`record.digest()` 的 issuer 与 permit 的 scope identity 均使用该 32B 原值。跨进程/跨 crate contract 测试见 §5。
+- **`LokLeftoverPaths` 脱敏/长度摘要/wire codec 冻结（P2-1/P2-4）**：仅存 `(LokOwnedRoot tag, 验证后的相对组件字节)`，按 `(root_tag, relative bytes)` 升序规范排序；拒绝绝对路径、空/`.`/`..` 组件、NUL/control、非法 UTF-8、越界根与重复项；上限 `MAX_LEFTOVER_ENTRIES=128`、单路径相对字节 `MAX_LEFTOVER_PATH_BYTES=512`、总相对字节 `MAX_LEFTOVER_TOTAL_BYTES=16384`、wire 总字节 `MAX_LEFTOVER_WIRE_BYTES=17029`，超限返回 `LokLeftoverError`（不静默截断）。`root_tag` 固定 `Runtime=0, Temp=1, Profile=2, Cache=3, WorkRoot=4`。`digest()` 为 `SHA256(b"nko-lok-leftover-paths-v1\0" + count u32le + 每项(root_tag u8, len u32le, relative bytes))`；`total_bytes` 仅相对 path 字节长度之和；`summary()` 固定为 `count=<n> total_bytes=<m> sha256=<digest 前 12 hex>…`；`Debug` 输出 `LokLeftoverPaths { count: n, total_bytes: m, digest: "<12hex>…" }`，`Display` 同 summary；**不提供**公开 `PathBuf`/raw path 访问器、不实现暴露路径的 `Serialize`/`Deserialize`。**wire codec 冻结**：`encode_wire` = `u8 version=1` + `u32le count` + 每项 `u8 root_tag` + `u32le rel_len` + `rel_len bytes UTF-8`（canonical 排序、仅相对组件，绝不含绝对宿主路径）；`decode_wire` 严格拒绝：version≠1 (`VersionMismatch`)、未知 root_tag (`UnknownRootTag`)、count>128/len=0 或>512/总量>16384/wire>17029 (`TooManyEntries/PathTooLong/TotalTooLong/WireTooLong`)、截断/尾随字节 (`Truncated/TrailingBytes`)、非法 UTF-8 (`InvalidUtf8`)、绝对/`..`/空/NUL/control 组件 (`InvalidComponent`)、重复/非 canonical 排序 (`DuplicateEntry`/`InvalidComponent`)。**固定向量**：entries `[(Runtime,"tmp/a"),(WorkRoot,"out/b")]` → `digest = c9c12d63e515308a799fa7da8288c5d15d9c651235a62f7634db77560d0ecf13`（该 canon domain+entries 编码 50B）；`encode_wire` 固定字节为 25B `01020000000005000000746d702f6104050000006f75742f62`（无 digest domain；首字节 `01` 为 wire codec version；可 roundtrip）。`LokCleanupReport`/`LokUnconfirmedReport` 的 `Debug` 复用该摘要；脱敏/长度/摘要/tamper codec 测试见 §5。
+- **wire fd 表与输出根匹配（P2-4）**：控制帧 header 冻结为 `u32 len + u8 tag + u64 seq + u8 fd_count + payload`（payload ≤64KiB）；`MAX_FDS_PER_FRAME=4`，`fd_count` 必须等于随帧 SCM_RIGHTS 的 fd 数。fd role 顺序固定且不把 raw fd 号写入 payload：
+  - 启动配置帧（host→supervisor）：恰好 `[work_root_fd, input_dir_fd, engine_root_fd, libexec_root_fd]`（`fd_count=4`）；
+  - 身份帧（`LokWorkerIdentityWire`）：按固定 role 顺序 `[supervisor_pidfd?, worker_pidfd?]`，缺席项省略，`fd_count` 必须等于 payload 中 `Some` 的数量（payload `Some`/`None` 模式与 fd 数不符即拒）；
+  - 清理/停止结果帧（`LokCleanupReportWire`/`LokUnconfirmedReportWire`）：仅 `[output_root_fd?]`；`fd_count` 必须等于 `output_root.is_some() as u8`；`LokOutputRootWire.host_path` 必须与 fd 指向同一目录（`LokOutputRoot::from_verified_parts` 校验 `work_root` 下、fstat 目录/owner/0700、dev/ino 与 path 一致），path 与 fd 不匹配或只用 path 声称 root 均拒绝；`LokUnconfirmedReportWire` 的 `fd_count` 必须为 0；
+  - 其余帧 `fd_count=0`。接收方：header `fd_count > MAX_FDS_PER_FRAME` 或缺/多 fd（SCM_RIGHTS 数不等于 header）→ `LokFrameError::{FdCountMismatch,MissingFd,ExtraFd}`；`fd_count=0` 却收到 ancillary fd 或多余 fd → `ExtraFd` 并关闭全部 fd；role 顺序/类型不符、identity fd 核验失败、output-root fd/path 不符 → `FdRoleMismatch`（启动阶段 `LokStartFailure::ProtocolMismatch/ScopeInvalid`；清理阶段 `Unconfirmed(CleanupFailed)`，保留 `leftover_paths`）；任何 wire 错误先关闭全部已收 `OwnedFd`、不得部分构造 `LokPidfd`/`LokOutputRoot`/`LokWorkerIdentity`。跨 crate wire/DTO roundtrip、raw path 拒绝、fd mismatch/extra/missing 测试见 §4.2/§5。
+- `LokStopOutcome::{Confirmed(LokStopReason, LokCleanupReport), Unconfirmed(LokStopReason, LokUnconfirmedReport)}`；
+  - `LokStopReason::{Requested, Cancelled, Timeout, Disconnected, Shutdown}`；
+  `LokUnconfirmedReason::{KillFailed, PidIdentityStale, PidfdOpenFailed, IdentityRelationMismatch, ExitUnobserved, TokenStillAlive, CleanupFailed, WatchdogTimeout, ParentLost, PermissionDenied, Unsupported}`。
+- **输出 claim 语义（P0-5/P1-4）**：`/out` 是 supervisor 在 `work_root` 下创建的私有目录，**不是用户/vault 目录**；worker 从未启动/启动前失败时 supervisor 可删除该目录（`cleanup.output_root=None`）；一旦 worker 已 spawn，supervisor **不删除/不发布 `/out` 内任何文件**，把唯一 `LokOutputRoot` 通过 `Started(handle)` 或 `Cancelled`/`Failed` 的 `Confirmed(LokCleanupReport).output_root = Some(root)` 交回；由 NKO-016/106 claim 层验证/提交/清理（只清理其 own 提交协议产生的未认领路径与临时文件）；`Unconfirmed` 不返回 root、不声称可 claim。supervisor 清理只触碰它创建的 socket、endpoint temp、profile、run、cache、tmpfs；严禁递归删除任意 `out`/用户路径；旧 spike 的 timeout 清理 `/out` 临时文件行为在 production seam 禁止，除非通过显式 claim/release 合同（P0-5 负例测试：已发布/已认领输出不能删，未认领保留给 claim）。
+- **Drop / 父进程死亡 / EOF / watchdog（P0-5）**：
+  - `Drop for LokWorkerHandle` 不阻塞、不返回 Confirmed：向 supervisor 非阻塞发送 `Stop(Disconnected)` 并关闭控制 fd；记录 `LokLifecycleEvent::DropWithoutConfirmedStop`（若注入 observer）；supervisor 观测控制 EOF 后必须在有界 deadline 内执行 disconnect stop + cleanup；bwrap `--die-with-parent` 保证 supervisor 被 SIGKILL 时 worker 不存活。
+  - parent 死亡：control socketpair 的另一端被内核关闭，supervisor `poll` 见 HUP/EOF → 执行 Stop(Disconnected)+TERM/KILL 树+cleanup，写下 supervisor-owned cleanup marker；若父已死无法回传，下次启动/清扫只扫描带 generation marker 的 supervisor 自有 work_root，不触碰用户文件。
+  - external watchdog：调用方驱动 `try_shutdown(timeout)`/`wait_exit(timeout)` 必须有界；超时返回 `Unconfirmed(WatchdogTimeout)`，不阻塞 UI/主线程；若 supervisor 仍无响应，只能经 `LokWorkerIdentity.supervisor_pidfd`（或 handle 保存的经审核 pidfd）在**再次核对 supervisor 的 pid/pgrp/starttime_ticks** 后发 SIGKILL；打开 pidfd 或身份复核失败 → `Unconfirmed(PidIdentityStale)` 且不向裸 pid 发信号；worker 随 bwrap `--die-with-parent` 终止，但清理结果保持 `Unconfirmed`（不伪报）。`LokWorkerIdentity` 必须分别携带 supervisor/worker/`bwrap_child`（launcher）及可选 descendants 的 `pid/pgrp/starttime_ticks`；不能把 worker starttime 当作 supervisor 身份，也不能把 `bwrap_child`（worker 的 parent/pgrp/session）当作 worker 后代。
+  - supervisor 意外死亡：父见 EOF/exit；handle 报 `Unconfirmed`/`SessionLost`；旧 generation 冻结，禁止新写入；下一启动按 generation marker 回收自有目录（仅自有目录，不删用户输出/其它代）。
+- **日志/管道与背压（P0-5）**：控制帧上限 `MAX_CONTROL_FRAME=64KiB`、帧队列上限 64 帧；worker stdout/stderr 由 supervisor 非阻塞持续 drain 到有界环（每流 `MAX_LOG_BUFFER_BYTES=64KiB`、`MAX_LOG_LINE_BYTES=4KiB`）；溢出丢弃最旧并计数 `lost_bytes`；READY 行超长/无 READY 到超时即失败；任何日志消费者变慢不得阻塞 supervisor/worker/cleanup；控制通道读不到时 supervisor 以 EOF/超时进入 disconnect cleanup；测试覆盖慢读/不读/洪泛输出。
+- **超时/预算**：握手/READY 默认 15s；普通请求 30s、开存 120s 由 C/lok 请求层执行；stop grace 默认 2s、确认窗口 max(200ms)；spike 300ms 仅是测试输入，不是生产值。
+
+#### 3.1.4 验证根与 scope fd 所有权（P0-4）
+- `LinuxLokWorkerScope` 与 `LinuxEnginePackScope` 同风格但**两个独立验证根**：
+  - scope 构造注入 `LokScopeIdSource`（生产 `OsRandomScopeIdSource` 经 `rustix` feature `"rand"` 安全封装；测试固定源）并由 `open` 生成一个 32B `LokScopeIdentity`；source 错误/全 0/全 FF → `LokScopeError::RandomUnavailable` → `Blocked(RandomUnavailable)`，不降级到时间/PID/计数器/路径；record `issuer` 与 permit `scope_identity` 使用同一 32B（§3.1.3）。
+  1. **engine pack root fd**（`openat2` 一次打开 + `fstat`/`stat_signature` dev/ino/mode/size/mtime/ctime+nlink）：解析/验证 worker、`libmergedlo`、`ely-kernel-id`、full instdir manifest（3459 files + 5 symlinks digest `750cc830…`）、13 个 runtime 文件（size+SHA）；spawn 前/后按 fd 重新 `fstat` + 路径 re-resolve 比对；拒绝 symlink/`..`/越界/非普通文件。
+  2. **libexec root fd**（独立 `openat2` + `fstat`/stat_signature 验证）：解析并验证 `nekooffice-lok-supervisor` 程序（固定相对名、普通文件、固定 SHA—编译/资格冻结常量 `SUPERVISOR_PROGRAM_SHA256` 在实现时写入并由 packager 对账），与 engine pack root 分离，不把 helper 放进 engine pack 根，也不允许操作者用 engine 文件替换 supervisor。
+  - 宿主工具 `/usr/bin/bwrap`、`/usr/bin/prlimit` 固定绝对路径 + SHA/version 校验；拒绝 PATH/环境注入；strace 不在运行时白名单。
+- **fd 所有权（P0-2/P1-3）**：`LinuxLokWorkerScope` 持有 engine root fd 与 libexec root fd；`qualify` 只借用；`start(&self, request: LokStartRequest, permit: LokProductionPermit, ...)` 按值消费 request/permit。adapter 在 `start` 内将 `LokStartRequest` 的 `work_root`/`input.directory_fd` 以及 scope 的 engine/libexec fds **复制**为 SCM_RIGHTS 副本（`OwnedFd` 在 request 消费/发送后由 parent 关闭，child supervisor 拥有副本并在退出关闭）；scope 原 fds 仍由 scope 持有。不存在“借用 request 却声称转移 OwnedFd”的签名；`LokStartRequest` 不 Clone、`take` 后不可复用；若传入的 fd 已关闭/非目录/错 root（构造时已在 scope 校验，运行前再 fstat 复核）→ `Failed(RequestInvalid/ScopeInvalid)` 不 spawn；不向 supervisor 传递未验证路径字符串。测试：关闭 fd 后调用（scope 构造拒绝 + start 前 fstat 复核）、fd 复制/关闭后的 child/parent 生命周期、拒绝任意 path/fd 注入。
+  - worker 通过 `--ro-bind-fd`（bwrap 0.13.1 支持）/已验证目录 fd 绑定，不解析可被替换的宿主绝对路径；`/in` 由 input dir fd 复制单个 safe basename。
+- **argv 冻结**：
+  - supervisor 启动 argv 仅固定形式 `[<libexec_root>/nekooffice-lok-supervisor, "--control-fd", "3"]`（其余 fd 经控制帧/固定 fd 表传递；严禁额外用户参数/`--dev`/`--idle`；`env_clear` 后仅允许固定内部 env）。
+  - worker argv 严格 `[<worker_path>, "/opt/lo/program", "/profile", <endpoint>]`（3 个位置参数）；拒绝 `--dev`/`--idle`/任何 `--` 选项、拒绝额外参数、endpoint 仅 `[a-z0-9-]{1,64}`。
+  - bwrap argv 冻结为既有 spike 集合：`--unshare-all --unshare-user --new-session --die-with-parent --cap-drop ALL --clearenv --disable-userns --assert-userns-disabled` + ro-binds/dirs + binds + `--tmpfs`（或 supervisor tmpfs bind）+ `--proc /proc --remount-ro /proc` + `/dev/null,/dev/urandom,/dev/random` dev-bind + `--remount-ro / --chdir /out --json-status-fd 3` + `--seccomp 4` + 20 键 env + `-- worker argv`；禁止 `--share-net`/`--cap-add`/`--not-a-security-boundary`。
+  - `prlimit` argv 冻结：`/usr/bin/prlimit --cpu=2:3 --as=4294967296:4294967296 --fsize=8388608:8388608 --nofile=128:128 --core=0:0 -- /usr/bin/bwrap ...`（`nproc` 不在此 preset）。
+  - 测试：PATH 环境变量注入假 bwrap/prlimit 必须无效；伪造 argv 额外参数/`--dev`/`--idle` 必须拒绝；scope fd 错位、关闭、错 root、libexec root 与 engine root 交叉注入必须 `Blocked/Failed`。
+
+#### 3.1.5 共享协议 leaf crate、独立 supervisor crate 与 unsafe 边界（P0-3/P1-7/P1-8）
+- **新增无 UI/无 localization 的 leaf crate：`crates/nekooffice-lok-protocol/`**（P1-7）：
+  - 自有 `Cargo.toml`：`name = "nekooffice-lok-protocol"`, `version = "0.1.0"`, `edition = "2024"`, `rust-version = "1.97"`, `publish = false`；`[lints.rust] unsafe_code = "forbid"`；仅 `std` + 唯一第三方依赖 `sha2 = { version = "=0.11.3", default-features = false }`（`Sha256Digest` 定义见 §3.1.3；无 `nekooffice-platform`、无 `nsh-*`、无 GTK/fontdb/localization/Tauri/UI/产品模型/rustix/getrandom 依赖）。
+  - 内容：平台 adapter 与 supervisor 共用的 **wire DTO/纯值契约**（不定义平台 opaque 类型）：控制帧 `u32 len + u8 tag + u64 seq + u8 fd_count + payload`（64KiB max；fd role 表/拒绝规则见 §3.1.3）；`LokGeneration`/`LokGenerationSource`；`LokSafeFileName`/`LokEndpointToken`/`LokEndpoint`；`LokProcIdentity`；`LokPidfdWire(OwnedFd)`/`LokOutputRootWire{host_path}`/`LokWorkerIdentityWire`/`LokCleanupReportWire`/`LokUnconfirmedReportWire`（raw DTO，无身份/可信保证，必须由 platform 验证后转换）；`LokLeftoverPaths`（脱敏容器 + 冻结 wire codec）；`Sha256Digest`（32B newtype，唯一 `sha2` 依赖见 §3.1.3）；`LokHostEnvelope` 及冻结 `digest()`（platform re-export）；`LokStartTimeouts` 校验常量/错误；`LokStopReason`/`LokUnconfirmedReason`/`LokStartFailure`/`LokStartRequestError`/`LokScopeError`/`LokPidfdError`/`LokLeftoverError`/`LokFrameError`；`LokStartStage`。平台专属的 `LokPidfd`/`LokOutputRoot`/`LokWorkerIdentity`/`LokCleanupReport`/`LokUnconfirmedReport`/`LokCleanupOutcome`/`LokScopeIdentity`/`LokScopeIdSource`/`LokQualificationRecord`/`LokProductionPermit`/`LokQualificationPort`/`LokWorkerSupervisorPort`/scope/`LokStartRequest`/`LokWorkerHandle` 留在 platform，由 adapter 从 wire+已验证 fd/path 构造；platform 依赖 protocol 并 re-export 共享值类型。supervisor **只依赖 protocol + rustix**，通过协议帧与 SCM_RIGHTS 发送 raw pidfd/output-root fd（`LokPidfdWire`/`LokOutputRootWire`）；**不依赖 `nekooffice-platform`**（避开 nsh/gtk/fontdb/localization 与 `pub(crate)` 导出门控）。
+  - 平台 public `lok_worker`（re-export protocol + `LokQualificationRecord`/`LokProductionPermit`/`LokQualificationPort`/`LokWorkerSupervisorPort`）仍只在 NKO-116 接线同批 public 导出（P2-10）；supervisor crate 构建不依赖该门控，因为它只依赖 leaf protocol。
+- **独立 supervisor package：`crates/nekooffice-lok-supervisor/`**（自有 `Cargo.toml`、自有 lints；`nekooffice-platform` 库保持 `#![forbid(unsafe_code)]`、不加 bin target）：
+  - `Cargo.toml`（冻结草案）：
+    - `name = "nekooffice-lok-supervisor"`, `version = "0.1.0"`, `edition = "2024"`, `rust-version = "1.97"`, `publish = false`
+    - `[lints.rust] unsafe_code = "deny"`（不是 forbid：仅 `src/namespace.rs` 有**唯一经审 unsafe 块**，见下）、`deprecated = "deny"`
+    - `[dependencies]`: `nekooffice-lok-protocol = { path = "../nekooffice-lok-protocol" }`（仅纯协议/类型，无 platform 依赖）；`rustix = { version = "=1.1.6", default-features = false, features = ["std","fs","process","mount","net","thread","pipe","system"] }`；无其它第三方依赖（不引入 tokio/tauri/libc/log crate）。
+    - **rustix `unshare` 边界（P1-8 修正）**：rustix 1.1.6 的 `thread::unshare` 已 deprecated 且文档明确其安全语义实际不足；禁止调用 deprecated wrapper（`deprecated = "deny"`）。仅在 `src/namespace.rs` 用 `#[allow(unsafe_code)]` 模块级例外调用一次：
+      ```rust
+      // SAFETY: supervisor main thread is the only thread; no thread is spawned
+      // before this unshare; flags are NEWUSER|NEWNS only (never FILES/FS),
+      // so no fd/fs sharing can be observed across threads.
+      unsafe { rustix::thread::unshare_unsafe(UnshareFlags::NEWUSER | UnshareFlags::NEWNS)? }
+      ```
+      该模块只执行上述 unshare 调用；其余 API 用 `rustix::mount::{mount,mount_change,mount_remount}`、`process::setrlimit`、`io::{dup2,fcntl}`、`net::socketpair`、`process::{pidfd_open,pidfd_send_signal}`、`system::uname` 等安全封装。`PR_SET_NO_NEW_PRIVS`/挂载/固定工具若缺 rustix 安全封装，**HOLD gate**（重新安全审查；不得增加第二个 unsafe 块或静默放宽）；需要 `FILES`/`FS` flags、`close_range`/ancillary fd 发送若无安全封装亦 HOLD。安全策略测试断言：`main` 在 unshare 前不创建线程、不调用 `std::thread`，`namespace.rs` 仅有这一个 unsafe 表达式且 flags 仅 `NEWUSER|NEWNS`。
+  - **workspace 登记 HOLD gate**：新增两个 workspace 成员（`nekooffice-lok-protocol`、`nekooffice-lok-supervisor`）需要 root `Cargo.toml` members 与 `Cargo.lock` 更新，必须先在计划登记并获得单独批准/主审 gate；未批准前不得落盘新 crate/改 root manifest/lock。白名单：
+    - `crates/nekooffice-lok-protocol/{Cargo.toml,src/{lib,sha256,frame,identity,lifecycle,timeouts,host_envelope,leftover}.rs,tests/*}`
+    - `crates/nekooffice-lok-supervisor/{Cargo.toml,src/main.rs,src/{channel,mounts,supervise,limits,sys_verify,namespace}.rs,tests/*}`
+  - supervisor 进程职责：`namespace.rs` 执行 userns/mountns；`mounts`/`supervise` 执行 mounts/tmpfs/prlimit/seccomp BPF fd/bwrap spawn/status/pidfd/停止/清理/控制帧；所有安全不变量注释放在 enforcement 点（namespace private、fd 不泄漏、seccomp fd、pid/pgrp/starttime 身份、清理边界、output claim 边界）。
+  - 测试：独立 crate 测试可对 fixture helper 做 userns/mount/seccomp/限额/控制帧/取消/父死 EOF/背压；不依赖产品 caller；增加 unsafe 策略测试/CI 检查：仅 `src/namespace.rs` 允许 `unsafe` 且只出现一次 `unshare_unsafe(NEWUSER|NEWNS)`，无 deprecated `thread::unshare`，无 `FILES`/`FS` flags（编译 `-D deprecated` + 源码扫描断言）。跨 crate 编译契约测试：`crates/nekooffice-lok-protocol/tests/wire_contract.rs`（独立 crate 视角构造/编码 wire DTO、fd role 表 roundtrip/缺失/多余/错配、host_envelope/leftover 固定向量、compile-fail 导入平台 opaque 类型）、platform `tests/linux_lok_worker/opaque_contract.rs`（compile-fail 字段/公开构造，adapter 内部 verified 构造可编译）、supervisor wire DTO/fd 表集成测试；依赖图断言 supervisor 不依赖 platform、protocol 仅直接依赖 `sha2 = "=0.11.3"`（无 UI/localization/rustix/getrandom/platform）、platform 的 sha2 版本一致与 rustix `"rand"` feature 已声明。生产 seam 在 `nekooffice-platform` 的 public 导出只在 NKO-116 接线同批进行（P2-10）；test-only gate 不进入生产编译。
+
+### 3.2 与 NKO-116 / NKO-130 / NKO-101 / NKO-102 的接口（完整类型）
+```rust
+pub struct DocumentIdentity { /* opaque doc/session identity, Debug redacted; no path */ }
+pub struct RecoveryVersion { pub sequence: u64, pub captured_at_unix: u64, pub bytes: u64 }
+pub struct LokHandshakeReady {
+    pub generation: LokGeneration, pub kernel_id: String, pub build_id: String,
+    pub wire_version: u32, pub capabilities: LokCapabilities,
+}
+pub enum LokHandshakeFailure {
+    Qualification(LokQualificationBlock), Start(LokStartFailure),
+    KernelIdMismatch { expected: String, actual: String },
+    BuildIdMismatch { expected: String, actual: String },
+    WireVersionMismatch { expected: u32, actual: u32 },
+    Timeout { phase: LokHandshakePhase }, Protocol { reason: &'static str },
+}
+pub enum LokHandshakePhase { Connect, Hello, BuildId, CapabilityProbe }
+pub enum LokHandshakeOutcome {
+    Ready(LokHandshakeReady), Failed(LokHandshakeFailure),
+    Cancelled { generation: LokGeneration, phase: LokHandshakePhase },
+}
+pub enum LokDisconnectReason { WorkerExit(LokExitStatus), Killed, TransportLost, ProtocolError, SupervisorLost, Cancelled }
+pub struct LokDisconnectReport {
+    pub generation: LokGeneration, pub reason: LokDisconnectReason, pub recoverable: bool,
+    pub document: DocumentIdentity,
+    pub last_recoverable_version: Option<RecoveryVersion>,
+    pub possible_loss_window: Option<Duration>,
+    pub retryable: bool,
+}
+pub struct LokCapabilities { /* capabilities intersection; unsupported -> Unsupported */ }
+pub enum LokRecoveryNotice { Available { report: LokDisconnectReport, version: RecoveryVersion }, Unavailable { report: LokDisconnectReport } }
+```
+- **NKO-116（`C/lok`、`C/lok-view`）**：只通过 `LokWorkerSupervisorPort::start(request, permit, cancel)`（request/permit 均 by-value）取得 `LokWorkerHandle`/endpoint/generation；不直接调用 supervisor 进程；`generation` 绑定所有请求/文档句柄；只有 `ProductionUnlock` permit 可启动；若 `Blocked`/`Cancelled`/`Failed`，不动不受信文档/不创建占位成功。握手成功后向 NKO-130 上报 `LokHandshakeOutcome::{Ready, Failed, Cancelled}`；断连/崩溃/取消立即冻结受影响会话、废止旧 doc/session 句柄、禁止旧代写入，并上报 `LokDisconnectReport`（含 `possible_loss_window`）。
+- **NKO-130（`A/engine_startup`）**：启动自检先调 `LokQualificationPort::qualify(&LokQualificationRequest{gate: ProductionUnlock, target: LinuxX86_64}, cancel)`（`Cancelled` 按取消处理、不显示资格失败）再经 NKO-116 握手；按 `generation` 发布就绪/失败到 NKO-124；`Blocked`/`Failed`/超时/取消/断连/旧代迟到一律不放行；`ProductionUnlock` 连续两次失败或 `Unconfirmed` 停用 LOK 能力直到显式重试/修复；`Blocked` 禁用受影响打开/新建/恢复/编辑/导出并显示修复安装入口，Home/源码模式独立可用；把 `LokDisconnectReport` 转 NKO-101 恢复面板（`LokRecoveryNotice` 映射）；不把 `TestQualificationRecord`/`TestQualificationGate` 测试记录用于生产；重启必须新 generation 并重验 handshake，旧句柄/旧缓存结果不可用。
+- **NKO-101（恢复面板）**：本 seam 不直接操作 UI；由 NKO-130 把 `LokDisconnectReport`/`LokRecoveryNotice` 映射为既有恢复面板选择请求（文档、时间、可恢复版本、损失窗口、重试/稍后处理）。恢复只能按格式端口读入独立未保存副本，不覆盖原件；丢弃必须经 106 持久化确认；未决/失败保留可重试；过期答复不作用于新会话/新 generation；NKO-101 缺字段时由 NKO-101 owner 扩展，platform 不反向依赖 UI。
+- **NKO-102（占位签/待开请求）**：引擎未就绪/被 block 时占位签保留等待/失败/可重试/可关闭，不绕过资格检查打开文件；`(requestId, openId, attempt)` 与 `generation` 双重核对；`LokProductionPermit` 不等于文档打开许可。
+- **取消/断连/清理**：调用方以 `CancelFlag` 协作取消；`Cancelled` 不进引擎禁用统计（仅记录取消）；`Unconfirmed` 必须冻结该代写入并入 101/106 对账；不得把“进程退出/超时/socket 不在”单独当停止或提交成功。
+
+## 4. 本地化（新 MessageId 方案）与文件/行数预算
+
+### 4.1 本地化（与 `nko-localization-registry-design` 对齐；下游 NKO-116/130/101 使用）
+- **前置 `.ids` slice**：遵循 `apps/desktop/src-tauri/target/nko-localization-registry-design/proposal.md`；新 ID 放 `crates/nekooffice-localization/src/message_id_slices/50_lok_worker.ids`（7 行；编号 50 不在其预留 20/30/40 内；若 integration owner 分配不同编号以主审为准），**不手改 `message_id.rs`/`message_id_registry.rs`**（registry 卡正式落盘前，本本地化任务 HOLD 等前置；registry 落盘后只追加 `.ids` + keys/metadata + 六语言/criticality/builtin 接入）。
+- 现有 `nekooffice-localization`：六语言 `en`/`zh-CN`/`zh-TW`/`ja`/`ko`/`es`；`MessageId` enum/`ALL`、`message_keys.rs` 稳定 key、`message_metadata.rs` 参数 schema、`message_criticality*.rs` 非关键分类、`builtin/<feature>/<locale>.rs` 六表；`builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` 通过 `entries.extend(super::<slice>::<locale>::entries())` 注册切片；`message_criticality.rs::critical()` 默认 critical，需显式加入非关键 OR 列表。
+- 新 MessageId（全部七语言表；关键项进六语言；所有关键项必须存在于六语言，非关键 `LokWorkerStatusRecovering` 通过 `message_criticality_lok_worker.rs` 标记为非关键并接入 `message_criticality.rs` 的 OR）：
+
+| 建议 MessageId | key | args | critical | 用途 |
+|---|---|---|---|---|
+| `LokEngineUnavailable` | `engine.lok.unavailable` | — | true | 该 target LOK 能力因资格门禁用/失败 |
+| `LokQualificationBlocked` | `engine.lok.qualification_blocked` | `reason` | true | 资格门 blocked + 诊断理由（由 130 映射，不暴露路径） |
+| `LokWorkerDisconnected` | `engine.lok.worker_disconnected` | `document` | true | worker 断连，旧写入冻结（E-15） |
+| `LokWorkerRestartFailed` | `engine.lok.restart_failed` | `reason` | true | 重启/重新握手失败，引擎停用 |
+| `LokRecoveryAvailable` | `engine.lok.recovery_available` | `document`, `version` | true | 有可恢复版本，交给 101 恢复面板 |
+| `LokRecoveryUnavailable` | `engine.lok.recovery_unavailable` | `document` | true | 断连但无可验证恢复点/只读提示 |
+| `LokWorkerStatusRecovering` | `engine.lok.status.recovering` | — | false | 状态提示：正在隔离重启/重验握手；加入 `message_criticality_lok_worker.rs` 并接入 `message_criticality.rs::is_non_critical_*` OR |
+
+- 需要修改文件（未来 NKO-116/130/101 本地化任务，不在本提案实施）：
+  - `src/message_id_slices/50_lok_worker.ids`（7 行；前置 registry 卡落盘后新增）；
+  - `src/message_keys.rs`（7 key）、`src/message_metadata.rs`（`reason`/`document`/`version` 参数 schema）；
+  - `src/message_criticality_lok_worker.rs`（新增 `pub(crate) fn is_non_critical_lok_worker`，含 `LokWorkerStatusRecovering`）；`src/message_criticality.rs` 的 `critical()` OR 链加入 `|| self.is_non_critical_lok_worker()`；`src/lib.rs` 增加 `mod message_criticality_lok_worker;`；
+  - `src/builtin/lok_worker/{en,zh_cn,zh_tw,ja,ko,es}.rs`（新增六语言表，按现有 slice 组织）+ `src/builtin/mod.rs` 加 `mod lok_worker;`；
+  - **六个 base builtin 文件** `src/builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` 分别加 `entries.extend(super::lok_worker::<locale>::entries());`（P1-7，遗漏则新 ID 不进 catalog）；
+  - `tests/lok_worker_contract.rs`（或 registry 约定 contract）：逐一断言六语言渲染、`MessageId::ALL` 包含/唯一、key 唯一、参数 schema、`critical()`（recovering=false，其余 true）、缺失 catalog 占位行为；不得在 platform/app 硬编码用户可见文案。
+
+### 4.2 文件白名单与行数预算（未来实现任务；业务模块按 300 规划、≤400 拆分）
+- **`crates/nekooffice-platform`（库，保持 `#![forbid(unsafe_code)]`，不新增 bin target）**：
+  - `src/lok_worker.rs`（≤120，模块声明/re-export protocol 共享值类型 + 平台 port/qualification）
+    - `src/lok_worker/types.rs`（≤300）：platform 专属 `LokStartRequest`/`LokWorkerHandle`/`LokQualification*`/`LokStopOutcome`/opaque `LokPidfd`/`LokOutputRoot`/`LokWorkerIdentity`/`LokCleanupReport`/`LokUnconfirmedReport`/`LokCleanupOutcome`；纯值 `LokProcIdentity`/`LokLeftoverPaths`/`LokHostEnvelope`/`Sha256Digest`/reasons 从 protocol re-export；wire DTO 转换仅 adapter 内部
+    - `src/lok_worker/qualification.rs`（≤380）：常量/matrix/host envelope digest/pure evaluate/sealed record/permit/scope identity 绑定
+    - `src/lok_worker/qualification_test.rs`（≤240，`#[cfg(any(test, feature = "qualification-test"))]`）：`TestQualificationGate`/`LokQualificationTestRequest`/`TestQualificationRecord`/`qualify_for_test`（类型与生产 record/permit 隔离）
+    - `src/lok_worker/port.rs`（≤260）：storage `CancelFlag` 契约、`LokQualificationPort`/`LokWorkerSupervisorPort` trait、handle 接口
+  - `src/linux_lok_worker.rs`（≤300）：adapter 组装 + trait impl
+    - `.../scope.rs`（≤360）：engine/libexec 双 root fd、`openat2`、stat signature、full manifest+13 runtime 校验/重校验、`LokWorkRoot`/`LokInputSource` 不透明构造、`LokScopeIdentity`/`LokScopeIdSource` 注入生成、`OsRandomScopeIdSource`（`rustix::rand::getrandom`，`rustix` feature `rand`；不新增 getrandom crate）
+    - `.../host_probe.rs`（≤300）：注入 host envelope 探测与冻结 digest；不读 env 选择行为
+    - `.../supervisor_client.rs`（≤380）：supervisor spawn/控制帧/SCM_RIGHTS fd 表/identity/stop/cleanup client、raw wire→`LokPidfd::from_verified_owned_fd`/`LokOutputRoot::from_verified_parts`/`LokWorkerIdentity` 转换
+    - `.../seccomp_policy.rs`（≤300）：raw/final 70 项字面量、golden BPF bytes/SHA/insn、禁止 runtime 推导
+    - `.../mount_plan.rs`（≤220）：数据化 mount/env 计划（无 IO）
+  - `crates/nekooffice-platform/Cargo.toml`：新增本地依赖 `nekooffice-lok-protocol` 与显式 feature `qualification-test = []`（默认关闭；feature 不进入生产构建）；现有 `rustix = "=1.1.6"` 增加 feature `"rand"`（`["fs","process","rand"]`，无新 crate/Cargo.lock 包）；不新增 `getrandom` 依赖；平台既有 `sha2 = "=0.11.3", default-features = false` 与 protocol 版本必须精确一致；任何其它改动最小化并 review；不改 lints，不加 bin。
+  - `src/lib.rs`：仅在 NKO-116 接线同批导出 `lok_worker` public port（之前 `pub(crate)`/`#[cfg(test)]`；不建无 caller 假功能）；`qualification_test` 仅在 cfg/feature 下存在，不随默认 features 暴露。
+- **新增 leaf `crates/nekooffice-lok-protocol`（新 workspace 成员；无 UI/无 platform/无 localization；root Cargo/lock HOLD gate 见 §3.1.5）**：
+  - `Cargo.toml`（≤60；`name = "nekooffice-lok-protocol"`, edition 2024, `publish = false`, `[lints.rust] unsafe_code = "forbid"`；依赖仅 `sha2 = { version = "=0.11.3", default-features = false }` 与 std；不依赖 platform/nsh/gtk/fontdb/localization/tauri/rustix/getrandom；`Sha256Digest` 唯一定义见 §3.1.3）
+  - `src/lib.rs`（≤120，模块声明/re-export）
+  - `src/sha256.rs`（≤120，`Sha256Digest` newtype/from_bytes/as_bytes/to_hex 与 `Sha256` 辅助）
+  - `src/frame.rs`（≤240，控制帧 `fd_count`/tag/seq/长度上限/解析 + fd role 表常量）
+  - `src/identity.rs`（≤240，`LokGeneration`/`LokGenerationSource`/`LokProcIdentity`/`LokPidfdWire`/`LokOutputRootWire`/`LokWorkerIdentityWire`/`LokEndpoint*`）
+  - `src/lifecycle.rs`（≤280，`LokStopReason`/`LokUnconfirmedReason`/`LokStartFailure`/`LokStartStage`/`LokCleanupReportWire`/`LokUnconfirmedReportWire`/`LokScopeError`/`LokPidfdError`/`LokFrameError`/`LokStartRequestError`）
+  - `src/host_envelope.rs`（≤160，`LokHostEnvelope` 与冻结 `digest()`；固定向量）
+  - `src/leftover.rs`（≤280，`LokOwnedRoot`/`LokLeftoverPaths` 脱敏容器、长度上限/摘要/encode_wire/decode_wire）
+  - `src/timeouts.rs`（≤120，startup/stop_grace 上下界与默认值）
+  - `tests/`（≤800，frame fd 表编码/校验、wire DTO 外部 crate 构造/编码、**protocol 不导出 opaque 类型** compile-fail、host_envelope/leftover 固定向量、leftover raw path/wire 拒绝、依赖/`unsafe_code=forbid` 策略、`cargo metadata`/依赖图断言 protocol 仅 `sha2`、无 UI/localization/platform/rustix/getrandom）
+- **独立 `crates/nekooffice-lok-supervisor`（新 workspace 成员；root Cargo/lock HOLD gate 见 §3.1.5）**：
+  - `Cargo.toml`（≤60；自有 lints `unsafe_code = "deny"`、`deprecated = "deny"`；仅依赖 `nekooffice-lok-protocol` + rustix 1.1.6 指定 features，见 §3.1.5）
+  - `src/main.rs`（≤260，仅 argv/fd 校验与调用；unshare 前不创建线程）
+  - `src/channel.rs`（≤280，固定帧/seq/上限/readiness）
+  - `src/namespace.rs`（≤160，唯一经审 `#[allow(unsafe_code)]` `unshare_unsafe(NEWUSER|NEWNS)` + 单线程安全不变量注释）
+  - `src/mounts.rs`（≤360，userns/mountns/staging/bind-remount/tmpfs/env）
+  - `src/supervise.rs`（≤400，prlimit/bwrap/seccomp fd/status/pidfd/stop tree/cleanup/events/output-root mark）
+  - `src/limits.rs`（≤180，hard4096 与 cgroup 探测/委派输入）
+  - `src/sys_verify.rs`（≤200，工具/程序/fd 校验；安全注释）
+  - `tests/`（按域 <800：channel/mounts/lifecycle/cancel_cleanup/log_bounds/fd_injection/namespace_unsafe_policy/wire_dto_contract）
+  - **root `Cargo.toml`（workspace members）与 `Cargo.lock`：HOLD gate**——新增两个成员须先与更新卡同规则在计划登记并获主审批准，未批准前不得修改 root manifest/lock 或落盘新 crate。
+- **localization（前置 `.ids` 卡落盘后）**：
+  - `src/message_id_slices/50_lok_worker.ids`（7 行）
+  - `src/message_keys.rs`/`message_metadata.rs`/`message_criticality.rs`/`message_criticality_lok_worker.rs`/`lib.rs`
+  - `src/builtin/lok_worker.rs`（或 `builtin/lok_worker/mod.rs`）+ 六语言 `src/builtin/lok_worker/{en,zh_cn,zh_tw,ja,ko,es}.rs`；六个 base `src/builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` 各 +1 `entries.extend`；`src/builtin/mod.rs`
+  - `tests/lok_worker_contract.rs`（≤400）
+- **测试（platform，每域 ≤800）**：
+  - `tests/linux_lok_worker.rs`（≤60）挂 `support`/`qualification`/`gate`/`test_gate`/`ownership`/`identity`/`opaque_contract`/`scope_identity`/`leftover_redaction`/`seccomp`/`lifecycle`/`cancel`/`concurrency`/`fd_scope`
+  - `tests/linux_lok_worker/support.rs`（≤380）：fixture/假 supervisor/假 host probe/计时/observer/固定向量
+  - `tests/linux_lok_worker/qualification.rs`（≤460）：常量/SHA/host envelope digest 固定向量+逐字段篡改/scope 篡改/根 symlink/越界/13 runtime+manifest/同尺寸篡改/manifest 缺项/record digest roundtrip+tamper/kernel 三 artifact 分别篡改
+  - `tests/linux_lok_worker/gate.rs`（≤360）：sealed record/permit/不可构造/旧 permit/scope identity/旧 envelope digest/record digest；`consume_again_for_test` 二次 take
+  - `tests/linux_lok_worker/test_gate.rs`（≤280，`#[cfg(feature = "qualification-test")]`）：test-only wrapper/record、与 production record 无转换、编译失败（compile-fail/doctest）、默认 feature 不暴露模块/生产构建无 SupervisorImplementation
+  - `tests/linux_lok_worker/ownership.rs`（≤360）：`LokWorkRoot`/`LokInputSource` 仅 scope 构造、任意 path/fd 注入拒绝、request by-value/已关闭 fd/复制 fd 生命周期、timeout 上下界、generation 构造/重用、endpoint/worker path 关系
+  - `tests/linux_lok_worker/identity.rs`（≤420）：supervisor/worker/`bwrap_child`(launcher)/实际 descendant 四类身份分开（四类测试）；`bwrap_child.pid == worker.ppid/pgrp` 关系校验；禁止将 `bwrap_child` 填入/当作 descendant；`worker_descendants` 数量/深度上限、排序/重复、ppid 链根/cycle、starttime 复核、伪造 descendant（`ppid=bwrap_child.pid`、等于 bwrap_child、未知父链、proc 缺失/starttime 变化）负例 → `IdentityRelationMismatch`/`PidIdentityStale`；supervisor/worker pidfd、starttime/pgrp 复核、pidfd 打开/复核失败 → Unconfirmed
+  - `tests/linux_lok_worker/opaque_contract.rs`（≤280）：外部 crate 视角证明 `LokPidfd`/`LokOutputRoot` 无公开构造/字段私有（compile-fail doctest），只能经 adapter 的 `from_verified_owned_fd`/`from_verified_parts` 产生；wire DTO 可被外部/supervisor crate 构造；protocol 不导出 opaque 类型；wire fd 表 roundtrip/缺失/多余/错配/fd role 拒绝
+  - `tests/linux_lok_worker/scope_identity.rs`（≤280）：注入固定 `LokScopeIdSource` 的 32B 固定向量/`as_bytes`/record+permit 绑定；全 0/全 FF/失败 → `RandomUnavailable`；两 scope 不复用；`Debug`/`Display` 脱敏；`OsRandomScopeIdSource`（rustix rand feature）不降级到时间/PID/计数器/路径；跨进程资格 harness 重算 digest 一致
+  - `tests/linux_lok_worker/leftover_redaction.rs`（≤320）：`LokLeftoverPaths` 绝对路径/`..`/NUL/非法 UTF-8/重复拒绝；条目/路径长度/总长度/wire 上限失败不截断；`Debug`/`Display`/wire 序列化不含宿主绝对路径或用户名；`total_bytes`/digest/summary 固定向量与篡改；`encode_wire`/`decode_wire` roundtrip、canonical 排序、未知 root/version/截断/尾随拒绝；`LokCleanupReport`/`LokUnconfirmedReport` 脱敏
+  - `tests/linux_lok_worker/seccomp.rs`（≤360）：raw/final 70 向量、变换、golden bytes/SHA/insn、禁止 runtime 推导、默认 deny/socket/clone、无 fd 泄漏
+  - `tests/linux_lok_worker/lifecycle.rs`（≤500）：start/handshake/stop 原因/崩溃/清理/Unconfirmed/旧代迟到/Drop/父死 EOF/watchdog/日志背压/output claim/Cancelled+Failed 返回 output_root
+  - `tests/linux_lok_worker/cancel.rs`（≤380）：qualify/start 取消前后/完成竞态/清理 Confirmed/Unconfirmed
+  - `tests/linux_lok_worker/fd_scope.rs`（≤400）：engine/libexec 双 root、fd 所有权/关闭/错位/SCM_RIGHTS、argv/PATH 注入拒绝、argv 冻结
+  - `tests/linux_lok_worker/concurrency.rs`（≤320）：两独立 generation 并行、取消失败不影响另一个、Send+Sync、permit 不可并发共享（编译失败）
+  - `tests/linux_lok_worker/system_integration.rs`（≤460）：真实宿主命名空间/seccomp/prlimit/bwrap 绑定路径（显式注入 fixture/固定 worker）
+- 真实固定 worker 资格证据不写进默认 product 测试断言；由 NKO-120/501 资格运行器（复用既有 spike 脚本只读/后续 `scripts/qualify-linux-lok-worker.sh` 单列任务）记录命令/exit/SHA/时间到 ignored evidence；产品测试用注入 fixture 证明 seam 逻辑与失败路径。
+
+## 5. 测试矩阵（正/负控、取消/超时/崩溃清理、权限/配额/篡改/内核不匹配）
+
+| 域 | 正控 | 负控/故障注入 | 验收 |
+|---|---|---|---|
+| 资格常量/包络/不可绕过 | 匹配 x86_64/7.3/2.44/bwrap0.13.1/prlimit2.42.4 + 固定 worker/kernel/runtime/manifest/BPF SHA：test wrapper gate 成功，`ProductionUnlock` 在 dev 包络必须 `Blocked(PeerClientAuthUnverified/PeerIdentityUnproven/UnverifiedHostEnvelope/MultiSession.../...)` | arch/kernel/glibc/bwrap/prlimit 不匹配、13 runtime/worker/libmergedlo/kernel-id 文件/内容/manifest SHA 分别不匹配（每项单独篡改命中对应 `LibmergedloDigestMismatch`/`KernelIdFileDigestMismatch`/`KernelIdContentMismatch` 等）、缺 kernel-id/缺库、额外 basename、symlink/目录替代、同尺寸篡改、manifest 缺项/多项 → `Blocked` 且不 spawn；外部构造 record/permit 编译失败；旧 scope/旧 envelope permit 复用 → `Blocked(ProvenanceStale)` | 精确错误变体；sealed/permit 无法绕过；无路径泄漏；失败前不创建 worker/socket/temp |
+| test-only gate / record digest（P0-1/P1-10） | `qualification-test` feature 下 test wrapper/record 在 dev host 实现门通过；公开 `qualification_test` 模块在默认 features 不编译；record digest 算法固定向量 roundtrip | 默认构建/生产依赖暴露 `TestQualificationGate` 或 `SupervisorImplementation` → fail；`TestQualificationRecord` 到 production record/permit 的转换不存在（compile-fail）、传入 `start` 编译失败；evaluate 中 gate 不匹配/未验行 → Blocked；任意 record 字段篡改使 digest 变化、旧 digest permit → `ProvenanceStale`；record 含 permit 字段/自引用算法 → 编译/测试 fail | 类型边界不可绕过；digest 编码唯一且不含 permit；生产 record.gate 只能 `ProductionUnlock` |
+| permit 一次性 / request fd 所有权（P0-2/P1-3） | `start` by-value 消费 request/permit；正常一次启动成功；两个独立 permit 并发 start 成功；scope 原 fds 保持、child 收到副本 | 旧 permit 复用编译失败；`consume_again_for_test` 二次 take → `ProductionPermitRequired`；并发共享同一 permit 编译失败；关闭/替换 request fd、非目录/错 root/任意 path 注入、错 scope/错 owner → `Failed(RequestInvalid/ScopeInvalid)` 或构造拒绝；`LokWorkRoot`/`LokInputSource` 直接构造编译失败 | 无借用签名；已消费/已关闭 fd 不可用；无未验证 path 传给 supervisor |
+| opaque/wire 跨 crate 构造（P0-1） | protocol 外部集成测试可构造/编码 `LokPidfdWire`/`LokOutputRootWire`/`LokWorkerIdentityWire`/`LokCleanupReportWire`；supervisor 只依赖 protocol 构造 wire DTO 并发 raw fd；platform adapter 经 `LokPidfd::from_verified_owned_fd`/`LokOutputRoot::from_verified_parts`（`pub(crate)`）在验证 starttime/pgrp/目录/owner/0700/beneath 后构造 opaque 类型 | protocol 外部 crate 尝试导入 `LokPidfd`/`LokOutputRoot`/`LokWorkerIdentity`/`LokCleanupReport` 编译失败；platform 外部 crate 字段构造或调用 `from_verified_*` 编译失败（compile-fail doctest/integration）；wire raw fd/path 未验证直接进入 opaque → fail；supervisor 依赖 platform → 依赖图失败 | 跨 crate 编译契约可执行；wire 无信任、opaque 无公开构造；协议不导出平台 opaque 类型 |
+| 主机包络/scope id 向量（P2-1/P2-2/P2-3） | `Sha256Digest` 为 protocol 唯一 32B newtype，protocol 仅依赖 `sha2="=0.11.3"`；`LokHostEnvelope::digest()` 固定向量 `c2a89fb6…` 与手动/跨 crate 编码一致；注入 `LokScopeIdSource` 固定 32B 向量经 `as_bytes()`/record digest/permit 绑定一致；`OsRandomScopeIdSource` 使用 rustix `"rand"` feature 安全封装；生产 32B 非全 0/FF；两个 scope 不重用；平台/资格 harness 跨进程重算同一向量一致 | 字段顺序/长度前缀/32B 表示/`Sha256Digest` 变更、任一 envelope 字段或 sha 篡改 → digest 变化；全 0/全 FF、getrandom 错误/短读 → `RandomUnavailable`/`Blocked(RandomUnavailable)` 且不调用时间/PID/计数器/路径 fallback；外部从 `[u8;32]` 构造 `LokScopeIdentity` 编译失败；旧 envelope digest permit → `ProvenanceStale`；protocol 引入 sha2 之外依赖或版本不一致 → 依赖图失败 | 固定向量、跨进程/跨 crate contract tests 通过；`Debug`/`Display` 仅 8 hex 前缀；非 Linux/无 rustix rand feature → HOLD 不降级 |
+| leftover 脱敏/长度摘要/wire codec（P2-1/P2-4） | `LokLeftoverPaths` 只接受 `(owned_root_tag, relative components)` 并按 `(root_tag, bytes)` 升序；`Digest` 固定向量 `c9c12d63…`、wire 固定 25B 向量 roundtrip；`Debug`/`Display` 为固定摘要；`total_bytes`/digest/summary 固定；`LokCleanupReport`/`LokUnconfirmedReport` 复用摘要；canonical `encode_wire`/`decode_wire` 通过 | 绝对路径/`..`/NUL/非法 UTF-8/越界根 → 构造失败；条目 >128、单路径 >512B、总长 >16384B、wire >17029B → 显式错误不截断；version≠1/未知 root_tag/截断/尾随字节/非 canonical/重复 → decode 拒绝；`Debug`/`Display`/wire 出现 `/home/...`、用户名、完整路径 → 测试失败；摘要/长度篡改 → digest 变化；Confirmed 时非空 leftover → 拒绝/转 Unconfirmed | 无 raw path 公共访问器/Serialize；脱敏、长度、摘要、tamper、codec roundtrip/reject 测试通过 |
+| wire fd 表/输出根匹配（P2-4） | header `u32 len + u8 tag + u64 seq + u8 fd_count + payload`；`MAX_FDS_PER_FRAME=4`；START 4 fd 顺序固定；identity `[supervisor_pidfd?, worker_pidfd?]` 按 role 顺序省略缺席；cleanup `[output_root_fd?]` 与 `output_root.is_some()` 严格一致；wire/DTO roundtrip 与 `LokOutputRoot::from_verified_parts` 成功 | SCM_RIGHTS 数 ≠ fd_count（缺/多）→ `FdCountMismatch/MissingFd/ExtraFd` 并关闭全部 fd；fd_count=0 携带 ancillary fd → `ExtraFd`；role 顺序/类型不符、pidfd 核验失败、`LokOutputRootWire.host_path` 与 fd 目录 dev/ino/owner 不符 → `FdRoleMismatch`/`ProtocolMismatch`/`Unconfirmed(CleanupFailed)`；禁止 path-only root；任何 wire 错误不得部分构造 opaque | 缺失、多余、错配、raw path、重复/未知 role 全部 fail-closed；无 fd 泄漏；跨 crate wire/SCM_RIGHTS 测试通过 |
+| scope/fd/argv | engine root + libexec root 独立打开、staged input 正确、revalidate 成功、SCM_RIGHTS 传 fd 正确；request 的 work_root/input 仅 scope 构造；worker path 由 scope 固定相对路径解析+SHA；timeout 边界内、generation 单调非零、endpoint token 校验后派生 socket | root/leaf symlink、`..`、inode 替换、spawn 前 worker/kernel 篡改、stat 竞争、错 root/交叉注入 libexec/engine、fd 关闭/错位、PATH/env 注入假 bwrap/prlimit、额外 argv/`--dev`/`--idle`、timeout 超界、generation 零/重用、任意 endpoint/path → 拒绝/Blocked；同 fd fstat + re-resolve 通过；tamper 不执行被篡改 worker | scope fd 归属/关闭测试；argv 冻结 golden test；构造器拒绝非法范围 |
+| mount/seccomp | hardened 真实启动：`/in` ro,noexec；`/out,/profile,/run,/tmp`（及冻结的 `/cache`）noexec/nosuid/nodev；`/tmp` 16MiB；caps=0/nnp=1；`Seccomp=2/filters=1`；fds 0/1/2；AF_UNIX ok；写成功；raw/final 70 + golden BPF/1216B/152/`0082…`；运行时加载冻结 bytes | 缺 userns/挂载失败/未 noexec/额外挂载/`--cap-add` argv 篡改；危险 syscall（mount/pivot_root/chroot/ptrace/bpf/setns/unshare/keyctl/vhangup/quotactl/migrate_pages）→ ENOSYS；AF_INET→EPERM；非线程 clone→EPERM；clone3→ENOSYS；假 supervisor 泄漏 fd → fail | 现有关卡：exploit fixture 必须无法读宿主 secret/pid/host path/执行 `/in,/out,/tmp,/profile,/run` 复制件/建 inet；任何泄漏 fail-closed |
+| 取消/竞态（P0-2/P1-4） | cancel before/during prepare 不 spawn，清理 NotNeeded/Confirmed；spawn 后取消 stop(Cancelled) 清理并返回 `Confirmed(LokCleanupReport{output_root: Some})`；两个并行独立 generation | cancel 在 prepare/spawn/READY 前各 seam point；完成与 cancel latch race（先完成返回 Started 不追溯；先观测 cancel 返回 Cancelled）；清理失败 → `Cancelled{cleanup: Unconfirmed(LokUnconfirmedReport)}` 且代失效、无 root 可 claim；Failed 在 spawn 后同样返回 Some(root) 或 Unconfirmed；旧代结果不可认领 | `LokQualificationOutcome::Cancelled`/`LokStartCancelled` 显式；Spawn 前 Cancelled/Failed output_root=None、Spawn 后 Confirmed=Some、Unconfirmed 不带 root；不误报 Blocked/Failed；无残留/不可复用 |
+| 身份/pidfd/watchdog（P1-6/P1-2/P2-3） | `LokWorkerIdentity` 分开 supervisor/worker/`bwrap_child`（launcher）/实际 descendant 四类身份；`bwrap_child` 来自 bwrap JSON child-pid 且 `bwrap_child.pid == worker.ppid == worker.pgrp`；`worker_descendants` ≤32、深度 ≤8、按 `(pid,starttime)` 升序无重复、每个项 `ppid` 链最终到 worker 且逐项 `/proc` starttime/pgrp/ppid 复核；supervisor/worker pidfd 经 starttime+pgrp 复核；`try_shutdown` 有界；pidfd 再次核对后 SIGKILL supervisor；worker die-with-parent | supervisor/worker/`bwrap_child`/descendant 四类 starttime/pgrp/ppid 互换或关系不符 → `Unconfirmed(IdentityRelationMismatch/PidIdentityStale/PidfdOpenFailed)` 且不向裸 pid 发信号；把 `bwrap_child` 当 descendant/填入 `worker_descendants`、伪造 descendant（`ppid=bwrap_child`、未知父链、cycle、重复、超数量/深度、proc 缺失/starttime 变化）→ 拒绝；watchdog 超时 → `Unconfirmed(WatchdogTimeout)`；supervisor 卡死/父死 HUP；释放后 pid 复用 | 四类身份测试通过；`bwrap_child` 不是 worker child；`worker_descendants` 只作监控不作 stop/cleanup 目标；不从 `/proc` scan 猜身份；pidfd/starttime 身份不变量；无裸 pid kill；所有 Unconfirmed 有 reason+leftover_paths 取证 |
+| 资源/配额 | `hard4096` 三格式 + media lifecycle 通过；`/proc/pid/limits` 精确；cache 346,176B；`/out/.cache` absent | 超 AS/XLSX 失败清理；FSIZE 超限写截断不留发布；NOFILE 耗尽；CPU 超限 SIGXCPU；`/out` 总字节/文件数配额（**当前未证**）→ 超限拒绝/清理；NPROC/cgroup 不可用→Blocked | 失败不发布、无残留；配额限制需补真实测试（NKO-016/后续） |
+| 进程树/清理/EPIPE | 正常 shutdown exit0；WAIT timeout 300ms 原型；SIGSTOP SAVE_AS timeout；4 子进程逃逸树 TERM→KILL 全灭；abrupt hangup/SIGKILL/no-HELLO：supervisor 清 socket/temp/profile/run/cache，`token_pids=[]`；output root 保留 | worker EPIPE 跳过自清（已知缺陷）→ 仍靠 supervisor 清理；socket/temp 残留/清理失败 → `Unconfirmed`；父进程先死→control EOF 清理 + `--die-with-parent`；supervisor 被杀 → worker 不存活；`Unconfirmed` 不复用 | `LokStopOutcome`/`LokCleanupOutcome` 精确；所有路径无残留（output root 例外按 claim）；`worker_self_clean=false` 记录但不作为通过条件 |
+| Drop/挂起/watchdog/日志/输出（P0-5） | `try_shutdown(timeout)` 有界成功 Confirmed；Drop 非阻塞触发 Disconnected 清理；慢/不读日志消费者不阻塞 cleanup；已发布/认领输出不被删 | Drop 不返回 Confirmed；supervisor 卡死不回控制帧 → `try_shutdown` 超时 `Unconfirmed(WatchdogTimeout)`；父死 HUP；日志洪泛超过 64KiB/帧上限；未认领输出在启动后保留；假清理试图删已认领路径 → 拒绝 | 有界等待/不阻塞 UI；背压计数/截断；输出 claim 边界测试（不误删、不遗留 supervisor 自有 temp） |
+| 权限/负向 | host secret 不可见/不可读，host pid 不可见，env 精确 20 键，host path LOAD/插入 refused，AF_INET EPERM，嵌套 userns 拒绝 | 伪造/权限不足/BWrap 不存在/不可执行/prlimit 失败/BPF 无效 FD/非特权 user namespace 禁用/错误 supervisor SHA | 失败在 spawn 前或 Blocked，不降级 |
+| 协议/多代 | HELLO kernel-id/build-id 校验、REVISION/EXPECT、SAVE_AS 新路径、tile/input/EXPORT_PDF/media PNG | 错 kernel-id/wire 版本、早退、断连、慢读/背压、重复 id、未知 tag、SAVE_AS 已存在目标（必须由 host 016 守卫）、旧代迟到 | `LokHandshakeOutcome` 类型精确（无未定义 BuildMismatch/Timeout）；不合格 `Failed`/`Cancelled`；旧代不认领 |
+| 依赖/unsafe 边界（P0-3/P1-7/P1-8/P0-1/P2-1/P2-2） | `nekooffice-lok-protocol` 仅 std + `sha2="=0.11.3"`、`forbid(unsafe_code)`、只含 wire DTO/纯值/Sha256Digest；platform 增加 rustix feature `"rand"` 无新 getrandom crate；supervisor 仅依赖 protocol+rustix（不含 rand）、`deny(unsafe_code)`/`deny(deprecated)`；`src/namespace.rs` 唯一 `#[allow(unsafe_code)]` 且只调用一次 `unshare_unsafe(NEWUSER|NEWNS)`；unshare 前单线程；platform 依赖 protocol 不反向 | platform 依赖 nsh/gtk/fontdb/localization/tauri 或反向依赖；supervisor 依赖 platform；protocol 导出 opaque 类型/构造器或引入 sha2 之外依赖/版本；platform 新增 getrandom/版本不一致；非 namespace 文件出现 unsafe；调用 deprecated `thread::unshare`；`FILES`/`FS` flags；增加第二个 unsafe 块；unshare 前创建线程 → 编译/源码策略检查 fail | 独立 crate 可构建且依赖图断言通过；unsafe 策略 CI/测试可执行；root workspace/lock 未获批前不落盘 |
+| 真实固定引擎资格 | 现有 hardening/seccomp 脚本 + 新 seam 真路径（注入固定 dev path）复跑三格式 + tile/input/export/media + 取消/超时/清理 + font/cache | 未验宿主/glibc/kernel、tamper worker、缺件、错误 kernel-id | 逐项记录命令/exit/SHA；任何缺证 block；不得用系统 LibreOffice |
+
+## 6. 与 NKO-116/130/101/127 的阻塞关系 & fail-closed 细则
+- `NKO-120` 当前只给出“Linux x86_64 固定内核/worker 的本地资格证据 + seam 设计”；`QualificationGate::ProductionUnlock` 在当前 dev 包络因以下仍返回 **BLOCKED**：peer identity（host-side 方案已证但 worker-side client auth 未证/跨 UID 负控未做→仍阻塞）、release kernel/glibc（未验）、`/cache`（LOK 未验）、多会话/健康/背压（未验）、NPROC/cgroup 生产方案（未验/条件）、`/out` 总配额/提交真实路径（spike only）、真窗（L3/L4 NO）、媒体扩展（NO）、full instdir manifest 尚未随 release pack 冻结（dev digest 已计算，但 NKO-127/501 仍需 pin）。
+- 因此本提案不解锁 NKO-116 生产 LOK/视图接入；NKO-116 必须在 `ProductionUnlock` 签发 `LokProductionPermit` 前保持禁用/仅占位。实现门 `TestQualificationGate::SupervisorImplementation` 只用于 `#[cfg(any(test, feature = "qualification-test"))]` 独立 wrapper/record（不进入生产 public API/生产 permit），且生产 seam 的 public 导出只在 NKO-116 接线同一变更落盘（P2-10）；标准构建/生产依赖不得启用 `qualification-test` feature。
+- fail-closed 规则：
+  1. 任何 `Blocked`/`Failed`/`Cancelled` 后的未确认清理/`Unconfirmed`/旧代迟到/取消后结果 → 不放行、不建新 worker、不覆盖用户文件、不宣称保存成功；NKO-130 禁用对应 LOK 能力并给出修复入口；`Cancelled` 按取消处理（不误报资格失败），但未确认清理仍冻结该代；
+  2. 不从系统 LibreOffice、宿主路径、未认证 socket、无沙盒/弱限制 fallback；
+  3. supervisor 清理失败/无法确认进程树死亡 → 冻结该 generation 写入，走 101/106 对账；输出根只按 claim 合同处理；
+  4. 不把“进程退出”“socket 不在”“请求超时”单独当停止/提交成功；必须观察+复核+清理三项；
+  5. 父进程/控制 EOF/Drop/watchdog 超时均不得复用 generation，不得伪报 Confirmed。
+- NKO-127/130 衔接：NKO-127 manifest 提供 engine pack 资源/ABI/SHA 声明，本 seam `LokWorkerScope` 以注入的 NKO-127 校验结果/根 fd 绑定；NKO-130 负责启动阶段代次、取消与失败提示 slots。本提案不修改 NKO-127 契约。
+
+## 7. 回退与非目标
+- 回退：若未来实现并入后需回退，删除新增 `lok_worker`/`linux_lok_worker` 模块、`crates/nekooffice-lok-protocol` 与 `crates/nekooffice-lok-supervisor`（含各自 Cargo.toml、`namespace.rs` unsafe 例外）、localization 新 `.ids`/keys/metadata/六语言/criticality 条目与测试，回退 platform 的 protocol 依赖与 `qualification-test` feature，并按需回退 root workspace 成员登记（HOLD 已批准项）；不触及用户数据/设置/历史/提交格式；不修改旧 engine pack/print/file 端口；root Cargo/lock 更新仅在已获批 workspace 会员登记范围内回退。回退后 NKO-116 能力仍禁用（fail-closed），不得退回无 supervisor 旧路径。
+- 非目标：不实现 Windows/macOS/其他 worker/独立 media decoder；不实现媒体全格式；不实现 NKO-116/130/101 UI 本体；不实现产品 peer identity 认证（`peer-identity-probe` 的 host-side 方案仅作证据/阻塞登记，worker-side auth 未实现）；不改 WIRE=13；不替换 NKO-016 host commit；不改许可证；不把 `seccomp-probe`/`hardening-probe`/`peer-identity-probe` spike 源码直接当产品代码复制（只作为资格记录/设计证据）。
+- 本提案不修改任何已跟踪源码/文档/其它 spike，不 git commit；文件仅在 ignored target 目录。
+
+## 8. 仍开放 / 需要额外 spike 或产品证据的清单（按 owner/优先级）
+1. **Peer identity（最高，ProductionUnlock 必选；部分有方案，主审待定）**：`peer-identity-probe` 已证 host-side `SO_PEERCRED` + supervisor-recorded worker pid/pgrp/starttime + cmdline token + pre-opened pidfd/starttime 核验、fake/mismatch/路径异常 fail-closed 与 post-connect 替换边界；**bwrap JSON `child-pid` 已按证据更正为 `bwrap_child` launcher（worker 的 parent/pgrp/session，不是 worker 后代）**，实际 descendant 如需监控另行经 pidfd/ppid 采集。仍缺 **worker-side 客户端认证**（`Peer::of` 忽略 pid，raw-client 可连接并 HELLO/SHUTDOWN）、真实 cross-UID 负控、worker `Listener::close()` 对记录路径无条件 unlink 的 inode/owner 竞态缓解、supervisor 直接 spawn/pidfd 捕获（不靠 `/proc` scan）与 release 内核复验。NKO-119 `AuthenticatedLocalEndpoint` + 双向握手或主审接受单 UID 威胁模型前 ProductionUnlock 保持 BLOCKED。
+2. **Release 内核/glibc/包络**：在 AlmaLinux 8/glibc 2.28（或实际发布内核/容器）重建/打包固定 246 补丁内核与 worker，重跑完整 lifecycle/coverage/seccomp/rlimit/媒体/超时/清理，确认 `clone3→clone` 回退与 syscall 并集变化；未验前 ProductionUnlock block；release pack 生成 full manifest digest `750cc830…`（现 dev 值）与 13 runtime pin 并随 NKO-127/501 pin。
+3. **`/cache` canonical 路径**：对 LOK 实测 `XDG_CACHE_HOME=/cache` 的 noexec/nosuid/nodev 与 346,176B 缓存；或冻结 `/profile/cache` canonical，不能双口径。
+4. **NPROC/cgroup 生产方案**：验证调用方 cgroup v2 委派（TasksMax/MemoryMax 压力、无 systemd 路径）或 in-guest setrlimit launcher；补 fork/线程炸弹有界负控。
+5. **多会话/多文档/健康/背压**：同 worker 多客户端（或明确禁止并验证）、多文档并发、wire cancel/PING/health、入站队列上限、慢读背压、会话崩溃重启一次额度。
+6. **媒体/操作面覆盖**：XLSX/PPTX tile/input/EXPORT_PDF；音视频/PPTX 媒体/外部插件/系统 codec/exec 审计；真实文档/字体/大文件语料；进程采样漏短子进程风险；指针参数（openat/execve/mmap PROT_EXEC/prctl/ioctl）残余审计。
+7. **提交/配额/真路径**：LOK 输出总字节/文件数配额（`/out` 总量）、FSIZE 超限/满盘/部分输出、NKO-016 staging/原子替换真实产品路径、外部修改/崩溃恢复/加密文档/xattr/mode 保留、输出 claim 与 supervisor 清理边界联合验证；`/in` staging 与输出隔离在 product adapter 实测。
+8. **真窗/产品接线（NKO-116/130/101/123）**：main window 真实 LOK DOCX/XLSX/PPTX tile/滚动/输入/原生 IME（Wayland/X11 分开，Xvfb 仅 X11）、E-01–03 启动错误、E-15 恢复选择、NKO-101 恢复面板、NKO-130 占位签/迟到结果、真实 vault 路径与保存提交。
+9. **Worker 缺陷**：EPIPE abrupt hangup 自清；握手失败/早退残留 socket；SAVE_AS 覆盖目标需 host 守卫；无 wire cancel/无 in-band health；`--disable-userns`/`clone3` 在其它内核的语义复核。
+10. **NKO-120 其它部分**：TeX/ACP/外编/独立 media decoder、Windows/macOS、G-Isolation 全 profile、NKO-501 打包路径（不得用 dev prebuilt 冒充发布包）。
+11. **前置依赖与 HOLD**：`nko-localization-registry-design`（`.ids` slice）未落盘前 localization 任务 HOLD；`crates/nekooffice-lok-protocol`/`crates/nekooffice-lok-supervisor` 的 root workspace 成员登记/`Cargo.lock` 更新为 HOLD gate，**实施前必须完成新 crate 计划登记并由串行 owner 处理 Cargo.lock**（避免并发 worktree 修改同一 lockfile）；platform `qualification-test` feature、protocol 的 `sha2="=0.11.3"` 依赖与 platform `rustix` feature `"rand"` 合入同批 review；rustix `thread::unshare` 的单一 `unshare_unsafe(NEWUSER|NEWNS)` 例外需安全审查接受，若 `PR_SET_NO_NEW_PRIVS`/`close_range`/ancillary fd 缺安全封装则 HOLD 等安全审查；`src/namespace.rs` unsafe 策略 CI 检查落地前不得宣称 P1-8 关闭。
+
+## 9. 结论（给主审的冻结请求）
+- 建议冻结本设计卡的：①资格 matrix/常量（含 13 runtime SHA/size、full manifest digest、raw/final 70 向量与 golden BPF、`Sha256Digest`/`LokHostEnvelope::digest()` 固定向量、`LokScopeIdentity` 32B 固定向量）；②sealed `LokQualificationRecord`/`LokQualified`/`LokProductionPermit` + 仅 `ProductionUnlock` 公开 gate + test-only `qualification-test` wrapper/record + 完整 `LokQualificationPort`/`LokWorkerSupervisorPort` trait + 显式 `Cancelled`/清理 outcome（含 `LokCleanupReport.output_root`/脱敏 `LokLeftoverPaths` 与 `LokUnconfirmedReport`）；③`crates/nekooffice-platform` OS-neutral port + Linux adapter（双 scope root fd/SCM_RIGHTS fd 所有权/by-value request+permit/不透明 `LokWorkRoot`+`LokInputSource`、平台 opaque `LokPidfd`/`LokOutputRoot` 仅 `pub(crate)` verified 构造、rustix `rand` feature 的 `OsRandomScopeIdSource`）+ leaf `crates/nekooffice-lok-protocol`（wire DTO/纯值/`Sha256Digest`，唯一 `sha2="=0.11.3"`，无 opaque/无 platform 依赖）+ 独立 `crates/nekooffice-lok-supervisor`（protocol+rustix，单一经审 `namespace.rs` unsafe，root 成员登记/Cargo.lock 串行 owner HOLD）；④完整 `LokStartRequest`/`LokWorkerHandle`/`LokWorkerIdentity`（supervisor/worker/`bwrap_child` launcher/实际 descendant 分开 + pidfd + `worker_descendants` 验证上限）+ Drop/父死/watchdog/日志有界/输出 claim 契约 + wire fd 表/`LokLeftoverPaths` codec；⑤本地化 MessageId + `.ids` 前置 + 六语言/criticality/builtin 接入；⑥测试与证据矩阵（含 cross-crate wire/opaque 编译契约、test gate 编译边界、permit/fd 一次性、host envelope/scope 固定向量、leftover 脱敏/codec、记录 digest、kernel 三 artifact、unsafe/依赖策略）。
+- 仍未通过/不得宣称：Linux LOK 生产资格中的 peer identity（仅 host-side scheme 有证据；worker-side client auth/跨 UID 未验）、release 内核、`/cache` LOK、多会话/健康/背压、NPROC/cgroup、`/out` 配额、真窗、媒体扩展未验；NKO-120/116 不完成，G-Isolation 不变。模型：Opus 5。
+
+## 10. 修订记录（review-1 / review-2 / review-3 / review-4 逐条处置）
+> 说明：rev2 记录中的 `SupervisorImplementation` 仅 `#[cfg(test)]`、supervisor `unsafe_code="forbid"`、supervisor 依赖 platform 等描述已被下方 rev3 条目取代；rev3 中 protocol crate 仍持有 opaque `LokPidfd`/`LokOutputRoot` 以及 `LokWorkerIdentity.child` 语义已被下方 rev4 条目取代；历史记录保留。
+
+- **2026-12-26 · rev2（review-1 NO-GO 处置）**
+  - **P0-1（gate 不可绕过）**：新增显式 `QualificationGate`（公开仅 `ProductionUnlock`；`SupervisorImplementation` 仅 `#[cfg(test)]`/资格测试）；`LokQualificationRecord` 字段私有 sealed、无公开构造；新增私有 `LokProductionPermit`（scope identity+record digest+host envelope 绑定、无公开构造）；`start` 必须带 permit 并复核，增加 `GateMismatch/ProductionPermitRequired/ProvenanceStale` block 与不可绕过负例 + 外部构造编译失败测试（§2.0/§3.1.1/§5）。
+  - **P0-2（取消 outcome）**：`LokQualificationOutcome::Cancelled`、`LokStartOutcome::Cancelled(LokStartCancelled{stage,cleanup})`；定义 prepare/spawn 前后清理规则、Confirmed/Unconfirmed 与完成竞态；新增取消/竞态测试（§3.1.2/§5）。
+  - **P0-3（supervisor 与 platform forbid/rustix 冲突）**：改为独立 `crates/nekooffice-lok-supervisor` package（自有 Cargo.toml、`unsafe_code="forbid"`、依赖仅 platform 协议+rustix 1.1.6 指定 features，无 unsafe）；platform 库保持 `#![forbid(unsafe_code)]` 且不加 bin；root workspace/lock 登记列为 HOLD gate；冻结白名单/依赖/features/安全注释（§3.1.5/§4.2）。
+  - **P0-4（API/fd 所有权/argv/验证根）**：补齐 `LokStartRequest`/`LokQualificationRecord`/`LokWorkerHandle`/`LokOutputRoot` 等完整字段与方法；定义 engine root 与 libexec root 两个独立验证根、scope 持有 fd、SCM_RIGHTS 复制所有权、`--ro-bind-fd`；冻结 supervisor/worker/bwrap/prlimit argv、固定绝对路径、拒绝 `--dev`/`--idle`；新增 scope fd/路径/argv 注入测试（§3.1.3/§3.1.4/§5）。
+  - **P0-5（生命周期/Drop/日志/输出）**：补充父进程死亡/control EOF/外部 watchdog/`try_shutdown`/`Drop` 非阻塞语义与 `Unconfirmed`；`Failed`/`Cancelled` 携带 cleanup outcome；日志/控制帧硬上限与背压丢最旧；定义 output claim 规则（spawn 后不删 `/out`，仅 supervisor 创建路径可清理）；新增 Drop/挂起/背压/输出 claim 测试（§3.1.3/§3.1.5/§5）。
+  - **P1-6（runtime/manifest pin）**：固定 13 runtime 文件逐项 size+SHA 表；定义 full instdir manifest 算法与 digest `750cc830…`（3459 files+5 symlink；旧 `kernel-sums.txt` 不完整不得复用）；新增 `ManifestEntry*/RuntimeFile*` block reasons 与同尺寸篡改/manifest 缺项测试（§2.1/§2.2/§5）。
+  - **P1-7（本地化白名单）**：补齐六个 base builtin 的 `entries.extend(super::lok_worker::<locale>::entries())`、`message_criticality_lok_worker.rs` + `message_criticality.rs` OR 接入；引用 `nko-localization-registry-design`，新 ID 放 `50_lok_worker.ids`（前置落盘前 HOLD，不手改 enum/registry）；contract 覆盖六语言/ALL/key/args/criticality（§4.1/§4.2）。
+  - **P1-8（allowlist 向量）**：冻结 raw 70 与最终 allow-clone 70 的精确变换（仅 435 clone3 ↔ 56 clone）与最终向量；`seccomp_policy.rs` 字面量冻结 raw/final/golden BPF bytes+SHA+insn；禁止运行时推导，新增 golden 测试（§2.1/§2.3/§5）。
+  - **P2-9（CancelFlag）**：修正为使用 `nekooffice_storage::selected_file::CancelFlag`（fresh_root re-export，与 print 一致）；明确指出 `nekooffice_engine_pack` 使用自身 `CancelFlag`，不声称统一，需在组合处显式桥接/转换（§3.1.1/§4.2）。
+  - **P2-10（implementation gate / 无 caller）**：实现门限定为 `#[cfg(test)]`/独立 crate 测试/资格 spike；生产 seam public 导出只在 NKO-116 接线同批；更新 §1.2/§2.0/§4.2/§6/§9。
+  - **P2-11（provenance/未定义类型）**：`LokQualificationRecord` 增 `LokEvidenceProvenance{source_commits,evidence_manifest_digest,policy_version,captured_at_unix}`；补齐 `LokHandshakeOutcome/Ready/Failure/Phase`、`LokDisconnectReport/Reason`、`DocumentIdentity`、`RecoveryVersion`、`LokCapabilities`、`LokRecoveryNotice` 等类型与构造约束（§2.0/§3.1/§3.2）。
+- **2026-12-26 · rev3（review-2 NO-GO 处置 + peer-identity-probe 证据）**
+  - **P0-1（`SupervisorImplementation` 测试 gate 自洽）**：公开 `QualificationGate` 仅 `ProductionUnlock`；test gate 改为 `#[cfg(any(test, feature = "qualification-test"))]` 独立 `qualification_test` wrapper，新增 `TestQualificationGate`/`LokQualificationTestRequest`/`TestQualificationRecord`/`TestQualificationOutcome`/`qualify_for_test`，与生产 record/permit 是不同类型且无转换；feature 默认关闭，CI/compile-fail 断言默认构建不暴露且 test record 不能传 `start`（§1.2/§2.0/§4.2/§5）。
+  - **P0-2（permit 一次性 / request fd 所有权）**：`LokWorkerSupervisorPort::start` 与 adapter `start` 均 by-value 接收 `LokStartRequest` 与 `LokProductionPermit`；permit 不可 Clone/Copy、字段私有 + `AtomicBool` 消费并保留 `consume_again_for_test` 二次 take 负例；`LokStartRequest` 不可 Clone、字段私有，fd 所有权通过 SCM_RIGHTS 复制、scope 保原 fd，关闭/错位 fd 在构造或 start 前 fstat 复核失败；更新取消/并发/所有权测试（§2.0/§3.1.1/§3.1.3/§3.1.4/§5）。
+  - **P1-3（不透明 `LokWorkRoot`/`LokInputSource`）**：二者字段私有、无公开构造/setter，仅 `LinuxLokWorkerScope::create_work_root` / `validated_input_source` 验证目录/非 symlink/0700/owner/边界/单组件文件名后创建；supervisor 只接收验证后 fd+私有 path，不信任 caller 文本 path；新增任意 path/fd/错 root 注入负例（§3.1.3/§3.1.4/§5）。
+  - **P1-4（Cancelled/Failed 的 output root）**：`LokCleanupReport` 增 `output_root: Option<LokOutputRoot>` 与 `leftover_paths`；spawn 后 Confirmed 的 Cancelled/Failed 必须 `Some(root)` 交 claim，spawn 前为 `None`，Unconfirmed 用独立 `LokUnconfirmedReport{reason, leftover_paths}` 且不返回 root/不可 claim；新增 spawn 前后 claim 边界测试（§3.1.2/§3.1.3/§5）。
+  - **P1-5（kernel digest 拆分）**：`LokQualificationRecord.kernel` 改为 `LokKernelDigest{libmergedlo, kernel_id_file, kernel_id_content}`；block 原因拆为 `LibmergedloDigestMismatch`/`KernelIdFileDigestMismatch`/`KernelIdContentMismatch`，三类 artifact 分别篡改测试（§2.0/§2.4/§3.1.1/§5）。
+  - **P1-6（`LokWorkerIdentity` supervisor 身份）**：拆为 supervisor/worker/child 三组 `LokProcIdentity`（pid/pgrp/session/ppid/starttime_ticks）+ `supervisor_pidfd`/`worker_pidfd`（opaque `LokPidfd`）；生产由 spawn 直接返回 pid/pidfd 并复核 starttime/pgrp/cmdline token，watchdog 仅用复核后 pidfd，失败 `Unconfirmed(PidIdentityStale/PidfdOpenFailed)` 不向裸 pid 发信号；新增身份/pidfd/TOCTOU 测试（§2.4/§3.1.3/§3.1.4/§5）。
+  - **P1-7（shared protocol leaf crate）**：新增 `crates/nekooffice-lok-protocol`（std-only、`forbid(unsafe_code)`、无 platform/nsh/gtk/fontdb/localization/tauri），承放 frame/identity/lifecycle/timeouts/output-root/cleanup 等共享纯类型；supervisor 只依赖 protocol+rustix，不依赖 `nekooffice-platform`；platform 依赖 protocol 并 re-export；新增依赖图/策略测试与白名单（§3.1.5/§4.2/§5）。
+  - **P1-8（rustix `thread::unshare` unsafe）**：supervisor lints 改为 `unsafe_code = "deny"` + `deprecated = "deny"`，仅 `src/namespace.rs` 用 `#[allow(unsafe_code)]` 调用一次 `rustix::thread::unshare_unsafe(UnshareFlags::NEWUSER | NEWNS)`，单线程 SAFETY 注释与 CI 源码策略检查；禁止 deprecated `thread::unshare`/`FILES`/`FS`/第二 unsafe 块，缺失安全封装项 HOLD（§3.1.5/§4.2/§5/§8）。
+  - **P1-9（port trait 定义）**：补全 `LokQualificationPort::qualify(&LokQualificationRequest,&CancelFlag)` 与 `LokWorkerSupervisorPort::start(LokStartRequest,LokProductionPermit,&CancelFlag)`（均 `Send+Sync`、scope 构造绑定、by-value、cooperative cancel、同步）及返回 outcome 契约；同步修正 §3.2 的旧引用签名与 `CancelFlag` 拼写（§3.1.1/§3.2/§5）。
+  - **P1-10（record digest 编码/自引用）**：`LokQualificationRecord` 移除 permit 字段，permit 移到 `LokQualified` wrapper；冻结 `b"nko-lok-qualification-record-v1\0"` + 固定顺序/长度前缀/小端整数/Option-bool 标签的 digest 算法（含 issuer 32B，明确排除 permit）；新增 roundtrip/字段篡改/旧 digest permit `ProvenanceStale` 测试（§2.0/§3.1.1/§5）。
+  - **P2-11（generation/timeouts/endpoint/cleanup 取证）**：`LokGeneration` 私有字段 + 注入 `LokGenerationSource::next()` 拒绝零/重用；`LokStartTimeouts` 上下界 `[1s,60s]`/`[100ms,10s]` 与默认值、超界 `LokStartRequestError::TimeoutOutOfRange`；endpoint token 派生 socket、worker path 仅 scope 从验证 engine root 解析；新增 `LokUnconfirmedReport.leftover_paths` 取证字段及 `LokScopeError`/`LokStartRequestError` 变体、测试（§3.1.3/§3.1.4/§5）。
+  - **peer-identity-probe 证据登记（不自行关闭）**：新增 `spikes/nekooffice-lok/sandbox-probe/peer-identity-probe/`（SUMMARY/positive/client-check/negatives/hashes/run-manifest，全部 rc=0）实测 host `SO_PEERCRED`+pid/pgrp/starttime+cmdline token+pidfd 正/负控、路径 fail-closed、fake/mismatch 拒绝与 post-connect 替换边界；同时记录 worker 不验 client（raw-client 成功 HELLO/BUILD_ID/SHUTDOWN）、`Peer::of` 忽略 pid、`Listener::close()` 无条件 unlink 路径、跨 UID 负控未做；据此 §2.4 改“部分有方案（主审决定）”，ProductionUnlock 仍 BLOCKED，新增 `PeerClientAuthUnverified` block 原因（§2.2/§2.4/§3.1.1/§6/§8/§9）。
+- **2026-12-26 · rev4（review-3 NO-GO 处置）**
+  - **P0-1（`nekooffice-lok-protocol` 不透明类型跨 crate 构造矛盾）**：选择“raw fd/path DTO 由 platform 构造 opaque 类型”路线：protocol 只导出 `LokPidfdWire`/`LokOutputRootWire`/`LokWorkerIdentityWire`/`LokCleanupReportWire`/`LokUnconfirmedReportWire` 等无信任 wire DTO 与纯值类型，不导出平台 opaque 类型；supervisor 构造 wire DTO + 经 SCM_RIGHTS 发 raw fd；platform adapter 验证后以 `pub(crate)` `LokPidfd::from_verified_owned_fd` / `LokOutputRoot::from_verified_parts` 构造 opaque 类型，并新增 `LokPidfdError`。补跨 crate 编译契约测试（protocol 外部集成测试构造 wire、compile-fail 导入 opaque；platform `opaque_contract` 证明无公开构造；supervisor 仅依赖 protocol；依赖图断言）与 §3.1.3/§3.1.5/§4.2/§5 白名单/预算（§3.1.3/§3.1.5/§4.2/§5）。
+  - **P1-2（`LokWorkerIdentity.child` 语义错误）**：依据 peer evidence 将 `child` 改名为 `bwrap_child`，明确它是 bwrap JSON `child-pid` = worker 的 parent/pgrp/session launcher（`worker.ppid == bwrap_child.pid && worker.pgrp == bwrap_child.pid`），**不是 worker 后代**；新增可选 `worker_descendants` 仅经 pidfd/ppid 关系采集验证、禁止由 `bwrap_child` 填充；身份关系不符 `Unconfirmed(IdentityRelationMismatch)`；补 supervisor/worker/`bwrap_child`/actual descendant 四类身份测试及禁止误用的负例（§2.4/§3.1.3/§3.1.4/§4.2/§5/§8）。
+  - **P2-3（`host_envelope_digest`/`LokScopeIdentity` 冻结）**：在 protocol `host_envelope.rs` 冻结 `LokHostEnvelope::digest()`：`b"nko-lok-host-envelope-v1\0"` + 固定字段顺序（str=u32le len+UTF-8，32B sha 原样；无时间戳/policy_version），record digest 嵌入这 32B；`LokScopeIdentity` 冻结为私有 `[u8; 32]`，scope open 从注入 `LokScopeIdSource` 生成，生产 OS CSPRNG `getrandom(32)`、拒绝全 0/全 FF、失败 `RandomUnavailable`/不降级；`as_bytes()`/Debug/Display 规则与 `record`/`permit` 绑定冻结；新增固定向量、逐字段篡改、跨进程/跨 crate contract 测试（§2.0/§3.1.3/§3.1.4/§4.2/§5）。
+  - **P2-4（`leftover_paths` 脱敏/长度摘要）**：`LokCleanupReport.leftover_paths`/`LokUnconfirmedReport.leftover_paths` 改为脱敏容器 `LokLeftoverPaths`，仅存 `(LokOwnedRoot tag, 相对组件)`；冻结拒绝绝对路径/`..`/NUL、上限（128 条/512B 单路径/16384B 总长，显式错误不截断）、`total_bytes`、digest 规范（`nko-lok-leftover-paths-v1`）、`summary()`/`Debug`/`Display` 固定格式（仅 12 hex 摘要前缀），不暴露 raw path、不实现暴露路径的 `Serialize`/`Deserialize`；补脱敏/长度/摘要/tamper 测试（§3.1.2/§3.1.3/§4.2/§5）。
+- **2026-12-26 · rev5（review-4 GO 的 4 项 P2 收口）**
+  - **P2-1（`Sha256Digest`/依赖/固定向量）**：冻结唯一共享 `Sha256Digest([u8;32])` newtype（protocol `src/sha256.rs`，`from_bytes`/`as_bytes`/`to_hex`）；protocol `Cargo.toml` 唯一第三方依赖 `sha2 = "=0.11.3"`（不新增版本/feature），platform 既有 `sha2` 版本必须一致并 re-export；`LokHostEnvelope::digest()` input 147B 固定向量 `c2a89fb6…`，`LokLeftoverPaths::digest()` 固定向量 `c9c12d63…` 与 wire 25B 固定字节；§3.1.3/§3.1.5/§4.2/§5 更新依赖图断言（protocol 仅 std+sha2、无 UI/localization/platform/rustix/getrandom；supervisor 仅 protocol+rustix；platform rustix 加 `"rand"` feature 无新 crate）。（§3.1.3/§3.1.5/§4.2/§5）
+  - **P2-2（`OsRandomScopeIdSource` 依赖/feature）**：冻结 platform 现有 `rustix = "=1.1.6"` 增加 feature `"rand"`，使用安全封装 `rustix::rand::getrandom(&mut [0u8;32], GetRandomFlags::empty())`；不新增 `getrandom` crate、platform 保持 `#![forbid(unsafe_code)]`、禁止 raw syscall/时间/PID/计数器/路径降级；getrandom 错误/短读/全 0x00/全 0xFF → `LokScopeError::RandomUnavailable` → `Blocked(RandomUnavailable)`；增加固定 32B source 向量、全 0/FF/错误与不降级测试。（§3.1.3/§3.1.4/§4.2/§5）
+  - **P2-3（`worker_descendants` 验证规则）**：冻结 `MAX_WORKER_DESCENDANTS=32`/`MAX_DESCENDANT_DEPTH=8`、按 `(pid,starttime_ticks)` 升序无重复、每项 `ppid` 链最终到 `worker.pid`（不得以 `bwrap_child` 为根）、逐项 `/proc` pid/pgrp/session/ppid/starttime 复核、禁止 supervisor/worker/bwrap_child/自身；结构/数量/深度/cycle/重复/伪造 descendant → `LokPidfdError::IdentityRelationMismatch`（运行时 `Unconfirmed(IdentityRelationMismatch)`）；proc 缺失或 starttime/pgrp/ppid 变化 → `IdentityMismatch`/`PidIdentityStale`；仅作监控不作 stop/cleanup 目标；补四类身份与伪造 descendant 负例。（§3.1.3/§4.2/§5）
+  - **P2-4（wire fd 表/LeftoverPaths codec）**：冻结 frame header `u32 len + u8 tag + u64 seq + u8 fd_count + payload`、`MAX_FDS_PER_FRAME=4`、START/identity/cleanup 的 fd role 顺序与缺失/多余/错配处理（`LokFrameError`；`LokOutputRootWire` 与 fd 目录 dev/ino/owner/path 强匹配；错误关闭全部 fd、不部分构造 opaque）；`LokLeftoverPaths` wire codec 固定 `version=1 + count u32le + (root_tag u8 + rel_len u32le + UTF-8 relative)`，canonical 排序/重复/未知 root/截断/尾随/非法路径/长度上限拒绝规则与固定 25B 向量；补跨 crate wire/DTO roundtrip、raw path 拒绝、fd mismatch/extra/missing 测试。（§3.1.3/§3.1.5/§4.2/§5）
+
 ### 2026-12-26 · NKO-101/107/113[TeX 三切片真窗证据：项目主文件绑定保存、编辑拒绝本地化、根确认行本地化]（pin b6dbe76；新 prep 3 场景×2 后端 6/6 PASS；不完成 NKO-107/113）
 
 - **Prep/pin**：`apps/desktop/src-tauri/target/nko-tex-save-loc-runtime-prep.jWBNqUJ4`；pin `cde87487a405b80956f8338445e1ec34739f7dce4661f141e9c7f97dc52a1cfa`（size 651766840、mode 0500、links 1）；clean `git archive b6dbe76`（含 `cd5d383`、`94613f6`；3330 文件 archive-check diff 0）；build rc=0（5.76s，333 artifact/12 rebuilt/321 fresh）。
