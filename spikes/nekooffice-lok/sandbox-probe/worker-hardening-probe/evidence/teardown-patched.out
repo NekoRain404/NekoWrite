@@ -1,0 +1,38 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+RUNTIME discovered=13
+FILTER spec=AllowClone bytes=1232 insns=154
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2417052) worker_pid=2 ms=0
+WORKER_STATUS teardown wh-teardown-patched-hangup phase=HELLO pid=2417054 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260372 rss_kb=30264 vmpeak_kb=260372 vmhwm_kb=30264
+WORKER_CGROUP teardown wh-teardown-patched-hangup phase=HELLO pid=2417054 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+WORKER_LIMITS teardown wh-teardown-patched-hangup phase=HELLO pid=2417054 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT teardown wh-teardown-patched-hangup phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT teardown wh-teardown-patched-hangup phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT teardown wh-teardown-patched-hangup phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT teardown wh-teardown-patched-hangup phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+BUILD_ID ms=56 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=2454321858292482049 kind=0 ms=62
+TEARDOWN_HARDENED hangup pass=true elapsed_ms=25 worker_exit=code=0 worker_self_clean=true pre_socket=false pre_temp=false supervisor_clean=true token_left=[] event_failed=true torn_down=true
+LOG hangup tail=[892b0ca8cec639f6f4408d8518537a71 2026-12-26T07:59:16.575Z INFO  ely_lok::worker] lok-worker: loaded file:///in/input.docx, filter options "" | [892b0ca8cec639f6f4408d8518537a71 2026-12-26T07:59:16.575Z INFO  ely_lok::worker::unipoll] lok-worker: the app closed its connection | [892b0ca8cec639f6f4408d8518537a71 2026-12-26T07:59:16.575Z WARN  ely_lok::worker::events] lok-worker: event write failed: Broken pipe (os error 32) | [892b0ca8cec639f6f4408d8518537a71 2026-12-26T07:59:16.588Z INFO  ely_lok::worker::teardown] lok-worker: threads joined=true | [892b0ca8cec639f6f4408d8518537a71 2026-12-26T07:59:16.588Z INFO  ely_lok::ffi] lok: destroyed | [892b0ca8cec639f6f4408d8518537a71 2026-12-26T07:59:16.588Z INFO  ely_lok::worker::teardown] lok-worker: torn down
+FILTER spec=AllowClone bytes=1232 insns=154
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2417085) worker_pid=2 ms=0
+BUILD_ID ms=60 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=3107673932627443713 kind=0 ms=62
+EDIT format=docx command=text.replace ms=1
+WORKER_STATUS teardown wh-teardown-patched-kill phase=KILL pid=2417086 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=544060 rss_kb=190676 vmpeak_kb=544060 vmhwm_kb=190676
+WORKER_CGROUP teardown wh-teardown-patched-kill phase=KILL pid=2417086 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+WORKER_LIMITS teardown wh-teardown-patched-kill phase=KILL pid=2417086 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT teardown wh-teardown-patched-kill phase=KILL path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT teardown wh-teardown-patched-kill phase=KILL path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT teardown wh-teardown-patched-kill phase=KILL path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT teardown wh-teardown-patched-kill phase=KILL path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+TEARDOWN_HARDENED kill pass=true pids=[2417082, 2417085, 2417086] pgrps={2417082, 2417085} signalled=[(2417082, true), (2417085, true)] status=signal=9 token_left=[] pre_socket=false pre_temp=true worker_self_clean=false supervisor_clean=true
+FILTER spec=AllowClone bytes=1232 insns=154
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2417100) worker_pid=2 ms=0
+BUILD_ID ms=60 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=3801050369107165185 kind=0 ms=68
+EDIT format=docx command=text.replace ms=1
+SHUTDOWN exit=code=0 ms=13
+CLEANUP wh-teardown-patched-shutdown token_pids=[] socket_exists=false temp_exists=false
+TEARDOWN_HARDENED shutdown pass=true status=code=0 worker_self_clean=true token_left=[] token_left_after=[] socket=false temp=false
+TEARDOWN_RESULT failures=[]
+TEARDOWN_OK expectation=patched

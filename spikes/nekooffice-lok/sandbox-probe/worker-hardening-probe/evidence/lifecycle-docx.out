@@ -1,0 +1,39 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1232 insns=154
+LAUNCH case=wh-lifecycle-docx format=docx variant="hardened" filter=AllowClone limits=hard4096 ready_ok=true bwrap_child_pid=Some(2420608) status_line="{ \"child-pid\": 2420608, \"cgroup-namespace\": 4026533475, \"ipc-namespace\": 4026533471, \"mnt-namespace\": 4026533469, \"net-namespace\": 4026533476, \"pid-namespace\": 4026533474, \"uts-namespace\": 4026533470 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2420608) worker_pid=2 ms=0
+WORKER_STATUS format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO pid=2420609 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260372 rss_kb=21768 vmpeak_kb=260372 vmhwm_kb=21768
+WORKER_CGROUP format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO pid=2420609 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+WORKER_LIMITS format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO pid=2420609 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO pid=2420609 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=wh-lifecycle-docx phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=49 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=2632604602129711105 kind=0 ms=59
+WORKER_STATUS format=docx limits=hard4096 case=wh-lifecycle-docx phase=LOAD pid=2420609 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=543368 rss_kb=189688 vmpeak_kb=543368 vmhwm_kb=189688
+WORKER_CGROUP format=docx limits=hard4096 case=wh-lifecycle-docx phase=LOAD pid=2420609 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+WORKER_LIMITS format=docx limits=hard4096 case=wh-lifecycle-docx phase=LOAD pid=2420609 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EDIT format=docx command=text.replace ms=3
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/worker-hardening-probe/.work/cases/wh-lifecycle-docx/out/saved.docx bytes=5128 zip=true sha256=b8383ed2743d37fcc28fbb25bfa55d23b071fbdf010e2a8edecf4e60dbd085b2 ms=13
+WORKER_STATUS format=docx limits=hard4096 case=wh-lifecycle-docx phase=SAVE pid=2420609 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=551780 rss_kb=194640 vmpeak_kb=559972 vmhwm_kb=194640
+WORKER_CGROUP format=docx limits=hard4096 case=wh-lifecycle-docx phase=SAVE pid=2420609 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+WORKER_LIMITS format=docx limits=hard4096 case=wh-lifecycle-docx phase=SAVE pid=2420609 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=wh-lifecycle-docx phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=3
+SHUTDOWN exit=code=0 ms=11
+CLEANUP wh-lifecycle-docx token_pids=[] socket_exists=false temp_exists=false
+RESULT format=docx limits=hard4096 variant=hardened filter=AllowClone case=wh-lifecycle-docx status=code=0 total_ms=170 events=3
+FORMAT_OK case=wh-lifecycle-docx format=docx

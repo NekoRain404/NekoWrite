@@ -1,0 +1,20 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+RUNTIME discovered=13
+FILTER spec=AllowClone bytes=1232 insns=154
+SHUTDOWN exit=code=0 ms=13
+LISTENER_CLOSE scenario=normal pass=true expectation=patched worker_pid=2 build_ok=true socket_gone=true replacement_preserved=false socket_still_replacement=false log_not_unlinked=false replacement_connect_ok=false status=code=0 worker_self_clean=true temp_clean=true token_left=[] socket_post=false temp_post=false supervisor_clean=true
+LOG normal tail=[9352d400781438b2612b8f35a2280c82 2026-12-26T07:59:19.927Z INFO  ely_lok::worker::teardown] lok-worker: threads joined=true | [9352d400781438b2612b8f35a2280c82 2026-12-26T07:59:19.927Z INFO  ely_lok::ffi] lok: destroyed | [9352d400781438b2612b8f35a2280c82 2026-12-26T07:59:19.927Z INFO  ely_lok::worker::teardown] lok-worker: torn down | [9352d400781438b2612b8f35a2280c82 2026-12-26T07:59:19.927Z INFO  ely_lok::worker] lok-worker: shutdown
+FILTER spec=AllowClone bytes=1232 insns=154
+SHUTDOWN exit=code=0 ms=12
+LISTENER_CLOSE scenario=replace-socket pass=true expectation=patched worker_pid=2 build_ok=true socket_gone=false replacement_preserved=true socket_still_replacement=true log_not_unlinked=true replacement_connect_ok=true status=code=0 worker_self_clean=true temp_clean=true token_left=[] socket_post=false temp_post=false supervisor_clean=true
+LOG replace-socket tail=[4c2df1733432a71b2260c9b39efe6ba3 2026-12-26T07:59:20.040Z INFO  ely_lok::worker::teardown] lok-worker: threads joined=true | [4c2df1733432a71b2260c9b39efe6ba3 2026-12-26T07:59:20.040Z INFO  ely_lok::ffi] lok: destroyed | [4c2df1733432a71b2260c9b39efe6ba3 2026-12-26T07:59:20.040Z INFO  ely_lok::worker::teardown] lok-worker: torn down | [4c2df1733432a71b2260c9b39efe6ba3 2026-12-26T07:59:20.040Z INFO  ely_lok::worker] lok-worker: shutdown
+FILTER spec=AllowClone bytes=1232 insns=154
+SHUTDOWN exit=code=0 ms=12
+LISTENER_CLOSE scenario=replace-file pass=true expectation=patched worker_pid=2 build_ok=true socket_gone=false replacement_preserved=true socket_still_replacement=true log_not_unlinked=true replacement_connect_ok=false status=code=0 worker_self_clean=true temp_clean=true token_left=[] socket_post=false temp_post=false supervisor_clean=true
+LOG replace-file tail=[be921c58a6d24da76bede3e7ad399646 2026-12-26T07:59:20.152Z INFO  ely_lok::worker::teardown] lok-worker: threads joined=true | [be921c58a6d24da76bede3e7ad399646 2026-12-26T07:59:20.152Z INFO  ely_lok::ffi] lok: destroyed | [be921c58a6d24da76bede3e7ad399646 2026-12-26T07:59:20.152Z INFO  ely_lok::worker::teardown] lok-worker: torn down | [be921c58a6d24da76bede3e7ad399646 2026-12-26T07:59:20.152Z INFO  ely_lok::worker] lok-worker: shutdown
+FILTER spec=AllowClone bytes=1232 insns=154
+SHUTDOWN exit=code=0 ms=12
+LISTENER_CLOSE scenario=replace-symlink pass=true expectation=patched worker_pid=2 build_ok=true socket_gone=false replacement_preserved=true socket_still_replacement=true log_not_unlinked=true replacement_connect_ok=false status=code=0 worker_self_clean=true temp_clean=true token_left=[] socket_post=false temp_post=false supervisor_clean=true
+LOG replace-symlink tail=[635ec67f9fae612f687aa19d160f644f 2026-12-26T07:59:20.265Z INFO  ely_lok::worker::teardown] lok-worker: threads joined=true | [635ec67f9fae612f687aa19d160f644f 2026-12-26T07:59:20.265Z INFO  ely_lok::ffi] lok: destroyed | [635ec67f9fae612f687aa19d160f644f 2026-12-26T07:59:20.265Z INFO  ely_lok::worker::teardown] lok-worker: torn down | [635ec67f9fae612f687aa19d160f644f 2026-12-26T07:59:20.265Z INFO  ely_lok::worker] lok-worker: shutdown
+LISTENER_CLOSE_RESULT failures=[]
+LISTENER_CLOSE_OK expectation=patched

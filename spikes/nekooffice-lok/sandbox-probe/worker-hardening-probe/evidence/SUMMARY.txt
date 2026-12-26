@@ -1,0 +1,159 @@
+NKO-120 worker-hardening spike (spike-only; does NOT complete NKO-120/116)
+
+Model: Opus 5 (claude-opus-5[500k])
+Host: Linux 7.3.9-zen1-1-zen x86_64; uid/gid 1000; bwrap 0.13.1; util-linux prlimit 2.42.4;
+GNU libc 2.44. Fixed immutable artifacts unchanged:
+  worker 29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee
+  libmergedlo.so 9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d
+  ely-kernel-id file 196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922
+               content 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+  fixtures docx 755d23d7..., xlsx 8a78b752..., pptx 8d182eae...
+
+Scope: new isolated directory `spikes/nekooffice-lok/sandbox-probe/worker-hardening-probe/`.
+The fixed snapshot source tree (`references/.../snapshot-ff46e5a6`, version 0.1.22, wire13)
+was copied only into `src-copy/`; `references/nekooffice` working tree/HEAD was not modified.
+No product source, docs, plans or DELIVERY were modified; no commit was made. Excluded
+directories (NekoWite_win/node_modules/target/release/test-results/.worktrees) were not
+scanned; no license work was done. `.work` was removed after the run; cleanup-check.out has
+no leftover worker/probe; no socket/temp/process remained.
+
+1. PATCH SUMMARY (`patches/worker-hardening.diff`, 493 lines, 16,387 B,
+   sha256 5f77d45e54f43b6a143d114fd2cd55d6b58c74cdc8ef4115d82ec107aabde665;
+   patch --dry-run against snapshot: rc=0)
+   Changed files:
+   - crates/ely-lok/src/endpoint/unix.rs
+   - crates/ely-lok/src/endpoint.rs
+   - crates/ely-lok/src/worker.rs
+   - crates/ely-lok/src/worker/events.rs
+   - crates/ely-lok/src/worker/teardown.rs
+   - crates/ely-lok/src/worker/unipoll.rs
+
+   (a) Abrupt hangup / EPIPE teardown
+   Root cause in the fixed snapshot:
+   - `worker/events.rs::push` logged `event write failed` and called `quit(1)`, i.e. `_exit(1)`;
+     `worker.rs::answer` frame write failures and `unipoll.rs` read errors did the same.
+     `_exit` skipped `teardown_work`, leaving `$TMPDIR` (profile tmp) and the profile `.lock`
+     behind, racing the reader's `Note::Closed -> teardown(0)`.
+   Patch:
+   - event write failure drops the OUT guard, then on Linux calls `unipoll::abort(0)`; other
+     targets fall back to `teardown(0)`. `unipoll::abort` sets a one-shot ABORT_CODE, wakes the
+     Condvar and parks; `poll` (the LOK loop thread) runs `teardown::teardown(code)` so
+     `teardown_work` remains on the loop thread.
+   - answer frame write failure drops OUT and calls `teardown::teardown(0)`.
+   - unipoll read failure calls `abort(1)` instead of `_exit(1)`.
+   - `teardown::fail()` sets FORCE_FAILURE; `teardown()` still runs `teardown_work` but exits 1
+     for overflow/failure cases. Normal hangup/SHUTDOWN still exit 0 when teardown succeeds.
+   Evidence:
+   - legacy fixed worker: hangup exit=code=1, worker_self_clean=false, pre_temp=true,
+     event_failed=true, torn_down=false, then supervisor cleanup clean.
+   - patched worker: hangup exit=code=0, worker_self_clean=true, pre_socket=false,
+     pre_temp=false, event_failed=true, torn_down=true (EPIPE path was exercised and cleaned).
+   - SIGKILL (both workers): signal=9, pre_temp=true, worker_self_clean=false,
+     supervisor_clean=true (expected: killed worker cannot self-clean; supervisor cleans).
+   - SHUTDOWN (both workers): exit=code=0, worker_self_clean=true, token/socket/temp clean.
+
+   (b) Listener::close inode/owner guard
+   Root cause: `endpoint/unix.rs::Listener::close()` unconditionally `remove_file(path)`;
+   a replacement at the same pathname was deleted.
+   Patch:
+   - `Listener` records `SocketId { dev, ino, uid }` from `symlink_metadata` after bind, checks
+     the recorded owner equals `geteuid()`, and re-stats after chmod to reject bind-time swaps.
+   - `close()` uses `symlink_metadata` (no symlink follow); it unlinks only when the path is
+     still a socket with the same dev/ino/uid. Mismatch logs
+     `listener path ... changed (inode/owner mismatch); not unlinking` and returns Ok;
+     NotFound is Ok; unrelated stat/remove errors still propagate.
+   - Residual: stat and unlink are separate syscalls; the check/unlink window remains a
+     same-UID race (documented in the code). A real second-UID owner-mismatch test is not
+     available unprivileged; owner comparison is code-level plus same-UID inode/type controls.
+   Probe (connect before HELLO so the worker is blocked in greet; rename socket to .bak and
+   put a replacement at the path, then finish handshake):
+   - legacy fixed worker: normal socket_gone=true; replace-socket/replace-file/replace-symlink
+     all pass legacy with replacement_preserved=false, socket_gone=true, worker still
+     builds/shuts down cleanly.
+   - patched worker: normal socket_gone=true; all three replacement scenarios pass with
+     replacement_preserved=true, socket_still_replacement=true, log_not_unlinked=true;
+     replace-socket replacement_connect_ok=true; worker build/shutdown/cleanup clean.
+     `LISTENER_CLOSE_OK expectation=legacy` and `...=patched`; all scenarios `pass=true`.
+
+   (c) Bounded inbound queue / backpressure
+   Root cause: `worker/unipoll.rs` used unbounded `mpsc::channel()`; `PENDING` only counted,
+   reader sent every frame, main drained one note per poll. 2048x4116B POST_TEXT with no
+   reply reads grew RSS by 7,224 KB and all 2048 frames were accepted.
+   Patch:
+   - replaces mpsc with `Mutex<VecDeque<Note>> + Condvar`; bounds are MAX_NOTES=64,
+     MAX_BYTES=256*1024 (payload bytes), MAX_CONTROL_NOTES=128 for zero-byte wake/dialog
+     notes. One oversized frame (up to IPC MAX_FRAME=64MiB) is allowed only when no request
+     bytes are queued; peak queue memory is therefore bounded by max(MAX_FRAME, MAX_BYTES)
+     plus the in-flight frame.
+   - when an Ask would exceed bounds: log
+     `inbound queue over limit (notes=..., bytes=..., frame_bytes=...); disconnecting`,
+     decrement PENDING, set `teardown::fail()`, call `Inbound::hang_up()` (new endpoint method,
+     `shutdown(Both)`) and abort the loop; main either hits the EPIPE frame-write path or
+     observes ABORT_CODE and runs teardown, exiting 1 after cleanup.
+   - `Inbound::hang_up` adds the `shutdown(48)` syscall; the probe allowlist was extended with
+     it. New probe allow-clone BPF: 1232 B / 154 insns, sha256
+     416154e98f0b238b6475599fbd5d625206a2133d659e3c60589281a79865bf6e (all 19 cases;
+     old qualification allow-clone 1216 B / 152 / 0082c432... is insufficient for the patched
+     worker if this patch is adopted; production policy must re-freeze).
+   Probe (2048 POST_TEXT, 4096 B text, no reply read):
+   - legacy fixed worker: sent=2048/2048 in 6 ms, replies=2048/2048 tags {101:2048},
+     RSS 93,216 -> 100,440 KB (+7,224 KB), status code=0, token/socket/temp clean.
+   - patched worker: sent=348 (<2048) then BrokenPipe, overflow log
+     `notes=63, bytes=259308, frame_bytes=4116`; RSS 93,884 -> 94,212 KB (+328 KB peak);
+     status code=1 (forced failure), token_left=[] socket=false temp=false; `QUEUE_BOUNDED_OK`.
+
+2. BUILD AND COMMANDS (fresh exit codes in evidence/run-manifest.txt)
+- Build command:
+  `CARGO_HOME=<probe>/.work/cargo-home CARGO_TARGET_DIR=$ROOT/apps/desktop/src-tauri/target
+   cargo build --release --locked --offline -p ely-lok --bin ely-lok-worker`
+  rc=0 (`evidence/build.out`). The private CARGO_HOME uses read-only symlinks to the host
+  registry/git cache and a local .global-cache copy, avoiding an unrelated cargo process that
+  held ~/.cargo/.package-cache; no network was used. Source copy is trimmed snapshot workspace
+  (same build-harness convention as worker-client-auth-probe).
+- Patched worker: `build/ely-lok-worker-patched`, 5,359,192 B, sha256
+  d4df728e49830e08a184452fc82ed9c17d44911152622a472dc923d614531d51.
+- Probe compile `rustc --edition=2024 -O -D warnings probe/src/qualification_probe.rs` rc=0
+  (`evidence/rustc-probe.out`, empty warnings).
+- Full script `bash run-worker-hardening.sh` -> rc=0, RUN_FAILS=0.
+- Per-run rc from manifest: teardown-legacy=0, teardown-patched=0, listener-close-legacy=0,
+  listener-close-patched=0, queue-legacy=0, queue-patched=0, lifecycle-docx=0; all check_log
+  entries ok=1; filter-hash/filter-shape ok=1.
+- Filter shape/hash logged: FILTER spec=AllowClone bytes=1232 insns=154; all case BPF files
+  sha256 416154e9... (evidence/filter-hash.out).
+- Additional sanity: patched worker hardened DOCX lifecycle (LOAD/EDIT/SAVE/CLOSE/SHUTDOWN)
+  `FORMAT_OK`, SHUTDOWN code=0, CLEANUP token_pids=[] socket_exists=false temp_exists=false;
+  probes observed seccomp=2 filters=1 nnp=1 caps=0 in WORKER_STATUS lines.
+- Fixed artifact hashes re-checked unchanged (evidence/fixed-hashes.out); patch dry-run rc=0.
+- Cleanup: `.work` absent (`CLEANUP_WORK_ABSENT=true`), cleanup-check.out has empty
+  LEFTOVER_WORKERS/LEFTOVER_PROBE; no residual worker/probe/socket/temp.
+
+3. REMAINING OPEN ITEMS / RISKS
+- All changes are isolated-copy spike patches; production source/docs/plans are untouched.
+  ProductionUnlock remains BLOCKED until these changes are reviewed, designed into the
+  production worker/socket path, and integrated in NKO-120/NKO-116.
+- Supervisor cleanup remains required for SIGKILL, `teardown::deadline()` timeout (still
+  `quit(1)`), crashes, and any teardown failure; worker self-clean alone is not a guarantee.
+- Listener::close: bind->stat and stat->unlink windows remain a same-UID TOCTOU residual;
+  Linux has no unlink-if-inode primitive. Also close deliberately returns Ok and leaves the
+  foreign path for supervisor cleanup instead of failing the session; review whether
+  production wants takeover detection/fail-closed behavior. Real cross-UID owner negative
+  test still requires a second host UID/root run.
+- Bounded queue constants/behavior are a minimal spike policy: MAX_NOTES=64,
+  MAX_BYTES=256KiB (single up-to-64MiB frame admitted when empty), disconnect on overflow
+  with exit code 1 after clean teardown, and a new `shutdown(48)` dependency in the seccomp
+  allowlist. A production policy needs product/design review, tests for large frames, and a
+  re-frozen seccomp BPF hash. No durable product backpressure/cancellation integration yet.
+- Only DOCX lifecycle was rerun as a sanity check; no full qualification matrix
+  (XLSX/PPTX, media, input/tile/Pdf matrix) was rerun with these patches. Worker-client-auth
+  changes were intentionally not combined with this clean-snapshot patch; their interaction
+  (and the auth probe's extended seccomp list) remains to be validated if both are adopted.
+- No license work was performed, per instruction.
+
+Artifacts: build/ely-lok-worker-patched; patches/worker-hardening.diff; src-copy/;
+probe/src/{qualification_probe.rs,worker_modes.rs,allowlist.rs,bpf.rs,bwrap.rs,
+hardening_check.rs,media_fixture.rs,wire.rs}; run-worker-hardening.sh;
+evidence/{SUMMARY.txt,run-manifest.txt,build.out,rustc-probe.out,fixed-hashes.out,
+filter-hash.out,teardown-legacy.out,teardown-patched.out,listener-close-legacy.out,
+listener-close-patched.out,queue-legacy.out,queue-patched.out,lifecycle-docx.out,
+cleanup-check.out,disk-delta.out,hashes.out}.
+Model: Opus 5.

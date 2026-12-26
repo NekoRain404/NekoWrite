@@ -1,0 +1,14 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+RUNTIME discovered=13
+FILTER spec=AllowClone bytes=1232 insns=154
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2420590) worker_pid=2 ms=0
+WORKER_CHECK queue case=wh-queue-patched-bounded pid=2420591 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK queue case=wh-queue-patched-bounded mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK queue case=wh-queue-patched-bounded mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK queue case=wh-queue-patched-bounded mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK queue case=wh-queue-patched-bounded mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=53 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+CLEANUP wh-queue-patched-bounded token_pids=[] socket_exists=false temp_exists=false
+BACKPRESSURE_BOUNDED count=2048 sent=348 bytes_payload=4116 elapsed_ms=0 send_error=Some("BrokenPipe:Broken pipe (os error 32)") overflow_log=true overflow_line="[50b56568fa73db3f669bec4c7e9f43d1 2026-12-26T07:59:21.473Z ERROR ely_lok::worker::unipoll] lok-worker: inbound queue over limit (notes=63, bytes=259308, frame_bytes=4116); disconnecting" status=code=1 token_left=[] socket=false temp=false rss_before_kb=93884 rss_peak_kb=94212 rss_delta_peak_kb=328
+LOG queue tail=[50b56568fa73db3f669bec4c7e9f43d1 2026-12-26T07:59:21.473Z WARN  ely_lok::worker] lok-worker: request 15 failed (NotFound) | [50b56568fa73db3f669bec4c7e9f43d1 2026-12-26T07:59:21.473Z WARN  ely_lok::worker] lok-worker: request 15 failed (NotFound) | [50b56568fa73db3f669bec4c7e9f43d1 2026-12-26T07:59:21.473Z ERROR ely_lok::worker::unipoll] lok-worker: inbound queue over limit (notes=63, bytes=259308, frame_bytes=4116); disconnecting | [50b56568fa73db3f669bec4c7e9f43d1 2026-12-26T07:59:21.473Z WARN  ely_lok::worker] lok-worker: frame write failed: Broken pipe (os error 32) | Allowlisted languages: en  | [50b56568fa73db3f669bec4c7e9f43d1 2026-12-26T07:59:21.475Z INFO  ely_lok::worker::teardown] lok-worker: threads joined=true | [50b56568fa73db3f669bec4c7e9f43d1 2026-12-26T07:59:21.475Z INFO  ely_lok::ffi] lok: destroyed | [50b56568fa73db3f669bec4c7e9f43d1 2026-12-26T07:59:21.476Z INFO  ely_lok::worker::teardown] lok-worker: torn down
+QUEUE_BOUNDED_OK case=wh-queue-patched-bounded

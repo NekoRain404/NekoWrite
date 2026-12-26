@@ -1,0 +1,493 @@
+--- a/crates/ely-lok/src/endpoint/unix.rs
++++ b/crates/ely-lok/src/endpoint/unix.rs
+@@ -6,7 +6,7 @@
+     os::{
+         fd::AsRawFd,
+         unix::{
+-            fs::{DirBuilderExt, MetadataExt, PermissionsExt},
++            fs::{DirBuilderExt, FileTypeExt, MetadataExt, PermissionsExt},
+             net::{UnixListener, UnixStream},
+         },
+     },
+@@ -73,10 +73,34 @@
+     Ok(folder()?.join(format!("{name}.sock")))
+ }
+ 
++/// The filesystem identity of the socket path we created.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++struct SocketId {
++    dev: u64,
++    ino: u64,
++    uid: u32,
++}
++
++fn socket_id(path: &Path) -> io::Result<SocketId> {
++    let meta = fs::symlink_metadata(path).map_err(|error| named(error, path))?;
++    if !meta.file_type().is_socket() {
++        return Err(io::Error::new(
++            io::ErrorKind::InvalidData,
++            format!("{} is not a socket", path.display()),
++        ));
++    }
++    Ok(SocketId {
++        dev: meta.dev(),
++        ino: meta.ino(),
++        uid: meta.uid(),
++    })
++}
++
+ /// A bound socket, waiting for an app.
+ pub(crate) struct Listener {
+     socket: UnixListener,
+     path: PathBuf,
++    id: SocketId,
+ }
+ 
+ impl Listener {
+@@ -91,10 +115,24 @@
+             }
+         }
+         let socket = UnixListener::bind(&path).map_err(|error| named(error, &path))?;
++        let id = socket_id(&path)?;
++        let me = unsafe { libc::geteuid() };
++        if id.uid != me {
++            return Err(io::Error::new(
++                io::ErrorKind::PermissionDenied,
++                format!("{} is not owned by user {me}", path.display()),
++            ));
++        }
+         fs::set_permissions(&path, Permissions::from_mode(0o600))
+             .map_err(|error| named(error, &path))?;
++        if socket_id(&path)? != id {
++            return Err(named(
++                io::Error::other("the listener path changed while it was created"),
++                &path,
++            ));
++        }
+         log::info!("lok-worker: listening on {}", path.display());
+-        Ok(Self { socket, path })
++        Ok(Self { socket, path, id })
+     }
+ 
+     /// The next app in line.
+@@ -105,7 +143,32 @@
+ 
+     /// Its name goes; no one else connects.
+     pub(crate) fn close(self) -> io::Result<()> {
+-        fs::remove_file(&self.path).map_err(|error| named(error, &self.path))
++        // Never unlink a path another process put there: only the socket
++        // inode/owner recorded at bind may be removed. The parent folder is
++        // 0700, but a same-UID process can still replace the name; stat and
++        // unlink cannot be one atomic operation on Linux, so the check/unlink
++        // window remains a documented residual race.
++        let meta = match fs::symlink_metadata(&self.path) {
++            Ok(meta) => meta,
++            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
++            Err(error) => return Err(named(error, &self.path)),
++        };
++        let same = meta.file_type().is_socket()
++            && meta.dev() == self.id.dev
++            && meta.ino() == self.id.ino
++            && meta.uid() == self.id.uid;
++        if !same {
++            log::warn!(
++                "lok-worker: listener path {} changed (inode/owner mismatch); not unlinking",
++                self.path.display()
++            );
++            return Ok(());
++        }
++        match fs::remove_file(&self.path) {
++            Ok(()) => Ok(()),
++            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
++            Err(error) => Err(named(error, &self.path)),
++        }
+     }
+ }
+ 
+--- a/crates/ely-lok/src/endpoint.rs
++++ b/crates/ely-lok/src/endpoint.rs
+@@ -301,6 +301,12 @@
+         ipc::read_frame(&mut self.read)
+     }
+ 
++    /// Ends both directions when the reader rejects further input.
++    #[cfg(unix)]
++    pub(crate) fn hang_up(&self) -> io::Result<()> {
++        self.read.get_ref().shutdown(std::net::Shutdown::Both)
++    }
++
+     /// After RELEASE: the checker leaves, the next app comes.
+     pub(crate) fn hand_over(&mut self) -> io::Result<Half> {
+         let Some(Idle {
+--- a/crates/ely-lok/src/worker.rs
++++ b/crates/ely-lok/src/worker.rs
+@@ -345,7 +345,10 @@
+     }
+     if let Err(error) = written {
+         log::warn!("lok-worker: frame write failed: {error}");
+-        quit(1);
++        // The app is gone: run the same teardown as a clean hangup instead of
++        // _exit-ing with the profile temp folder and lock still on disk.
++        drop(out);
++        teardown::teardown(0);
+     }
+     drop(out);
+     stall::answered(
+--- a/crates/ely-lok/src/worker/events.rs
++++ b/crates/ely-lok/src/worker/events.rs
+@@ -1,6 +1,6 @@
+ //! Event batches pushed to the client (LOK-03).
+ 
+-use super::{OUT, quit};
++use super::OUT;
+ use crate::events::{Events, Rect};
+ use crate::ipc::{self, Pack, tag};
+ 
+@@ -20,7 +20,14 @@
+             .concat();
+             if let Err(error) = ipc::write_frame(&mut *out, tag::EVENTS, ipc::UNASKED, &body) {
+                 log::warn!("lok-worker: event write failed: {error}");
+-                quit(1);
++                // A broken client is a hangup, not a reason to skip teardown.
++                // On Linux hand the request to the poll loop so teardown_work
++                // still runs on the thread that owns the LOK loop.
++                drop(out);
++                #[cfg(target_os = "linux")]
++                super::unipoll::abort(0);
++                #[cfg(not(target_os = "linux"))]
++                super::teardown::teardown(0);
+             }
+         }
+     }
+--- a/crates/ely-lok/src/worker/teardown.rs
++++ b/crates/ely-lok/src/worker/teardown.rs
+@@ -1,7 +1,20 @@
+-use std::{io, path::Path};
++use std::{
++    io,
++    path::Path,
++    sync::atomic::{AtomicBool, Ordering},
++};
+ 
+ use super::{LOK, docs, quit};
+ 
++/// Set when a connection/supervision failure should still exit non-zero after
++/// a clean teardown.
++static FORCE_FAILURE: AtomicBool = AtomicBool::new(false);
++
++/// Marks the current teardown as a failure without skipping cleanup.
++pub(super) fn fail() {
++    FORCE_FAILURE.store(true, Ordering::SeqCst);
++}
++
+ /// Frees documents, destroys the kit, and reports what failed (LOK-10).
+ pub(super) fn teardown_work() -> io::Result<()> {
+     let mut docs = docs().lock().expect("the docs lock");
+@@ -85,7 +98,11 @@
+     if let Err(error) = &outcome {
+         log::warn!("lok-worker: teardown failed: {error}");
+     }
+-    quit(if outcome.is_ok() { code } else { 1 });
++    let code = match outcome.is_ok() && !FORCE_FAILURE.load(Ordering::SeqCst) {
++        true => code,
++        false => 1,
++    };
++    quit(code);
+ }
+ 
+ /// A teardown's limit after the app hangs up.
+--- a/crates/ely-lok/src/worker/unipoll.rs
++++ b/crates/ely-lok/src/worker/unipoll.rs
+@@ -1,17 +1,18 @@
+ //! Linux: LOK runs its loop; requests arrive in its poll.
+ 
+ use std::{
++    collections::VecDeque,
+     ffi::c_void,
+     io,
+     sync::{
+-        Mutex, OnceLock,
+-        atomic::{AtomicUsize, Ordering},
+-        mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError, channel},
++        Condvar, Mutex, OnceLock,
++        atomic::{AtomicI32, AtomicUsize, Ordering},
+     },
+-    time::Duration,
++    thread,
++    time::{Duration, Instant},
+ };
+ 
+-use super::{answer, asked, closing, events, lok, pin, quit, teardown, waits};
++use super::{answer, asked, closing, events, lok, pin, teardown, waits};
+ use crate::endpoint::Inbound;
+ use crate::ffi::Lok;
+ 
+@@ -23,51 +24,161 @@
+     Closed,
+ }
+ 
+-type Notes = (Mutex<Sender<Note>>, Mutex<Receiver<Note>>);
++impl Note {
++    fn payload_bytes(&self) -> usize {
++        match self {
++            Note::Ask(_, _, payload) => payload.len(),
++            Note::Woken | Note::Due | Note::Closed => 0,
++        }
++    }
++}
++
++/// The inbound mailbox is bounded: a pipelining client cannot make the worker
++/// hold unbounded payloads while it waits for the kernel's loop.
++const MAX_NOTES: usize = 64;
++const MAX_BYTES: usize = 256 * 1024;
++/// Zero-byte wakes/dialog nudges have their own small cap.
++const MAX_CONTROL_NOTES: usize = 128;
++
++struct Queue {
++    notes: VecDeque<Note>,
++    bytes: usize,
++}
++
++struct Notes {
++    queue: Mutex<Queue>,
++    ready: Condvar,
++}
+ 
+ static NOTES: OnceLock<Notes> = OnceLock::new();
+ 
++/// Set by a non-loop thread that must stop the worker; -1 means none.
++static ABORT_CODE: AtomicI32 = AtomicI32::new(-1);
++
+ /// Requests read and not yet answered.
+ pub(super) static PENDING: AtomicUsize = AtomicUsize::new(0);
+ 
++struct Overflow {
++    notes: usize,
++    bytes: usize,
++    frame: usize,
++}
++
++fn queue_lock(notes: &Notes) -> std::sync::MutexGuard<'_, Queue> {
++    notes
++        .queue
++        .lock()
++        .unwrap_or_else(std::sync::PoisonError::into_inner)
++}
++
++fn push_ask(note: Note) -> Result<(), Overflow> {
++    let notes = NOTES.get().expect("the loop is served");
++    let frame = note.payload_bytes();
++    let mut queue = queue_lock(notes);
++    // One oversized frame (up to the IPC MAX_FRAME) is allowed only when no
++    // request bytes are already queued; after that the byte cap applies.
++    let full = queue.notes.len() >= MAX_NOTES
++        || queue.bytes > 0 && queue.bytes.saturating_add(frame) > MAX_BYTES;
++    if full {
++        return Err(Overflow {
++            notes: queue.notes.len(),
++            bytes: queue.bytes,
++            frame,
++        });
++    }
++    queue.bytes += frame;
++    queue.notes.push_back(note);
++    notes.ready.notify_one();
++    Ok(())
++}
++
++fn push_control(note: Note, force: bool) -> bool {
++    let notes = NOTES.get().expect("the loop is served");
++    let mut queue = queue_lock(notes);
++    let controls = queue
++        .notes
++        .iter()
++        .filter(|note| !matches!(note, Note::Ask(..)))
++        .count();
++    if !force && controls >= MAX_CONTROL_NOTES {
++        return false;
++    }
++    queue.notes.push_back(note);
++    notes.ready.notify_one();
++    true
++}
++
++fn take_abort() -> Option<i32> {
++    let code = ABORT_CODE.load(Ordering::SeqCst);
++    (code >= 0).then_some(code)
++}
++
++/// Stops the worker from a non-loop thread (reader or event writer), letting
++/// the LOK loop thread run teardown_work. The caller must not hold OUT.
++pub(super) fn abort(code: i32) -> ! {
++    let _ = ABORT_CODE.compare_exchange(-1, code, Ordering::SeqCst, Ordering::SeqCst);
++    if let Some(notes) = NOTES.get() {
++        let _queue = queue_lock(notes);
++        notes.ready.notify_all();
++    }
++    teardown::deadline();
++    loop {
++        thread::park();
++    }
++}
++
+ pub(super) fn serve(lok: Lok, input: Inbound) -> io::Result<()> {
+     let lok = Box::leak(Box::new(lok));
+     pin(lok);
+     lok.register_callback(asked::on_kit);
+     lok.register_any_input(waiting);
+-    let (send, receive) = channel();
+-    let reading = send.clone();
+     NOTES
+-        .set((Mutex::new(send), Mutex::new(receive)))
++        .set(Notes {
++            queue: Mutex::new(Queue {
++                notes: VecDeque::new(),
++                bytes: 0,
++            }),
++            ready: Condvar::new(),
++        })
+         .map_err(|_| io::Error::other("the loop is served twice"))?;
+-    std::thread::spawn(move || reader(input, reading));
+-    std::thread::spawn(events::push);
++    thread::spawn(move || reader(input));
++    thread::spawn(events::push);
+     lok.run_loop(Some(poll), Some(wake));
+     log::info!("lok-worker: the kernel's loop ended");
+     teardown::teardown(0);
+ }
+ 
+-fn reader(mut input: Inbound, notes: Sender<Note>) {
++fn reader(mut input: Inbound) {
+     loop {
+-        let note = match super::next_frame(&mut input) {
++        match super::next_frame(&mut input) {
+             Ok(Some((tag, _, payload))) if waits::noted(tag, &payload) => continue,
+             Ok(Some((tag, id, payload))) => {
+                 PENDING.fetch_add(1, Ordering::SeqCst);
+-                Note::Ask(tag, id, payload)
++                if let Err(full) = push_ask(Note::Ask(tag, id, payload)) {
++                    PENDING.fetch_sub(1, Ordering::SeqCst);
++                    log::error!(
++                        "lok-worker: inbound queue over limit (notes={}, bytes={}, frame_bytes={}); disconnecting",
++                        full.notes,
++                        full.bytes,
++                        full.frame
++                    );
++                    teardown::fail();
++                    if let Err(error) = input.hang_up() {
++                        log::warn!("lok-worker: queue overflow hangup failed: {error}");
++                    }
++                    abort(0);
++                }
+             }
+             Ok(None) => {
+                 log::info!("lok-worker: the app closed its connection");
+                 teardown::deadline();
+-                Note::Closed
++                let _ = push_control(Note::Closed, true);
++                return;
+             }
+             Err(error) => {
+                 log::warn!("lok-worker: frame read failed: {error}");
+-                quit(1);
++                abort(1);
+             }
+-        };
+-        let closed = matches!(note, Note::Closed);
+-        if notes.send(note).is_err() || closed {
+-            return;
+         }
+     }
+ }
+@@ -79,31 +190,64 @@
+ 
+ /// The kernel's wait: one request answered, or its own wake.
+ extern "C" fn poll(_: *mut c_void, timeout_us: i32) -> i32 {
+-    let notes = &NOTES.get().expect("the loop is served").1;
+-    let notes = notes.lock().expect("the notes lock");
+-    let note = match timeout_us {
+-        0 => notes
+-            .try_recv()
+-            .map_err(|error| error == TryRecvError::Disconnected),
+-        wait if wait < 0 => notes.recv().map_err(|_| true),
+-        wait => notes
+-            .recv_timeout(Duration::from_micros(wait as u64))
+-            .map_err(|error| error == RecvTimeoutError::Disconnected),
++    if let Some(code) = take_abort() {
++        teardown::teardown(code);
++    }
++    let notes = NOTES.get().expect("the loop is served");
++    let deadline = match timeout_us {
++        wait if wait > 0 => Some(Instant::now() + Duration::from_micros(wait as u64)),
++        _ => None,
++    };
++    let mut queue = queue_lock(notes);
++    let note = loop {
++        if let Some(code) = take_abort() {
++            drop(queue);
++            teardown::teardown(code);
++        }
++        if let Some(note) = queue.notes.pop_front() {
++            queue.bytes = queue.bytes.saturating_sub(note.payload_bytes());
++            break note;
++        }
++        match timeout_us {
++            0 => {
++                drop(queue);
++                return 0;
++            }
++            wait if wait < 0 => {
++                queue = notes
++                    .ready
++                    .wait(queue)
++                    .unwrap_or_else(std::sync::PoisonError::into_inner);
++            }
++            _ => {
++                let remaining = deadline
++                    .expect("a positive timeout has a deadline")
++                    .saturating_duration_since(Instant::now());
++                if remaining.is_zero() {
++                    drop(queue);
++                    return 0;
++                }
++                let (guard, _) = notes
++                    .ready
++                    .wait_timeout(queue, remaining)
++                    .unwrap_or_else(std::sync::PoisonError::into_inner);
++                queue = guard;
++            }
++        }
+     };
+-    drop(notes);
++    drop(queue);
+     match note {
+-        Ok(Note::Ask(tag, id, payload)) => {
++        Note::Ask(tag, id, payload) => {
+             PENDING.fetch_sub(1, Ordering::SeqCst);
+             answer(lok(), tag, id, &payload);
+             1
+         }
+-        Ok(Note::Woken) => 1,
+-        Ok(Note::Due) => {
++        Note::Woken => 1,
++        Note::Due => {
+             closing::now();
+             1
+         }
+-        Ok(Note::Closed) | Err(true) => teardown::teardown(0),
+-        Err(false) => 0,
++        Note::Closed => teardown::teardown(0),
+     }
+ }
+ 
+@@ -119,8 +263,7 @@
+ 
+ /// Hands the loop a note from outside its poll.
+ fn send(note: Note, what: &str) {
+-    let notes = &NOTES.get().expect("the loop is served").0;
+-    if notes.lock().expect("the notes lock").send(note).is_err() {
+-        log::info!("lok-worker: {what} after the loop ended");
++    if !push_control(note, false) {
++        log::info!("lok-worker: {what} dropped: control queue full");
+     }
+ }

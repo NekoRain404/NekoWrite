@@ -1,0 +1,17 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+RUNTIME discovered=13
+FILTER spec=AllowClone bytes=1232 insns=154
+BACKPRESSURE_LAUNCH case=wh-queue-legacy filter=AllowClone limits=hard4096 ready_ok=true bwrap_child_pid=Some(2419746)
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2419746) worker_pid=2 ms=0
+WORKER_CHECK backpressure case=wh-queue-legacy pid=2419747 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK backpressure case=wh-queue-legacy mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK backpressure case=wh-queue-legacy mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK backpressure case=wh-queue-legacy mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK backpressure case=wh-queue-legacy mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=53 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+BACKPRESSURE send count=2048 sent=2048 bytes_payload=4116 elapsed_ms=6 send_error=None worker_alive=true rss_before_kb=93216 rss_after_send_kb=100440 delta_kb=7224
+BACKPRESSURE drain replies=2048/2048 reply_tags={101: 2048} read_error=None rss_after_drain_kb=100500
+SHUTDOWN exit=code=0 ms=12
+CLEANUP wh-queue-legacy token_pids=[] socket_exists=false temp_exists=false
+BACKPRESSURE_RESULT status=code=0 token_left=[] socket=false temp=false rss_before_kb=93216 rss_after_send_kb=100440 rss_after_drain_kb=100500
+BACKPRESSURE_OK case=wh-queue-legacy
