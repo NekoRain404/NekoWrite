@@ -7107,11 +7107,11 @@ impl WriterCodecPort for WordcraftCodec {
         // 精确顺序见 §3.1.2；所有解析路径包在
         // std::panic::catch_unwind(AssertUnwindSafe(...)) 内；panic -> Unavailable。
         // 1. bytes.len() > MAX_WRITER_FILE_BYTES -> TooLarge
-        // 2. encryption:
+        // 2. zip_preflight::check(bytes)?   // craft_zip::preflight + Archive 虚拟名称/大小（只读中央目录，不解压/不解析 XML）
+        // 3. encryption（主审 2026-12-26 code-review P2-5：预检先于加密检测，避免 is_encrypted 在 64MiB 预检前解压 manifest 到 256MiB）:
         //    Docx: wordcraft_docx::is_encrypted(bytes)
         //    Odt:  wordcraft_formats::odt::is_encrypted(bytes)
         //    true -> PasswordProtected（不调用 decrypt/read_with_password）
-        // 3. zip_preflight::check(bytes)?   // craft_zip::preflight + Archive 虚拟名称/大小
         // 4. Docx: wordcraft_docx::read(bytes)  -> map_docx_error
         //    Odt:  wordcraft_formats::import("odt", bytes):
         //          None -> Unsupported
@@ -7132,6 +7132,7 @@ impl WriterCodecPort for WordcraftCodec {
 - DOCX：`wordcraft_docx::is_encrypted(bytes) -> bool`（`docx/src/lib.rs:21-23`，内部 `cfb_guard` + `craft_docx::is_encrypted`）；`wordcraft_docx::read(bytes) -> Result<wordcraft_doc::Document, DocxError>`（`docx/src/lib.rs:45-47`，转调 `craft_docx::read_with`）。
 - ODT：`wordcraft_formats::odt::is_encrypted(bytes) -> bool` 是 `craft_odf::text::is_encrypted` 的 re-export（`formats/src/odt.rs:12`），检查 ODF manifest 中是否有加密条目；`wordcraft_formats::import("odt", bytes) -> Option<Result<wordcraft_doc::Document, String>>`（`formats/src/lib.rs:125-142`）。**`None` 表示扩展不支持，`Some(Err)` 表示解析失败，`Some(Ok)` 才是文档**；实现不得对 `Option` 直接 `?`，也不得把 `Some(Err(String))` 原文传给 UI/日志。
 - Wordcraft 自身还会在 `read_with` 中检查加密；若 `is_encrypted` 未命中但 `DocxError::PasswordRequired`/`WrongPassword`/`Encryption(_)` 返回，统一映射 `PasswordProtected`，不尝试密码。
+- **主审裁定（2026-12-26，code-review P2-5）**：`zip_preflight` 提前到加密检测之前，冻结顺序 = 输入大小 → `zip_preflight::check` → 加密检测 → Wordcraft 解析。原因：`wordcraft_formats::odt::is_encrypted` 内部的 `craft_odf::crypt::is_encrypted` 以 `Limits::DEFAULT.max_entry = 256 MiB`/`max_total = u64::MAX` 读取 `META-INF/manifest.xml`，若在 64 MiB 声明总量预检前执行，≤8 MiB 的 ODT 可让阻塞 worker 分配至 256 MiB。`zip_preflight` 只读中央目录、不解压、不解析 XML，不违反“加密检测先于解析”；超限 zip 同时加密时应先得 `TooLarge`/`InvalidDocument` 而非 `PasswordProtected`。
 
 `map_docx_error` 冻结为：
 
@@ -7304,14 +7305,15 @@ DialogPending --(file selected, valid leaf/size)--> ReadingWriter (worker ticket
 DialogPending --(invalid/too large/unreadable)--> Idle (error, no tab)
 ReadingWriter --(worker success, ticket/state current)--> Idle + new Writer tab
 ReadingWriter --(worker error/panic)--> Idle (WriterOpenFailed/Invalid/Password, no tab)
-ReadingWriter --(state changed/late ticket)--> Idle (silent drop, no tab, no overwrite)
+ReadingWriter --(state changed, ticket current)--> Idle (WriterOpenStateChanged, no tab, no overwrite)
+ReadingWriter --(late/stale ticket or pending mismatch)--> Idle (silent drop, no tab, no overwrite)
 ReadingWriter --(open limit reached)--> Idle (WriterOpenLimitReached, no tab)
 ```
 
 - `begin_open_writer_pick` 守卫与 TeX open 一致：`trash_reservation_active/trash_panel_busy`、`prompt_live`、`history_restore_pending`、`open_pending`、`save_copy_pending`、`save_pending`、Home panel、`can_begin_open`（PromptActive/InputPending）；`open_ticket.checked_add(1)` 溢出显示 `WriterOpenExhausted`，不推进 ticket。
 - picker 使用 `FilePickRequest::new(false, 1).filter(FileFilter::new("DOCX/ODT", ["docx","odt"])).max_size(MAX_WRITER_FILE_BYTES as u64)`；`PickedFile` status 先于扩展名/长度校验，`PickedStatus::TooLarge` 映射 `WriterOpenTooLarge`；leaf 由 `last_component(&picked.name)` 取得（`/` 与 `\` 均切分，复用 `tex_open` 语义），校验 raw leaf 非空/≤255 bytes/无 NUL 且 `DocFileFormat::from_leaf` 命中（否则 `WriterOpenUnsupported`）；原始 leaf 保留到 `OpenedWriter.leaf`，展示 title 由 `escape_inventory_display(OsStr::new(&leaf))` 单独生成；不得将 title 用于目标扩展名校验或保存预填。
 - 解析必须在 `blocking` worker（与 save/copy 同类）执行，不在 UI 线程执行 `wordcraft_docx::read`/`wordcraft_formats::import`；worker 只传 ticket + bytes + format 的不可变副本，返回 `Result<WriterPreview, WriterCodecError>`；`blocking` 返回错误（panic）映射 `WriterOpenFailed`。`WriterCodecPort` 自身也用 `catch_unwind` 给 direct-call 测试提供有限错误，见 §3.1.2。
-- worker 返回后再次核对 `ticket`、`open_pending`、`open_kind == WriterFile`、`open_phase == ReadingWriter`、Home active、无 prompt/panel/trash/save/open-copy pending；否则静默丢弃。没有“后台已创建 tab”副作用。
+- worker 返回后再次核对 `ticket`、`open_pending`、`open_kind == WriterFile`、`open_phase == ReadingWriter`、Home active、无 prompt/panel/trash/save/open-copy pending；`ticket` 不匹配/`pending`/`kind`/`phase` 不匹配时静默丢弃；若 `ticket` 仍当前但 `writer_state_changed()` 为真（切页/面板/prompt/trash/save 介入等），按与 TeX 一致的语义显示 `WriterOpenStateChanged` 错误、不建 tab（主审 2026-12-26 code-review P2-1 裁定，需 worker-time 测试）。没有“后台已创建 tab”副作用。
 - 不承诺能中断已开始的 in-process ZIP/XML 解析（Wordcraft API 没有 CancelFlag）；取消仅覆盖 picker、状态变化丢弃晚到结果和后续不再启动 worker；这是本片明确的取消语义与残余风险。
 
 ### 3.5 Save a copy 流程状态机与类型
@@ -7468,7 +7470,7 @@ late dialog/worker (not matching active ticket/context) --> silent drop; no seco
   2. 根 `Cargo.lock`（仅 root owner 修改）必须记录上述 `git+https://github.com/storytold/wordcraft?rev=03aa92e…#03aa92e…` / `git+https://github.com/storytold/craft-libs?rev=c09cc994…#c09cc994…` 源；不得出现 `path+file://.../references/nekooffice/...`、不得用 `[patch]` 改写到 `references/nekooffice/`，不得复制 `spikes/nekooffice-wordcraft/Cargo.toml` 的 path 依赖写法。
   3. 离线构建要求：W0-T0 必须在仓库内准备**仓库自有、可审计的 Cargo 离线缓存**（独立的 `CARGO_HOME`，含两 rev 的 git db/checkout 与 lock 所需 registry crates；记录来源镜像/归档清单与 SHA；不写 host `~/.cargo`），并用 `CARGO_HOME=<repo-owned-cache> cargo test/build --manifest-path ... --locked --offline` 验证；不得在 manifest/config/脚本中引用 `references/nekooffice/` 作为产品构建输入。现有 `references/nekooffice/.spike-wordcraft/cargo-home` 只作为已存在证据来源，可经批准流程复制到仓库自有缓存，不能直接作为构建路径。
   4. W0-T0 仍必须由主审另批（依赖文件、`Cargo.lock`、缓存准备、`workspace_metadata` 夹具更新一起 review），在此之前所有 W0 实现保持 HOLD；未获批不得留下无 caller adapter。
-- **主审 W0-T0 批准（2026-12-26，替代上述 git 源方案）**：依据 `spikes/nekooffice-wordcraft/vendor-probe/`（commit `6fb4fb6`）的离线验证，批准采用 **vendored path 方案**：仓库内 `vendor/wordcraft/`（4 crates）与 `vendor/craft-libs/`（30 crates + craft-zip 等）+ 许可/归属文件（1212 文件 24.4MB）由固定 `03aa92e`/`c09cc994` `git archive` 提取；根 `Cargo.toml` 加 `exclude = ["vendor"]`（vendored crates 不作 workspace 成员），`crates/nekooffice-writer/Cargo.toml` 用 path 依赖指向 `../../vendor/...`（不出现 `references/` 或 git source）；根 `Cargo.lock` 记录 local path 包与 `vendor-probe/Cargo.lock` 的 92 个 registry 版本（全部已在仓内 cache）；不新增/升级无关 registry 版本；`workspace_metadata` 夹具同步新成员；实现前若 lock/cache 复核不通过则停回报。
+- **主审 W0-T0 批准（2026-12-26，替代上述 git 源方案）**：依据 `spikes/nekooffice-wordcraft/vendor-probe/`（commit `6fb4fb6`）的离线验证，批准采用 **vendored path 方案**：仓库内 `vendor/wordcraft/`（4 crates）与 `vendor/craft-libs/`（30 crates + craft-zip 等）+ 许可/归属文件（1212 文件 24.4MB）由固定 `03aa92e`/`c09cc994` `git archive` 提取；根 `Cargo.toml` 加 `exclude = ["vendor"]`（vendored crates 不作 workspace 成员），`crates/nekooffice-writer/Cargo.toml` 用 path 依赖指向 `../../vendor/...`（不出现 `references/` 或 git source）；根 `Cargo.lock` 记录 local path 包与 `vendor-probe/Cargo.lock` 的 92 个 registry 版本（全部已在仓内 cache）；不新增/升级无关 registry 版本；`workspace_metadata` 夹具同步新成员；实现前若 lock/cache 复核不通过则停回报。**主审 2026-12-26 追认（code-review P2-2）**：实际合并为与既有根锁 union 解析——35 个 probe 版本原样进入、56 个由根锁已有更新版本替代、`ctutils 0.4.8`（probe 锁 0.4.7，cache 已有）进入；无已有包被删除/升级（9 个既有包只增依赖边），新增 36 个 registry 全部在仓内 cache，0 git source、0 `references/` path，批准该结果。
 - 禁止：`references/nekooffice/` path 依赖；Wordcraft `write`/`export` API；`decrypt`/`read_with_password`；从 Wordcraft panic/字符串输出正文或路径；把 `odt-kept-bridge.diff` 当作本片依赖。
 
 ---
@@ -7523,8 +7525,8 @@ late dialog/worker (not matching active ticket/context) --> silent drop; no seco
 
 **对应正负测试（必须落地，当前仅为目标）**：
 
-- 正例：接近/等于上限的合成 DOCX/ODT 正常 `preview`；20,000 条目中央目录可被预检通过（不必实际展开）；DOCX XML 深度接受 256；预览恰好 262,144 标量不截断、262,145 截断；隐藏文字 fixture 可见文字保留。
-- 负例：输入/`file.len` 8,388,609 与外层 `zip_preflight` 的 20,001 条目、中央目录 >8 MiB、名称 >512 bytes、单条目声明 >64 MiB、总和声明 >64 MiB、总和 `checked_add` 溢出 → `TooLarge`；前导 `/`/`\`、非 UTF-8、`..`、虚拟重名、歧义 EOCD、损坏/声明不符 → `InvalidDocument`（或 Wordcraft 有限错误）；DOCX XML 深度 257/元素/属性超限 → `InvalidDocument`（不是 `TooLarge`）；ODT depth 513 仍有限且不越过 512；隐藏 run/section 不出现；超限/畸形均只返回有限 `WriterCodecError`、不 panic、不写文件、不产生新 tab。
+- 正例：接近/等于上限的合成 DOCX/ODT 正常 `preview`；20,000 条目中央目录可被预检通过（不必实际展开）；DOCX XML 深度接受 256 与 257（craft-xml `max_depth=MAX_DEPTH+1`）；预览恰好 262,144 标量不截断、262,145 截断；隐藏文字 fixture 可见文字保留。
+- 负例：输入/`file.len` 8,388,609 与外层 `zip_preflight` 的 20,001 条目、中央目录 >8 MiB、名称 >512 bytes、单条目声明 >64 MiB、总和声明 >64 MiB、总和 `checked_add` 溢出 → `TooLarge`；前导 `/`/`\`、非 UTF-8、`..`、虚拟重名、歧义 EOCD、损坏/声明不符 → `InvalidDocument`（或 Wordcraft 有限错误）；DOCX XML 深度 258（257 接受；主审 2026-12-26 裁定以 §4.4 为准）/元素/属性超限 → `InvalidDocument`（不是 `TooLarge`）；ODT depth 513 仍有限且不越过 512；隐藏 run/section 不出现；超限/畸形均只返回有限 `WriterCodecError`、不 panic、不写文件、不产生新 tab。
 - 副作用：含宏/VBA、altChunk、external relationship URL、嵌入媒体/对象、损坏 ZIP/XML 的 DOCX/ODT fixtures，见 §7.1/§7.3；断言无临时/输出文件、无进程/网络调用、无宏执行、无嵌入对象提取；源码/依赖扫描与运行测试双证。
 
 ### 4.5 其他安全残余（必须显式登记）
@@ -7637,7 +7639,7 @@ late dialog/worker (not matching active ticket/context) --> silent drop; no seco
 | `apps/nekooffice/src/note.rs` | +约 20–25 行（module、TabKind::Writer、ActiveWriterView、NoteView 字段） | 346 → ≤375 |
 | `apps/nekooffice/src/note/note_session.rs` | 移出编辑器辅助到 `note_session_editor.rs`，新增 `writer_tabs` 字段/初始化/view 分支 | 395 → ≤360（拆分后）；不得超 400 |
 | `apps/nekooffice/src/note/note_session_view.rs` | +约 55–70 行（display/kind/title/writer tab/active view） | 71 → ≤145 |
-| `apps/nekooffice/src/note/note_ui.rs` | +3–5 行（`writer_copy: Stored<WriterCopyUi>` 字段/初始化/import） | 371 → ≤376 |
+| `apps/nekooffice/src/note/note_ui.rs` | +3–5 行（`writer_copy: Stored<WriterCopyUi>` 字段/初始化/import；主审 2026-12-26 追认 code-review P2-8：另含 `writer_codec: Stored<Arc<dyn WriterCodecPort>>` 作为 `NoteFilePorts` 注入的必需存储） | 371 → ≤376 |
 | `apps/nekooffice/src/note/note_ui_sync.rs` | +约 10–15 行（active writer/has_active_document/active_non_note） | 144 → ≤160 |
 | `apps/nekooffice/src/note/note_editor.rs` | +约 4 行（dispatch writer panel） | 360 → ≤366 |
 | `apps/nekooffice/src/note/note_tabs.rs` | +约 3 行（active open/focus） | 259 → ≤264 |
@@ -7703,7 +7705,7 @@ late dialog/worker (not matching active ticket/context) --> silent drop; no seco
 | 格式/限制 | `docx_odt_leaf_case_insensitive_and_other_extensions_rejected` | `.docx/.odt` 大小写接受；`.doc/.docx.txt/.docm/.tex/.md/目录/无后缀` 拒绝；只取 leaf；原始 leaf 与转义 title 分离 |
 | 输入边界 | `file_size_exact_limit_and_over_limit_both_rejected` | 8,388,608 接受；8,388,609 在 picker/bytes/codec 均拒绝；空文件可预览空文本 |
 | ZIP 预检边界 | `zip_preflight_entry_and_declared_size_limits_are_bounded` | `craft_zip::preflight` 正例（含前导 `/`/`\` 合法 OPC 名）/20,000 条目；20,001 条目、中央目录 >8 MiB、名称 >512 bytes、单条目声明 >64 MiB、总和声明 >64 MiB、`checked_add` 溢出 → `TooLarge`；非 UTF-8、`..`/绝对穿越、`a`/`/a`/`\a` 虚拟重名、歧义 EOCD、损坏中央目录 → `InvalidDocument`；声明与实际不符 -> 有限错误；预检不展开条目、不产生临时/输出文件 |
-| XML/资源边界 | `docx_odt_xml_depth_and_resource_limits_are_bounded` | DOCX depth 256 接受、257 → `InvalidDocument`；ODT depth 512/513 与截断 XML 只返回有限结果且深度 512 后内容被忽略；ODT parser 内部限额（`Some(Err)`）统一 `InvalidDocument`，DOCX `DocxError::Limit` 统一 `InvalidDocument`；元素/属性/fixture 超限不 panic |
+| XML/资源边界 | `docx_odt_xml_depth_and_resource_limits_are_bounded` | DOCX depth 256/257 接受、258 → `InvalidDocument`（craft-xml `max_depth=MAX_DEPTH+1`；主审 2026-12-26 裁定以 §4.4 为准）；ODT depth 512/513 与截断 XML 只返回有限结果且深度 512 后内容被忽略；ODT parser 内部限额（`Some(Err)`）统一 `InvalidDocument`，DOCX `DocxError::Limit` 统一 `InvalidDocument`；元素/属性/fixture 超限不 panic |
 | 隐藏文字 | `hidden_text_is_omitted_from_preview_and_save_copy_keeps_original_bytes` | DOCX `w:vanish` 直接 hidden、字符/段落样式解析 hidden、**table style hidden**（覆盖 `table_char` 计算）；ODT hidden style/隐藏 section；`w:webHidden` 不等同 hidden；tracked deletion（`CharProps.del`）按接受更改跳过且不显示修订标记；预览不含隐藏/删除 canary 但保留可见文字；全部隐藏/截断边界正确；`WriterPreviewNotice` 六语言含隐藏文字/修订删除说明；`Save a copy` 文件 SHA 与原字节相等（隐藏/修订内容完整保留） |
 | 预览截断 | `preview_truncates_at_262144_scalars_not_bytes` | CJK/emoji 多字节不切坏 UTF-8；恰好边界 `truncated=false`；多 1 字符 `truncated=true` |
 | 成功 | `wordcraft_previews_synthetic_docx_and_odt_plain_text` | 合成 DOCX/ODT 的正文段落纯文本一致；表格/图片/格式仅表现为 `preview_body_text` 的纯文本规则 |
@@ -7753,7 +7755,8 @@ late dialog/worker (not matching active ticket/context) --> silent drop; no seco
 ### 7.4 验收命令（实现时由主审 fresh 复跑；现在只是目标）
 
 ```bash
-cargo fmt --manifest-path crates/nekooffice-writer/Cargo.toml --all -- --check
+# 逐 workspace member fmt（本机 cargo 的 `--all` 会把 local path deps 即 vendor 纳入格式化，vendor 保持上游原字节不 rustfmt；主审 2026-12-26 code-review P2-10 裁定）：
+for m in apps/nekooffice crates/nekooffice-appearance crates/nekooffice-docs crates/nekooffice-engine-pack crates/nekooffice-note crates/nekooffice-tex crates/nekooffice-storage crates/nekooffice-platform crates/nekooffice-localization crates/nekooffice-fonts crates/nekooffice-migration crates/nekooffice-writer; do cargo fmt --manifest-path "$m/Cargo.toml" -- --check || exit 1; done
 cargo clippy --manifest-path crates/nekooffice-writer/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --manifest-path crates/nekooffice-writer/Cargo.toml --locked --all-targets
 cargo build --manifest-path crates/nekooffice-writer/Cargo.toml --locked --all-targets
