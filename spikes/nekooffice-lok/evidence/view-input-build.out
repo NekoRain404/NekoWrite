@@ -1,0 +1,8 @@
+CMD: rustc --edition=2024 -O /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/view_input_probe.rs -o /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/view_input_probe
+RUSTC_VERSION: rustc 1.100.1 (20ddd0171 2026-11-25)
+BEFORE_BIN_SHA256: be0c47d22c9274ce75f13020f1eeb923895569ee11366e2ec3c0083e1efbede3  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/view_input_probe
+COMPILE_EXIT_CODE=0
+SRC_LINES: 2130
+SRC_SHA256: 56859442ca49694fae4b60a166063a7ef3164d34f914494fab3929428ce6e588  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/view_input_probe.rs
+BIN_SHA256: a8f9e364c3a9d7b7afd4367ec3dbe0c3161b02114722d9f907699338e00af328  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/view_input_probe
+BIN_BYTES: 4873616

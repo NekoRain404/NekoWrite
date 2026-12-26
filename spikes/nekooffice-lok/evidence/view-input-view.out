@@ -1,0 +1,74 @@
+CMD: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/view_input_probe view /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/run-view /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx
+RUSTC: rustc 1.100.1 (20ddd0171 2026-11-25)
+DF_BEFORE_AVAIL_BYTES: 223650480128
+WORKDIR_BYTES_BEFORE: 5757876
+RUNVIEW_BYTES_BEFORE: 455319
+INPUT path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx bytes=1088 sha256=755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e
+SPAWN ready_line="ely-lok-worker: listening" ready_ok=true spawn_ms=3
+HANDSHAKE pid=2754722 version=0.1.22+wire13 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 handshake_ms=0
+BUILD_ID_MS=138 build_ok=true BUILD_ID_JSON={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD doc_id=184162717274210305 kind=0 load_ms=179 url=file:///home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx
+DOC_SIZE page_twips=12808x16408 client_scale=0x0 docsize_ms=0
+PAGES bytes=22 text=284, 284, 12240, 15840 pages_ms=14
+PAGE_RECT first=Some((284, 284, 12240, 15840))
+REVISION label=initial rev=0 generation=0 blind=1 heard=209
+SETTLE label=after_load events_so_far=1
+REVISION label=after_load_settle rev=0 generation=0 blind=1 heard=209 delta=0
+VISIBLE_AREA zoom=100% area=284,284,12240,15840 scale=256x3840
+VISIBLE_AREA_REPLY zoom=100% ms=0
+DOC_SIZE_AFTER_VISIBLE zoom=100% page_twips=12808x16408 client_scale=256x3840 ms=0
+PAINT_TILE label=zoom100_0_0 twips=0,0,3840,3840 pixels=256x256 bytes=262144 generation=0 rtl=false stride=1024 format=BGRA8888 nonwhite=9952 dark=9846 light=55687 unique_colors=209 alpha255=56169 mean_bgr=218x218x218 sha256=7d879e25125a8151c8fb511a22c41519b701a129a2acbdb1c2dbe0d25a958443 ms=9
+PAINT_TILE label=zoom100_0_0_repeat twips=0,0,3840,3840 pixels=256x256 bytes=262144 generation=0 rtl=false stride=1024 format=BGRA8888 nonwhite=9952 dark=9846 light=55687 unique_colors=209 alpha255=56169 mean_bgr=218x218x218 sha256=7d879e25125a8151c8fb511a22c41519b701a129a2acbdb1c2dbe0d25a958443 ms=0
+PAINT_TILE_REPEAT same_pixels=true same_generation=true same_rtl=true sha256=7d879e25125a8151c8fb511a22c41519b701a129a2acbdb1c2dbe0d25a958443
+PAINT_TILE label=zoom100_adjacent_3840_0 twips=3840,0,3840,3840 pixels=256x256 bytes=262144 generation=0 rtl=false stride=1024 format=BGRA8888 nonwhite=4864 dark=4864 light=60672 unique_colors=6 alpha255=60672 mean_bgr=236x236x236 sha256=baa56911250396f20aec362fd73af83398a50ac7000058f52840fd592474a2bb ms=0
+PAINT_TILE_ADJACENT differs_from_origin=true nonwhite=4864 sha256=baa56911250396f20aec362fd73af83398a50ac7000058f52840fd592474a2bb
+VISIBLE_AREA zoom=200% area=284,284,12240,15840 scale=512x3840
+VISIBLE_AREA_REPLY zoom=200% ms=0
+DOC_SIZE_AFTER_VISIBLE zoom=200% page_twips=12808x16408 client_scale=512x3840 ms=0
+PAINT_TILE label=zoom200_0_0 twips=0,0,3840,3840 pixels=512x512 bytes=1048576 generation=0 rtl=false stride=2048 format=BGRA8888 nonwhite=39149 dark=38985 light=223156 unique_colors=260 alpha255=224676 mean_bgr=217x217x217 sha256=34412e9a37ecccf99bbfd0762cca83a8e0bf0d9bddc59aaab415135f8c672405 ms=3
+TILE_SCALE_DIFFERS zoom100_sha256=7d879e25125a8151c8fb511a22c41519b701a129a2acbdb1c2dbe0d25a958443 zoom200_sha256=34412e9a37ecccf99bbfd0762cca83a8e0bf0d9bddc59aaab415135f8c672405 bytes_100=262144 bytes_200=1048576 differs=true
+PAINT_TILE_REPEAT zoom=200% same_pixels=true same_generation=true sha256=34412e9a37ecccf99bbfd0762cca83a8e0bf0d9bddc59aaab415135f8c672405 ms=8
+PAINT_PART label=docx_part0 part=0 master=false pixels=256x256 bytes=262144 expected_bytes=262144 format=BGRA8888 nonwhite=4912 dark=4602 light=60933 sha256=dfb190a25ac0522f701ca41a00bfd67135626a639669dd25927a84330b213e10 ms=2
+REVISION label=after_paint rev=0 generation=0 blind=0 heard=212 delta=0
+EXPECT current_rev=0 reply=ok ms=0
+EXPECT stale_rev=1 reply=stale: document 184162717274210305 is at 0, not 1 ms=0
+VALUES label=wordcount_before command=".uno:WordCount" ok={ "document": { "words": 4, "characters": 19, "charactersNoSpaces": 17}, "selection": { "words": 0, "characters": 0, "charactersNoSpaces": 0}} ms=0
+VALUES label=invalid command="not.a.command" reply=not.a.command is not a readable list
+SELECTION_TEXT label=initial bytes=0 text=""
+INPUT label=mouse_body_click at=(1600,1560) kinds=0,1 rev_before=0 rev_after=2 delta=2 ms=0
+EVENTS label=after_click events_skipped=6 last=revision=1 seq=214 gen=0 cursor=Some((1724, 1724, 0, 269)) cursor_visible=true selection_rects=0 rects=0 all=false pointer="text"
+SELECTION_TEXT label=after_body_click bytes=0 text=""
+INPUT label=mouse_margin_click at=(784,1858) kinds=0,1 rev_before=2 rev_after=4 delta=2 ms=2
+SELECTION_TEXT label=after_margin_click bytes=11 text="Detail 1.1\\n" contains_first_line=true
+INPUT label=key_ctrl_a char_code=0 key_code=8704 rev_before=4 rev_after=5 delta=1 ms=2
+SELECTION_TEXT label=after_ctrl_a bytes=20 text="Detail 1.1\\ntail keep" contains_first=true contains_tail=true
+INPUT label=key_ctrl_home char_code=0 key_code=9220 rev_after=6 ms=0 selection_bytes_after=0 selection_empty=true
+INPUT label=post_text_cancel sequence=compose(ni),compose(""),commit("") rev_before=6 rev_after=9 delta=3 ms=1
+INPUT label=post_text_compose_commit sequence=compose(n),compose(ni),compose(你),commit("") rev_before=9 rev_after=13 delta=4 ms=3
+INPUT label=post_key_type_X_Y_backspace chars=X,Y key_codes=0,0,1283 rev_before=13 rev_after=16 delta=3 ms=2
+SELECTION_TEXT label=after_edits bytes=0 text=""
+VALUES label=wordcount_after command=".uno:WordCount" ok={ "document": { "words": 5, "characters": 21, "charactersNoSpaces": 19}, "selection": { "words": 0, "characters": 0, "charactersNoSpaces": 0}} ms=183
+SAVE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/run-view/saved-view-input.docx bytes=5139 magic_pk0304=true sha256=2309bc1a7d86a69d92fb859fc802588d9e5fc17c9f60a7917745c35c9acf402a save_ms=30
+CLOSE close_ms=4
+SHUTDOWN reply_ms=1 exit_ms=21 status=code=0 events_skipped=18 socket_exists=false temp_exists=false
+INPUT_UNTOUCHED=true bytes_before=1088 bytes_after=1088 sha256_after=755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e
+REOPEN_LOAD doc_id=1631628900037558273 kind=0
+REOPEN_SELECTION_INITIAL bytes=0 text=""
+REOPEN_SELECTION_TEXT bytes=24 text="你XDetail 1.1\\ntail keep" contains_yi_x=true contains_tail=true contains_deleted_y=false
+REOPEN_FODT path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/run-view/reopen-view-input.fodt bytes=32814 contains_expected=true ms=44
+REOPEN_SHUTDOWN status=code=0 socket_exists=false temp_exists=false
+IME_BOUNDARY wire_preedit_commit_tested=true native_gtk_ime=false note="POST_TEXT kind=0 composing and kind=2 commit exercised on the wire; native OS IME (GTK input-method / Wayland text-input) needs a separate GTK/input-method harness and is not proven; no fake IME was synthesized"
+NOT_PROVEN NKO-005_tile_view_protocol_only=true NKO-006_input_ime_protocol_only=true NKO-003=false NKO-120=false
+REMAINING_BLOCKERS NKO-005="direct PAINT_TILE/PAINT_PART protocol only; no production tile view, scroll/hit-test lifecycle or per-platform Wayland/X11/Windows/macOS view matrix" NKO-006="wire POST_MOUSE/POST_KEY/POST_TEXT only; native GTK/Wayland input-method preedit/commit/cancel and clipboard integration not proven; no fake IME" NKO-116="production LOK/view wiring waits on NKO-120 worker isolation qualification plus NKO-005/006; not started"
+VIEW_INPUT_OK total_ms=1735 workdir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/run-view
+EXIT_CODE=0
+DF_AFTER_AVAIL_BYTES: 223534104576
+WORKDIR_BYTES_AFTER: 5757877
+RUNVIEW_BYTES_AFTER: 455320
+SHA256_INPUT: 755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx
+SHA256_SAVED_DOCX: 2309bc1a7d86a69d92fb859fc802588d9e5fc17c9f60a7917745c35c9acf402a  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/run-view/saved-view-input.docx
+SHA256_REOPEN_FODT: 86c5b1dbba151f5d2c0d0d93b171a93cd9773486c353f7ce099700b71d5c85f6  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/run-view/reopen-view-input.fodt
+SAVED_DOCX_BYTES: 5139
+REOPEN_FODT_BYTES: 32814
+WORKER_LOG_BYTES: 3367
+LEFTOVER_WORKER_PROCS: 0

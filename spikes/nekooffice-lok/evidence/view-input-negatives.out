@@ -1,0 +1,56 @@
+CMD: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/view_input_probe negatives /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-view-input-probe/run-negatives /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx
+RUSTC: rustc 1.100.1 (20ddd0171 2026-11-25)
+DF_BEFORE_AVAIL_BYTES: 223232278528
+WORKDIR_BYTES_BEFORE: 5757877
+RUNNEGATIVES_BYTES_BEFORE: 418472
+NEGATIVES_INPUT path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx bytes=1088 sha256=755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e
+SPAWN session=1 ready_ok=true spawn_ms=1
+HANDSHAKE session=1 pid=2755304 handshake_ms=0
+CASE build_id_session1 pass=true build_ok=true
+CASE paint_before_load pass=true reply="no such document"
+CASE visible_area_before_load pass=true reply="no such document"
+CASE paint_part_before_load pass=true reply="no such document"
+CASE build_id_after_before_load_errors pass=true alive=true
+CASE malformed_short_post_key pass=true reply="a short frame"
+CASE malformed_short_paint_tile pass=true reply="a short frame"
+CASE build_id_after_malformed_frames pass=true alive=true
+LOAD session=1 doc_id=1882161137051500545 kind=0
+CASE paint_tile_zero_width pass=true reply="bad tile geometry"
+CASE paint_tile_negative_width pass=true reply="bad tile geometry"
+CASE paint_tile_zero_pixels pass=true reply="bad tile geometry"
+CASE paint_tile_oversize_pixels pass=true reply="bad tile geometry"
+CASE paint_part_bad_part pass=true reply="no such part"
+CASE bad_mouse_kind pass=true reply="bad mouse event" rev_before=0 rev_after=1 rev_delta=1
+CASE bad_text_kind pass=true reply="bad text event" rev_before=1 rev_after=2 rev_delta=1
+CASE bad_text_utf8 pass=true reply="payload is no text" rev_before=2 rev_after=3 rev_delta=1
+CASE closing_key_ctrl_w pass=true reply="key 8726 closes the kernel's frame" rev_before=3 rev_after=4 rev_delta=1
+CASE malformed_short_mouse pass=true reply="a short frame" rev_before=4 rev_after=5 rev_delta=1
+CASE doc_size_after_bad_inputs pass=true alive=true
+CASE valid_tile_after_rejections pass=true bytes=16384 nonwhite=748 dark=680 light=3416 sha256=2b7831185836a142741d4a1d3e684ddee31bc905b3b4fedd70539c5a8b772a2c ms=5
+CASE expect_current_ok pass=true reply="ok(0 bytes)"
+CASE expect_stale_refused pass=true reply="stale: document 1882161137051500545 is at 5, not 6"
+CASE values_invalid_refused pass=true reply="not.a.command is not a readable list"
+CASE pipelined_two_outstanding_requests pass=true replies=2 ids=[(36, 100), (37, 100)] first_ok=true second_ok=true ms=0
+PIPELINED_REVISION rev=5 generation=0 blind=1 heard=210
+SHUTDOWN session=1 reply_ms=3 status=code=0 socket_exists=false temp_exists=false events_skipped=2
+CASE session1_clean_shutdown pass=true status=code=0
+SESSION2 pid=2755345 doc_id=2803189235564150785 kind=0 tile_bytes=16384 nonwhite=748 dark=680 light=3416 sha256=2b7831185836a142741d4a1d3e684ddee31bc905b3b4fedd70539c5a8b772a2c ms=188
+CASE session2_load_and_paint pass=true kind=0
+SHUTDOWN session=2 status=code=0 socket_exists=false temp_exists=false
+CASE session2_clean_shutdown pass=true status=code=0
+CASE no_leftover_sockets pass=true sockets=0
+CASE no_leftover_temp_dirs pass=true temp_left_s1=false temp_left_s2=false
+INPUT_UNTOUCHED=true sha256_before=755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e sha256_after=755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e
+CASE original_fixture_unchanged pass=true sha256 compared
+IME_BOUNDARY wire_preedit_commit_tested=false native_gtk_ime=false note="negatives do not exercise IME; native OS input-method integration requires a separate GTK/input-method harness and is not proven"
+REMAINING_BLOCKERS NKO-005="negative paint/geometry checks only; production tile view/scroll/hit-test and per-platform matrix remain open" NKO-006="no native GTK/Wayland input-method or clipboard test here; wire-level input only" NKO-116="production LOK/view wiring waits on NKO-120 worker isolation qualification; not started"
+NEGATIVES_OK 30/30
+EXIT_CODE=0
+DF_AFTER_AVAIL_BYTES: 223213158400
+WORKDIR_BYTES_AFTER: 5757874
+RUNNEGATIVES_BYTES_AFTER: 418469
+SHA256_INPUT: 755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/fixtures/input.docx
+LEFTOVER_WORKER_PROCS: 0
+SOCKETS_IN_WORKDIR: 0
+TMP_ENTRIES_S1: 0
+TMP_ENTRIES_S2: 0
