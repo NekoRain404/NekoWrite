@@ -8550,6 +8550,839 @@ pub fn select_sheet(&mut self, open: OpenId, index: usize) -> Result<(), NoteErr
 | P2-3 vendor/craft-libs 非 craft 依赖未精确冻结 | §6.4 的 `vendor/craft-libs/Cargo.toml` 行冻结全部非 `craft-*` workspace 依赖精确版本（thiserror/serde/serde_json/chrono/kurbo/md-5/flate2/miniz_oxide/base64/aes/hmac/sha1/sha2/getrandom/zeroize/log/roxmltree/memchr/encoding_rs/quick-xml/zip），并规定逐 crate manifest diff/hash 入 PROVENANCE 与 §6.4 HOLD 表。 |
 | P2-4 `SheetPreviewWarnings` 将 cached count 称 Warnings | §5 六语言 `SheetPreviewWarnings` 文案改为 “Formulas keeping saved values: {count}” / “保留保存值的公式数：{count}” 等；`SheetPreviewRecalculated` 同步改引 “saved-value count”，ID/key/参数/`count=cached_formula_count` 不变。 |
 
+### NKO-125[准备片] · Note MD/MDX PDF 导出、同源页面预览与已导出副本打印（冻结卡 v4；设计复审 GO；未实现）
+
+> 冻自 `apps/desktop/src-tauri/target/nko-pdf-export-print-design/proposal.md`（829 行）；三轮非作者设计复审 NO-GO → NO-GO → GO → 3 个 P2 收口；含主审决定（窄范围文本版面、打印证据 pending、依赖 HOLD、`90_pdf.ids`、官方 WPS/MS 基线）。未实现，不完成 NKO-125/126/E-57/E-67/E-68。
+
+
+- 状态：**冻结卡 v4（设计复审 GO，3 个 P2 已收口）；未实现；依赖直接边 HOLD；不完成 NKO-125/126/E-57/E-67/E-68**。日期 2026-12-26。
+- 日期：2026-12-26。
+- 类型：真实主窗口可达的产品纵切 + Linux 原生渲染/打印接线；**不完成 NKO-125、NKO-126、NKO-011、NKO-903、E-57、E-67 或 E-68**。
+- 约束：本提案不修改源码、docs、计划或 DELIVERY；不改 `NekoWite_win`、旧 `apps/desktop`、生成物或锁文件；不处理许可证问题；不扫描 `NekoWite_win`、`node_modules`、`target`、`release`、`test-results`、`.worktrees`（`apps/desktop/src-tauri/target` 下的提案/证据目录除外）。
+
+## 0. 主审决定（2026-12-26，已写入本提案）
+
+1. **窄范围接受**：接受 Note MD/MDX 文本版面 PDF 导出 + 同排版页面预览 + 导出成功后经现有 `PrintServicePort`/`LinuxLpPrintService` 打印该副本；接受 §3.2 文本版面边界（公式/图片/表格按源文本显示并提示，不冒充完整渲染）；**不宣称 NKO-125/126/E-67/E-68 完成**。
+2. **打印证据**：接受当前无 CUPS destination，打印成功真窗证据标注为 **pending**；不得以 fake runner 代替真实打印成功；`printer=None` 默认打印机路径明确。
+3. **依赖**：`cairo-rs`（`pdf` feature）/`pangocairo` 确认已在既有 lock 内，可增加直接边；必须列白名单/锁变更，且**实施前 HOLD 待主审批准**；不得启动外部 Chrome/WebView/PDF.js。
+4. **`.ids` 前缀**：已分配 `20_engine_startup` / `30_tex_compile` / `40_agent` / `50_lok_worker` / `60_writer` / `70_sheets` / `80_slides`；本片使用 **`90_pdf.ids`** 与 `tests/fixtures/slice_baselines/90_pdf.ids.txt`。
+5. **官方参考**：WPS Office / Microsoft Office 官方公开帮助已包含在 §3.4，保留 URL 与访问日期 2026-12-26。
+
+> 上述决定取代 §10.2 中对应的原开放项；实现前仍需主审对依赖直接边批准（HOLD）以及非作者设计/代码复审。
+
+## 1. 结论与选定首片
+
+当前工作区没有任何产品级 PDF 导出、打印预览或打印调用者：
+
+- `apps/nekooffice` 的真实产品窗口只有 Note（MD/MDX）和 TeX 文档能力，外加 Home/Workspace/Settings；没有 DOC、Sheets、Slides、PDF 四种产品文档。
+- `crates/` 没有 `nekooffice-pdf`、`nekooffice-lok`、`nekooffice-lok-view`、`nekooffice-writer`、`nekooffice-sheets`、`nekooffice-slides`。
+- `nekooffice-platform` 已有真实的 `PrintServicePort`/`LinuxLpPrintService`，但**没有生产 caller**；它只接收“调用者已成功导出并确认的 PDF 副本”，不渲染、不解析、不预览 PDF。
+- TeX 方向按要求降级，不作为本首片；DOC/Sheets/Slides 的 201/301/401 尚无产品 crate，Wordcraft/Gridcraft/Deckcraft 仍只是隔离副本/spike；PDF/Draw 的 011/903/116/120 仍阻塞。
+
+因此选定最现实、无 LOK/PDF 引擎前置的首片：
+
+> **在真实 NekoOffice 主窗口中，为当前 MD/MDX Note 提供一致快照的“导出 PDF、打印预览，以及在成功导出后打印该副本”的垂直切片。**
+
+用户行为一句话：在 Note 编辑器中点 `Export PDF…`，主窗口打开真实页面预览；可用同一排版重绘的实际页面核对内容和页数（不是读取 PDF 字节光栅化），再把 PDF 以 create-only 方式保存为新 `.pdf` 文件；成功后可选择用现有 Linux `lp` seam 打印这份已导出副本。预览、导出和打印结果都按阶段反馈，原 Note、dirty、revision 和已有目标文件不变。
+
+> 该卡片的实现消费者是真实主窗口的 Note 工具栏，不是无调用者的 seam；预览不是 HTML/CSS 占位，也不是假 PDF 图；打印不是模拟对话框。
+
+### 1.1 为什么不是其它首片
+
+1. **DOC/Sheets/Slides/PDF（NKO-125/126）**：当前没有格式 owner 的 crate/导出 API，且 126 依赖 011/116/120/903；不能伪造文档或 PDF 预览。交付记录中 Wordcraft ODT kept、Gridcraft、Deckcraft 的近期修复都在隔离 spike/副本中：Wordcraft `odt-kept-bridge.diff` 仍开放 typed cell 模型、补丁未进入产品；Gridcraft 的 ODS 仍只读且公式可能退化为缓存常量；Deckcraft 明确拒绝 ODP 且仍有音频/备注等损失；它们不构成 201/301/401 的产品可用性。
+2. **PDF/Draw（NKO-126/903）**：NKO-011 尚无 `spikes/nekooffice-draw-pdf`；LOK 固定候选只有 NKO-015 的静态检查（`NKO-003: LOCKED`）；NKO-120 只有固定无害 fixture，明确不解锁 116/126。不能声称“能显示整页”就是 PDF 对象编辑或批注。
+3. **TeX 编译/PDF 预览**：用户明确要求先转向非 TeX；且 TeX 编译/预览按 NKO-108/NKO-120/真实 TeX worker 继续阻塞。
+4. **只接 `lp` 打印**：现有 `PrintServicePort` 需要调用者先给出已导出 PDF；没有导出/预览就没有真实的输入源。打印不应伪装成已有文档预览。
+5. **另造一个未接主窗口的导出/打印状态机**：会复刻项目此前“有测试、无生产调用者”的失败模式；本片必须从真实 Note 工具栏触发并有真窗证据。
+
+### 1.2 为什么 Note 是当前最现实的首片
+
+- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note.rs` 已有 MD/MDX 的真实 Note session、源码编辑器、保存/另存/历史/回收站；`note_editor` 有可插入操作的真实工具栏位置。
+- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/crates/nekooffice-note` 已定义 Note 源/封套；Note body 是用户实际编辑的正文，frontmatter 封套不进入打印内容。
+- `nsh-base` 已经是 `apps/nekooffice` 的直接依赖，提供公共 `text_view::Parser` 与 `Document`/`Block`/`Inline` Markdown AST（纯解析、无 IO），可作为 Note→打印文档转换的唯一语法来源，不新增 Markdown 解析器。
+- 当前 Linux GTK4/NSH 环境已有可用的 Pango/Cairo（Pango 1.59、Cairo 1.18.6）与 `pdftotext`/`pdfinfo` 作为独立证据读取器；`crates/nekooffice-platform` 已有 `PrintServicePort`/`LinuxLpPrintService` 与 create-only `SelectedFilePort`/`LinuxSelectedFilePort` 可复用。
+- 参考项目只读结论：InkLet 的 PDF 导出依赖本机 Chrome/Edge（`apps/desktop/src/export.ts` 与 `src-tauri/src/main.rs` 的 `export_pdf`），不适用于无 WebView 的 NKO；TeXWerk 使用 PDF.js/浏览器查看器与服务器编译；Texpile 使用 Electron/PDF 页面与 TeX/Typst 引擎。它们的预览/打印 UX 可借鉴，但**不**作为实现依赖，也不引入 WebView、Chrome 或 PDF.js。
+
+## 2. 现有 API 与边界（设计依据）
+
+### 2.1 现有平台打印/文件 seam
+
+- `crates/nekooffice-platform/src/print_service.rs`：
+  - `PrintServicePort::print_pdf(&self, &PrintServiceRequest, &CancelFlag) -> PrintServiceOutcome`；
+  - `PrintServiceRequest::new(exported_pdf, job_title, printer)` 只接受绝对路径、合法标题/打印机名；`Debug` 脱敏；
+  - `PrintServiceOutcome::{Submitted, Cancelled, SubmissionUnknown, Failed}`，带 `PrintServiceStage`、`PrintServiceFailure`、`PrintTempCleanup`；
+  - `Submitted` 仅表示 `lp` 接受/排队，不是打印完成；取消在 spawn 后只能是 `SubmissionUnknown`。
+- `crates/nekooffice-platform/src/linux_print.rs`：
+  - `LinuxLpPrintService` 使用 `/usr/bin/lp`，源 fd 只读、私有临时目录、清理与超时；
+  - 同步接口，必须在 worker 调用；只终止直接 `lp` 子进程，**不保证后代/进程树**；
+  - 没有 preview/confirm、纸张/打印机选择 UI、打印队列完成状态；真实 CUPS 目标在当前环境 `lpstat -p/-d` 无 destination/default，不能把 fake runner 当真实验证。
+- `crates/nekooffice-platform/src/linux_selected_file.rs` 与 `crates/nekooffice-storage/src/selected_file.rs`：
+  - `SelectedFilePort` 是 create-only 新文件端口，`SelectedFileTarget` 目前只接受 `.md`/`.mdx`/`.tex`；
+  - 读取父目录 fd 后用 `openat2` 限制，存在目标即 `TargetExists`，不覆盖、不跟随 symlink，提交走 create-only commit 状态机；
+  - 现有 `MAX_SELECTED_FILE_BYTES = 8_388_608`。
+- `crates/nekooffice-platform/src/lib.rs` 已 re-export 打印与 selected-file 类型；不需要新依赖实现 `lp`。
+
+### 2.2 当前产品入口
+
+- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/note/note_editor.rs` 的 `editor_view` 在真实 Note 工具栏中渲染 dirty/revision/保存/另存/历史/回收站控件；`note_export-pdf` 按钮放在同一真实文档工具栏，确保可由真实主窗口点击。
+- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/startup_migration/wiring.rs` 组装真实 `AppProps`、`NoteUi`、Settings 与根窗口；新预览模态在真实根窗口内挂载，不新增进程、不新增第二个窗口。
+- `/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/nekooffice/src/identity.rs` 是唯一生产 composition 边界；在这里注入真实 `LinuxPdfExport` 与 `LinuxLpPrintService`，测试只注入 fake port。
+
+### 2.3 本次明确不依赖
+
+本片不启动/不握手 LOK、不调用 PDFium/MuPDF、不解析任意 PDF、不支持 PDF Draw 导入、不读 TeX 编译器、不创建 DOC/Sheets/Slides/PDF 文档。因此 NKO-011/116/120/126/201/301/401 的未完成状态不妨碍本片；相反，本片不能替代它们。
+
+## 3. 唯一用户行为与范围
+
+### 3.1 用户流程（固定）
+
+1. 用户在真实 NekoOffice 主窗口打开或新建一个 **MD 或 MDX Note**，且没有 prompt、IME composition、保存/打开/另存/恢复/回收站/历史操作正在进行。
+2. 点击 Note 工具栏的 `note-export-pdf`（本地化标签 `Export PDF…`）。应用立刻捕获当前 Note 的 `OpenId`、`Revision`、标题和 **body**（不含 frontmatter 封套），取得一个单调 token，进入模态预览。
+3. 后台生成 PDF 与第一页预览图。模态先显示 `Preparing PDF preview…`；成功后显示真实页面图像、`Page {page} of {total}`、上一页/下一页、文本版面提示（公式/图片以源文本显示）和关闭按钮；没有页面图前绝不绘制占位页。
+4. 用户可翻页查看同一排版重绘产生的实际页面；翻页只请求当前页，不读取 PDF 字节、不读取外部 PDF、不启动 PDF 阅读器、不写临时预览文件。
+5. 点击 `Export PDF…` 打开系统保存对话框，默认文件名为当前 Note 标题派生且以 `.pdf` 结尾；选择路径后只在 create-only 端口创建新文件。目标已存在、路径/父目录不安全、权限失败、满盘/OS 失败、取消或结果不明都按固定阶段反馈，不覆盖任何已有文件。
+6. 导出成功后，已导出的路径和字节留在当前模态会话（不持久化）。`Print…` 此时可用；点击后在线程 worker 调用现有 `PrintServicePort`，只提交该已导出的 PDF **副本**，使用默认打印机（`printer: None`），显示 pending/cancel/结果阶段。
+7. 关闭模态、取消、按 `Escape` 或关闭窗口都会失效 token 并取消当前 worker；若正在写入或打印，先取消并等待当前 worker 边界结算，不能让未知写入静默消失。关闭后 Note 的正文、dirty、revision、选区/撤销不因预览/导出/打印改变。
+8. 若用户在导出后改变 Note，预览仍是打开时的快照；因为预览模态阻塞编辑/切签，正常 UI 下不会发生；若迟到结果到达，以 token/OpenId/revision 复核并丢弃。
+
+**首片不提供**：直接打印尚未导出的 Note；选择打印机；选择纸张/边距/字体；打印后排队进度；打印队列取消；PDF 打开/批注；DOC/Sheets/Slides/PDF 导出；TeX 路径。
+
+### 3.2 文本版面保真边界（必须显示提示）
+
+本片使用 `nsh_base::text_view::Parser` 的真实 Markdown AST 转为纯文字打印文档，再由 Pango/Cairo 排成 A4 页面：
+
+- 支持：段落、1–6 级标题、加粗、斜体、删除线、下划线、行内代码、代码块、引用、无序/有序列表（含简单缩进/任务复选框文本）、分隔线、表格行的文本化成行（单元格以 `"  |  "` 连接，表头加粗）、链接仅输出标签文字、图片仅输出 alt 文本、公式（inline/display）以 TeX 源文本输出、脚注引用输出 `[n]`，脚注内容按原顺序附在文末；`Details` 打印 summary 与全部 children（不因折叠隐藏）；`Highlight`/`TextStyle` 保留内容但忽略颜色，`Superscript`/`Subscript`/`Small` 仅保留文本，不伪装上下标/小字号排版；`Alert` 类型不单独着色；`ColumnAlign` 映射为 `Start/Center/End`。
+- 不支持/不承诺：CJK 字体嵌入策略以外的字体配置、图片/图表栅格化、数学排版、HTML/CSS、主题颜色、目录、页码、链接可点击、表格网格/合并单元格、分页孤行/寡行精细控制、MDX 组件执行（MDX JSX/表达式/自定义节点只取 `plain_text()` 文本）。
+- 预览必须显示本地化提示：`Text layout preview: formulas and images are shown as source text.`；预览是**同一 `PdfExportDocument` 的同排版重绘**（与 `render_pdf` 共用布局/绘制算法，先铺纯白不透明页面），不是读取 PDF 字节光栅化；系统字体不是渲染 PDF 内容的一部分，因此不把源文本冒充完整 Markdown 渲染。PDF 与预览均为白底黑字，预览 RGBA 为 straight RGBA/alpha=255。
+- 使用固定 A4、20 mm 页边距、黑色文本、系统 Pango/fontconfig 字体回退；不使用 `editorViewFont`（遵守 E-60：只影响 MD/MDX 渲染视图，不影响打印/导出内容）。若系统没有 CJK 字体，渲染器只能渲染可得字体；CJK 证据必须记录实际 fontconfig 字体与结果，不能暗中嵌入未验证字体。
+
+### 3.3 明确不是本片完成
+
+- 不完成 NKO-125：没有 DOC/Sheets/Slides/PDF owner；不覆盖多格式 E-67。
+- 不完成 NKO-126/903/011：没有 PDF 打开、PDF 查看器、批注、对象编辑、受限保存、PDF 原件别名拒绝。
+- 不完成 E-67：没有 DOC/Sheets/Slides/PDF 样本、没有 PDF 原件/别名负例、没有所有格式输出；本片只有 Note 的 PDF 导出。
+- 不完成 E-68：只支持默认打印机与已导出副本；无原生打印对话框、打印机/纸张选择、打印队列状态、后代进程终止保证、真实 CUPS 目标证据。失败不删除已成功导出副本，这一点对齐 E-68 的一部分，但不宣称 E-68 通过。
+- 不接 NKO-121 主题/语言/字体热切换的跨视图回归；只使用当前 locale snapshot 的文案。
+- 不将 InkLet/TeXWerk/Texpile 的 HTML/PDF.js/Chrome/Electron 依赖带入 NKO。
+- **边界 checklist**：不完成 E-57/E-67/E-68；不宣称 PDF 不可编辑（Microsoft 官方明确 PDF 可被编辑）；不宣称 Office 式 `File > Print`、打印预览/打印机/纸张选项或 Protected View/只读权限策略。
+
+### 3.4 与 WPS Office / Microsoft Office 官方公开帮助的对照（访问日期均为 2026-12-26）
+
+仅使用公开的官方 Support/Learn/WPS Help 页面，不引用非官方镜像：
+
+以下采用 `nko-office-reference-baseline/report.md` 的当前官方基线 URL（访问日期均为 2026-12-26）：
+
+- Microsoft Support, *Printing and print preview*（基线 S8）：<https://support.microsoft.com/en-us/office/printing-and-print-preview>（访问 2026-12-26）。
+- Microsoft Support, *Print a document in Word*（基线 S9）：<https://support.microsoft.com/en-us/word/print-a-document-in-word>（访问 2026-12-26）。
+- Microsoft Support, *Save or convert to PDF or XPS in Office Desktop apps*（基线 S25）：<https://support.microsoft.com/en-us/office/collab-files/save-or-convert-to-pdf-or-xps-in-office-desktop-apps>（访问 2026-12-26）。
+- Microsoft Support, *What is Protected View?*（基线 S1）：<https://support.microsoft.com/en-us/office/collab-files/what-is-protected-view>（访问 2026-12-26）。
+- WPS Help, *WPS文字输出为PDF功能使用指南*（基线 S29）：<https://help.wps.cn/c/docs-ksrm/2104741989903355905>（访问 2026-12-26）。
+- WPS Help, *WPS文字保存与另存为功能使用指南*（基线 S33）：<https://help.wps.cn/c/docs-ksrm/2104741989408428034>（访问 2026-12-26）。
+
+| 主题 | 官方公开帮助的行为摘要 | 本片对齐 | 本片缩小/差异 |
+|---|---|---|---|
+| 入口与工作流 | Microsoft：`File > Print` / `Ctrl+P` 在 Word 中把打印和预览放在同一处；PDF 走 `File > Save As` / `Save a Copy` / `Export`（Word 桌面为 Save As/Save a Copy）。WPS：`File > Output to PDF`（或会员入口）设置输出；S29 建议复杂版式先检查打印预览。 | 主窗口 Note 工具栏的 `Export PDF…` 是一个真实可达入口；先看真实页面预览，再在预览内导出新 PDF；导出成功后 `Print…` 可提交副本。与 WPS“先检查版式再输出”和 Microsoft“保存为独立 PDF 副本”的方向一致。 | NekoOffice 当前没有 File 菜单/Ctrl+P 的完整 Office 工作流，入口固定在 Note 工具栏；把「预览」与「导出 PDF」合并为一个模态；打印必须在导出成功之后，不是 Microsoft 的 `File > Print` 直接打印预览流程。 |
+| 预览控件 | Microsoft：预览在右，设置/打印在左；底部前后箭头翻页，缩放滑块放大；可在 Settings 选页范围/份数/方向/双面。WPS：S29 建议复杂版式先检查打印预览；本片不引用未在基线来源表中的 WPS 预览细节。 | 本片显示同一排版引擎生成的**实际页面图像**，有页数/页码、上/下页、真实页图；非占位 HTML。先预览再导出，符合“先确认版式”。 | 不做缩放、并排多页、打印设置/份数/方向/页范围；不是 Microsoft 式“预览+打印设置”一屏；文本版面而非完整 Markdown/图片/公式排版。静态 A4 输出不会因打印机改变版式，但物理打印机可打印边距仍可能不同（可作为后续真机验证项；本片不据此宣称 WPS/Office 等价）。 |
+| PDF 选项 | Microsoft：PDF 选项含页范围、Document showing markup、文档属性、结构标签、PDF/A、字体不可嵌入时位图化文本、密码加密等；Word 另有 `Save As` 与 `Save a Copy`。WPS：Output to PDF 对话框设置输出范围、图片质量、保存路径、注释/作者、水印、加密、嵌入字体；基础输出免费，部分高级选项需会员；字体不可嵌入时建议换字体。 | 提供真实 PDF 副本保存路径、明确的输出阶段和成功/失败反馈；只写新文件；不使用占位 PDF。 | 固定 A4/20 mm、文字版式、无页范围/图片质量/水印/加密/PDF/A/标签/位图化文本/字体嵌入选项；不提供会员/水印。若系统字体不能渲染（含 CJK 缺失）只能返回明确失败或按实际可得字体输出，不能伪造嵌入成功。 |
+| 取消/返回 | Microsoft：打印窗口的 Back 箭头可返回文档而不打印；取消/离开不产生打印任务。WPS 官方输出指南（S29）未给出统一 Cancel 文案；Output to PDF 用 `Start Output` 触发输出。 | 本片 `Close`/`Escape` 可返回 Note 且不写文件；导出对话框取消、渲染取消、打印前取消都明确不声称成功；模态关闭时迟到结果丢弃。语义对齐 Microsoft 的 Back/不打印返回。 | 不提供 `Back` 按钮字样，使用 `Close`/`Escape`；打印 cancel 只在提交前是 Cancelled，spawn 后只能是 SubmissionUnknown（真实 `lp` seam 语义）；本片不假装存在 Office 式打印队列取消。 |
+| 失败提示 | Microsoft：打印问题一般指向打印机驱动/打印机手册/Office 社区；PDF 保存有字体替换和编辑限制说明。WPS：输出 PDF 有字体不可嵌入、版式错乱、网络错误等排查；版式错乱先查打印预览并考虑嵌入字体。Microsoft 还明确 PDF 不保证接收方不能编辑。 | 本片所有预期失败（空 Note、超页、超 8 MiB、渲染失败、目标已存在、路径/权限/父目录、磁盘/OS 失败、打印服务/临时副本/清理失败）都用固定阶段的本地化消息；导出目标永不覆盖，打印失败保留导出副本；不把未知结果报成成功。 | 没有 Office 的打印机驱动/网络修复向导、字体嵌入选项、PDF/A/标记/加密修复；文本版式不提供完整 Markdown 损失报告；PDF 是普通静态文件，不宣称不可编辑或受权限保护。 |
+| 只读/保护来源 | Microsoft *Protected View* 将受保护/只读来源描述为“只读模式”，多数编辑禁用；要编辑、保存或打印需在可信来源时退出 Protected View。WPS *WPS文字保存与另存为功能使用指南*（S33）将 `Save As`、保存类型 `.pdf` 与 `File > Output to` 作为创建新副本的路径。 | 本片不向原 Note 写入任何内容；导出只创建新 `.pdf` 副本，打印只使用该副本，原 Note/保存绑定/历史不变。与“只读来源通过另存/输出新副本”一致。 | 不实现 Protected View、只读标记、限制编辑、文档密码/权限、加密 PDF 或“启用编辑”；源 Note 的只读状态由现有产品决定（本片不新增），因此不能宣称 Office 级只读/权限策略；导出文件不是受保护的只读 PDF。 |
+
+### 3.5 由官方对照确定的行为取舍（不扩大范围）
+
+- **保留**：先预览后输出的顺序、页数/翻页、真实页面、Close 返回不写文件、目标不覆盖、失败可读、已成功导出副本保留、无网络/无 WebView。WPS 的“先看打印预览再输出”和 Microsoft 的“独立 PDF 副本”是本片最接近的官方 UX。
+- **明确不做（不在本片偷偷补）**：File 菜单/Ctrl+P 全量打印工作流、打印机/纸张/份数/页范围设置、PDF/A、结构标签、加密/水印、字体嵌入选项、页面缩放、Office 式只读/Protected View。它们是后续 NKO-125/119 或独立设计卡，不影响本片真实可用的第一条路径。
+- **打印顺序差异的原因**：当前 NKO-119 的 `PrintServicePort` 只接收已导出 PDF，且没有打印机/纸张选择或预览 API；为了不造假的打印预览/假打印对话框，本片先真实导出，再用现有 `lp` seam 打印**已导出副本**；这符合 F6 的“或先导出 PDF 副本再打印”，但不是 Microsoft `File > Print` 的完整流程。
+
+## 4. 数据、API、状态机与错误类型
+
+### 4.1 平台 PDF 导出端口（新增）
+
+文件：`crates/nekooffice-platform/src/pdf_export.rs`（OS-neutral contract，业务 ≤300 行）。
+
+```rust
+pub const MAX_PDF_PAGES: u32 = 200;
+pub const MAX_PDF_BYTES: usize = 8 * 1024 * 1024; // 与 MAX_SELECTED_FILE_BYTES 一致
+pub const PDF_PAGE_WIDTH_PT: f64 = 595.28;  // A4
+pub const PDF_PAGE_HEIGHT_PT: f64 = 841.89;
+pub const PDF_MARGIN_PT: f64 = 56.7;        // 20 mm
+pub const PREVIEW_DPI: u32 = 96;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PdfAlign { Start, Center, End }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PdfBlockKind {
+    Paragraph,
+    Heading(u8),
+    ListItem { ordered: bool },
+    CodeBlock,
+    Rule,
+    TableRow { header: bool },
+    Math,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct PdfTextRun {
+    pub text: String,
+    pub bold: bool,
+    pub italic: bool,
+    pub underline: bool,
+    pub strike: bool,
+    pub code: bool,
+    pub math: bool,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct PdfBlock {
+    pub kind: PdfBlockKind,
+    pub align: PdfAlign,
+    pub quote_depth: u8,
+    pub indent: u8,
+    pub runs: Vec<PdfTextRun>,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct PdfExportDocument {
+    pub blocks: Vec<PdfBlock>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PdfExportError {
+    Cancelled,
+    EmptyDocument,
+    TooManyPages { pages: u32, limit: u32 },
+    TooLarge { bytes: usize, limit: usize },
+    InvalidPage { page: u32, page_count: u32 },
+    RenderFailed,
+}
+
+#[derive(Clone)]
+pub struct PdfExportArtifact {
+    bytes: std::sync::Arc<[u8]>,
+    page_count: u32,
+}
+impl PdfExportArtifact {
+    pub fn bytes(&self) -> &[u8];
+    pub fn page_count(&self) -> u32;
+    // Clone 为 Arc 克隆；写文件时由 app 复制为 Vec（受 MAX_PDF_BYTES 限制）
+}
+
+#[derive(Clone)]
+pub struct PdfPreviewPage {
+    page_index: u32,
+    page_count: u32,
+    width: u32,
+    height: u32,
+    rgba: std::sync::Arc<[u8]>, // straight (非预乘) RGBA, alpha=255, width * height * 4
+}
+impl PdfPreviewPage {
+    pub fn page_index(&self) -> u32;
+    pub fn page_count(&self) -> u32;
+    pub fn width(&self) -> u32;
+    pub fn height(&self) -> u32;
+    pub fn rgba(&self) -> std::sync::Arc<[u8]>;
+}
+
+pub trait PdfExportPort: Send + Sync {
+    fn render_pdf(
+        &self,
+        document: &PdfExportDocument,
+        cancel: &nekooffice_storage::selected_file::CancelFlag,
+    ) -> Result<PdfExportArtifact, PdfExportError>;
+
+    fn render_preview_page(
+        &self,
+        document: &PdfExportDocument,
+        page_index: u32,
+        expected_page_count: u32,
+        cancel: &nekooffice_storage::selected_file::CancelFlag,
+    ) -> Result<PdfPreviewPage, PdfExportError>;
+}
+```
+
+约束：
+
+- `PdfExportDocument`、`PdfBlock`、`PdfTextRun` 的 `Debug` 只显示数量/长度/样式位，不显示正文、路径或像素。`PdfExportArtifact`/`PdfPreviewPage` 均实现 `Clone`（字节/像素为 `Arc` 克隆）与手写脱敏 `Debug`：只显示 `bytes_len`、页数、像素尺寸/alpha 规则，绝不输出字节、像素、正文或路径。
+- `PdfPreviewPage` 的尺寸冻结：`width = round(595.28 * 96 / 72) = 794`、`height = round(841.89 * 96 / 72) = 1123`（A4/96 DPI）；`rgba` 为 straight（非预乘）RGBA、每像素 alpha 固定 255、行长 `width*4`，总长 `width*height*4`。页面为不透明白底；页面内容只留内存。
+- `page_index` 为 0-based；`InvalidPage` 不泄漏正文。
+- `render_pdf` 空文档返回 `EmptyDocument`；布局超过 `MAX_PDF_PAGES` 返回 `TooManyPages`；Cairo 结果超过 `MAX_PDF_BYTES` 返回 `TooLarge`；渲染失败返回 `RenderFailed`，任何预期失败都不 panic。
+- `render_preview_page` 是**同一 `PdfExportDocument` 的同排版重绘**：使用与 `render_pdf` 同一 A4 参数、同一布局/绘制算法，不读取 `PdfExportArtifact` 字节、不做 PDF 光栅化。调用方传入当前 artifact 的 `expected_page_count`；若重绘页数不一致（例如系统字体/fontconfig 在两次调用间变化），必须返回 `RenderFailed`，UI 不得把不同排版的页显示为当前预览；同排版重绘的字体漂移限制见 §3.2/§10.2。
+- `PdfExportPort` 本身不读取应用环境变量、不读写用户文件、不访问网络、不启动子进程、不加载用户提供的动态库/不读用户资源；只使用已链接的 Pango/Cairo 与系统字体配置。`LinuxLpPrintService::new()` 的构造快照与 Pango/fontconfig 系统配置说明见 §4.4；测试注入使用 `with_runner_and_temp_base`。
+
+### 4.2 Linux 适配器
+
+文件：`crates/nekooffice-platform/src/linux_pdf_export.rs` + `linux_pdf_export/{layout,paint,preview}.rs`。
+
+```rust
+pub struct LinuxPdfExport { /* internal serialization lock */ }
+impl LinuxPdfExport {
+    pub fn new() -> Self;
+}
+impl PdfExportPort for LinuxPdfExport { /* ... */ }
+```
+
+- 使用 `nsh_platform_linux::gtk4::{cairo, pango}` 与已锁定的 `pangocairo`；直接依赖只在 `nekooffice-platform/Cargo.toml` 增加已有的 `cairo-rs = { version = "=0.22.11", features = ["pdf"] }` 与 `pangocairo = "=0.22.9"`，不新增软件包/版本；**实施前 HOLD，待主审批准依赖直接边（主审决定 3）**。`Cargo.lock` 只允许 `nekooffice-platform` package dependency edge 的对应差异；若出现任何新包、版本变化或超出白名单的 lock 差异，停止回报。不得启动外部 Chrome/WebView/PDF.js（主审决定 3）。
+- `cairo::PdfSurface::for_stream` 写入 `Vec<u8>`（内存），不写临时文件；`ImageSurface` 只在内存中生成预览像素。所有 Cairo/Pango 调用保持在 `#![forbid(unsafe_code)]` 允许的安全 API 内；不新增 unsafe。
+- `LinuxPdfExport` 用进程内 `Mutex` 串行化 Pango/Cairo 布局/绘制，避免共享字体映射并发问题；取消检查发生在取锁前、获取锁后、每页前、每块前和每行前。**P2-3：等待 `Mutex` 锁本身是不可取消延迟**（`Mutex::lock` 无超时/取消；正在等待的请求不会因 `CancelFlag` 立即返回，必须等锁释放后才检查取消）；不承诺立即取消、响应时间或可中断锁等待；测试只验证锁释放后返回 `Cancelled`/迟到结果丢弃，不误期更快取消。若未来需要可取消等待，须另设计带超时/取消的锁并加测试，本片不采用。取消是协作式，不承诺打断正在进行的单次 Pango 调用。
+- 版式固定：A4、20 mm 边距、正文 11 pt、标题 1–6 级按固定比例、代码 9 pt 等宽、引用按 `quote_depth` 缩进、列表按 `indent` 缩进、分隔线；不读主题/UI 字体，不产生链接/附件/脚本/嵌入图片。
+- **白底与像素转换**：每个 PDF 页面与每个预览 ImageSurface 在绘制内容前都先以不透明纯白（RGB 1,1,1）填满整页；不得透明/透出模态背景。预览从 Cairo `ARgb32` 预乘缓冲按 stride 转为 straight RGBA 并强制/校验 alpha==255；若格式不是 `ARgb32`/alpha 不在允许值，返回 `RenderFailed`，不错误的颜色上屏。`rgba.len() == width * height * 4`。
+- `render_preview_page` 用同一布局函数生成 `ImageSurface(ARgb32)`（白底），再转换；若本次重绘 page_count 与 `expected_page_count` 不一致返回 `RenderFailed`。图像/文档内容只留内存，关闭后释放。
+- 无真实显示器依赖；在 headless 测试中可创建 Pango 字体映射；若字体系统不可用，返回 `RenderFailed`，不伪造页图。Pango/fontconfig 在调用时读取系统字体配置；两次调用之间系统字体/fontconfig 变化不在本片承诺内（同排版重绘，不是 PDF 字节光栅化）。
+
+### 4.3 Note AST → 打印文档（app 服务）
+
+文件：`apps/nekooffice/src/export_print/note_document.rs`。
+
+```rust
+pub(crate) fn note_print_document(kind: NoteKind, body: &str) -> PdfExportDocument;
+```
+
+- 输入是 Note body（`tab.source.body()` / `ActiveNoteView.body`，不是 `assembled`，不打印 frontmatter）。`NoteKind::Mdx` 才设 `mdx: true`；`NoteKind::Md` 设 `mdx: false`；`kind` 只来自 `CapturedNoteExport`（`TabSnapshot.format.writer()`）。
+- 冻结 `MarkdownOptions`：`math: true, html: true, alerts: true, links: true, images: true, frontmatter: false, mdx: (kind == Mdx), preserve_line_breaks: false, streaming: false`；用 `Parser::new().options(options).markdown(body)`。不执行 MDX/HTML，不加载图片/URL，不执行扩展，不解析 HTML 资源。
+- **Block 全分支冻结**（`nsh_base::text_view::Block` 为 non_exhaustive，wildcard 走 `Block::plain_text()` 为 `Paragraph`；`CustomNode` 无 `plain_text()`，公共方法在 `Block`/`Inline`）：
+  - `Paragraph` / `Heading { level, align, .. }`：`Heading(level.clamp(1,6))`，`align` 按 `ColumnAlign::None|Left -> Start`、`Center -> Center`、`Right -> End`，未知/`None` -> `Start`；`anchor` 不输出。
+  - `Blockquote { children, alert }`：递归 children，`quote_depth = min(3, parent+1)`；`alert` 类型仅保留文本，不额外着色/加标签。
+  - `List { ordered, start, items, loose }`：每个 item 递归；首块前插入 marker run（有序 `"{start+i}. "`，无序 `"• "`；`checked=Some(true)`→`"[x] "`，`Some(false)`→`"[ ] "`）；`indent = min(6, parent+1)`；`loose` 不改变本片段落间距。
+  - `CodeBlock(code)`：只输出 `code.code`（`language`/`meta`/annotations 不输出），`CodeBlock` kind。
+  - `Math { tex }`：`Math` kind，`tex` 作为文本（`math=true`），不排版公式。
+  - `Table(table)`：表头行 `TableRow { header: true }`，body 行 `header: false`；每 cell 内联文本按 `"  |  "` 连接；列对齐/`colspan` 不实现。
+  - `Rule`：`Rule` kind，无 runs。
+  - `Details { open, summary, children }`：summary 作为加粗 paragraph，随后**全部 children** 递归（不因 `open=false` 隐藏）；`open` 不改变输出。
+  - `Custom(_)`：使用公共 `Block::plain_text()`（即 `block.plain_text()`，由公共 `Block::plain_text()`/`Inline::plain_text()` 内部递归处理 `content`/`children`/`text`）生成 Paragraph（空则跳过）；不直接取 `CustomNode` 私有方法，也不手写另一套拼接顺序。
+- **Inline 全分支冻结**（wildcard 同样 `plain_text()`）：
+  - `Text`→文本；`Strong`→bold；`Emphasis`→italic；`Strikethrough`→strike；`Underline`→underline；`Highlight`→递归内容、忽略颜色；`TextStyle`→递归内容、忽略颜色；`Superscript`/`Subscript`/`Small`→递归内容、不改变字号/基线；`SearchMatch`（隐藏解析节点）→递归内容。
+  - `Code`/`Keyboard`→code 文本；`Link`→仅 `content` 文本（忽略 url/title）；`Image`→仅 `alt`（忽略 src/title/尺寸）；`Math`→`tex` 文本且 `math=true`；`Break`→换行 run；`FootnoteReference`→`[{index}]`；`Inline::Custom(_)` 与 wildcard 一律使用公共 `Inline::plain_text()`（`inline.plain_text()`），不调用不存在的 `CustomNode::plain_text()`。
+- 脚注：`Document.footnotes` 按原顺序追加在 blocks 末尾，作为 `[n]` 开头的 Paragraph（只取 `children` 的文本/内联映射）。
+- 空/仅空白 body 或只产生空 runs 的文档不制造空白页，由渲染器返回 `EmptyDocument`。
+- `export_default_filename(title)` 是独立纯函数（见 §4.8），`note_print_document` 与文件名净化互不共享输入/状态。
+- 纯函数可单测；不访问任何文件、不读环境、不依赖活跃 tab 全局状态。
+
+### 4.4 端口注入与 `AppProps`（P1-1/P2-1）
+
+文件：`apps/nekooffice/src/export_print/ports.rs`（新，≤220 行）。
+
+```rust
+#[derive(Clone, Default)]
+pub struct ExportPrintPorts {
+    pub pdf: Option<Arc<dyn PdfExportPort>>,
+    pub print: Option<Arc<dyn PrintServicePort>>,
+}
+impl PartialEq for ExportPrintPorts {
+    fn eq(&self, other: &Self) -> bool {
+        let pdf_equal = match (&self.pdf, &other.pdf) {
+            (None, None) => true,
+            (Some(left), Some(right)) => Arc::ptr_eq(left, right),
+            _ => false,
+        };
+        let print_equal = match (&self.print, &other.print) {
+            (None, None) => true,
+            (Some(left), Some(right)) => Arc::ptr_eq(left, right),
+            _ => false,
+        };
+        pdf_equal && print_equal
+    }
+}
+impl std::fmt::Debug for ExportPrintPorts {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ExportPrintPorts")
+            .field("pdf_present", &self.pdf.is_some())
+            .field("print_present", &self.print.is_some())
+            .finish()
+    }
+}
+```
+
+- `ExportPrintPorts` 与 `with_export_print_ports` 统一为 `pub`（`pub fn with_export_print_ports(self, ports: ExportPrintPorts) -> Self`），避免 `pub fn` 暴露 `pub(crate)` 类型的 `private_interfaces`/-D warnings；字段为 `pub` 方便 integration test 注入 fake port，但不得读取/写用户内容。
+- 实际 `AppProps` 是**手写 `impl PartialEq`**（逐字段 `Arc::ptr_eq`，见 `apps/nekooffice/src/app.rs:294-367`），不是 derive：必须为 `ExportPrintPorts` 实现上述 `PartialEq` 并在 `AppProps::eq` 加入 `&& self.export_print_ports == other.export_print_ports`。`app.rs` 只增加字段、两处 `Default` 初始化与这行比较；`with_export_print_ports` 放在 `export_print/ports.rs`，避免超过 400 行。补 props equality 测试：同 Arc 相等、换一个 Arc 不相等、`None/Some` 不相等、任一端口变化使 `AppProps` 不相等。
+- `identity.rs` 的 Linux composition 只构造一次 `Arc<LinuxPdfExport::new()>` 与 `Arc<LinuxLpPrintService::new()>` 并注入；测试只注入 fake `PdfExportPort`/`PrintServicePort`。**环境说明（P2-1）**：应用层不额外读取环境变量；既有 `LinuxLpPrintService::new()` 在构造时调用 `select_system_temp_base_from_env()` 读取 `XDG_RUNTIME_DIR`/`temp_dir` 一次并快照 `temp_base`，此后每次 `print_pdf` 不重读；测试使用 `with_runner_and_temp_base` 注入私有 base，不依赖宿主 XDG。Pango/fontconfig 按系统字体配置读取（属系统字体栈，不是应用配置）；这两点不改变“不把活跃 tab 放入平台对象”。
+- `pdf: None` 时 Note 不渲染导出按钮；`print: None` 时导出可用但 `Print…` 不出现/禁用；不注入全局状态。
+
+对外（crate 内）方法面：
+
+```rust
+impl AppProps {
+    pub fn with_export_print_ports(self, ports: ExportPrintPorts) -> Self;
+}
+impl NoteUi {
+    pub(crate) fn with_export_print(self, ui: ExportPrintUi) -> Self;
+    pub(crate) fn open_export_print(&self);
+    pub(crate) fn export_print_escape(&self) -> bool;
+    pub(crate) fn export_print_window_close_gate(&self) -> bool;
+    pub(crate) fn take_export_print_window_close_ready(&self) -> bool;
+    pub(crate) fn export_print_modal_open_untracked(&self) -> bool;
+    pub(crate) fn export_print_busy_untracked(&self) -> bool;
+    pub(crate) fn export_print_prev_page(&self);
+    pub(crate) fn export_print_next_page(&self);
+    pub(crate) fn choose_export_pdf_target(&self);
+    pub(crate) fn print_exported_pdf(&self);
+}
+pub(crate) fn bind_window_close_ready(note: NoteUi, effects: impl Fn() + 'static);
+```
+
+- `bind_window_close_ready` 只在 `export_print/wiring.rs` 安装一个 `effect`，在 `take_export_print_window_close_ready()` 为真时调用 `effects`；`effects` 由 `startup_migration/wiring.rs` 构造，因此 `DiscoveryUi` 仍是 `pub(super)`，无需改动 `discovery.rs`/`diagnostic_copy.rs`。**P2-2 只安装一次**：调用点移到 `startup_migration/wiring.rs` 的 `app_view` 构造阶段（构建好 note/ui 后、`app_window()` 之前，不在 `content` 回调内）；helper 以 `window_close_effect_installed: Stored<bool>` 幂等守卫，重复调用 no-op；测试重复渲染/content 回调多次不重复安装 effect、不重复递增 `close_requests`。
+- `export_print_escape` 返回 `true` 表示已消费；`Preparing`/页面渲染可立即取消关闭，`Writing`/`Printing` 设置 cancel 并保持模态到结算。
+- `export_print_window_close_gate` 在 `on_close_press` 副作用之前调用；预览打开时返回 `true` 并接管：准备/翻页立即取消并关闭；`Writing`/`Printing` 记录 `pending_close=CloseWindowAfterSettle` 并置 cancel。`take_export_print_window_close_ready` 由 `export_print::wiring::bind_window_close_ready(note, effects)` 安装的单一 effect 消费；**effects 闭包在 `startup_migration/wiring.rs` 构造**（捕获 `DiscoveryUi` clone），只执行原 `on_close_press` 的 `reset_diagnostic_copy`/`invalidate`/`close_requests`。`export_print/wiring.rs` 不接触 `pub(super)` 的 `DiscoveryUi`/其方法，不触碰实际窗口关闭的 `on_open_change` `dispose(engine_startup)` 路径。因此窗口保留时不会提前执行副作用或重复 dispose（P1-2/P2-1/P2-2）。
+- `open_export_print` 在未通过 §4.5 前置时只写既有禁用/原因反馈，不改变 token/文档。
+
+### 4.5 应用状态机（P1-2 会话/cancel/generation/pending close）
+
+**NoteKind 来源（P1-1）**：`ActiveNoteView` 没有 Md/Mdx，`title_kind` 在重命名/磁盘打开后是 `Literal`，绝不能从标题推断。`open_export_print` 必须调用新增的 `NoteSession::capture_active_note_export() -> Result<CapturedNoteExport, NoteError>`（文件 `note/note_session_export.rs`，无 IO），其实现从 `workspace.active_document()`/`workspace.snapshot(open)` 的 `TabSnapshot.format.writer()` 取得 `Some(WriterFormat::Md|Mdx)` 映射为 `NoteKind`（其它/无 active 返回 `NoActiveDocument`），并一起捕获 `open/revision/tab.raw_title/tab.source.body()`。捕获后立即用 `NoteSession::note_export_binding_current(&captured)` 校验 active OpenId、revision、format.writer、tab 存在且 `captured.title == tab.raw_title`（`rename` 不增 revision，标题必须参与绑定）；预览期间也以该 binding 校验迟到结果。`ExportSnapshot.kind` 只来自此值，不读 `title_kind`。
+
+```rust
+pub(crate) struct CapturedNoteExport {
+    pub(crate) open: OpenId,
+    pub(crate) kind: NoteKind,       // WriterFormat::Md|Mdx -> NoteKind
+    pub(crate) revision: Revision,
+    pub(crate) title: String,        // tab.raw_title
+    pub(crate) body: String,         // tab.source.body()
+}
+impl NoteSession {
+    pub(crate) fn capture_active_note_export(&self) -> Result<CapturedNoteExport, NoteError>;
+    pub(crate) fn note_export_binding_current(&self, captured: &CapturedNoteExport) -> bool;
+    // 绑定要求 active OpenId / revision / format.writer / tab 存在 / raw_title 全部相等
+}
+```
+
+`NoteUi` 增加一个 `Option<ExportPrintUi>`（`Stored` 句柄；实际字段/信号位于 `export_print` 模块）。`ExportPrintUi` 至少持有：
+
+- `session_token: u64`（每次 open/close 递增；所有 worker 结果必须同时匹配 session_token 与对应 request id）、`stage: ExportStage`；
+- `session: Option<ExportSession>`，`error: Option<MessageId>` / `status: Option<MessageId>`；
+- **每阶段独立取消句柄**：`prepare_cancel: Option<CancelFlag>`、`page_cancel: Option<CancelFlag>`、`write_cancel: Option<CancelFlag>`、`print_cancel: Option<CancelFlag>`；每次启动新 worker 时替换新 flag，旧 flag 不可复用/不跨阶段共享；
+- **请求代次**：`page_request: u64`、`write_request: u64`、`print_request: u64`；每次翻页/写文件/打印递增；结果必须匹配 session_token + request id；
+- `window_close_effect_installed: Stored<bool>`（P2-2 幂等：ready effect 只能安装一次）；
+- `pending_close: Option<PendingClose>`（仅 `CloseWindowAfterSettle`）与 `window_close_ready: bool`（由 wiring 单一 effect 消费）；窗口关闭意图与 worker 结算解耦；
+- `page: u32`、`page_loading: bool`、`preview: Option<PdfPreviewPage>`；
+- `exported: Option<ExportedPdf>`（`SelectedFileTarget` + 绝对路径，Debug 脱敏）；
+- `print_feedback`（区分 Submitted/Unknown/Failed/Cancelled 与 cleanup 警告）。
+
+```rust
+enum ExportStage {
+    Preparing,       // 渲染 PDF 与第 0 页（prepare_cancel）
+    Preview,         // 有 artifact；可翻页/导出
+    ChoosingTarget,  // 原生保存对话框打开中
+    Writing,         // create-only worker 运行中（write_cancel）
+    Exported,        // 成功创建用户 PDF，可打印
+    Printing,        // PrintServicePort worker 运行中（print_cancel）
+    Failed,          // 无预览的渲染/空/过大失败；显示原因与关闭
+}
+
+enum PendingClose { CloseWindowAfterSettle }
+
+struct ExportSnapshot {
+    open: OpenId,
+    kind: NoteKind,       // 仅从 TabSnapshot.format.writer()/capture_active_note_export 得到
+    revision: Revision,
+    title: String,        // tab.raw_title（用于默认文件名/打印标题；不读 title_kind）
+    body: String,         // tab.source.body()，不含 frontmatter 封套
+    session_token: u64,
+}
+
+struct ExportSession {
+    snapshot: ExportSnapshot,
+    document: PdfExportDocument,
+    artifact: Option<PdfExportArtifact>,
+    page: u32,
+    exported: Option<ExportedPdf>,
+}
+```
+
+**状态转移与取消/清理规则**：
+
+| 事件 | 前置/校验 | 动作与结果 |
+|---|---|---|
+| 点击 `note-export-pdf` | active Note 为 MD/MDX；无 prompt/IME/保存/打开/另存/历史/回收站/其他 export；`pdf` port 存在 | 调 `NoteSession::capture_active_note_export()` 取得 `CapturedNoteExport { open, kind, revision, title, body }`；再以 `note_export_binding_current` 验证绑定；`session_token += 1`；清除旧 flags/preview/export；保存 `ExportSnapshot { kind, ... }`；`prepare_cancel = Some(new)`；`stage=Preparing`；后台 `render_pdf` + `render_preview_page(0, expected_page_count, ...)`（page_request += 1）；打开模态 |
+| 渲染成功 | session_token/请求匹配；snapshot 仍当前；`prepare_cancel.is_cancelled()==false` | 保存 artifact、page_count、preview；`page_request` 当前页结果保存；`stage=Preview`；清理 prepare/page flag 为 None；启用导出/翻页 |
+| 渲染失败/空/超页/超大/取消 | session_token 当前；prepare 结果匹配 | `stage=Failed` 或关闭；写 `error`；清理 flag/preview；不写任何文件 |
+| 上一页/下一页 | `stage=Preview`；页码边界内；不取消 | `page_request += 1`；替换 `page_cancel = Some(new)`；后台 `render_preview_page`；只有 session_token + page_request 都匹配才保存预览；旧页/旧请求/旧 cancel 结果丢弃 |
+| 点击导出 | `stage=Preview` 或 `Exported`；非 ChoosingTarget/Writing；`note_export_binding_current(snapshot)`（含 raw_title）仍为真 | `stage=ChoosingTarget`；`SaveDialog` 过滤 `.pdf`、默认名 **`export_default_filename(title)`**、按钮 `Export`；记录当前 session_token |
+| 保存对话框取消 | session_token 匹配且未被关闭失效 | 回到原 stage；不写文件；清理 ChoosingTarget 状态 |
+| 选择路径 | session_token 匹配；`SelectedFileTarget::new_pdf` 成功；后缀 `.pdf`；`bytes.len() <= MAX_PDF_BYTES` | `write_request += 1`；`write_cancel = Some(new)`；`stage=Writing`；取 `FileWorkerLease`；后台 `SelectedFilePort::write_new_file`；保存目标路径到 context |
+| 写入 `Created` | session_token + write_request 匹配；目标仍属当前会话；快照未变 | 保存 `ExportedPdf`；`stage=Exported`；状态 `NoteExportSaved`；保留已导出文件；清理 write_cancel；`Print…` 可用 |
+| 写入失败/取消/`Unconfirmed` | session_token + write_request 匹配 | 回到原 stage；映射错误；目标不存在/未变；`Unconfirmed` 明示不能确认；清理 write_cancel |
+| 点击 `Print…` | `stage=Exported`；`exported` 存在；`print` port 存在；无 printing；上次不是 Submitted/Unknown（仅 Failed/Cancelled 可重试）；`note_export_binding_current(snapshot)`（含 raw_title）仍为真 | `print_request += 1`；`print_cancel = Some(new)`；`stage=Printing`；后台 `PrintServicePort::print_pdf`，路径为已导出目标，title 用消毒后的 Note 标题（≤256 字节、无控制字符），`printer=None` |
+| 打印结果 | session_token + print_request 匹配 | `stage=Exported`；按 §4.7 映射 `print_feedback`；cleanup=Failed 追加警告；清理 print_cancel；已导出文件保留 |
+| 关闭模态 / Escape | 任意 stage | `session_token += 1`；置位所有存在的 cancel；清理 session/preview/export 路径与 flags；`ChoosingTarget` 的迟到对话框答案因 token 不匹配丢弃；`Writing`/`Printing` 先取消并保持模态直到对应 request 结算，再关闭；不写/不删用户文件 |
+| 窗口关闭（`on_close_press`） | `export_print_window_close_gate()` 在副作用前 | 预览打开：置位当前 stage cancel；`Preparing`/页面渲染/`ChoosingTarget` 可立即关闭预览并置 `window_close_ready=true`；`Writing`/`Printing` 记 `pending_close=Some(CloseWindowAfterSettle)`，**不执行** `reset_diagnostic_copy`/`invalidate`/`close_requests`，保持窗口；结算后按 P2-4 成功/未知策略处理，准备关闭时清 `pending_close` 并置 `window_close_ready=true`；`startup_migration/wiring.rs` 提供的 effects 闭包经 `bind_window_close_ready` 单一 effect 消费 ready 后才执行三项原副作用并递进 `close_requests`，进入正常关闭/保存提示路径；`on_open_change` 的 `dispose(engine_startup)` 不在该表/不移动 |
+| 任何迟到 worker 结果 | session_token/request id 不匹配、OpenId/revision 不匹配或已关闭 | 丢弃；不更新 UI、不宣告成功、不写文件；若对应 `pending_close` 仍存在，按结算规则清理后才可置 ready |
+
+补充：
+
+- `Preparing`/翻页 `Cancel` 立即关闭并取消对应 `prepare_cancel`/`page_cancel`；worker 可继续到下一个取消点但结果丢弃。`Writing`/`Printing` 的 Close/Escape/窗口关闭先设置 `write_cancel`/`print_cancel` 并保持模态到对应 request 结算，避免隐藏未知写入/未知提交；`NoteExportCloseBlocked` 用于该反馈。**P2-4 策略**：`pending_close` 只在确定成功时自动关窗（Writing=`Created`；Printing=`Submitted` 且 `cleanup` 为 `Cleaned/NotNeeded`）；`Unconfirmed`、`SubmissionUnknown`、`Cancelled`、`Failed`、`Submitted` 且 cleanup=Failed 等结果必须**清除 `pending_close`、保持预览模态并显示对应 `MessageId/cleanup` 警告**，不置 `window_close_ready`；用户看到结果后需再次显式关闭窗口/关闭预览，绝不把未知写入/未知排队吞成无操作。
+- `Export` 可在 `Exported` 后再次导出到新路径；新的 `ExportedPdf` 替换内存打印源，旧文件不删除；`ChoosingTarget`/`Writing` 期间重复点击禁用。翻页/导出/打印前等用户动作都重新校验 `note_export_binding_current`（OpenId/revision/format/tab/raw_title）；若标题经非 UI 路径改变（`rename` 不增 revision）导致 stale，置 `NoteExportStateChanged` 并拒绝继续使用旧文件名/打印标题，需关闭重开。
+- `on_close_press` 的副作用**不得**在预览门控之前执行；`startup_migration/wiring.rs` 在 `on_close_press` 先调用 `export_print_window_close_gate()`，并在 `app_view` **构造阶段**（不在 `content` 回调中）调用一次 `export_print::wiring::bind_window_close_ready(note, effects)`；helper 使用 `window_close_effect_installed: Stored<bool>` 幂等，`content` 重渲染不会重复安装 effect/重复 effects。`effects` 闭包留在 `startup_migration/wiring.rs`，只含原 `on_close_press` 的 `reset_diagnostic_copy`/`invalidate`/`close_requests` 三项。`export_print/wiring.rs` 不访问 `DiscoveryUi`/`reset_diagnostic_copy` 等 `pub(super)` 方法。实际 `dispose(engine_startup)` 保持在 `on_open_change`，不移动、不重复调用（P2-1/P2-2）。
+- 不在关闭时删除用户已成功导出的 PDF；关闭/回滚只释放内存预览、artifact/path 引用和取消句柄。
+### 4.6 错误与结果类型映射
+
+**渲染/导出错误（app `export_print::state` 转 `MessageId`）**：
+
+| 来源 | 结果 | UI MessageId |
+|---|---|---|
+| `PdfExportError::Cancelled` | 取消 | `NoteExportCancelled` |
+| `PdfExportError::EmptyDocument` | 空 Note | `NoteExportEmpty` |
+| `PdfExportError::TooManyPages { limit, .. }` | 超页 | `NoteExportTooManyPages`（args `limit`） |
+| `PdfExportError::TooLarge { .. }` | 超字节 | `NoteExportTooLarge` |
+| `PdfExportError::RenderFailed` | 渲染失败 | `NoteExportRenderFailed` |
+| `PdfExportError::InvalidPage` | 内部页码失效 | `NoteExportStateChanged`（模板不暴露页码） |
+| `SelectedFileTargetError::UnsupportedExtension` | 非 `.pdf` | `NoteExportExtension` |
+| 其他 `SelectedFileTargetError` | 路径非法 | `NoteCopyPathInvalid`（既有） |
+| `SelectedFileWriteOutcome::Created` | 成功 | `NoteExportSaved` |
+| `Cancelled` / `Failed` / `Unconfirmed` | 写入结算 | `NoteExportCancelled` / `NoteCopyNotPublished` / `NoteExportUnconfirmed` |
+| `TargetExists` / `TargetConflict` / `ParentMissing` / `ParentNotDirectory` / `UnsafePath` / `PermissionDenied` / `Unsupported` / `Unavailable` | 创建失败 | 复用既有 `NoteCopyTargetExists` / `NoteCopyTargetConflict` / `NoteCopyParentMissing` / `NoteCopyParentNotDirectory` / `NoteCopySymlink` / `NoteCopyPermission` / `NoteCopyUnsupported` / `NoteCopyOsError` |
+| 保存对话框错误/不可用 | 无法取得路径 | `NoteCopyDialogUnavailable`（既有） |
+| token/状态失效 | 不应用结果 | `NoteExportStateChanged` |
+| 并发/租约占用 | 操作忙 | `NoteExportBusy` |
+
+- `NoteCopy*` 复用文案含有 “copy”，但语义与“新文件副本”一致；不在本片改写既有文案或既有测试。`NoteExportTooLarge` 对应 PDF 产物，不复用 Note 源 8 MiB 的 `NoteCopyTooLarge`。
+- 导出成功后目标文件保持；打印失败、取消或未知都不删除它（§4.7）。
+
+### 4.7 PrintServiceOutcome 映射与语义
+
+| `PrintServiceOutcome` | `print_feedback` / `cleanup` |
+|---|---|
+| `Submitted { cleanup, .. }` | `NoteExportPrintSubmitted`；`cleanup==Failed` 追加 `NoteExportPrintCleanupFailed`；本预览会话不再允许重复打印（避免重复排队） |
+| `Cancelled { cleanup }` | `NoteExportPrintCancelled`；cleanup 警告；允许 Failed/Cancelled 后重试 |
+| `SubmissionUnknown { reason, cleanup }` | `NoteExportPrintUnknown`；cleanup 警告；不自动重试（可能已排队） |
+| `Failed { stage, reason, cleanup }` — `SourceMissing`/`SourceNotRegular`/`SourceTooLarge`/`SourceUnreadable` | `NoteExportPrintSourceUnavailable`；保留导出文件 |
+| `Failed` — `TempUnavailable`/`TempWriteFailed` | `NoteExportPrintTempFailed` |
+| `Failed` — `ServiceUnavailable`/`ServiceLaunchFailed` | `NoteExportPrintServiceUnavailable` |
+| `Failed` — `ServiceRejected`/`ServiceTerminatedBySignal` | `NoteExportPrintRejected`（`lp` 退出非零，含无 default destination；不是 `ServiceUnavailable`） |
+| `Failed` — 其它非特定失败 | `NoteExportPrintFailed` |
+| 任意 outcome 且 `cleanup==Failed` | 追加 `NoteExportPrintCleanupFailed` 警告，不改变主结果 |
+
+- 打印请求只使用 `ExportedPdf` 的绝对路径，不接受用户输入任意路径；`PrintServiceRequest::new` 仍作为最后校验。
+- 打印标题从 Note 标题净化：去除 C0/C1 控制字符、trim、在 UTF-8 边界截断至 `MAX_PRINT_JOB_TITLE_BYTES`（256）；空则传 `None`。
+- 打印在 `blocking` worker 执行；UI 显示 pending/cancel；不阻塞原生主线程。
+- 只有 `Submitted` 表示 print service 接受/排队，不是打印完成；`Cancelled` 仅表示 spawn 前取消；spawn 后取消只能是 `SubmissionUnknown`。只终止直接 `lp` 子进程，后代/进程树不保证；这是 NKO-119 seam 的现有边界。
+- **provider 边界（P2-3）**：本片只调用已有 `LinuxLpPrintService`（固定 `/usr/bin/lp`，`printer=None` 默认打印机）；不引入 GTK4 `PrintOperation` 或 `org.freedesktop.portal.Print`，二者是独立 NKO-119/125 平台 port/对话框，后续另卡，不做静默 fallback。参考挖掘报告（`apps/desktop/src-tauri/target/nko-pdf-reference-mining/report.md`）推荐 `craft-pdf`/独立 worker 供 NKO-126 任意 PDF 预览；本片不读取 PDF 字节、不引入 craft-pdf/Hayro/Krilla、不把同排版重绘称为 PDF 图像引擎。
+- **无 default printer 映射（P2-5）**：`ServiceUnavailable` 对应 `/usr/bin/lp` 缺失/无法 spawn；`ServiceLaunchFailed` 对应启动失败；两者都归 `NoteExportPrintServiceUnavailable`（文案“找不到或无法启动”）。`ServiceRejected` 对应 `lp` 退出非零（包括无 default destination 的常见情形）或 `ServiceTerminatedBySignal`，归 `NoteExportPrintRejected`（文案含“拒绝或未配置默认打印机”）。不得把无 default printer 说成 `ServiceUnavailable`，测试覆盖 `lp` exit nonzero → `ServiceRejected` → `NoteExportPrintRejected`。
+
+### 4.8 默认保存文件名（P1-4）
+
+`apps/nekooffice/src/export_print/filename.rs`（新，≤140 行）：
+
+```rust
+pub(crate) fn export_default_filename(title: &str) -> String;
+```
+
+规则冻结（纯函数、无 IO、无环境/随机）：
+
+1. 从 `title` 按 Unicode 字符遍历：`/` 与 `\` 替换为 `_`；NUL 及 Unicode C0/C1 控制字符（含 `\u{0000}`、`\u{001F}`、`\u{007F}`、`\u{0080}..=\u{009F}`）删除；其余字符保留；
+2. 对结果首尾做 trim（Unicode 空白）；若结果为空、`.`、`..`，或仅由 `_`/`.` 组成，则置 `"Untitled"`；
+3. 预留 `.pdf` 的 4 个 ASCII 字节，按 **UTF-8 字符边界**截断 stem 到 ≤251 字节；截断后再 trim；若为空或 `.`/`..`/仅 `_`/`.` 组成，则置 `"Untitled"`；
+4. 返回 `format!("{stem}.pdf")`；空标题/全控制字符/全分隔符/`".."` → `"Untitled.pdf"`；
+5. 该结果只是 `SaveDialog::file_name` 的**建议名**；用户选定后的路径仍必须走 `SelectedFileTarget::new_pdf` 校验，绝不绕过。
+
+单元测试（`export_print/tests/filename.rs`）：`""`/空白/全控制字符/全分隔符/`.`/`..` → `Untitled.pdf`；`a/b`、`a\b` → `a_b.pdf`；前后空白 trim；NUL/C0/C1 删除；CJK/emoji 多字节按 UTF-8 边界截断（最终字节 ≤255 且可被 `new_pdf` 接受）；`250/251/252/255/256/300` 字节边界；结果不包含 `/`/`\`/控制/NUL；结果始终以 `.pdf` 结尾且 stem 非空。
+
+## 5. 安全边界（必须落实到代码而非仅测试）
+
+1. **只读用户文档**：预览/导出/打印不修改 Note body、dirty、revision、保存绑定、历史、回收站；不自动保存；仅读取捕获 snapshot。导出成功不把 Note 标记为已保存。源 Note 文件即使本身只读（例如权限位只读或用户未获保存权），也仍只从内存快照生成新 PDF；不尝试覆盖/改写源文件，源路径/内容/权限不变。本片不新增 Protected View/只读标记。
+2. **不解析/不执行**：Markdown AST 解析是纯解析；MDX/HTML/Custom 只取 `plain_text()`；不执行脚本、不加载图片/URL、不读任意附件、不发网络请求。PDF 内容不含链接、附件、JavaScript 或外部资源引用。
+3. **无 WebView/外部渲染服务**：不调用 Chrome/Edge/PDF.js/Electron/系统 LibreOffice；不新增 WebView 或子进程渲染器。
+4. **导出目标**：
+   - 只走 native `SaveDialog` + `SelectedFileTarget::new_pdf` + `SelectedFilePort` create-only；验证绝对路径、无 NUL、无 `..`/`.`/空段、单叶 ≤255 字节、`.pdf` 最终扩展；
+   - 不 `create_dir`、不重命名、不删除、不覆盖、不跟随 symlink；存在目标返回 `TargetExists`；
+   - 父目录 fd 由 `openat2` 约束，提交用 `LinuxFileCommitPort` 的 `Absent` 基线；任何失败/取消/未知不把目标报告为成功；
+   - `Unconfirmed` 明确显示“可能已创建”，不显示成功；禁止用 `std::fs::write` 或回退普通 open。
+5. **资源上限与白底**：源 Note 来自现有 8 MiB note 限制；PDF 输出 ≤ `MAX_PDF_BYTES`（8 MiB）且 ≤ `MAX_PDF_PAGES`（200）；预览固定 A4 96 DPI、794×1123、straight RGBA/alpha=255；PDF 与预览页面均首先铺不透明纯白底；超限返回类型化错误，不部分写文件；取消在块/页/行边界检查。
+6. **打印边界**：只打印已创建并确认的 `ExportedPdf`；`printer=None` 默认 printer；`job_title` 净化并限长；`CancelFlag` 从 UI 传入；同步 `PrintServicePort` 只在 worker 调用；失败不删除导出文件；`SubmissionUnknown` 不自动重试；cleanup 失败追加警告。不引入第二套 `lp` 参数拼装、shell 或 `sh -c`；不引入 GTK4 `PrintOperation`/XDG portal，不做静默 fallback。
+7. **隐私与日志**：`PdfExportDocument`/artifact/preview/path 的 `Debug` 脱敏；不记录正文、像素、标题或路径到日志；预览只存在内存，不写临时 PNG/PDF；打印服务已有的私有临时目录逻辑保持不变（不重写、不绕过）。Pango 环境边界：应用不额外读环境；`LinuxLpPrintService::new()` 仅在构造时一次快照 `XDG_RUNTIME_DIR`/`temp_dir`，测试用 `with_runner_and_temp_base`；Pango/fontconfig 按系统配置读取，不作为应用环境变量读取。
+8. **模态隔离**：预览模态打开时，编辑、保存、另存、打开、回收站、历史、切签、搜索/命令面板、新建、关闭标签与窗口关闭均受统一 owner 门控；`Escape` 先由预览处理；Settings/关闭提示不能越过预览；焦点/键盘在模态内封闭，关闭后归还触发按钮或编辑器。
+9. **共享文件/并发边界**：只由实现 owner 在冻结基线串行修改 `note_ui.rs`、`note_editor.rs`、`note_escape.rs`、`note_window.rs`、`note_commands.rs`、`note_tabs.rs`、`note_save/flow.rs`、`app.rs`、`identity.rs`、`startup_migration/wiring.rs` 与 localization 共享文件；不得把其他并行切片（engine startup、TeX、Agent）未提交内容卷入。
+
+## 6. 本地化（新增 MessageId、key、参数、criticality 与六语言）
+
+### 6.1 注册方式
+
+- 新 slice 文件：`crates/nekooffice-localization/src/message_id_slices/90_pdf.ids`（30 个 ID，按表中顺序，每行一个；主审已分配 `20_engine_startup`、`30_tex_compile`、`40_agent`、`50_lok_worker`、`60_writer`、`70_sheets`、`80_slides`，本片固定用 `90_pdf`，不得改用其它前缀或重排已有 ID）。当前工作树只有 `20` slice；若 integration owner 的基线尚未提交这些预留 slice，仍需按 append-only 规则保留 `90_pdf` 作为本片编号并重取 baseline。
+- 追加只写保护：`crates/nekooffice-localization/tests/fixtures/slice_baselines/90_pdf.ids.txt`，逐行同序 30 行。
+- 新 `message_keys_note_export_print.rs`（`note.export.*` 键）、`message_criticality_note_export_print.rs`（全部 `false`）、`builtin/note_export_print/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs`。
+- 共享 `message_keys.rs`、`message_criticality.rs`、`builtin/mod.rs`、六个 `builtin/*.rs`、`lib.rs` 仅作委托/挂载/`entries.extend` 的最小改动；它们已有超过 400 行的既有基线例外，本片不扩大例外、不重写它们。`message_metadata.rs` 仅增加 `NoteExportPageStatus` 的 `["page", "total"]` 与 `NoteExportTooManyPages` 的 `["limit"]`，其余无参数、无 plural。
+- 所有新 ID 的 `critical() == false`，与既有 Note 文案一致；复用的 `Close` 仍为既有 critical=true，不在本片改变。
+
+### 6.2 新增 ID 表
+
+| # | MessageId | key | args | critical | en | zh-CN | zh-TW | ja | ko | es |
+|---:|---|---|---|:---:|---|---|---|---|---|---|
+| 1 | `NoteExportAction` | `note.export.action` | — | false | Export PDF… | 导出 PDF… | 匯出 PDF… | PDF を書き出す… | PDF 내보내기… | Exportar PDF… |
+| 2 | `NoteExportTitle` | `note.export.title` | — | false | Export PDF preview | 导出 PDF 预览 | 匯出 PDF 預覽 | PDF 書き出しプレビュー | PDF 내보내기 미리 보기 | Vista previa de exportación de PDF |
+| 3 | `NoteExportPreparing` | `note.export.preparing` | — | false | Preparing PDF preview… | 正在准备 PDF 预览… | 正在準備 PDF 預覽… | PDF プレビューを準備しています… | PDF 미리 보기를 준비하는 중… | Preparando la vista previa del PDF… |
+| 4 | `NoteExportPageStatus` | `note.export.page_status` | `page,total` | false | Page {page} of {total} | 第 {page} 页，共 {total} 页 | 第 {page} 頁，共 {total} 頁 | {total} ページ中 {page} ページ | {total}페이지 중 {page}페이지 | Página {page} de {total} |
+| 5 | `NoteExportPreviousPage` | `note.export.previous_page` | — | false | Previous page | 上一页 | 上一頁 | 前のページ | 이전 페이지 | Página anterior |
+| 6 | `NoteExportNextPage` | `note.export.next_page` | — | false | Next page | 下一页 | 下一頁 | 次のページ | 다음 페이지 | Página siguiente |
+| 7 | `NoteExportTextOnlyNotice` | `note.export.text_only_notice` | — | false | Text layout preview: formulas and images are shown as source text. | 文本版式预览：公式和图片以源文本显示。 | 文字排版預覽：公式與圖片以來源文字顯示。 | テキストレイアウトのプレビューです。数式と画像はソーステキストとして表示されます。 | 텍스트 레이아웃 미리 보기입니다. 수식과 이미지는 소스 텍스트로 표시됩니다. | Vista previa de maquetación de texto: las fórmulas e imágenes se muestran como texto de origen. |
+| 8 | `NoteExportExporting` | `note.export.exporting` | — | false | Exporting PDF… | 正在导出 PDF… | 正在匯出 PDF… | PDF を書き出しています… | PDF를 내보내는 중… | Exportando PDF… |
+| 9 | `NoteExportSaved` | `note.export.saved` | — | false | PDF copy created in the selected file. | 已在所选文件中创建 PDF 副本。 | 已在所選檔案中建立 PDF 副本。 | 選択したファイルに PDF のコピーを作成しました。 | 선택한 파일에 PDF 사본을 만들었습니다. | Se creó una copia PDF en el archivo seleccionado. |
+| 10 | `NoteExportCancelled` | `note.export.cancelled` | — | false | Export cancelled; no PDF was written. | 导出已取消；未写入 PDF。 | 匯出已取消；未寫入 PDF。 | 書き出しをキャンセルしました。PDF は書き込まれていません。 | 내보내기를 취소했습니다. PDF가 작성되지 않았습니다. | Exportación cancelada; no se escribió ningún PDF. |
+| 11 | `NoteExportUnconfirmed` | `note.export.unconfirmed` | — | false | The export result could not be confirmed; the PDF may or may not exist. | 无法确认导出结果；PDF 可能存在，也可能不存在。 | 無法確認匯出結果；PDF 可能存在，也可能不存在。 | 書き出し結果を確認できませんでした。PDF が存在する場合と存在しない場合があります。 | 내보내기 결과를 확인할 수 없습니다. PDF가 존재할 수도 있고 없을 수도 있습니다. | No se pudo confirmar el resultado de la exportación; el PDF puede existir o no. |
+| 12 | `NoteExportEmpty` | `note.export.empty` | — | false | This note is empty; there is nothing to export. | 此笔记为空，没有可导出的内容。 | 此筆記為空，沒有可匯出的內容。 | このノートは空です。書き出す内容がありません。 | 이 노트는 비어 있어 내보낼 내용이 없습니다. | Esta nota está vacía; no hay nada que exportar. |
+| 13 | `NoteExportTooManyPages` | `note.export.too_many_pages` | `limit` | false | The note is too long for the preview limit of {limit} pages; no PDF was written. | 笔记超过 {limit} 页的预览上限；未写入 PDF。 | 筆記超過 {limit} 頁的預覽上限；未寫入 PDF。 | ノートがプレビュー上限の {limit} ページを超えています。PDF は書き込まれていません。 | 노트가 미리 보기 한도인 {limit}페이지를 초과했습니다. PDF가 작성되지 않았습니다. | La nota supera el límite de vista previa de {limit} páginas; no se escribió ningún PDF. |
+| 14 | `NoteExportTooLarge` | `note.export.too_large` | — | false | The PDF is larger than the 8 MiB export limit; no PDF was written. | PDF 超过 8 MiB 的导出上限；未写入 PDF。 | PDF 超過 8 MiB 的匯出上限；未寫入 PDF。 | PDF が書き出し上限の 8 MiB を超えています。PDF は書き込まれていません。 | PDF가 내보내기 한도인 8 MiB를 초과했습니다. PDF가 작성되지 않았습니다. | El PDF supera el límite de exportación de 8 MiB; no se escribió ningún PDF. |
+| 15 | `NoteExportRenderFailed` | `note.export.render_failed` | — | false | The PDF preview could not be created; no PDF was written. | 无法创建 PDF 预览；未写入 PDF。 | 無法建立 PDF 預覽；未寫入 PDF。 | PDF プレビューを作成できませんでした。PDF は書き込まれていません。 | PDF 미리 보기를 만들 수 없습니다. PDF가 작성되지 않았습니다. | No se pudo crear la vista previa del PDF; no se escribió ningún PDF. |
+| 16 | `NoteExportExtension` | `note.export.extension` | — | false | Choose a new file name ending in .pdf; no file was written. | 请选择以 .pdf 结尾的新文件名；未写入文件。 | 請選擇以 .pdf 結尾的新檔案名稱；未寫入檔案。 | .pdf で終わる新しいファイル名を選択してください。ファイルは書き込まれていません。 | .pdf로 끝나는 새 파일 이름을 선택하세요. 파일이 작성되지 않았습니다. | Elige un nombre de archivo nuevo que termine en .pdf; no se escribió ningún archivo. |
+| 17 | `NoteExportStateChanged` | `note.export.state_changed` | — | false | The export was not applied because the preview or tab changed; no PDF was written. | 由于预览或标签已更改，导出未生效；未写入 PDF。 | 由於預覽或索引標籤已變更，匯出未生效；未寫入 PDF。 | プレビューまたはタブが変更されたため、書き出しは適用されませんでした。PDF は書き込まれていません。 | 미리 보기 또는 탭이 변경되어 내보내기가 적용되지 않았습니다. PDF가 작성되지 않았습니다. | La exportación no se aplicó porque la vista previa o la pestaña cambió; no se escribió ningún PDF. |
+| 18 | `NoteExportBusy` | `note.export.busy` | — | false | Another export or print operation is already in progress. | 另一个导出或打印操作正在进行中。 | 另一個匯出或列印操作正在進行中。 | 別の書き出しまたは印刷操作が進行中です。 | 다른 내보내기 또는 인쇄 작업이 진행 중입니다. | Ya hay otra exportación o impresión en curso. |
+| 19 | `NoteExportCloseBlocked` | `note.export.close_blocked` | — | false | Close cannot complete while the export or print request is in progress; wait for it to finish. | 导出或打印请求仍在进行中，无法关闭；请等待其完成。 | 匯出或列印要求仍在進行中，無法關閉；請等待其完成。 | 書き出しまたは印刷要求が進行中です。完了するまで閉じられません。 | 내보내기 또는 인쇄 요청이 진행 중입니다. 완료될 때까지 닫을 수 없습니다. | No se puede cerrar mientras la exportación o la impresión está en curso; espera a que termine. |
+| 20 | `NoteExportPrint` | `note.export.print` | — | false | Print… | 打印… | 列印… | 印刷… | 인쇄… | Imprimir… |
+| 21 | `NoteExportPrintPending` | `note.export.print.pending` | — | false | Sending the exported PDF to the printers… | 正在将已导出的 PDF 发送到打印机… | 正在將已匯出的 PDF 傳送到印表機… | 書き出した PDF をプリンターに送信しています… | 내보낸 PDF를 프린터로 보내는 중… | Enviando el PDF exportado a las impresoras… |
+| 22 | `NoteExportPrintSubmitted` | `note.export.print.submitted` | — | false | Print job accepted by the print service. | 打印服务已接受打印任务。 | 列印服務已接受列印工作。 | 印刷サービスが印刷ジョブを受け付けました。 | 인쇄 서비스가 인쇄 작업을 수락했습니다. | El servicio de impresión aceptó el trabajo de impresión. |
+| 23 | `NoteExportPrintCancelled` | `note.export.print.cancelled` | — | false | Printing was cancelled before the job was sent. | 打印在任务发送前已取消。 | 列印在工作傳送前已取消。 | ジョブを送信する前に印刷をキャンセルしました。 | 작업을 보내기 전에 인쇄를 취소했습니다. | La impresión se canceló antes de enviar el trabajo. |
+| 24 | `NoteExportPrintUnknown` | `note.export.print.unknown` | — | false | The print job could not be confirmed; it may still be queued. Check the printer queue before retrying. | 无法确认打印任务；任务可能仍在队列中。重试前请检查打印机队列。 | 無法確認列印工作；工作可能仍在佇列中。重試前請檢查印表機佇列。 | 印刷ジョブを確認できませんでした。ジョブはまだキューにある可能性があります。再試行する前にプリンターのキューを確認してください。 | 인쇄 작업을 확인할 수 없습니다. 작업이 아직 대기열에 있을 수 있습니다. 다시 시도하기 전에 프린터 대기열을 확인하세요. | No se pudo confirmar el trabajo de impresión; todavía puede estar en cola. Revisa la cola de la impresora antes de reintentar. |
+| 25 | `NoteExportPrintServiceUnavailable` | `note.export.print.service_unavailable` | — | false | Printing is unavailable: the print service could not be found or started. | 打印不可用：无法找到或启动打印服务。 | 列印無法使用：無法找到或啟動列印服務。 | 印刷できません。印刷サービスが見つからないか、起動できません。 | 인쇄할 수 없습니다. 인쇄 서비스를 찾을 수 없거나 시작할 수 없습니다. | La impresión no está disponible: no se pudo encontrar o iniciar el servicio de impresión. |
+| 26 | `NoteExportPrintRejected` | `note.export.print.rejected` | — | false | The print service rejected the print job or no default printer is configured. | 打印服务拒绝了打印任务，或未配置默认打印机。 | 列印服務拒絕了列印工作，或未設定預設印表機。 | 印刷サービスが印刷ジョブを拒否したか、既定のプリンターが設定されていません。 | 인쇄 서비스가 인쇄 작업을 거부했거나 기본 프린터가 설정되어 있지 않습니다. | El servicio de impresión rechazó el trabajo o no hay una impresora predeterminada configurada. |
+| 27 | `NoteExportPrintTempFailed` | `note.export.print.temp_failed` | — | false | Printing failed while preparing a private temporary copy. | 准备私有临时副本时打印失败。 | 準備私有暫存副本時列印失敗。 | 専用の一時コピーを準備する際に印刷に失敗しました。 | 비공개 임시 사본을 준비하는 중 인쇄에 실패했습니다. | La impresión falló al preparar una copia temporal privada. |
+| 28 | `NoteExportPrintSourceUnavailable` | `note.export.print.source_unavailable` | — | false | The exported PDF cannot be read for printing; export it again. | 无法读取已导出的 PDF 进行打印；请重新导出。 | 無法讀取已匯出的 PDF 進行列印；請重新匯出。 | 印刷するために書き出した PDF を読み取れません。もう一度書き出してください。 | 인쇄할 내보낸 PDF를 읽을 수 없습니다. 다시 내보내세요. | No se puede leer el PDF exportado para imprimir; vuelve a exportarlo. |
+| 29 | `NoteExportPrintFailed` | `note.export.print.failed` | — | false | Printing failed before the job was accepted; the exported PDF was kept. | 打印在任务被接受前失败；已保留已导出的 PDF。 | 列印在工作被接受前失敗；已保留已匯出的 PDF。 | ジョブが受け付けられる前に印刷に失敗しました。書き出した PDF は保持されています。 | 작업이 수락되기 전에 인쇄에 실패했습니다. 내보낸 PDF는 유지됩니다. | La impresión falló antes de que se aceptara el trabajo; el PDF exportado se conservó. |
+| 30 | `NoteExportPrintCleanupFailed` | `note.export.print.cleanup_failed` | — | false | The print result is known, but the private temporary print copy could not be removed. | 打印结果已确定，但无法删除私有临时打印副本。 | 列印結果已確定，但無法刪除私有暫存列印副本。 | 印刷結果は確定しましたが、専用の一時印刷コピーを削除できませんでした。 | 인쇄 결과는 확인되었지만 비공개 임시 인쇄 사본을 삭제할 수 없습니다. | El resultado de la impresión es conocido, pero no se pudo eliminar la copia temporal privada de impresión. |
+
+> 本片固定 30 个新 ID，须与 `90_pdf.ids` 和 baseline 同序；不得把表外的新 key 混入。表中 `NoteExportCloseBlocked` 为第 19，`NoteExportPrintCleanupFailed` 为第 30；冻结前须统一为 30/30 并核对 baseline。
+
+### 6.3 复用的既有 ID（不新增）
+
+`Close`（既有 critical=true，用作关闭按钮）、`NoteCloseCancel`（取消）、`NoteCopyDialogUnavailable`、`NoteCopyPathInvalid`、`NoteCopyTargetExists`、`NoteCopyTargetConflict`、`NoteCopyParentMissing`、`NoteCopyParentNotDirectory`、`NoteCopySymlink`、`NoteCopyPermission`、`NoteCopyUnsupported`、`NoteCopyOsError`、`NoteCopyNotPublished`。这些已有六语言文案和测试保持不动；`NoteCopy*` 的 “copy” 语义与本片 PDF 副本兼容。
+
+## 7. 文件白名单与行数预算
+
+所有业务文件目标 **<400 行**；达到 300 行规划拆分、达到 400 行在本片拆分。测试文件按行为域拆分，单文件 **<800 行**；不使用 `#[rustfmt::skip]` 逃避预算。以下为新增/修改精确白名单（实现前重取 `wc -l`；若超出则停止并回报，不擅自扩大）。
+
+### 7.1 平台/存储
+
+| 文件 | 动作 | 预算/约束 |
+|---|---|---|
+| `crates/nekooffice-platform/src/pdf_export.rs` | 新增 | ≤300；类型/port/错误/脱敏 Debug |
+| `crates/nekooffice-platform/src/linux_pdf_export.rs` | 新增 | ≤180；adapter 入口、锁、mod 声明 |
+| `crates/nekooffice-platform/src/linux_pdf_export/layout.rs` | 新增 | ≤380；A4 分页/块布局 |
+| `crates/nekooffice-platform/src/linux_pdf_export/paint.rs` | 新增 | ≤340；Pango 属性/文本绘制 |
+| `crates/nekooffice-platform/src/linux_pdf_export/preview.rs` | 新增 | ≤260；ImageSurface→RGBA 预览 |
+| `crates/nekooffice-platform/src/linux_pdf_export/test_hooks.rs` | 新增 `#[cfg(test)]` | ≤180；仅测试故障/取消点 |
+| `crates/nekooffice-platform/src/linux_pdf_export/tests.rs` + `tests/{layout,render,preview,cancel_concurrency}.rs` | 新增测试 | 每文件 <800；总可按域拆 |
+| `crates/nekooffice-platform/tests/pdf_export.rs` | 新增公共 API 集成 | ≤500 |
+| `crates/nekooffice-platform/src/linux_selected_file/tests.rs` | 修改 | 当前 189；+≤20；加入 `mod pdf` 与 `.pdf` 目标 helper（不改变原有 md/tex 用例） |
+| `crates/nekooffice-platform/src/linux_selected_file/tests/pdf.rs` | 新增平台真实 IO 测试 | ≤420；`.pdf` 真实 create/已存在/父缺失/非目录/symlink/权限/取消/普通文件；走 `LinuxSelectedFilePort` |
+| `crates/nekooffice-platform/src/lib.rs` | 修改 | +≤25；mod/re-export |
+| `crates/nekooffice-platform/Cargo.toml` | 修改（**实施前 HOLD**） | Linux target 下增加直接依赖 `cairo-rs = { version = "=0.22.11", features = ["pdf"] }` 与 `pangocairo = "=0.22.9"`（均已在既有 lock 内）；不新增包/版本；实施前待主审批准直接边 |
+| `Cargo.lock` | 修改（**实施前 HOLD**） | 仅允许 `nekooffice-platform` package dependency edge 增加 `cairo-rs`/`pangocairo`；不得新增/升级/删除 package 或其它依赖；若与批准白名单不同立即停止 |
+| `crates/nekooffice-storage/src/selected_file.rs` | 修改 | 当前 381；只加 `#[path = "selected_file_pdf.rs"] mod selected_file_pdf;`（子模块可访问父级私有 validate/字段）；实现前重取 `wc -l`，保持 ≤400 |
+| `crates/nekooffice-storage/src/selected_file_pdf.rs` | 新增（预批准拆分，P2-3） | ≤140；仅 `impl SelectedFileTarget { pub fn new_pdf(...) }`（`.pdf` extension validator + target 创建）；无 IO，不改 md/tex 语义 |
+| `crates/nekooffice-storage/tests/selected_file.rs` | 修改 | +2 行 mod 声明 |
+| `crates/nekooffice-storage/tests/selected_file/pdf.rs` | 新增（纯协议，无 IO） | ≤300；`new_pdf`/请求边界；`.md`/`.tex` 拒绝 `.pdf` 交叉断言；不调用 `LinuxSelectedFilePort`、不碰真实文件 |
+
+### 7.2 App 产品纵切
+
+| 文件 | 动作 | 预算/约束 |
+|---|---|---|
+| `apps/nekooffice/src/export_print.rs` | 新增 | ≤140；模块根/重导出 |
+| `apps/nekooffice/src/export_print/ports.rs` | 新增 | ≤220；`pub ExportPrintPorts`、`PartialEq`/脱敏 `Debug`、`with_export_print_ports`/`NoteUi` builder |
+| `apps/nekooffice/src/export_print/note_document.rs` | 新增 | ≤360；Markdown AST→打印文档 |
+| `apps/nekooffice/src/export_print/model.rs` | 新增 | ≤360；snapshot/session/exported/stage/cancel/request/pending_close 类型与脱敏 Debug |
+| `apps/nekooffice/src/export_print/state.rs` | 新增 | ≤320；纯错误/outcome 映射、状态校验 |
+| `apps/nekooffice/src/export_print/flow.rs` | 新增 | ≤380；open/render/export/print worker、每阶段 CancelFlag/request id、窗口关闭门控 |
+| `apps/nekooffice/src/export_print/view.rs` | 新增 | ≤380；模态预览/翻页/状态/按钮 |
+| `apps/nekooffice/src/export_print/wiring.rs` | 新增 | ≤260；构建/挂载辅助；`bind_window_close_ready(note, effects: impl Fn() + 'static)` 单一 effect；不访问 `DiscoveryUi`/`pub(super)` 方法 |
+| `apps/nekooffice/src/export_print/filename.rs` | 新增 | ≤140；`export_default_filename` 纯函数（无 IO/环境） |
+| `apps/nekooffice/src/export_print/tests.rs` + `tests/{note_document,state,flow,view,ports,filename,kind}.rs` | 新增测试 | 每文件 <800；`ports` 含 AppProps equality，`filename` 含边界/控制字符/UTF-8 截断，`kind` 含新建/重命名/磁盘打开 MDX |
+| `apps/nekooffice/src/lib.rs` | 修改 | +1；`mod export_print` |
+| `apps/nekooffice/src/app.rs` | 修改 | 当前 385；+≤10，总 ≤400；字段/两处默认值/`PartialEq` 一行 `export_print_ports` 比较 |
+| `apps/nekooffice/src/identity.rs` | 修改 | +≤18；生产注入 LinuxPdfExport/LinuxLpPrintService |
+| `apps/nekooffice/src/startup_migration/wiring.rs` | 修改 | 当前 387；+≤12，总 ≤399；预览构建/挂载；`on_close_press` 先门控；在 `app_view` 构造阶段（非 `content`）构造只含三项原 `on_close_press` 副作用的 effects 闭包并调用一次 `bind_window_close_ready`；`on_open_change` dispose 保持不变 |
+| `apps/nekooffice/src/note/note_editor.rs` | 修改 | 当前 360；+≤35；`note-export-pdf` 按钮与可访问名 |
+| `apps/nekooffice/src/note/note_session_export.rs` | 新增（P1-1） | ≤180；`CapturedNoteExport`、`capture_active_note_export`（从 `TabSnapshot.format.writer()` 取 `NoteKind`）、`note_export_binding_current`；无 IO |
+| `apps/nekooffice/src/note.rs` | 修改 | 当前 346；+≤10；声明/导出 `note_session_export` |
+| `apps/nekooffice/src/note/note_ui.rs` | 修改 | 当前 371；+≤20；一个 `Option<ExportPrintUi>` 字段/初始化；不进 400 |
+| `apps/nekooffice/src/note/note_escape.rs` | 修改 | 当前 45；+≤10；`export_print_open` owner |
+| `apps/nekooffice/src/note/note_window.rs` | 修改 | 当前 322；+≤25；快捷键/窗口关闭 guard |
+| `apps/nekooffice/src/note/note_commands.rs` | 修改 | 当前 177；+≤15；`NoteModalBlock::ExportPrint` 与 dispatch guard |
+| `apps/nekooffice/src/note/note_tabs.rs` | 修改 | 当前 259；+≤15；preview open 时 new/navigate/activate guard |
+| `apps/nekooffice/src/note/note_save/flow.rs` | 修改 | 当前 362；+≤5；preview open 时保存入口 guard |
+| `apps/nekooffice/src/note/note_close_prompt/escape_tests.rs` | 修改 | 当前 625；+≤10；新 owner 字段加入既有覆盖（仍 <800） |
+| `apps/nekooffice/tests/note_export_print.rs` | 新增 integration/Headless | ≤700 |
+
+不修改 `apps/nekooffice/src/note/note_trash.rs`（553 行既有文件）、`note_search.rs`（544 行既有文件）、任何旧 `apps/desktop`、原型、spikes、`references`。
+
+### 7.3 本地化
+
+| 文件 | 动作 | 预算/约束 |
+|---|---|---|
+| `crates/nekooffice-localization/src/message_id_slices/90_pdf.ids` | 新增 | 30 行（按 §6 表逐行，最终以实际表为准）；无空行/注释 |
+| `crates/nekooffice-localization/tests/fixtures/slice_baselines/90_pdf.ids.txt` | 新增 | 同序 30 行；append-only baseline |
+| `crates/nekooffice-localization/src/message_keys_note_export_print.rs` | 新增 | ≤260；`note.export.*` 键 |
+| `crates/nekooffice-localization/src/message_criticality_note_export_print.rs` | 新增 | ≤120；全 false |
+| `crates/nekooffice-localization/src/builtin/note_export_print/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs` | 新增 | 每语言 ≤240；六语言精确条目 |
+| `crates/nekooffice-localization/src/message_keys.rs` | 修改 | +≤5；委托调用 |
+| `crates/nekooffice-localization/src/message_criticality.rs` | 修改 | +≤5；委托调用 |
+| `crates/nekooffice-localization/src/message_metadata.rs` | 修改 | +≤8；两个 argument schema |
+| `crates/nekooffice-localization/src/lib.rs` | 修改 | +≤4；mod 声明 |
+| `crates/nekooffice-localization/src/builtin/mod.rs` | 修改 | +≤2；mod 声明 |
+| `crates/nekooffice-localization/src/builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` | 修改 | 各 +≤2；`entries.extend` |
+| `crates/nekooffice-localization/tests/note_export_print_contract.rs` | 新增 | ≤600；六语言/键/参数/criticality/slice/baseline |
+
+现有 `message_keys.rs`（462）、`builtin/en.rs` 等已超过 400 的共享文件属于既有登记例外；本片只增加委托/挂载行，不借机重排/压缩，也不新增例外。若共享基线的 `wc -l` 已逼近 600 硬上限，停止并回报。
+
+### 7.4 依赖/锁变更白名单与实施前 HOLD（主审决定 3）
+
+已确认 `cairo-rs = 0.22.11` 与 `pangocairo = 0.22.9` 均在既有 `Cargo.lock` 中；本片只允许以下依赖变更，且**实施前 HOLD 待主审批准**，批准前不得修改 `Cargo.toml`/`Cargo.lock`：
+
+| 文件 | 允许变更 | 禁止/停止条件 |
+|---|---|---|
+| `crates/nekooffice-platform/Cargo.toml` | 在 Linux target dependencies 增加直接边 `cairo-rs = { version = "=0.22.11", features = ["pdf"] }` 与 `pangocairo = "=0.22.9"` | 不新增任何其它 dependency；不改 workspace/其他 crate 的 manifest；不切 feature 到不存在的版本 |
+| `Cargo.lock` | 仅允许 `nekooffice-platform` package dependencies 列表增加 `cairo-rs` 与 `pangocairo`（若 Cargo 因直接边重写该段） | 不新增/升级/删除任何 `[[package]]` 或版本；若出现其它 diff、网络抓取或锁变化，停止并回报主审 |
+
+- 不允许以外部 Chrome、WebView、PDF.js、Electron、LibreOffice/TeX 进程或 shell 替代 Pango/Cairo（主审决定 3）。
+- HOLD 解除前，设计复审仍可进行；解除后先落最小依赖变更并 fresh 跑 lock/offline build，再继续代码实现。
+
+## 8. 测试矩阵
+
+### 8.1 平台与纯逻辑
+
+| 域 | 用例 |
+|---|---|
+| 文档/映射 | 空 body、空白 body、标题 1–6、段落、strong/emphasis/strike/underline/inline code、代码块、引用（含嵌套/alert）、有序/无序/嵌套列表/任务复选框、rule、table 行（表头/多列）、inline/display math 文本、图片 alt、链接标签、脚注引用/内容、`Details`（open/closed 都输出 summary+children）、`Highlight`/`TextStyle` 保留内容、`Superscript`/`Subscript`/`Small` 保留文本、HTML 片段、MDX JSX/表达式、嵌套 `Custom`（children/content/text 由公共 `Block::plain_text()`/`Inline::plain_text()` 递归）文本回退、未知 Custom/Block/Inline 回退、`ColumnAlign` 映射；`MarkdownOptions` 精确冻结（MD/MDX mdx 差异）；不访问文件/URL；从 `body` 而非 `assembled`；不改变输入 |
+| 布局/分页 | A4 尺寸/边距；单页/多页边界；长段落换行；长代码行；CJK/中英混排；空块；标题不产生 NaN/负坐标；页数上限 `MAX_PDF_PAGES`；页面坐标递增；相同输入产生相同页数/布局 |
+| PDF 产物 | `%PDF` 头、非空、`%%EOF`；页数与 layout 一致；`MAX_PDF_BYTES` 超限返回 `TooLarge` 且无 artifact；Pango/Cairo 失败返回 `RenderFailed`；无临时文件；`PdfExportArtifact`/`PdfPreviewPage` Clone 后内容相等且 Debug 仅显示长度/页数/尺寸（无路径/正文/像素）；不嵌入链接/附件/脚本 |
+| 预览 | 页 0/末页/越界 `InvalidPage`；`rgba.len() == width*height*4`；尺寸与 A4 96 DPI 一致；非空页有非零像素；不同页图像不同；预览页数与 PDF 页数一致；页面内容像素/文本不落盘 |
+| 取消/失败 | 预取消立即 `Cancelled`；取锁前/获取锁后/每页前/块/行检查点取消；**等待 Mutex 锁不可取消**（锁释放后才返回 Cancelled，不测试/不承诺立即取消）；测试 hook 注入失败后无 PDF/预览泄漏（无 panic）；取消不产生部分文件；空/超页/超字节错误映射 |
+| 并发 | 两个请求同时进入 `LinuxPdfExport` 时串行；一个取消不污染另一个；两请求结果页数与内容独立；无共享可变状态；并发结束后无残留线程/文件 |
+| 预览白底/像素 | PDF 页面首操作铺纯白不透明底；ImageSurface 首操作铺纯白；已知像素测试（白底、黑色文本、rule 像素）断言采样颜色；synthetic ARGB32（含 alpha 128 半透明色）转 straight RGBA 的反预乘单测；页图 alpha 全 255；`width/height=794/1123`、stride 处理、`rgba.len()==w*h*4`；非 `ARgb32` 返回 `RenderFailed` |
+| 存储 `.pdf` 纯协议（无 IO） | `new_pdf` 大小写扩展/相对/根/`..`/`.`/空段/NUL/尾斜杠/超长叶/非 UTF-8；`SelectedFileWriteRequest` 8 MiB；`.md`/`.tex` 目标交叉拒绝 `.pdf`（纯路径/请求层，不调用 `LinuxSelectedFilePort`） |
+| 平台 `.pdf` 真实 create-only | `linux_selected_file::tests::pdf` 通过真实 `LinuxSelectedFilePort` 在 target 独占 fixture：新建 `.pdf`（小/空/8 MiB 边界）、已存在、父缺失/非目录、symlink、权限（非 root）、取消、普通文件/目标冲突；`.md`/`.tex` 正常路径不回归 |
+| Print 映射 | 每个 `PrintServiceOutcome`/`PrintServiceFailure`/`PrintTempCleanup` 精确映射；`Submitted` 不等于完成；Cancelled 只在 spawn 前；`SubmissionUnknown` 不自动重试；cleanup Failed 追加警告；标题净化控制字符/256 字节/空；`lp` exit nonzero（含无 default destination）→ `ServiceRejected` → `NoteExportPrintRejected`；不改变导出文件 |
+
+### 8.2 App 状态/UI/失败路径
+
+| 域 | 用例 |
+|---|---|
+| 打开/门控 | 仅 active MD/MDX 可开；TeX/Home 无按钮；prompt/IME/保存/打开/另存/历史/回收站/另一个 export 时禁用；无 `pdf` port 不显示按钮；点击捕获 session_token/snapshot；`CapturedNoteExport.kind` 必须来自 `TabSnapshot.format.writer()`：新建 MDX、重命名后 `title_kind=Literal` 的 MDX、磁盘打开后 `Literal` 的 MDX 都得到 `NoteKind::Mdx`；MD、非 Note/无 active 拒绝；`note_export_binding_current` 校验 OpenId/revision/format/tab 与 `raw_title`，重命名后 stale 拒绝（即使 revision 未变），篡改绑定拒绝；重复点击/过期 token 不重开；`AppProps`/`ExportPrintPorts` equality 指针测试（同 Arc 等、换 Arc 不等、None/Some 不等、端口变化使 props 不等）；`ExportPrintPorts` Debug 只含 `pdf_present/print_present`，不泄漏 trait object |
+| Preparing/翻页取消 | `Preparing` 无假页；关闭/Escape 置位 `prepare_cancel`、token 递增、迟到渲染/页 0 结果不显示；快速翻页递增 page_request，旧页结果丢弃；旧 page_cancel 不会取消新页；关闭/重开后旧结果不显示；失败/空/超页/超大显示正确 MessageId 并允许关闭 |
+| 导出与默认名 | 对话框默认名用 `export_default_filename(title)`（`a/b`、`a\b`、`.`/`..`、控制/NUL、CJK/emoji 截断、空 → Untitled.pdf，最终仍走 `new_pdf`）；对话框取消回到预览不写文件；`.pdf` 路径校验；`SelectedFilePort` 成功/目标存在/父缺失/非目录/symlink/权限/不支持/OS 错误/满盘 `Failed`/`Unavailable`/`Unconfirmed` 映射；写入期间 Close/Escape/窗口关闭先置位 `write_cancel` 并等 write_request 结算；迟到结果不应用；成功后保留文件且 note dirty/revision 不变；session_token/OpenId/revision 不匹配拒绝 |
+| 打印 | 未导出无 Print；导出后 Print；无 print port 不出现/禁用；pending 时 Cancel 置位 `print_cancel`；`Submitted`/`Cancelled`/`Unknown`/各 `Failed`/cleanup Failed 精确反馈；`lp` 无 default destination 映射到 Rejected 文案；打印失败不删除导出文件；Submitted/Unknown 不重复自动提交；print_request 旧结果迟到丢弃；导出后再次导出替换打印源并保留旧文件 |
+| 窗口关闭 pending | `bind_window_close_ready` 只在 `app_view` 构造阶段安装一次、由 `Stored<bool>` 幂等守卫，重复渲染/content 求值不重复执行 effects；`on_close_press` 在预览打开时先走 `export_print_window_close_gate`，不提前 `reset_diagnostic_copy`/`invalidate`/`close_requests`；`Preparing`/翻页/ChoosingTarget 立即关闭预览并置 `window_close_ready`；`Writing`/`Printing` 记 `pending_close=CloseWindowAfterSettle`、等对应 request 结算：仅 Writing `Created` 或 Printing `Submitted`(cleanup 正常) 自动关窗，其余含 `Unconfirmed`/`SubmissionUnknown`/`Cancelled`/`Failed`/cleanup Failed 均清 `pending_close`、保留预览并显示警告，需再次显式关闭；`bind_window_close_ready` 单一 effect 消费 ready 后调用 startup_migration 提供的 effects 闭包；实际 `dispose(engine_startup)` 仍在 `on_open_change` 且只调用一次，不重复；迟到结果不执行关闭 |
+| 模态/键盘/焦点 | Escape、Close、窗口关闭；预览打开时所有既有 shortcut 不可达；后台按钮不可点；焦点圈定；关闭后焦点回触发按钮/编辑器；Settings/关闭提示被预览阻挡；无障碍名称/`test_id` 六语言 |
+| 只读来源 | Note 磁盘源文件 chmod 0444（或现有只读打开路径）：进入 Note、编辑内存快照（如现有 UI 允许）、预览、导出到另一可写路径；源文件字节/mode 不变；不尝试覆盖源；不把导出成功当作保存 Note；本片不实现 Office Protected View/权限密码 |
+| 本地化 | 30 个新 ID 六语言精确字符串；无参数/参数 schema；critical=false；`Close` 仍 critical；缺失 catalog 非 critical 行为；slice/baseline 同序且只追加；复用 `NoteCopy*` 不变 |
+| 资源/边界 | 8 MiB PDF、200 页、空/超大/取消；不修改 Note/历史/回收站；无临时 PDF/PNG；无 network；无子进程（除打印时 `lp` 由既有 seam 启动）；发送/取消后 worker 不泄漏状态 |
+
+### 8.3 验收命令（实现后、fresh）
+
+```bash
+export CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"
+export CARGO_NET_OFFLINE=true
+cargo fmt --manifest-path Cargo.toml --all -- --check
+cargo clippy --locked --offline --workspace --all-targets -- -D warnings
+cargo test --locked --offline -p nekooffice-storage --test selected_file
+cargo test --locked --offline -p nekooffice-platform --lib linux_selected_file
+cargo test --locked --offline -p nekooffice-platform --test pdf_export
+cargo test --locked --offline -p nekooffice-platform --all-targets
+cargo test --locked --offline -p nekooffice-localization --test note_export_print_contract
+cargo test --locked --offline -p nekooffice-app --lib export_print
+cargo test --locked --offline -p nekooffice-app --test note_export_print
+cargo test --locked --offline --workspace --all-targets
+cargo test --locked --offline --workspace --doc
+cargo build --locked --offline --workspace --all-targets
+```
+
+另需手工/独立证据命令（不计入单测自动通过）：
+
+```bash
+# 在 ignored target 下生成本片证据；使用系统 pdftotext/pdfinfo 独立核对 PDF
+pdfinfo "$PDF"          # Pages/size/Page size 等
+pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其他文件内容
+```
+
+若 `pdfinfo`/`pdftotext` 缺失，必须记录 blocked，不能以字节头冒充“重开回读”；平台单测仍至少断言 `%PDF`/页数/布局/预览契约。
+
+## 9. 真窗证据矩阵（Linux GTK4；Wayland 与 X11 分开）
+
+本片必须有**真实主窗口**证据，Headless 不算真窗。证据放 `apps/desktop/src-tauri/target/nko-pdf-export-print-evidence/`（ignored），记录真实 binary、数据根、截图、AT-SPI/无障碍 `test_id`/本地化文本、进程/文件前后哈希与日志；不上传。Wayland 必须是真实合成器会话（当前 KWin virtual，非 XWayland/Xvfb），X11 必须是独立 Xvfb + bwrap 运行，两者不能互相替代。数据/证据目录与 package root 分离；不读取/不修改真实用户数据。保存对话框若需驱动，走真实 GTK/AT-SPI 或 xdotool 路径；不能用 Headless 冒充真窗。
+
+| 场景 | Wayland 真实合成器 | X11（Xvfb + bwrap） |
+|---|---|---|
+| 入口与 note 快照 | 主窗打开/新建 MD 与 MDX；`note-export-pdf` 可见且可用；TeX 页无此按钮；点击后模态标题/准备文案出现；正文、dirty、revision 前后一致；无文件/临时 PDF；关闭回编辑器，焦点归还 | 同左，独立运行、截图/AT-SPI 名称与窗口树；记录 960×640 及至少一档更窄视口无裁剪/溢出 |
+| 实际页面预览（非假占位/同排版重绘） | 输入英文+CJK+标题/列表/粗体/代码块；等待真实页面图；断言白底不透明、图像非空白、页数/`Page x of y`、文本提示；多页 Note 上/下页切换后图像变化；单页/多页边界按钮状态；无外部进程/无网络 | 同左；独立截图，AT-SPI 读取本地化文本；记录图像/RGBA 非空、alpha=255/白底证据与页数 |
+| 导出成功与读回 | 在模态点击导出→真实保存对话框选 ignored target 下新 `.pdf`；文件 `%PDF`，`pdfinfo` 页数与预览一致，`pdftotext` 含输入文本；原文/旧目标 hash 不变；note dirty/revision 不变；成功文案；点击 Print 仅在成功后出现 | 同左独立运行；路径/文件名/对话框截图、`pdfinfo`/`pdftotext` 日志；无旧文件覆盖 |
+| 不覆盖/失败/取消 | 先放同名文件→导出显示 exists 文案且目标字节不变；取消对话框→无新文件；只读/无权限目录（非 root）显示明确错误；关闭模态/取消准备（慢长 Note）→无文件、无迟到页图；关闭后再次打开新 token 正常 | 同左独立 X11；记录目标 hash、目录列表、状态文本/失败截图 |
+| 只读源 Note | 将已打开的 Note 源文件置为只读（或使用只读来源），确认预览/导出到新路径仍成功；源文件字节/权限位/链接计数不变；不出现保存成功或改写源提示；本片不新增 Protected View/加密 | 同左独立 X11；记录源/目标 `stat`/SHA-256；只做本片范围，不宣称 Office 级只读保护 |
+| 打印路径 | 导出成功后点击 Print：本机无 default CUPS 时真实 `lp` 路径返回失败文案且导出 PDF 仍在；若提供受控 CUPS destination（前置）则记录 pending→Submitted、queue/job 证据与失败保留副本；无 destination 时不得伪造 Submitted | 同左独立 X11；记录 `lpstat`/队列/进程/导出副本 hash；无受控 CUPS 则明确 blocked，不写 E-68 通过 |
+
+- 每后端每个成功场景至少记录：真实 binary 路径/启动方式、独立 data root、模态前后截图、AT-SPI 树中 `test_id` 与六语言文本、目标文件 `stat`/SHA-256、`pdfinfo`/`pdftotext` 输出、进程/临时目录检查、退出码。字体缺失/不可用等环境限制如实记录。
+- 关闭/取消场景必须确认没有遗留预览像素/PDF 临时文件、没有多余 worker/渲染进程（打印除外：仅由既有 `lp` seam 启动）。
+- **打印成功的真窗证据是环境前置（主审决定 2 已接受 pending）**：当前 `lpstat -p -d` 无 destination/default。实现卡可完成真实代码与失败路径证据；成功路径标注 pending，必须等受控 CUPS 测试队列或测试 destination，且不得以 fake runner 代替，仍不得宣称 E-68。
+
+## 10. 回退、风险、已接受决定与仍未完成
+
+### 10.1 回退顺序（低风险）
+
+单/小提交（建议按 `feat:` 平台、`feat:` app、`test:`、`feat:` localization 分包），不涉及持久化迁移、数据库、用户数据模型或签名：
+
+1. 撤销 app `NoteUi`/`note_editor` 按钮、模态挂载、`AppProps`/`identity`/`wiring` 接线与 `export_print` 模块；
+2. 删除 `90_pdf.ids`、baseline 与 localization key/criticality/builtin 文件及委托行；
+3. 撤销 `SelectedFileTarget::new_pdf` 与 `.pdf` 测试；
+4. 删除平台 `pdf_export`/`linux_pdf_export` 模块、`lib.rs` re-export 与 `Cargo.toml`/`Cargo.lock` 直接依赖边；
+5. 不删除用户已导出的 PDF 文件（回退只释放内存能力；用户文件由用户处置）；不覆盖并发工作，不使用 `git reset/checkout/restore` 清除用户修改。
+
+### 10.2 风险、已接受决定与开放问题（按主审决定标注）
+
+1. **文本保真（已接受，主审决定 1）**：主审已接受本片窄范围：Note MD/MDX 文本布局（公式/图片/表格按源文本或 alt 文本显示并提示），不冒充完整 Markdown/数学/图片渲染；提示文案必须可见。不再列为开放裁定项。
+2. **系统字体依赖（剩余风险）**：Pango 使用 fontconfig 字体；CJK 结果依赖宿主字体，未接入随包 Noto CJK。预览是同排版重绘而非 PDF 字节光栅化：若两次布局之间系统字体/fontconfig 改变而 page_count 不一致，必须返回 `RenderFailed` 而不是显示不同页；若产品要求随包字体/确定字形，需要后续 font adapter/字体包接线；本片不得伪装跨环境一致。
+3. **打印成功证据（已接受，主审决定 2）**：当前环境无 CUPS destination/default，成功真窗证据标注为 **pending**；不得以 fake runner 代替真实打印成功。实现仍完成真实代码、失败/取消/cleanup 与 `lpstat` 证据，直到受控队列可用。
+4. **打印功能边界（已接受，主审决定 1/2）**：`printer=None` 默认打印机路径已明确；无 printer/paper 选择、无打印对话框、无队列完成、无后代进程终止保证；只完成“已成功导出的 Note PDF 副本”的提交。不列为开放裁定项；仍不冒充 E-68。
+5. **模态交互复杂度（剩余风险）**：预览需成为高于 Settings/close-prompt/history 的 Escape owner，并阻塞编辑/保存/切签/窗口关闭；实现前必须复用 `EscapeOwners`、`NoteModalBlock`、`close_requests` 的既有单点门，不新增散落的隐式状态；若共享文件预算触及 400，先拆分再继续。
+6. **Pango/Cairo 线程与字体映射（剩余风险）**：渲染器仅在 worker 中调用、用内部 Mutex 串行；**等待 Mutex 锁也是不可取消延迟（P2-3）**，cancel 只在取锁前/取锁后/页/块/行检查，不能保证取消立即返回；测试不得要求锁等待被取消打断。若运行时证实 Pango 默认字体映射不能安全跨线程，必须改用专用渲染线程，不改 UI/状态机，也不引入 unsafe。
+7. **依赖/锁边界（已决定，主审决定 3；实施前 HOLD）**：`cairo-rs`（`pdf` feature，0.22.11）与 `pangocairo`（0.22.9）确在既有 lock 内；允许按 §7.4 增加直接边，但实施前 HOLD 待主审批准并逐项核对锁变更；不处理许可证判断，不允许 Chrome/WebView/PDF.js。
+8. **工作树脏状态与共享交接（剩余风险）**：当前工作树含并行 engine-startup/localization 等未提交改动；本片实现必须等集成 owner 冻结并串行交接 localization、note 共享文件、`app.rs`/`wiring.rs` 后再落盘，不能把别人的半成品卷进提交。`90_pdf.ids` 的编号（20/30/40/50/60/70/80 已分配，本片固定 90）与 baseline 以交接后规则为准。
+9. **真窗自动化（剩余风险）**：Wayland/X11 的 GTK 保存对话框/键盘路径自动化若受环境限制，必须记录 blocked 证据，不得用 Headless 截图代替；打印成功按主审决定 2 标为 pending。
+10. **8 MiB/200 页上限（剩余风险）**：与现有 selected-file 上限对齐，但可能拒绝超长 Note；超过时明确报错且不写部分文件。后续若要支持更大的导出，需单独评估内存/磁盘/超时策略。
+
+### 10.3 明确仍未完成（不得写成本片结论）
+
+- **NKO-125**：DOC/Sheets/Slides/PDF 的格式 owner 导出 API、多格式 E-67、原生 print service/对话框与 E-68 全部未完成。
+- **NKO-126/903/011**：PDF 打开、查看、批注、Draw 对象编辑、受限保存、原件/别名拒绝、E-57 均未开始/未验证。
+- **NKO-116/120**：真实 LOK worker 隔离资格、生产 LOK/view 接线仍未完成；本片不启动 worker。
+- **NKO-108/TeX**：不涉及 TeX 编译/预览；不改变 TeX 方向状态。
+- **跨平台**：仅 Linux GTK4；Windows/macOS 不推断。
+- **NKO-121 个性化热切换**：本片只使用当前 locale snapshot；不完成主题/语言/字体跨视图热切换验收。
+- **边界 checklist（复核用）**：不完成 E-57/E-67/E-68；不宣称 PDF 不可编辑；不宣称 Office 式 `File > Print`、打印机/纸张/份数设置、Protected View 或受保护 PDF。
+
+## 11. 结论边界
+
+本提案只冻结一个 **真实主窗口可达的 Note MD/MDX PDF 文本版面导出/预览/已导出副本打印**首片：它提供真实页面图像预览、真实 PDF 文件创建、真实的 `PrintServicePort` 调用路径和分阶段失败/取消/并发/陈旧处理；它不是 PDF/Draw 会话、不是多格式导出、不是 E-57/E-67/E-68 完成。主审决定 1–5 已写入；仍需非作者设计复审、依赖直接边 HOLD 批准、实现、非作者代码复审与 Wayland/X11 真窗证据；没有 fresh 输出不得声称完成。
+
+
+## 12. 修订记录
+
+### 2026-12-26 · 响应 `review-1.md`（首轮非作者复审 NO-GO）
+
+- **P1-1 `AppProps` PartialEq/可见性**：`ExportPrintPorts` 改为 `pub`、字段 `pub`、手写指针比较 `PartialEq` 与脱敏 `Debug`；`with_export_print_ports` 统一 `pub`；明确在真实手写 `AppProps::eq` 加入 `&& self.export_print_ports == other.export_print_ports`；补 equality 测试与 `ports.rs`/`app.rs` 预算。
+- **P1-2 会话状态/窗口关闭**：新增 `prepare_cancel`/`page_cancel`/`write_cancel`/`print_cancel`、`page_request`/`write_request`/`print_request`、`session_token`、`pending_close=CloseWindowAfterSettle`、`window_close_ready`；冻结每个阶段取消/清理规则；`on_close_press` 副作用改为在 `export_print_window_close_gate` 之后由 `export_print/wiring.rs` 的 `bind_window_close_ready` 单一 effect 执行，effects 闭包在 `startup_migration/wiring.rs` 构造（只含原三项副作用；`on_open_change` dispose 不变）；补 Preparing/翻页/Writing/Printing/迟到结果/窗口关闭测试。
+- **P1-3 `.pdf` 真实 create-only 测试位置**：storage `tests/selected_file/pdf.rs` 限定为纯协议（`new_pdf`/请求/`.md`/`.tex` 拒绝，无 IO）；真实 create/存在/父缺失/非目录/symlink/权限/取消/普通文件测试移入 `crates/nekooffice-platform/src/linux_selected_file/tests/pdf.rs`，更新 `tests.rs` 与白名单/预算/验收命令 `cargo test -p nekooffice-platform --lib linux_selected_file`。
+- **P1-4 默认文件名**：新增 `export_print/filename.rs` 纯函数 `export_default_filename(title)`，冻结替换/删除路径分隔符、NUL/控制字符、trim、`.`/`..` 拒绝、UTF-8 边界 ≤251 字节 stem + `.pdf`、空回退 `Untitled.pdf`，并补边界/UTF-8/控制字符测试；仍经 `new_pdf` 校验。
+- **P2-1 环境读取**：改正为 `LinuxLpPrintService::new()` 构造时调用 `select_system_temp_base_from_env()` 一次快照 `XDG_RUNTIME_DIR`/`temp_dir`，测试用 `with_runner_and_temp_base`；应用层不额外读环境；Pango/fontconfig 使用系统字体配置。
+- **P2-2 同排版重绘/白底/RGBA**：明确预览不是 PDF 字节光栅化，而是同一 `PdfExportDocument` 同排版重绘；`render_preview_page(..., expected_page_count, ...)` 校验 `page_count` 不一致返回 `RenderFailed`；PDF/ImageSurface 均先铺不透明纯白；冻结 794×1123、straight RGBA/alpha=255、ARGB32 预乘→straight 转换与已知像素/反预乘测试；说明字体/fontconfig 变化限制。
+- **P2-3 参考挖掘/provider**：明确不引入 craft-pdf/Hayro/Krilla、不读取 PDF 字节；craft-pdf/独立 worker 留 NKO-126 后续评估；provider 仅 `LinuxLpPrintService`（`/usr/bin/lp`，`printer=None`），GTK4 `PrintOperation`/XDG portal 为独立 NKO-119/125 port，不做静默 fallback。
+- **P2-4 文案**：`NoteExportPreparing` 改 “Preparing PDF preview…” 等 PDF 预览措辞；`Print…` 仍只提交已导出副本。
+- **P2-5 无 default printer**：`ServiceUnavailable` 仅表示 print service 找不到/无法启动；`lp` 退出非零（含无 default destination）走 `ServiceRejected` → `NoteExportPrintRejected`；更新六语言文案与测试映射。
+- **P2-6 MarkdownOptions/AST**：冻结 `MarkdownOptions`（含 `mdx` 由 `NoteKind` 决定、`html/math/alerts/links/images=true`、`frontmatter/streaming/preserve_line_breaks=false`）；逐个冻结 Block/Inline 分支、`ColumnAlign`、`Details`、`Highlight`/`TextStyle`/上下标/`Small`、HTML/MDX/`Custom`/wildcard 回退；补对应测试。
+- **P2-7 API 完整性**：`PdfExportArtifact`/`PdfPreviewPage` 声明 `Clone`（Arc 克隆）与手写脱敏 `Debug`；冻结 794×1123 取整、straight RGBA/alpha=255、白底/尺寸规则。
+- **P2-8 官方引用/边界**：URL 统一为 `nko-office-reference-baseline/report.md` 的 S8/S9/S25/S1/S29/S33 当前基线 URL，保留访问日期 2026-12-26；补充非 Protected View/非受保护 PDF、不宣称 PDF 不可编辑、不宣称 Office `File > Print` 的 checklist。
+
+
+### 2026-12-26 · 响应 `review-2.md`（第二轮非作者复审 NO-GO）
+
+- **P1-1 NoteKind 来源**：`ExportSnapshot` 增加 `kind: NoteKind`；`open_export_print` 改由新增 `NoteSession::capture_active_note_export()` 从 `TabSnapshot.format.writer()` 取得 `Md/Mdx`（不读 `title_kind`），并捕获 `raw_title/body/revision`；`note_export_binding_current` 校验 OpenId/revision/format/tab 绑定；新增 `note_session_export.rs`（≤180）与 `note.rs` mod 白名单；补新建 MDX、重命名 MDX、磁盘打开 MDX（`Literal`）测试。
+- **P1-2 CustomNode 文本**：删除不存在的 `CustomNode::plain_text()` 调用；`Block::Custom(_)`/wildcard 改用公共 `Block::plain_text()`，`Inline::Custom(_)`/wildcard 改用公共 `Inline::plain_text()`；说明由公共 `Block::plain_text()`/`Inline::plain_text()` 递归 `content`/`children`/`text`；补 MDX JSX/表达式/嵌套 Custom 测试。
+- **P2-1 wiring 可见性**：明确 `export_print/wiring.rs` 仅提供 `bind_window_close_ready(note, effects)` 安装单一 effect，不访问 `pub(super)` 的 `DiscoveryUi`/`reset_diagnostic_copy`；`effects` 闭包在 `startup_migration/wiring.rs` 构造并捕获 `DiscoveryUi` clone；更新白名单/预算（`startup_migration/wiring.rs` +≤12、总 ≤399）。
+- **P2-2 dispose 位置**：按实际 `on_open_change` 更新：`dispose(engine_startup)` 保持在 `on_open_change`，不移动、不重复；ready effect 只执行原 `on_close_press` 的 `reset_diagnostic_copy`/`invalidate`/`close_requests`；更新 §4.5/测试/§12 描述。
+- **P2-3 `selected_file_pdf.rs`**：白名单预批准拆分文件 `crates/nekooffice-storage/src/selected_file_pdf.rs`（≤140，仅 `.pdf` target 校验、无 IO），并要求实现前重取 `selected_file.rs` 的 `wc -l`；不扩大预算。
+- **P2-4 pending close 未知结果**：明确仅 Writing `Created` 或 Printing `Submitted`(cleanup 正常) 才随用户关闭意图自动关窗；`Unconfirmed`、`SubmissionUnknown`、`Cancelled`、`Failed`、cleanup Failed 等清除 `pending_close`、保留预览并显示对应反馈/警告，不置 `window_close_ready`，需用户再次显式关闭；补测试。
+- **P2-5 PartialEq/Debug 示例**：改为 `let pdf_equal = ...; let print_equal = ...; pdf_equal && print_equal`，给出 `impl fmt::Debug for ExportPrintPorts`（只显示 `pdf_present/print_present`）；补 Debug 测试。
+
+
+### 2026-12-26 · 第三轮非作者复审 GO 的 3 个 P2 收口
+
+- **P2-1 标题参与 binding**：`note_export_binding_current` 除 OpenId/revision/format.writer/tab 外，必须比较 `captured.title == tab.raw_title`；`rename` 不增 revision 但会使旧预览绑定 stale；测试补“预览后重命名（revision 不变）→ stale 拒绝”，默认文件名/打印标题只使用捕获的旧标题（不会被当作当前标题）。
+- **P2-2 close-ready effect 只安装一次**：`bind_window_close_ready` 调用移到 `startup_migration/wiring.rs` 的 `app_view` 构造阶段（不在 `content` 回调内），并以 `ExportPrintUi.window_close_effect_installed: Stored<bool>` 幂等守卫，重复调用 no-op；测试重复 content 渲染/重复绑定不会重复执行 `reset_diagnostic_copy`/`invalidate`/`close_requests`。
+- **P2-3 Mutex 等待不可取消**：在 §4.2/§10.2/测试矩阵明确 `Mutex::lock` 等待是不可取消延迟；取消只在取锁前、取锁后、页/块/行检查，不承诺取消立即返回；测试不误期锁等待被 `CancelFlag` 打断（锁释放后才返回 `Cancelled`/丢弃迟到结果）；如需可取消等待另立设计。
+
 ### 2026-12-26 · NKO-120[LOK release 内核/glibc 2.28 可行性 + legacy syscall 静态分析]（报告 nko-lok-release-kernel-feasibility；不完成 NKO-120/116）
 
 - **容器/环境**：Docker 29.10.2 可用（daemon/overlayfs，国内镜像源可用），无本地镜像；podman/buildah 缺失，systemd-nspawn/chroot 存在；已拉取 `almalinux:8@sha256:8b469a3a…`（压缩 69.3MiB / 未压缩 284.5MB，保留在 docker 供后续复用）；容器内只有 dnf/curl/rpm，dnf makecache 在 90–150s 探针中超时未下载/安装；未构建完整 `ely-office-linux-build` 镜像；主机 Rust 1.100.1 可在 Alma8 容器运行（GLIBC≤2.17）。
