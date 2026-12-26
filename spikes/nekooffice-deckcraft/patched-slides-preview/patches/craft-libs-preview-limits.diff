@@ -140,7 +140,7 @@
  
 -pub use package::{LIMITS, MAX_ENTRIES, MAX_INFLATE_WORK, MAX_PART, MAX_TOTAL, MAX_XML_PART};
 +pub use package::{LIMITS, MAX_ENTRIES, MAX_INFLATE_WORK, MAX_PART, MAX_TOTAL, MAX_XML_PART, Package};
-+pub use preview_limits::ModelLimits;
++pub use preview_parts::ModelLimits;
  pub use read::MAX_TAG_BYTES;
  
  use std::sync::Arc;
@@ -218,7 +218,7 @@
              Err(e) => {
 --- a/crates/pptx/src/preview_limits.rs
 +++ b/crates/pptx/src/preview_limits.rs
-@@ -0,0 +1,417 @@
+@@ -0,0 +1,397 @@
 +//! Strict model-budget audit over the real relationship graph, before model construction.
 +
 +use std::collections::{HashMap, HashSet, VecDeque};
@@ -229,27 +229,7 @@
 +use crate::Error;
 +use crate::package::Package;
 +
-+/// Presentation model budgets for the strict read-only preview. OPC entry/byte limits live in
-+/// `craft_opc::Limits`; this struct covers the model that would otherwise be built.
-+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-+pub struct ModelLimits {
-+    pub max_slides: usize,
-+    pub max_shapes_per_slide: usize,
-+    pub max_shapes_total: usize,
-+    pub max_text_bytes_per_slide: usize,
-+    pub max_text_bytes_total: usize,
-+    pub max_media_bytes: u64,
-+    pub max_chart_points: usize,
-+    pub max_chart_decode_bytes: usize,
-+    pub max_kept_parts: usize,
-+    pub max_kept_total_bytes: usize,
-+    pub max_tag_bytes: usize,
-+    pub max_embedded_fonts: usize,
-+    pub max_embedded_font_bytes: usize,
-+    pub max_raw_bytes: usize,
-+}
-+
-+use crate::preview_parts::{KEPT_RELS, Role, count_shapes, keepable, norm, require_dir, require_exact, require_media};
++use crate::preview_parts::{KEPT_RELS, ModelLimits, Role, count_shapes, keepable, norm, require_dir, require_exact, require_media};
 +
 +pub(crate) struct Audit<'a> {
 +    pub(crate) pkg: &'a Package,
@@ -638,13 +618,33 @@
 +}
 --- a/crates/pptx/src/preview_parts.rs
 +++ b/crates/pptx/src/preview_parts.rs
-@@ -0,0 +1,144 @@
+@@ -0,0 +1,170 @@
 +//! Shared graph-role and XML counting helpers for the strict preview audit.
 +
 +use craft_opc::normalize;
 +use craft_xml::{El, Local, value};
 +
 +use crate::Error;
++
++/// Presentation model budgets for the strict read-only preview. OPC entry/byte limits live in
++/// `craft_opc::Limits`; this struct covers the model that would otherwise be built.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct ModelLimits {
++    pub max_slides: usize,
++    pub max_shapes_per_slide: usize,
++    pub max_shapes_total: usize,
++    pub max_text_bytes_per_slide: usize,
++    pub max_text_bytes_total: usize,
++    pub max_media_bytes: u64,
++    pub max_chart_points: usize,
++    pub max_chart_decode_bytes: usize,
++    pub max_kept_parts: usize,
++    pub max_kept_total_bytes: usize,
++    pub max_tag_bytes: usize,
++    pub max_embedded_fonts: usize,
++    pub max_embedded_font_bytes: usize,
++    pub max_raw_bytes: usize,
++}
 +
 +pub(crate) const TAG_PAIR_COST: usize = std::mem::size_of::<(String, String)>();
 +
@@ -768,9 +768,15 @@
 +/// Decoded chart slots following the parser: each standard cache and each `cx:lvl` expands by
 +/// `max(ptCount, max(pt.idx)+1)` (fractional/whitespace numbers via `to_u32_lossy`), and the chart
 +/// itself counts one slot. Caches/levels are summed before the presentation-wide budget applies.
++fn direct_value_slot(el: &El) -> usize {
++    let container = matches!(el.local(), "tx" | "cat" | "xVal" | "val" | "yVal" | "bubbleSize" | "plus" | "minus");
++    let cached = ["strCache", "numCache", "strLit", "numLit", "multiLvlStrCache"].iter().any(|name| el.find(Local(name)).is_some());
++    usize::from(container && el.child(Local("v")).is_some() && !cached)
++}
++
 +pub(crate) fn count_chart_slots(root: &El) -> usize {
 +    fn walk(el: &El) -> usize {
-+        let mut n = 0usize;
++        let mut n = direct_value_slot(el);
 +        if matches!(el.local(), "strCache" | "numCache" | "strLit" | "numLit") {
 +            n = n.saturating_add(cache_slots(el));
 +        } else if el.local() == "lvl" {
@@ -785,7 +791,7 @@
 +}
 --- a/crates/pptx/src/preview_scans.rs
 +++ b/crates/pptx/src/preview_scans.rs
-@@ -0,0 +1,266 @@
+@@ -0,0 +1,262 @@
 +//! Category scans over loaded XML and relationships for the strict preview audit.
 +
 +use std::collections::HashMap;
@@ -971,7 +977,13 @@
 +            if *parts > self.limits.max_kept_parts || *bytes > self.limits.max_kept_total_bytes {
 +                return Err(Error::Limit("kept parts".into()));
 +            }
-+            let targets: Vec<String> = self.pkg.rels(part).list.into_iter().filter(|r| !r.external).map(|r| r.target).collect();
++            let mut targets = Vec::new();
++            for rel in self.pkg.rels(part).list {
++                if rel.external {
++                    return Err(Error::Unsupported(format!("external chart sidecar relationship {} is not allowed in preview", rel.kind())));
++                }
++                targets.push(rel.target);
++            }
 +            for target in targets {
 +                let _ = self.copy_chart_part(&target, parts, bytes, seen, depth + 1)?;
 +            }
@@ -980,18 +992,8 @@
 +    }
 +
 +    pub(crate) fn scan_raw_xml(&mut self, root: &El) -> Result<(), Error> {
-+        fn opaque_frame(el: &El) -> bool {
-+            let Some(gd) = el.path(&[Local("graphic"), Local("graphicData")]) else {
-+                return true;
-+            };
-+            let uri = gd.attr_local("uri").unwrap_or("");
-+            !(uri.ends_with("/diagram") || gd.child(Local("tbl")).is_some() || gd.child(Local("chart")).is_some())
-+        }
 +        fn walk(el: &El, audit: &mut Audit<'_>) -> Result<(), Error> {
-+            if el.local() == "extLst" {
-+                audit.add_raw_len(el.to_xml().len())?;
-+            }
-+            if el.local() == "graphicFrame" && opaque_frame(el) {
++            if matches!(el.local(), "extLst" | "graphicFrame" | "scene3d" | "sp3d") {
 +                audit.add_raw_len(el.to_xml().len())?;
 +            }
 +            for child in el.elements() {

@@ -74,6 +74,17 @@ mod tests {
         *bytes = text.replace(old, new).into_bytes();
     }
 
+    fn replace_first_in_part(
+        entries: &mut BTreeMap<String, Vec<u8>>,
+        part: &str,
+        old: &str,
+        new: &str,
+    ) {
+        let bytes = entries.get_mut(part).expect("fixture part");
+        let text = String::from_utf8(std::mem::take(bytes)).expect("UTF-8 part");
+        *bytes = text.replacen(old, new, 1).into_bytes();
+    }
+
     fn add_rel(
         entries: &mut BTreeMap<String, Vec<u8>>,
         rels: &str,
@@ -768,6 +779,49 @@ mod tests {
             &rezip(&entries),
             &PreviewLimits::strict(),
         ));
+
+        // A failed chart (relationship target missing) still keeps the raw graphicFrame XML.
+        let mut entries = unzip(&base);
+        let big = "C".repeat(5 * 1024 * 1024);
+        let frame = format!(
+            r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="902" name="MissingChart"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rIdMissing"/><x:big xmlns:x="urn:x">{big}</x:big></a:graphicData></a:graphic></p:graphicFrame>"#
+        );
+        insert_before(&mut entries, "ppt/slides/slide1.xml", "</p:spTree>", &frame);
+        assert_resource_limit(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        // A failed SmartArt (no relIds) also falls back to raw Opaque XML.
+        let mut entries = unzip(&base);
+        let big = "D".repeat(5 * 1024 * 1024);
+        let frame = format!(
+            r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="903" name="FailedDiagram"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram"><x:big xmlns:x="urn:x">{big}</x:big></a:graphicData></a:graphic></p:graphicFrame>"#
+        );
+        insert_before(&mut entries, "ppt/slides/slide1.xml", "</p:spTree>", &frame);
+        assert_resource_limit(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        for (tag, big) in [
+            ("scene3d", "E".repeat(5 * 1024 * 1024)),
+            ("sp3d", "F".repeat(5 * 1024 * 1024)),
+        ] {
+            let mut entries = unzip(&base);
+            replace_first_in_part(
+                &mut entries,
+                "ppt/slides/slide1.xml",
+                "<p:spPr></p:spPr>",
+                &format!(
+                    r#"<p:spPr><a:{tag} xmlns:a="urn:a"><a:big>{big}</a:big></a:{tag}></p:spPr>"#
+                ),
+            );
+            assert_resource_limit(import_preview_report(
+                &rezip(&entries),
+                &PreviewLimits::strict(),
+            ));
+        }
     }
 
     #[test]
@@ -842,6 +896,66 @@ mod tests {
             b"<c:chartSpace xmlns:c=\"urn:c\"><c:numCache><c:ptCount val=\"1\"/></c:numCache></c:chartSpace>".to_vec(),
         );
         assert_resource_limit(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+    }
+
+    #[test]
+    fn chart_direct_v_fallback_counts_series_values() {
+        let base = sample_pptx();
+        let mut xml = String::from(r#"<c:chartSpace xmlns:c="urn:c"><c:chart><c:plotArea>"#);
+        for _ in 0..51 {
+            xml.push_str(r#"<c:barChart><c:barDir val="col"/>"#);
+            for _ in 0..1000 {
+                xml.push_str(r#"<c:ser><c:idx val="0"/><c:val><c:v>1</c:v></c:val></c:ser>"#);
+            }
+            xml.push_str("</c:barChart>");
+        }
+        xml.push_str("</c:plotArea></c:chart></c:chartSpace>");
+        let mut entries = unzip(&base);
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../charts/chart1.xml",
+            "ppt/charts/chart1.xml",
+            xml.into_bytes(),
+        );
+        assert_resource_limit(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+    }
+
+    #[test]
+    fn nested_chart_sidecar_external_relationship_is_rejected() {
+        let base = sample_pptx();
+        let mut entries = unzip(&base);
+        entries.insert(
+            "ppt/charts/_rels/chart1.xml.rels".into(),
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>"#.to_vec(),
+        );
+        add_rel(
+            &mut entries,
+            "ppt/charts/_rels/chart1.xml.rels",
+            "rIdEmbed",
+            "package",
+            "../embeddings/embed1.bin",
+            false,
+        );
+        entries.insert("ppt/embeddings/embed1.bin".into(), vec![1u8; 16]);
+        entries.insert(
+            "ppt/embeddings/_rels/embed1.bin.rels".into(),
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.invalid/embed" TargetMode="External"/></Relationships>"#.to_vec(),
+        );
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../charts/chart1.xml",
+            "ppt/charts/chart1.xml",
+            b"<c:chartSpace xmlns:c=\"urn:c\"><c:numCache><c:ptCount val=\"1\"/></c:numCache></c:chartSpace>".to_vec(),
+        );
+        assert_unsupported(import_preview_report(
             &rezip(&entries),
             &PreviewLimits::strict(),
         ));

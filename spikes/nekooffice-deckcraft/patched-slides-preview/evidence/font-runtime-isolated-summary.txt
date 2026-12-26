@@ -1,11 +1,6 @@
 exit=0
 rendered slide 1: 240x135 bytes=129600 non_blank=true
 strace_lines=1333
-syscalls:
-      1 +++
-      1 execve
-   1330 openat
-      1 write
 write_mode_openat_count=0
 non_read_only_openat_count=0
 libfontconfig_load_count=0
@@ -13,6 +8,8 @@ fontconfig_or_font_file_open_count=1307
 connect_socket_count=0
 clone_fork_vfork_count=0
 execve_count=1
-write_syscalls:
-2152089 write(1, "rendered slide 1: 240x135 bytes="..., 54) = 54
-non_read_only_opens:
+syscalls:
+      1 +++
+      1 execve
+   1330 openat
+      1 write
