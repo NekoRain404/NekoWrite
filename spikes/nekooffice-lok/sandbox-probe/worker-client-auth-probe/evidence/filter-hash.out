@@ -1,0 +1,4 @@
+8beccf5792d35da8a28105ff27e28f40c04bbd3b9a347b81a151f57418bdfb91  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/worker-client-auth-probe/.work/cases/positive/worker.seccomp.bpf
+8beccf5792d35da8a28105ff27e28f40c04bbd3b9a347b81a151f57418bdfb91  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/worker-client-auth-probe/.work/cases/patched-docx/worker.seccomp.bpf
+8beccf5792d35da8a28105ff27e28f40c04bbd3b9a347b81a151f57418bdfb91  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/worker-client-auth-probe/.work/cases/patched-xlsx/worker.seccomp.bpf
+8beccf5792d35da8a28105ff27e28f40c04bbd3b9a347b81a151f57418bdfb91  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/worker-client-auth-probe/.work/cases/patched-pptx/worker.seccomp.bpf

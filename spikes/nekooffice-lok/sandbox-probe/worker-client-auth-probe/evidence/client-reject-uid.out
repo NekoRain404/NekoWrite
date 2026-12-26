@@ -1,0 +1,12 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1264 insns=158
+LAUNCH case=client-reject-uid limits=hard4096 ready="ely-lok-worker: listening" ready_ok=true bwrap_child_pid=Some(1288266) status_line="{ \"child-pid\": 1288266, \"cgroup-namespace\": 4026533574, \"ipc-namespace\": 4026533572, \"mnt-namespace\": 4026533570, \"net-namespace\": 4026533575, \"pid-namespace\": 4026533573, \"uts-namespace\": 4026533571 }"
+WORKER_IDENTITY reject worker_pid=1288267 worker_pgrp=1288266 worker_session=1288266 worker_ppid=1288266 worker_starttime_ticks=42968266 uid=1000 gid=1000 comm="ely-lok-worker" endpoint=lok-peer-1288262-client-reject-uid supervisor_pid=1288262 supervisor_pgrp=1287215 supervisor_starttime_ticks=42968266 bwrap_child_pid=Some(1288266) cmdline="/app/ely-lok-worker /opt/lo/program /profile lok-peer-1288262-client-reject-uid"
+CLIENT_REJECT_RAW code=Some(1) raw_client_ok=false stdout=RAW_CLIENT pid=1288269 peer_pid=1288267 peer_uid=1000 peer_gid=1000 stderr=peer_probe: Broken pipe (os error 32)
+CLIENT_REJECT raw_client_ok=false rejected_log=true alive_pids=[1288263, 1288266, 1288267]
+WORKER_LOG reject [0d6357c08654f07475941c724f625471 2026-12-26T05:53:22.940Z INFO  ely_lok::endpoint::unix] lok-worker: peer cred pid=0 uid=1000 gid=1000 expected_uid=1001 expected_gid=1000 expected_pid=None
+WORKER_LOG reject [0d6357c08654f07475941c724f625471 2026-12-26T05:53:22.940Z WARN  ely_lok::endpoint::unix] lok-worker: rejected client: peer uid 1000 != expected 1001
+FORCE_STOP client-reject-uid pids=[1288263, 1288266, 1288267] pgrps={1288263, 1288266} signalled=[(1288263, true), (1288266, true)] left=[]
+CLEANUP client-reject-uid token_pids=[] socket_exists=false temp_exists=false
+CLIENT_REJECT_RESULT rejected_log=true raw_client_ok=false valid_accepted=None token_left=[] socket=false temp=false
+CLIENT_REJECT_OK

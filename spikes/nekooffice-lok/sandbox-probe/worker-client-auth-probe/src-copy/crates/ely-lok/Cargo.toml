@@ -1,0 +1,27 @@
+[package]
+name = "ely-lok"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+dunce.workspace = true
+ely-ipc = { path = "../ely-ipc" }
+base64.workspace = true
+serde_json.workspace = true
+log.workspace = true
+image.workspace = true
+html5ever.workspace = true
+
+[features]
+view = []
+test-support = []
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[[bin]]
+name = "ely-lok-worker"
+path = "src/bin/ely-lok-worker.rs"

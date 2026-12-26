@@ -1,0 +1,12 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1264 insns=158
+LAUNCH case=client-reject-gid limits=hard4096 ready="ely-lok-worker: listening" ready_ok=true bwrap_child_pid=Some(1288278) status_line="{ \"child-pid\": 1288278, \"cgroup-namespace\": 4026533574, \"ipc-namespace\": 4026533572, \"mnt-namespace\": 4026533570, \"net-namespace\": 4026533576, \"pid-namespace\": 4026533573, \"uts-namespace\": 4026533571 }"
+WORKER_IDENTITY reject worker_pid=1288279 worker_pgrp=1288278 worker_session=1288278 worker_ppid=1288278 worker_starttime_ticks=42968284 uid=1000 gid=1000 comm="ely-lok-worker" endpoint=lok-peer-1288274-client-reject-gid supervisor_pid=1288274 supervisor_pgrp=1287215 supervisor_starttime_ticks=42968283 bwrap_child_pid=Some(1288278) cmdline="/app/ely-lok-worker /opt/lo/program /profile lok-peer-1288274-client-reject-gid"
+CLIENT_REJECT_RAW code=Some(1) raw_client_ok=false stdout=RAW_CLIENT pid=1288281 peer_pid=1288279 peer_uid=1000 peer_gid=1000 stderr=peer_probe: Connection reset by peer (os error 104)
+CLIENT_REJECT raw_client_ok=false rejected_log=true alive_pids=[1288275, 1288278, 1288279]
+WORKER_LOG reject [7c248623e17a269290b189b8d01b46b9 2026-12-26T05:53:23.116Z INFO  ely_lok::endpoint::unix] lok-worker: peer cred pid=0 uid=1000 gid=1000 expected_uid=1000 expected_gid=1001 expected_pid=None
+WORKER_LOG reject [7c248623e17a269290b189b8d01b46b9 2026-12-26T05:53:23.116Z WARN  ely_lok::endpoint::unix] lok-worker: rejected client: peer gid 1000 != expected 1001
+FORCE_STOP client-reject-gid pids=[1288275, 1288278, 1288279] pgrps={1288275, 1288278} signalled=[(1288275, true), (1288278, true)] left=[]
+CLEANUP client-reject-gid token_pids=[] socket_exists=false temp_exists=false
+CLIENT_REJECT_RESULT rejected_log=true raw_client_ok=false valid_accepted=None token_left=[] socket=false temp=false
+CLIENT_REJECT_OK

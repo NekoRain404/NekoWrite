@@ -1,0 +1,200 @@
+--- /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/crates/ely-lok/src/endpoint/unix.rs	2026-12-21 21:57:54.000000000 +0800
++++ /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/worker-client-auth-probe/src-copy/crates/ely-lok/src/endpoint/unix.rs	2026-12-26 13:49:05.338227823 +0800
+@@ -15,6 +15,124 @@
+ 
+ pub(crate) type Half = UnixStream;
+ 
++// Worker-side client authentication for the isolated spike: the worker is
++// spawned by the supervisor, which can pass an expected client UID/GID and
++// optional expected PID (host PID translated by SO_PEERCRED when visible).
++// Rejection keeps the listener open so a bad client cannot deny the real app.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++struct PeerCred {
++    pid: i32,
++    uid: u32,
++    gid: u32,
++}
++
++#[cfg(target_os = "linux")]
++fn peer_cred(stream: &UnixStream) -> io::Result<PeerCred> {
++    let mut cred = libc::ucred {
++        pid: 0,
++        uid: 0,
++        gid: 0,
++    };
++    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
++    // SAFETY: cred points at a correctly sized ucred and len is its byte size;
++    // the kernel writes only that many bytes.
++    let rc = unsafe {
++        libc::getsockopt(
++            stream.as_raw_fd(),
++            libc::SOL_SOCKET,
++            libc::SO_PEERCRED,
++            (&mut cred as *mut libc::ucred).cast(),
++            &mut len,
++        )
++    };
++    if rc != 0 {
++        return Err(io::Error::last_os_error());
++    }
++    if len != std::mem::size_of::<libc::ucred>() as libc::socklen_t {
++        return Err(io::Error::other(format!(
++            "SO_PEERCRED returned unexpected length {len}"
++        )));
++    }
++    Ok(PeerCred {
++        pid: cred.pid,
++        uid: cred.uid,
++        gid: cred.gid,
++    })
++}
++
++#[cfg(not(target_os = "linux"))]
++fn peer_cred(_stream: &UnixStream) -> io::Result<PeerCred> {
++    Err(io::Error::new(
++        io::ErrorKind::Unsupported,
++        "SO_PEERCRED is Linux-only",
++    ))
++}
++
++fn parse_expected_u32(name: &str, value: Option<String>) -> io::Result<Option<u32>> {
++    let Some(text) = value else {
++        return Ok(None);
++    };
++    text.parse::<u32>()
++        .map(Some)
++        .map_err(|_| io::Error::other(format!("{name} is not a u32: {text:?}")))
++}
++
++struct ExpectedPeer {
++    uid: u32,
++    gid: u32,
++    pid: Option<u32>,
++}
++
++fn expected_peer() -> io::Result<ExpectedPeer> {
++    let uid = match parse_expected_u32("ELY_LOK_PEER_UID", std::env::var("ELY_LOK_PEER_UID").ok())? {
++        Some(uid) => uid,
++        // SAFETY: geteuid has no preconditions.
++        None => unsafe { libc::geteuid() },
++    };
++    let gid = match parse_expected_u32("ELY_LOK_PEER_GID", std::env::var("ELY_LOK_PEER_GID").ok())? {
++        Some(gid) => gid,
++        // SAFETY: getegid has no preconditions.
++        None => unsafe { libc::getegid() },
++    };
++    let pid = parse_expected_u32("ELY_LOK_PEER_PID", std::env::var("ELY_LOK_PEER_PID").ok())?;
++    Ok(ExpectedPeer { uid, gid, pid })
++}
++
++fn authorize_peer(stream: &UnixStream) -> io::Result<()> {
++    let cred = peer_cred(stream)?;
++    let expected = expected_peer()?;
++    log::info!(
++        "lok-worker: peer cred pid={} uid={} gid={} expected_uid={} expected_gid={} expected_pid={:?}",
++        cred.pid,
++        cred.uid,
++        cred.gid,
++        expected.uid,
++        expected.gid,
++        expected.pid
++    );
++    if cred.uid != expected.uid {
++        return Err(io::Error::new(
++            io::ErrorKind::PermissionDenied,
++            format!("peer uid {} != expected {}", cred.uid, expected.uid),
++        ));
++    }
++    if cred.gid != expected.gid {
++        return Err(io::Error::new(
++            io::ErrorKind::PermissionDenied,
++            format!("peer gid {} != expected {}", cred.gid, expected.gid),
++        ));
++    }
++    if let Some(pid) = expected.pid {
++        if cred.pid <= 0 || cred.pid as u32 != pid {
++            return Err(io::Error::new(
++                io::ErrorKind::PermissionDenied,
++                format!("peer pid {} != expected {pid}", cred.pid),
++            ));
++        }
++    }
++    Ok(())
++}
++
+ /// The user's temp folder; the kernel's TMPDIR differs.
+ #[cfg(target_os = "macos")]
+ fn base() -> io::Result<PathBuf> {
+@@ -97,10 +215,18 @@
+         Ok(Self { socket, path })
+     }
+ 
+-    /// The next app in line.
++    /// The next app in line; reject and keep waiting on bad peers.
+     pub(crate) fn accept(&self) -> io::Result<(Half, Half)> {
+-        let (stream, _) = self.socket.accept()?;
+-        Ok((stream.try_clone()?, stream))
++        loop {
++            let (stream, _) = self.socket.accept()?;
++            match authorize_peer(&stream) {
++                Ok(()) => return Ok((stream.try_clone()?, stream)),
++                Err(error) => {
++                    log::warn!("lok-worker: rejected client: {error}");
++                    drop(stream);
++                }
++            }
++        }
+     }
+ 
+     /// Its name goes; no one else connects.
+--- /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/crates/ely-lok/src/endpoint.rs	2026-12-21 21:57:54.000000000 +0800
++++ /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/worker-client-auth-probe/src-copy/crates/ely-lok/src/endpoint.rs	2026-12-26 13:52:30.609661428 +0800
+@@ -139,10 +139,18 @@
+     let listener = os::Listener::bind(name, false)?;
+     let checked = lifeline()?;
+     os::announce(READY)?;
+-    let (mut read, mut write) = listener.accept()?;
+-    // Connected: a checker gone now fails the greeting.
+-    checked.store(true, Ordering::SeqCst);
+-    greet(&mut read, &mut write, &ours)?;
++    let (read, write) = loop {
++        let (mut read, mut write) = listener.accept()?;
++        // Connected: a checker gone now fails the greeting.
++        checked.store(true, Ordering::SeqCst);
++        match greet(&mut read, &mut write, &ours) {
++            Ok(()) => break (read, write),
++            Err(error) => {
++                // A bad client cannot deny the real app: drop it and wait.
++                log::warn!("lok-worker: rejected client handshake: {error}");
++            }
++        }
++    };
+     log::info!("lok-worker: app {} connected on {name}", ours.0);
+     listener.close()?;
+     Ok((
+@@ -278,6 +286,25 @@
+     };
+     let mut hello = Unpack::new(&body);
+     let theirs = (hello.str()?, hello.str()?);
++    // Optional supervisor-provided allow-list token (spike mitigation for
++    // same-UID clients that SO_PEERCRED alone cannot distinguish).
++    let expected_token = match std::env::var("ELY_LOK_PEER_TOKEN") {
++        Ok(token) if !token.is_empty() => Some(token),
++        _ => None,
++    };
++    if let Some(expected) = expected_token {
++        let got = hello.str().ok();
++        if got.as_deref() != Some(expected.as_str()) {
++            let why = "client token missing or wrong".to_string();
++            ipc::write_frame(
++                write,
++                tag::ERR,
++                ipc::UNASKED,
++                &Pack::new().str(&why).bytes(),
++            )?;
++            return Err(io::Error::new(io::ErrorKind::PermissionDenied, why));
++        }
++    }
+     if theirs != *ours {
+         let why = format!(
+             "the app is {} with kernel {}; this engine is {} with kernel {}",

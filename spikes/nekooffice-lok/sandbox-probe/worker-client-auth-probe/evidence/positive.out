@@ -1,0 +1,17 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+RUNTIME discovered=13
+FILTER spec=AllowClone bytes=1264 insns=158
+LAUNCH case=positive limits=hard4096 ready="ely-lok-worker: listening" ready_ok=true bwrap_child_pid=Some(1288206) status_line="{ \"child-pid\": 1288206, \"cgroup-namespace\": 4026533572, \"ipc-namespace\": 4026533570, \"mnt-namespace\": 4026533568, \"net-namespace\": 4026533573, \"pid-namespace\": 4026533571, \"uts-namespace\": 4026533569 }"
+WORKER_IDENTITY positive worker_pid=1288207 worker_pgrp=1288206 worker_session=1288206 worker_ppid=1288206 worker_starttime_ticks=42968173 uid=1000 gid=1000 comm="ely-lok-worker" endpoint=lok-peer-1287371-positive supervisor_pid=1287371 supervisor_pgrp=1287215 supervisor_starttime_ticks=42968122 bwrap_child_pid=Some(1288206) cmdline="/app/ely-lok-worker /opt/lo/program /profile lok-peer-1287371-positive"
+SOCKET_PATH_OK path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/worker-client-auth-probe/.work/cases/positive/runtime/ely-office/lok-peer-1287371-positive.sock mode=600 uid=1000 gid=1000 dev=66309 ino=1753603756
+PIDFD_OPEN worker_pid=1288207 starttime_ticks=42968173 pgrp=1288206 open_ok=true
+PEER_CRED positive pid=1288207 uid=1000 gid=1000
+PEER_VERIFY positive pass=true result=Ok(())
+TOCTOU post_connect worker_pid=1288207 starttime_match=true pgrp_match=true state=R
+HELLO ok=true peer_pid=1288207 worker_guest_pid=2
+BUILD_ID ok=true json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD doc_id=1180903113461071873 kind=0
+CLEANUP positive token_pids=[] socket_exists=false temp_exists=false
+RESULT positive status=code=0 shutdown_reply_ok=true token_left=[] socket=false temp=false
+WORKER_LOG positive [988b356befe2838d87ae680440ff26fe 2026-12-26T05:53:22.004Z INFO  ely_lok::endpoint::unix] lok-worker: peer cred pid=0 uid=1000 gid=1000 expected_uid=1000 expected_gid=1000 expected_pid=None
+POSITIVE_OK

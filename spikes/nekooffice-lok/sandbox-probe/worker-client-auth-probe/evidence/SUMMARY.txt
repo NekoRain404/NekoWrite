@@ -1,0 +1,146 @@
+NKO-120 Linux LOK worker-side client-auth spike (spike-only; does NOT complete NKO-120/116)
+
+Model: Opus 5 (claude-opus-5[500k])
+Host: Linux 7.3.9-zen1-1-zen x86_64; uid/gid 1000; bwrap 0.13.1; util-linux prlimit 2.42.4;
+GNU libc 2.44. Fixed artifacts unchanged:
+  worker 29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee
+  libmergedlo.so 9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d
+  ely-kernel-id file 196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922
+               content 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+  fixtures docx 755d23d7..., xlsx 8a78b752..., pptx 8d182eae...
+No references/nekooffice working tree or git metadata was modified; no product/docs/plan/DELIVERY
+changes; no commit. `.work` removed; cleanup-check.out empty; no residual worker/socket/temp/process.
+
+1. READ-ONLY SOURCE ANALYSIS (before patch)
+- `crates/ely-lok/src/endpoint.rs::take_app` binds a private Unix listener, announces READY,
+  calls `listener.accept()` once, calls `greet`, then `listener.close()` (unlink socket path).
+  `greet` reads HELLO and compares only app version/kernel id; there is no peer identity check.
+- `crates/ely-lok/src/endpoint/unix.rs`:
+  * `folder()` creates/validates `$XDG_RUNTIME_DIR/ely-office` mode 0700 owner euid;
+  * `Listener::accept()` was bare `UnixListener::accept()` — no SO_PEERCRED/getsockopt;
+  * `Peer::of(_: u32, stream)` ignores pid and clones the stream;
+  * `Listener::close()` unconditionally unlinks its recorded path.
+- Existing peer-identity-probe evidence already showed an independent raw-client (same uid)
+  completed HELLO/BUILD_ID/SHUTDOWN (`worker_validates_client=false raw_client_ok=true`).
+- This spike confirms why: 0700 dir + 0600 socket only distinguish other UIDs; same-UID
+  clients have no authentication.
+
+2. SOURCE PATCH (isolated copy only; `patches/worker-client-auth.diff`, 200 lines)
+- Isolated copy: `src-copy/` copied from the fixed snapshot source tree
+  `references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6` (version 0.1.22,
+  wire13, matching fixed worker/kernel and peer probe), NOT the newer references worktree
+  (0.1.23/wire14), so version/wire consistency is preserved. The two changed files in
+  `src-copy/crates/ely-lok/src/` are `endpoint/unix.rs` and `endpoint.rs`.
+- `endpoint/unix.rs`:
+  * adds `peer_cred(stream)` using Linux `getsockopt(SOL_SOCKET, SO_PEERCRED)` -> pid/uid/gid;
+  * expected identity comes from supervisor-passed env for the spike:
+    `ELY_LOK_PEER_UID` (default worker euid), `ELY_LOK_PEER_GID` (default worker egid),
+    optional `ELY_LOK_PEER_PID` (optional PID allow-list);
+  * `authorize_peer` rejects uid mismatch, gid mismatch, and (when configured) pid mismatch
+    or pid<=0; logs `peer cred pid=... uid=... gid=... expected_uid=... expected_gid=...
+    expected_pid=...` and `rejected client: ...`;
+  * `Listener::accept` loops: rejects bad peer, closes its stream, keeps listening for the
+    real app (bad client cannot deny service); valid peer returns clone + stream.
+- `endpoint.rs`:
+  * `take_app` loops accept+greet; rejected greeting drops that client and continues;
+    only a successful greet closes the listener and enters `worker_run`;
+  * optional spike allow-list token: env `ELY_LOK_PEER_TOKEN`; when set, HELLO must carry an
+    exact third string token; mismatch writes ERR and is rejected (and worker keeps listening).
+    This is a minimal same-UID mitigation for the spike, not a full security boundary: the
+    env token is visible to a same-UID process via /proc/ptrace, so production needs a sealed
+    fd/nonce or supervisor-side authenticated accept/forward (see open gaps).
+- Seccomp discovery: `getsockopt` (55), `getgid` (104), `getegid` (108) are required by the
+  patched worker and were missing from the existing allowlist. This spike copies/extended
+  the probe allowlist by those three syscalls; patched allow-clone BPF is
+  1264 bytes / 158 insns / sha256
+  8beccf5792d35da8a28105ff27e28f40c04bbd3b9a347b81a151f57418bdfb91
+  (old 1216B/152 insns/0082c432... is insufficient for patched worker; production policy
+  must be re-frozen and re-traced with these syscalls, or absorb via a different design).
+
+3. BUILD (offline, locked, isolated copy)
+- `src-copy/` was trimmed to the two needed workspace crates (`ely-lok`, `ely-ipc`), removing
+  unrelated app/view/optional/dev git dependencies; `Cargo.lock` regenerated offline; cached
+  html5ever 0.38.0 used because locked 0.39.0 is absent from this machine's offline cache;
+  no network was used. These are isolated build-harness adaptations (not product changes).
+- Command (recorded in evidence/run-manifest.txt + build.out):
+  `CARGO_TARGET_DIR="$ROOT/apps/desktop/src-tauri/target" cargo build --release --locked --offline -p ely-lok --bin ely-lok-worker`
+  -> rc=0; `build/ely-lok-worker-patched` sha256
+  e6eedaf7c4ae30e8ef2e1bc468126cfd21087f019241cab5da2d832fb0de4051 (5,359,640 B).
+- `patches/worker-client-auth.diff` sha256
+  08588b80e8a04c04045e54a5d5f6bee6b1296057f6651d8319dccbd4a9d13f6f.
+- Fixed unpatched worker sha256 remains 29e40c9c... (not modified).
+
+4. POSITIVE / NEGATIVE CONTROLS (patched worker; hardened allow-clone sandbox; all rc=0
+   except intentionally rejected raw clients inside passing harness)
+- positive (no token): rc=0, POSITIVE_OK; host SO_PEERCRED/pidfd verification passes;
+  HELLO/BUILD_ID/LOAD/CLOSE/SHUTDOWN all pass; worker log:
+  `peer cred pid=0 uid=1000 gid=1000 expected_uid=1000 expected_gid=1000 expected_pid=None`;
+  cleanup token_pids=[] socket=false temp=false.
+- positive-token (`PROBE_EXPECT_TOKEN=secret-token-1`): rc=0, POSITIVE_OK; client sends token
+  in HELLO; worker accepts; same cleanup clean. Confirms token allow-list does not break the
+  valid handshake/lifecycle.
+- client-check (no token; independent same-UID raw-client): rc=0, CLIENT_CHECK_OK;
+  `worker_validates_client=false raw_client_ok=true`; worker log peer cred uid=1000 gid=1000.
+  This **proves UID-only checking cannot stop a same-UID raw-client**; the raw-client still
+  completes HELLO/BUILD_ID/SHUTDOWN.
+- client-reject-token (`PROBE_EXPECT_TOKEN=secret-token-1`, raw-client omits token): rc=0,
+  CLIENT_REJECT_OK; raw client fails (Connection reset / rc=1), log
+  `rejected client handshake: client token missing or wrong`; worker stayed alive and then
+  accepted a valid token client (CLIENT_REJECT_VALID accepted=true, shutdown clean); cleanup.
+  This is the minimal same-UID mitigation proof when the shared token is required.
+- client-reject-uid (`PROBE_EXPECT_UID=1001`): rc=0, CLIENT_REJECT_OK; raw client rejected,
+  log `peer uid 1000 != expected 1001`; worker alive; cleanup clean. (Synthetic expected-UID
+  mismatch; no real second host UID available unprivileged.)
+- client-reject-gid (`PROBE_EXPECT_GID=1001`): rc=0, CLIENT_REJECT_OK; log
+  `peer gid 1000 != expected 1001`; worker alive; cleanup clean.
+- client-reject-pid (`PROBE_EXPECT_PID=auto`): rc=0, CLIENT_REJECT_OK; worker sees
+  `SO_PEERCRED pid=0` for the host client inside the bwrap PID namespace and rejects
+  `peer pid 0 != expected <pid>`; worker alive; cleanup clean.
+  **Important finding: worker-side PID validation via SO_PEERCRED is not viable across the
+  bwrap PID namespace (outside peers translate to pid=0); only UID/GID (and token) checks
+  work inside the current sandbox.** A PID-positive test is therefore impossible under this
+  sandbox; the rejection proves the check is fail-closed when enabled, but enabling it would
+  reject legitimate clients.
+- negatives (host-side peer-identity-probe suite with patched worker): rc=0, NEGATIVES_OK,
+  NEG_PATH_SUMMARY failures=[]; fake server/pre-connect replacement/POST_CONNECT_REPLACEMENT
+  and TOCTOU/after-exit checks all pass (host-side identity still verified; patched worker
+  changes did not break host-side controls).
+- Original hardened lifecycle with patched worker (allow-clone, hard4096, hardened mounts):
+  DOCX rc=0 FORMAT_OK, XLSX rc=0 FORMAT_OK, PPTX rc=0 FORMAT_OK; seccomp=2/filters=1,
+  caps=0, NoNewPrivs=1; cleanup token_pids=[] socket=false temp=false for all.
+  Filter hash (all cases) 8beccf57... bytes=1264 insns=158.
+
+5. PRODUCTIONUNLOCK IMPACT / OPEN GAPS
+- Evidence now has both sides as a spike:
+  * host-side verification scheme (SO_PEERCRED worker cred + supervisor pid/pgrp/starttime
+    + cmdline + pidfd) remains valid;
+  * worker-side UID/GID validation and optional token allow-list are implemented and
+    positive/negative tested in an isolated patched worker.
+- Remaining hard gaps before ProductionUnlock:
+  * **Real cross-UID negative test still absent**: this unprivileged host has one uid; UID/GID
+    rejection was tested with synthetic expected values (worker expected 1001 vs peer 1000), not
+    a real second-UID client. Need a second UID/root qualification run.
+  * **Same-UID unauthenticated raw-client still succeeds without token** (proven by
+    client-check). The token mitigation is env-based in this spike and not a robust boundary
+    (same-UID /proc/ptrace exposure); production needs supervisor-side host accept/verify and
+    forward, a sealed fd/nonce, or an upstream/NKO-119 authenticated handshake.
+  * **Worker-side PID check cannot work in current PID namespace** (SO_PEERCRED pid=0 for
+    host clients). Use supervisor-side host PID validation (where pid is visible) or
+    SO_PEERPIDFD/future design; do not enable worker expected-PID check as-is.
+  * **Seccomp allowlist change** (getsockopt/getgid/getegid) requires production policy
+    re-freeze/re-trace and new golden BPF hash; current test BPF is only a probe variant.
+  * Worker protocol change for token (extra HELLO string in this spike) is not frozen into
+    WIRE=13; a production change needs protocol/design review and compatibility plan.
+  * `Listener::close()` unconditional unlink path race remains (peer-identity-probe finding).
+  * Release kernel/glibc (AlmaLinux 8/glibc 2.28), media expansion, real-window L3/L4,
+    full release manifest pin, NPROC/cgroup MemoryMax, inbound queue bound, worker EPIPE
+    self-clean remain open outside this spike.
+- ProductionUnlock remains **BLOCKED**. This spike moves worker-side client auth from
+  "no worker check at all" to "UID/GID check + optional token mitigation demonstrated in an
+  isolated patched worker", but does not close real cross-UID/robust same-UID authentication.
+
+Artifacts: evidence/{SUMMARY.txt,run-manifest.txt,build.out,fixed-hashes.out,filter-hash.out,
+positive.out,positive-token.out,client-check.out,client-reject-{token,uid,gid,pid}.out,
+negatives.out,lifecycle-{docx,xlsx,pptx}.out,cleanup-check.out,disk-delta.out,hashes.out},
+build/ely-lok-worker-patched, patches/worker-client-auth.diff, src-copy/, peer-probe/,
+lifecycle-probe/. Model: Opus 5.

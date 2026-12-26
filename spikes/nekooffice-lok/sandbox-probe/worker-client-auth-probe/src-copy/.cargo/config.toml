@@ -1,0 +1,11 @@
+# Brepro: the same input links to the same bytes.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/Brepro"]
+
+# As Info.plist; lower links Swift overlays by @rpath.
+[env]
+MACOSX_DEPLOYMENT_TARGET = "14.0"
+
+# Rust 1.96 loads no proc macro with chained fixups.
+[target.'cfg(target_os = "macos")']
+rustflags = ["-C", "link-arg=-Wl,-no_fixup_chains"]

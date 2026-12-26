@@ -1,0 +1,9 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1264 insns=158
+LAUNCH case=client-check limits=hard4096 ready="ely-lok-worker: listening" ready_ok=true bwrap_child_pid=Some(1288234) status_line="{ \"child-pid\": 1288234, \"cgroup-namespace\": 4026533574, \"ipc-namespace\": 4026533572, \"mnt-namespace\": 4026533570, \"net-namespace\": 4026533575, \"pid-namespace\": 4026533573, \"uts-namespace\": 4026533571 }"
+WORKER_IDENTITY client-check worker_pid=1288235 worker_pgrp=1288234 worker_session=1288234 worker_ppid=1288234 worker_starttime_ticks=42968231 uid=1000 gid=1000 comm="ely-lok-worker" endpoint=lok-peer-1288230-client-check supervisor_pid=1288230 supervisor_pgrp=1287215 supervisor_starttime_ticks=42968230 bwrap_child_pid=Some(1288234) cmdline="/app/ely-lok-worker /opt/lo/program /profile lok-peer-1288230-client-check"
+RAW_CLIENT_EXIT pid=1288237 code=Some(0) stdout=RAW_CLIENT pid=1288237 peer_pid=1288235 peer_uid=1000 peer_gid=1000 | RAW_CLIENT hello_ok=true worker_guest_pid=2 build_ok=true | RAW_CLIENT shutdown_ok=true | RAW_CLIENT_OK stderr=
+CLEANUP client-check token_pids=[] socket_exists=false temp_exists=false
+CLIENT_CHECK worker_validates_client=false raw_client_ok=true worker_pid=1288235 external_client_pid=1288237 status=code=0 token_left=[] socket=false temp=false
+WORKER_LOG client-check [c7eb7b0e4683978373cf7e88ecad060c 2026-12-26T05:53:22.586Z INFO  ely_lok::endpoint::unix] lok-worker: peer cred pid=0 uid=1000 gid=1000 expected_uid=1000 expected_gid=1000 expected_pid=None
+CLIENT_CHECK_OK
