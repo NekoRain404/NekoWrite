@@ -1,0 +1,10 @@
+# Syscall trace summary (in-sandbox strace 7.3 -f -ff -qq, hardened mounts, hard4096)
+docx: trace_files=5 trace_lines=8375 unique_syscalls=66
+xlsx: trace_files=39 trace_lines=10305 unique_syscalls=65
+pptx: trace_files=38 trace_lines=11801 unique_syscalls=66
+intersection=65 union=67
+only_some={'docx': ['clock_gettime'], 'xlsx': [], 'pptx': ['clock_nanosleep']}
+union_syscalls (name): accept4 access arch_prctl bind brk chmod clock_gettime clock_nanosleep clone3 close dup dup2 execve exit exit_group faccessat2 fcntl fstat fstatfs fsync ftruncate futex getcwd getdents64 geteuid getpid getrandom getrusage gettid getuid ioctl link listen lseek madvise mkdir mmap mprotect munmap newfstatat openat poll prctl pread64 prlimit64 pwrite64 read readlink recvfrom rename rmdir rseq rt_sigaction rt_sigprocmask sched_getaffinity sendto set_robust_list set_tid_address sigaltstack socket statfs statx sysinfo uname unlink unlinkat write
+union_syscalls (nr:name): 0:read 1:write 3:close 5:fstat 7:poll 8:lseek 9:mmap 10:mprotect 11:munmap 12:brk 13:rt_sigaction 14:rt_sigprocmask 16:ioctl 17:pread64 18:pwrite64 21:access 28:madvise 32:dup 33:dup2 39:getpid 41:socket 44:sendto 45:recvfrom 49:bind 50:listen 59:execve 60:exit 63:uname 72:fcntl 74:fsync 77:ftruncate 79:getcwd 82:rename 83:mkdir 84:rmdir 86:link 87:unlink 89:readlink 90:chmod 98:getrusage 99:sysinfo 102:getuid 107:geteuid 131:sigaltstack 137:statfs 138:fstatfs 157:prctl 158:arch_prctl 186:gettid 202:futex 204:sched_getaffinity 217:getdents64 218:set_tid_address 228:clock_gettime 230:clock_nanosleep 231:exit_group 257:openat 262:newfstatat 263:unlinkat 273:set_robust_list 288:accept4 302:prlimit64 318:getrandom 332:statx 334:rseq 435:clone3 439:faccessat2
+allowlist extras: rt_sigreturn=15 (signal return, not exercised), wait4=61 (bwrap PID-1 reaper, not worker-traced)
+allow-clone removes clone3=435 and allows clone=56 only when (flags & (CLONE_VM|CLONE_THREAD)) == 0x10100

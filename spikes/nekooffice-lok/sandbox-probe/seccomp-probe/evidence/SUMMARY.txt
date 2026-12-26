@@ -1,0 +1,122 @@
+NKO-120 seccomp production-feasibility spike (spike-only; does NOT complete NKO-120/116)
+
+Model: Opus 5 (claude-opus-5[500k])
+Host: Linux 7.3.9-zen1-1-zen x86_64; uid/gid 1000; bwrap 0.13.1; prlimit util-linux 2.42.4;
+GNU libc 2.44; strace 7.3 (in-sandbox as bwrap command); ausyscall/scmp_sys_resolver available;
+python libseccomp unavailable (raw classic BPF built in Rust, no libseccomp dependency).
+Fixed engine under test (exact built):
+  worker ely-lok-worker 29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee
+  libmergedlo.so 9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d
+  ely-kernel-id content 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+  fixtures docx 755d23d7..., xlsx 8a78b752..., pptx 8d182eae...
+Reused from hardening-probe (copied read-only at start, not modified): bwrap.rs, wire.rs,
+hardening_check.rs. hardening-probe was concurrently changed by another agent; this spike did
+not write any file there. New sources: seccomp_probe.rs, bpf.rs, allowlist.rs, syscall_check.rs.
+
+TRACE METHOD / REPRODUCIBILITY
+- trace mode runs strace inside the same hardened bwrap sandbox (nested supervisor userns,
+  /out,/tmp,/profile,/run nosuid+nodev+noexec, /tmp 16MiB tmpfs, hard4096 limits, no seccomp
+  filter) by mounting /usr/bin/strace plus its 5 extra libraries (libncursesw, libunwind*,
+  liblzma) as read-only /app/strace and executing:
+  strace -f -ff -qq -s 64 -o /out/trace /app/ely-lok-worker /opt/lo/program /profile <endpoint>
+- Per-format traces: docx 5 files/8377 lines/66 syscalls; xlsx 39 files/10340 lines/65 syscalls;
+  pptx 38 files/11855 lines/66 syscalls. Union=67, intersection=65; docx-only clock_gettime,
+  pptx-only clock_nanosleep. Raw traces archived at evidence/traces.tar.gz.
+- Allowlist = 67 traced syscalls + rt_sigreturn(15) + wait4(61) = 69 entries; numbers mapped from
+  /usr/include/asm/unistd_64.h and emitted in src/allowlist.rs. wait4 is required because bwrap
+  loads --seccomp before its PID-1 reaper waits; the first helper attempt failed with
+  "bwrap: init wait(): Function not implemented" until wait4 was added. rt_sigreturn is needed
+  to return from a signal handler but was not exercised by the signal-free lifecycle.
+- Recommended stricter variant allow-clone removes clone3(435) and allows clone(56) only when
+  (flags & (CLONE_VM|CLONE_THREAD)) == 0x10100; clone3 returns ENOSYS so glibc falls back to
+  clone (worker still creates 4 threads and all formats pass).
+- BPF is raw x86_64 classic BPF built in src/bpf.rs (8-byte sock_filter encoding), written to a
+  file and passed via bwrap --seccomp 4; arch != x86_64 kills process. Filter files and SHAs:
+  deny        616B  77 insns  e812c0a921e6783333211ccc52aa7860ab72e4b9bc650c6e46ebfdd84843291b
+  allow       1168B 146 insns 7b4167affecaf110982b4df50ffa42d5a6c617e3f41dd3219cedfef0a1eb23df
+  allow-eperm 1168B 146 insns f83395d59b9ba9a47823ba9f195b65ccea8a930a0544dbbd9b0d8e480ece03ed
+  allow-clone 1200B 150 insns 6f9260db573b5d547de7b1229df52878b9198c321dde64efdc9bd6f0571bdd4b
+  allow-inet  1144B 143 insns 2b1793ec3c54b07012b58f35f64b7205d9b443455070224921952d2558c6073d
+  (deny.bpf reproduces the prior 616B/77-instruction filter hash exactly.)
+
+FILTER SEMANTICS
+- deny: prior deny-list + socket AF_UNIX only + arch check; EPERM on denied syscalls.
+- allow: default-deny allowlist 69 nrs, default -> ENOSYS(38); socket allowed only AF_UNIX
+  (args[0] check) with other domains -> EPERM(1); clone3 allowed.
+- allow-eperm: same allowlist with default -> EPERM(1).
+- allow-clone: allowlist without clone3, clone only thread flags (mask 0x10100) else EPERM;
+  default -> ENOSYS (so clone3 denial triggers glibc clone fallback).
+- allow-inet: allowlist with socket domain argument filter disabled (control only).
+
+POSITIVE / NEGATIVE CONTROLS (evidence/probe-*.out)
+- Baseline (filter none, hardened mounts): seccomp=0; socket(AF_UNIX)=ok, socket(AF_INET)=ok;
+  unshare(NEWUSER)=ENOSPC(28); mount=ENOENT(2); pivot_root=EFAULT(14); chroot=EPERM(1);
+  ptrace=ESRCH(3); bpf=EINVAL(22); setns=EBADF(9); keyctl=EINVAL(22); vhangup=EPERM(1);
+  quotactl=ENODEV(19); migrate_pages=EINVAL(22); clone(invalid flags)=EINVAL(22);
+  clone3(NULL)=EINVAL(22).
+- allow: seccomp=2, filters=1, caps=0, nnp=1, fds 0/1/2 only; socket_unix=ok,
+  socket_inet=EPERM(1); unshare_userns/mount/pivot_root/chroot/ptrace/bpf/setns/keyctl/
+  vhangup/quotactl/migrate_pages all ENOSYS(38); clone_invalid=ENOSYS; clone3_null=EINVAL.
+- allow-clone: same dangerous syscalls ENOSYS(38); socket_inet=EPERM(1);
+  clone_invalid=EPERM(1) (flag filter); clone3_null=ENOSYS(38).
+- allow-eperm: dangerous syscalls return EPERM(1); socket_inet EPERM(1); all checks pass.
+- allow-inet: socket_inet=ok (proves socket domain filtering is active/toggleable); dangers ENOSYS.
+- All probe runs exit 0, PROBE_RESULT pass=true, no token/socket/temp left.
+
+REAL WORKER LIFECYCLE (DOCX/XLSX/PPTX LOAD/EDIT/SAVE/CLOSE/SHUTDOWN; hardened mounts +
+hard4096; saved ZIP contains ElySeccompEdit; worker Seccomp=2/filters=1/caps=0/nnp=1/threads=4;
+cleanup token_pids=[] socket/temp=false):
+  filter none  DOCX 228ms VmPeak 559692KiB (control)
+  filter deny  DOCX 225ms VmPeak 559692KiB (prior deny-list control)
+  filter allow      DOCX 216ms/559692KiB; XLSX 232ms/2702232KiB; PPTX 596ms/890720KiB
+  filter allow-clone DOCX 234ms/559692KiB; XLSX 253ms/2702232KiB; PPTX 628ms/890720KiB
+  filter allow-eperm DOCX 245ms/559692KiB
+  (timings measured on a shared/concurrently-loaded host; not a performance qualification).
+  Saved outputs bytes 5127/6050/136885-136890; hashes and marker checks in verify-saved.out.
+  All lifecycle rc=0 and FORMAT_OK; allow-clone proves glibc clone3-ENOSYS -> clone fallback.
+
+FEASIBILITY CONCLUSION
+- Default-deny allowlist seccomp-BPF is feasible for the fixed x86_64 kernel/glibc/worker on the
+  tested DOCX/XLSX/PPTX lifecycles under the hardened sandbox. allow-clone (1200B/150 insns) is
+  the stricter candidate; allow (1168B/146 insns) works if clone3 must stay allowed.
+- Verified dangerous syscalls are rejected with ENOSYS (default-deny) or EPERM (socket domain /
+  clone flag checks), with baseline controls showing normal non-ENOSYS errors.
+- Not a production policy: only minimal lifecycle coverage; no media/tile/input/export paths,
+  no other OS, no production wiring.
+
+RESIDUAL RISKS / OPEN GAPS
+- x86_64-only arch check and hardcoded syscall numbers; other architectures need a new table.
+- Kernel/glibc portability: only tested Linux 7.3 + glibc 2.44. Older release kernels/glibc
+  (e.g. AlmaLinux 8/glibc 2.28) may use alternate legacy syscalls (stat/fstatat/access/accept,
+  etc.) not in this trace union; allow-clone covers clone fallback only. Re-trace and re-run
+  full operation matrix on the release kernel before adoption.
+- bwrap's own PID-1 reaper is under the filter and needed wait4; future bwrap changes may add
+  init syscalls and must be re-validated.
+- execve must be allowed because bwrap loads --seccomp before execing the command; classic BPF
+  cannot inspect the path pointer. Exec restriction relies on mount namespace + noexec on
+  /out,/tmp,/profile,/run + read-only /opt/lo,/app,/in; /in remains ro,nosuid,nodev without
+  noexec (prior gap), and /opt/lo contains executable ELF files.
+- Classic BPF cannot dereference pointer arguments: openat paths, execve paths, prctl options
+  (only PR_SET_NAME observed; prctl allowed broadly), ioctl (only TCGETS2 observed; broad),
+  fcntl, mmap/mprotect PROT_EXEC (195 PROT_EXEC mmaps at startup must stay allowed), rename/
+  link/unlink within writable mounts are all governed by allowlist + mount namespace, not path
+  filters.
+- socket is limited to AF_UNIX in allow/allow-clone (this closes the prior inet/UDP netns gap),
+  but AF_UNIX bind/accept paths and peer identity are not checked; peer credential verification
+  remains open (NKO-004/120 prior gap).
+- Coverage is only minimal LOAD/EDIT/SAVE/CLOSE/SHUTDOWN; tile rendering, input/IME, PDF/export,
+  fonts and media decoding in the LOK worker can issue additional syscalls and would get ENOSYS;
+  media is handled by another agent and not claimed here.
+- Default ENOSYS was chosen for fallback semantics; allow-eperm works when clone3 is allowed,
+  but a default-EPERM + clone-denied combination would break glibc's clone fallback unless
+  clone3 explicitly returns ENOSYS.
+- Still open from prior hardening spike: unprivileged userns dependency for noexec mounts,
+  systemd/cgroup delegation, peer identity, other OS, NKO-116 production wiring; no docs updated,
+  no git commit, NKO-120/116 not complete.
+
+CLEANUP / ARTIFACTS
+- All cases cleaned (no worker token/process/socket/endpoint temp). .work build/run directory
+  (including smoke logs and normal LO profile files) was removed after evidence capture;
+  run-matrix.sh rebuilds binaries with rustc --edition=2024 -O -D warnings and regenerates all
+  logs. Evidence list in evidence/; hashes in evidence/hashes.out; trace archive
+  evidence/traces.tar.gz; BPF copies in evidence/bpf/.

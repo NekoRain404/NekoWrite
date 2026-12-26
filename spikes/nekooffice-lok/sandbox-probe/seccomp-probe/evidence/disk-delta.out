@@ -1,0 +1,7 @@
+## disk delta (final)
+820K	.
+source_bytes=92791
+evidence_bytes=642462
+total_bytes=737261
+evidence_files=30
+/dev/nvme2n1p2  950G  734G  217G  78% /home/nekorain/Documents

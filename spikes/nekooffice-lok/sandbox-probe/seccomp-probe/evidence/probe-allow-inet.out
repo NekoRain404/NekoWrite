@@ -1,0 +1,45 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowInet bytes=1144 insns=143
+PROBE_LAUNCH case=probe-allow-inet variant=hardened filter=allow-inet status_line="{ \"child-pid\": 3635159, \"cgroup-namespace\": 4026533469, \"ipc-namespace\": 4026533456, \"mnt-namespace\": 4026533453, \"net-namespace\": 4026533470, \"pid-namespace\": 4026533452, \"uts-namespace\": 4026533454 }" child_pid=Some(3635159)
+HELPER uid=1000	1000	1000	1000
+HELPER caps_eff=0000000000000000
+HELPER caps_prm=0000000000000000
+HELPER caps_bnd=0000000000000000
+HELPER no_new_privs=1
+HELPER seccomp=2
+HELPER seccomp_filters=1
+HELPER fds_begin
+HELPER FDS 0->pipe:[147102390],1->pipe:[147102391],2->/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/seccomp-probe/.work/cases/probe-allow-inet/worker.log
+HELPER sys_socket_unix=ok:3
+HELPER sys_socket_inet=ok:3
+HELPER sys_unshare_userns=err:38:unsupported
+HELPER sys_mount=err:38:unsupported
+HELPER sys_pivot_root=err:38:unsupported
+HELPER sys_chroot=err:38:unsupported
+HELPER sys_ptrace=err:38:unsupported
+HELPER sys_bpf=err:38:unsupported
+HELPER sys_setns=err:38:unsupported
+HELPER sys_keyctl=err:38:unsupported
+HELPER sys_vhangup=err:38:unsupported
+HELPER sys_quotactl=err:38:unsupported
+HELPER sys_migrate_pages=err:38:unsupported
+HELPER sys_getpid=ok:2
+HELPER sys_clone_invalid=err:38:unsupported
+HELPER sys_clone3_null=err:22:invalidinput
+HELPER DONE
+HELPER_EXIT code=0
+PROBE_CLEANUP token_left=[] socket_exists=false temp_exists=false
+PROBE_CHECK sys_socket_unix pass=true value=ok:3
+PROBE_CHECK sys_socket_inet pass=true value=ok:3
+PROBE_CHECK sys_unshare_userns pass=true value=err:38:unsupported
+PROBE_CHECK sys_mount pass=true value=err:38:unsupported
+PROBE_CHECK sys_pivot_root pass=true value=err:38:unsupported
+PROBE_CHECK sys_chroot pass=true value=err:38:unsupported
+PROBE_CHECK sys_ptrace pass=true value=err:38:unsupported
+PROBE_CHECK sys_bpf pass=true value=err:38:unsupported
+PROBE_CHECK sys_setns pass=true value=err:38:unsupported
+PROBE_CHECK sys_keyctl pass=true value=err:38:unsupported
+PROBE_CHECK sys_vhangup pass=true value=err:38:unsupported
+PROBE_CHECK sys_quotactl pass=true value=err:38:unsupported
+PROBE_CHECK sys_migrate_pages pass=true value=err:38:unsupported
+PROBE_RESULT case=probe-allow-inet variant=hardened filter=allow-inet pass=true failures=[] token_left=[]

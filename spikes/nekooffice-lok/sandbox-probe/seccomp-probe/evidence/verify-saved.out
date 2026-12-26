@@ -1,0 +1,8 @@
+## saved output marker verification (ElySeccompEdit)
+case=docx-allow fmt=docx bytes=5127 sha256=3fb7e0c299251e934cc690d10f1a861c0c9b4cf64e20891a6c2f900c8ddaac73 marker=ElySeccompEdit member=word/document.xml
+case=xlsx-allow fmt=xlsx bytes=6050 sha256=a5eabe4265f5036bafee6780ff00a23826fb7b691b5f962ad58d7e80ef609a18 marker=ElySeccompEdit member=xl/sharedStrings.xml
+case=pptx-allow fmt=pptx bytes=136890 sha256=a5968186de393f84259b3c277e2379a9b05f78a535b0cb666877bcdc480bc83e marker=ElySeccompEdit member=ppt/notesSlides/notesSlide1.xml
+case=docx-allow-clone fmt=docx bytes=5127 sha256=fc86b0587bb883f3f2035f87cb630817362487fecbb81edd4da6ef5b51bdc9c8 marker=ElySeccompEdit member=word/document.xml
+case=xlsx-allow-clone fmt=xlsx bytes=6050 sha256=a64c0f9733ea9661378c6ae1420a3a17e99249c5f6127b58fe10fc68ce69f509 marker=ElySeccompEdit member=xl/sharedStrings.xml
+case=pptx-allow-clone fmt=pptx bytes=136885 sha256=0f47b10db0edbc24527a2ff140a6bd37c4b97c33fdcf171ce4dea438e525337e marker=ElySeccompEdit member=ppt/notesSlides/notesSlide1.xml
+case=docx-allow-eperm fmt=docx bytes=5127 sha256=3968fccb10f1f7d9bc1074680787b1e02524555ea7090fd46e5537fda077687a marker=ElySeccompEdit member=word/document.xml

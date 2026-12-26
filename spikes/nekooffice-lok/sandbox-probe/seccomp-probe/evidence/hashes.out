@@ -1,0 +1,33 @@
+## worker/kernel/fixtures
+29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker
+9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/libmergedlo.so
+196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/ely-kernel-id
+kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/fixtures/docx/input.docx
+8a78b75275834a9f475015a943efcc265614e9a019bd95950d6020504d326723  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/fixtures/xlsx/input.xlsx
+8d182eae8a01b57b7a37045d513166ac250d14459fe05d4b1864b77a6f8b6912  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/fixtures/pptx/input.pptx
+## tools
+85bcfd28b6294b628c6c39038156983f134576d318d2b7fc11f5b1272be31b4c  /usr/bin/strace
+33516b9cd1fa6432307ad71f23765fa30604b0a8d769dac0d2ba054e85aeec83  /usr/bin/bwrap
+092bb6db10a743ecccfc7d6e72055007064abf8910c85d736832fb53697fff96  /usr/bin/prlimit
+## sources
+85a4f8659a892e779d4bbef0260b4d388019965675d03edc222d54469499f3c5  src/allowlist.rs
+3b876339ffd3d2cfa22e429d44f9e29d961dd7f21e4a15704b92909f16928c2f  src/bpf.rs
+70c96f33f0e68c8d37e1fbdedbd412f1dbccfef5b4effa5a1172eee5f6ba66ff  src/bwrap.rs
+60a4e54c3b6b9541c7a608f7f601043ea2840462a32bec8ed87d5ab3d0bddb5f  src/hardening_check.rs
+a43fab1e0d93c7661e4060401f229cb8a7dc917173a552eb749a181180a98bcf  src/seccomp_probe.rs
+d885e4ca5f8d0f6648d12cd3c158f2de2db97913bc1eb2d96e099771b25acc0d  src/syscall_check.rs
+e4a3879a6d582f5ad8659bd491e459dde4fa0a1e452dbe6d9c7f41703b4116cb  src/wire.rs
+6d01a701f4bb5e2eb76e938bc928e37680fb047e25f30dc8efed2ea9551c3c04  run-matrix.sh
+## binaries (built into .work/bin, removed after evidence)
+seccomp_probe 765d1056b47a272ba7322c16680c2b6753793331e6c12491ee933fd594f85a0a
+syscall_check aaacaf052fb79d9bcdc6a884762f90a3f2922cdd1d05aee238478e3a04a70755
+## evidence bpf
+6f9260db573b5d547de7b1229df52878b9198c321dde64efdc9bd6f0571bdd4b  evidence/bpf/allow-clone.bpf
+f83395d59b9ba9a47823ba9f195b65ccea8a930a0544dbbd9b0d8e480ece03ed  evidence/bpf/allow-eperm.bpf
+2b1793ec3c54b07012b58f35f64b7205d9b443455070224921952d2558c6073d  evidence/bpf/allow-inet.bpf
+7b4167affecaf110982b4df50ffa42d5a6c617e3f41dd3219cedfef0a1eb23df  evidence/bpf/allow.bpf
+e812c0a921e6783333211ccc52aa7860ab72e4b9bc650c6e46ebfdd84843291b  evidence/bpf/deny.bpf
+## traces archive
+991d0d84a67484e6f544b0aafef39cfd876f8fd4fcd14c3a1d3d5401ed9fb0d5  evidence/traces.tar.gz
+note: hardening-probe files were copied read-only at start; another agent concurrently modified that directory, this spike did not write there.

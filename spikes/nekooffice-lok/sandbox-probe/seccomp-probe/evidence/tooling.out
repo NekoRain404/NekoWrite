@@ -1,0 +1,27 @@
+## host
+Linux CuteNeko 7.3.9-zen1-1-zen #1 ZEN SMP PREEMPT_DYNAMIC Mon, 14 Dec 2026 17:35:52 +0000 x86_64 GNU/Linux
+1000
+1000
+## versions
+bubblewrap 0.13.1
+prlimit from util-linux 2.42.4
+ldd (GNU libc) 2.44
+kill from util-linux 2.42.4 (with: sigqueue, pidfd, pidfdino)
+strace -- version 7.3
+Copyright (c) 1991-2026 The strace developers <https://strace.io>.
+## syscall tools
+/usr/bin/ausyscall
+/usr/bin/scmp_sys_resolver
+Using x86_64 syscall table:
+0	read
+1	write
+## libseccomp python
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+## kernel settings
+1
+1
+## seccomp headers
+/usr/include/asm/unistd_64.h
+/usr/include/linux/filter.h
+/usr/include/linux/seccomp.h

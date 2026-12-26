@@ -1,0 +1,36 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowEperm bytes=1168 insns=146
+LAUNCH case=docx-allow-eperm format=docx variant="hardened" filter=AllowEperm limits=hard4096 ready_ok=true bwrap_child_pid=Some(3635492) status_line="{ \"child-pid\": 3635492, \"cgroup-namespace\": 4026533455, \"ipc-namespace\": 4026533453, \"mnt-namespace\": 4026533450, \"net-namespace\": 4026533456, \"pid-namespace\": 4026533454, \"uts-namespace\": 4026533451 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(3635492) worker_pid=2 ms=0
+WORKER_STATUS format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO pid=3635493 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=16964 vmpeak_kb=260088 vmhwm_kb=16964
+WORKER_LIMITS format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO pid=3635493 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO pid=3635493 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=docx-allow-eperm phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=64 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=3709742422410919937 kind=0 ms=110
+WORKER_STATUS format=docx limits=hard4096 case=docx-allow-eperm phase=LOAD pid=3635493 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=543616 rss_kb=185980 vmpeak_kb=548256 vmhwm_kb=185980
+WORKER_LIMITS format=docx limits=hard4096 case=docx-allow-eperm phase=LOAD pid=3635493 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EDIT format=docx command=text.replace ms=3
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/seccomp-probe/.work/cases/docx-allow-eperm/out/saved.docx bytes=5127 zip=true sha256=3968fccb10f1f7d9bc1074680787b1e02524555ea7090fd46e5537fda077687a ms=9
+WORKER_STATUS format=docx limits=hard4096 case=docx-allow-eperm phase=SAVE pid=3635493 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=551500 rss_kb=190420 vmpeak_kb=559692 vmhwm_kb=190420
+WORKER_LIMITS format=docx limits=hard4096 case=docx-allow-eperm phase=SAVE pid=3635493 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=docx-allow-eperm phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=2
+SHUTDOWN exit=code=0 ms=11
+CLEANUP docx-allow-eperm token_pids=[] socket_exists=false temp_exists=false
+RESULT format=docx limits=hard4096 variant=hardened filter=AllowEperm case=docx-allow-eperm status=code=0 total_ms=245 events=3
+FORMAT_OK case=docx-allow-eperm format=docx

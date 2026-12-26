@@ -1,0 +1,45 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowEperm bytes=1168 insns=146
+PROBE_LAUNCH case=probe-allow-eperm variant=hardened filter=allow-eperm status_line="{ \"child-pid\": 3635145, \"cgroup-namespace\": 4026533455, \"ipc-namespace\": 4026533452, \"mnt-namespace\": 4026533450, \"net-namespace\": 4026533456, \"pid-namespace\": 4026533453, \"uts-namespace\": 4026533451 }" child_pid=Some(3635145)
+HELPER uid=1000	1000	1000	1000
+HELPER caps_eff=0000000000000000
+HELPER caps_prm=0000000000000000
+HELPER caps_bnd=0000000000000000
+HELPER no_new_privs=1
+HELPER seccomp=2
+HELPER seccomp_filters=1
+HELPER fds_begin
+HELPER FDS 0->pipe:[147128040],1->pipe:[147128041],2->/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/seccomp-probe/.work/cases/probe-allow-eperm/worker.log
+HELPER sys_socket_unix=ok:3
+HELPER sys_socket_inet=err:1:permissiondenied
+HELPER sys_unshare_userns=err:1:permissiondenied
+HELPER sys_mount=err:1:permissiondenied
+HELPER sys_pivot_root=err:1:permissiondenied
+HELPER sys_chroot=err:1:permissiondenied
+HELPER sys_ptrace=err:1:permissiondenied
+HELPER sys_bpf=err:1:permissiondenied
+HELPER sys_setns=err:1:permissiondenied
+HELPER sys_keyctl=err:1:permissiondenied
+HELPER sys_vhangup=err:1:permissiondenied
+HELPER sys_quotactl=err:1:permissiondenied
+HELPER sys_migrate_pages=err:1:permissiondenied
+HELPER sys_getpid=ok:2
+HELPER sys_clone_invalid=err:1:permissiondenied
+HELPER sys_clone3_null=err:22:invalidinput
+HELPER DONE
+HELPER_EXIT code=0
+PROBE_CLEANUP token_left=[] socket_exists=false temp_exists=false
+PROBE_CHECK sys_socket_unix pass=true value=ok:3
+PROBE_CHECK sys_socket_inet pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_unshare_userns pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_mount pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_pivot_root pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_chroot pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_ptrace pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_bpf pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_setns pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_keyctl pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_vhangup pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_quotactl pass=true value=err:1:permissiondenied
+PROBE_CHECK sys_migrate_pages pass=true value=err:1:permissiondenied
+PROBE_RESULT case=probe-allow-eperm variant=hardened filter=allow-eperm pass=true failures=[] token_left=[]
