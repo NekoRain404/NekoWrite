@@ -1,0 +1,9 @@
+APP_SLICE /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice
+STAT drwxr-xr-x 1000:1000 /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice
+APP_SLICE_CONTROLLERS cpu memory pids
+APP_SLICE_SUBTREE_CONTROL cpu memory pids
+APP_SLICE_MEMORY_MAX max
+APP_SLICE_PIDS_MAX max
+OWN_SERVICE_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+OWN_SERVICE_SUBTREE_CONTROL 
+TARGET_PARENT /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157

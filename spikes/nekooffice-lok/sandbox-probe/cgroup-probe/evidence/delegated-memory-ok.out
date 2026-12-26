@@ -1,0 +1,30 @@
+CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memok
+CGROUP_CONTROLLERS memory pids
+MEMORY_MAX 268435456
+MEMORY_SWAP_MAX 0
+LAUNCHER_ENTERED pid=2520788 target=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memok
+LAUNCHER_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memok
+LAUNCHER_CGROUP_MATCH ok=true
+WATCH_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memok
+WATCH_CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memok
+WATCH_MEMORY_MAX 268435456
+WATCH_MEMORY_SWAP_MAX 0
+WATCH_PIDS_MAX max
+MEM_STRESS start pid=2520790 target_mib=64 chunk_mib=16 hold_ms=200 cgroup=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memok
+MEM_STRESS chunk touched_mib=16 rss_kb=19044 memory_current=18083840
+MEM_STRESS chunk touched_mib=32 rss_kb=35432 memory_current=34861056
+MEM_STRESS chunk touched_mib=48 rss_kb=51824 memory_current=51900416
+MEM_STRESS chunk touched_mib=64 rss_kb=68212 memory_current=68677632
+MEM_STRESS_READY touched_mib=64 rss_kb=68212 memory_current=68677632
+MEM_STRESS_DONE touched_mib=64 rss_kb=68212
+WATCH_CHILD_EXIT code=Some(0) signal=None
+WATCH_MAX_CURRENT 68677632
+WATCH_MEMORY_CURRENT_AFTER 1576960
+WATCH_MEMORY_PEAK 68677632
+WATCH_MEMORY_EVENTS low=0;high=0;max=0;oom=0;oom_kill=0;oom_group_kill=0;sock_throttled=0
+WATCH_PIDS_CURRENT_AFTER 1
+WATCH_PIDS_PEAK 3
+WATCH_PIDS_EVENTS max=0
+INNER_RC 0
+PERSISTED_MEMORY_EVENTS low 0;high 0;max 0;oom 0;oom_kill 0;oom_group_kill 0;sock_throttled 0;
+PERSISTED_MEMORY_PEAK 68677632

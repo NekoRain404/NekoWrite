@@ -1,0 +1,13 @@
+× nko-cgprobe-oomdirect-2519157.scope - [systemd-run] /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nko-lok-cgroup-probe/bin/cgroup_launcher mem-stress 400 16 0
+     Loaded: loaded (/run/user/1000/systemd/transient/nko-cgprobe-oomdirect-2519157.scope; transient)
+  Transient: yes
+     Active: failed (Result: oom-kill) since Sat 2026-12-26 16:14:58 CST; 7ms ago
+   Duration: 19ms
+ Invocation: 0aed956db2d1487799f2c81b96b93d17
+   Mem peak: 256M
+        CPU: 18ms
+
+Dec 26 16:14:58 CuteNeko systemd[2068]: Started [systemd-run] /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nko-lok-cgroup-probe/bin/cgroup_launcher mem-stress 400 16 0.
+Dec 26 16:14:58 CuteNeko systemd[2068]: nko-cgprobe-oomdirect-2519157.scope: The kernel OOM killer killed some processes in this unit.
+Dec 26 16:14:58 CuteNeko systemd[2068]: nko-cgprobe-oomdirect-2519157.scope: Failed with result 'oom-kill'.
+Dec 26 16:14:58 CuteNeko systemd[2068]: nko-cgprobe-oomdirect-2519157.scope: Consumed 18ms CPU time over 19ms wall clock time, 256M memory peak.

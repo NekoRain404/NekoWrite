@@ -1,0 +1,6 @@
+PARENT /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157
+PARENT_OWNER drwxr-xr-x 1000:1000
+PARENT_TYPE domain
+PARENT_CONTROLLERS cpu memory pids
+PARENT_SUBTREE_CONTROL memory pids
+PARENT_PROCS_COUNT 0

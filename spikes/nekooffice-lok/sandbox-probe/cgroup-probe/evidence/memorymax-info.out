@@ -1,0 +1,5 @@
+CGROUP=/user.slice/user-1000.slice/user@1000.service/app.slice/nko-cgprobe-info-2519157.scope
+PIDS_MAX=64
+MEMORY_MAX=268435456
+MEMORY_SWAP_MAX=0
+MEMORY_SWAP_CURRENT=0

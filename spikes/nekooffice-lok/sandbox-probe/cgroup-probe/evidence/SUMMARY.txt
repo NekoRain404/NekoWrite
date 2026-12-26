@@ -1,0 +1,134 @@
+NKO-120 Linux LOK worker cgroup evidence-gap probe (spike-only; does NOT complete NKO-120/116)
+
+Model: Opus 5 (claude-opus-5[500k])
+Host: Linux CuteNeko 7.3.9-zen1-1-zen x86_64; uid/gid 1000 (nekorain); systemd 263.
+Fixed worker/kernel/fixtures unchanged (evidence/fixed-hashes.out, fixed-hashes-check.out):
+  worker ely-lok-worker 29e40c9c...
+  libmergedlo.so 9fcb8788...
+  ely-kernel-id 196a962c...
+  fixtures docx 755d23d7..., xlsx 8a78b752..., pptx 8d182eae...
+All commands and rc are in evidence/run-manifest.txt; run-cgroup-probe.sh exits 0 (RUN_FAILS=0).
+Method: copied read-only qualification-probe modules into this new spike
+(byte-identical, evidence/source-hashes.out); added a std-only cgroup_launcher
+(enter-exec writes own PID to cgroup.procs then exec; mem-stress touches anonymous
+memory in chunks; run-watch samples memory.current and reports child exit code/signal
+plus memory.events/memory.peak/pids.peak/pids.events). Real worker runs reuse the
+hardened allow-clone supervisor (bwrap + seccomp allow-clone + hard4096 limits) from
+qualification-probe. No .work residue; target binaries in
+apps/desktop/src-tauri/target/nko-lok-cgroup-probe/bin/.
+
+1. HOST CGROUP v2 LAYOUT / DELEGATION AVAILABILITY (read-only; evidence/cgroup-layout.out)
+- Mount: cgroup2 on /sys/fs/cgroup (rw,nosuid,nodev,noexec,relatime,nsdelegate,
+  memory_recursiveprot,memory_hugetlb_accounting). /proc/self/cgroup (child shell):
+  0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@...service
+- /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service is owned 1000:1000
+  (drwxr-xr-x), cgroup.controllers=cpu memory pids, cgroup.subtree_control=cpu memory pids,
+  type=domain, procs_count=0, writable=true, memory.max=max, pids.max=max.
+- app.slice (same subtree owner 1000:1000, writable=true, procs_count=0) also has
+  cgroup.controllers=cpu memory pids and cgroup.subtree_control=cpu memory pids.
+  This is the delegation target used below.
+- The current service cgroup is writable and has cgroup.controllers=cpu memory pids but
+  its cgroup.subtree_control is empty and it contains 15 processes; enabling a domain
+  controller there in place is not possible (no-internal-process rule), so the probe
+  creates its own tree under the already-delegated app.slice instead of disturbing the
+  current service. DELEGATION AVAILABLE on this host (not a blocked host).
+
+2. MemoryMax=256MiB + MemorySwapMax=0 OOM PROOF (systemd user scope)
+- Property names verified on systemd 263: systemd-run --user --scope -p MemoryMax=268435456
+  -p MemorySwapMax=0 is accepted and yields scope cgroup memory.max=268435456,
+  memory.swap.max=0, memory.swap.current=0, pids.max=64 (evidence/memorymax-info.out).
+  (Prior qualification-probe memorymax-pressure.out had memory.swap.max=max and thus
+  swapped 158900224 bytes instead of OOMing; this probe fixes that with swap.max=0.)
+- Pressure helper: /app target 400MiB touched 16MiB at a time; last printed step
+  touched_mib=240 rss_kb=248488 memory_current=254005248; sampled max memory.current
+  268419072; memory.peak 268435456 (exactly the 256MiB limit). The helper was killed by
+  the kernel OOM killer: WATCH_CHILD_EXIT code=None signal=Some(9) (SIGKILL);
+  memory.events low=0;high=0;max=37;oom=1;oom_kill=1;oom_group_kill=0 (evidence/memorymax-oom.out;
+  max count 37 reflects reclaim/OOM attempts). memory.current after kill 966656;
+  pids.peak 3. Scope path 0::/user.slice/.../app.slice/nko-cgprobe-oom-<pid>.scope.
+- OOMPolicy behavior: with the default scope OOMPolicy (stop), a direct mem-stress scope
+  is marked Failed Result=oom-kill and systemd-run returns 137; status.txt contains
+  "The kernel OOM killer killed some processes in this unit" and "Failed with result
+  'oom-kill'" (evidence/memorymax-oom-direct.out, memorymax-oom-unit.txt,
+  memorymax-oom-unit-status.txt). For the in-scope run-watch observer, OOMPolicy=continue
+  is required: without it systemd races to stop the scope after the OOM event and can
+  SIGTERM the observer before it prints (observed rc=143, no WATCH lines); with
+  OOMPolicy=continue the observer reports the full memory.events/peak evidence above.
+- Real fixed hardened worker under TasksMax=64 + MemoryMax=268435456 + MemorySwapMax=0:
+  * DOCX: FORMAT_OK, exit code Some(0), memory.peak 88846336, max current 88444928,
+    memory.events oom=0;oom_kill=0, pids.peak 12, hardened=true, cleanup clean.
+  * XLSX: FORMAT_OK, exit code Some(0), memory.peak 94208000, max current 93474816,
+    memory.events oom=0;oom_kill=0, pids.peak 42, hardened=true, cleanup clean.
+  * PPTX: FORMAT_OK, exit code Some(0), memory.peak 150528000, max current 150122496,
+    memory.events oom=0;oom_kill=0, pids.peak 14, hardened=true, cleanup clean.
+  All WORKER_CGROUP lines show the transient scope path; each scope was absent after
+  exit. MemoryMax=256MiB is sufficient for all three formats on this host, so no
+  smaller threshold search was needed. Caveat: peaks reflect charged memory on this
+  host (shared/page-cache pages can be accounted to the first cgroup that touches
+  them), and an all-formats cold-cache/release-kernel rerun is still required.
+
+3. NON-SYSTEMD CALLER-OWNED DELEGATED CGROUP v2 PATH (evidence/delegated-*.out)
+- Created parent /sys/fs/cgroup/.../app.slice/nko-lok-cgroup-probe-<pid> (mkdir as uid
+  1000), verified parent owner drwxr-xr-x 1000:1000, controllers cpu memory pids, type
+  domain, procs 0; wrote "+memory +pids" to parent cgroup.subtree_control (accepted,
+  reads back "memory pids"); children then report cgroup.controllers="memory pids"
+  (evidence/delegated-layout.out, delegated-setup.out). No systemd-run used on this path.
+- pids.max=32 negative control (delegated-pids32.out): launcher wrote its own PID into
+  child cgroup.procs (LAUNCHER_SELF_CGROUP 0::/.../pids32; LAUNCHER_CGROUP_MATCH ok=true),
+  then exec'd hardening_check spawn-test 64. Result: children_spawned=31
+  first_failure=Some((31, 11, "wouldblock")) (EAGAIN errno 11, bounded stop at first
+  refusal) and threads_spawned=31 first_failure=Some((31, 11, "wouldblock"));
+  pids.peak_after=32, pids.events "max 2", pids.current_after=0, SPAWN_DONE, INNER_RC=0.
+  This matches qualification-probe's systemd TasksMax=32 spawn-test result.
+- pids.max=max positive control (delegated-pids-unlimited.out): children_spawned=64
+  first_failure=None; threads_spawned=64 first_failure=None; SPAWN_DONE; INNER_RC=0.
+- memory.max=268435456 + memory.swap.max=0 OOM proof (delegated-memory-oom.out):
+  enter-exec -> run-watch -> mem-stress 400MiB; child exit code=None signal=Some(9);
+  sampled max memory.current 258203648; memory.peak 268435456; memory.events
+  oom=1;oom_kill=1; persisted cgroup files after exit show oom_kill 1 and
+  memory.current 1081344. INNER_RC=0 (observer survived; OOM kill was the child).
+- memory.max positive control (delegated-memory-ok.out): mem-stress 64MiB under the same
+  256MiB/swap=0 limits reaches MEM_STRESS_READY touched_mib=64, exit code=Some(0),
+  oom=0;oom_kill=0, INNER_RC=0.
+- Optional step 5 (real hardened worker in the caller-created cgroup), children with
+  pids.max=64, memory.max=268435456, memory.swap.max=0:
+  * DOCX: FORMAT_OK; WORKER_CGROUP=0::/.../nko-lok-cgroup-probe-<pid>/worker-docx at
+    HELLO/LOAD/SAVE; pids.peak 12, pids.events max 0, memory.peak 87265280, oom=0,
+    hardened=true, cleanup clean (delegated-worker-docx.out).
+  * XLSX: FORMAT_OK; WORKER_CGROUP=0::/.../nko-lok-cgroup-probe-<pid>/worker-xlsx at
+    HELLO/LOAD/SAVE; pids.peak 42, pids.events max 0, memory.peak 94461952, oom=0,
+    hardened=true, cleanup clean (delegated-worker-xlsx.out).
+  This proves /proc/<both worker and launcher>/cgroup attribution and
+  pids.max/memory.max equivalence without systemd units/scope creation.
+
+4. CLEANUP / RESIDUE (evidence/cleanup-check.out, disk-delta.out)
+- All child cgroups rmdir ok=true, delegated parent rmdir ok=true; no
+  nko-lok-cgroup-probe-* directory remains under app.slice; no nko-cgprobe-* scope
+  or transient unit remains; no ely-lok-worker/qualification_probe/cgroup_launcher
+  process remains; .work removed (CLEANUP_WORK_ABSENT=true); RUN_FAILS=0.
+- Note: cgroup v2 memory.events is hierarchical, so an OOM kill inside the delegated
+  child also incremented ancestors' oom_kill and the systemd user manager logged
+  "app.slice: The kernel OOM killer killed some processes in this unit"; app.slice is
+  a passive slice and no service/process was stopped by it. Production should account
+  for ancestor-visible OOM events if it uses delegated cgroups.
+
+5. ASSESSMENT / LIMITS (do NOT self-unlock)
+- The two open cgroup evidence gaps are now covered on this host/kernel/systemd:
+  (a) MemoryMax=256MiB with MemorySwapMax=0 produces a real SIGKILL OOM kill
+      (oom_kill=1, signal 9) and still passes hardened DOCX/XLSX/PPTX lifecycles;
+  (b) a non-systemd caller-owned delegated cgroup v2 tree under app.slice enforces
+      pids.max (bounded EAGAIN) and memory.max (OOM kill), with real worker
+      cgroup attribution and FORMAT_OK.
+- Still not claimed: release kernel/glibc (AlmaLinux 8/glibc 2.28) behavior, cold-cache
+  memory accounting, larger real documents/font corpus, exact minimal MemoryMax below
+  256MiB (256MiB passed), full production supervisor integration, or any other
+  NKO-120/116 gaps (auth, multi-session, wire health/cancel, inbound queue, etc.).
+  Production recommendation remains: require delegated cgroup v2 + TasksMax>=64 +
+  MemoryMax>=256MiB with MemorySwapMax=0 and fail closed if delegation is unavailable;
+  verify these limits on the release kernel with cold caches.
+
+Artifacts: src/{allowlist,bpf,bwrap,hardening_check,media_fixture,qualification_probe,wire}.rs
+(byte-identical copies), src/cgroup_launcher.rs, run-cgroup-probe.sh, evidence/*.out,
+evidence/memorymax-*.{out,txt}, evidence/delegated-*.out, evidence/fixed-hashes*.out,
+evidence/source-hashes.out, evidence/run-manifest.txt, evidence/cleanup-check.out,
+evidence/disk-delta.out, evidence/SUMMARY.txt, evidence/hashes.out. Model: Opus 5.

@@ -1,0 +1,65 @@
+CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-xlsx
+CGROUP_CONTROLLERS memory pids
+PIDS_MAX 64
+MEMORY_MAX 268435456
+MEMORY_SWAP_MAX 0
+LAUNCHER_ENTERED pid=2520852 target=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-xlsx
+LAUNCHER_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-xlsx
+LAUNCHER_CGROUP_MATCH ok=true
+WATCH_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-xlsx
+WATCH_CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-xlsx
+WATCH_MEMORY_MAX 268435456
+WATCH_MEMORY_SWAP_MAX 0
+WATCH_PIDS_MAX 64
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+LAUNCH case=delegated-xlsx format=xlsx variant="hardened" filter=AllowClone limits=hard4096 ready_ok=true bwrap_child_pid=Some(2520858) status_line="{ \"child-pid\": 2520858, \"cgroup-namespace\": 4026533471, \"ipc-namespace\": 4026533469, \"mnt-namespace\": 4026533466, \"net-namespace\": 4026533473, \"pid-namespace\": 4026533470, \"uts-namespace\": 4026533467 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2520858) worker_pid=2 ms=0
+WORKER_STATUS format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO pid=2520859 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=34264 vmpeak_kb=260088 vmhwm_kb=34264
+WORKER_CGROUP format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO pid=2520859 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-xlsx
+WORKER_LIMITS format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO pid=2520859 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO pid=2520859 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=xlsx limits=hard4096 case=delegated-xlsx phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=61 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.xlsx doc_id=3245324658051907585 kind=1 ms=166
+WORKER_STATUS format=xlsx limits=hard4096 case=delegated-xlsx phase=LOAD pid=2520859 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=702788 rss_kb=201600 vmpeak_kb=761256 vmhwm_kb=201600
+WORKER_CGROUP format=xlsx limits=hard4096 case=delegated-xlsx phase=LOAD pid=2520859 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-xlsx
+WORKER_LIMITS format=xlsx limits=hard4096 case=delegated-xlsx phase=LOAD pid=2520859 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EDIT format=xlsx command=cell.set ms=0
+SAVE format=xlsx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/.work/cases/delegated-xlsx/out/saved.xlsx bytes=6050 zip=true sha256=15ebe2c6849567ddc714ac4dafd4f6bff21d91a65c9619a03682a2b65982fa2e ms=25
+WORKER_STATUS format=xlsx limits=hard4096 case=delegated-xlsx phase=SAVE pid=2520859 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=2427696 rss_kb=207456 vmpeak_kb=2661288 vmhwm_kb=207456
+WORKER_CGROUP format=xlsx limits=hard4096 case=delegated-xlsx phase=SAVE pid=2520859 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-xlsx
+WORKER_LIMITS format=xlsx limits=hard4096 case=delegated-xlsx phase=SAVE pid=2520859 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=delegated-xlsx phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=2
+SHUTDOWN exit=code=0 ms=11
+CLEANUP delegated-xlsx token_pids=[] socket_exists=false temp_exists=false
+RESULT format=xlsx limits=hard4096 variant=hardened filter=AllowClone case=delegated-xlsx status=code=0 total_ms=302 events=7
+FORMAT_OK case=delegated-xlsx format=xlsx
+WATCH_CHILD_EXIT code=Some(0) signal=None
+WATCH_MAX_CURRENT 93892608
+WATCH_MEMORY_CURRENT_AFTER 7794688
+WATCH_MEMORY_PEAK 94461952
+WATCH_MEMORY_EVENTS low=0;high=0;max=0;oom=0;oom_kill=0;oom_group_kill=0;sock_throttled=0
+WATCH_PIDS_CURRENT_AFTER 1
+WATCH_PIDS_PEAK 42
+WATCH_PIDS_EVENTS max=0
+INNER_RC 0
+PIDS_EVENTS_AFTER max 0;
+PIDS_PEAK_AFTER 42
+MEMORY_EVENTS_AFTER low 0;high 0;max 0;oom 0;oom_kill 0;oom_group_kill 0;sock_throttled 0;
+MEMORY_PEAK_AFTER 94461952

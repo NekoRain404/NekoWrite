@@ -1,0 +1,29 @@
+WATCH_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-cgprobe-oom-2519157.scope
+WATCH_CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-cgprobe-oom-2519157.scope
+WATCH_MEMORY_MAX 268435456
+WATCH_MEMORY_SWAP_MAX 0
+WATCH_PIDS_MAX 64
+MEM_STRESS start pid=2519426 target_mib=400 chunk_mib=16 hold_ms=0 cgroup=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-cgprobe-oom-2519157.scope
+MEM_STRESS chunk touched_mib=16 rss_kb=19052 memory_current=18337792
+MEM_STRESS chunk touched_mib=32 rss_kb=35440 memory_current=35115008
+MEM_STRESS chunk touched_mib=48 rss_kb=51832 memory_current=51892224
+MEM_STRESS chunk touched_mib=64 rss_kb=68220 memory_current=68931584
+MEM_STRESS chunk touched_mib=80 rss_kb=84608 memory_current=85708800
+MEM_STRESS chunk touched_mib=96 rss_kb=100996 memory_current=102486016
+MEM_STRESS chunk touched_mib=112 rss_kb=117384 memory_current=119525376
+MEM_STRESS chunk touched_mib=128 rss_kb=133772 memory_current=136302592
+MEM_STRESS chunk touched_mib=144 rss_kb=150160 memory_current=153079808
+MEM_STRESS chunk touched_mib=160 rss_kb=166548 memory_current=169857024
+MEM_STRESS chunk touched_mib=176 rss_kb=182936 memory_current=186634240
+MEM_STRESS chunk touched_mib=192 rss_kb=199324 memory_current=203673600
+MEM_STRESS chunk touched_mib=208 rss_kb=215712 memory_current=220450816
+MEM_STRESS chunk touched_mib=224 rss_kb=232100 memory_current=237228032
+MEM_STRESS chunk touched_mib=240 rss_kb=248488 memory_current=254005248
+WATCH_CHILD_EXIT code=None signal=Some(9)
+WATCH_MAX_CURRENT 268419072
+WATCH_MEMORY_CURRENT_AFTER 966656
+WATCH_MEMORY_PEAK 268435456
+WATCH_MEMORY_EVENTS low=0;high=0;max=37;oom=1;oom_kill=1;oom_group_kill=0;sock_throttled=0
+WATCH_PIDS_CURRENT_AFTER 1
+WATCH_PIDS_PEAK 3
+WATCH_PIDS_EVENTS max=0

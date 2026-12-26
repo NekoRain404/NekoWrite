@@ -1,0 +1,41 @@
+CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memoom
+CGROUP_CONTROLLERS memory pids
+MEMORY_MAX 268435456
+MEMORY_SWAP_MAX 0
+LAUNCHER_ENTERED pid=2520759 target=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memoom
+LAUNCHER_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memoom
+LAUNCHER_CGROUP_MATCH ok=true
+WATCH_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memoom
+WATCH_CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memoom
+WATCH_MEMORY_MAX 268435456
+WATCH_MEMORY_SWAP_MAX 0
+WATCH_PIDS_MAX max
+MEM_STRESS start pid=2520760 target_mib=400 chunk_mib=16 hold_ms=0 cgroup=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/memoom
+MEM_STRESS chunk touched_mib=16 rss_kb=19052 memory_current=18083840
+MEM_STRESS chunk touched_mib=32 rss_kb=35440 memory_current=34861056
+MEM_STRESS chunk touched_mib=48 rss_kb=51828 memory_current=51638272
+MEM_STRESS chunk touched_mib=64 rss_kb=68216 memory_current=68677632
+MEM_STRESS chunk touched_mib=80 rss_kb=84604 memory_current=85454848
+MEM_STRESS chunk touched_mib=96 rss_kb=100992 memory_current=102232064
+MEM_STRESS chunk touched_mib=112 rss_kb=117380 memory_current=119271424
+MEM_STRESS chunk touched_mib=128 rss_kb=133772 memory_current=136048640
+MEM_STRESS chunk touched_mib=144 rss_kb=150160 memory_current=152825856
+MEM_STRESS chunk touched_mib=160 rss_kb=166548 memory_current=169603072
+MEM_STRESS chunk touched_mib=176 rss_kb=182936 memory_current=186380288
+MEM_STRESS chunk touched_mib=192 rss_kb=199324 memory_current=203157504
+MEM_STRESS chunk touched_mib=208 rss_kb=215712 memory_current=220196864
+MEM_STRESS chunk touched_mib=224 rss_kb=232100 memory_current=236974080
+MEM_STRESS chunk touched_mib=240 rss_kb=248488 memory_current=254013440
+WATCH_CHILD_EXIT code=None signal=Some(9)
+WATCH_MAX_CURRENT 258203648
+WATCH_MEMORY_CURRENT_AFTER 1228800
+WATCH_MEMORY_PEAK 268435456
+WATCH_MEMORY_EVENTS low=0;high=0;max=39;oom=1;oom_kill=1;oom_group_kill=0;sock_throttled=0
+WATCH_PIDS_CURRENT_AFTER 1
+WATCH_PIDS_PEAK 3
+WATCH_PIDS_EVENTS max=0
+INNER_RC 0
+PERSISTED_MEMORY_EVENTS low 0;high 0;max 39;oom 1;oom_kill 1;oom_group_kill 0;sock_throttled 0;
+PERSISTED_MEMORY_PEAK 268435456
+PERSISTED_MEMORY_CURRENT 1081344
+PERSISTED_PIDS_EVENTS max 0;

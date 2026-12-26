@@ -1,0 +1,40 @@
+KERNEL Linux CuteNeko 7.3.9-zen1-1-zen #1 ZEN SMP PREEMPT_DYNAMIC Mon, 14 Dec 2026 17:35:52 +0000 x86_64 GNU/Linux
+IDENTITY uid=1000(nekorain) gid=1000(nekorain) groups=1000(nekorain),947(libvirt),963(docker),986(uucp),992(kvm),998(wheel),1001(ethercat)
+CGROUP_MOUNT
+cgroup2 on /sys/fs/cgroup type cgroup2 (rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting)
+PROC_SELF_CGROUP
+0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+SYSTEMD_VERSION systemd 263 (263-1-arch)
+ROOT_CONTROLLERS cpuset cpu io memory hugetlb pids rdma misc dmem
+ROOT_SUBTREE_CONTROL cpuset cpu io memory hugetlb pids rdma misc dmem
+PATH /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service
+STAT dr-xr-xr-x 0:0 /sys/fs/cgroup
+STAT drwxr-xr-x 0:0 /sys/fs/cgroup/user.slice
+STAT drwxr-xr-x 0:0 /sys/fs/cgroup/user.slice/user-1000.slice
+STAT drwxr-xr-x 1000:1000 /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service
+STAT drwxr-xr-x 1000:1000 /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice
+STAT drwxr-xr-x 1000:1000 /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service
+  cgroup.controllers=cpu memory pids
+  cgroup.subtree_control=cpu memory pids
+  cgroup.type=domain
+  writable=true
+  procs_count=0
+DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice
+  cgroup.controllers=cpu memory pids
+  cgroup.subtree_control=cpu memory pids
+  cgroup.type=domain
+  writable=true
+  procs_count=0
+DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+  cgroup.controllers=cpu memory pids
+  cgroup.subtree_control=
+  cgroup.type=domain
+  writable=true
+  procs_count=15
+USER_SERVICE_MEMORY_MAX=max
+USER_SERVICE_MEMORY_SWAP_MAX=max
+USER_SERVICE_PIDS_MAX=max
+APP_SLICE_MEMORY_MAX=max
+APP_SLICE_PIDS_MAX=max
+DELEGATION_TARGET /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice

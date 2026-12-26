@@ -1,0 +1,16 @@
+MEM_STRESS start pid=2519442 target_mib=400 chunk_mib=16 hold_ms=0 cgroup=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-cgprobe-oomdirect-2519157.scope
+MEM_STRESS chunk touched_mib=16 rss_kb=19056 memory_current=17555456
+MEM_STRESS chunk touched_mib=32 rss_kb=35444 memory_current=34332672
+MEM_STRESS chunk touched_mib=48 rss_kb=51832 memory_current=51372032
+MEM_STRESS chunk touched_mib=64 rss_kb=68220 memory_current=68149248
+MEM_STRESS chunk touched_mib=80 rss_kb=84608 memory_current=84926464
+MEM_STRESS chunk touched_mib=96 rss_kb=100996 memory_current=101703680
+MEM_STRESS chunk touched_mib=112 rss_kb=117384 memory_current=118480896
+MEM_STRESS chunk touched_mib=128 rss_kb=133776 memory_current=135258112
+MEM_STRESS chunk touched_mib=144 rss_kb=150164 memory_current=152035328
+MEM_STRESS chunk touched_mib=160 rss_kb=166552 memory_current=169074688
+MEM_STRESS chunk touched_mib=176 rss_kb=182940 memory_current=185851904
+MEM_STRESS chunk touched_mib=192 rss_kb=199328 memory_current=202629120
+MEM_STRESS chunk touched_mib=208 rss_kb=215716 memory_current=219406336
+MEM_STRESS chunk touched_mib=224 rss_kb=232104 memory_current=236183552
+MEM_STRESS chunk touched_mib=240 rss_kb=248492 memory_current=252960768

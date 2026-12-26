@@ -1,0 +1,52 @@
+WATCH_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-cgprobe-worker-pptx-2519157.scope
+WATCH_CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-cgprobe-worker-pptx-2519157.scope
+WATCH_MEMORY_MAX 268435456
+WATCH_MEMORY_SWAP_MAX 0
+WATCH_PIDS_MAX 64
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+LAUNCH case=memorymax-pptx format=pptx variant="hardened" filter=AllowClone limits=hard4096 ready_ok=true bwrap_child_pid=Some(2520439) status_line="{ \"child-pid\": 2520439, \"cgroup-namespace\": 4026533471, \"ipc-namespace\": 4026533469, \"mnt-namespace\": 4026533466, \"net-namespace\": 4026533473, \"pid-namespace\": 4026533470, \"uts-namespace\": 4026533467 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2520439) worker_pid=2 ms=0
+WORKER_STATUS format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO pid=2520440 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=34128 vmpeak_kb=260088 vmhwm_kb=34128
+WORKER_CGROUP format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO pid=2520440 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-cgprobe-worker-pptx-2519157.scope
+WORKER_LIMITS format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO pid=2520440 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO pid=2520440 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=pptx limits=hard4096 case=memorymax-pptx phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=80 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.pptx doc_id=877673556165525505 kind=2 ms=368
+WORKER_STATUS format=pptx limits=hard4096 case=memorymax-pptx phase=LOAD pid=2520440 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=812932 rss_kb=250920 vmpeak_kb=812932 vmhwm_kb=250920
+WORKER_CGROUP format=pptx limits=hard4096 case=memorymax-pptx phase=LOAD pid=2520440 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-cgprobe-worker-pptx-2519157.scope
+WORKER_LIMITS format=pptx limits=hard4096 case=memorymax-pptx phase=LOAD pid=2520440 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EDIT format=pptx command=notes.set ms=2
+SAVE format=pptx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/.work/cases/memorymax-pptx/out/saved.pptx bytes=136886 zip=true sha256=0f770c913cfb90b8173e107b541b3486da57835f0a219be3d6acd927452bea35 ms=155
+WORKER_STATUS format=pptx limits=hard4096 case=memorymax-pptx phase=SAVE pid=2520440 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=821880 rss_kb=254768 vmpeak_kb=890716 vmhwm_kb=254768
+WORKER_CGROUP format=pptx limits=hard4096 case=memorymax-pptx phase=SAVE pid=2520440 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-cgprobe-worker-pptx-2519157.scope
+WORKER_LIMITS format=pptx limits=hard4096 case=memorymax-pptx phase=SAVE pid=2520440 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=pptx limits=hard4096 case=memorymax-pptx phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=8
+SHUTDOWN exit=code=0 ms=11
+CLEANUP memorymax-pptx token_pids=[] socket_exists=false temp_exists=false
+RESULT format=pptx limits=hard4096 variant=hardened filter=AllowClone case=memorymax-pptx status=code=0 total_ms=659 events=3
+FORMAT_OK case=memorymax-pptx format=pptx
+WATCH_CHILD_EXIT code=Some(0) signal=None
+WATCH_MAX_CURRENT 150122496
+WATCH_MEMORY_CURRENT_AFTER 3973120
+WATCH_MEMORY_PEAK 150528000
+WATCH_MEMORY_EVENTS low=0;high=0;max=0;oom=0;oom_kill=0;oom_group_kill=0;sock_throttled=0
+WATCH_PIDS_CURRENT_AFTER 1
+WATCH_PIDS_PEAK 14
+WATCH_PIDS_EVENTS max=0

@@ -1,0 +1,65 @@
+CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-docx
+CGROUP_CONTROLLERS memory pids
+PIDS_MAX 64
+MEMORY_MAX 268435456
+MEMORY_SWAP_MAX 0
+LAUNCHER_ENTERED pid=2520810 target=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-docx
+LAUNCHER_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-docx
+LAUNCHER_CGROUP_MATCH ok=true
+WATCH_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-docx
+WATCH_CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-docx
+WATCH_MEMORY_MAX 268435456
+WATCH_MEMORY_SWAP_MAX 0
+WATCH_PIDS_MAX 64
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+LAUNCH case=delegated-docx format=docx variant="hardened" filter=AllowClone limits=hard4096 ready_ok=true bwrap_child_pid=Some(2520816) status_line="{ \"child-pid\": 2520816, \"cgroup-namespace\": 4026533471, \"ipc-namespace\": 4026533469, \"mnt-namespace\": 4026533466, \"net-namespace\": 4026533473, \"pid-namespace\": 4026533470, \"uts-namespace\": 4026533467 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2520816) worker_pid=2 ms=0
+WORKER_STATUS format=docx limits=hard4096 case=delegated-docx phase=HELLO pid=2520817 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=31200 vmpeak_kb=260088 vmhwm_kb=31200
+WORKER_CGROUP format=docx limits=hard4096 case=delegated-docx phase=HELLO pid=2520817 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-docx
+WORKER_LIMITS format=docx limits=hard4096 case=delegated-docx phase=HELLO pid=2520817 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=delegated-docx phase=HELLO pid=2520817 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK format=docx limits=hard4096 case=delegated-docx phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=delegated-docx phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=delegated-docx phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=delegated-docx phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=82 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=1820997676020269057 kind=0 ms=170
+WORKER_STATUS format=docx limits=hard4096 case=delegated-docx phase=LOAD pid=2520817 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=543616 rss_kb=190056 vmpeak_kb=543616 vmhwm_kb=190056
+WORKER_CGROUP format=docx limits=hard4096 case=delegated-docx phase=LOAD pid=2520817 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-docx
+WORKER_LIMITS format=docx limits=hard4096 case=delegated-docx phase=LOAD pid=2520817 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EDIT format=docx command=text.replace ms=2
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/.work/cases/delegated-docx/out/saved.docx bytes=5127 zip=true sha256=be7ae538cdf91149bb37be44018bc9cc742ae5423d5b3544151788c6bc8ba8fe ms=17
+WORKER_STATUS format=docx limits=hard4096 case=delegated-docx phase=SAVE pid=2520817 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=551500 rss_kb=194540 vmpeak_kb=559692 vmhwm_kb=194540
+WORKER_CGROUP format=docx limits=hard4096 case=delegated-docx phase=SAVE pid=2520817 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/worker-docx
+WORKER_LIMITS format=docx limits=hard4096 case=delegated-docx phase=SAVE pid=2520817 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=delegated-docx phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=2
+SHUTDOWN exit=code=0 ms=11
+CLEANUP delegated-docx token_pids=[] socket_exists=false temp_exists=false
+RESULT format=docx limits=hard4096 variant=hardened filter=AllowClone case=delegated-docx status=code=0 total_ms=319 events=3
+FORMAT_OK case=delegated-docx format=docx
+WATCH_CHILD_EXIT code=Some(0) signal=None
+WATCH_MAX_CURRENT 86908928
+WATCH_MEMORY_CURRENT_AFTER 3530752
+WATCH_MEMORY_PEAK 87265280
+WATCH_MEMORY_EVENTS low=0;high=0;max=0;oom=0;oom_kill=0;oom_group_kill=0;sock_throttled=0
+WATCH_PIDS_CURRENT_AFTER 1
+WATCH_PIDS_PEAK 12
+WATCH_PIDS_EVENTS max=0
+INNER_RC 0
+PIDS_EVENTS_AFTER max 0;
+PIDS_PEAK_AFTER 12
+MEMORY_EVENTS_AFTER low 0;high 0;max 0;oom 0;oom_kill 0;oom_group_kill 0;sock_throttled 0;
+MEMORY_PEAK_AFTER 87265280

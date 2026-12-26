@@ -1,0 +1,16 @@
+26e6ab425d1f4841722ff39df42202703f7b7d1d5b543152ee77950f444cf7ef  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/src/allowlist.rs
+3b876339ffd3d2cfa22e429d44f9e29d961dd7f21e4a15704b92909f16928c2f  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/src/bpf.rs
+0a1163d3801bce378629aaa053c0ca59f5e92d61a174fbf0e595733a66411ac7  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/src/bwrap.rs
+fb3337ab7f0ac31a95a7e6c84fc3eb9606c8e3dbd4c6244b8774d82fa1d473b5  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/src/cgroup_launcher.rs
+12f415a7069ccf4ce5ca3cf8ea5bea37d4bb032d10906c376aff5ccdcaa4964f  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/src/hardening_check.rs
+b25bb9d339a2650ce81733141eda41b66b7e3ed4b0670177fe359f61ff884fd6  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/src/media_fixture.rs
+8fc0c0eadb7a4e9905c8a0d815fc4f367e60c2aab5c9fa4311bee16b209f8000  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/src/qualification_probe.rs
+92dba7ed4a756af8a2eb9f9dc7849fdee3275962dded37f77d5efd820fd5cc0b  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/src/wire.rs
+c881c46f2b563cf068d7c57e26240353aa9d9440e4921e4a0bf31c3110c9161a  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/cgroup-probe/run-cgroup-probe.sh
+COPY_MATCH allowlist.rs ok=true
+COPY_MATCH bpf.rs ok=true
+COPY_MATCH bwrap.rs ok=true
+COPY_MATCH hardening_check.rs ok=true
+COPY_MATCH media_fixture.rs ok=true
+COPY_MATCH qualification_probe.rs ok=true
+COPY_MATCH wire.rs ok=true

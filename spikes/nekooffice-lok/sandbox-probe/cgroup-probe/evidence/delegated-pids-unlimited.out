@@ -1,0 +1,14 @@
+CGROUP_DIR /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/pidsmax
+CGROUP_CONTROLLERS memory pids
+PIDS_MAX max
+LAUNCHER_ENTERED pid=2520607 target=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/pidsmax
+LAUNCHER_SELF_CGROUP 0::/user.slice/user-1000.slice/user@1000.service/app.slice/nko-lok-cgroup-probe-2519157/pidsmax
+LAUNCHER_CGROUP_MATCH ok=true
+SPAWN limits_nproc=513541:513541
+NPROC children_spawned=64 first_failure=None
+NPROC threads_spawned=64 first_failure=None
+SPAWN_DONE
+INNER_RC 0
+PIDS_EVENTS_AFTER max 0;
+PIDS_CURRENT_AFTER 0
+PIDS_PEAK_AFTER 65
