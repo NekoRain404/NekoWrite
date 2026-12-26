@@ -194,12 +194,26 @@
          Ok(Package::new(files, skipped))
      }
  
+--- a/crates/pptx/Cargo.toml
++++ b/crates/pptx/Cargo.toml
+@@ -10,6 +10,10 @@
+ [lints]
+ workspace = true
+ 
++[features]
++# Probe-only counters of SmartArt data/drawing XML parses, proving audit/parser caching.
++preview-metrics = []
++
+ [dependencies]
+ craft-drawingml = { workspace = true }
+ kurbo = { workspace = true, features = ["serde"] }
 --- a/crates/pptx/src/lib.rs
 +++ b/crates/pptx/src/lib.rs
-@@ -15,10 +15,14 @@
+@@ -15,10 +15,15 @@
  mod maps;
  mod package;
  pub mod placeholder;
++mod preview_diagrams;
 +mod preview_limits;
 +mod preview_parts;
 +mod preview_scans;
@@ -212,7 +226,55 @@
  pub use read::MAX_TAG_BYTES;
  
  use std::sync::Arc;
-@@ -46,6 +50,10 @@
+@@ -36,6 +41,47 @@
+ 
+ pub use anim::{AnimClass, AnimStart, Animation, Transition};
+ 
++#[cfg(feature = "preview-metrics")]
++thread_local! {
++    static PREVIEW_DIAGRAM_DATA_PARSES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
++    static PREVIEW_DIAGRAM_DRAWING_PARSES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
++}
++
++/// Probe-only: reset the SmartArt data/drawing XML parse counters.
++#[cfg(feature = "preview-metrics")]
++pub fn reset_preview_diagram_parses() {
++    PREVIEW_DIAGRAM_DATA_PARSES.with(|counter| counter.set(0));
++    PREVIEW_DIAGRAM_DRAWING_PARSES.with(|counter| counter.set(0));
++}
++
++/// Probe-only: SmartArt data XML parses on this thread since the last reset.
++#[cfg(feature = "preview-metrics")]
++pub fn preview_diagram_data_parses() -> u64 {
++    PREVIEW_DIAGRAM_DATA_PARSES.with(|counter| counter.get())
++}
++
++/// Probe-only: SmartArt drawing XML parses on this thread since the last reset.
++#[cfg(feature = "preview-metrics")]
++pub fn preview_diagram_drawing_parses() -> u64 {
++    PREVIEW_DIAGRAM_DRAWING_PARSES.with(|counter| counter.get())
++}
++
++#[cfg(feature = "preview-metrics")]
++pub(crate) fn note_preview_diagram_data_parse() {
++    PREVIEW_DIAGRAM_DATA_PARSES.with(|counter| counter.set(counter.get().saturating_add(1)));
++}
++
++#[cfg(not(feature = "preview-metrics"))]
++pub(crate) fn note_preview_diagram_data_parse() {}
++
++#[cfg(feature = "preview-metrics")]
++pub(crate) fn note_preview_diagram_drawing_parse() {
++    PREVIEW_DIAGRAM_DRAWING_PARSES.with(|counter| counter.set(counter.get().saturating_add(1)));
++}
++
++#[cfg(not(feature = "preview-metrics"))]
++pub(crate) fn note_preview_diagram_drawing_parse() {}
++
+ /// Extension URI of the PowerPoint 2010 section list in `presentation.xml`.
+ pub(crate) const SECTION_EXT_URI: &str = "{521415D9-36F7-43E2-AB2F-B90AF26B5E84}";
+ 
+@@ -46,6 +92,10 @@
      NotPptx(String),
      #[error("unsupported: {0}")]
      Unsupported(String),
@@ -223,7 +285,7 @@
      #[error("write failed: {0}")]
      Write(String),
      #[error("malformed XML: {0}")]
-@@ -133,6 +141,38 @@
+@@ -133,6 +183,55 @@
      read::import_report(bytes, defaults)
  }
  
@@ -236,7 +298,13 @@
 +    limits: &ModelLimits,
 +) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
 +    preview_limits::audit(&package, limits)?;
-+    read::import_report_from_package_with_chart_limits(package, defaults, limits.max_chart_points, limits.max_chart_decode_bytes)
++    read::import_report_from_package_with_limits(
++        package,
++        defaults,
++        limits.max_chart_points,
++        limits.max_chart_decode_bytes,
++        limits.max_diagram_decode_bytes,
++    )
 +}
 +
 +/// Strict chart-budget parser entry exposed for direct parser-level probe verification.
@@ -247,6 +315,17 @@
 +    max_chart_decode_bytes: usize,
 +) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
 +    read::import_report_from_package_with_chart_limits(package, defaults, max_chart_points, max_chart_decode_bytes)
++}
++
++/// Strict parser entry with explicit chart and SmartArt diagram budgets, exposed for probes.
++pub fn import_report_from_package_with_limits(
++    package: Package,
++    defaults: &dyn Defaults,
++    max_chart_points: usize,
++    max_chart_decode_bytes: usize,
++    max_diagram_decode_bytes: usize,
++) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
++    read::import_report_from_package_with_limits(package, defaults, max_chart_points, max_chart_decode_bytes, max_diagram_decode_bytes)
 +}
 +
 +/// [`import_report`] with explicit OPC limits (used by a strict preview wrapper).
@@ -294,9 +373,195 @@
          match parse(self.xml_bytes(name)?) {
              Ok(d) => Some(d),
              Err(e) => {
+--- a/crates/pptx/src/preview_diagrams.rs
++++ b/crates/pptx/src/preview_diagrams.rs
+@@ -0,0 +1,183 @@
++//! SmartArt diagram budget and opacity audit, cached once per part target.
++
++use std::collections::{HashMap, HashSet};
++use std::sync::Arc;
++
++use craft_drawingml::xmlx;
++use craft_opc::Rels;
++use craft_xml::{El, Local};
++
++use crate::Error;
++use crate::package::{Doc, Package};
++use crate::preview_limits::Audit;
++use crate::preview_parts::norm;
++
++/// Cached SmartArt parsing results. Data/drawings are parsed at most once per part target;
++/// `budgeted` only holds `(data, drawing)` pairs whose reference bytes passed the budget.
++#[derive(Default)]
++pub(crate) struct DiagramAudit {
++    pub(crate) bytes: usize,
++    pub(crate) data: HashMap<String, Option<Arc<Doc>>>,
++    pub(crate) drawings: HashMap<String, Option<Arc<Doc>>>,
++    pub(crate) budgeted: HashSet<(String, String)>,
++    pub(crate) modeled: HashMap<(String, String), bool>,
++}
++
++impl Audit<'_> {
++    pub(crate) fn scan_diagram_refs(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
++        fn walk(el: &El, rels: &Rels, audit: &mut Audit<'_>, depth: usize) -> Result<(), Error> {
++            if el.local() == "graphicFrame"
++                && let Some(gd) = diagram_data(el)
++            {
++                audit.count_diagram_ref(gd, rels, depth)?;
++            }
++            let next = if el.local() == "grpSp" { depth.saturating_add(1) } else { depth };
++            for child in el.elements() {
++                walk(child, rels, audit, next)?;
++            }
++            Ok(())
++        }
++        walk(root, rels, self, 0)
++    }
++
++    fn count_diagram_ref(&mut self, gd: &El, rels: &Rels, depth: usize) -> Result<(), Error> {
++        // The parser returns before touching the diagram when the shape tree is too deep.
++        if depth > 8 {
++            return Ok(());
++        }
++        let Some(rel_ids) = gd.child(Local("relIds")) else { return Ok(()) };
++        let Some(dm) = rels.by_id(rel_ids.attr_local("r:dm").unwrap_or("")) else { return Ok(()) };
++        if dm.external {
++            return Ok(());
++        }
++        let data_bytes = self.pkg.get(&dm.target).map_or(0, |b| b.len());
++        let before = self.diagrams.bytes;
++        if before.saturating_add(data_bytes) > self.limits.max_diagram_decode_bytes {
++            return Err(Error::Limit("diagram decode bytes".into()));
++        }
++        let data = self.diagram_data_doc(&dm.target);
++        let mut total = before.saturating_add(data_bytes);
++        let Some(data) = data else {
++            self.diagrams.bytes = total;
++            return Ok(());
++        };
++        let Some(drawing_id) = data.root.find(Local("dataModelExt")).and_then(|x| x.attr_local("relId")) else {
++            self.diagrams.bytes = total;
++            return Ok(());
++        };
++        let Some(rel) = rels.by_id(drawing_id).filter(|r| !r.external) else {
++            self.diagrams.bytes = total;
++            return Ok(());
++        };
++        let drawing_bytes = self.pkg.get(&rel.target).map_or(0, |b| b.len());
++        total = total.saturating_add(drawing_bytes);
++        if total > self.limits.max_diagram_decode_bytes {
++            return Err(Error::Limit("diagram decode bytes".into()));
++        }
++        self.diagrams.bytes = total;
++        self.diagrams.budgeted.insert((norm(&dm.target), norm(&rel.target)));
++        Ok(())
++    }
++
++    fn diagram_data_doc(&mut self, target: &str) -> Option<Arc<Doc>> {
++        let key = norm(target);
++        if let Some(cached) = self.diagrams.data.get(&key) {
++            return cached.clone();
++        }
++        crate::note_preview_diagram_data_parse();
++        let doc = self.pkg.xml(target).map(Arc::new);
++        self.diagrams.data.insert(key, doc.clone());
++        doc
++    }
++
++    fn diagram_drawing_doc(&mut self, target: &str) -> Option<Arc<Doc>> {
++        let key = norm(target);
++        if let Some(cached) = self.diagrams.drawings.get(&key) {
++            return cached.clone();
++        }
++        crate::note_preview_diagram_drawing_parse();
++        let doc = self.pkg.xml(target).map(|mut doc| {
++            xmlx::resolve_mc(&mut doc.root);
++            Arc::new(doc)
++        });
++        self.diagrams.drawings.insert(key, doc.clone());
++        doc
++    }
++
++    pub(crate) fn diagram_is_modeled(&mut self, gd: &El, rels: &Rels, depth: usize) -> bool {
++        if depth > 8 {
++            return false;
++        }
++        let Some(rel_ids) = gd.child(Local("relIds")) else { return false };
++        let Some(dm) = rels.by_id(rel_ids.attr_local("r:dm").unwrap_or("")).filter(|r| !r.external) else {
++            return false;
++        };
++        let data_key = norm(&dm.target);
++        let Some(data) = self.diagrams.data.get(&data_key).and_then(|doc| doc.clone()) else {
++            return false;
++        };
++        let Some(drawing_id) = data.root.find(Local("dataModelExt")).and_then(|x| x.attr_local("relId")) else {
++            return false;
++        };
++        let Some(drawing_rel) = rels.by_id(drawing_id).filter(|r| !r.external) else { return false };
++        let pair = (data_key, norm(&drawing_rel.target));
++        if !self.diagrams.budgeted.contains(&pair) {
++            return false;
++        }
++        if let Some(&modeled) = self.diagrams.modeled.get(&pair) {
++            return modeled;
++        }
++        let modeled = match self.diagram_drawing_doc(&drawing_rel.target) {
++            None => false,
++            Some(drawing) => {
++                let drawing_rels = self.pkg.rels(&drawing_rel.target);
++                if let Some(tree) = drawing.root.child(Local("spTree")) {
++                    tree.elements().any(|e| match e.local() {
++                        "sp" | "pic" | "grpSp" | "cxnSp" | "graphicFrame" => true,
++                        "contentPart" => content_part_modeled(self.pkg, &drawing_rels, e),
++                        "AlternateContent" => model_alternate_modeled(self.pkg, &drawing_rels, e),
++                        _ => false,
++                    })
++                } else {
++                    false
++                }
++            }
++        };
++        self.diagrams.modeled.insert(pair, modeled);
++        modeled
++    }
++}
++
++fn diagram_data(frame: &El) -> Option<&El> {
++    let gd = frame.path(&[Local("graphic"), Local("graphicData")])?;
++    if gd.attr_local("uri").is_some_and(|uri| uri.ends_with("/diagram")) { Some(gd) } else { None }
++}
++
++fn model3d_rel(rel: &craft_opc::Rel) -> bool {
++    !rel.external && (rel.kind() == "model3d" || rel.target.to_ascii_lowercase().ends_with(".glb"))
++}
++
++fn content_part_modeled(pkg: &Package, rels: &Rels, el: &El) -> bool {
++    el.attr_local("r:id")
++        .filter(|s| !s.is_empty())
++        .and_then(|id| rels.by_id(id))
++        .filter(|rel| model3d_rel(rel))
++        .is_some_and(|rel| pkg.get(&rel.target).is_some())
++}
++
++fn find_content_part(el: &El, depth: usize) -> Option<&El> {
++    if depth > 16 {
++        return None;
++    }
++    if el.is(Local("contentPart")) {
++        return Some(el);
++    }
++    el.elements().find_map(|c| find_content_part(c, depth + 1))
++}
++
++fn model_alternate_modeled(pkg: &Package, rels: &Rels, el: &El) -> bool {
++    if el.children(Local("Choice")).find_map(|ch| find_content_part(ch, 0)).is_some_and(|content| content_part_modeled(pkg, rels, content)) {
++        return true;
++    }
++    el.child(Local("Fallback")).is_some_and(|fb| fb.elements().any(|c| c.is(Local("pic"))))
++}
 --- a/crates/pptx/src/preview_limits.rs
 +++ b/crates/pptx/src/preview_limits.rs
-@@ -0,0 +1,400 @@
+@@ -0,0 +1,397 @@
 +//! Strict model-budget audit over the real relationship graph, before model construction.
 +
 +use std::collections::{HashMap, HashSet, VecDeque};
@@ -307,6 +572,7 @@
 +use crate::Error;
 +use crate::package::Package;
 +
++use crate::preview_diagrams::DiagramAudit;
 +use crate::preview_parts::{KEPT_RELS, ModelLimits, Role, count_shapes, keepable, norm, require_dir, require_exact, require_media};
 +
 +pub(crate) struct Audit<'a> {
@@ -322,6 +588,7 @@
 +    pub(crate) chart_points_cache: HashMap<String, usize>,
 +    pub(crate) chart_sidecars: HashMap<String, (usize, usize)>,
 +    pub(crate) chart_modeled: HashMap<(String, bool), bool>,
++    pub(crate) diagrams: DiagramAudit,
 +    pub(crate) kept_seen: HashSet<String>,
 +    pub(crate) kept_parts: usize,
 +    pub(crate) kept_bytes: usize,
@@ -351,6 +618,7 @@
 +            chart_points_cache: HashMap::new(),
 +            chart_sidecars: HashMap::new(),
 +            chart_modeled: HashMap::new(),
++            diagrams: DiagramAudit::default(),
 +            kept_seen: HashSet::new(),
 +            kept_parts: 0,
 +            kept_bytes: 0,
@@ -467,9 +735,10 @@
 +        if let Some(doc) = &doc
 +            && role.shape_doc()
 +        {
-+            // Chart budgets run first; raw opacity checks must never build a Chart model.
++            // Chart/diagram budgets run first; raw opacity checks never build a model.
 +            self.scan_chart_refs(&doc.root, &rels)?;
 +            self.scan_tags(&doc.root, &rels)?;
++            self.scan_diagram_refs(&doc.root, &rels)?;
 +            self.scan_raw_xml(&doc.root, &rels)?;
 +        }
 +        Ok(())
@@ -495,13 +764,6 @@
 +            if entry.1 > self.limits.max_text_bytes_per_slide {
 +                return Err(Error::Limit(format!("{slide}: text per slide")));
 +            }
-+        }
-+        Ok(())
-+    }
-+
-+    pub(crate) fn reject_if_external(&self, rel: &craft_opc::Rel, owner: &str) -> Result<(), Error> {
-+        if rel.external {
-+            return Err(Error::Unsupported(format!("external relationship {} from {owner} is not allowed in preview", rel.kind())));
 +        }
 +        Ok(())
 +    }
@@ -699,7 +961,7 @@
 +}
 --- a/crates/pptx/src/preview_parts.rs
 +++ b/crates/pptx/src/preview_parts.rs
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,237 @@
 +//! Shared graph-role and XML counting helpers for the strict preview audit.
 +
 +use std::collections::HashSet;
@@ -721,6 +983,7 @@
 +    pub max_media_bytes: u64,
 +    pub max_chart_points: usize,
 +    pub max_chart_decode_bytes: usize,
++    pub max_diagram_decode_bytes: usize,
 +    pub max_kept_parts: usize,
 +    pub max_kept_total_bytes: usize,
 +    pub max_tag_bytes: usize,
@@ -938,7 +1201,7 @@
 +}
 --- a/crates/pptx/src/preview_scans.rs
 +++ b/crates/pptx/src/preview_scans.rs
-@@ -0,0 +1,353 @@
+@@ -0,0 +1,311 @@
 +//! Category scans over loaded XML and relationships for the strict preview audit.
 +
 +use std::collections::HashMap;
@@ -949,11 +1212,17 @@
 +use craft_xml::{El, Local};
 +
 +use crate::Error;
-+use crate::package::Package;
 +use crate::preview_limits::Audit;
 +use crate::preview_parts::{TAG_PAIR_COST, chart_layout_is_modeled, count_chart_slots, keepable, norm, require_dir};
 +
 +impl Audit<'_> {
++    pub(crate) fn reject_if_external(&self, rel: &craft_opc::Rel, owner: &str) -> Result<(), Error> {
++        if rel.external {
++            return Err(Error::Unsupported(format!("external relationship {} from {owner} is not allowed in preview", rel.kind())));
++        }
++        Ok(())
++    }
++
 +    pub(crate) fn scan_tags(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
 +        fn walk(el: &El, rels: &Rels, audit: &mut Audit<'_>) -> Result<(), Error> {
 +            if el.local() == "custDataLst" {
@@ -1140,7 +1409,7 @@
 +        Ok(true)
 +    }
 +
-+    fn frame_is_opaque(&mut self, frame: &El, rels: &Rels) -> bool {
++    fn frame_is_opaque(&mut self, frame: &El, rels: &Rels, depth: usize) -> bool {
 +        let Some(gd) = frame.path(&[Local("graphic"), Local("graphicData")]) else {
 +            return true;
 +        };
@@ -1172,45 +1441,26 @@
 +                }
 +            }
 +        }
-+        if uri.ends_with("/diagram") && self.diagram_is_modeled(gd, rels) {
++        if uri.ends_with("/diagram") && self.diagram_is_modeled(gd, rels, depth) {
 +            return false;
 +        }
 +        true
 +    }
 +
-+    fn diagram_is_modeled(&self, gd: &El, rels: &Rels) -> bool {
-+        let Some(rel_ids) = gd.child(Local("relIds")) else { return false };
-+        let Some(dm) = rels.by_id(rel_ids.attr_local("r:dm").unwrap_or("")).filter(|r| !r.external) else { return false };
-+        let Some(data) = self.pkg.xml(&dm.target) else { return false };
-+        let Some(drawing_id) = data.root.find(Local("dataModelExt")).and_then(|x| x.attr_local("relId")) else { return false };
-+        let Some(drawing_rel) = rels.by_id(drawing_id).filter(|r| !r.external) else { return false };
-+        let Some(mut drawing) = self.pkg.xml(&drawing_rel.target) else { return false };
-+        // Match the parser's SmartArt path: resolve mc:AlternateContent on the drawing before
-+        // deciding whether spTree yields any modelled shapes. Nonempty raw fallback counts.
-+        xmlx::resolve_mc(&mut drawing.root);
-+        let Some(tree) = drawing.root.child(Local("spTree")) else { return false };
-+        let drawing_rels = self.pkg.rels(&drawing_rel.target);
-+        tree.elements().any(|e| match e.local() {
-+            "sp" | "pic" | "grpSp" | "cxnSp" | "graphicFrame" => true,
-+            "contentPart" => content_part_modeled(self.pkg, &drawing_rels, e),
-+            "AlternateContent" => model_alternate_modeled(self.pkg, &drawing_rels, e),
-+            _ => false,
-+        })
-+    }
-+
 +    pub(crate) fn scan_raw_xml(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
-+        fn walk(el: &El, rels: &Rels, audit: &mut Audit<'_>) -> Result<(), Error> {
++        fn walk(el: &El, rels: &Rels, audit: &mut Audit<'_>, depth: usize) -> Result<(), Error> {
 +            if matches!(el.local(), "extLst" | "scene3d" | "sp3d") {
 +                audit.add_raw_len(el.to_xml().len())?;
-+            } else if el.local() == "graphicFrame" && audit.frame_is_opaque(el, rels) {
++            } else if el.local() == "graphicFrame" && audit.frame_is_opaque(el, rels, depth) {
 +                audit.add_raw_len(el.to_xml().len())?;
 +            }
++            let next = if el.local() == "grpSp" { depth.saturating_add(1) } else { depth };
 +            for child in el.elements() {
-+                walk(child, rels, audit)?;
++                walk(child, rels, audit, next)?;
 +            }
 +            Ok(())
 +        }
-+        walk(root, rels, self)
++        walk(root, rels, self, 0)
 +    }
 +
 +    pub(crate) fn add_kept_from_rels(&mut self, owner: &str, rel: &craft_opc::Rel) -> Result<(), Error> {
@@ -1263,35 +1513,6 @@
 +        .iter()
 +        .all(|s| !s.is_empty() && s.len() <= 4096 && !s.chars().any(|c| c.is_control() || matches!(c, '<' | '>' | '"' | '\'')))
 +}
-+
-+fn model3d_rel(rel: &craft_opc::Rel) -> bool {
-+    !rel.external && (rel.kind() == "model3d" || rel.target.to_ascii_lowercase().ends_with(".glb"))
-+}
-+
-+fn content_part_modeled(pkg: &Package, rels: &Rels, el: &El) -> bool {
-+    el.attr_local("r:id")
-+        .filter(|s| !s.is_empty())
-+        .and_then(|id| rels.by_id(id))
-+        .filter(|rel| model3d_rel(rel))
-+        .is_some_and(|rel| pkg.get(&rel.target).is_some())
-+}
-+
-+fn find_content_part(el: &El, depth: usize) -> Option<&El> {
-+    if depth > 16 {
-+        return None;
-+    }
-+    if el.is(Local("contentPart")) {
-+        return Some(el);
-+    }
-+    el.elements().find_map(|c| find_content_part(c, depth + 1))
-+}
-+
-+fn model_alternate_modeled(pkg: &Package, rels: &Rels, el: &El) -> bool {
-+    if el.children(Local("Choice")).find_map(|ch| find_content_part(ch, 0)).is_some_and(|content| content_part_modeled(pkg, rels, content)) {
-+        return true;
-+    }
-+    el.child(Local("Fallback")).is_some_and(|fb| fb.elements().any(|c| c.is(Local("pic"))))
-+}
 --- a/crates/pptx/src/read.rs
 +++ b/crates/pptx/src/read.rs
 @@ -42,6 +42,12 @@
@@ -1300,14 +1521,29 @@
      pub chart_points_cap: usize,
 +    /// Bytes of chart parts all chart frames may decode.
 +    pub chart_decode_bytes_cap: usize,
-+    /// Strict preview mode: chart budget overruns are errors, not fallback placeholders.
++    /// Strict preview mode: chart/diagram budget overruns are errors, not fallback placeholders.
 +    pub strict_chart_limits: bool,
 +    /// First strict chart-budget error, checked before the import returns a model.
 +    pub limit_error: Option<String>,
      /// Cached kept sidecars by normalized chart part name.
      pub kept_charts: HashMap<String, crate::chart::ChartKept>,
      /// Chart parts whose sidecar capture was refused, with the retained-byte total it started from:
-@@ -66,7 +72,14 @@
+@@ -49,6 +55,14 @@
+     pub rejected_kept: HashMap<String, usize>,
+     /// Bytes of chart parts decoded so far, rejected ones included (see `MAX_CHART_DECODE_BYTES`).
+     pub chart_decode_bytes: usize,
++    /// Bytes of SmartArt data+drawing XML parsed by all references.
++    pub diagram_decode_bytes: usize,
++    /// Cap for SmartArt data+drawing XML decode bytes.
++    pub diagram_decode_bytes_cap: usize,
++    /// Parsed SmartArt data parts by normalized target, parse failures cached too.
++    pub diagram_data_docs: HashMap<String, Option<Arc<Doc>>>,
++    /// Resolved SmartArt drawing parts by normalized target, parse failures cached too.
++    pub diagram_drawing_docs: HashMap<String, Option<Arc<Doc>>>,
+     /// Add-in tags parts, parsed once each, by normalized part name.
+     pub tags_by_part: HashMap<String, Arc<[(String, String)]>>,
+     /// Bytes of tags copied into the model so far (see [`MAX_TAG_BYTES`]).
+@@ -66,7 +80,15 @@
  const MAX_IMPORT_WARNINGS: usize = 32;
  
  impl<'a> Imp<'a> {
@@ -1318,12 +1554,13 @@
 +        next: u32,
 +        chart_points_cap: usize,
 +        chart_decode_bytes_cap: usize,
++        diagram_decode_bytes_cap: usize,
 +        strict_chart_limits: bool,
 +    ) -> Self {
          Imp {
              pkg,
              defaults,
-@@ -80,6 +93,9 @@
+@@ -80,9 +102,16 @@
              kept_sidecar_bytes: 0,
              chart_points: 0,
              chart_points_cap,
@@ -1333,16 +1570,57 @@
              kept_charts: HashMap::new(),
              rejected_kept: HashMap::new(),
              chart_decode_bytes: 0,
-@@ -392,7 +408,7 @@
++            diagram_decode_bytes: 0,
++            diagram_decode_bytes_cap,
++            diagram_data_docs: HashMap::new(),
++            diagram_drawing_docs: HashMap::new(),
+             tags_by_part: HashMap::new(),
+             tag_bytes: 0,
+             tags_capped: false,
+@@ -101,6 +130,33 @@
+         self.next = self.next.saturating_add(1);
+         self.next
+     }
++    /// Parsed SmartArt data XML, cached per normalized target.
++    pub(crate) fn diagram_data_doc(&mut self, target: &str) -> Option<Arc<Doc>> {
++        let key = craft_opc::normalize(target);
++        if let Some(cached) = self.diagram_data_docs.get(&key) {
++            return cached.clone();
++        }
++        crate::note_preview_diagram_data_parse();
++        let doc = self.pkg.xml(target).map(Arc::new);
++        self.diagram_data_docs.insert(key, doc.clone());
++        doc
++    }
++
++    /// Parsed and MC-resolved SmartArt drawing XML, cached per normalized target.
++    pub(crate) fn diagram_drawing_doc(&mut self, target: &str) -> Option<Arc<Doc>> {
++        let key = craft_opc::normalize(target);
++        if let Some(cached) = self.diagram_drawing_docs.get(&key) {
++            return cached.clone();
++        }
++        crate::note_preview_diagram_drawing_parse();
++        let doc = self.pkg.xml(target).map(|mut doc| {
++            xmlx::resolve_mc(&mut doc.root);
++            Arc::new(doc)
++        });
++        self.diagram_drawing_docs.insert(key, doc.clone());
++        doc
++    }
++
+     /// Media item for an internal part, read once.
+     pub fn media_for(&mut self, part: &str) -> Option<MediaId> {
+         let key = craft_opc::normalize(part);
+@@ -392,7 +448,7 @@
      if !doc.root.is(Local("theme")) {
          return Err(Error::NotPptx(format!("{theme_path} is not a theme part")));
      }
 -    let mut imp = Imp::new(&pkg, &crate::Plain, 0, chart::MAX_PRESENTATION_CHART_POINTS);
-+    let mut imp = Imp::new(&pkg, &crate::Plain, 0, chart::MAX_PRESENTATION_CHART_POINTS, chart::MAX_CHART_DECODE_BYTES, false);
++    let mut imp = Imp::new(&pkg, &crate::Plain, 0, chart::MAX_PRESENTATION_CHART_POINTS, chart::MAX_CHART_DECODE_BYTES, usize::MAX, false);
      let part = Part::new(&pkg, &theme_path, &doc);
      let theme = craft_drawingml::theme::read_theme(&mut Src(&mut imp, &part), &doc.root);
      Ok((theme, imp.media))
-@@ -411,22 +427,40 @@
+@@ -411,22 +467,60 @@
  /// [`import_checked`], plus warnings for content the file had that was cut to fit a limit (a
  /// table past the cell cap keeps its leading rows).
  pub fn import_report(bytes: &[u8], defaults: &dyn Defaults) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
@@ -1353,34 +1631,55 @@
 +
 +/// [`import_report`] from an already-opened package, without decompressing the archive again.
 +pub(crate) fn import_report_from_package(pkg: Package, defaults: &dyn Defaults) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
-+    import_report_from_package_with_chart_points(pkg, defaults, chart::MAX_PRESENTATION_CHART_POINTS, chart::MAX_CHART_DECODE_BYTES, false)
++    import_report_from_package_with_chart_points(
++        pkg,
++        defaults,
++        chart::MAX_PRESENTATION_CHART_POINTS,
++        chart::MAX_CHART_DECODE_BYTES,
++        usize::MAX,
++        false,
++    )
 +}
 +
-+/// Strict parser entry with explicit chart budgets; chart overruns return [`Error::Limit`].
++/// Strict parser entry with explicit chart and diagram budgets; overruns return [`Error::Limit`].
++pub(crate) fn import_report_from_package_with_limits(
++    pkg: Package,
++    defaults: &dyn Defaults,
++    chart_points_cap: usize,
++    chart_decode_bytes_cap: usize,
++    diagram_decode_bytes_cap: usize,
++) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
++    import_report_from_package_with_chart_points(pkg, defaults, chart_points_cap, chart_decode_bytes_cap, diagram_decode_bytes_cap, true)
++}
++
++/// Strict chart-budget parser entry; SmartArt keeps the upstream unlimited decode behavior.
 +pub(crate) fn import_report_from_package_with_chart_limits(
 +    pkg: Package,
 +    defaults: &dyn Defaults,
 +    chart_points_cap: usize,
 +    chart_decode_bytes_cap: usize,
 +) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
-+    import_report_from_package_with_chart_points(pkg, defaults, chart_points_cap, chart_decode_bytes_cap, true)
++    import_report_from_package_with_limits(pkg, defaults, chart_points_cap, chart_decode_bytes_cap, usize::MAX)
  }
  
  /// [`import_checked`] with the presentation's chart point budget set (tests lower it).
  pub(crate) fn import_with_chart_points(bytes: &[u8], defaults: &dyn Defaults, chart_points_cap: usize) -> Result<(Presentation, Vec<String>), Error> {
 -    import_report_with_chart_points(bytes, defaults, chart_points_cap).map(|(p, lost, _)| (p, lost))
 +    let pkg = Package::open(bytes)?;
-+    import_report_from_package_with_chart_points(pkg, defaults, chart_points_cap, chart::MAX_CHART_DECODE_BYTES, false).map(|(p, lost, _)| (p, lost))
++    import_report_from_package_with_chart_points(pkg, defaults, chart_points_cap, chart::MAX_CHART_DECODE_BYTES, usize::MAX, false)
++        .map(|(p, lost, _)| (p, lost))
  }
  
- /// [`import_report`] with the presentation's chart point budget set.
+-/// [`import_report`] with the presentation's chart point budget set.
 -fn import_report_with_chart_points(
 -    bytes: &[u8],
++/// [`import_report`] with the presentation's chart/diagram budgets set.
 +fn import_report_from_package_with_chart_points(
 +    pkg: Package,
      defaults: &dyn Defaults,
      chart_points_cap: usize,
 +    chart_decode_bytes_cap: usize,
++    diagram_decode_bytes_cap: usize,
 +    strict_chart_limits: bool,
  ) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
      let mut lost_slides: Vec<String> = vec![];
@@ -1388,16 +1687,16 @@
      let root_rels = pkg.rels("");
      let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
      let pres_doc = load(&pkg, &pres_path).ok_or_else(|| Error::NotPptx(format!("missing or unreadable {pres_path}")))?;
-@@ -439,7 +473,7 @@
+@@ -439,7 +533,7 @@
      let (master_paths, slide_entries) = master_and_slide_paths(pres_el, &pres_part);
      let (docs, max_id) = load_part_docs(&pkg, &master_paths, &slide_entries);
  
 -    let mut imp = Imp::new(&pkg, defaults, max_id.max(1), chart_points_cap);
-+    let mut imp = Imp::new(&pkg, defaults, max_id.max(1), chart_points_cap, chart_decode_bytes_cap, strict_chart_limits);
++    let mut imp = Imp::new(&pkg, defaults, max_id.max(1), chart_points_cap, chart_decode_bytes_cap, diagram_decode_bytes_cap, strict_chart_limits);
      // Slide ids first so hyperlinks anywhere can point at slides.
      let slide_ids = register_slides(&mut imp, &docs, &slide_entries, &mut lost_slides);
      read_custom_show_names(&mut imp, pres_el);
-@@ -466,6 +500,9 @@
+@@ -466,6 +560,9 @@
      p.media = std::mem::take(&mut imp.media);
      p.next_id = imp.next;
      p.fix_next_id();
@@ -1461,3 +1760,50 @@
      } else {
          None
      };
+--- a/crates/pptx/src/read/shapes.rs
++++ b/crates/pptx/src/read/shapes.rs
+@@ -576,16 +576,39 @@
+ 
+ /// SmartArt: read the pre-drawn shapes of its drawing part as a group.
+ fn smartart(imp: &mut Imp, part: &Part, gd: &El, frame: &Shape, depth: usize) -> Option<Shape> {
+-    if depth > 8 {
++    if depth > 8 || imp.limit_error.is_some() {
+         return None;
+     }
+     let rel_ids = gd.child(Local("relIds"))?;
+     let dm = part.rels.by_id(rel_ids.attr_local("r:dm").unwrap_or(""))?;
+-    let data = imp.pkg.xml(&dm.target)?;
++    let data_bytes = imp.pkg.get(&dm.target).map_or(0, |b| b.len());
++    let before = imp.diagram_decode_bytes;
++    if before.saturating_add(data_bytes) > imp.diagram_decode_bytes_cap {
++        if imp.strict_chart_limits {
++            imp.limit_error = Some(format!("diagram decode bytes: {}", dm.target));
++        }
++        return None;
++    }
++    let Some(data) = imp.diagram_data_doc(&dm.target) else {
++        imp.diagram_decode_bytes = before.saturating_add(data_bytes);
++        return None;
++    };
+     let drawing_rel =
+-        data.root.find(Local("dataModelExt")).and_then(|x| x.attr_local("relId")).and_then(|id| part.rels.by_id(id)).map(|r| r.target.clone())?;
+-    let mut d = imp.pkg.xml(&drawing_rel)?;
+-    xmlx::resolve_mc(&mut d.root);
++        data.root.find(Local("dataModelExt")).and_then(|x| x.attr_local("relId")).and_then(|id| part.rels.by_id(id)).map(|r| r.target.clone());
++    let Some(drawing_rel) = drawing_rel else {
++        imp.diagram_decode_bytes = before.saturating_add(data_bytes);
++        return None;
++    };
++    let drawing_bytes = imp.pkg.get(&drawing_rel).map_or(0, |b| b.len());
++    let total = before.saturating_add(data_bytes).saturating_add(drawing_bytes);
++    if total > imp.diagram_decode_bytes_cap {
++        if imp.strict_chart_limits {
++            imp.limit_error = Some(format!("diagram decode bytes: {drawing_rel}"));
++        }
++        return None;
++    }
++    imp.diagram_decode_bytes = total;
++    let d = imp.diagram_drawing_doc(&drawing_rel)?;
+     let dpart = Part::new(imp.pkg, &drawing_rel, &d);
+     let tree = d.root.child(Local("spTree"))?;
+     let mut sub = IdCtx { fresh: true, ..Default::default() };

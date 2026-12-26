@@ -9,7 +9,7 @@ publish = false
 [dev-dependencies]
 craft-drawingml = { path = "../build/craft-libs/crates/drawingml", features = ["preview-metrics"] }
 craft-opc = { path = "../build/craft-libs/crates/opc", features = ["preview-metrics"] }
-craft-pptx = { path = "../build/craft-libs/crates/pptx" }
+craft-pptx = { path = "../build/craft-libs/crates/pptx", features = ["preview-metrics"] }
 deckcraft-model = { path = "../build/deckcraft/crates/model" }
 deckcraft-pptx = { path = "../build/deckcraft/crates/pptx" }
 deckcraft-render = { path = "../build/deckcraft/crates/render", features = ["panic-injection"] }

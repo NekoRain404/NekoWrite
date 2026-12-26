@@ -114,6 +114,33 @@ mod tests {
         )
     }
 
+    fn diagram_frame(rid: &str, id: u32, extra: &str) -> String {
+        format!(
+            r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="{id}" name="SmartArt"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:relIds xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" r:dm="{rid}"/>{extra}</a:graphicData></a:graphic></p:graphicFrame>"#
+        )
+    }
+
+    fn add_diagram_parts(entries: &mut BTreeMap<String, Vec<u8>>, data: &[u8], drawing: &[u8]) {
+        add_rel(
+            entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdDiagData",
+            "diagramData",
+            "../diagrams/data1.xml",
+            false,
+        );
+        add_rel(
+            entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdDiagDraw",
+            "diagramDrawing",
+            "../diagrams/drawing1.xml",
+            false,
+        );
+        entries.insert("ppt/diagrams/data1.xml".into(), data.to_vec());
+        entries.insert("ppt/diagrams/drawing1.xml".into(), drawing.to_vec());
+    }
+
     fn add_chart_ref(
         entries: &mut BTreeMap<String, Vec<u8>>,
         rid: &str,
@@ -1077,6 +1104,8 @@ mod tests {
         text.insert_str(pos, &frames);
         *slide = text.into_bytes();
 
+        // Round-7 requires 20k literal references; raise only shape caps for this fixture.
+        // Strict shape-cap reachability is covered by the separate 900-frame chart test below.
         let mut limits = PreviewLimits::strict();
         limits.max_shapes_per_slide = 25_000;
         limits.max_shapes_total = 30_000;
@@ -1187,6 +1216,200 @@ mod tests {
                 &PreviewLimits::strict(),
             ));
         }
+    }
+
+    #[test]
+    fn repeated_chart_frames_hit_decode_budget_under_strict_shape_cap() {
+        let chart = format!(
+            r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/><c:ser><c:idx val="0"/><c:val><c:numLit><c:ptCount val="1"/><c:pt idx="0"><c:v>1</c:v></c:pt></c:numLit></c:val></c:ser><c:axId val="1"/><c:axId val="2"/></c:barChart></c:plotArea></c:chart>{}</c:chartSpace>"#,
+            " ".repeat(10 * 1024)
+        );
+        let mut entries = unzip(&sample_pptx());
+        add_rel(
+            &mut entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdChart",
+            "chart",
+            "../charts/chart1.xml",
+            false,
+        );
+        entries.insert("ppt/charts/chart1.xml".into(), chart.into_bytes());
+        let frames = chart_frame("rIdChart", 900).repeat(900);
+        insert_before(
+            &mut entries,
+            "ppt/slides/slide1.xml",
+            "</p:spTree>",
+            &frames,
+        );
+        craft_drawingml::reset_preview_chart_parses();
+        let result = import_preview_report(&rezip(&entries), &PreviewLimits::strict());
+        assert!(matches!(
+            &result,
+            Err(PptxError::ResourceLimit(message)) if message.contains("chart decode bytes")
+        ));
+        assert_eq!(
+            craft_drawingml::preview_chart_parses(),
+            0,
+            "strict shape cap must still reject chart decode budget before full parse"
+        );
+    }
+
+    #[test]
+    fn repeated_smartart_frames_hit_decode_budget_before_parsing_drawing() {
+        let data = br#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:dataModelExt relId="rIdDiagDraw"/></dgm:dataModel>"#;
+        let mut drawing = String::from(
+            r#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dsp:spTree><dsp:sp/></dsp:spTree>"#,
+        );
+        drawing.push_str(&" ".repeat(1024 * 1024));
+        drawing.push_str("</dsp:drawing>");
+        let mut entries = unzip(&sample_pptx());
+        add_diagram_parts(&mut entries, data, drawing.as_bytes());
+        let frames = diagram_frame("rIdDiagData", 900, "").repeat(990);
+        insert_before(
+            &mut entries,
+            "ppt/slides/slide1.xml",
+            "</p:spTree>",
+            &frames,
+        );
+        craft_pptx::reset_preview_diagram_parses();
+        let result = import_preview_report(&rezip(&entries), &PreviewLimits::strict());
+        assert!(matches!(
+            &result,
+            Err(PptxError::ResourceLimit(message)) if message.contains("diagram decode bytes")
+        ));
+        assert_eq!(
+            craft_pptx::preview_diagram_data_parses(),
+            1,
+            "data part is parsed at most once to resolve the drawing target"
+        );
+        assert_eq!(
+            craft_pptx::preview_diagram_drawing_parses(),
+            0,
+            "diagram budget must reject before the drawing XML is parsed"
+        );
+    }
+
+    #[test]
+    fn oversized_smartart_drawing_is_rejected_before_drawing_parse() {
+        let data = br#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:dataModelExt relId="rIdDiagDraw"/></dgm:dataModel>"#;
+        let mut drawing = String::from(
+            r#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dsp:spTree><dsp:sp/></dsp:spTree>"#,
+        );
+        drawing.push_str(&" ".repeat(15 * 1024 * 1024));
+        drawing.push_str("</dsp:drawing>");
+        let mut entries = unzip(&sample_pptx());
+        add_diagram_parts(&mut entries, data, drawing.as_bytes());
+        let frame = diagram_frame("rIdDiagData", 900, "");
+        insert_before(&mut entries, "ppt/slides/slide1.xml", "</p:spTree>", &frame);
+        craft_pptx::reset_preview_diagram_parses();
+        let result = import_preview_report(&rezip(&entries), &PreviewLimits::strict());
+        assert!(matches!(
+            &result,
+            Err(PptxError::ResourceLimit(message)) if message.contains("diagram decode bytes")
+        ));
+        assert_eq!(craft_pptx::preview_diagram_drawing_parses(), 0);
+    }
+
+    #[test]
+    fn diagram_parse_cache_is_reused_across_frames() {
+        let data = br#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:dataModelExt relId="rIdDiagDraw"/></dgm:dataModel>"#;
+        let drawing = br#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dsp:spTree><dsp:sp/></dsp:spTree></dsp:drawing>"#;
+        let mut entries = unzip(&sample_pptx());
+        add_diagram_parts(&mut entries, data, drawing);
+        let frames = format!(
+            "{}{}",
+            diagram_frame("rIdDiagData", 900, ""),
+            diagram_frame("rIdDiagData", 901, "")
+        );
+        insert_before(
+            &mut entries,
+            "ppt/slides/slide1.xml",
+            "</p:spTree>",
+            &frames,
+        );
+        craft_pptx::reset_preview_diagram_parses();
+        import_preview_report(&rezip(&entries), &PreviewLimits::strict())
+            .expect("normal SmartArt frames import");
+        assert_eq!(
+            craft_pptx::preview_diagram_data_parses(),
+            2,
+            "audit and parser each parse the shared data part once"
+        );
+        assert_eq!(
+            craft_pptx::preview_diagram_drawing_parses(),
+            2,
+            "audit and parser each parse the shared drawing part once"
+        );
+    }
+
+    #[test]
+    fn parser_diagram_budget_is_authoritative_and_caches_parts() {
+        let data = br#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:dataModelExt relId="rIdDiagDraw"/></dgm:dataModel>"#;
+        let mut drawing = String::from(
+            r#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dsp:spTree><dsp:sp/></dsp:spTree>"#,
+        );
+        drawing.push_str(&" ".repeat(4 * 1024));
+        drawing.push_str("</dsp:drawing>");
+        let mut entries = unzip(&sample_pptx());
+        add_diagram_parts(&mut entries, data, drawing.as_bytes());
+        let frames = format!(
+            "{}{}",
+            diagram_frame("rIdDiagData", 900, ""),
+            diagram_frame("rIdDiagData", 901, "")
+        );
+        insert_before(
+            &mut entries,
+            "ppt/slides/slide1.xml",
+            "</p:spTree>",
+            &frames,
+        );
+        let bytes = rezip(&entries);
+        let pkg = craft_pptx::Package::open(&bytes).expect("package");
+        craft_pptx::reset_preview_diagram_parses();
+        let result = craft_pptx::import_report_from_package_with_limits(
+            pkg,
+            &craft_pptx::Plain,
+            1000,
+            8 * 1024 * 1024,
+            8 * 1024,
+        );
+        assert!(matches!(result, Err(craft_pptx::Error::Limit(_))));
+        assert_eq!(craft_pptx::preview_diagram_data_parses(), 1);
+        assert_eq!(craft_pptx::preview_diagram_drawing_parses(), 1);
+    }
+
+    #[test]
+    fn deep_grouped_smartart_frame_stays_raw_opaque() {
+        let data = br#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:dataModelExt relId="rIdDiagDraw"/></dgm:dataModel>"#;
+        let drawing = br#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dsp:spTree><dsp:sp/></dsp:spTree></dsp:drawing>"#;
+        let mut entries = unzip(&sample_pptx());
+        add_diagram_parts(&mut entries, data, drawing);
+        let big = "H".repeat(5 * 1024 * 1024);
+        let mut nested = diagram_frame(
+            "rIdDiagData",
+            950,
+            &format!(r#"<x:big xmlns:x="urn:x">{big}</x:big>"#),
+        );
+        for i in 0..9 {
+            nested = format!(
+                r#"<p:grpSp><p:nvGrpSpPr><p:cNvPr id="{id}" name="G{id}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{nested}</p:grpSp>"#,
+                id = 960 + i
+            );
+        }
+        insert_before(
+            &mut entries,
+            "ppt/slides/slide1.xml",
+            "</p:spTree>",
+            &nested,
+        );
+        craft_pptx::reset_preview_diagram_parses();
+        let result = import_preview_report(&rezip(&entries), &PreviewLimits::strict());
+        assert!(matches!(
+            &result,
+            Err(PptxError::ResourceLimit(message)) if message.contains("raw model bytes")
+        ));
+        assert_eq!(craft_pptx::preview_diagram_data_parses(), 0);
+        assert_eq!(craft_pptx::preview_diagram_drawing_parses(), 0);
     }
 
     #[test]

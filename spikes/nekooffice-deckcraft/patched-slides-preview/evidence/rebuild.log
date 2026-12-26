@@ -5,13 +5,16 @@ patching file crates/drawingml/src/lib.rs
 patching file crates/opc/Cargo.toml
 patching file crates/opc/src/lib.rs
 patching file crates/opc/src/read.rs
+patching file crates/pptx/Cargo.toml
 patching file crates/pptx/src/lib.rs
 patching file crates/pptx/src/package.rs
+patching file crates/pptx/src/preview_diagrams.rs
 patching file crates/pptx/src/preview_limits.rs
 patching file crates/pptx/src/preview_parts.rs
 patching file crates/pptx/src/preview_scans.rs
 patching file crates/pptx/src/read.rs
 patching file crates/pptx/src/read/chart.rs
+patching file crates/pptx/src/read/shapes.rs
 patching file crates/render/Cargo.toml
 patching file crates/render/src/lib.rs
 patching file crates/render/src/slide.rs
