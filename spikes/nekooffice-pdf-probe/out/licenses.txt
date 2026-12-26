@@ -1,0 +1,31 @@
+references/nekooffice/craft-libs/vendor/hayro-cmap/LICENSE-APACHE
+references/nekooffice/craft-libs/vendor/hayro-cmap/LICENSE-MIT
+references/nekooffice/craft-libs/vendor/hayro-cmap/assets/LICENSE.txt
+references/nekooffice/craft-libs/vendor/hayro-interpret/LICENSE-APACHE
+references/nekooffice/craft-libs/vendor/hayro-interpret/LICENSE-MIT
+references/nekooffice/craft-libs/vendor/hayro-interpret/assets/LICENSE_FOXIT
+references/nekooffice/craft-libs/vendor/hayro-jbig2/LICENSE-APACHE
+references/nekooffice/craft-libs/vendor/hayro-jbig2/LICENSE-MIT
+references/nekooffice/craft-libs/vendor/hayro-postscript/LICENSE-APACHE
+references/nekooffice/craft-libs/vendor/hayro-postscript/LICENSE-MIT
+references/nekooffice/craft-libs/vendor/hayro-syntax/LICENSE-APACHE
+references/nekooffice/craft-libs/vendor/hayro-syntax/LICENSE-MIT
+references/nekooffice/craft-libs/vendor/hayro/LICENSE-APACHE
+references/nekooffice/craft-libs/vendor/hayro/LICENSE-MIT
+references/nekooffice/craft-libs/vendor/kurbo/LICENSE-APACHE
+references/nekooffice/craft-libs/vendor/kurbo/LICENSE-MIT
+references/nekooffice/craft-libs/vendor/vello_common/LICENSE-APACHE
+references/nekooffice/craft-libs/vendor/vello_common/LICENSE-MIT
+references/nekooffice/craft-libs/vendor/vello_cpu/LICENSE-APACHE
+references/nekooffice/craft-libs/vendor/vello_cpu/LICENSE-MIT
+--- workspace license entries ---
+references/nekooffice/craft-libs/vendor/vello_common/Cargo.toml:33:license = "Apache-2.0 OR MIT"
+references/nekooffice/craft-libs/vendor/vello_cpu/Cargo.toml:33:license = "Apache-2.0 OR MIT"
+references/nekooffice/craft-libs/vendor/hayro/Cargo.toml:26:license = "Apache-2.0 OR MIT"
+references/nekooffice/craft-libs/vendor/hayro-syntax/Cargo.toml:26:license = "Apache-2.0 OR MIT"
+references/nekooffice/craft-libs/vendor/hayro-jbig2/Cargo.toml:32:license = "Apache-2.0 OR MIT"
+references/nekooffice/craft-libs/vendor/kurbo/Cargo.toml:33:license = "Apache-2.0 OR MIT"
+references/nekooffice/craft-libs/vendor/hayro-cmap/Cargo.toml:25:license = "Apache-2.0 OR MIT"
+references/nekooffice/craft-libs/Cargo.toml:9:license = "MIT OR Apache-2.0"
+references/nekooffice/craft-libs/vendor/hayro-postscript/Cargo.toml:25:license = "Apache-2.0 OR MIT"
+references/nekooffice/craft-libs/vendor/hayro-interpret/Cargo.toml:26:license = "Apache-2.0 OR MIT"

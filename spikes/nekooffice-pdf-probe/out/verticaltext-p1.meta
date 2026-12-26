@@ -1,0 +1,15 @@
+input=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/libreoffice-core/sdext/source/pdfimport/test/testdocs/verticaltext.pdf
+input_bytes=16533
+page=1
+pages=1
+width_pt=595.000
+height_pt=842.000
+dpi=144.000
+width_px=1190
+height_px=1684
+rgba_bytes=8015840
+render_ms=4.329
+image_decode_failed=false
+unsupported_font=false
+content_truncated=false
+format=premultiplied_rgba8

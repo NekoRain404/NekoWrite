@@ -1,0 +1,39 @@
+NekoOffice craft-pdf raster probe evidence (2026-12-26)
+
+Build (fetch from rsproxy into spike-local CARGO_HOME; debug):
+  CARGO_HOME=$PWD/spikes/nekooffice-pdf-probe/.spike-cargo-home CARGO_TARGET_DIR=$PWD/apps/desktop/src-tauri/target cargo build --manifest-path spikes/nekooffice-pdf-probe/Cargo.toml
+  EXIT=0; 88 packages locked/downloaded; Finished dev in 10.47s
+
+Cold offline build (spike target subdir):
+  CARGO_HOME=$PWD/spikes/nekooffice-pdf-probe/.spike-cargo-home CARGO_TARGET_DIR=$PWD/apps/desktop/src-tauri/target/nko-pdf-probe cargo build --manifest-path spikes/nekooffice-pdf-probe/Cargo.toml --locked --offline
+  EXIT=0; Finished dev in 9.21s
+
+Fixed target dir offline build after final source fix:
+  CARGO_HOME=$PWD/spikes/nekooffice-pdf-probe/.spike-cargo-home CARGO_TARGET_DIR=$PWD/apps/desktop/src-tauri/target cargo build --manifest-path spikes/nekooffice-pdf-probe/Cargo.toml --locked --offline
+  EXIT=0; Finished dev in 5.52s
+
+Release offline build (spike target subdir):
+  CARGO_HOME=$PWD/spikes/nekooffice-pdf-probe/.spike-cargo-home CARGO_TARGET_DIR=$PWD/apps/desktop/src-tauri/target/nko-pdf-probe cargo build --manifest-path spikes/nekooffice-pdf-probe/Cargo.toml --release --locked --offline
+  EXIT=0; Finished release in 11.02s
+
+Run:
+  apps/desktop/src-tauri/target/nko-pdf-probe/release/nekooffice-pdf-probe <pdf> spikes/nekooffice-pdf-probe/out 144
+  TeX gate sample EXIT=0; verticaltext sample EXIT=0
+
+Dependency tree:
+  cargo tree --locked -e normal -> out/dependency-tree.txt (EXIT=0)
+  cargo tree --locked -e features -> out/dependency-features.txt (EXIT=0)
+  Krilla absent from raster closure; no C/OpenSSL/system PDF library needed.
+
+Vendor attempt:
+  cargo vendor --manifest-path spikes/nekooffice-pdf-probe/Cargo.toml --locked <target>/nko-pdf-probe/vendor
+  timed out after 5m while updating crates.io index/downloading; process terminated (exit 143); see vendor-attempt.txt.
+
+Samples and outputs:
+  TeX gate main.pdf: sha256 95470d7e0a8ac8376acbda44cf36f1d0e55b73a04b259e80278b3c2b9c9a3359
+  verticaltext.pdf: sha256 037e2cfc8faa32aa447c43301216c49407bbb1e18717cf4f7e0a63a1c6cb1cf1
+  main-p1.rgba: sha256 d27ee39fefccc56f0a90ef26d338d6136d184e6294814e896876c12332565068
+  verticaltext-p1.rgba: sha256 3382a8e2088ec33529715580f59e470a348137861df2568a68f47b0c8c63de14
+
+Offline vendor retry (2026-12-26):
+  cargo vendor --offline ... -> EXIT=101, failed to download brotli v8.0.4 (crates.io cache missing)

@@ -1,0 +1,21 @@
+[package]
+name = "nekooffice-pdf-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+craft-pdf = { path = "../../references/nekooffice/craft-libs/crates/pdf", default-features = false, features = ["raster"] }
+
+[patch.crates-io]
+hayro = { path = "../../references/nekooffice/craft-libs/vendor/hayro" }
+hayro-interpret = { path = "../../references/nekooffice/craft-libs/vendor/hayro-interpret" }
+hayro-syntax = { path = "../../references/nekooffice/craft-libs/vendor/hayro-syntax" }
+hayro-jbig2 = { path = "../../references/nekooffice/craft-libs/vendor/hayro-jbig2" }
+hayro-cmap = { path = "../../references/nekooffice/craft-libs/vendor/hayro-cmap" }
+hayro-postscript = { path = "../../references/nekooffice/craft-libs/vendor/hayro-postscript" }
+vello_cpu = { path = "../../references/nekooffice/craft-libs/vendor/vello_cpu" }
+vello_common = { path = "../../references/nekooffice/craft-libs/vendor/vello_common" }
+kurbo = { path = "../../references/nekooffice/craft-libs/vendor/kurbo" }

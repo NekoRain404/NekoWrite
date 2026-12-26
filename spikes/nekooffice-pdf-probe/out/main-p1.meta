@@ -1,0 +1,15 @@
+input=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nko-tex-compile-design/staging-evidence/out-bwrap/main.pdf
+input_bytes=13892
+page=1
+pages=1
+width_pt=612.000
+height_pt=792.000
+dpi=144.000
+width_px=1224
+height_px=1584
+rgba_bytes=7755264
+render_ms=4.832
+image_decode_failed=false
+unsupported_font=false
+content_truncated=false
+format=premultiplied_rgba8

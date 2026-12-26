@@ -1,0 +1,6 @@
+cargo vendor attempt (2026-12-26)
+command: CARGO_HOME=$PWD/spikes/nekooffice-pdf-probe/.spike-cargo-home cargo vendor --manifest-path spikes/nekooffice-pdf-probe/Cargo.toml --locked apps/desktop/src-tauri/target/nko-pdf-probe/vendor
+result: did not complete; timed out after 5m and was terminated (exit 143) while still "Updating crates.io index"/downloading crates.
+blocker: cargo vendor re-resolved crates.io registry (did not use the rsproxy-sparse CARGO_HOME cache) and network download was too slow in this environment.
+note: cold offline build with --locked --offline already passes from the spike CARGO_HOME registry cache; registry deps are not yet vendored.
+offline retry: `cargo vendor --offline --manifest-path ... --locked <target>/nko-pdf-probe/vendor2` -> exit 101: failed to download brotli v8.0.4 (attempting HTTP with --offline). The rsproxy-sparse cache is under CARGO_HOME, but cargo vendor looks in crates.io cache/source.

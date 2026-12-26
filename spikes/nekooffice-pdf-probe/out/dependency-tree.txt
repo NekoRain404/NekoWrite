@@ -1,0 +1,151 @@
+nekooffice-pdf-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe)
+└── craft-pdf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/crates/pdf)
+    ├── bytemuck v1.25.2
+    │   └── bytemuck_derive v1.12.1 (proc-macro)
+    │       ├── proc-macro2 v1.0.109
+    │       │   └── unicode-ident v1.0.27
+    │       ├── quote v1.0.47
+    │       │   └── proc-macro2 v1.0.109 (*)
+    │       └── syn v3.0.10
+    │           ├── proc-macro2 v1.0.109 (*)
+    │           ├── quote v1.0.47 (*)
+    │           └── unicode-ident v1.0.27
+    ├── hayro v0.7.1 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/hayro)
+    │   ├── bytemuck v1.25.2 (*)
+    │   ├── hayro-interpret v0.7.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/hayro-interpret)
+    │   │   ├── bitflags v2.13.2
+    │   │   ├── hayro-cmap v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/hayro-cmap)
+    │   │   │   ├── brotli v8.0.4
+    │   │   │   │   ├── alloc-no-stdlib v2.0.4
+    │   │   │   │   ├── alloc-stdlib v0.2.4
+    │   │   │   │   │   └── alloc-no-stdlib v2.0.4
+    │   │   │   │   └── brotli-decompressor v5.0.3
+    │   │   │   │       ├── alloc-no-stdlib v2.0.4
+    │   │   │   │       └── alloc-stdlib v0.2.4 (*)
+    │   │   │   └── hayro-postscript v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/hayro-postscript)
+    │   │   ├── hayro-syntax v0.7.2 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/hayro-syntax)
+    │   │   │   ├── flate2 v1.1.11
+    │   │   │   │   ├── crc32fast v1.5.6
+    │   │   │   │   │   └── cfg-if v1.0.5
+    │   │   │   │   └── miniz_oxide v0.9.1
+    │   │   │   │       ├── adler2 v2.0.1
+    │   │   │   │       └── simd-adler32 v0.3.10
+    │   │   │   ├── hayro-ccitt v0.3.0
+    │   │   │   ├── hayro-jbig2 v0.3.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/hayro-jbig2)
+    │   │   │   │   ├── fearless_simd v0.4.1
+    │   │   │   │   └── hayro-ccitt v0.3.0
+    │   │   │   ├── hayro-jpeg2000 v0.3.5
+    │   │   │   │   └── fearless_simd v0.4.1
+    │   │   │   ├── memchr v2.8.4
+    │   │   │   ├── rustc-hash v2.1.5
+    │   │   │   ├── smallvec v1.16.7
+    │   │   │   ├── stringprep v0.1.5
+    │   │   │   │   ├── unicode-bidi v0.3.18
+    │   │   │   │   ├── unicode-normalization v0.1.26
+    │   │   │   │   │   └── tinyvec v1.13.3
+    │   │   │   │   └── unicode-properties v0.1.5
+    │   │   │   └── zune-jpeg v0.5.19
+    │   │   │       └── zune-core v0.5.6
+    │   │   ├── kurbo v0.13.1 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/kurbo)
+    │   │   │   ├── arrayvec v0.7.9
+    │   │   │   ├── polycool v0.4.0
+    │   │   │   │   └── arrayvec v0.7.9
+    │   │   │   └── smallvec v1.16.7
+    │   │   ├── moxcms v0.8.2
+    │   │   │   ├── num-traits v0.2.19
+    │   │   │   └── pxfm v0.2.4
+    │   │   ├── phf v0.13.1
+    │   │   │   ├── phf_macros v0.13.1 (proc-macro)
+    │   │   │   │   ├── phf_generator v0.13.1
+    │   │   │   │   │   ├── fastrand v2.5.0
+    │   │   │   │   │   └── phf_shared v0.13.1
+    │   │   │   │   │       └── siphasher v1.0.6
+    │   │   │   │   ├── phf_shared v0.13.1 (*)
+    │   │   │   │   ├── proc-macro2 v1.0.109 (*)
+    │   │   │   │   ├── quote v1.0.47 (*)
+    │   │   │   │   └── syn v2.0.119
+    │   │   │   │       ├── proc-macro2 v1.0.109 (*)
+    │   │   │   │       ├── quote v1.0.47 (*)
+    │   │   │   │       └── unicode-ident v1.0.27
+    │   │   │   └── phf_shared v0.13.1 (*)
+    │   │   ├── rustc-hash v2.1.5
+    │   │   ├── siphasher v1.0.6
+    │   │   ├── skrifa v0.47.0
+    │   │   │   ├── bytemuck v1.25.2 (*)
+    │   │   │   └── read-fonts v0.44.0
+    │   │   │       ├── bytemuck v1.25.2 (*)
+    │   │   │       ├── font-types v0.12.7
+    │   │   │       │   └── bytemuck v1.25.2 (*)
+    │   │   │       └── once_cell v1.21.4
+    │   │   ├── smallvec v1.16.7
+    │   │   └── yoke v0.8.4
+    │   │       ├── stable_deref_trait v1.2.1
+    │   │       ├── yoke-derive v0.8.4 (proc-macro)
+    │   │       │   ├── proc-macro2 v1.0.109 (*)
+    │   │       │   ├── quote v1.0.47 (*)
+    │   │       │   ├── syn v3.0.10 (*)
+    │   │       │   └── synstructure v0.14.0
+    │   │       │       ├── proc-macro2 v1.0.109 (*)
+    │   │       │       ├── quote v1.0.47 (*)
+    │   │       │       └── syn v3.0.10 (*)
+    │   │       └── zerofrom v0.1.8
+    │   │           └── zerofrom-derive v0.1.8 (proc-macro)
+    │   │               ├── proc-macro2 v1.0.109 (*)
+    │   │               ├── quote v1.0.47 (*)
+    │   │               ├── syn v3.0.10 (*)
+    │   │               └── synstructure v0.14.0 (*)
+    │   ├── image v0.25.10
+    │   │   ├── bytemuck v1.25.2 (*)
+    │   │   ├── byteorder-lite v0.1.0
+    │   │   ├── moxcms v0.8.2 (*)
+    │   │   ├── num-traits v0.2.19
+    │   │   └── png v0.18.1
+    │   │       ├── bitflags v2.13.2
+    │   │       ├── crc32fast v1.5.6 (*)
+    │   │       ├── fdeflate v0.3.7
+    │   │       │   └── simd-adler32 v0.3.10
+    │   │       ├── flate2 v1.1.11 (*)
+    │   │       └── miniz_oxide v0.8.9
+    │   │           ├── adler2 v2.0.1
+    │   │           └── simd-adler32 v0.3.10
+    │   ├── kurbo v0.13.1 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/kurbo) (*)
+    │   ├── log v0.4.35
+    │   ├── pic-scale v0.7.18
+    │   │   ├── num-traits v0.2.19
+    │   │   └── pxfm v0.2.4
+    │   └── vello_cpu v0.0.8 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/vello_cpu)
+    │       ├── bytemuck v1.25.2 (*)
+    │       ├── hashbrown v0.17.2
+    │       │   └── foldhash v0.2.0
+    │       ├── png v0.18.1 (*)
+    │       └── vello_common v0.0.8 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/vello_common)
+    │           ├── bytemuck v1.25.2 (*)
+    │           ├── fearless_simd v0.4.1
+    │           ├── guillotiere v0.7.0
+    │           │   └── euclid v0.22.14
+    │           │       └── num-traits v0.2.19
+    │           ├── hashbrown v0.17.2 (*)
+    │           ├── log v0.4.35
+    │           ├── peniko v0.6.1
+    │           │   ├── bytemuck v1.25.2 (*)
+    │           │   ├── color v0.3.3
+    │           │   │   └── bytemuck v1.25.2 (*)
+    │           │   ├── kurbo v0.13.1 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/kurbo) (*)
+    │           │   ├── linebender_resource_handle v0.1.1
+    │           │   └── smallvec v1.16.7
+    │           ├── png v0.18.1 (*)
+    │           ├── smallvec v1.16.7
+    │           └── thiserror v2.0.24
+    │               └── thiserror-impl v2.0.24 (proc-macro)
+    │                   ├── proc-macro2 v1.0.109 (*)
+    │                   ├── quote v1.0.47 (*)
+    │                   └── syn v3.0.10 (*)
+    ├── hayro-interpret v0.7.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/hayro-interpret) (*)
+    ├── hayro-syntax v0.7.2 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/craft-libs/vendor/hayro-syntax) (*)
+    ├── serde v1.0.230
+    │   ├── serde_core v1.0.230
+    │   └── serde_derive v1.0.230 (proc-macro)
+    │       ├── proc-macro2 v1.0.109 (*)
+    │       ├── quote v1.0.47 (*)
+    │       └── syn v3.0.10 (*)
+    └── thiserror v2.0.24 (*)
