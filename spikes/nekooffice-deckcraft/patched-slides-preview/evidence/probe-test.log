@@ -1,52 +1,43 @@
-   Compiling craft-drawingml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/drawingml)
-   Compiling deckcraft-fonts v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/fonts)
-   Compiling craft-opc v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/opc)
-   Compiling deckcraft-color v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/color)
-   Compiling deckcraft-geom v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/geom)
-   Compiling craft-pptx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/pptx)
-   Compiling deckcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/model)
-   Compiling deckcraft-anim v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/anim)
-   Compiling deckcraft-text v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/text)
-   Compiling deckcraft-pptx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/pptx)
-   Compiling deckcraft-render v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/render)
-   Compiling nko-slides-preview-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/probe)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.63s
-     Running unittests src/lib.rs (target/debug/build/nko-slides-preview-probe/02481f9ac8a8c563/out/nko_slides_preview_probe-02481f9ac8a8c563)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running unittests src/lib.rs (probe/target/debug/build/nko-slides-preview-probe/02481f9ac8a8c563/out/nko_slides_preview_probe-02481f9ac8a8c563)
 
-running 31 tests
-test tests::zip_bomb_declared_small_actual_large_is_rejected ... ok
+running 34 tests
 test tests::render_panic_is_returned_as_err_not_blank_success ... ok
 test tests::forged_central_directory_is_rejected ... ok
-test tests::over_point_cap_chart_is_rejected_before_full_chart_parse ... ok
+test tests::zip_bomb_declared_small_actual_large_is_rejected ... ok
 test tests::nested_chart_sidecar_external_relationship_is_rejected ... ok
-test tests::strict_preview_limits_accept_small_deck_and_reject_low_limits ... ok
+test tests::over_point_cap_chart_is_rejected_before_full_chart_parse ... ok
 test tests::parser_diagram_budget_is_authoritative_and_caches_parts ... ok
-test tests::missing_slide_relationships_are_rejected_not_silently_dropped ... ok
+test tests::strict_preview_limits_accept_small_deck_and_reject_low_limits ... ok
 test tests::strict_opc_rejects_traversal_non_utf8_and_overlap ... ok
-test tests::parser_chart_limits_are_authoritative_without_preview_audit ... ok
 test tests::lost_slide_and_truncated_are_not_silent_success ... ok
-test tests::normal_chart_frames_only_run_the_parser_per_frame ... ok
+test tests::missing_slide_relationships_are_rejected_not_silently_dropped ... ok
+test tests::parser_chart_limits_are_authoritative_without_preview_audit ... ok
 test tests::external_relationships_are_rejected_without_being_followed ... ok
 test tests::diagram_parse_cache_is_reused_across_frames ... ok
+test tests::normal_chart_frames_only_run_the_parser_per_frame ... ok
 test tests::nonstandard_slide_and_layout_relationship_paths_are_rejected ... ok
-test tests::chart_sidecar_budget_counts_own_rels_and_long_relationship_strings ... ok
 test tests::repeated_chart_frames_hit_decode_budget_under_strict_shape_cap ... ok
 test tests::external_relationships_in_loaded_metadata_parts_are_rejected ... ok
-test tests::nonstandard_chart_and_media_relationship_paths_are_rejected ... ok
 test tests::repeated_smartart_frames_hit_decode_budget_before_parsing_drawing ... ok
+test tests::chart_sidecar_budget_counts_own_rels_and_long_relationship_strings ... ok
 test tests::chart_points_follow_sparse_idx_chartex_and_lossy_numbers ... ok
+test tests::nonstandard_chart_and_media_relationship_paths_are_rejected ... ok
 test tests::deep_grouped_smartart_frame_stays_raw_opaque ... ok
-test tests::oversized_smartart_drawing_is_rejected_before_drawing_parse ... ok
+test tests::drawing_inner_smartart_at_parser_depth9_is_raw_opaque ... ok
+test tests::unselected_mc_diagram_branch_is_not_budgeted ... ok
+test tests::table_priority_diagram_frame_is_not_budgeted ... ok
 test tests::normal_large_table_and_chart_frames_are_not_raw_rejected ... ok
+test tests::oversized_smartart_drawing_is_rejected_before_drawing_parse ... ok
 test tests::empty_alternate_content_diagram_stays_raw_opaque ... ok
 test tests::model_budgets_cover_tags_kept_fonts_chart_and_media ... ok
 test tests::repeated_chart_frames_hit_decode_budget_before_full_chart_parse ... ok
-test tests::chart_direct_v_fallback_counts_series_values ... ok
 test tests::raw_model_budget_covers_docprops_table_styles_and_opaque_shapes ... ok
+test tests::chart_direct_v_fallback_counts_series_values ... ok
 test tests::near_total_limit_is_decompressed_once ... ok
 test tests::chart_pt_missing_or_invalid_idx_counts_a_slot ... ok
 
-test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s
 
    Doc-tests nko_slides_preview_probe
 

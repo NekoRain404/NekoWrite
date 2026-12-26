@@ -1333,12 +1333,12 @@ mod tests {
         assert_eq!(
             craft_pptx::preview_diagram_data_parses(),
             2,
-            "audit and parser each parse the shared data part once"
+            "audit (Role::Diagram reuses the cache) and parser each parse the shared data part once"
         );
         assert_eq!(
             craft_pptx::preview_diagram_drawing_parses(),
             2,
-            "audit and parser each parse the shared drawing part once"
+            "audit (Role::Diagram reuses the cache) and parser each parse the shared drawing part once"
         );
     }
 
@@ -1410,6 +1410,102 @@ mod tests {
         ));
         assert_eq!(craft_pptx::preview_diagram_data_parses(), 0);
         assert_eq!(craft_pptx::preview_diagram_drawing_parses(), 0);
+    }
+
+    #[test]
+    fn unselected_mc_diagram_branch_is_not_budgeted() {
+        let data = br#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:dataModelExt relId="rIdDiagDraw"/></dgm:dataModel>"#;
+        let mut drawing = String::from(
+            r#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dsp:spTree><dsp:sp/></dsp:spTree>"#,
+        );
+        drawing.push_str(&" ".repeat(9 * 1024 * 1024));
+        drawing.push_str("</dsp:drawing>");
+        let mut entries = unzip(&sample_pptx());
+        add_diagram_parts(&mut entries, data, drawing.as_bytes());
+        let alt = format!(
+            r#"<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice Requires="unsupported">{}</mc:Choice><mc:Fallback><p:pic><p:nvPicPr><p:cNvPr id="951" name="Fallback"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill/><p:spPr/></p:pic></mc:Fallback></mc:AlternateContent>"#,
+            diagram_frame("rIdDiagData", 950, "")
+        );
+        insert_before(&mut entries, "ppt/slides/slide1.xml", "</p:spTree>", &alt);
+        import_preview_report(&rezip(&entries), &PreviewLimits::strict())
+            .expect("unselected MC branch must not be charged as a diagram");
+    }
+
+    #[test]
+    fn table_priority_diagram_frame_is_not_budgeted() {
+        let data = br#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:dataModelExt relId="rIdDiagDraw"/></dgm:dataModel>"#;
+        let mut drawing = String::from(
+            r#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dsp:spTree><dsp:sp/></dsp:spTree>"#,
+        );
+        drawing.push_str(&" ".repeat(9 * 1024 * 1024));
+        drawing.push_str("</dsp:drawing>");
+        let mut entries = unzip(&sample_pptx());
+        add_diagram_parts(&mut entries, data, drawing.as_bytes());
+        let frame = r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="952" name="TableFirst"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram"><a:tbl><a:tblGrid><a:gridCol w="100"/></a:tblGrid><a:tr h="100"><a:tc><a:txBody><a:bodyPr/><a:p/></a:txBody><a:tcPr/></a:tc></a:tr></a:tbl><dgm:relIds xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" r:dm="rIdDiagData"/></a:graphicData></a:graphic></p:graphicFrame>"#;
+        insert_before(&mut entries, "ppt/slides/slide1.xml", "</p:spTree>", frame);
+        import_preview_report(&rezip(&entries), &PreviewLimits::strict())
+            .expect("table priority must prevent diagram budgeting");
+    }
+
+    #[test]
+    fn drawing_inner_smartart_at_parser_depth9_is_raw_opaque() {
+        let data = br#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:dataModelExt relId="rIdDiagDraw"/></dgm:dataModel>"#;
+        let inner_data = br#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:dataModelExt relId="rIdInnerDraw"/></dgm:dataModel>"#;
+        let inner_drawing = br#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dsp:spTree><dsp:sp/></dsp:spTree></dsp:drawing>"#;
+        let big = "I".repeat(5 * 1024 * 1024);
+        let inner_frame = diagram_frame(
+            "rIdInnerData",
+            950,
+            &format!(r#"<x:big xmlns:x="urn:x">{big}</x:big>"#),
+        );
+        let outer_drawing = format!(
+            r#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dsp:spTree>{inner_frame}</dsp:spTree></dsp:drawing>"#
+        );
+        let mut entries = unzip(&sample_pptx());
+        add_diagram_parts(&mut entries, data, outer_drawing.as_bytes());
+        entries.insert(
+            "ppt/diagrams/_rels/drawing1.xml.rels".into(),
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>"#.to_vec(),
+        );
+        add_rel(
+            &mut entries,
+            "ppt/diagrams/_rels/drawing1.xml.rels",
+            "rIdInnerData",
+            "diagramData",
+            "data2.xml",
+            false,
+        );
+        add_rel(
+            &mut entries,
+            "ppt/diagrams/_rels/drawing1.xml.rels",
+            "rIdInnerDraw",
+            "diagramDrawing",
+            "drawing2.xml",
+            false,
+        );
+        entries.insert("ppt/diagrams/data2.xml".into(), inner_data.to_vec());
+        entries.insert("ppt/diagrams/drawing2.xml".into(), inner_drawing.to_vec());
+        let mut nested = diagram_frame("rIdDiagData", 900, "");
+        for i in 0..8 {
+            nested = format!(
+                r#"<p:grpSp><p:nvGrpSpPr><p:cNvPr id="{id}" name="G{id}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>{nested}</p:grpSp>"#,
+                id = 910 + i
+            );
+        }
+        insert_before(
+            &mut entries,
+            "ppt/slides/slide1.xml",
+            "</p:spTree>",
+            &nested,
+        );
+        let result = import_preview_report(&rezip(&entries), &PreviewLimits::strict());
+        assert!(
+            matches!(
+                &result,
+                Err(PptxError::ResourceLimit(message)) if message.contains("raw model bytes")
+            ),
+            "inner SmartArt at parser depth 9 must count raw"
+        );
     }
 
     #[test]

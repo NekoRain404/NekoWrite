@@ -285,7 +285,7 @@
      #[error("write failed: {0}")]
      Write(String),
      #[error("malformed XML: {0}")]
-@@ -133,6 +183,55 @@
+@@ -133,6 +183,56 @@
      read::import_report(bytes, defaults)
  }
  
@@ -317,7 +317,8 @@
 +    read::import_report_from_package_with_chart_limits(package, defaults, max_chart_points, max_chart_decode_bytes)
 +}
 +
-+/// Strict parser entry with explicit chart and SmartArt diagram budgets, exposed for probes.
++/// Strict parser entry with explicit chart and SmartArt diagram budgets, exposed for probes only.
++#[doc(hidden)]
 +pub fn import_report_from_package_with_limits(
 +    package: Package,
 +    defaults: &dyn Defaults,
@@ -375,7 +376,7 @@
              Err(e) => {
 --- a/crates/pptx/src/preview_diagrams.rs
 +++ b/crates/pptx/src/preview_diagrams.rs
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,214 @@
 +//! SmartArt diagram budget and opacity audit, cached once per part target.
 +
 +use std::collections::{HashMap, HashSet};
@@ -388,7 +389,7 @@
 +use crate::Error;
 +use crate::package::{Doc, Package};
 +use crate::preview_limits::Audit;
-+use crate::preview_parts::norm;
++use crate::preview_parts::{Role, norm};
 +
 +/// Cached SmartArt parsing results. Data/drawings are parsed at most once per part target;
 +/// `budgeted` only holds `(data, drawing)` pairs whose reference bytes passed the budget.
@@ -399,10 +400,34 @@
 +    pub(crate) drawings: HashMap<String, Option<Arc<Doc>>>,
 +    pub(crate) budgeted: HashSet<(String, String)>,
 +    pub(crate) modeled: HashMap<(String, String), bool>,
++    pub(crate) drawing_paths: HashSet<String>,
++    /// Parser shape-tree depth for the drawing document's `spTree` children (`outer depth + 1`).
++    pub(crate) drawing_depth: HashMap<String, usize>,
 +}
 +
 +impl Audit<'_> {
-+    pub(crate) fn scan_diagram_refs(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
++    pub(crate) fn load_process_doc(&mut self, path: &str, role: Role, rels: &Rels) -> Option<Arc<Doc>> {
++        if role == Role::Diagram {
++            let key = norm(path);
++            return if self.diagrams.drawing_paths.contains(&key) { self.diagram_drawing_doc(path) } else { self.diagram_data_doc(path) };
++        }
++        let mut doc = self.pkg.xml(path)?;
++        if role.shape_doc() {
++            crate::read::resolve_loaded_mc(&mut doc, rels);
++        }
++        Some(Arc::new(doc))
++    }
++
++    pub(crate) fn diagram_part_scan_depth(&self, path: &str) -> usize {
++        let key = norm(path);
++        if !self.diagrams.drawing_paths.contains(&key) {
++            return 0;
++        }
++        // Unknown outer depth: treat as past the SmartArt depth limit so inner frames count raw.
++        self.diagrams.drawing_depth.get(&key).copied().unwrap_or(9)
++    }
++
++    pub(crate) fn scan_diagram_refs(&mut self, root: &El, rels: &Rels, depth: usize) -> Result<(), Error> {
 +        fn walk(el: &El, rels: &Rels, audit: &mut Audit<'_>, depth: usize) -> Result<(), Error> {
 +            if el.local() == "graphicFrame"
 +                && let Some(gd) = diagram_data(el)
@@ -415,7 +440,7 @@
 +            }
 +            Ok(())
 +        }
-+        walk(root, rels, self, 0)
++        walk(root, rels, self, depth)
 +    }
 +
 +    fn count_diagram_ref(&mut self, gd: &El, rels: &Rels, depth: usize) -> Result<(), Error> {
@@ -453,7 +478,11 @@
 +            return Err(Error::Limit("diagram decode bytes".into()));
 +        }
 +        self.diagrams.bytes = total;
-+        self.diagrams.budgeted.insert((norm(&dm.target), norm(&rel.target)));
++        let data_key = norm(&dm.target);
++        let drawing_key = norm(&rel.target);
++        let base = depth.saturating_add(1);
++        self.diagrams.drawing_depth.entry(drawing_key.clone()).and_modify(|d| *d = (*d).max(base)).or_insert(base);
++        self.diagrams.budgeted.insert((data_key, drawing_key));
 +        Ok(())
 +    }
 +
@@ -483,7 +512,7 @@
 +    }
 +
 +    pub(crate) fn diagram_is_modeled(&mut self, gd: &El, rels: &Rels, depth: usize) -> bool {
-+        if depth > 8 {
++        if depth > 8 || gd.child(Local("tbl")).is_some() {
 +            return false;
 +        }
 +        let Some(rel_ids) = gd.child(Local("relIds")) else { return false };
@@ -528,6 +557,9 @@
 +
 +fn diagram_data(frame: &El) -> Option<&El> {
 +    let gd = frame.path(&[Local("graphic"), Local("graphicData")])?;
++    if gd.child(Local("tbl")).is_some() {
++        return None;
++    }
 +    if gd.attr_local("uri").is_some_and(|uri| uri.ends_with("/diagram")) { Some(gd) } else { None }
 +}
 +
@@ -561,7 +593,7 @@
 +}
 --- a/crates/pptx/src/preview_limits.rs
 +++ b/crates/pptx/src/preview_limits.rs
-@@ -0,0 +1,397 @@
+@@ -0,0 +1,385 @@
 +//! Strict model-budget audit over the real relationship graph, before model construction.
 +
 +use std::collections::{HashMap, HashSet, VecDeque};
@@ -646,13 +678,15 @@
 +        self.visit_rels("", &root_rels, &mut queue, None, true)?;
 +        let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
 +        require_exact(&pres_path, "ppt/presentation.xml")?;
-+        let pres_doc = self.pkg.xml(&pres_path).ok_or_else(|| Error::Malformed(format!("missing or unreadable presentation part {pres_path}")))?;
-+        let pres_el = &pres_doc.root;
 +        let pres_rels = self.pkg.rels(&pres_path);
++        let mut pres_doc =
++            self.pkg.xml(&pres_path).ok_or_else(|| Error::Malformed(format!("missing or unreadable presentation part {pres_path}")))?;
++        crate::read::resolve_loaded_mc(&mut pres_doc, &pres_rels);
++        let pres_el = &pres_doc.root;
 +        self.visit_rels(&pres_path, &pres_rels, &mut queue, None, true)?;
 +        self.scan_tags(pres_el, &pres_rels)?;
 +        self.scan_fonts(pres_el, &pres_rels)?;
-+        self.scan_raw_xml(pres_el, &pres_rels)?;
++        self.scan_raw_xml(pres_el, &pres_rels, 0)?;
 +
 +        let mut slide_count = 0usize;
 +        if let Some(list) = pres_el.child(Local("sldIdLst")) {
@@ -710,8 +744,8 @@
 +        if role != Role::Meta {
 +            require_dir(path, role.dir())?;
 +        }
-+        let doc = self.pkg.xml(path);
 +        let rels = self.pkg.rels(path);
++        let doc = self.load_process_doc(path, role, &rels);
 +        if role != Role::Meta && doc.is_none() {
 +            // Missing or unreadable slides are reported as lost; unreadable other parts are left to
 +            // the parser, which has the same behavior and bounds.
@@ -736,10 +770,11 @@
 +            && role.shape_doc()
 +        {
 +            // Chart/diagram budgets run first; raw opacity checks never build a model.
++            let depth = self.diagram_part_scan_depth(path);
 +            self.scan_chart_refs(&doc.root, &rels)?;
 +            self.scan_tags(&doc.root, &rels)?;
-+            self.scan_diagram_refs(&doc.root, &rels)?;
-+            self.scan_raw_xml(&doc.root, &rels)?;
++            self.scan_diagram_refs(&doc.root, &rels, depth)?;
++            self.scan_raw_xml(&doc.root, &rels, depth)?;
 +        }
 +        Ok(())
 +    }
@@ -819,6 +854,9 @@
 +                }
 +                "diagramData" | "diagramDrawing" => {
 +                    require_dir(target, Role::Diagram.dir())?;
++                    if kind == "diagramDrawing" {
++                        self.diagrams.drawing_paths.insert(norm(target));
++                    }
 +                    queue.push_back((target.to_string(), Role::Diagram, owner_slide.map(str::to_string)));
 +                }
 +                "vmlDrawing" => {
@@ -939,24 +977,6 @@
 +        if let Some(bytes) = self.pkg.get(name) {
 +            self.tag_bytes = self.tag_bytes.saturating_add(bytes.len());
 +        }
-+    }
-+
-+    pub(crate) fn add_raw_part(&mut self, name: &str) -> Result<(), Error> {
-+        let key = norm(name);
-+        if self.raw_seen.insert(key)
-+            && let Some(bytes) = self.pkg.get(name)
-+        {
-+            self.add_raw_len(bytes.len())?;
-+        }
-+        Ok(())
-+    }
-+
-+    pub(crate) fn add_raw_len(&mut self, len: usize) -> Result<(), Error> {
-+        self.raw_bytes = self.raw_bytes.saturating_add(len);
-+        if self.raw_bytes > self.limits.max_raw_bytes {
-+            return Err(Error::Limit("raw model bytes".into()));
-+        }
-+        Ok(())
 +    }
 +}
 --- a/crates/pptx/src/preview_parts.rs
@@ -1201,7 +1221,7 @@
 +}
 --- a/crates/pptx/src/preview_scans.rs
 +++ b/crates/pptx/src/preview_scans.rs
-@@ -0,0 +1,311 @@
+@@ -0,0 +1,329 @@
 +//! Category scans over loaded XML and relationships for the strict preview audit.
 +
 +use std::collections::HashMap;
@@ -1447,7 +1467,7 @@
 +        true
 +    }
 +
-+    pub(crate) fn scan_raw_xml(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
++    pub(crate) fn scan_raw_xml(&mut self, root: &El, rels: &Rels, depth: usize) -> Result<(), Error> {
 +        fn walk(el: &El, rels: &Rels, audit: &mut Audit<'_>, depth: usize) -> Result<(), Error> {
 +            if matches!(el.local(), "extLst" | "scene3d" | "sp3d") {
 +                audit.add_raw_len(el.to_xml().len())?;
@@ -1460,7 +1480,7 @@
 +            }
 +            Ok(())
 +        }
-+        walk(root, rels, self, 0)
++        walk(root, rels, self, depth)
 +    }
 +
 +    pub(crate) fn add_kept_from_rels(&mut self, owner: &str, rel: &craft_opc::Rel) -> Result<(), Error> {
@@ -1503,6 +1523,24 @@
 +        self.kept_bytes = self.kept_bytes.saturating_add(bytes);
 +        if self.kept_parts > self.limits.max_kept_parts || self.kept_bytes > self.limits.max_kept_total_bytes {
 +            return Err(Error::Limit("kept parts".into()));
++        }
++        Ok(())
++    }
++
++    pub(crate) fn add_raw_part(&mut self, name: &str) -> Result<(), Error> {
++        let key = norm(name);
++        if self.raw_seen.insert(key)
++            && let Some(bytes) = self.pkg.get(name)
++        {
++            self.add_raw_len(bytes.len())?;
++        }
++        Ok(())
++    }
++
++    pub(crate) fn add_raw_len(&mut self, len: usize) -> Result<(), Error> {
++        self.raw_bytes = self.raw_bytes.saturating_add(len);
++        if self.raw_bytes > self.limits.max_raw_bytes {
++            return Err(Error::Limit("raw model bytes".into()));
 +        }
 +        Ok(())
 +    }
@@ -1611,7 +1649,37 @@
      /// Media item for an internal part, read once.
      pub fn media_for(&mut self, part: &str) -> Option<MediaId> {
          let key = craft_opc::normalize(part);
-@@ -392,7 +448,7 @@
+@@ -189,7 +245,7 @@
+     !rel.external && (rel.kind() == "model3d" || rel.target.to_ascii_lowercase().ends_with(".glb"))
+ }
+ 
+-fn choice_has_model3d(el: &El, rels: &Rels) -> bool {
++pub(crate) fn choice_has_model3d(el: &El, rels: &Rels) -> bool {
+     fn rec(el: &El, rels: &Rels, depth: usize) -> bool {
+         if depth > 16 {
+             return false;
+@@ -346,12 +402,17 @@
+     out
+ }
+ 
++/// MC resolution shared by the shape reader and the preview audit.
++pub(crate) fn resolve_loaded_mc(doc: &mut Doc, rels: &Rels) {
++    // A 3-D model choice stays (even when its `Requires` prefix is not otherwise understood), so
++    // the shape reader can keep the model and its fallback picture.
++    xmlx::resolve_mc_keeping(&mut doc.root, &|ac| ac.children(Local("Choice")).any(|ch| choice_has_model3d(ch, rels)));
++}
++
+ fn load(pkg: &Package, name: &str) -> Option<Doc> {
+     let mut d = pkg.xml(name)?;
+     let rels = pkg.rels(name);
+-    // A 3-D model choice stays (even when its `Requires` prefix is not otherwise understood), so
+-    // the shape reader can keep the model and its fallback picture.
+-    xmlx::resolve_mc_keeping(&mut d.root, &|ac| ac.children(Local("Choice")).any(|ch| choice_has_model3d(ch, &rels)));
++    resolve_loaded_mc(&mut d, &rels);
+     Some(d)
+ }
+ 
+@@ -392,7 +453,7 @@
      if !doc.root.is(Local("theme")) {
          return Err(Error::NotPptx(format!("{theme_path} is not a theme part")));
      }
@@ -1620,7 +1688,7 @@
      let part = Part::new(&pkg, &theme_path, &doc);
      let theme = craft_drawingml::theme::read_theme(&mut Src(&mut imp, &part), &doc.root);
      Ok((theme, imp.media))
-@@ -411,22 +467,60 @@
+@@ -411,22 +472,60 @@
  /// [`import_checked`], plus warnings for content the file had that was cut to fit a limit (a
  /// table past the cell cap keeps its leading rows).
  pub fn import_report(bytes: &[u8], defaults: &dyn Defaults) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
@@ -1687,7 +1755,7 @@
      let root_rels = pkg.rels("");
      let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
      let pres_doc = load(&pkg, &pres_path).ok_or_else(|| Error::NotPptx(format!("missing or unreadable {pres_path}")))?;
-@@ -439,7 +533,7 @@
+@@ -439,7 +538,7 @@
      let (master_paths, slide_entries) = master_and_slide_paths(pres_el, &pres_part);
      let (docs, max_id) = load_part_docs(&pkg, &master_paths, &slide_entries);
  
@@ -1696,7 +1764,7 @@
      // Slide ids first so hyperlinks anywhere can point at slides.
      let slide_ids = register_slides(&mut imp, &docs, &slide_entries, &mut lost_slides);
      read_custom_show_names(&mut imp, pres_el);
-@@ -466,6 +560,9 @@
+@@ -466,6 +565,9 @@
      p.media = std::mem::take(&mut imp.media);
      p.next_id = imp.next;
      p.fix_next_id();
