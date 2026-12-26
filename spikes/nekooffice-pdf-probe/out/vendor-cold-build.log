@@ -1,0 +1,84 @@
+   Compiling proc-macro2 v1.0.109
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling autocfg v1.5.2
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling crc32fast v1.5.6
+   Compiling cfg-if v1.0.5
+   Compiling fearless_simd v0.4.1
+   Compiling arrayvec v0.7.9
+   Compiling smallvec v1.16.7
+   Compiling alloc-no-stdlib v2.0.4
+   Compiling siphasher v1.0.6
+   Compiling bitflags v2.13.2
+   Compiling tinyvec v1.13.3
+   Compiling fastrand v2.5.0
+   Compiling pxfm v0.2.4
+   Compiling thiserror v2.0.24
+   Compiling hayro-ccitt v0.3.0
+   Compiling zune-core v0.5.6
+   Compiling once_cell v1.21.4
+   Compiling unicode-bidi v0.3.18
+   Compiling unicode-properties v0.1.5
+   Compiling linebender_resource_handle v0.1.1
+   Compiling foldhash v0.2.0
+   Compiling rustc-hash v2.1.5
+   Compiling memchr v2.8.4
+   Compiling stable_deref_trait v1.2.1
+   Compiling log v0.4.35
+   Compiling serde_core v1.0.230
+   Compiling hayro-postscript v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro-postscript)
+   Compiling serde v1.0.230
+   Compiling alloc-stdlib v0.2.4
+   Compiling byteorder-lite v0.1.0
+   Compiling miniz_oxide v0.9.1
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling hashbrown v0.17.2
+   Compiling brotli-decompressor v5.0.3
+   Compiling phf_shared v0.13.1
+   Compiling polycool v0.4.0
+   Compiling zune-jpeg v0.5.19
+   Compiling num-traits v0.2.19
+   Compiling phf_generator v0.13.1
+   Compiling kurbo v0.13.1 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/kurbo)
+   Compiling unicode-normalization v0.1.26
+   Compiling flate2 v1.1.11
+   Compiling stringprep v0.1.5
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling brotli v8.0.4
+   Compiling png v0.18.1
+   Compiling euclid v0.22.14
+   Compiling guillotiere v0.7.0
+   Compiling moxcms v0.8.2
+   Compiling pic-scale v0.7.18
+   Compiling synstructure v0.14.0
+   Compiling bytemuck_derive v1.12.1
+   Compiling thiserror-impl v2.0.24
+   Compiling serde_derive v1.0.230
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling phf_macros v0.13.1
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling phf v0.13.1
+   Compiling bytemuck v1.25.2
+   Compiling hayro-jpeg2000 v0.3.5
+   Compiling hayro-jbig2 v0.3.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro-jbig2)
+   Compiling hayro-cmap v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro-cmap)
+   Compiling font-types v0.12.7
+   Compiling color v0.3.3
+   Compiling read-fonts v0.44.0
+   Compiling peniko v0.6.1
+   Compiling vello_common v0.0.8 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/vello_common)
+   Compiling hayro-syntax v0.7.2 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro-syntax)
+   Compiling vello_cpu v0.0.8 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/vello_cpu)
+   Compiling image v0.25.10
+   Compiling skrifa v0.47.0
+   Compiling hayro-interpret v0.7.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro-interpret)
+   Compiling hayro v0.7.1 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro)
+   Compiling craft-pdf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/craft-pdf)
+   Compiling nekooffice-pdf-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe)
+    Finished `release` profile [optimized] target(s) in 10.41s

@@ -1,0 +1,47 @@
+[package]
+autotests = false
+name = "craft-pdf"
+description = "Shared PDF reading, rendering and optional writing for Craft apps"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/storytold/craft-libs"
+rust-version = "1.95"
+
+[features]
+default = []
+read = ["dep:hayro-syntax", "dep:thiserror"]
+interpret = ["read", "dep:hayro-interpret"]
+paths = ["interpret", "dep:kurbo"]
+raster = ["interpret", "dep:hayro", "dep:bytemuck"]
+# The remaining feature names are kept so source-level `cfg(feature = ...)`
+# checks stay known, but their non-raster dependencies are outside this
+# vendor-probe closure and are intentionally not declared here.
+write = []
+write-svg = ["write"]
+write-pdf = ["write"]
+write-raster = []
+write-simple-text = ["write"]
+filters = []
+cos = []
+content = ["cos"]
+crypt = []
+test-support = ["cos"]
+fonts = []
+
+[dependencies]
+hayro-syntax = { version = "=0.7.2", default-features = false, features = ["std"], optional = true }
+hayro-interpret = { version = "=0.7.0", default-features = false, features = ["embed-fonts", "embed-cmaps"], optional = true }
+hayro = { version = "=0.7.1", default-features = false, optional = true }
+bytemuck = { version = "1", optional = true }
+thiserror = { version = "2", optional = true }
+serde = { version = "1", features = ["derive"] }
+kurbo = { version = "0.13", optional = true }
+
+[[example]]
+name = "cos_info"
+required-features = ["cos"]
+
+[[example]]
+name = "cos_protect"
+required-features = ["cos"]

@@ -1,0 +1,66 @@
+NekoOffice craft-pdf vendor-probe commands (2026-12-26)
+
+Repository root:
+  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite
+Spike directory:
+  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe
+Spike base commit: 93204b8 (Cargo.lock unchanged; final SHA-256 6008e7bb1417790b7fca12f7c42956aa928aa53effc58c5e124a9fa9020acae3)
+craft-libs HEAD read for provenance: 05318ebacf84b129d06c6c0eef35dc69b5578032
+
+1. Vendor registry crates (run from repository root, before repointing the spike manifest):
+   CARGO_HOME="$PWD/spikes/nekooffice-pdf-probe/.spike-cargo-home" \
+   CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target/nko-pdf-probe-vendor" \
+   cargo vendor --respect-source-config --locked \
+     --manifest-path spikes/nekooffice-pdf-probe/Cargo.toml \
+     spikes/nekooffice-pdf-probe/vendor
+   EXIT=0; 78 registry crates vendored; log: out/vendor-respect-source.log
+   Then moved those 78 directories to vendor/registry/ and copied the 10 local
+   path packages (craft-pdf + patched hayro*/vello*/kurbo) to vendor/local/.
+
+2. Locked/offline metadata from the vendored spike (run from spike directory):
+   CARGO_HOME="$PWD/.spike-cargo-home" \
+   CARGO_TARGET_DIR="/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nko-pdf-probe-vendor" \
+   cargo metadata --locked --offline --format-version 1
+   EXIT=0; 89 packages; 11 path packages, all beneath the spike directory.
+   Path list and reference scan: out/vendor-self-contained-check.txt
+
+3. Cold vendored build (fresh target directory, empty repo-local CARGO_HOME):
+   cd spikes/nekooffice-pdf-probe
+   CARGO_HOME="$PWD/.spike-vendor-empty-cargo-home" \
+   CARGO_TARGET_DIR="/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nko-pdf-probe-vendor-cold" \
+   cargo build --release --locked --offline
+   EXIT=0; Finished `release` profile [optimized] target(s) in 10.41s (wall 10.45s)
+   log: out/vendor-cold-build.log
+   The empty CARGO_HOME contained only Cargo's empty registry skeleton
+   (registry/CACHEDIR.TAG, .global-cache, .package-cache*, no downloaded crates).
+
+4. Dependency trees (empty repo-local CARGO_HOME, offline):
+   cargo tree --locked --offline -e normal   -> out/vendor-dependency-tree.txt (EXIT=0)
+   cargo tree --locked --offline -e features -> out/vendor-dependency-features.txt (EXIT=0)
+
+5. Run both samples with the cold vendored release binary (144 DPI):
+   BIN=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nko-pdf-probe-vendor-cold/release/nekooffice-pdf-probe
+   "$BIN" /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nko-tex-compile-design/staging-evidence/out-bwrap/main.pdf "$PWD/out/vendor-run/tex" 144
+     EXIT=0; log: out/vendor-run/tex.log
+   "$BIN" /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/libreoffice-core/sdext/source/pdfimport/test/testdocs/verticaltext.pdf "$PWD/out/vendor-run/verticaltext" 144
+     EXIT=0; log: out/vendor-run/verticaltext.log
+   Outputs (premultiplied RGBA8), hashes match the 93204b8 probe:
+     out/vendor-run/tex/main-p1.rgba
+       sha256 d27ee39fefccc56f0a90ef26d338d6136d184e6294814e896876c12332565068
+     out/vendor-run/verticaltext/verticaltext-p1.rgba
+       sha256 3382a8e2088ec33529715580f59e470a348137861df2568a68f47b0c8c63de14
+
+6. Vendor inventory/checksums:
+   LC_ALL=C find vendor -type f -print0 | sort -z | xargs -0 sha256sum > out/vendor-files.sha256
+   3798 files; sha256(out/vendor-files.sha256) = fbbd8736acb86046b4ebbf191103034dfbe0d6783074806e3708331b28555c20
+   vendor bytes 56393170 (du -sh 63M); files 3798; symlinks 0.
+
+7. Root Cargo.lock comparison (read-only):
+   out/root-cargo-lock-additions.md
+   470 root packages vs 89 spike packages: 47 same name+version reused, 31 new
+   registry, 10 new local path (probe excluded). Root Cargo.lock unchanged.
+
+8. Historical failed vendor attempts are preserved in out/vendor-attempt.txt:
+   online cargo vendor without --respect-source-config timed out (exit 143);
+   offline retry failed on missing brotli 8.0.4 (exit 101). Both are superseded
+   by step 1.

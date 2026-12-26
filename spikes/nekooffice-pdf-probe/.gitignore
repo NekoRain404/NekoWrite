@@ -1,3 +1,4 @@
 .spike-cargo-home/
-out/*.rgba
+.spike-vendor-empty-cargo-home/
+out/**/*.rgba
 target/

@@ -1,0 +1,22 @@
+reference-path scan (exit 1 = no matches):
+rg_exit=1
+
+path packages in metadata (must all be under spike):
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/Cargo.toml
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/craft-pdf/Cargo.toml
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro-cmap/Cargo.toml
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro-interpret/Cargo.toml
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro-jbig2/Cargo.toml
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro-postscript/Cargo.toml
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro-syntax/Cargo.toml
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/hayro/Cargo.toml
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/kurbo/Cargo.toml
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/vello_common/Cargo.toml
+/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/vendor/local/vello_cpu/Cargo.toml
+outside_spike= []
+
+registry cache files under empty CARGO_HOME:
+.global-cache
+.package-cache
+.package-cache-mutate
+registry/CACHEDIR.TAG
