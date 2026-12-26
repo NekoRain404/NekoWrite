@@ -1,0 +1,3 @@
+/dev/nvme2n1p2 1019645747200 781437042688 238208704512 77% /home/nekorain/Documents
+217G	.
+target/nekooffice-gridcraft-spike: absent at phase start (deleted to free disk)

@@ -1,0 +1,14 @@
+file	check	pass	detail
+gridcraft-styled	sheets	true	['数据 表', 'Other']
+gridcraft-styled	chinese_sheet_and_cell	true	中文文本，测试
+gridcraft-styled	a1_style_name	true	style=ce1
+gridcraft-styled	a1_bold_italic_color	true	w=bold i=italic color=#112233
+gridcraft-styled	a1_fill	true	bg=#ffee00
+gridcraft-styled	a1_align_wrap	true	align=center wrap=wrap
+gridcraft-styled	a1_number_format_2dp_grouping	true	data-style=N4
+gridcraft-styled	a4_styled_number	true	1,234.50
+gridcraft-styled	a4_style_carried	true	data-style=N4 bold=bold
+gridcraft-styled	merge_c1_d2	true	{'{urn:oasis:names:tc:opendocument:xmlns:table:1.0}style-name': 'ce3', '{urn:oasis:names:tc:opendocument:xmlns:office:1.0}value-type': 'string', '{urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0}value-type': 'string', '{urn:oasis:names:tc:opendocument:xmlns:table:1.0}number-columns-spanned': '2', '{urn:oasis:names:tc:opendocument:xmlns:table:1.0}number-rows-spanned': '2'}
+gridcraft-styled	formula_values	true	B1=2469 B2=11
+gridcraft-date1904	null_date_1904	true	['1904-01-01']
+gridcraft-date1904	date_serial_60_is_1904_03_01	true	('1904-03-01', '1904-03-01', 'date')

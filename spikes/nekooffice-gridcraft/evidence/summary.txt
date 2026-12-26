@@ -90,3 +90,11 @@ Remaining NKO-009/201 blockers / risks
 - PDF tests ran without CRAFT_FONTS_DIR, so Arabic/Devanagari/Gujarati bundled-font shaping
   coverage was not exercised. No UI/native selection, clipboard, print, or Excel/WPS readback.
 - NKO-009 and NKO-201 are NOT complete; no product integration and no license decision.
+
+Follow-up extension (see evidence/summary-external-lo.txt)
+- Added 18 copied LibreOffice reference samples (9 XLSX, 9 ODS) with samples/provenance.tsv,
+  ran Gridcraft import/export/recalc/roundtrip and a system LibreOffice 26.8.3.1 headless
+  reference pass (NOT NKO-015 kernel and NOT product evidence). Real losses/findings:
+  tdf122336.xlsx drops all 22 cells (non-A1 r="1_1" refs); ODS formulas remain constants;
+  check-boolean/LO boolean-vs-number difference; overlapping-cell-styles style metadata diff.
+  NKO-009/NKO-201 remain incomplete.

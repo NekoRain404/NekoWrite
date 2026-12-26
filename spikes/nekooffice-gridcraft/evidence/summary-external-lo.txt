@@ -1,0 +1,111 @@
+NKO-009 Gridcraft real external samples + system LibreOffice reference extension
+Date: 2026-12-26
+
+Scope / limits
+- Gridcraft fixed rev unchanged: 04a1d839; craft-libs pin d525cf04982a102cd219b437c96f4823b831d436.
+- System LibreOffice 26.8.3.1 680(Build:1) headless is used ONLY as an independent reference
+  application (open/convert/FODS readback/LO re-save). It is NOT fixed NKO-015 kernel and NOT
+  product evidence. No license decision.
+- No docs/product code/root manifest/reference worktree changed by this spike.
+- Profile/HOME isolated under references/nekooffice/.spike-gridcraft/lo-ref (3.2M).
+- Target dir was absent at phase start; rebuilt offline from existing cache with CARGO_INCREMENTAL=0.
+
+Real external samples (18 files; provenance in samples/provenance.tsv)
+Source: references/nekooffice/libreoffice-core @ d3fedb24534ac54b7888427ffced29b9bd330eb1.
+XLSX (9): tdf122336.xlsx (2561B), tdf165180_date1904.xlsx (8371B),
+  overlapping-cell-styles.xlsx (2258B), testDrawCircleInMergeCells.xlsx (8170B),
+  3d-reference.xlsx (9455B), table-reference-shared-formula.xlsx (9486B),
+  ProtecteSheet1234Pass.xlsx (7768B), tdf121887.xlsx (2433B), check-boolean.xlsx (4659B).
+ODS (9): merged.ods (7723B), date-time-functions.ods (12671B),
+  formula-across-sheets.ods (15572B), 3d-reference.ods (19271B),
+  tdf75702_textLineBreak.ods (1969B), tdf76310.ods (1994B),
+  password.ods (10042B), passwordOld.ods (6447B), passwordWrongSHA.ods (6560B).
+
+Gridcraft import / export / recalc results (evidence/external-samples.tsv)
+- 18 rows: 15 readable imports (9 xlsx + 6 ods) -> 14 roundtrip equal, 1 style-diff;
+  3 encrypted ODS rejected (expected).
+- XLSX:
+  * 3d-reference.xlsx: 2 sheets, 35 cells, 18 formulas, 0 unparsed; roundtrip equal; LO FODS
+    value+formula check 35/35 match (18 formulas).
+  * table-reference-shared-formula.xlsx: 1 table, 8 cells, 3 formulas; roundtrip equal;
+    LO FODS 8/8, 3 formulas.
+  * tdf165180_date1904.xlsx: date_system=D1904; 6 cells; roundtrip equal; LO null-date
+    1904-01-01 and date values 1904-03-01 / 2005-09-12 / 1976-08-26 match Gridcraft serials.
+  * ProtecteSheet1234Pass.xlsx: protection present (1 sheet); roundtrip equal.
+  * testDrawCircleInMergeCells.xlsx: merge=1, validation=1; roundtrip equal.
+  * tdf121887.xlsx: 1 cell; warning "no styles part"; roundtrip equal (odd namespace/path
+    and implicit cell refs handled).
+  * check-boolean.xlsx: 2 cells; roundtrip equal. LO reference reads A1 bool true and A2
+    as boolean false (raw XML A2 is t="n" v=2 with custom numFmtId 165 "TRUE";"TRUE";"FALSE");
+    Gridcraft reads A2 as Number 2 -> value mismatch in LO comparison.
+  * overlapping-cell-styles.xlsx: 13 cells; warning "24 cell(s), or a row's properties,
+    repeated an address or row already read; later ones read again"; roundtrip diff=13
+    (Debug style comparison: output font gains default theme color/family/scheme; fill
+    styles s=8/6/5 are kept in output XML; no value cells). LO FODS has 0 value cells.
+  * tdf122336.xlsx (REAL LOSS): 0 cells imported; warning "sheet 'Sheet 1': 22 cells or rows
+    outside the 1,048,576 x 16,384 grid were dropped" because source uses r="1_1" cell refs.
+    LO FODS reads 19 cells (A1 Uitvoeringsdatum, A2 serial 43459, dates/strings). Gridcraft
+    output is an empty sheet; roundtrip equal only because both sides are empty.
+- ODS (all readable samples): formulas in source become cached constants (model formulas=0);
+  values/merges match LO FODS after fixing repeat expansion:
+  * 3d-reference.ods: 22 cells, 10 source formulas -> 0; LO 22/22 match; roundtrip equal.
+  * date-time-functions.ods: 106 cells, 62 source formulas -> 0; LO 106/106 match; equal.
+  * formula-across-sheets.ods: 3 sheets, 52 cells, 2 merges, 23 source formulas -> 0;
+    LO 52/52 match; roundtrip equal.
+  * merged.ods: 2 sheets, 4 cells, 4 merges; LO 4/4 match; roundtrip equal.
+  * tdf75702_textLineBreak.ods: 1 cell; warnings=2 (data-only + sheet names renamed);
+    LO 1/1 match; roundtrip equal.
+  * tdf76310.ods: 1 cell (Russian sheet), 1 source formula -> 0; LO 1/1 match; equal.
+  * password.ods / passwordOld.ods: rejected "encrypted ODS files are not supported".
+    passwordWrongSHA.ods: sniff=Xlsx, rejected "missing or invalid ODS mimetype".
+- ODS warning text consistently: formulas become saved results/no recalc; source formatting/
+  charts/images/features not imported; save new .xlsx; ODS saving unsupported.
+
+System LibreOffice reference conversions (evidence/lo-conversions.tsv, lo-run.log)
+- 52 conversions requested: 49 exit 0, 3 exit 1 for encrypted ODS
+  (password.ods, passwordOld.ods, passwordWrongSHA.ods; expected-encrypted-rejection, no
+  output). No hangs or crashes; LO stderr Rusticl warning present.
+- FODS value comparison (evidence/lo/compare-fods.tsv): 32 compared files:
+  * sample-xlsx: 8/9 perfectly match; check-boolean shows A2 mismatch (above);
+    tdf122336 shows 19 LO cells absent in Gridcraft (above).
+  * sample-ods: all 6 match (22/106/52/4/1/1 cells).
+  * roundtrip (Gridcraft exports): 14/15 match; check-boolean A2 mismatch; tdf122336 both empty.
+  * generated: 2/2 match (values).
+- Generated style/date readback (evidence/lo/style-date-readback.tsv): 13/13 checks true:
+  Chinese sheet/cell; column-default style ce1 bold+italic+color #112233, fill #ffee00,
+  center+wrap, number format N4 2 decimals+grouping; merged C1:D2 span 2x2; B1/B2 formula
+  values 2469/11; date1904 workbook null-date 1904-01-01 and serial 60 -> 1904-03-01.
+- LO re-save -> Gridcraft readback (evidence/lo-cross-readback.tsv): 17 LO-saved XLSX files,
+  16 clean; 1 bad: check-boolean A1 expected bool true, LO saved `<f>TRUE()</f><v>1</v>` as
+  numeric cache, Gridcraft readback sees number 1 (mismatch=1, formulas 0->1). Generated styled
+  also gets 2->3 formulas (LO writes boolean as TRUE()) but values still match.
+- run-lo-reference.sh exit 1 only because of that one check-boolean LO re-save mismatch.
+
+Commands / exit codes
+- spikes/nekooffice-gridcraft/run-offline.sh -> exit 0 (12-run-offline-real.log):
+  14 crates: 4278 passed, 0 failed, 5 ignored; probe all passed; external-samples
+  passed=14 failed=4 (3 encrypted rejects + 1 style diff); lo-readback rows=17 files_bad=1.
+- spikes/nekooffice-gridcraft/run-lo-reference.sh -> exit 1 (11-lo-reference-run.log):
+  52 conversions (49 ok/3 expected encrypted rejections), FODS compare generated_bad=0,
+  style/date checks 13/13, LO re-save readback bad=1 (check-boolean A1).
+- Probe first compile had 1 type error fixed; final offline --locked run exit 0.
+
+Disk / scope (13-disk-before.txt, 14-disk-after.txt)
+- Before phase: free 238,208,704,512 B, repo 217G, target dir absent.
+- After phase: free 231,346,122,752 B, repo 224G. Own artifacts: target 6.3G +
+  .spike-gridcraft 741M + spike 3.5M ~= 7.0G; free delta 6.4GiB. CARGO_INCREMENTAL=0.
+- Host ~/.cargo has 0 files newer than 09:17 (spike only uses repo-local CARGO_HOME).
+- references/nekooffice/gridcraft and craft-libs worktrees remain clean.
+
+Remaining NKO-009/201 blockers
+- XLSX importer drops valid-in-LO files with non-A1 cell refs (tdf122336): 22 cells -> 0.
+- ODS remains data-only (formula caches constants/no recalc/no styles/images/charts/names/no
+  ODS writer); encrypted ODS rejected (expected) but sniff misclassifies passwordWrongSHA as
+  Xlsx because mimetype is absent/encrypted.
+- Roundtrip style not structurally identical on overlapping-cell-styles (font theme metadata
+  normalization; fills kept); LO/Excel boolean-vs-number/custom-format disagreement on
+  check-boolean, and LO re-save turns boolean constants into TRUE() formulas that Gridcraft
+  readback reads as numeric unless recalculated.
+- Still no real Excel/WPS readback or repair check; real corpus is 18 small fixtures only;
+  unknown-part/slicer/extLst gaps documented upstream; Calc single-threaded/perf not tested.
+- NKO-009 and NKO-201 are NOT complete; no product integration and no license decision.

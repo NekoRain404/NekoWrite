@@ -1,0 +1,36 @@
+#meta	date_system	D1900
+Sheet1	A1	text	Value	
+Sheet1	B1	text	Same sheet	
+Sheet1	C1	text	Another sheet	
+Sheet1	D1	text	Same sheet but sheet name shown	
+Sheet1	A2	number	1	
+Sheet1	B2	number	1	A2
+Sheet1	C2	number	10	Sheet2!A2
+Sheet1	D2	number	1	Sheet1!A2
+Sheet1	A3	number	2	
+Sheet1	B3	number	2	A3
+Sheet1	C3	number	20	Sheet2!A3
+Sheet1	D3	number	2	Sheet1!A3
+Sheet1	A4	number	3	
+Sheet1	B4	number	3	A4
+Sheet1	C4	number	30	Sheet2!A4
+Sheet1	D4	number	3	Sheet1!A4
+Sheet1	A5	number	4	
+Sheet1	B5	number	4	A5
+Sheet1	C5	number	40	Sheet2!A5
+Sheet1	D5	number	4	Sheet1!A5
+Sheet1	A6	number	5	
+Sheet1	B6	number	5	A6
+Sheet1	C6	number	50	Sheet2!A6
+Sheet1	D6	number	5	Sheet1!A6
+Sheet1	A7	number	6	
+Sheet1	B7	number	6	A7
+Sheet1	C7	number	60	Sheet2!A7
+Sheet1	D7	number	6	Sheet1!A7
+Sheet2	A1	text	Value	
+Sheet2	A2	number	10	
+Sheet2	A3	number	20	
+Sheet2	A4	number	30	
+Sheet2	A5	number	40	
+Sheet2	A6	number	50	
+Sheet2	A7	number	60	

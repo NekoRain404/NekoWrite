@@ -1,0 +1,7 @@
+/dev/nvme2n1p2 1019645747200 788299624448 231346122752 78% /home/nekorain/Documents
+224G	.
+6.3G	apps/desktop/src-tauri/target/nekooffice-gridcraft-spike
+741M	references/nekooffice/.spike-gridcraft
+3.5M	spikes/nekooffice-gridcraft
+free delta bytes: 6862581760 (approx 6.4GiB)
+own artifacts: target 6.3G + cache 741M + spike 3.5M ~= 7.0G

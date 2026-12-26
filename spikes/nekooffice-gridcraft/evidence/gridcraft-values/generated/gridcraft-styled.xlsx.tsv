@@ -1,0 +1,9 @@
+#meta	date_system	D1900
+数据 表	A1	text	中文文本，测试	
+数据 表	B1	number	2469	A2*2
+数据 表	C1	text	merged	
+数据 表	A2	number	1234.5	
+数据 表	B2	number	11	Other!A1+1
+数据 表	A3	bool	true	
+数据 表	A4	number	1234.5	
+Other	A1	number	10	

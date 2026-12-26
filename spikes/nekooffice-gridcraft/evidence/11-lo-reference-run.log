@@ -1,0 +1,26 @@
+lo-fods-compare: rows=32 generated_bad=0
+lo-style-date-readback: rows=13 check_bad=0
+external-samples: passed=14 failed=4 rows=18
+lo-readback: group=roundtrip file=3d-reference.from-ods.xlsx bytes=5651 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=3d-reference.xlsx bytes=7468 missing=0 mismatches=0 extra=0 formulas=18->18 preview=
+lo-readback: group=roundtrip file=ProtecteSheet1234Pass.xlsx bytes=6033 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=check-boolean.xlsx bytes=5507 missing=0 mismatches=1 extra=0 formulas=0->1 preview=diff Sheet1!A1 gridcraft=("bool", "true") lo=("number", "1")
+lo-readback: group=roundtrip file=date-time-functions.from-ods.xlsx bytes=6485 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=formula-across-sheets.from-ods.xlsx bytes=8188 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=merged.from-ods.xlsx bytes=7293 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=overlapping-cell-styles.xlsx bytes=5315 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=table-reference-shared-formula.xlsx bytes=7394 missing=0 mismatches=0 extra=0 formulas=3->3 preview=
+lo-readback: group=roundtrip file=tdf121887.xlsx bytes=5168 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=tdf122336.xlsx bytes=5180 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=tdf165180_date1904.xlsx bytes=6358 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=tdf75702_textLineBreak.from-ods.xlsx bytes=5511 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=tdf76310.from-ods.xlsx bytes=5173 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=roundtrip file=testDrawCircleInMergeCells.xlsx bytes=5836 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=generated file=gridcraft-date1904.xlsx bytes=5539 missing=0 mismatches=0 extra=0 formulas=0->0 preview=
+lo-readback: group=generated file=gridcraft-styled.xlsx bytes=7126 missing=0 mismatches=0 extra=0 formulas=2->3 preview=
+lo-readback: files_bad=1
+external-samples-summary: passed=14 failed=4
+all gridcraft probes passed
+lo-readback: rows=17 bad=1
+BAD: roundtrip	check-boolean.xlsx	5507	ok	0	1	0	0->1	diff Sheet1!A1 gridcraft=("bool", "true") lo=("number", "1")
+LO reference checks failed: 1

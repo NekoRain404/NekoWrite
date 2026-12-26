@@ -1,0 +1,33 @@
+group	fods	date_system	expected_cells	lo_cells	missing	mismatches	extra	lo_formulas	preview
+sample-xlsx	3d-reference.fods	D1900	35	35	0	0	0	18	
+sample-xlsx	ProtecteSheet1234Pass.fods	D1900	1	1	0	0	0	0	
+sample-xlsx	check-boolean.fods	D1900	2	2	0	1	0	1	diff ('Sheet1', 'A2') gc=('number', '2') lo=('bool', 'false')
+sample-xlsx	overlapping-cell-styles.fods	D1900	0	0	0	0	0	0	
+sample-xlsx	table-reference-shared-formula.fods	D1900	8	8	0	0	0	3	
+sample-xlsx	tdf121887.fods	D1900	1	1	0	0	0	0	
+sample-xlsx	tdf122336.fods	D1900	0	19	0	0	19	0	extra ('Sheet 1', 'A1') ('text', 'Uitvoeringsdatum') ; extra ('Sheet 1', 'A2') ('number', 43459.0)
+sample-xlsx	tdf165180_date1904.fods	D1904	6	6	0	0	0	0	
+sample-xlsx	testDrawCircleInMergeCells.fods	D1900	1	1	0	0	0	0	
+sample-ods	3d-reference.fods	D1900	22	22	0	0	0	10	
+sample-ods	date-time-functions.fods	D1900	106	106	0	0	0	62	
+sample-ods	formula-across-sheets.fods	D1900	52	52	0	0	0	23	
+sample-ods	merged.fods	D1900	4	4	0	0	0	0	
+sample-ods	tdf75702_textLineBreak.fods	D1900	1	1	0	0	0	0	
+sample-ods	tdf76310.fods	D1900	1	1	0	0	0	1	
+roundtrip	3d-reference.fods	D1900	35	35	0	0	0	18	
+roundtrip	3d-reference.from-ods.fods	D1900	22	22	0	0	0	0	
+roundtrip	ProtecteSheet1234Pass.fods	D1900	1	1	0	0	0	0	
+roundtrip	check-boolean.fods	D1900	2	2	0	1	0	1	diff ('Sheet1', 'A2') gc=('number', '2') lo=('bool', 'false')
+roundtrip	date-time-functions.from-ods.fods	D1900	106	106	0	0	0	0	
+roundtrip	formula-across-sheets.from-ods.fods	D1900	52	52	0	0	0	0	
+roundtrip	merged.from-ods.fods	D1900	4	4	0	0	0	0	
+roundtrip	overlapping-cell-styles.fods	D1900	0	0	0	0	0	0	
+roundtrip	table-reference-shared-formula.fods	D1900	8	8	0	0	0	3	
+roundtrip	tdf121887.fods	D1900	1	1	0	0	0	0	
+roundtrip	tdf122336.fods	D1900	0	0	0	0	0	0	
+roundtrip	tdf165180_date1904.fods	D1904	6	6	0	0	0	0	
+roundtrip	tdf75702_textLineBreak.from-ods.fods	D1900	1	1	0	0	0	0	
+roundtrip	tdf76310.from-ods.fods	D1900	1	1	0	0	0	0	
+roundtrip	testDrawCircleInMergeCells.fods	D1900	1	1	0	0	0	0	
+generated	gridcraft-date1904.fods	D1904	2	2	0	0	0	0	
+generated	gridcraft-styled.fods	D1900	8	8	0	0	0	3	

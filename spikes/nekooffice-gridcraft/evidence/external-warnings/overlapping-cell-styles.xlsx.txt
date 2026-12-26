@@ -1,0 +1,1 @@
+sheet "Sheet1": 24 cell(s), or a row's properties, repeated an address or row already read; the later ones were read again

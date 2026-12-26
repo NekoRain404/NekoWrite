@@ -7,15 +7,17 @@
 //! - ODS import and loss findings (data-only, formula caches become constants, no ODS write)
 //! - range and selection operations through core RangeRef / CellStore / engine Selection
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
 use std::io::{Cursor, Read, Write};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use gridcraft_calc::Calc;
 use gridcraft_core::{CellError, CellRef, DateSystem, RangeRef, Value};
 use gridcraft_engine::Selection;
 use gridcraft_model::{
-    Alignment, Color, Fill, Font, Formula, HAlign, NumFmt, PatternType, Sheet, StyleId, Workbook,
+    Alignment, Cell, Color, Fill, Font, Formula, HAlign, NumFmt, PatternType, Sheet, StyleId, Workbook,
 };
 use gridcraft_xlsx::{Format, read_ods, read_xlsx, sniff, write_xlsx};
 
@@ -306,6 +308,8 @@ fn styled_sample_workbook() -> Workbook {
         at("C1"),
         gridcraft_model::Cell::value(Value::text("merged")),
     );
+    s1.cells
+        .set(at("A4"), gridcraft_model::Cell::styled(Value::Number(1234.5), bold));
     s1.merges.push(rr("C1:D2"));
 
     let mut s2 = Sheet::new("Other");
@@ -581,6 +585,675 @@ fn probe_selection_and_ranges() {
     );
 }
 
+fn manifest_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn escape_text(s: &str) -> String {
+    s.replace('\\', "\\\\")
+        .replace('\t', "\\t")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
+}
+
+fn value_kind(v: &Value) -> &'static str {
+    match v {
+        Value::Empty => "empty",
+        Value::Number(_) => "number",
+        Value::Text(_) => "text",
+        Value::Bool(_) => "bool",
+        Value::Error(_) => "error",
+        Value::Array(_) => "array",
+    }
+}
+
+fn value_string(v: &Value) -> String {
+    match v {
+        Value::Empty => String::new(),
+        Value::Number(n) => format!("{n}"),
+        Value::Text(s) => s.to_string(),
+        Value::Bool(b) => if *b { "true" } else { "false" }.to_string(),
+        Value::Error(e) => e.as_str().to_string(),
+        Value::Array(a) => format!("array:{}x{}", a.rows, a.cols),
+    }
+}
+
+fn write_values_tsv(path: &Path, wb: &Workbook) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut out = format!("#meta\tdate_system\t{:?}\n", wb.date_system);
+    for sh in &wb.sheets {
+        for (c, cell) in sh.cells.iter() {
+            if cell.value.is_empty() && cell.formula.is_none() {
+                continue;
+            }
+            let formula = cell
+                .formula
+                .as_ref()
+                .map(|f| escape_text(&f.text))
+                .unwrap_or_default();
+            out.push_str(&format!(
+                "{}\t{}\t{}\t{}\t{}\n",
+                escape_text(&sh.name),
+                c.a1(),
+                value_kind(&cell.value),
+                escape_text(&value_string(&cell.value)),
+                formula
+            ));
+        }
+    }
+    fs::write(path, out)
+}
+
+fn feature_summary(wb: &Workbook) -> String {
+    let (mut val, mut tables, mut cf, mut comments, mut links) = (0, 0, 0, 0, 0);
+    let (mut images, mut charts, mut shapes, mut prot, mut pivots) = (0, 0, 0, 0, 0);
+    for s in &wb.sheets {
+        val += s.validations.len();
+        tables += s.tables.len();
+        cf += s.cond_formats.len();
+        comments += s.comments.len();
+        links += s.hyperlinks.len();
+        images += s.images.len();
+        charts += s.charts.len();
+        shapes += s.shapes.len();
+        prot += usize::from(s.protection.is_some());
+        pivots += s.pivots.len();
+    }
+    format!("val={val},tables={tables},cf={cf},comments={comments},links={links},images={images},charts={charts},shapes={shapes},prot={prot},pivots={pivots}")
+}
+
+fn compare_workbooks(a: &Workbook, b: &Workbook) -> (usize, String) {
+    let mut diffs = Vec::new();
+    if a.date_system != b.date_system {
+        diffs.push(format!("date_system {:?} -> {:?}", a.date_system, b.date_system));
+    }
+    if a.sheets.len() != b.sheets.len() {
+        diffs.push(format!("sheet count {} -> {}", a.sheets.len(), b.sheets.len()));
+    }
+    for (i, sa) in a.sheets.iter().enumerate() {
+        let Some(sb) = b.sheets.get(i) else { continue };
+        if sa.name != sb.name {
+            diffs.push(format!("sheet[{i}] name {:?} -> {:?}", sa.name, sb.name));
+            continue;
+        }
+        let cells: BTreeSet<CellRef> = sa
+            .cells
+            .iter()
+            .map(|(c, _)| c)
+            .chain(sb.cells.iter().map(|(c, _)| c))
+            .collect();
+        for c in cells {
+            let ca = sa.cell(c);
+            let cb = sb.cell(c);
+            let va = ca.map(|x| &x.value);
+            let vb = cb.map(|x| &x.value);
+            if va != vb {
+                diffs.push(format!(
+                    "{}!{} value {:?} -> {:?}",
+                    sa.name,
+                    c.a1(),
+                    va,
+                    vb
+                ));
+            }
+            let fa = ca.and_then(|x| x.formula.as_ref()).map(|f| f.text.as_str());
+            let fb = cb.and_then(|x| x.formula.as_ref()).map(|f| f.text.as_str());
+            if fa != fb {
+                diffs.push(format!("{}!{} formula {:?} -> {:?}", sa.name, c.a1(), fa, fb));
+            }
+            let sa_style = ca.map(|x| format!("{:?}", a.styles.get(x.style)));
+            let sb_style = cb.map(|x| format!("{:?}", b.styles.get(x.style)));
+            if sa_style != sb_style {
+                diffs.push(format!("{}!{} style changed", sa.name, c.a1()));
+            }
+        }
+        if sa.merges != sb.merges {
+            diffs.push(format!("{} merges {:?} -> {:?}", sa.name, sa.merges, sb.merges));
+        }
+        for (label, ca, cb) in [
+            ("validations", sa.validations.len(), sb.validations.len()),
+            ("tables", sa.tables.len(), sb.tables.len()),
+            ("cond_formats", sa.cond_formats.len(), sb.cond_formats.len()),
+            ("comments", sa.comments.len(), sb.comments.len()),
+            ("hyperlinks", sa.hyperlinks.len(), sb.hyperlinks.len()),
+            ("images", sa.images.len(), sb.images.len()),
+            ("charts", sa.charts.len(), sb.charts.len()),
+            ("shapes", sa.shapes.len(), sb.shapes.len()),
+            ("pivots", sa.pivots.len(), sb.pivots.len()),
+        ] {
+            if ca != cb {
+                diffs.push(format!("{} {label} {ca} -> {cb}", sa.name));
+            }
+        }
+        if sa.protection.is_some() != sb.protection.is_some() {
+            diffs.push(format!("{} protection presence changed", sa.name));
+        }
+    }
+    let count = diffs.len();
+    let preview = diffs
+        .iter()
+        .take(4)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" ; ");
+    (count, preview)
+}
+
+fn recalc_changes(wb: &Workbook) -> (usize, String) {
+    let mut after = wb.clone();
+    let mut calc = Calc::new();
+    calc.recalc_all(&mut after);
+    let mut changed = Vec::new();
+    for (i, sa) in wb.sheets.iter().enumerate() {
+        let Some(sb) = after.sheets.get(i) else { continue };
+        let cells: BTreeSet<CellRef> = sa
+            .cells
+            .iter()
+            .map(|(c, _)| c)
+            .chain(sb.cells.iter().map(|(c, _)| c))
+            .collect();
+        for c in cells {
+            if sa.value(c) != sb.value(c) {
+                changed.push(format!(
+                    "{}!{} {:?} -> {:?}",
+                    sa.name,
+                    c.a1(),
+                    sa.value(c),
+                    sb.value(c)
+                ));
+            }
+        }
+    }
+    let count = changed.len();
+    let preview = changed
+        .iter()
+        .take(4)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" ; ");
+    (count, preview)
+}
+
+fn count_ods_formulas(bytes: &[u8]) -> usize {
+    let map = unzip_map(bytes);
+    map.get("content.xml")
+        .map(|b| String::from_utf8_lossy(b).matches("table:formula=").count())
+        .unwrap_or(0)
+}
+
+fn probe_generated_styled() {
+    let dir = manifest_dir().join("evidence/generated");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create evidence/generated");
+
+    // Styled/Chinese/merge/formula workbook used for the synthetic roundtrip and LO style check.
+    let wb = styled_sample_workbook();
+    let bytes = write_xlsx(&wb).expect("generated styled xlsx");
+    fs::write(dir.join("gridcraft-styled.xlsx"), &bytes).expect("write generated styled xlsx");
+    write_values_tsv(
+        &manifest_dir()
+            .join("evidence/gridcraft-values/generated/gridcraft-styled.xlsx.tsv"),
+        &wb,
+    )
+    .expect("write generated styled values");
+
+    // Date-1904 workbook: serial 60 with yyyy-mm-dd is 1904-03-01 under the 1904 system.
+    let mut wb4 = Workbook::new();
+    wb4.date_system = DateSystem::D1904;
+    let date_style = wb4
+        .styles
+        .derive(StyleId::DEFAULT, |s| s.num_fmt = NumFmt::new("yyyy-mm-dd"));
+    let mut s4 = Sheet::new("Dates1904");
+    s4.cells.set(
+        at("A1"),
+        Cell::styled(Value::Number(60.0), date_style),
+    );
+    s4.cells.set(at("A2"), Cell::value(Value::text("1904 serial 60")));
+    wb4.sheets = vec![Arc::new(s4)];
+    let bytes4 = write_xlsx(&wb4).expect("generated date1904 xlsx");
+    fs::write(dir.join("gridcraft-date1904.xlsx"), &bytes4)
+        .expect("write generated date1904 xlsx");
+    write_values_tsv(
+        &manifest_dir()
+            .join("evidence/gridcraft-values/generated/gridcraft-date1904.xlsx.tsv"),
+        &wb4,
+    )
+    .expect("write generated date1904 values");
+    println!(
+        "generated: gridcraft-styled.xlsx={} bytes, gridcraft-date1904.xlsx={} bytes (date1904)",
+        bytes.len(),
+        bytes4.len()
+    );
+}
+
+fn probe_external_samples() -> (usize, usize) {
+    let spike = manifest_dir();
+    let samples = spike.join("samples");
+    let roundtrip_dir = spike.join("evidence/roundtrip");
+    let values_dir = spike.join("evidence/gridcraft-values");
+    let warnings_dir = spike.join("evidence/external-warnings");
+    let _ = fs::remove_dir_all(&roundtrip_dir);
+    let _ = fs::remove_dir_all(&values_dir);
+    let _ = fs::remove_dir_all(&warnings_dir);
+    fs::create_dir_all(&roundtrip_dir).expect("roundtrip dir");
+    fs::create_dir_all(&values_dir).expect("values dir");
+    fs::create_dir_all(&warnings_dir).expect("warnings dir");
+    // Re-write generated values after the reset.
+    probe_generated_styled();
+
+    let mut entries: Vec<_> = fs::read_dir(&samples)
+        .expect("samples dir")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.is_file())
+        .filter(|p| {
+            p.extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "xlsx" | "ods"))
+        })
+        .collect();
+    entries.sort();
+
+    let mut rows = Vec::new();
+    let mut passed = 0usize;
+    let mut failed = 0usize;
+    for path in entries {
+        let file = path.file_name().and_then(|n| n.to_str()).unwrap_or("?").to_string();
+        let stem = path.file_stem().and_then(|n| n.to_str()).unwrap_or("?").to_string();
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+        let bytes = fs::read(&path).expect("read sample");
+        let sniffed = sniff(&bytes);
+        let mut import_status = "-".to_string();
+        let mut export_status = "-".to_string();
+        let mut roundtrip_status = "-".to_string();
+        let mut sheets_n = 0usize;
+        let mut cells_n = 0usize;
+        let mut formulas_n = 0usize;
+        let mut unparsed_n = 0usize;
+        let mut merges_n = 0usize;
+        let mut warnings: Vec<String> = Vec::new();
+        let mut date_system = "-".to_string();
+        let mut features = "-".to_string();
+        let mut roundtrip_diff = "-".to_string();
+        let mut recalc = "-".to_string();
+        let mut note = String::new();
+        let mut ods_source_formulas = 0usize;
+
+        let handle = |wb: &Workbook, report: &gridcraft_xlsx::ReadReport| {
+            let sheets_n = wb.sheets.len();
+            let cells_n: usize = wb.sheets.iter().map(|s| s.cells.len()).sum();
+            let formulas_n: usize = wb
+                .sheets
+                .iter()
+                .flat_map(|s| s.cells.iter())
+                .filter(|(_, c)| c.formula.is_some())
+                .count();
+            let unparsed_n: usize = wb
+                .sheets
+                .iter()
+                .flat_map(|s| s.cells.iter())
+                .filter(|(_, c)| {
+                    c.formula
+                        .as_ref()
+                        .is_some_and(|f| f.expr.is_none())
+                })
+                .count();
+            let merges_n: usize = wb.sheets.iter().map(|s| s.merges.len()).sum();
+            (
+                sheets_n,
+                cells_n,
+                formulas_n,
+                unparsed_n,
+                merges_n,
+                report.warnings.clone(),
+                format!("{:?}", wb.date_system),
+                feature_summary(wb),
+                formulas_n,
+            )
+        };
+
+        match ext.as_str() {
+            "xlsx" => match read_xlsx(&bytes) {
+                Err(e) => {
+                    import_status = format!("err:{e}");
+                    note = "import rejected".into();
+                    failed += 1;
+                }
+                Ok((wb, report)) => {
+                    import_status = "ok".into();
+                    let (sh, ce, fo, un, me, wa, ds, fs, _) = handle(&wb, &report);
+                    sheets_n = sh;
+                    cells_n = ce;
+                    formulas_n = fo;
+                    unparsed_n = un;
+                    merges_n = me;
+                    warnings = wa;
+                    date_system = ds;
+                    features = fs;
+                    write_values_tsv(
+                        &values_dir.join(format!("{file}.tsv")),
+                        &wb,
+                    )
+                    .expect("write sample values");
+                    if !warnings.is_empty() {
+                        fs::write(
+                            warnings_dir.join(format!("{file}.txt")),
+                            warnings.join("\n"),
+                        )
+                        .expect("write warnings");
+                    }
+                    match write_xlsx(&wb) {
+                        Err(e) => {
+                            export_status = format!("err:{e}");
+                            failed += 1;
+                        }
+                        Ok(saved) => {
+                            export_status = format!("ok:{}", saved.len());
+                            fs::write(roundtrip_dir.join(&file), &saved)
+                                .expect("write roundtrip xlsx");
+                            match read_xlsx(&saved) {
+                                Err(e) => {
+                                    roundtrip_status = format!("read-err:{e}");
+                                    failed += 1;
+                                }
+                                Ok((back, _)) => {
+                                    let (diff, preview) = compare_workbooks(&wb, &back);
+                                    roundtrip_status = if diff == 0 {
+                                        "equal".into()
+                                    } else {
+                                        format!("diff:{diff}")
+                                    };
+                                    roundtrip_diff = format!("{diff}:{preview}");
+                                    if diff == 0 {
+                                        passed += 1;
+                                    } else {
+                                        failed += 1;
+                                    }
+                                    write_values_tsv(
+                                        &values_dir
+                                            .join("roundtrip")
+                                            .join(format!("{file}.tsv")),
+                                        &back,
+                                    )
+                                    .expect("write roundtrip values");
+                                }
+                            }
+                        }
+                    }
+                    let (rc, rpreview) = recalc_changes(&wb);
+                    recalc = format!("{rc}:{rpreview}");
+                    if report.warnings.is_empty() {
+                        note.push_str("no-warnings");
+                    } else {
+                        note.push_str(&format!("warn[0]={}", report.warnings[0]));
+                    }
+                }
+            },
+            "ods" => {
+                ods_source_formulas = count_ods_formulas(&bytes);
+                match read_ods(&bytes) {
+                    Err(e) => {
+                        import_status = format!("err:{e}");
+                        note = format!(
+                            "import rejected (source formulas={ods_source_formulas})"
+                        );
+                        failed += 1;
+                    }
+                    Ok((wb, report)) => {
+                        import_status = "ok".into();
+                        let (sh, ce, fo, un, me, wa, ds, fs, _) = handle(&wb, &report);
+                        sheets_n = sh;
+                        cells_n = ce;
+                        formulas_n = fo;
+                        unparsed_n = un;
+                        merges_n = me;
+                        warnings = wa;
+                        date_system = ds;
+                        features = fs;
+                        write_values_tsv(&values_dir.join(format!("{file}.tsv")), &wb)
+                            .expect("write sample values");
+                        if !warnings.is_empty() {
+                            fs::write(
+                                warnings_dir.join(format!("{file}.txt")),
+                                warnings.join("\n"),
+                            )
+                            .expect("write warnings");
+                        }
+                        let out_file = format!("{stem}.from-ods.xlsx");
+                        match write_xlsx(&wb) {
+                            Err(e) => {
+                                export_status = format!("err:{e}");
+                                failed += 1;
+                            }
+                            Ok(saved) => {
+                                export_status = format!("ok:{}", saved.len());
+                                fs::write(roundtrip_dir.join(&out_file), &saved)
+                                    .expect("write ods->xlsx");
+                                match read_xlsx(&saved) {
+                                    Err(e) => {
+                                        roundtrip_status = format!("read-err:{e}");
+                                        failed += 1;
+                                    }
+                                    Ok((back, _)) => {
+                                        let (diff, preview) = compare_workbooks(&wb, &back);
+                                        roundtrip_status = if diff == 0 {
+                                            "equal".into()
+                                        } else {
+                                            format!("diff:{diff}")
+                                        };
+                                        roundtrip_diff = format!("{diff}:{preview}");
+                                        if diff == 0 {
+                                            passed += 1;
+                                        } else {
+                                            failed += 1;
+                                        }
+                                        write_values_tsv(
+                                            &values_dir
+                                                .join("roundtrip")
+                                                .join(format!("{out_file}.tsv")),
+                                            &back,
+                                        )
+                                        .expect("write ods roundtrip values");
+                                    }
+                                }
+                            }
+                        }
+                        recalc = "0:ODS formulas imported as constants".into();
+                        note.push_str(&format!(
+                            "source_formulas={ods_source_formulas},model_formulas={formulas_n}; warnings={}",
+                            report.warnings.len()
+                        ));
+                    }
+                }
+            }
+            _ => {}
+        }
+
+        let row = format!(
+            "{file}\t{ext}\t{}\t{sniffed:?}\t{import_status}\t{sheets_n}\t{cells_n}\t{formulas_n}\t{unparsed_n}\t{merges_n}\t{date_system}\t{warnings}\t{features}\t{export_status}\t{roundtrip_status}\t{roundtrip_diff}\t{recalc}\t{note}",
+            bytes.len(),
+            warnings = warnings.len()
+        );
+        println!(
+            "external: file={file} kind={ext} bytes={} sniff={sniffed:?} import={import_status} sheets={sheets_n} cells={cells_n} formulas={formulas_n} unparsed={unparsed_n} merges={merges_n} date={date_system} warnings={} features={features} export={export_status} roundtrip={roundtrip_status} recalc_changed={} note={note}",
+            bytes.len(),
+            warnings.len(),
+            recalc.split(':').next().unwrap_or("-")
+        );
+        if !roundtrip_diff.starts_with("0:") && roundtrip_diff != "-" {
+            println!("  roundtrip-diff: {roundtrip_diff}");
+        }
+        if !warnings.is_empty() {
+            println!("  warnings: {}", warnings.join(" | "));
+        }
+        if ods_source_formulas > 0 {
+            println!("  ods source formulas={ods_source_formulas}");
+        }
+        rows.push(row);
+    }
+
+    let header = "file\tkind\tbytes\tsniff\timport\tsheets\tcells\tformulas\tunparsed_formulas\tmerges\tdate_system\twarnings\tfeatures\texport\troundtrip\troundtrip_diff\trecalc\tnote";
+    let mut tsv = String::from(header);
+    tsv.push('\n');
+    for r in &rows {
+        tsv.push_str(r);
+        tsv.push('\n');
+    }
+    fs::write(spike.join("evidence/external-samples.tsv"), tsv)
+        .expect("write external-samples.tsv");
+    println!(
+        "external-samples: passed={passed} failed={failed} rows={}",
+        rows.len()
+    );
+    (passed, failed)
+}
+
+fn parse_expected_values(path: &Path) -> BTreeMap<(String, String), (String, String, bool)> {
+    let text = fs::read_to_string(path).unwrap_or_default();
+    let mut map = BTreeMap::new();
+    for line in text.lines() {
+        if line.starts_with("#meta") || line.trim().is_empty() {
+            continue;
+        }
+        let cols: Vec<&str> = line.split('\t').collect();
+        if cols.len() < 5 {
+            continue;
+        }
+        map.insert(
+            (cols[0].to_string(), cols[1].to_string()),
+            (cols[2].to_string(), cols[3].to_string(), !cols[4].is_empty()),
+        );
+    }
+    map
+}
+
+fn same_value(kind: &str, a: &str, b: &str) -> bool {
+    match kind {
+        "number" => match (a.parse::<f64>(), b.parse::<f64>()) {
+            (Ok(x), Ok(y)) => (x - y).abs() <= 1e-9 * x.abs().max(y.abs()).max(1.0),
+            _ => false,
+        },
+        _ => a == b,
+    }
+}
+
+fn probe_lo_readback() {
+    let spike = manifest_dir();
+    let lo_root = spike.join("evidence/lo/from-lo");
+    if !lo_root.exists() {
+        println!("lo-readback: skipped (no evidence/lo/from-lo yet)");
+        return;
+    }
+    let mut rows = vec!["group\tfile\tbytes\timport\tmissing\tmismatches\textra\tformulas_note\tpreview".to_string()];
+    let mut bad_total = 0usize;
+    for group in ["roundtrip", "generated"] {
+        let dir = lo_root.join(group);
+        if !dir.exists() {
+            continue;
+        }
+        let mut files: Vec<PathBuf> = fs::read_dir(&dir)
+            .expect("lo readback dir")
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("xlsx"))
+            .collect();
+        files.sort();
+        for path in files {
+            let file = path.file_name().and_then(|n| n.to_str()).unwrap_or("?").to_string();
+            let bytes = fs::read(&path).expect("read LO xlsx");
+            let expected_path = spike
+                .join("evidence/gridcraft-values")
+                .join(group)
+                .join(format!("{file}.tsv"));
+            let expected = parse_expected_values(&expected_path);
+            let actual = match read_xlsx(&bytes) {
+                Err(e) => {
+                    println!("lo-readback: group={group} file={file} import=err:{e}");
+                    rows.push(format!("{group}\t{file}\t{}\terr:{e}\t-\t-\t-\t-\t-", bytes.len()));
+                    bad_total += 1;
+                    continue;
+                }
+                Ok((wb, _)) => wb,
+            };
+            let mut got: BTreeMap<(String, String), (String, String, bool)> = BTreeMap::new();
+            for sh in &actual.sheets {
+                for (c, cell) in sh.cells.iter() {
+                    if cell.value.is_empty() && cell.formula.is_none() {
+                        continue;
+                    }
+                    got.insert(
+                        (sh.name.clone(), c.a1()),
+                        (
+                            value_kind(&cell.value).to_string(),
+                            escape_text(&value_string(&cell.value)),
+                            cell.formula.is_some(),
+                        ),
+                    );
+                }
+            }
+            let keys: BTreeSet<(String, String)> = expected
+                .keys()
+                .chain(got.keys())
+                .cloned()
+                .collect();
+            let mut missing = 0usize;
+            let mut extra = 0usize;
+            let mut mismatches = 0usize;
+            let mut preview = Vec::new();
+            for key in &keys {
+                match (expected.get(key), got.get(key)) {
+                    (Some((ek, ev, _)), None) => {
+                        missing += 1;
+                        if preview.len() < 3 {
+                            preview.push(format!("missing {}!{} {:?}", key.0, key.1, (ek, ev)));
+                        }
+                    }
+                    (None, Some((gk, gv, _))) => {
+                        extra += 1;
+                        if preview.len() < 3 {
+                            preview.push(format!("extra {}!{} {:?}", key.0, key.1, (gk, gv)));
+                        }
+                    }
+                    (Some((ek, ev, _)), Some((gk, gv, _))) => {
+                        if ek != gk || !same_value(ek, ev, gv) {
+                            mismatches += 1;
+                            if preview.len() < 3 {
+                                preview.push(format!(
+                                    "diff {}!{} gridcraft={:?} lo={:?}",
+                                    key.0,
+                                    key.1,
+                                    (ek, ev),
+                                    (gk, gv)
+                                ));
+                            }
+                        }
+                    }
+                    (None, None) => {}
+                }
+            }
+            let preview = preview.join(" ; ");
+            let exp_f: usize = expected.values().filter(|(_, _, f)| *f).count();
+            let got_f: usize = got.values().filter(|(_, _, f)| *f).count();
+            if missing > 0 || mismatches > 0 {
+                bad_total += 1;
+            }
+            println!(
+                "lo-readback: group={group} file={file} bytes={} missing={missing} mismatches={mismatches} extra={extra} formulas={exp_f}->{got_f} preview={preview}",
+                bytes.len()
+            );
+            rows.push(format!(
+                "{group}\t{file}\t{}\tok\t{missing}\t{mismatches}\t{extra}\t{exp_f}->{got_f}\t{preview}",
+                bytes.len()
+            ));
+        }
+    }
+    let mut out = rows.join("\n");
+    out.push('\n');
+    fs::write(spike.join("evidence/lo-cross-readback.tsv"), out)
+        .expect("write lo-cross-readback.tsv");
+    println!("lo-readback: files_bad={bad_total}");
+}
+
 fn main() {
     probe_formula_dependencies();
     probe_formula_cross_sheet();
@@ -591,5 +1264,8 @@ fn main() {
     probe_xlsx_unknown_parts();
     probe_ods_import_and_loss();
     probe_selection_and_ranges();
+    let (passed, failed) = probe_external_samples();
+    probe_lo_readback();
+    println!("external-samples-summary: passed={passed} failed={failed}");
     println!("all gridcraft probes passed");
 }

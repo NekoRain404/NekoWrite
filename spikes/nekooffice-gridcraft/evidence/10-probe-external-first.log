@@ -1,0 +1,50 @@
+   Compiling nekooffice-gridcraft-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-gridcraft)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.62s
+     Running `apps/desktop/src-tauri/target/nekooffice-gridcraft-spike/debug/nekooffice-gridcraft-probe`
+formula-dependencies: chain+SUM incremental/full recalc ok (B1=12 C1=24)
+formula-cross-sheet: cross-sheet dependency recalc ok (D1=40)
+formula-shared: shared XLSX formula expanded B2/B3 and recalculated (B2=21 warnings=1)
+formula-errors-cycles-volatile: Div0/Name/cycle ok; RAND/NOW/TODAY volatile; fixed_now recalc ok
+formula-date-systems: 1900 serial 1462 / 1904 serial 0 agree for coercion+DATE
+xlsx-roundtrip: bytes=4787 entries=11 warnings=0 Chinese/style/merge/formula ok
+xlsx-unknown-parts: customXml=preserved customXmlProps=preserved customProps=preserved arbitraryUnknown=dropped warnings=1
+  warning: no styles part
+ods-import-loss: values/merge/Chinese ok; formula-cache constant (no recalc); warnings=3 (ODS data-only import: formulas become their saved results and will not recalculate. Source formatting, charts, images and other features are not imported. Save a new .xlsx file; ODS saving is not supported. | Some ODS values or formula caches were unsupported or missing; their displayed text (or raw value) was kept as text. A formula without either is marked [Unavailable ODS formula result]. | Some ODS sheet names were shortened or renamed to valid, unique XLSX sheet names.); ODS write unsupported; encrypted rejected
+selection-range: RangeRef geometry/intersection/union/iter ok; CellStore used/iter/take ok; Selection merge-extend/corner ok
+generated: gridcraft-styled.xlsx=4787 bytes, gridcraft-date1904.xlsx=4084 bytes (date1904)
+external: file=3d-reference.ods kind=ods bytes=19271 sniff=Ods import=ok sheets=1 cells=22 formulas=0 unparsed=0 merges=0 date=D1900 warnings=1 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:4141 roundtrip=equal recalc_changed=0 note=source_formulas=10,model_formulas=0; warnings=1
+  warnings: ODS data-only import: formulas become their saved results and will not recalculate. Source formatting, charts, images and other features are not imported. Save a new .xlsx file; ODS saving is not supported.
+  ods source formulas=10
+external: file=3d-reference.xlsx kind=xlsx bytes=9455 sniff=Xlsx import=ok sheets=2 cells=35 formulas=18 unparsed=0 merges=0 date=D1900 warnings=0 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:6211 roundtrip=equal recalc_changed=0 note=no-warnings
+external: file=ProtecteSheet1234Pass.xlsx kind=xlsx bytes=7768 sniff=Xlsx import=ok sheets=1 cells=1 formulas=0 unparsed=0 merges=0 date=D1900 warnings=0 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=1,pivots=0 export=ok:4571 roundtrip=equal recalc_changed=0 note=no-warnings
+external: file=check-boolean.xlsx kind=xlsx bytes=4659 sniff=Xlsx import=ok sheets=1 cells=2 formulas=0 unparsed=0 merges=0 date=D1900 warnings=0 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:4783 roundtrip=equal recalc_changed=0 note=no-warnings
+external: file=date-time-functions.ods kind=ods bytes=12671 sniff=Ods import=ok sheets=1 cells=106 formulas=0 unparsed=0 merges=0 date=D1900 warnings=1 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:4936 roundtrip=equal recalc_changed=0 note=source_formulas=62,model_formulas=0; warnings=1
+  warnings: ODS data-only import: formulas become their saved results and will not recalculate. Source formatting, charts, images and other features are not imported. Save a new .xlsx file; ODS saving is not supported.
+  ods source formulas=62
+external: file=formula-across-sheets.ods kind=ods bytes=15572 sniff=Ods import=ok sheets=3 cells=52 formulas=0 unparsed=0 merges=2 date=D1900 warnings=1 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:5521 roundtrip=equal recalc_changed=0 note=source_formulas=23,model_formulas=0; warnings=1
+  warnings: ODS data-only import: formulas become their saved results and will not recalculate. Source formatting, charts, images and other features are not imported. Save a new .xlsx file; ODS saving is not supported.
+  ods source formulas=23
+external: file=merged.ods kind=ods bytes=7723 sniff=Ods import=ok sheets=2 cells=4 formulas=0 unparsed=0 merges=4 date=D1900 warnings=1 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:4590 roundtrip=equal recalc_changed=0 note=source_formulas=0,model_formulas=0; warnings=1
+  warnings: ODS data-only import: formulas become their saved results and will not recalculate. Source formatting, charts, images and other features are not imported. Save a new .xlsx file; ODS saving is not supported.
+external: file=overlapping-cell-styles.xlsx kind=xlsx bytes=2258 sniff=Xlsx import=ok sheets=1 cells=13 formulas=0 unparsed=0 merges=0 date=D1900 warnings=1 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:4170 roundtrip=diff:13 recalc_changed=0 note=warn[0]=sheet "Sheet1": 24 cell(s), or a row's properties, repeated an address or row already read; the later ones were read again
+  roundtrip-diff: 13:Sheet1!A1 style changed ; Sheet1!A2 style changed ; Sheet1!A3 style changed ; Sheet1!A4 style changed
+  warnings: sheet "Sheet1": 24 cell(s), or a row's properties, repeated an address or row already read; the later ones were read again
+external: file=password.ods kind=ods bytes=10042 sniff=Ods import=err:the file is not a valid spreadsheet: encrypted ODS files are not supported sheets=0 cells=0 formulas=0 unparsed=0 merges=0 date=- warnings=0 features=- export=- roundtrip=- recalc_changed=- note=import rejected (source formulas=0)
+external: file=passwordOld.ods kind=ods bytes=6447 sniff=Ods import=err:the file is not a valid spreadsheet: encrypted ODS files are not supported sheets=0 cells=0 formulas=0 unparsed=0 merges=0 date=- warnings=0 features=- export=- roundtrip=- recalc_changed=- note=import rejected (source formulas=0)
+external: file=passwordWrongSHA.ods kind=ods bytes=6560 sniff=Xlsx import=err:the file is not a valid spreadsheet: missing or invalid ODS mimetype sheets=0 cells=0 formulas=0 unparsed=0 merges=0 date=- warnings=0 features=- export=- roundtrip=- recalc_changed=- note=import rejected (source formulas=0)
+external: file=table-reference-shared-formula.xlsx kind=xlsx bytes=9486 sniff=Xlsx import=ok sheets=1 cells=8 formulas=3 unparsed=0 merges=0 date=D1900 warnings=0 features=val=0,tables=1,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:5858 roundtrip=equal recalc_changed=0 note=no-warnings
+external: file=tdf121887.xlsx kind=xlsx bytes=2433 sniff=Xlsx import=ok sheets=1 cells=1 formulas=0 unparsed=0 merges=0 date=D1900 warnings=1 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:3990 roundtrip=equal recalc_changed=0 note=warn[0]=no styles part
+  warnings: no styles part
+external: file=tdf122336.xlsx kind=xlsx bytes=2561 sniff=Xlsx import=ok sheets=1 cells=0 formulas=0 unparsed=0 merges=0 date=D1900 warnings=1 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:4069 roundtrip=equal recalc_changed=0 note=warn[0]=sheet "Sheet 1": 22 cells or rows outside the 1,048,576 × 16,384 grid were dropped
+  warnings: sheet "Sheet 1": 22 cells or rows outside the 1,048,576 × 16,384 grid were dropped
+external: file=tdf165180_date1904.xlsx kind=xlsx bytes=8371 sniff=Xlsx import=ok sheets=1 cells=6 formulas=0 unparsed=0 merges=0 date=D1904 warnings=0 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:5149 roundtrip=equal recalc_changed=0 note=no-warnings
+external: file=tdf75702_textLineBreak.ods kind=ods bytes=1969 sniff=Ods import=ok sheets=1 cells=1 formulas=0 unparsed=0 merges=0 date=D1900 warnings=2 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:4015 roundtrip=equal recalc_changed=0 note=source_formulas=0,model_formulas=0; warnings=2
+  warnings: ODS data-only import: formulas become their saved results and will not recalculate. Source formatting, charts, images and other features are not imported. Save a new .xlsx file; ODS saving is not supported. | Some ODS sheet names were shortened or renamed to valid, unique XLSX sheet names.
+external: file=tdf76310.ods kind=ods bytes=1994 sniff=Ods import=ok sheets=1 cells=1 formulas=0 unparsed=0 merges=0 date=D1900 warnings=1 features=val=0,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:3994 roundtrip=equal recalc_changed=0 note=source_formulas=1,model_formulas=0; warnings=1
+  warnings: ODS data-only import: formulas become their saved results and will not recalculate. Source formatting, charts, images and other features are not imported. Save a new .xlsx file; ODS saving is not supported.
+  ods source formulas=1
+external: file=testDrawCircleInMergeCells.xlsx kind=xlsx bytes=8170 sniff=Xlsx import=ok sheets=1 cells=4 formulas=0 unparsed=0 merges=1 date=D1900 warnings=0 features=val=1,tables=0,cf=0,comments=0,links=0,images=0,charts=0,shapes=0,prot=0,pivots=0 export=ok:4794 roundtrip=equal recalc_changed=0 note=no-warnings
+external-samples: passed=14 failed=4 rows=18
+lo-readback: skipped (no evidence/lo/from-lo yet)
+external-samples-summary: passed=14 failed=4
+all gridcraft probes passed

@@ -1,0 +1,2 @@
+ODS data-only import: formulas become their saved results and will not recalculate. Source formatting, charts, images and other features are not imported. Save a new .xlsx file; ODS saving is not supported.
+Some ODS sheet names were shortened or renamed to valid, unique XLSX sheet names.

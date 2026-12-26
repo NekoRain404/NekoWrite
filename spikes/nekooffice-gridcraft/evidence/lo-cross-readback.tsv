@@ -1,0 +1,18 @@
+group	file	bytes	import	missing	mismatches	extra	formulas_note	preview
+roundtrip	3d-reference.from-ods.xlsx	5651	ok	0	0	0	0->0	
+roundtrip	3d-reference.xlsx	7468	ok	0	0	0	18->18	
+roundtrip	ProtecteSheet1234Pass.xlsx	6033	ok	0	0	0	0->0	
+roundtrip	check-boolean.xlsx	5507	ok	0	1	0	0->1	diff Sheet1!A1 gridcraft=("bool", "true") lo=("number", "1")
+roundtrip	date-time-functions.from-ods.xlsx	6485	ok	0	0	0	0->0	
+roundtrip	formula-across-sheets.from-ods.xlsx	8188	ok	0	0	0	0->0	
+roundtrip	merged.from-ods.xlsx	7293	ok	0	0	0	0->0	
+roundtrip	overlapping-cell-styles.xlsx	5315	ok	0	0	0	0->0	
+roundtrip	table-reference-shared-formula.xlsx	7394	ok	0	0	0	3->3	
+roundtrip	tdf121887.xlsx	5168	ok	0	0	0	0->0	
+roundtrip	tdf122336.xlsx	5180	ok	0	0	0	0->0	
+roundtrip	tdf165180_date1904.xlsx	6358	ok	0	0	0	0->0	
+roundtrip	tdf75702_textLineBreak.from-ods.xlsx	5511	ok	0	0	0	0->0	
+roundtrip	tdf76310.from-ods.xlsx	5173	ok	0	0	0	0->0	
+roundtrip	testDrawCircleInMergeCells.xlsx	5836	ok	0	0	0	0->0	
+generated	gridcraft-date1904.xlsx	5539	ok	0	0	0	0->0	
+generated	gridcraft-styled.xlsx	7126	ok	0	0	0	2->3	
