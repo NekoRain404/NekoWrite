@@ -1,0 +1,17 @@
+LAUNCH case=fmt-docx-as1024 format=docx limits=as1024 ready_ok=true bwrap_child_pid=Some(2788365) status_line="{ \"child-pid\": 2788365, \"cgroup-namespace\": 4026536000, \"ipc-namespace\": 4026535845, \"mnt-namespace\": 4026535816, \"net-namespace\": 4026536002, \"pid-namespace\": 4026535846, \"uts-namespace\": 4026535842 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2788365) worker_pid=2 ms=0
+MEM format=docx limits=as1024 case=fmt-docx-as1024 phase=HELLO vmsize_kb=260088 rss_kb=32552 vmpeak_kb=260088 vmhwm_kb=32552
+BUILD_ID ms=55 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MEM format=docx limits=as1024 case=fmt-docx-as1024 phase=BUILD_ID vmsize_kb=461776 rss_kb=94612 vmpeak_kb=482720 vmhwm_kb=94612
+LOAD guest=/in/input.docx doc_id=580590633941467137 kind=0 ms=64
+MEM format=docx limits=as1024 case=fmt-docx-as1024 phase=LOAD vmsize_kb=543744 rss_kb=193164 vmpeak_kb=543744 vmhwm_kb=193164
+EDIT format=docx command=text.replace ms=2
+MEM format=docx limits=as1024 case=fmt-docx-as1024 phase=EDIT vmsize_kb=544536 rss_kb=194284 vmpeak_kb=544536 vmhwm_kb=194284
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/budget/final/run/fmt-docx-as1024/out/saved.docx bytes=5127 zip=true ms=3
+MEM format=docx limits=as1024 case=fmt-docx-as1024 phase=SAVE vmsize_kb=551496 rss_kb=197564 vmpeak_kb=559688 vmhwm_kb=197564
+CLOSE ms=1
+MEM format=docx limits=as1024 case=fmt-docx-as1024 phase=CLOSE vmsize_kb=551496 rss_kb=198012 vmpeak_kb=559688 vmhwm_kb=198012
+SHUTDOWN exit=code=0 ms=11
+CLEANUP fmt-docx-as1024 token_pids=[] socket_exists=false temp_exists=false
+RESULT format=docx limits=as1024 case=fmt-docx-as1024 status=code=0 total_ms=175 events=3
+FORMAT_OK case=fmt-docx-as1024 format=docx limits=as1024

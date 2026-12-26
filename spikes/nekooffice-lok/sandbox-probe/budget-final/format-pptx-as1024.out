@@ -1,0 +1,17 @@
+LAUNCH case=fmt-pptx-as1024 format=pptx limits=as1024 ready_ok=true bwrap_child_pid=Some(2790176) status_line="{ \"child-pid\": 2790176, \"cgroup-namespace\": 4026534727, \"ipc-namespace\": 4026534720, \"mnt-namespace\": 4026534716, \"net-namespace\": 4026534756, \"pid-namespace\": 4026534725, \"uts-namespace\": 4026534719 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2790176) worker_pid=2 ms=0
+MEM format=pptx limits=as1024 case=fmt-pptx-as1024 phase=HELLO vmsize_kb=260088 rss_kb=27928 vmpeak_kb=260088 vmhwm_kb=27928
+BUILD_ID ms=55 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MEM format=pptx limits=as1024 case=fmt-pptx-as1024 phase=BUILD_ID vmsize_kb=461776 rss_kb=94508 vmpeak_kb=482732 vmhwm_kb=94508
+LOAD guest=/in/input.pptx doc_id=4226881627587870721 kind=2 ms=277
+MEM format=pptx limits=as1024 case=fmt-pptx-as1024 phase=LOAD vmsize_kb=812932 rss_kb=252280 vmpeak_kb=812932 vmhwm_kb=252280
+EDIT format=pptx command=notes.set ms=1
+MEM format=pptx limits=as1024 case=fmt-pptx-as1024 phase=EDIT vmsize_kb=812944 rss_kb=252588 vmpeak_kb=812944 vmhwm_kb=252588
+SAVE format=pptx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/budget/final/run/fmt-pptx-as1024/out/saved.pptx bytes=136892 zip=true ms=127
+MEM format=pptx limits=as1024 case=fmt-pptx-as1024 phase=SAVE vmsize_kb=821888 rss_kb=255684 vmpeak_kb=890724 vmhwm_kb=255684
+CLOSE ms=8
+MEM format=pptx limits=as1024 case=fmt-pptx-as1024 phase=CLOSE vmsize_kb=820996 rss_kb=256328 vmpeak_kb=890724 vmhwm_kb=256328
+SHUTDOWN exit=code=0 ms=11
+CLEANUP fmt-pptx-as1024 token_pids=[] socket_exists=false temp_exists=false
+RESULT format=pptx limits=as1024 case=fmt-pptx-as1024 status=code=0 total_ms=523 events=3
+FORMAT_OK case=fmt-pptx-as1024 format=pptx limits=as1024

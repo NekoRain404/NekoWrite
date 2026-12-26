@@ -1,0 +1,11 @@
+LAUNCH case=fmt-xlsx-as1536 format=xlsx limits=as1536 ready_ok=true bwrap_child_pid=Some(2788594) status_line="{ \"child-pid\": 2788594, \"cgroup-namespace\": 4026535982, \"ipc-namespace\": 4026535846, \"mnt-namespace\": 4026535842, \"net-namespace\": 4026535984, \"pid-namespace\": 4026535877, \"uts-namespace\": 4026535845 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2788594) worker_pid=2 ms=0
+MEM format=xlsx limits=as1536 case=fmt-xlsx-as1536 phase=HELLO vmsize_kb=260088 rss_kb=34408 vmpeak_kb=260088 vmhwm_kb=34408
+BUILD_ID ms=55 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MEM format=xlsx limits=as1536 case=fmt-xlsx-as1536 phase=BUILD_ID vmsize_kb=461776 rss_kb=94784 vmpeak_kb=482732 vmhwm_kb=94784
+LOAD guest=/in/input.xlsx doc_id=96696421255741441 kind=1 ms=86
+MEM format=xlsx limits=as1536 case=fmt-xlsx-as1536 phase=LOAD vmsize_kb=702780 rss_kb=204648 vmpeak_kb=761256 vmhwm_kb=204648
+EDIT format=xlsx command=cell.set ms=0
+MEM format=xlsx limits=as1536 case=fmt-xlsx-as1536 phase=EDIT vmsize_kb=702780 rss_kb=204932 vmpeak_kb=761256 vmhwm_kb=204932
+FAIL fmt-xlsx-as1536 error=SAVE_AS refused: saveAs failed for file:///out/saved.xlsx: exception: SfxBaseModel::impl_store <file:///out/saved.xlsx> failed: 0xc10(Error Area:Io Class:Write Code:16) exit=Ok("code=139") token_left=[] pre_socket=false pre_temp=true post_socket=false post_temp=false
+budget_probe: SAVE_AS refused: saveAs failed for file:///out/saved.xlsx: exception: SfxBaseModel::impl_store <file:///out/saved.xlsx> failed: 0xc10(Error Area:Io Class:Write Code:16)

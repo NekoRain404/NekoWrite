@@ -1,0 +1,46 @@
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2792422) worker_pid=2 ms=0
+MEM format=docx-large limits=as768 session=0 cycle=0 phase=HELLO vmsize_kb=260088 rss_kb=31728 vmpeak_kb=260088 vmhwm_kb=31728
+BUILD_ID ms=53 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MEM format=docx-large limits=as768 session=0 cycle=0 phase=BUILD_ID vmsize_kb=461776 rss_kb=94500 vmpeak_kb=482732 vmhwm_kb=94500
+LOAD guest=/in/input.docx doc_id=3794183489494974465 kind=0 ms=78
+MEM format=docx-large limits=as768 session=0 cycle=0 phase=LOAD vmsize_kb=619264 rss_kb=195044 vmpeak_kb=619264 vmhwm_kb=195044
+EDIT format=docx command=text.replace ms=3
+MEM format=docx-large limits=as768 session=0 cycle=0 phase=EDIT vmsize_kb=621188 rss_kb=197288 vmpeak_kb=621188 vmhwm_kb=197288
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/budget/final/run/large-as768-ws0/out/saved-0.docx bytes=9146 zip=true ms=41
+MEM format=docx-large limits=as768 session=0 cycle=0 phase=SAVE vmsize_kb=638880 rss_kb=211648 vmpeak_kb=646052 vmhwm_kb=211648
+CLOSE ms=8
+MEM format=docx-large limits=as768 session=0 cycle=0 phase=CLOSE vmsize_kb=638880 rss_kb=212100 vmpeak_kb=646052 vmhwm_kb=212100
+SHUTDOWN exit=code=0 ms=11
+CLEANUP large-as768-ws0 token_pids=[] socket_exists=false temp_exists=false
+SESSION result pass=true limits=as768 session=0 cycles=1 status=code=0 ms=237
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2793075) worker_pid=2 ms=0
+MEM format=docx-large limits=as768 session=1 cycle=0 phase=HELLO vmsize_kb=260088 rss_kb=22164 vmpeak_kb=260088 vmhwm_kb=22164
+BUILD_ID ms=53 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MEM format=docx-large limits=as768 session=1 cycle=0 phase=BUILD_ID vmsize_kb=461776 rss_kb=94728 vmpeak_kb=482732 vmhwm_kb=94728
+LOAD guest=/in/input.docx doc_id=517813764150525953 kind=0 ms=78
+MEM format=docx-large limits=as768 session=1 cycle=0 phase=LOAD vmsize_kb=619660 rss_kb=195256 vmpeak_kb=619660 vmhwm_kb=195256
+EDIT format=docx command=text.replace ms=3
+MEM format=docx-large limits=as768 session=1 cycle=0 phase=EDIT vmsize_kb=621324 rss_kb=197304 vmpeak_kb=621324 vmhwm_kb=197304
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/budget/final/run/large-as768-ws1/out/saved-0.docx bytes=9146 zip=true ms=42
+MEM format=docx-large limits=as768 session=1 cycle=0 phase=SAVE vmsize_kb=638876 rss_kb=211456 vmpeak_kb=646048 vmhwm_kb=211456
+CLOSE ms=8
+MEM format=docx-large limits=as768 session=1 cycle=0 phase=CLOSE vmsize_kb=638876 rss_kb=211908 vmpeak_kb=646048 vmhwm_kb=211908
+SHUTDOWN exit=code=0 ms=11
+CLEANUP large-as768-ws1 token_pids=[] socket_exists=false temp_exists=false
+SESSION result pass=true limits=as768 session=1 cycles=1 status=code=0 ms=237
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2793232) worker_pid=2 ms=0
+MEM format=docx-large limits=as768 session=2 cycle=0 phase=HELLO vmsize_kb=260088 rss_kb=18700 vmpeak_kb=260088 vmhwm_kb=18700
+BUILD_ID ms=54 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MEM format=docx-large limits=as768 session=2 cycle=0 phase=BUILD_ID vmsize_kb=461776 rss_kb=94592 vmpeak_kb=482732 vmhwm_kb=94592
+LOAD guest=/in/input.docx doc_id=1540874651935178753 kind=0 ms=78
+MEM format=docx-large limits=as768 session=2 cycle=0 phase=LOAD vmsize_kb=619260 rss_kb=195080 vmpeak_kb=672600 vmhwm_kb=195080
+EDIT format=docx command=text.replace ms=3
+MEM format=docx-large limits=as768 session=2 cycle=0 phase=EDIT vmsize_kb=621016 rss_kb=197120 vmpeak_kb=672600 vmhwm_kb=197120
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/budget/final/run/large-as768-ws2/out/saved-0.docx bytes=9146 zip=true ms=43
+MEM format=docx-large limits=as768 session=2 cycle=0 phase=SAVE vmsize_kb=638876 rss_kb=211664 vmpeak_kb=672600 vmhwm_kb=211664
+CLOSE ms=8
+MEM format=docx-large limits=as768 session=2 cycle=0 phase=CLOSE vmsize_kb=638876 rss_kb=212116 vmpeak_kb=672600 vmhwm_kb=212116
+SHUTDOWN exit=code=0 ms=11
+CLEANUP large-as768-ws2 token_pids=[] socket_exists=false temp_exists=false
+SESSION result pass=true limits=as768 session=2 cycles=1 status=code=0 ms=236
+LARGE_OK limits=as768 sessions=3 cycles=1 total_ms=711

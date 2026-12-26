@@ -1,0 +1,11 @@
+LAUNCH case=fmt-xlsx-as2048 format=xlsx limits=as2048 ready_ok=true bwrap_child_pid=Some(2790863) status_line="{ \"child-pid\": 2790863, \"cgroup-namespace\": 4026534728, \"ipc-namespace\": 4026534720, \"mnt-namespace\": 4026534716, \"net-namespace\": 4026534729, \"pid-namespace\": 4026534727, \"uts-namespace\": 4026534719 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2790863) worker_pid=2 ms=0
+MEM format=xlsx limits=as2048 case=fmt-xlsx-as2048 phase=HELLO vmsize_kb=260088 rss_kb=26716 vmpeak_kb=260088 vmhwm_kb=26716
+BUILD_ID ms=54 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MEM format=xlsx limits=as2048 case=fmt-xlsx-as2048 phase=BUILD_ID vmsize_kb=461776 rss_kb=94472 vmpeak_kb=482732 vmhwm_kb=94472
+LOAD guest=/in/input.xlsx doc_id=3567981056801898497 kind=1 ms=75
+MEM format=xlsx limits=as2048 case=fmt-xlsx-as2048 phase=LOAD vmsize_kb=702780 rss_kb=204304 vmpeak_kb=761256 vmhwm_kb=204304
+EDIT format=xlsx command=cell.set ms=0
+MEM format=xlsx limits=as2048 case=fmt-xlsx-as2048 phase=EDIT vmsize_kb=702780 rss_kb=204584 vmpeak_kb=761256 vmhwm_kb=204584
+FAIL fmt-xlsx-as2048 error=worker closed its output exit=Ok("code=139") token_left=[] pre_socket=false pre_temp=true post_socket=false post_temp=false
+budget_probe: worker closed its output

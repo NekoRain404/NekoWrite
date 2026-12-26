@@ -1,0 +1,17 @@
+LAUNCH case=fmt-xlsx-as3072 format=xlsx limits=as3072 ready_ok=true bwrap_child_pid=Some(2790979) status_line="{ \"child-pid\": 2790979, \"cgroup-namespace\": 4026536208, \"ipc-namespace\": 4026536198, \"mnt-namespace\": 4026536177, \"net-namespace\": 4026536217, \"pid-namespace\": 4026536201, \"uts-namespace\": 4026536178 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2790979) worker_pid=2 ms=0
+MEM format=xlsx limits=as3072 case=fmt-xlsx-as3072 phase=HELLO vmsize_kb=260088 rss_kb=27692 vmpeak_kb=260088 vmhwm_kb=27692
+BUILD_ID ms=56 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MEM format=xlsx limits=as3072 case=fmt-xlsx-as3072 phase=BUILD_ID vmsize_kb=461776 rss_kb=94604 vmpeak_kb=482732 vmhwm_kb=94604
+LOAD guest=/in/input.xlsx doc_id=1209469409098203137 kind=1 ms=77
+MEM format=xlsx limits=as3072 case=fmt-xlsx-as3072 phase=LOAD vmsize_kb=702780 rss_kb=204144 vmpeak_kb=761256 vmhwm_kb=204144
+EDIT format=xlsx command=cell.set ms=0
+MEM format=xlsx limits=as3072 case=fmt-xlsx-as3072 phase=EDIT vmsize_kb=702780 rss_kb=204424 vmpeak_kb=761256 vmhwm_kb=204424
+SAVE format=xlsx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/budget/final/run/fmt-xlsx-as3072/out/saved.xlsx bytes=6046 zip=true ms=12
+MEM format=xlsx limits=as3072 case=fmt-xlsx-as3072 phase=SAVE vmsize_kb=2427692 rss_kb=209884 vmpeak_kb=2702232 vmhwm_kb=209884
+CLOSE ms=2
+MEM format=xlsx limits=as3072 case=fmt-xlsx-as3072 phase=CLOSE vmsize_kb=2427692 rss_kb=210268 vmpeak_kb=2702232 vmhwm_kb=210268
+SHUTDOWN exit=code=0 ms=11
+CLEANUP fmt-xlsx-as3072 token_pids=[] socket_exists=false temp_exists=false
+RESULT format=xlsx limits=as3072 case=fmt-xlsx-as3072 status=code=0 total_ms=195 events=8
+FORMAT_OK case=fmt-xlsx-as3072 format=xlsx limits=as3072

@@ -1,0 +1,11 @@
+LAUNCH case=fmt-pptx-as768 format=pptx limits=as768 ready_ok=true bwrap_child_pid=Some(2788690) status_line="{ \"child-pid\": 2788690, \"cgroup-namespace\": 4026534727, \"ipc-namespace\": 4026534720, \"mnt-namespace\": 4026534716, \"net-namespace\": 4026534728, \"pid-namespace\": 4026534725, \"uts-namespace\": 4026534719 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2788690) worker_pid=2 ms=0
+MEM format=pptx limits=as768 case=fmt-pptx-as768 phase=HELLO vmsize_kb=260088 rss_kb=20660 vmpeak_kb=260088 vmhwm_kb=20660
+BUILD_ID ms=56 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MEM format=pptx limits=as768 case=fmt-pptx-as768 phase=BUILD_ID vmsize_kb=461776 rss_kb=94704 vmpeak_kb=482720 vmhwm_kb=94704
+LOAD guest=/in/input.pptx doc_id=1936170561252098049 kind=2 ms=262
+MEM format=pptx limits=as768 case=fmt-pptx-as768 phase=LOAD vmsize_kb=786412 rss_kb=248452 vmpeak_kb=786416 vmhwm_kb=248452
+EDIT format=pptx command=notes.set ms=1
+MEM format=pptx limits=as768 case=fmt-pptx-as768 phase=EDIT vmsize_kb=786420 rss_kb=248756 vmpeak_kb=786420 vmhwm_kb=248756
+FAIL fmt-pptx-as768 error=worker closed its output exit=Ok("code=139") token_left=[] pre_socket=false pre_temp=true post_socket=false post_temp=false
+budget_probe: worker closed its output

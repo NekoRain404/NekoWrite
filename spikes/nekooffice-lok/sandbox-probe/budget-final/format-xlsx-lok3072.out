@@ -1,0 +1,17 @@
+LAUNCH case=fmt-xlsx-lok3072 format=xlsx limits=lok3072 ready_ok=true bwrap_child_pid=Some(2791780) status_line="{ \"child-pid\": 2791780, \"cgroup-namespace\": 4026534764, \"ipc-namespace\": 4026534728, \"mnt-namespace\": 4026534719, \"net-namespace\": 4026534765, \"pid-namespace\": 4026534763, \"uts-namespace\": 4026534720 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(2791780) worker_pid=2 ms=0
+MEM format=xlsx limits=lok3072 case=fmt-xlsx-lok3072 phase=HELLO vmsize_kb=260088 rss_kb=26144 vmpeak_kb=260088 vmhwm_kb=26144
+BUILD_ID ms=57 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MEM format=xlsx limits=lok3072 case=fmt-xlsx-lok3072 phase=BUILD_ID vmsize_kb=461776 rss_kb=94604 vmpeak_kb=482732 vmhwm_kb=94604
+LOAD guest=/in/input.xlsx doc_id=2928908438761111553 kind=1 ms=82
+MEM format=xlsx limits=lok3072 case=fmt-xlsx-lok3072 phase=LOAD vmsize_kb=702784 rss_kb=204084 vmpeak_kb=761256 vmhwm_kb=204084
+EDIT format=xlsx command=cell.set ms=0
+MEM format=xlsx limits=lok3072 case=fmt-xlsx-lok3072 phase=EDIT vmsize_kb=702784 rss_kb=204364 vmpeak_kb=761256 vmhwm_kb=204364
+SAVE format=xlsx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/budget/final/run/fmt-xlsx-lok3072/out/saved.xlsx bytes=6046 zip=true ms=13
+MEM format=xlsx limits=lok3072 case=fmt-xlsx-lok3072 phase=SAVE vmsize_kb=2427692 rss_kb=209884 vmpeak_kb=2661288 vmhwm_kb=209884
+CLOSE ms=2
+MEM format=xlsx limits=lok3072 case=fmt-xlsx-lok3072 phase=CLOSE vmsize_kb=2427692 rss_kb=210268 vmpeak_kb=2661288 vmhwm_kb=210268
+SHUTDOWN exit=code=0 ms=10
+CLEANUP fmt-xlsx-lok3072 token_pids=[] socket_exists=false temp_exists=false
+RESULT format=xlsx limits=lok3072 case=fmt-xlsx-lok3072 status=code=0 total_ms=205 events=8
+FORMAT_OK case=fmt-xlsx-lok3072 format=xlsx limits=lok3072
