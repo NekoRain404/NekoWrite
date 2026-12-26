@@ -1,0 +1,1984 @@
+--- a/craft-libs/crates/craft/Cargo.toml
++++ b/craft-libs/crates/craft/Cargo.toml
+@@ -1,5 +1,4 @@
+ [package]
+-autotests = false
+ name = "craft"
+ description = "The craft libraries in one dependency: one feature per crate, `ui` for their egui side"
+ version.workspace = true
+@@ -16,1091 +15,588 @@
+ craft-host = { workspace = true }
+ craft-i18n = { workspace = true }
+ craft-theme = { workspace = true }
+-egui = { workspace = true, optional = true }
+ toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
+-craft-ai-core = { workspace = true, optional = true }
+-craft-atomic = { workspace = true, optional = true }
+-craft-audio = { workspace = true, optional = true }
+-craft-automation = { workspace = true, optional = true }
+-craft-browse = { workspace = true, optional = true }
+-craft-cms = { workspace = true, optional = true }
+-craft-color = { workspace = true, optional = true }
+-craft-color-ui = { workspace = true, optional = true }
+-craft-crw = { workspace = true, optional = true }
+-craft-dialogs = { workspace = true, optional = true }
+-craft-doc = { workspace = true, optional = true }
+-craft-docpath = { workspace = true, optional = true }
+-craft-draw = { workspace = true, optional = true }
+-craft-ecproj-format = { workspace = true, optional = true }
+ craft-font-catalog = { workspace = true, optional = true }
+-craft-font-manager = { workspace = true, optional = true }
+-craft-font-os-windows = { workspace = true, optional = true }
+-craft-font-store = { workspace = true, optional = true }
+-craft-font-subset = { workspace = true, optional = true }
+-craft-imaging = { workspace = true, optional = true }
+-craft-jpeg = { workspace = true, optional = true }
+ craft-keymap = { workspace = true, optional = true }
+-craft-layers = { workspace = true, optional = true }
+-craft-media = { workspace = true, optional = true }
+-craft-menu = { workspace = true, optional = true }
+-craft-pcraft-format = { workspace = true, optional = true }
+-craft-pdf = { workspace = true, optional = true }
+-craft-platform = { workspace = true, optional = true }
+-craft-prepress = { workspace = true, optional = true }
+-craft-pages = { workspace = true, optional = true }
+-craft-print = { workspace = true, optional = true }
+-craft-proof = { workspace = true, optional = true }
+-craft-quit = { workspace = true, optional = true }
+-craft-settings = { workspace = true, optional = true }
+-craft-review = { workspace = true, optional = true }
+-craft-table = { workspace = true, optional = true }
+ craft-text = { workspace = true, optional = true }
+-craft-timeline = { workspace = true, optional = true }
+-craft-theme-editor = { workspace = true, optional = true }
+-craft-theme-store = { workspace = true, optional = true }
+-craft-update = { workspace = true, optional = true }
+-craft-vectorcraft-format = { workspace = true, optional = true }
+-craft-web-api = { workspace = true, optional = true }
+-craft-web-host = { workspace = true, optional = true }
+-craft-window = { workspace = true, optional = true }
+-craft-ui = { workspace = true, optional = true }
+-craft-aaf = { workspace = true, optional = true }
+-craft-aep = { workspace = true, optional = true }
+-craft-affinity = { workspace = true, optional = true }
+-craft-android-res = { workspace = true, optional = true }
+-craft-assuan = { workspace = true, optional = true }
+-craft-captions = { workspace = true, optional = true }
+-craft-cdr = { workspace = true, optional = true }
+-craft-cfb = { workspace = true, optional = true }
+-craft-codepage = { workspace = true, optional = true }
+-craft-crs = { workspace = true, optional = true }
+-craft-csv = { workspace = true, optional = true }
+-craft-dav = { workspace = true, optional = true }
+-craft-designcraft-format = { workspace = true, optional = true }
+-craft-doc-binary = { workspace = true, optional = true }
+-craft-document-bundle = { workspace = true, optional = true }
+-craft-docx = { workspace = true, optional = true }
+-craft-dpx = { workspace = true, optional = true }
+-craft-drawingml = { workspace = true, optional = true }
+-craft-dwg = { workspace = true, optional = true }
+-craft-dxf = { workspace = true, optional = true }
+-craft-eps = { workspace = true, optional = true }
+-craft-epub = { workspace = true, optional = true }
+-craft-ews = { workspace = true, optional = true }
+-craft-exr = { workspace = true, optional = true }
+-craft-fig = { workspace = true, optional = true }
+-craft-figcraft-format = { workspace = true, optional = true }
+-craft-figma-rest = { workspace = true, optional = true }
+-craft-file-formats = { workspace = true, optional = true }
+-craft-file-import = { workspace = true, optional = true }
+-craft-flags = { workspace = true, optional = true }
+-craft-flow = { workspace = true, optional = true }
+-craft-gainmap = { workspace = true, optional = true }
+-craft-gcode = { workspace = true, optional = true }
+-craft-gif = { workspace = true, optional = true }
+-craft-hdr = { workspace = true, optional = true }
+-craft-heif = { workspace = true, optional = true }
+-craft-html = { workspace = true, optional = true }
+-craft-ical = { workspace = true, optional = true }
+-craft-idml = { workspace = true, optional = true }
+-craft-indd = { workspace = true, optional = true }
+-craft-jmap = { workspace = true, optional = true }
+-craft-kiwi = { workspace = true, optional = true }
+-craft-kra = { workspace = true, optional = true }
+-craft-latex = { workspace = true, optional = true }
+-craft-lottie = { workspace = true, optional = true }
+-craft-markdown = { workspace = true, optional = true }
+-craft-material-graph = { workspace = true, optional = true }
+-craft-materialx = { workspace = true, optional = true }
+-craft-math = { workspace = true, optional = true }
+-craft-mesh = { workspace = true, optional = true }
+-craft-mesh-ops = { workspace = true, optional = true }
+-craft-metadata = { workspace = true, optional = true }
+-craft-metafile = { workspace = true, optional = true }
+-craft-midi = { workspace = true, optional = true }
+-craft-mime = { workspace = true, optional = true }
+-craft-nightly = { workspace = true, optional = true }
+-craft-odf = { workspace = true, optional = true }
+-craft-ods = { workspace = true, optional = true }
+-craft-offcrypto = { workspace = true, optional = true }
+-craft-opc = { workspace = true, optional = true }
+-craft-openpgp = { workspace = true, optional = true }
+-craft-ora = { workspace = true, optional = true }
+-craft-pcraft-bundle = { workspace = true, optional = true }
+-craft-pdn = { workspace = true, optional = true }
+-craft-penpot = { workspace = true, optional = true }
+-craft-pkcs7 = { workspace = true, optional = true }
+-craft-plotter = { workspace = true, optional = true }
+-craft-png = { workspace = true, optional = true }
+-craft-pptx = { workspace = true, optional = true }
+-craft-prc = { workspace = true, optional = true }
+-craft-psd = { workspace = true, optional = true }
+-craft-pst = { workspace = true, optional = true }
+-craft-raster-codecs = { workspace = true, optional = true }
+-craft-raw = { workspace = true, optional = true }
+-craft-rtf = { workspace = true, optional = true }
+-craft-scraft-format = { workspace = true, optional = true }
+-craft-scopes = { workspace = true, optional = true }
+-craft-sf2 = { workspace = true, optional = true }
+-craft-sheet = { workspace = true, optional = true }
+-craft-silhouette-studio = { workspace = true, optional = true }
+-craft-sketch = { workspace = true, optional = true }
+-craft-stencilcraft-document = { workspace = true, optional = true }
+-craft-stencilcraft-format = { workspace = true, optional = true }
+-craft-stream-codecs = { workspace = true, optional = true }
+-craft-svg = { workspace = true, optional = true }
+-craft-tga = { workspace = true, optional = true }
+-craft-tiff = { workspace = true, optional = true }
+-craft-tracked = { workspace = true, optional = true }
+-craft-time = { workspace = true, optional = true }
+-craft-vcard = { workspace = true, optional = true }
+-craft-vectordrawable = { workspace = true, optional = true }
+-craft-video = { workspace = true, optional = true }
+-craft-webp = { workspace = true, optional = true }
+-craft-wordmodel = { workspace = true, optional = true }
+-craft-xcf = { workspace = true, optional = true }
+-craft-xls = { workspace = true, optional = true }
+-craft-xlsx = { workspace = true, optional = true }
+-craft-xml = { workspace = true, optional = true }
+-craft-y4m = { workspace = true, optional = true }
+-craft-zip = { workspace = true, optional = true }
+-craft-anicraft-format = { workspace = true, optional = true }
+-craft-ber = { workspace = true, optional = true }
+-craft-control-protocol = { workspace = true, optional = true }
+-craft-deckcraft-format = { workspace = true, optional = true }
+-craft-fcproj-format = { workspace = true, optional = true }
+-craft-gridcraft-format = { workspace = true, optional = true }
+-craft-gzip = { workspace = true, optional = true }
+-craft-http-url = { workspace = true, optional = true }
+-craft-image-codecs = { workspace = true, optional = true }
+-craft-jsonrpc = { workspace = true, optional = true }
+-craft-jxl = { workspace = true, optional = true }
+-craft-mcmat = { workspace = true, optional = true }
+-craft-mcp = { workspace = true, optional = true }
+-craft-plist = { workspace = true, optional = true }
+-craft-proto = { workspace = true, optional = true }
+-craft-ps = { workspace = true, optional = true }
+-craft-shx = { workspace = true, optional = true }
+-craft-smime = { workspace = true, optional = true }
+-craft-tcraft = { workspace = true, optional = true }
+-craft-texture = { workspace = true, optional = true }
+-craft-usd = { workspace = true, optional = true }
+-craft-xfl = { workspace = true, optional = true }
+-craft-elf = { workspace = true, optional = true }
+-craft-format = { workspace = true, optional = true }
+-craft-macho = { workspace = true, optional = true }
+-craft-mcp-server = { workspace = true, optional = true }
+-craft-pe = { workspace = true, optional = true }
+-craft-sniff = { workspace = true, optional = true }
+-craft-tar = { workspace = true, optional = true }
+-craft-ai = { workspace = true, optional = true }
+-craft-control = { workspace = true, optional = true }
+-craft-dds = { workspace = true, optional = true }
+-craft-frame = { workspace = true, optional = true }
+-craft-ipc = { workspace = true, optional = true }
+-craft-media-source = { workspace = true, optional = true }
+-craft-palette = { workspace = true, optional = true }
+-craft-press-print = { workspace = true, optional = true }
+-craft-score = { workspace = true, optional = true }
+-craft-ssip = { workspace = true, optional = true }
+-craft-cloud = { workspace = true, optional = true }
+-craft-cloud-local = { workspace = true, optional = true }
+-craft-cloud-ui = { workspace = true, optional = true }
+-craft-har = { workspace = true, optional = true }
+-craft-java-class = { workspace = true, optional = true }
+-craft-jsonc = { workspace = true, optional = true }
+-craft-pcap = { workspace = true, optional = true }
+-craft-sourcemap = { workspace = true, optional = true }
+-craft-wasm = { workspace = true, optional = true }
+-craft-wayland = { workspace = true, optional = true }
+-craft-xfdf = { workspace = true, optional = true }
+-craft-color-transform = { workspace = true, optional = true }
+-craft-develop = { workspace = true, optional = true }
+-craft-develop-model = { workspace = true, optional = true }
+-craft-dex = { workspace = true, optional = true }
+-craft-esign = { workspace = true, optional = true }
+-craft-evm = { workspace = true, optional = true }
+-craft-geom = { workspace = true, optional = true }
+-craft-suite-account = { workspace = true, optional = true }
+-craft-xfa = { workspace = true, optional = true }
+-craft-gpu = { workspace = true, optional = true }
+-craft-gpu-device = { workspace = true, optional = true }
+-craft-gpu-null = { workspace = true, optional = true }
+-craft-gpu-providers = { workspace = true, optional = true }
+-craft-gpu-wgpu = { workspace = true, optional = true }
+-craft-gpu-yuv = { workspace = true, optional = true }
+-craft-ipp = { workspace = true, optional = true }
+-craft-ppt-binary = { workspace = true, optional = true }
+-craft-sqlite = { workspace = true, optional = true }
+-craft-audio-dsp = { workspace = true, optional = true }
+-craft-sbs = { workspace = true, optional = true }
+-craft-shared-vec = { workspace = true, optional = true }
+-craft-ease = { workspace = true, optional = true }
+-craft-i18n-build = { workspace = true, optional = true }
+-craft-pbr = { workspace = true, optional = true }
+-craft-raster3d = { workspace = true, optional = true }
+ 
+ [features]
+-ui = [
+-    "dep:craft-ui",
+-    "dep:egui",
+-    "craft-automation?/ui",
+-    "craft-browse?/ui",
+-    "craft-color-ui?/ui",
+-    "craft-dialogs?/ui",
+-    "craft-draw?/ui",
+-    "craft-font-manager?/ui",
+-    "craft-host/ui",
+-    "craft-imaging?/ui",
+-    "craft-pages?/ui",
+-    "craft-print?/ui",
+-    "craft-quit?/ui",
+-    "craft-review?/ui",
+-    "craft-table?/ui",
+-    "craft-text?/ui",
+-    "craft-theme-store?/ui",
+-    "craft-timeline?/ui",
+-    "craft-update?/ui",
+-    "craft-window?/ui",
+-]
+-screen-testing = [
+-    "ui",
+-    "craft-ui/testing",
+-    "craft-automation?/screen-testing",
+-    "craft-browse?/screen-testing",
+-    "craft-color-ui?/screen-testing",
+-    "craft-dialogs?/screen-testing",
+-    "craft-draw?/screen-testing",
+-    "craft-font-manager?/screen-testing",
+-    "craft-imaging?/screen-testing",
+-    "craft-layers?/screen-testing",
+-    "craft-menu?/screen-testing",
+-    "craft-pages?/screen-testing",
+-    "craft-print?/screen-testing",
+-    "craft-review?/screen-testing",
+-    "craft-table?/screen-testing",
+-    "craft-text?/screen-testing",
+-    "craft-theme-editor?/screen-testing",
+-    "craft-theme-store?/screen-testing",
+-    "craft-timeline?/screen-testing",
+-    "craft-update?/screen-testing",
+-]
+-suite = [
+-    "screen-testing",
+-    "craft-ui/suite",
+-    "craft-automation?/suite",
+-    "craft-browse?/suite",
+-    "craft-color-ui?/suite",
+-    "craft-dialogs?/suite",
+-    "craft-draw?/suite",
+-    "craft-font-manager?/suite",
+-    "craft-imaging?/suite",
+-    "craft-layers?/suite",
+-    "craft-menu?/suite",
+-    "craft-pages?/suite",
+-    "craft-print?/suite",
+-    "craft-review?/suite",
+-    "craft-table?/suite",
+-    "craft-text?/suite",
+-    "craft-theme-editor?/suite",
+-    "craft-theme-store?/suite",
+-    "craft-timeline?/suite",
+-    "craft-update?/suite",
+-]
+-aaf = ["dep:craft-aaf"]
+-
+-aep = ["dep:craft-aep"]
+-
+-affinity = ["dep:craft-affinity"]
+-affinity-synth = ["affinity", "craft-affinity/synth"]
+-
+-ai = ["dep:craft-ai"]
+-ai-local = ["ai", "craft-ai/local"]
+-
+-ai-core = ["dep:craft-ai-core"]
+-
+-android-res = ["dep:craft-android-res"]
+-
+-anicraft-format = ["dep:craft-anicraft-format"]
+-
+-assuan = ["dep:craft-assuan"]
+-
+-atomic = ["dep:craft-atomic"]
+-
+-audio = ["dep:craft-audio"]
+-audio-aac-decode = ["audio", "craft-audio/aac-decode"]
+-audio-aac-encode = ["audio", "craft-audio/aac-encode"]
+-audio-ac3-decode = ["audio", "craft-audio/ac3-decode"]
+-audio-ac3-encode = ["audio", "craft-audio/ac3-encode"]
+-audio-adpcm = ["audio", "craft-audio/adpcm"]
+-audio-alac-decode = ["audio", "craft-audio/alac-decode"]
+-audio-alac-encode = ["audio", "craft-audio/alac-encode"]
+-audio-decode = ["audio", "craft-audio/decode"]
+-audio-decode-native = ["audio", "craft-audio/decode-native"]
+-audio-dsd = ["audio", "craft-audio/dsd"]
+-audio-eac3-encode = ["audio", "craft-audio/eac3-encode"]
+-audio-encode = ["audio", "craft-audio/encode"]
+-audio-flac-decode = ["audio", "craft-audio/flac-decode"]
+-audio-flac-encode = ["audio", "craft-audio/flac-encode"]
+-audio-g722 = ["audio", "craft-audio/g722"]
+-audio-g726 = ["audio", "craft-audio/g726"]
+-audio-gsm = ["audio", "craft-audio/gsm"]
+-audio-gsm-decode = ["audio", "craft-audio/gsm-decode"]
+-audio-gsm-encode = ["audio", "craft-audio/gsm-encode"]
+-audio-lossless-encode = ["audio", "craft-audio/lossless-encode"]
+-audio-mp3-decode = ["audio", "craft-audio/mp3-decode"]
+-audio-mp3-encode = ["audio", "craft-audio/mp3-encode"]
+-audio-mpa-decode = ["audio", "craft-audio/mpa-decode"]
+-audio-mpa-encode = ["audio", "craft-audio/mpa-encode"]
+-audio-opus-decode = ["audio", "craft-audio/opus-decode"]
+-audio-opus-encode = ["audio", "craft-audio/opus-encode"]
+-audio-pcm-encode = ["audio", "craft-audio/pcm-encode"]
+-audio-peaks = ["audio", "craft-audio/peaks"]
+-audio-qoa = ["audio", "craft-audio/qoa"]
+-audio-qoa-decode = ["audio", "craft-audio/qoa-decode"]
+-audio-qoa-encode = ["audio", "craft-audio/qoa-encode"]
+-audio-rayon = ["audio", "craft-audio/rayon"]
+-audio-s302m = ["audio", "craft-audio/s302m"]
+-audio-sbc = ["audio", "craft-audio/sbc"]
+-audio-serde = ["audio", "craft-audio/serde"]
+-audio-symphonia = ["audio", "craft-audio/symphonia"]
+-audio-vmd-decode = ["audio", "craft-audio/vmd-decode"]
+-audio-vorbis-decode = ["audio", "craft-audio/vorbis-decode"]
+-audio-vorbis-encode = ["audio", "craft-audio/vorbis-encode"]
+-
+-audio-dsp = ["dep:craft-audio-dsp"]
+-
+-automation = ["dep:craft-automation", "keymap"]
+-automation-agents = ["automation", "craft-automation/agents"]
+-
+-ber = ["dep:craft-ber"]
+-
+-browse = ["dep:craft-browse"]
+-
+-captions = ["dep:craft-captions"]
+-captions-mov-text = ["captions", "craft-captions/mov-text"]
+-
+-cdr = ["dep:craft-cdr"]
+-cdr-synth = ["cdr", "craft-cdr/synth"]
+-
+-cfb = ["dep:craft-cfb"]
+-
+-cloud = ["dep:craft-cloud"]
+-
+-cloud-local = ["dep:craft-cloud-local"]
+-
+-cloud-ui = ["dep:craft-cloud-ui"]
+-cloud-ui-cloud = ["cloud-ui", "craft-cloud-ui/cloud"]
+-cloud-ui-esign = ["cloud-ui", "craft-cloud-ui/esign"]
+-cloud-ui-share = ["cloud-ui", "craft-cloud-ui/share"]
+-
+-cms = ["dep:craft-cms"]
+-
+-codepage = ["dep:craft-codepage"]
+-
+-color = ["dep:craft-color"]
+-
+-color-transform = ["dep:craft-color-transform"]
+-
+-color-ui = ["dep:craft-color-ui", "keymap", "settings", "window", "platform"]
+-color-ui-drawingml = ["color-ui", "craft-color-ui/drawingml"]
+-
+-control = ["dep:craft-control"]
+-control-agents = ["control", "craft-control/agents"]
+-
+-control-protocol = ["dep:craft-control-protocol"]
+-
+-crs = ["dep:craft-crs"]
+-
+-crw = ["dep:craft-crw"]
+-
+-csv = ["dep:craft-csv"]
+-
+-dav = ["dep:craft-dav"]
+-
+-dds = ["dep:craft-dds"]
+-dds-parallel = ["dds", "craft-dds/parallel"]
+-
+-deckcraft-format = ["dep:craft-deckcraft-format"]
+-
+-designcraft-format = ["dep:craft-designcraft-format"]
+-
+-develop = ["dep:craft-develop"]
+-
+-develop-model = ["dep:craft-develop-model"]
+-
+-dex = ["dep:craft-dex"]
+-
+-dialogs = ["dep:craft-dialogs", "browse"] # native only: rfd's folder picker and file paths
+-
+-doc = ["dep:craft-doc"]
+-doc-pcraft-pixels = ["doc", "craft-doc/pcraft-pixels"]
+-
+-doc-binary = ["dep:craft-doc-binary"]
+-
+-docpath = ["dep:craft-docpath"]
+-
+-document-bundle = ["dep:craft-document-bundle"]
+-
+-docx = ["dep:craft-docx"]
+-
+-dpx = ["dep:craft-dpx"]
+-
+-draw = ["dep:craft-draw", "keymap", "color-ui", "settings"]
+-
+-drawingml = ["dep:craft-drawingml"]
+-
+-dwg = ["dep:craft-dwg"]
+-
+-dxf = ["dep:craft-dxf"]
+-
+-ease = ["dep:craft-ease"]
+-ease-serde = ["ease", "craft-ease/serde"]
+-
+-ecproj-format = ["dep:craft-ecproj-format"]
+-
+-elf = ["dep:craft-elf"]
+-elf-serde = ["elf", "craft-elf/serde"]
+-
+-eps = ["dep:craft-eps"]
+-eps-paths = ["eps", "craft-eps/paths"]
+-
+-epub = ["dep:craft-epub"]
+-
+-esign = ["dep:craft-esign"]
+-
+-evm = ["dep:craft-evm"]
+-
+-ews = ["dep:craft-ews"]
+-
+-exr = ["dep:craft-exr"]
+-exr-decode = ["exr", "craft-exr/decode"]
+-exr-zlib-inflate = ["exr", "craft-exr/zlib-inflate"]
+-
+-fcproj-format = ["dep:craft-fcproj-format"]
+-
+-fig = ["dep:craft-fig"]
+-
+-figcraft-format = ["dep:craft-figcraft-format"]
+-
+-figma-rest = ["dep:craft-figma-rest"]
+-
+-file-formats = ["dep:craft-file-formats"]
+-file-formats-affinity = ["file-formats", "craft-file-formats/affinity"]
+-file-formats-ase = ["file-formats", "craft-file-formats/ase"]
+-file-formats-avif = ["file-formats", "craft-file-formats/avif"]
+-file-formats-designcraft = ["file-formats", "craft-file-formats/designcraft"]
+-file-formats-heif = ["file-formats", "craft-file-formats/heif"]
+-file-formats-jp2 = ["file-formats", "craft-file-formats/jp2"]
+-file-formats-kra = ["file-formats", "craft-file-formats/kra"]
+-file-formats-office = ["file-formats", "craft-file-formats/office"]
+-file-formats-ora = ["file-formats", "craft-file-formats/ora"]
+-file-formats-pcraft = ["file-formats", "craft-file-formats/pcraft"]
+-file-formats-pdf = ["file-formats", "craft-file-formats/pdf"]
+-file-formats-pdn = ["file-formats", "craft-file-formats/pdn"]
+-file-formats-plotter = ["file-formats", "craft-file-formats/plotter"]
+-file-formats-psd = ["file-formats", "craft-file-formats/psd"]
+-file-formats-raster-codecs = ["file-formats", "craft-file-formats/raster-codecs"]
+-file-formats-raw = ["file-formats", "craft-file-formats/raw"]
+-file-formats-stencilcraft = ["file-formats", "craft-file-formats/stencilcraft"]
+-file-formats-svg = ["file-formats", "craft-file-formats/svg"]
+-file-formats-xcf = ["file-formats", "craft-file-formats/xcf"]
+-
+-file-import = ["dep:craft-file-import"]
+-
+-flags = ["dep:craft-flags"]
+-
+-flow = ["dep:craft-flow"]
+-
++ui = []
++screen-testing = []
++suite = []
++aaf = []
++aep = []
++affinity = []
++affinity-synth = []
++ai = []
++ai-local = []
++ai-core = []
++android-res = []
++anicraft-format = []
++assuan = []
++atomic = []
++audio = []
++audio-aac-decode = []
++audio-aac-encode = []
++audio-ac3-decode = []
++audio-ac3-encode = []
++audio-adpcm = []
++audio-alac-decode = []
++audio-alac-encode = []
++audio-decode = []
++audio-decode-native = []
++audio-dsd = []
++audio-eac3-encode = []
++audio-encode = []
++audio-flac-decode = []
++audio-flac-encode = []
++audio-g722 = []
++audio-g726 = []
++audio-gsm = []
++audio-gsm-decode = []
++audio-gsm-encode = []
++audio-lossless-encode = []
++audio-mp3-decode = []
++audio-mp3-encode = []
++audio-mpa-decode = []
++audio-mpa-encode = []
++audio-opus-decode = []
++audio-opus-encode = []
++audio-pcm-encode = []
++audio-peaks = []
++audio-qoa = []
++audio-qoa-decode = []
++audio-qoa-encode = []
++audio-rayon = []
++audio-s302m = []
++audio-sbc = []
++audio-serde = []
++audio-symphonia = []
++audio-vmd-decode = []
++audio-vorbis-decode = []
++audio-vorbis-encode = []
++audio-dsp = []
++automation = []
++automation-agents = []
++ber = []
++browse = []
++captions = []
++captions-mov-text = []
++cdr = []
++cdr-synth = []
++cfb = []
++cloud = []
++cloud-local = []
++cloud-ui = []
++cloud-ui-cloud = []
++cloud-ui-esign = []
++cloud-ui-share = []
++cms = []
++codepage = []
++color = []
++color-transform = []
++color-ui = []
++color-ui-drawingml = []
++control = []
++control-agents = []
++control-protocol = []
++crs = []
++crw = []
++csv = []
++dav = []
++dds = []
++dds-parallel = []
++deckcraft-format = []
++designcraft-format = []
++develop = []
++develop-model = []
++dex = []
++dialogs = []
++doc = []
++doc-pcraft-pixels = []
++doc-binary = []
++docpath = []
++document-bundle = []
++docx = []
++dpx = []
++draw = []
++drawingml = []
++dwg = []
++dxf = []
++ease = []
++ease-serde = []
++ecproj-format = []
++elf = []
++elf-serde = []
++eps = []
++eps-paths = []
++epub = []
++esign = []
++evm = []
++ews = []
++exr = []
++exr-decode = []
++exr-zlib-inflate = []
++fcproj-format = []
++fig = []
++figcraft-format = []
++figma-rest = []
++file-formats = []
++file-formats-affinity = []
++file-formats-ase = []
++file-formats-avif = []
++file-formats-designcraft = []
++file-formats-heif = []
++file-formats-jp2 = []
++file-formats-kra = []
++file-formats-office = []
++file-formats-ora = []
++file-formats-pcraft = []
++file-formats-pdf = []
++file-formats-pdn = []
++file-formats-plotter = []
++file-formats-psd = []
++file-formats-raster-codecs = []
++file-formats-raw = []
++file-formats-stencilcraft = []
++file-formats-svg = []
++file-formats-xcf = []
++file-import = []
++flags = []
++flow = []
+ font-catalog = ["dep:craft-font-catalog"]
+-font-catalog-system = ["font-catalog", "craft-font-catalog/system"]
+-
+-font-manager = ["dep:craft-font-manager"]
+-
+-font-os-windows = ["dep:craft-font-os-windows"]
+-
+-font-store = ["dep:craft-font-store"]
+-font-store-bundled-index = ["font-store", "craft-font-store/bundled-index"]
+-
+-font-subset = ["dep:craft-font-subset"] # native only: HarfBuzz's C++ builds with the target's C++ compiler
+-
+-format = ["dep:craft-format"]
+-
+-frame = ["dep:craft-frame"]
+-
+-gainmap = ["dep:craft-gainmap"]
+-
+-gcode = ["dep:craft-gcode"]
+-
+-geom = ["dep:craft-geom"]
+-
+-gif = ["dep:craft-gif"]
+-gif-frames = ["gif", "craft-gif/frames"]
+-
+-gpu = ["dep:craft-gpu"]
+-gpu-startup = ["gpu", "craft-gpu/startup"]
+-
+-gpu-device = ["dep:craft-gpu-device"]
+-gpu-device-native-dx12 = ["gpu-device", "craft-gpu-device/native-dx12"]
+-gpu-device-native-gles = ["gpu-device", "craft-gpu-device/native-gles"]
+-gpu-device-native-metal = ["gpu-device", "craft-gpu-device/native-metal"]
+-gpu-device-native-vulkan = ["gpu-device", "craft-gpu-device/native-vulkan"]
+-gpu-device-serde = ["gpu-device", "craft-gpu-device/serde"]
+-
+-gpu-null = ["dep:craft-gpu-null"]
+-
+-gpu-providers = ["dep:craft-gpu-providers"]
+-
+-gpu-wgpu = ["dep:craft-gpu-wgpu"]
+-gpu-wgpu-adapter-probe = ["gpu-wgpu", "craft-gpu-wgpu/adapter-probe"]
+-gpu-wgpu-native-dx12 = ["gpu-wgpu", "craft-gpu-wgpu/native-dx12"]
+-gpu-wgpu-native-gles = ["gpu-wgpu", "craft-gpu-wgpu/native-gles"]
+-gpu-wgpu-native-metal = ["gpu-wgpu", "craft-gpu-wgpu/native-metal"]
+-gpu-wgpu-native-vulkan = ["gpu-wgpu", "craft-gpu-wgpu/native-vulkan"]
+-
+-gpu-yuv = ["dep:craft-gpu-yuv"]
+-
+-gridcraft-format = ["dep:craft-gridcraft-format"]
+-
+-gzip = ["dep:craft-gzip"]
+-
+-har = ["dep:craft-har"]
+-
+-hdr = ["dep:craft-hdr"]
+-
+-heif = ["dep:craft-heif"]
+-heif-decode = ["heif", "craft-heif/decode"]
+-heif-metadata = ["heif", "craft-heif/metadata"]
+-heif-test-support = ["heif", "craft-heif/test-support"]
+-heif-testdata = ["heif", "craft-heif/testdata"]
+-
+-html = ["dep:craft-html"]
+-html-flow = ["html", "craft-html/flow"]
+-html-standalone = ["html", "craft-html/standalone"]
+-
+-http-url = ["dep:craft-http-url"]
+-
+-i18n-collate = ["craft-i18n/collate"]
+-
+-i18n-build = ["dep:craft-i18n-build"]
+-
+-ical = ["dep:craft-ical"]
+-
+-idml = ["dep:craft-idml"]
+-
+-image-codecs = ["dep:craft-image-codecs"]
+-image-codecs-avif = ["image-codecs", "craft-image-codecs/avif"]
+-image-codecs-avif-decode = ["image-codecs", "craft-image-codecs/avif-decode"]
+-image-codecs-cms = ["image-codecs", "craft-image-codecs/cms"]
+-image-codecs-corpus = ["image-codecs", "craft-image-codecs/corpus"]
+-image-codecs-dds = ["image-codecs", "craft-image-codecs/dds"]
+-image-codecs-dicom = ["image-codecs", "craft-image-codecs/dicom"]
+-image-codecs-dpx = ["image-codecs", "craft-image-codecs/dpx"]
+-image-codecs-exr = ["image-codecs", "craft-image-codecs/exr"]
+-image-codecs-fits = ["image-codecs", "craft-image-codecs/fits"]
+-image-codecs-heif = ["image-codecs", "craft-image-codecs/heif"]
+-image-codecs-iff = ["image-codecs", "craft-image-codecs/iff"]
+-image-codecs-jp2 = ["image-codecs", "craft-image-codecs/jp2"]
+-image-codecs-jpegls = ["image-codecs", "craft-image-codecs/jpegls"]
+-image-codecs-jxl = ["image-codecs", "craft-image-codecs/jxl"]
+-image-codecs-jxl-encode = ["image-codecs", "craft-image-codecs/jxl-encode"]
+-image-codecs-pnm = ["image-codecs", "craft-image-codecs/pnm"]
+-image-codecs-sgi = ["image-codecs", "craft-image-codecs/sgi"]
+-image-codecs-sunraster = ["image-codecs", "craft-image-codecs/sunraster"]
+-image-codecs-tga = ["image-codecs", "craft-image-codecs/tga"]
+-image-codecs-threads = ["image-codecs", "craft-image-codecs/threads"]
+-image-codecs-tiff = ["image-codecs", "craft-image-codecs/tiff"]
+-image-codecs-webp = ["image-codecs", "craft-image-codecs/webp"]
+-image-codecs-xpm = ["image-codecs", "craft-image-codecs/xpm"]
+-
+-imaging = ["dep:craft-imaging", "color-ui", "keymap"]
+-
+-indd = ["dep:craft-indd"]
+-
+-ipc = ["dep:craft-ipc"]
+-
+-ipp = ["dep:craft-ipp"]
+-
+-java-class = ["dep:craft-java-class"]
+-
+-jmap = ["dep:craft-jmap"]
+-
+-jpeg = ["dep:craft-jpeg"]
+-jpeg-parallel = ["jpeg", "craft-jpeg/parallel"]
+-
+-jsonc = ["dep:craft-jsonc"]
+-
+-jsonrpc = ["dep:craft-jsonrpc"]
+-jsonrpc-async-lines = ["jsonrpc", "craft-jsonrpc/async-lines"]
+-
+-jxl = ["dep:craft-jxl"]
+-jxl-decode = ["jxl", "craft-jxl/decode"]
+-jxl-encode = ["jxl", "craft-jxl/encode"]
+-
++font-catalog-system = []
++font-manager = []
++font-os-windows = []
++font-store = []
++font-store-bundled-index = []
++font-subset = []
++format = []
++frame = []
++gainmap = []
++gcode = []
++geom = []
++gif = []
++gif-frames = []
++gpu = []
++gpu-startup = []
++gpu-device = []
++gpu-device-native-dx12 = []
++gpu-device-native-gles = []
++gpu-device-native-metal = []
++gpu-device-native-vulkan = []
++gpu-device-serde = []
++gpu-null = []
++gpu-providers = []
++gpu-wgpu = []
++gpu-wgpu-adapter-probe = []
++gpu-wgpu-native-dx12 = []
++gpu-wgpu-native-gles = []
++gpu-wgpu-native-metal = []
++gpu-wgpu-native-vulkan = []
++gpu-yuv = []
++gridcraft-format = []
++gzip = []
++har = []
++hdr = []
++heif = []
++heif-decode = []
++heif-metadata = []
++heif-test-support = []
++heif-testdata = []
++html = []
++html-flow = []
++html-standalone = []
++http-url = []
++i18n-collate = []
++i18n-build = []
++ical = []
++idml = []
++image-codecs = []
++image-codecs-avif = []
++image-codecs-avif-decode = []
++image-codecs-cms = []
++image-codecs-corpus = []
++image-codecs-dds = []
++image-codecs-dicom = []
++image-codecs-dpx = []
++image-codecs-exr = []
++image-codecs-fits = []
++image-codecs-heif = []
++image-codecs-iff = []
++image-codecs-jp2 = []
++image-codecs-jpegls = []
++image-codecs-jxl = []
++image-codecs-jxl-encode = []
++image-codecs-pnm = []
++image-codecs-sgi = []
++image-codecs-sunraster = []
++image-codecs-tga = []
++image-codecs-threads = []
++image-codecs-tiff = []
++image-codecs-webp = []
++image-codecs-xpm = []
++imaging = []
++indd = []
++ipc = []
++ipp = []
++java-class = []
++jmap = []
++jpeg = []
++jpeg-parallel = []
++jsonc = []
++jsonrpc = []
++jsonrpc-async-lines = []
++jxl = []
++jxl-decode = []
++jxl-encode = []
+ keymap = ["dep:craft-keymap"]
+-keymap-egui = ["keymap", "craft-keymap/egui"]
+-keymap-global = ["keymap", "craft-keymap/global"]
+-
+-kiwi = ["dep:craft-kiwi"]
+-
+-kra = ["dep:craft-kra"]
+-
+-latex = ["dep:craft-latex"]
+-
+-layers = ["dep:craft-layers"]
+-
+-lottie = ["dep:craft-lottie"]
+-
+-macho = ["dep:craft-macho"]
+-macho-serde = ["macho", "craft-macho/serde"]
+-
+-markdown = ["dep:craft-markdown"]
+-
+-material-graph = ["dep:craft-material-graph"]
+-
+-materialx = ["dep:craft-materialx"]
+-
+-math = ["dep:craft-math"]
+-
+-mcmat = ["dep:craft-mcmat"]
+-
+-mcp = ["dep:craft-mcp"]
+-
+-mcp-server = ["dep:craft-mcp-server"]
+-
+-media = ["dep:craft-media"]
+-media-avi = ["media", "craft-media/avi"]
+-media-bink = ["media", "craft-media/bink"]
+-media-bitstream = ["media", "craft-media/bitstream"]
+-media-isobmff = ["media", "craft-media/isobmff"]
+-media-matroska = ["media", "craft-media/matroska"]
+-media-mpegts = ["media", "craft-media/mpegts"]
+-media-mxf = ["media", "craft-media/mxf"]
+-media-ogg = ["media", "craft-media/ogg"]
+-media-serde = ["media", "craft-media/serde"]
+-media-vmd = ["media", "craft-media/vmd"]
+-
+-media-source = ["dep:craft-media-source"]
+-media-source-y4m = ["media-source", "craft-media-source/y4m"]
+-
+-menu = ["dep:craft-menu"]
+-
+-mesh = ["dep:craft-mesh"]
+-mesh-abc = ["mesh", "craft-mesh/abc"]
+-mesh-dae = ["mesh", "craft-mesh/dae"]
+-mesh-fbx = ["mesh", "craft-mesh/fbx"]
+-mesh-gltf = ["mesh", "craft-mesh/gltf"]
+-mesh-obj = ["mesh", "craft-mesh/obj"]
+-mesh-ply = ["mesh", "craft-mesh/ply"]
+-mesh-stl = ["mesh", "craft-mesh/stl"]
+-mesh-threemf = ["mesh", "craft-mesh/threemf"]
+-
+-mesh-ops = ["dep:craft-mesh-ops"]
+-
+-metadata = ["dep:craft-metadata"]
+-
+-metafile = ["dep:craft-metafile"]
+-metafile-write = ["metafile", "craft-metafile/write"]
+-
+-midi = ["dep:craft-midi"]
+-midi-serde = ["midi", "craft-midi/serde"]
+-
+-mime = ["dep:craft-mime"]
+-mime-detect = ["mime", "craft-mime/detect"]
+-
+-nightly = ["dep:craft-nightly"]
+-
+-odf = ["dep:craft-odf"]
+-odf-text = ["odf", "craft-odf/text"]
+-
+-ods = ["dep:craft-ods"]
+-ods-test-support = ["ods", "craft-ods/test-support"]
+-
+-offcrypto = ["dep:craft-offcrypto"]
+-
+-opc = ["dep:craft-opc"]
+-opc-test-support = ["opc", "craft-opc/test-support"]
+-
+-openpgp = ["dep:craft-openpgp"]
+-
+-ora = ["dep:craft-ora"]
+-
+-pages = ["dep:craft-pages", "keymap", "text"]
+-
+-palette = ["dep:craft-palette"]
+-
+-pbr = ["dep:craft-pbr"]
+-pbr-materialx = ["pbr", "craft-pbr/materialx"]
+-pbr-mesh = ["pbr", "craft-pbr/mesh"]
+-pbr-parallel = ["pbr", "craft-pbr/parallel"]
+-
+-pcap = ["dep:craft-pcap"]
+-
+-pcraft-bundle = ["dep:craft-pcraft-bundle"]
+-
+-pcraft-format = ["dep:craft-pcraft-format"]
+-
+-pdf = ["dep:craft-pdf"]
+-pdf-content = ["pdf", "craft-pdf/content"]
+-pdf-cos = ["pdf", "craft-pdf/cos"]
+-pdf-crypt = ["pdf", "craft-pdf/crypt"]
+-pdf-filters = ["pdf", "craft-pdf/filters"]
+-pdf-fonts = ["pdf", "craft-pdf/fonts"]
+-pdf-interpret = ["pdf", "craft-pdf/interpret"]
+-pdf-paths = ["pdf", "craft-pdf/paths"]
+-pdf-raster = ["pdf", "craft-pdf/raster"]
+-pdf-read = ["pdf", "craft-pdf/read"]
+-pdf-test-support = ["pdf", "craft-pdf/test-support"]
+-pdf-write = ["pdf", "craft-pdf/write"]
+-pdf-write-pdf = ["pdf", "craft-pdf/write-pdf"]
+-pdf-write-raster = ["pdf", "craft-pdf/write-raster"]
+-pdf-write-simple-text = ["pdf", "craft-pdf/write-simple-text"]
+-pdf-write-svg = ["pdf", "craft-pdf/write-svg"]
+-
+-pdn = ["dep:craft-pdn"]
+-
+-pe = ["dep:craft-pe"]
+-pe-serde = ["pe", "craft-pe/serde"]
+-
+-penpot = ["dep:craft-penpot"]
+-
+-pkcs7 = ["dep:craft-pkcs7"]
+-
+-platform = ["dep:craft-platform"]
+-platform-appearance = ["platform", "craft-platform/appearance"]
+-platform-apple-events = ["platform", "craft-platform/apple-events"]
+-platform-browser = ["platform", "craft-platform/browser"]
+-platform-clipboard = ["platform", "craft-platform/clipboard"]
+-platform-clipboard-system = ["platform", "craft-platform/clipboard-system"]
+-platform-pointer = ["platform", "craft-platform/pointer"]
+-platform-screen = ["platform", "craft-platform/screen"]
+-platform-testing = ["platform", "craft-platform/testing"]
+-platform-usage = ["platform", "craft-platform/usage"]
+-
+-plist = ["dep:craft-plist"]
+-
+-plotter = ["dep:craft-plotter"]
+-plotter-serde = ["plotter", "craft-plotter/serde"]
+-
+-png = ["dep:craft-png"]
+-
+-ppt-binary = ["dep:craft-ppt-binary"]
+-
+-pptx = ["dep:craft-pptx"]
+-
+-prc = ["dep:craft-prc"]
+-
+-prepress = ["dep:craft-prepress"]
+-prepress-flatten = ["prepress", "craft-prepress/flatten"]
+-
+-press-print = ["dep:craft-press-print"]
+-
+-print = ["dep:craft-print"]
+-
+-proof = ["dep:craft-proof"]
+-
+-proto = ["dep:craft-proto"]
+-
+-ps = ["dep:craft-ps"]
+-ps-read = ["ps", "craft-ps/read"]
+-ps-write = ["ps", "craft-ps/write"]
+-
+-psd = ["dep:craft-psd"]
+-psd-corpus = ["psd", "craft-psd/corpus"]
+-psd-serde = ["psd", "craft-psd/serde"]
+-psd-test-support = ["psd", "craft-psd/test-support"]
+-psd-testgen = ["psd", "craft-psd/testgen"]
+-
+-pst = ["dep:craft-pst"]
+-pst-test-support = ["pst", "craft-pst/test-support"]
+-pst-test-writer = ["pst", "craft-pst/test-writer"]
+-
+-quit = ["dep:craft-quit"]
+-
+-raster-codecs = ["dep:craft-raster-codecs"]
+-
+-raster3d = ["dep:craft-raster3d"]
+-raster3d-parallel = ["raster3d", "craft-raster3d/parallel"]
+-
+-raw = ["dep:craft-raw"]
+-raw-arw = ["raw", "craft-raw/arw"]
+-raw-cr2 = ["raw", "craft-raw/cr2"]
+-raw-cr3 = ["raw", "craft-raw/cr3"]
+-raw-crw = ["raw", "craft-raw/crw"]
+-raw-dng = ["raw", "craft-raw/dng"]
+-raw-erf = ["raw", "craft-raw/erf"]
+-raw-hasselblad = ["raw", "craft-raw/hasselblad"]
+-raw-jxl = ["raw", "craft-raw/jxl"]
+-raw-kodak = ["raw", "craft-raw/kodak"]
+-raw-line-dng = ["raw", "craft-raw/line-dng"]
+-raw-line-dng-threads = ["raw", "craft-raw/line-dng-threads"]
+-raw-mef = ["raw", "craft-raw/mef"]
+-raw-mrw = ["raw", "craft-raw/mrw"]
+-raw-nef = ["raw", "craft-raw/nef"]
+-raw-orf = ["raw", "craft-raw/orf"]
+-raw-pef = ["raw", "craft-raw/pef"]
+-raw-raf = ["raw", "craft-raw/raf"]
+-raw-rw2 = ["raw", "craft-raw/rw2"]
+-raw-srw = ["raw", "craft-raw/srw"]
+-
+-review = ["dep:craft-review", "keymap", "pages"]
+-
+-rtf = ["dep:craft-rtf"]
+-rtf-doc = ["rtf", "craft-rtf/doc"]
+-rtf-outlook = ["rtf", "craft-rtf/outlook"]
+-
+-sbs = ["dep:craft-sbs"]
+-
+-scopes = ["dep:craft-scopes"]
+-
+-score = ["dep:craft-score"]
+-
+-scraft-format = ["dep:craft-scraft-format"]
+-
+-settings = ["dep:craft-settings"]
+-settings-testing = ["settings", "craft-settings/testing"]
+-
+-sf2 = ["dep:craft-sf2"]
+-sf2-test-support = ["sf2", "craft-sf2/test-support"]
+-
+-shared-vec = ["dep:craft-shared-vec"]
+-shared-vec-serde = ["shared-vec", "craft-shared-vec/serde"]
+-
+-sheet = ["dep:craft-sheet"]
+-
+-shx = ["dep:craft-shx"]
+-
+-silhouette-studio = ["dep:craft-silhouette-studio"]
+-
+-sketch = ["dep:craft-sketch"]
+-
+-smime = ["dep:craft-smime"]
+-
+-sniff = ["dep:craft-sniff"]
+-
+-sourcemap = ["dep:craft-sourcemap"]
+-
+-sqlite = ["dep:craft-sqlite"]
+-
+-ssip = ["dep:craft-ssip"]
+-
+-stencilcraft-document = ["dep:craft-stencilcraft-document"]
+-
+-stencilcraft-format = ["dep:craft-stencilcraft-format"]
+-
+-stream-codecs = ["dep:craft-stream-codecs"]
+-
+-suite-account = ["dep:craft-suite-account"]
+-
+-svg = ["dep:craft-svg"]
+-svg-draw = ["svg", "craft-svg/draw"]
+-svg-paths = ["svg", "craft-svg/paths"]
+-svg-tree = ["svg", "craft-svg/tree"]
+-svg-tree-core = ["svg", "craft-svg/tree-core"]
+-svg-tree-render = ["svg", "craft-svg/tree-render"]
+-svg-tree-render-system-fonts = ["svg", "craft-svg/tree-render-system-fonts"]
+-svg-tree-system-fonts = ["svg", "craft-svg/tree-system-fonts"]
+-svg-tree-text = ["svg", "craft-svg/tree-text"]
+-
+-table = ["dep:craft-table", "keymap"]
+-
+-tar = ["dep:craft-tar"]
+-tar-serde = ["tar", "craft-tar/serde"]
+-
+-tcraft = ["dep:craft-tcraft"]
+-
++keymap-egui = []
++keymap-global = []
++kiwi = []
++kra = []
++latex = []
++layers = []
++lottie = []
++macho = []
++macho-serde = []
++markdown = []
++material-graph = []
++materialx = []
++math = []
++mcmat = []
++mcp = []
++mcp-server = []
++media = []
++media-avi = []
++media-bink = []
++media-bitstream = []
++media-isobmff = []
++media-matroska = []
++media-mpegts = []
++media-mxf = []
++media-ogg = []
++media-serde = []
++media-vmd = []
++media-source = []
++media-source-y4m = []
++menu = []
++mesh = []
++mesh-abc = []
++mesh-dae = []
++mesh-fbx = []
++mesh-gltf = []
++mesh-obj = []
++mesh-ply = []
++mesh-stl = []
++mesh-threemf = []
++mesh-ops = []
++metadata = []
++metafile = []
++metafile-write = []
++midi = []
++midi-serde = []
++mime = []
++mime-detect = []
++nightly = []
++odf = []
++odf-text = []
++ods = []
++ods-test-support = []
++offcrypto = []
++opc = []
++opc-test-support = []
++openpgp = []
++ora = []
++pages = []
++palette = []
++pbr = []
++pbr-materialx = []
++pbr-mesh = []
++pbr-parallel = []
++pcap = []
++pcraft-bundle = []
++pcraft-format = []
++pdf = []
++pdf-content = []
++pdf-cos = []
++pdf-crypt = []
++pdf-filters = []
++pdf-fonts = []
++pdf-interpret = []
++pdf-paths = []
++pdf-raster = []
++pdf-read = []
++pdf-test-support = []
++pdf-write = []
++pdf-write-pdf = []
++pdf-write-raster = []
++pdf-write-simple-text = []
++pdf-write-svg = []
++pdn = []
++pe = []
++pe-serde = []
++penpot = []
++pkcs7 = []
++platform = []
++platform-appearance = []
++platform-apple-events = []
++platform-browser = []
++platform-clipboard = []
++platform-clipboard-system = []
++platform-pointer = []
++platform-screen = []
++platform-testing = []
++platform-usage = []
++plist = []
++plotter = []
++plotter-serde = []
++png = []
++ppt-binary = []
++pptx = []
++prc = []
++prepress = []
++prepress-flatten = []
++press-print = []
++print = []
++proof = []
++proto = []
++ps = []
++ps-read = []
++ps-write = []
++psd = []
++psd-corpus = []
++psd-serde = []
++psd-test-support = []
++psd-testgen = []
++pst = []
++pst-test-support = []
++pst-test-writer = []
++quit = []
++raster-codecs = []
++raster3d = []
++raster3d-parallel = []
++raw = []
++raw-arw = []
++raw-cr2 = []
++raw-cr3 = []
++raw-crw = []
++raw-dng = []
++raw-erf = []
++raw-hasselblad = []
++raw-jxl = []
++raw-kodak = []
++raw-line-dng = []
++raw-line-dng-threads = []
++raw-mef = []
++raw-mrw = []
++raw-nef = []
++raw-orf = []
++raw-pef = []
++raw-raf = []
++raw-rw2 = []
++raw-srw = []
++review = []
++rtf = []
++rtf-doc = []
++rtf-outlook = []
++sbs = []
++scopes = []
++score = []
++scraft-format = []
++settings = []
++settings-testing = []
++sf2 = []
++sf2-test-support = []
++shared-vec = []
++shared-vec-serde = []
++sheet = []
++shx = []
++silhouette-studio = []
++sketch = []
++smime = []
++sniff = []
++sourcemap = []
++sqlite = []
++ssip = []
++stencilcraft-document = []
++stencilcraft-format = []
++stream-codecs = []
++suite-account = []
++svg = []
++svg-draw = []
++svg-paths = []
++svg-tree = []
++svg-tree-core = []
++svg-tree-render = []
++svg-tree-render-system-fonts = []
++svg-tree-system-fonts = []
++svg-tree-text = []
++table = []
++tar = []
++tar-serde = []
++tcraft = []
+ text = ["dep:craft-text", "keymap"]
+-text-afrikaans = ["text", "craft-text/afrikaans"]
+-text-albanian = ["text", "craft-text/albanian"]
+-text-all-languages = ["text", "craft-text/all-languages"]
+-text-assamese = ["text", "craft-text/assamese"]
+-text-belarusian = ["text", "craft-text/belarusian"]
+-text-bengali = ["text", "craft-text/bengali"]
+-text-bidi = ["text", "craft-text/bidi"]
+-text-bulgarian = ["text", "craft-text/bulgarian"]
+-text-burmese = ["text", "craft-text/burmese"]
+-text-catalan = ["text", "craft-text/catalan"]
+-text-croatian = ["text", "craft-text/croatian"]
+-text-czech = ["text", "craft-text/czech"]
+-text-danish = ["text", "craft-text/danish"]
+-text-dutch = ["text", "craft-text/dutch"]
+-text-estonian = ["text", "craft-text/estonian"]
+-text-find = ["text", "craft-text/find"]
+-text-finnish = ["text", "craft-text/finnish"]
+-text-font-picker = ["text", "craft-text/font-picker"]
+-text-french = ["text", "craft-text/french"]
+-text-galician = ["text", "craft-text/galician"]
+-text-generator = ["text", "craft-text/generator"]
+-text-georgian = ["text", "craft-text/georgian"]
+-text-german = ["text", "craft-text/german"]
+-text-greek = ["text", "craft-text/greek"]
+-text-gujarati = ["text", "craft-text/gujarati"]
+-text-hindi = ["text", "craft-text/hindi"]
+-text-hungarian = ["text", "craft-text/hungarian"]
+-text-hyphen = ["text", "craft-text/hyphen"]
+-text-icelandic = ["text", "craft-text/icelandic"]
+-text-italian = ["text", "craft-text/italian"]
+-text-kannada = ["text", "craft-text/kannada"]
+-text-khmer = ["text", "craft-text/khmer"]
+-text-kurmanji = ["text", "craft-text/kurmanji"]
+-text-lao = ["text", "craft-text/lao"]
+-text-latin = ["text", "craft-text/latin"]
+-text-lithuanian = ["text", "craft-text/lithuanian"]
+-text-lstm = ["text", "craft-text/lstm"]
+-text-malayalam = ["text", "craft-text/malayalam"]
+-text-marathi = ["text", "craft-text/marathi"]
+-text-mongolian = ["text", "craft-text/mongolian"]
+-text-norwegian = ["text", "craft-text/norwegian"]
+-text-oriya = ["text", "craft-text/oriya"]
+-text-panjabi = ["text", "craft-text/panjabi"]
+-text-polish = ["text", "craft-text/polish"]
+-text-portuguese = ["text", "craft-text/portuguese"]
+-text-positioned = ["text", "craft-text/positioned"]
+-text-russian = ["text", "craft-text/russian"]
+-text-sanskrit = ["text", "craft-text/sanskrit"]
+-text-segment = ["text", "craft-text/segment"]
+-text-serbian = ["text", "craft-text/serbian"]
+-text-slovak-gpl = ["text", "craft-text/slovak-gpl"]
+-text-slovenian = ["text", "craft-text/slovenian"]
+-text-spanish = ["text", "craft-text/spanish"]
+-text-spell = ["text", "craft-text/spell"]
+-text-swedish = ["text", "craft-text/swedish"]
+-text-tamil = ["text", "craft-text/tamil"]
+-text-telugu = ["text", "craft-text/telugu"]
+-text-thai = ["text", "craft-text/thai"]
+-text-turkish = ["text", "craft-text/turkish"]
+-text-turkmen = ["text", "craft-text/turkmen"]
+-text-ukrainian = ["text", "craft-text/ukrainian"]
+-
+-texture = ["dep:craft-texture"]
+-texture-dds = ["texture", "craft-texture/dds"]
+-texture-decode = ["texture", "craft-texture/decode"]
+-texture-exr = ["texture", "craft-texture/exr"]
+-texture-hdr = ["texture", "craft-texture/hdr"]
+-texture-parallel = ["texture", "craft-texture/parallel"]
+-texture-png = ["texture", "craft-texture/png"]
+-texture-tiff = ["texture", "craft-texture/tiff"]
+-
+-tga = ["dep:craft-tga"]
+-
+-theme-editor = ["dep:craft-theme-editor"]
+-
+-theme-store = ["dep:craft-theme-store"]
+-
+-tiff = ["dep:craft-tiff"]
+-tiff-plain-rgba16 = ["tiff", "craft-tiff/plain-rgba16"]
+-
+-time = ["dep:craft-time"]
+-
+-timeline = ["dep:craft-timeline", "keymap"]
+-timeline-otio = ["timeline", "craft-timeline/otio"]
+-timeline-xml = ["timeline", "craft-timeline/xml"]
+-
+-tracked = ["dep:craft-tracked"]
+-tracked-serde = ["tracked", "craft-tracked/serde"]
+-
+-ui-app = ["ui", "craft-ui/app"]
+-ui-cloud = ["ui", "craft-ui/cloud"]
+-ui-color_fonts = ["ui", "craft-ui/color_fonts"]
+-ui-esign = ["ui", "craft-ui/esign"]
+-ui-share = ["ui", "craft-ui/share"]
+-ui-snapshot = ["ui", "craft-ui/snapshot"]
+-ui-system_fonts = ["ui", "craft-ui/system_fonts"]
+-ui-testing = ["ui", "craft-ui/testing"]
+-
+-update = ["dep:craft-update"] # native only: downloads and installs through getrandom without wasm support
+-update-local-mirror = ["update", "craft-update/local-mirror"]
+-update-oci_migration = ["update", "craft-update/oci_migration"]
+-
+-usd = ["dep:craft-usd"]
+-
+-vcard = ["dep:craft-vcard"]
+-
+-vectorcraft-format = ["dep:craft-vectorcraft-format"]
+-
+-vectordrawable = ["dep:craft-vectordrawable"]
+-
+-video = ["dep:craft-video"]
+-video-apv = ["video", "craft-video/apv"]
+-video-apv-decode = ["video", "craft-video/apv-decode"]
+-video-apv-encode = ["video", "craft-video/apv-encode"]
+-video-av1 = ["video", "craft-video/av1"]
+-video-av1-decode = ["video", "craft-video/av1-decode"]
+-video-av1-encode = ["video", "craft-video/av1-encode"]
+-video-av1-large-encode = ["video", "craft-video/av1-large-encode"]
+-video-bink = ["video", "craft-video/bink"]
+-video-bink-decode = ["video", "craft-video/bink-decode"]
+-video-dnx = ["video", "craft-video/dnx"]
+-video-ffv1 = ["video", "craft-video/ffv1"]
+-video-h264 = ["video", "craft-video/h264"]
+-video-h264-decode = ["video", "craft-video/h264-decode"]
+-video-h264-encode = ["video", "craft-video/h264-encode"]
+-video-hap = ["video", "craft-video/hap"]
+-video-hevc = ["video", "craft-video/hevc"]
+-video-hevc-decode = ["video", "craft-video/hevc-decode"]
+-video-hevc-encode = ["video", "craft-video/hevc-encode"]
+-video-mjpeg = ["video", "craft-video/mjpeg"]
+-video-mpeg2 = ["video", "craft-video/mpeg2"]
+-video-mpeg2-decode = ["video", "craft-video/mpeg2-decode"]
+-video-mpeg2-encode = ["video", "craft-video/mpeg2-encode"]
+-video-mpeg4 = ["video", "craft-video/mpeg4"]
+-video-mpeg4-encode = ["video", "craft-video/mpeg4-encode"]
+-video-prores = ["video", "craft-video/prores"]
+-video-rawvideo = ["video", "craft-video/rawvideo"]
+-video-screen-video = ["video", "craft-video/screen-video"]
+-video-theora = ["video", "craft-video/theora"]
+-video-theora-decode = ["video", "craft-video/theora-decode"]
+-video-theora-encode = ["video", "craft-video/theora-encode"]
+-video-threads = ["video", "craft-video/threads"]
+-video-vmd = ["video", "craft-video/vmd"]
+-video-vmd-decode = ["video", "craft-video/vmd-decode"]
+-video-vp8 = ["video", "craft-video/vp8"]
+-video-vp8-decode = ["video", "craft-video/vp8-decode"]
+-video-vp8-encode = ["video", "craft-video/vp8-encode"]
+-video-vp9 = ["video", "craft-video/vp9"]
+-video-vp9-decode = ["video", "craft-video/vp9-decode"]
+-video-vp9-encode = ["video", "craft-video/vp9-encode"]
+-
+-wasm = ["dep:craft-wasm"]
+-
+-wayland = ["dep:craft-wayland"]
+-
+-web-api = ["dep:craft-web-api"]
+-
+-web-host = ["dep:craft-web-host"]
+-
+-webp = ["dep:craft-webp"]
+-webp-frames = ["webp", "craft-webp/frames"]
+-webp-vp8 = ["webp", "craft-webp/vp8"]
+-
+-window = ["dep:craft-window"]
+-window-appkit = ["window", "craft-window/appkit"]
+-
+-wordmodel = ["dep:craft-wordmodel"]
+-wordmodel-test-support = ["wordmodel", "craft-wordmodel/test-support"]
+-
+-xcf = ["dep:craft-xcf"]
+-
+-xfa = ["dep:craft-xfa"]
+-
+-xfdf = ["dep:craft-xfdf"]
+-
+-xfl = ["dep:craft-xfl"]
+-
+-xls = ["dep:craft-xls"]
+-xls-test-support = ["xls", "craft-xls/test-support"]
+-
+-xlsx = ["dep:craft-xlsx"]
+-xlsx-test-support = ["xlsx", "craft-xlsx/test-support"]
+-
+-xml = ["dep:craft-xml"]
+-
+-y4m = ["dep:craft-y4m"]
+-
+-zip = ["dep:craft-zip"]
+-zip-lenient = ["zip", "craft-zip/lenient"]
+-zip-lenient-bzip2 = ["zip", "craft-zip/lenient-bzip2"]
+-zip-lenient-lzma = ["zip", "craft-zip/lenient-lzma"]
+-zip-lenient-zstd = ["zip", "craft-zip/lenient-zstd"]
+-zip-serde = ["zip", "craft-zip/serde"]
+-zip-test-support = ["zip", "craft-zip/test-support"]
++text-afrikaans = []
++text-albanian = []
++text-all-languages = []
++text-assamese = []
++text-belarusian = []
++text-bengali = []
++text-bidi = []
++text-bulgarian = []
++text-burmese = []
++text-catalan = []
++text-croatian = []
++text-czech = []
++text-danish = []
++text-dutch = []
++text-estonian = []
++text-find = []
++text-finnish = []
++text-font-picker = []
++text-french = []
++text-galician = []
++text-generator = []
++text-georgian = []
++text-german = []
++text-greek = []
++text-gujarati = []
++text-hindi = []
++text-hungarian = []
++text-hyphen = []
++text-icelandic = []
++text-italian = []
++text-kannada = []
++text-khmer = []
++text-kurmanji = []
++text-lao = []
++text-latin = []
++text-lithuanian = []
++text-lstm = []
++text-malayalam = []
++text-marathi = []
++text-mongolian = []
++text-norwegian = []
++text-oriya = []
++text-panjabi = []
++text-polish = []
++text-portuguese = []
++text-positioned = []
++text-russian = []
++text-sanskrit = []
++text-segment = []
++text-serbian = []
++text-slovak-gpl = []
++text-slovenian = []
++text-spanish = []
++text-spell = []
++text-swedish = []
++text-tamil = []
++text-telugu = []
++text-thai = []
++text-turkish = []
++text-turkmen = []
++text-ukrainian = []
++texture = []
++texture-dds = []
++texture-decode = []
++texture-exr = []
++texture-hdr = []
++texture-parallel = []
++texture-png = []
++texture-tiff = []
++tga = []
++theme-editor = []
++theme-store = []
++tiff = []
++tiff-plain-rgba16 = []
++time = []
++timeline = []
++timeline-otio = []
++timeline-xml = []
++tracked = []
++tracked-serde = []
++ui-app = []
++ui-cloud = []
++ui-color_fonts = []
++ui-esign = []
++ui-share = []
++ui-snapshot = []
++ui-system_fonts = []
++ui-testing = []
++update = []
++update-local-mirror = []
++update-oci_migration = []
++usd = []
++vcard = []
++vectorcraft-format = []
++vectordrawable = []
++video = []
++video-apv = []
++video-apv-decode = []
++video-apv-encode = []
++video-av1 = []
++video-av1-decode = []
++video-av1-encode = []
++video-av1-large-encode = []
++video-bink = []
++video-bink-decode = []
++video-dnx = []
++video-ffv1 = []
++video-h264 = []
++video-h264-decode = []
++video-h264-encode = []
++video-hap = []
++video-hevc = []
++video-hevc-decode = []
++video-hevc-encode = []
++video-mjpeg = []
++video-mpeg2 = []
++video-mpeg2-decode = []
++video-mpeg2-encode = []
++video-mpeg4 = []
++video-mpeg4-encode = []
++video-prores = []
++video-rawvideo = []
++video-screen-video = []
++video-theora = []
++video-theora-decode = []
++video-theora-encode = []
++video-threads = []
++video-vmd = []
++video-vmd-decode = []
++video-vp8 = []
++video-vp8-decode = []
++video-vp8-encode = []
++video-vp9 = []
++video-vp9-decode = []
++video-vp9-encode = []
++wasm = []
++wayland = []
++web-api = []
++web-host = []
++webp = []
++webp-frames = []
++webp-vp8 = []
++window = []
++window-appkit = []
++wordmodel = []
++wordmodel-test-support = []
++xcf = []
++xfa = []
++xfdf = []
++xfl = []
++xls = []
++xls-test-support = []
++xlsx = []
++xlsx-test-support = []
++xml = []
++y4m = []
++zip = []
++zip-lenient = []
++zip-lenient-bzip2 = []
++zip-lenient-lzma = []
++zip-lenient-zstd = []
++zip-serde = []
++zip-test-support = []
+--- a/craft-libs/crates/audio/Cargo.toml
++++ b/craft-libs/crates/audio/Cargo.toml
+@@ -101,13 +101,6 @@
+ # symphonia keeps its AAC decoder for AAC in CAF, a container craft-media does not read.
+ symphonia = { version = "0.6.1", optional = true, default-features = false, features = ["mp3", "flac", "vorbis", "ogg", "wav", "pcm", "aiff", "isomp4", "aac", "alac", "adpcm", "caf", "mkv"] }
+ 
+-[dev-dependencies]
+-craft-media-testkit = { workspace = true }
+-# The VMD demuxer, for the VMD sound decoder's tests.
+-craft-media = { workspace = true, features = ["vmd"] }
+-proptest = { workspace = true }
+-serde_json = { workspace = true }
+-
+ [[example]]
+ name = "info"
+ required-features = ["decode"]
+--- a/craft-libs/crates/behavior/Cargo.toml
++++ b/craft-libs/crates/behavior/Cargo.toml
+@@ -28,5 +28,3 @@
+ # The dock layout is a persisted shape.
+ serde = { workspace = true }
+ 
+-[dev-dependencies]
+-serde_json = { workspace = true }
+--- a/craft-libs/crates/cfb/Cargo.toml
++++ b/craft-libs/crates/cfb/Cargo.toml
+@@ -12,6 +12,3 @@
+ 
+ [dependencies]
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+-craft-media-testkit = { workspace = true }
+--- a/craft-libs/crates/drawingml/Cargo.toml
++++ b/craft-libs/crates/drawingml/Cargo.toml
+@@ -10,6 +10,10 @@
+ [lints]
+ workspace = true
+ 
++[features]
++# Probe-only counter of full chart parses, proving the strict preview audit never builds a Chart.
++preview-metrics = []
++
+ [dependencies]
+ chrono = { workspace = true }
+ craft-xml = { workspace = true }
+@@ -17,6 +21,3 @@
+ log = "0.4"
+ serde = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+-serde_json = { workspace = true }
+--- a/craft-libs/crates/font-catalog/Cargo.toml
++++ b/craft-libs/crates/font-catalog/Cargo.toml
+@@ -28,8 +28,5 @@
+ [target.'cfg(windows)'.dependencies]
+ windows-registry = "0.6"
+ 
+-[dev-dependencies]
+-write-fonts = "0.54"
+-
+ [lints]
+ workspace = true
+--- a/craft-libs/crates/i18n/Cargo.toml
++++ b/craft-libs/crates/i18n/Cargo.toml
+@@ -42,10 +42,6 @@
+ [build-dependencies]
+ brotli = { version = "9", default-features = false, features = ["std"] }
+ 
+-[dev-dependencies]
+-brotli-decompressor = { version = "6", default-features = false, features = ["std"] }
+-
+-# The regional format (Region::system); safe registry reads, MIT OR Apache-2.0.
+ [target.'cfg(windows)'.dependencies]
+ windows-registry = "0.6"
+ 
+--- a/craft-libs/crates/keymap/Cargo.toml
++++ b/craft-libs/crates/keymap/Cargo.toml
+@@ -30,12 +30,6 @@
+ [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))'.dependencies]
+ x11rb = { version = "0.13.1", optional = true }
+ 
+-[dev-dependencies]
+-# `serde` for setting `RawInput` fields only the suite's egui fork has.
+-egui = { workspace = true }
+-craft-settings = { workspace = true }
+-tempfile = "3"
+-
+ [features]
+ # The egui key conversions.
+ egui = ["dep:egui", "craft-host/ui"]
+--- a/craft-libs/crates/media/Cargo.toml
++++ b/craft-libs/crates/media/Cargo.toml
+@@ -40,7 +40,3 @@
+ serde = { workspace = true, optional = true }
+ chrono = { workspace = true, optional = true }
+ 
+-[dev-dependencies]
+-craft-media-testkit = { workspace = true }
+-proptest = { workspace = true }
+-serde_json = { workspace = true }
+--- a/craft-libs/crates/opc/Cargo.toml
++++ b/craft-libs/crates/opc/Cargo.toml
+@@ -13,6 +13,8 @@
+ [features]
+ # `zip64_entry_count_sample`, the regression input for a reader's own entry-count test.
+ test-support = ["craft-zip/test-support"]
++# Probe-only counter of inflated bytes, proving strict preview opens the package once.
++preview-metrics = []
+ 
+ [dependencies]
+ craft-xml = { workspace = true }
+@@ -20,7 +22,3 @@
+ thiserror = { workspace = true }
+ craft-zip = { workspace = true }
+ 
+-[dev-dependencies]
+-craft-zip = { workspace = true, features = ["test-support"] }
+-# The tests build hostile archives by hand.
+-zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+--- a/craft-libs/crates/pptx/Cargo.toml
++++ b/craft-libs/crates/pptx/Cargo.toml
+@@ -10,6 +10,10 @@
+ [lints]
+ workspace = true
+ 
++[features]
++# Probe-only counters of SmartArt data/drawing XML parses, proving audit/parser caching.
++preview-metrics = []
++
+ [dependencies]
+ craft-drawingml = { workspace = true }
+ kurbo = { workspace = true, features = ["serde"] }
+--- a/craft-libs/crates/text/Cargo.toml
++++ b/craft-libs/crates/text/Cargo.toml
+@@ -28,7 +28,6 @@
+ unicode-bidi-mirroring = { version = "0.4.0", optional = true }
+ # `ui`: the canvas text editor, style and character panels and the spelling dialog, on craft-ui.
+ egui = { workspace = true, optional = true }
+-craft-ui = { workspace = true, optional = true }
+ craft-behavior = { workspace = true, optional = true }
+ craft-theme = { workspace = true, optional = true }
+ craft-host = { workspace = true, features = ["ui"], optional = true }
+@@ -39,105 +38,28 @@
+ # The refusal of a regular expression, as a kind the UI words itself (regex reports only text).
+ regex-syntax = { version = "0.8", optional = true }
+ # `font-picker`: the character controls open craft-font-manager's picker instead of a plain list.
+-craft-font-manager = { workspace = true, optional = true }
+ # `ui`: the spelling dialog's automation fields are JSON (craft-ui does not re-export serde_json).
+ serde_json = { workspace = true, optional = true }
+-
+-[dev-dependencies]
+-unicode-segmentation = "1.13"
+-craft-ui = { workspace = true, features = ["suite"] }
+ 
+ [[example]]
+ name = "hyphgen"
+ required-features = ["generator"]
+ 
+ [features]
+-suite = ["screen-testing", "craft-ui/suite"]
++suite = ["screen-testing"]
+ positioned = ["dep:kurbo"]
+ default = ["hyphen", "bidi", "segment"]
+-# Hyphenation points; English (bundled dictionary and patterns) needs no further feature.
+ hyphen = ["dep:hypher", "dep:miniz_oxide", "dep:unicode-general-category"]
+-# Bidirectional text: embedding levels, line reordering and mirroring (UAX #9).
+ bidi = ["dep:unicode-bidi", "dep:unicode-bidi-mirroring"]
+-# Find and replace (`find`, and `ui::find` with `ui`): Acrobat's, PowerPoint's and Word's
+-# matcher. Pulls regex (Word's wildcards and expressions compile to it); apps without a text
+-# search leave it off.
+ find = ["dep:regex", "dep:regex-syntax"]
+-# Spelling: a bundled English word list (SCOWL, deflated) with suggestions; user words from the app.
+ spell = ["dep:miniz_oxide"]
+-# The egui parts: `ui::editor` (canvas text editor on craft-ui's IME composer), `ui::style_panel`,
+-# `ui::character` and `ui::spelling`.
+-ui = ["dep:egui", "dep:craft-behavior", "dep:craft-ui", "dep:craft-theme", "dep:craft-host", "dep:craft-keymap", "dep:serde_json", "spell"]
+-# `ui::character` shows craft-font-manager's font picker (stars, recents, previews, filters)
+-# instead of a plain family list. Pulls the bundled font indexes; apps that only want the panels
+-# leave it off.
+-# The screen tests and the stories: the integration binary `it` and the stories registered in craft-ui's registry.
+-screen-testing = ["ui", "craft-ui/testing"]
+-font-picker = ["ui", "dep:craft-font-manager", "craft-font-manager/ui"]
+-# The dictionary writer (`hyphen::dict`) and pattern trainer (`hyphen::patgen`) used by
+-# examples/hyphgen.rs.
++ui = ["dep:egui", "dep:craft-behavior", "dep:craft-theme", "dep:craft-host", "dep:craft-keymap", "dep:serde_json", "spell"]
++screen-testing = ["ui"]
++font-picker = ["ui"]
+ generator = ["hyphen"]
+-# Line-break opportunities (UAX #14 with kinsoku) and grapheme-cluster emergency breaks; Thai, Lao,
+-# Khmer and Burmese words need their language feature.
+ segment = ["dep:unicode-linebreak", "dep:unicode-segmentation"]
+-# With `thai`, `lao`, `khmer` or `burmese`: find their words with ICU4X's LSTM models instead of its
+-# dictionaries. Much smaller (for web builds), slower to run, and its words differ slightly.
+ lstm = ["segment", "icu_segmenter?/lstm"]
+-# Each feature below adds the data for one more language: for `hyphen`, hypher's patterns (see
+-# NOTICE for their licenses; Slovak is `slovak-gpl`, outside `all-languages`); for `segment`, ICU4X's word data for Thai, Lao, Khmer and Burmese
+-# (one shared data set, Unicode License v3).
+-all-languages = [
+-    "afrikaans",
+-    "albanian",
+-    "assamese",
+-    "belarusian",
+-    "bengali",
+-    "bulgarian",
+-    "burmese",
+-    "catalan",
+-    "croatian",
+-    "czech",
+-    "danish",
+-    "dutch",
+-    "estonian",
+-    "finnish",
+-    "french",
+-    "galician",
+-    "georgian",
+-    "german",
+-    "greek",
+-    "gujarati",
+-    "hindi",
+-    "hungarian",
+-    "icelandic",
+-    "italian",
+-    "kannada",
+-    "khmer",
+-    "kurmanji",
+-    "lao",
+-    "latin",
+-    "lithuanian",
+-    "malayalam",
+-    "marathi",
+-    "mongolian",
+-    "norwegian",
+-    "oriya",
+-    "panjabi",
+-    "polish",
+-    "portuguese",
+-    "russian",
+-    "sanskrit",
+-    "serbian",
+-    "slovenian",
+-    "spanish",
+-    "swedish",
+-    "tamil",
+-    "telugu",
+-    "thai",
+-    "turkish",
+-    "turkmen",
+-    "ukrainian",
+-]
++all-languages = ["afrikaans", "albanian", "assamese", "belarusian", "bengali", "bulgarian", "burmese", "catalan", "croatian", "czech", "danish", "dutch", "estonian", "finnish", "french", "galician", "georgian", "german", "greek", "gujarati", "hindi", "hungarian", "icelandic", "italian", "kannada", "khmer", "kurmanji", "lao", "latin", "lithuanian", "malayalam", "marathi", "mongolian", "norwegian", "oriya", "panjabi", "polish", "portuguese", "russian", "sanskrit", "serbian", "slovenian", "spanish", "swedish", "tamil", "telugu", "thai", "turkish", "turkmen", "ukrainian"]
+ afrikaans = ["hyphen", "hypher/afrikaans"]
+ albanian = ["hyphen", "hypher/albanian"]
+ assamese = ["hyphen", "hypher/assamese"]
+@@ -176,10 +98,6 @@
+ russian = ["hyphen", "hypher/russian"]
+ sanskrit = ["hyphen", "hypher/sanskrit"]
+ serbian = ["hyphen", "hypher/serbian"]
+-# Slovak patterns are under the GPL, version 2 or later (hyph-sk.tex), unlike every other language
+-# here, so `all-languages` leaves them out. A build that enables this ships GPL-licensed data. Any
+-# other dependency that enables `hypher/slovak` (hypher's defaults do) embeds them too, through
+-# feature unification.
+ slovak-gpl = ["hyphen", "hypher/slovak"]
+ slovenian = ["hyphen", "hypher/slovenian"]
+ spanish = ["hyphen", "hypher/spanish"]
+@@ -193,3 +111,4 @@
+ khmer = ["segment", "dep:icu_segmenter"]
+ lao = ["segment", "dep:icu_segmenter"]
+ thai = ["segment", "dep:icu_segmenter"]
++
+--- a/craft-libs/crates/theme/Cargo.toml
++++ b/craft-libs/crates/theme/Cargo.toml
+@@ -18,8 +18,5 @@
+ log = "0.4"
+ serde_json = { workspace = true }
+ 
+-[dev-dependencies]
+-proptest = { workspace = true }
+-
+ [lints]
+ workspace = true
+--- a/craft-libs/crates/tracked/Cargo.toml
++++ b/craft-libs/crates/tracked/Cargo.toml
+@@ -18,6 +18,3 @@
+ # `Serialize` and `Deserialize` for `Tracked<T>`: saved as its value, loaded as a new source.
+ serde = ["dep:serde"]
+ 
+-[dev-dependencies]
+-# `#[derive(PlainData)]` in the doc tests.
+-craft-ui-macros = { workspace = true }
+--- a/craft-libs/crates/xml/Cargo.toml
++++ b/craft-libs/crates/xml/Cargo.toml
+@@ -15,5 +15,3 @@
+ thiserror = { workspace = true }
+ serde = { workspace = true, features = ["derive"] }
+ 
+-[dev-dependencies]
+-craft-testkit = { workspace = true }
+--- a/craft-libs/crates/zip/Cargo.toml
++++ b/craft-libs/crates/zip/Cargo.toml
+@@ -39,6 +39,3 @@
+ lenient-zstd = ["lenient", "dep:ruzstd"]
+ serde = ["dep:serde"]
+ 
+-[dev-dependencies]
+-craft-zip = { path = ".", features = ["test-support", "lenient-bzip2", "lenient-lzma", "lenient-zstd", "serde"] }
+-serde_json = { workspace = true }

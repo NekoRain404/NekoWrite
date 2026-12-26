@@ -1,0 +1,31 @@
+OK sha256 craft-libs-preview-limits.diff b483a5f73556a7feb32d8e4278ea1b02337a779344c4696bac5551f252376421
+OK sha256 deckcraft-render-fallible.diff 8d32fc2aeb9710715014649ebe67fb617cc44f4a685584e96160bc343e9cabd8
+OK sha256 deckcraft-preview-limits.diff 531e977f9b153da276da03df5960f38ee1946c17c93ceafae56262253cfdcbf0
+OK sha256 deckcraft-isolated-fonts.diff 1464bdee8cd8bf8a08469eb21102c683f405573af3ca39151201a91dc87422e4
+OK sha256 manifest.tsv c4867277723c9908a68a64b91b33431f73c2b77f9e911459bc084a86ac47ee1d
+manifest rows: 23
+OK manifest patch order: craft-libs-preview-limits.diff -> deckcraft-render-fallible.diff -> deckcraft-preview-limits.diff -> deckcraft-isolated-fonts.diff
+OK order=1 crates/drawingml/Cargo.toml lines=26/26 sha=aea442fb515b/aea442fb515b
+OK order=1 crates/drawingml/src/chart/chartex.rs lines=185/185 sha=b76579e90ac3/b76579e90ac3
+OK order=1 crates/drawingml/src/chart/read.rs lines=1092/1092 sha=950fded000d9/950fded000d9
+OK order=1 crates/drawingml/src/lib.rs lines=308/308 sha=4885e2eb00d6/4885e2eb00d6
+OK order=1 crates/opc/Cargo.toml lines=28/28 sha=ddf89a7046a4/ddf89a7046a4
+OK order=1 crates/opc/src/lib.rs lines=170/170 sha=b70ef730f8fc/b70ef730f8fc
+OK order=1 crates/opc/src/read.rs lines=395/395 sha=d9b004fefb3f/d9b004fefb3f
+OK order=1 crates/pptx/Cargo.toml lines=25/25 sha=fe0c668229d1/fe0c668229d1
+OK order=1 crates/pptx/src/lib.rs lines=1350/1350 sha=145ebfdb4065/145ebfdb4065
+OK order=1 crates/pptx/src/package.rs lines=94/94 sha=e3c39608efcd/e3c39608efcd
+OK order=1 crates/pptx/src/preview_diagrams.rs lines=214/214 sha=3b91b2d98ca2/3b91b2d98ca2
+OK order=1 crates/pptx/src/preview_limits.rs lines=385/385 sha=518dcd3144b2/518dcd3144b2
+OK order=1 crates/pptx/src/preview_parts.rs lines=237/237 sha=dacd258748e7/dacd258748e7
+OK order=1 crates/pptx/src/preview_scans.rs lines=329/329 sha=35e0347902b4/35e0347902b4
+OK order=1 crates/pptx/src/read.rs lines=1468/1468 sha=129f21b2888c/129f21b2888c
+OK order=1 crates/pptx/src/read/chart.rs lines=207/207 sha=6e6df24d8f51/6e6df24d8f51
+OK order=1 crates/pptx/src/read/shapes.rs lines=874/874 sha=1595573b00e1/1595573b00e1
+OK order=2 crates/render/Cargo.toml lines=34/34 sha=7fea0d878077/7fea0d878077
+OK order=2 crates/render/src/lib.rs lines=128/128 sha=fc5f897e949b/fc5f897e949b
+OK order=2 crates/render/src/slide.rs lines=275/275 sha=97ee59edfd53/97ee59edfd53
+OK order=3 crates/pptx/src/lib.rs lines=1306/1306 sha=ba8dcb60e240/ba8dcb60e240
+OK order=3 crates/pptx/src/preview.rs lines=123/123 sha=fb1440c86e58/fb1440c86e58
+OK order=4 crates/fonts/src/fontdb.rs lines=1816/1816 sha=fd020a0e439f/fd020a0e439f
+verification passed

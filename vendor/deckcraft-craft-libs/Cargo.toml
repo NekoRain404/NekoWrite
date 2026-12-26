@@ -1,0 +1,73 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/craft",
+  "crates/audio",
+  "crates/behavior",
+  "crates/cfb",
+  "crates/drawingml",
+  "crates/font-catalog",
+  "crates/host",
+  "crates/i18n",
+  "crates/keymap",
+  "crates/media",
+  "crates/metafile",
+  "crates/opc",
+  "crates/pptx",
+  "crates/text",
+  "crates/theme",
+  "crates/tracked",
+  "crates/ui-macros",
+  "crates/xml",
+  "crates/zip",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/storytold/craft-libs"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(craft_pdf_unicode_fixtures)"] }
+
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
+[workspace.lints.clippy]
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
+
+[workspace.dependencies]
+bitflags = "2"
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+craft-behavior = { path = "crates/behavior" }
+craft-drawingml = { path = "crates/drawingml" }
+craft-font-catalog = { path = "crates/font-catalog" }
+craft-host = { path = "crates/host" }
+craft-i18n = { path = "crates/i18n" }
+craft-keymap = { path = "crates/keymap" }
+craft-media = { path = "crates/media", default-features = false }
+craft-opc = { path = "crates/opc" }
+craft-text = { path = "crates/text" }
+craft-theme = { path = "crates/theme" }
+craft-tracked = { path = "crates/tracked" }
+craft-ui-macros = { path = "crates/ui-macros" }
+craft-xml = { path = "crates/xml" }
+craft-zip = { path = "crates/zip" }
+ecolor = { version = "0.37", default-features = false }
+egui = { version = "0.37", default-features = false }
+encoding_rs = "0.8"
+kurbo = "0.13"
+miniz_oxide = "0.8"
+rayon = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smallvec = "1"
+thiserror = "2"
+

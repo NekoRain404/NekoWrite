@@ -1,0 +1,64 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/anim",
+  "crates/color",
+  "crates/fonts",
+  "crates/geom",
+  "crates/model",
+  "crates/pptx",
+  "crates/render",
+  "crates/text",
+]
+
+[workspace.package]
+version = "0.20.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/storytold/deckcraft"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
+type_complexity = "allow"
+self_named_constructors = "allow"
+large_enum_variant = "allow"
+result_large_err = "allow"
+
+[workspace.dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+craft = { version = "0.1.0", path = "../deckcraft-craft-libs/crates/craft" }
+craft-audio = { version = "=0.1.0", default-features = false, features = ["opus-decode"], path = "../deckcraft-craft-libs/crates/audio" }
+craft-cfb = { version = "0.1.0", path = "../deckcraft-craft-libs/crates/cfb" }
+craft-drawingml = { version = "0.1.0", path = "../deckcraft-craft-libs/crates/drawingml" }
+craft-metafile = { version = "=0.1.0", path = "../deckcraft-craft-libs/crates/metafile" }
+craft-opc = { version = "0.1.0", path = "../deckcraft-craft-libs/crates/opc" }
+craft-pptx = { version = "0.1.0", path = "../deckcraft-craft-libs/crates/pptx" }
+craft-xml = { version = "0.1.0", path = "../deckcraft-craft-libs/crates/xml" }
+deckcraft-anim = { path = "crates/anim" }
+deckcraft-color = { path = "crates/color" }
+deckcraft-fonts = { path = "crates/fonts" }
+deckcraft-geom = { path = "crates/geom" }
+deckcraft-model = { path = "crates/model" }
+deckcraft-text = { path = "crates/text" }
+harfrust = "0.13"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "tiff", "bmp"] }
+kurbo = { version = "0.13", features = ["serde"] }
+log = "0.4"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+skrifa = "0.47"
+thiserror = "2"
+unicode-bidi = "0.3"
+unicode-linebreak = "0.1"
+unicode-segmentation = "1"
+vello_common = { version = "0.2", default-features = false }
+vello_cpu = "0.2"
+

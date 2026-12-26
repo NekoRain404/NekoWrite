@@ -1,0 +1,19 @@
+scratch=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nko-slides-vendor-landing
+CARGO_HOME=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/.spike-deckcraft/cargo-home
+CARGO_TARGET_DIR=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/apps/desktop/src-tauri/target/nko-slides-vendor-landing-target
+cargo metadata --locked --offline --format-version 1 --manifest-path Cargo.toml
+exit=0 elapsed_ms=73
+packages=236 registry=208 local=28
+local_names=craft,craft-audio,craft-behavior,craft-cfb,craft-drawingml,craft-font-catalog,craft-host,craft-i18n,craft-keymap,craft-media,craft-metafile,craft-opc,craft-pptx,craft-text,craft-theme,craft-tracked,craft-ui-macros,craft-xml,craft-zip,deckcraft-anim,deckcraft-color,deckcraft-fonts,deckcraft-geom,deckcraft-model,deckcraft-pptx,deckcraft-render,deckcraft-text,nekooffice-deckcraft-vendor-probe
+cargo check --locked --offline --workspace --manifest-path Cargo.toml
+exit=0 elapsed_ms=72
+last_line=    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+cargo run --locked --offline -p nekooffice-deckcraft-vendor-probe
+exit=0 elapsed_ms=230
+probe_output:
+preview: bytes=25747 slides=2 inflate_work=75575 limits=ok
+render: slide=1 240x135 pixels=129600 non_blank=true recovered=true
+inject_panic: slide_index=1 recovered=true
+deckcraft vendor probe passed
+scratch_lock_sha256_before=8b6caf79f8197da2f042291b4b940ce702d20935eabac3bde0f94a96514cc219
+scratch_lock_sha256_after=8b6caf79f8197da2f042291b4b940ce702d20935eabac3bde0f94a96514cc219

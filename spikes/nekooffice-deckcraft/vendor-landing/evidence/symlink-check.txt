@@ -1,0 +1,2 @@
+checked vendor/deckcraft and vendor/deckcraft-craft-libs
+symlinks=0 regular_files=1173

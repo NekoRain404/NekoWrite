@@ -1,0 +1,7 @@
+manifests_checked=29
+all manifests valid TOML, no references/, no git sources, no [patch.*], no dev-dependencies
+all relative path deps resolve inside vendor/; deckcraft craft-libs paths use ../deckcraft-craft-libs/
+craft facade optional deps = craft-font-catalog/craft-keymap/craft-text; features font-catalog/keymap/text present
+craft-text has no craft-ui/craft-font-manager dep or feature tokens
+features retained: deckcraft-render panic-injection; craft-opc/drawingml/pptx preview-metrics
+PASS

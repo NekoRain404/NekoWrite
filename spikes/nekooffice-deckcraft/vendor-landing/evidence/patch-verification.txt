@@ -1,0 +1,14 @@
+patch-verification stages (all exit 0, see evidence files):
+  patch-pins.txt: 4 patch SHA-256 + manifest.tsv SHA-256 match approved values
+  patch-before.txt: all 23 manifest rows before_lines/before_sha256 matched extracted archive
+  patch-after-order1..4.txt + patch-after-all.txt: all 23 after_lines/after_sha256 matched after patch -p1
+  patch-apply.log: manifest patch order craft-libs -> render-fallible -> deckcraft-preview-limits -> isolated-fonts
+  post-trim non-Cargo.toml patched targets still match manifest after_sha256: 19/19
+  post-trim Cargo.toml targets rewritten by manifest prep (expected): 4
+    crates/drawingml/Cargo.toml: after_patch_lines=26 final_lines=23 final_equals_after_sha=false
+    crates/opc/Cargo.toml: after_patch_lines=28 final_lines=24 final_equals_after_sha=false
+    crates/pptx/Cargo.toml: after_patch_lines=25 final_lines=25 final_equals_after_sha=true
+    crates/render/Cargo.toml: after_patch_lines=34 final_lines=32 final_equals_after_sha=false
+  .rs files compared against post-patch snapshot (sha256sum -c): 957 files, mismatches=0
+  .rs files cross-checked against patched-slides-preview/build: compared=957, mismatches=0
+PASS

@@ -1,0 +1,31 @@
+OK sha256 craft-libs-preview-limits.diff b483a5f73556a7feb32d8e4278ea1b02337a779344c4696bac5551f252376421
+OK sha256 deckcraft-render-fallible.diff 8d32fc2aeb9710715014649ebe67fb617cc44f4a685584e96160bc343e9cabd8
+OK sha256 deckcraft-preview-limits.diff 531e977f9b153da276da03df5960f38ee1946c17c93ceafae56262253cfdcbf0
+OK sha256 deckcraft-isolated-fonts.diff 1464bdee8cd8bf8a08469eb21102c683f405573af3ca39151201a91dc87422e4
+OK sha256 manifest.tsv c4867277723c9908a68a64b91b33431f73c2b77f9e911459bc084a86ac47ee1d
+manifest rows: 23
+OK manifest patch order: craft-libs-preview-limits.diff -> deckcraft-render-fallible.diff -> deckcraft-preview-limits.diff -> deckcraft-isolated-fonts.diff
+OK order=1 crates/drawingml/Cargo.toml lines=22/22 sha=54ae60ab94ee/54ae60ab94ee
+OK order=1 crates/drawingml/src/chart/chartex.rs lines=184/184 sha=09d454e8cd68/09d454e8cd68
+OK order=1 crates/drawingml/src/chart/read.rs lines=1091/1091 sha=e00bd5c64a68/e00bd5c64a68
+OK order=1 crates/drawingml/src/lib.rs lines=282/282 sha=5a6d888bd596/5a6d888bd596
+OK order=1 crates/opc/Cargo.toml lines=26/26 sha=c6554949784d/c6554949784d
+OK order=1 crates/opc/src/lib.rs lines=142/142 sha=2ca6e442aeaf/2ca6e442aeaf
+OK order=1 crates/opc/src/read.rs lines=360/360 sha=1a761b5fb8fe/1a761b5fb8fe
+OK order=1 crates/pptx/Cargo.toml lines=21/21 sha=2ff5d0f617b5/2ff5d0f617b5
+OK order=1 crates/pptx/src/lib.rs lines=1250/1250 sha=2c0c67ca61c5/2c0c67ca61c5
+OK order=1 crates/pptx/src/package.rs lines=90/90 sha=4a83ed3673c9/4a83ed3673c9
+OK absent crates/pptx/src/preview_diagrams.rs (order 1)
+OK absent crates/pptx/src/preview_limits.rs (order 1)
+OK absent crates/pptx/src/preview_parts.rs (order 1)
+OK absent crates/pptx/src/preview_scans.rs (order 1)
+OK order=1 crates/pptx/src/read.rs lines=1366/1366 sha=45e6b827b448/45e6b827b448
+OK order=1 crates/pptx/src/read/chart.rs lines=193/193 sha=2556f59a2a37/2556f59a2a37
+OK order=1 crates/pptx/src/read/shapes.rs lines=851/851 sha=ea13ff2cf8e1/ea13ff2cf8e1
+OK order=2 crates/render/Cargo.toml lines=30/30 sha=5b0bc7cc880f/5b0bc7cc880f
+OK order=2 crates/render/src/lib.rs lines=126/126 sha=b2575603fe88/b2575603fe88
+OK order=2 crates/render/src/slide.rs lines=231/231 sha=3d780f16eb33/3d780f16eb33
+OK order=3 crates/pptx/src/lib.rs lines=1298/1298 sha=876e907779cd/876e907779cd
+OK absent crates/pptx/src/preview.rs (order 3)
+OK order=4 crates/fonts/src/fontdb.rs lines=1820/1820 sha=762222495e2f/762222495e2f
+verification passed

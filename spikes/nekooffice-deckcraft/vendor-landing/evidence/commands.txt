@@ -1,0 +1,109 @@
+NKO-010/301 Slides vendored dependency landing — command record
+All commands run from repository root (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite)
+unless noted. No reference worktree/HEAD, no root Cargo.toml/Cargo.lock, no crates/apps/docs,
+no spikes/nekooffice-deckcraft/vendor-probe change; no commit.
+
+1. Extraction (fixed revisions; git archive only, no worktree/HEAD write):
+   git -C references/nekooffice/deckcraft archive cf4aeb02a34afd3d2a900f551ec5d454497c9920 \
+     crates/anim crates/color crates/fonts crates/geom crates/model crates/pptx crates/render crates/text \
+     LICENSE-APACHE LICENSE-MIT NOTICE ATTRIBUTION.md licenses \
+     | tar -x -C vendor/deckcraft
+   exit 0
+   git -C references/nekooffice/craft-libs archive c7f3ca30aba60683533097983e3a3a18eace6348 \
+     crates/craft crates/audio crates/behavior crates/cfb crates/drawingml crates/font-catalog \
+     crates/host crates/i18n crates/keymap crates/media crates/metafile crates/opc crates/pptx \
+     crates/text crates/theme crates/tracked crates/ui-macros crates/xml crates/zip \
+     LICENSE-APACHE LICENSE-MIT NOTICE ATTRIBUTION.md licenses \
+     | tar -x -C vendor/deckcraft-craft-libs
+   exit 0
+   After extraction: 1166 files, 0 symlinks.
+
+2. Patch pins and pre-patch manifest state:
+   python3 spikes/nekooffice-deckcraft/vendor-landing/scripts/verify_patch_manifest.py --stage pins
+   exit 0 -> evidence/patch-pins.txt
+   python3 spikes/nekooffice-deckcraft/vendor-landing/scripts/verify_patch_manifest.py --stage before
+   exit 0 -> evidence/patch-before.txt (23/23 manifest rows before_lines/before_sha256 matched)
+
+3. Patch application in manifest order (no -b / no backup; no .rej/.orig):
+   patch -p1 --batch --forward -d vendor/deckcraft-craft-libs \
+     < spikes/nekooffice-deckcraft/patched-slides-preview/patches/craft-libs-preview-limits.diff
+   exit 0; verify --stage after --order 1 exit 0 -> evidence/patch-after-order1.txt
+   patch -p1 --batch --forward -d vendor/deckcraft \
+     < spikes/nekooffice-deckcraft/patched-slides-preview/patches/deckcraft-render-fallible.diff
+   exit 0; verify --stage after --order 2 exit 0 -> evidence/patch-after-order2.txt
+   patch -p1 --batch --forward -d vendor/deckcraft \
+     < spikes/nekooffice-deckcraft/patched-slides-preview/patches/deckcraft-preview-limits.diff
+   exit 0; verify --stage after --order 3 exit 0 -> evidence/patch-after-order3.txt
+   patch -p1 --batch --forward -d vendor/deckcraft \
+     < spikes/nekooffice-deckcraft/patched-slides-preview/patches/deckcraft-isolated-fonts.diff
+   exit 0; verify --stage after --order 4 exit 0 -> evidence/patch-after-order4.txt
+   python3 .../verify_patch_manifest.py --stage after
+   exit 0 -> evidence/patch-after-all.txt (23/23 after_lines/after_sha256 matched)
+   patch log: evidence/patch-apply.log
+
+4. Snapshot post-patch .rs hashes, then trim manifests:
+   find vendor/deckcraft vendor/deckcraft-craft-libs -type f -name "*.rs" -print0 \
+     | LC_ALL=C sort -z | xargs -0 sha256sum > evidence/post-patch-rs.sha256
+   exit 0 (957 .rs files)
+   python3 spikes/nekooffice-deckcraft/vendor-landing/scripts/prepare_vendor.py
+   exit 0, output: "prepared: deckcraft crates=8 deps=28; craft-libs crates=19 deps=26"
+   -> evidence/prepare-vendor.log
+   sha256sum -c evidence/post-patch-rs.sha256
+   exit 0 (957/957 OK) -> evidence/rs-integrity.txt
+
+5. Evidence collection / validation:
+   python3 spikes/nekooffice-deckcraft/vendor-landing/scripts/collect_evidence.py
+   exit 0, output: "evidence collected: files=1173 bytes=16934543 closure_rows=27 manifest_tables=29"
+   -> evidence/collect-evidence.log, vendor-files.sha256, vendor-whitelist.tsv,
+      vendor-closure.tsv, vendor-probe-comparison.tsv, vendor-counts.txt,
+      manifest-validation.txt, patch-verification.txt, local-package-edges.tsv,
+      manifest-diff/*
+   sha256sum -c spikes/nekooffice-deckcraft/vendor-landing/evidence/vendor-files.sha256
+   exit 0 (1173/1173 OK) -> evidence/vendor-files-check.txt
+   python3 tomllib parse of 29 manifests -> evidence/toml-parse.txt (parsed_ok=29), exit 0
+   grep -RInE "references/|git[[:space:]]*=" ... --include Cargo.toml: 0 matches
+   grep -RIn "patch.crates-io" ... --include Cargo.toml: 0 matches
+   grep -RIn "dev-dependencies" ... --include Cargo.toml: 0 matches
+   -> evidence/grep-checks.txt
+   find vendor/deckcraft vendor/deckcraft-craft-libs -type l | wc -l -> 0
+   -> evidence/symlink-check.txt
+
+6. Offline build / metadata validation in scratch under ignored target/:
+   SCRATCH=$PWD/apps/desktop/src-tauri/target/nko-slides-vendor-landing
+   (copy of vendor/deckcraft + vendor/deckcraft-craft-libs; probe copied from
+    spikes/nekooffice-deckcraft/vendor-probe/probe with craft-opc path switched to
+    ../vendor/deckcraft-craft-libs/crates/opc; probe lock copied:
+    sha256=8b6caf79f8197da2f042291b4b940ce702d20935eabac3bde0f94a96514cc219)
+   export CARGO_HOME=$PWD/references/nekooffice/.spike-deckcraft/cargo-home
+   export CARGO_TARGET_DIR=$PWD/apps/desktop/src-tauri/target/nko-slides-vendor-landing-target
+   export CARGO_INCREMENTAL=0
+   cargo metadata --locked --offline --format-version 1 --manifest-path "$SCRATCH/Cargo.toml"
+   exit 0 (236 packages: 208 registry + 28 local) -> evidence/offline-metadata.{json,log}
+   cargo check --locked --offline --workspace --manifest-path "$SCRATCH/Cargo.toml"
+   exit 0 -> evidence/offline-check.log
+   cargo run --locked --offline --manifest-path "$SCRATCH/Cargo.toml" \
+     -p nekooffice-deckcraft-vendor-probe
+   exit 0 -> evidence/offline-probe-run.log
+   (probe output: preview bytes=25747 slides=2 inflate_work=75575 limits=ok;
+    render slide=1 240x135 pixels=129600 non_blank=true recovered=true;
+    inject_panic slide_index=1 recovered=true; "deckcraft vendor probe passed")
+   summary: evidence/offline-validation.txt; lock sha before/after unchanged
+   First fresh-target check on empty target took 16.4s (subsequent cached check 0.07s).
+   Host ~/.cargo was not used; references/ cache already held all 208 registry crates.
+
+7. Cross-checks (read-only):
+   All 957 .rs files compared byte-for-byte against patched-slides-preview/build: 0 mismatches
+   (recorded in evidence/patch-verification.txt; no .rs was modified by manifest prep).
+   local-package-edges.tsv (61 edges) equals vendor-probe edges after
+   vendor/craft-libs/ -> vendor/deckcraft-craft-libs/ rename -> evidence/local-edges-vs-vendor-probe.txt
+   sha256sum -c evidence/post-patch-rs.sha256 after all steps: exit 0 (957 OK)
+   Script SHA-256 list: evidence/script-sha256.txt
+
+8. Non-modification checks:
+   git -C references/nekooffice/deckcraft status --short -> empty
+   git -C references/nekooffice/craft-libs status --short -> empty
+   git -C references/nekooffice/deckcraft rev-parse HEAD -> cf4aeb02a34afd3d2a900f551ec5d454497c9920
+   git -C references/nekooffice/craft-libs rev-parse HEAD -> 05318ebacf84b129d06c6c0eef35dc69b5578032 (unchanged)
+   No edits to vendor/craft-libs (Writer c09cc994), vendor/wordcraft, root Cargo.toml/Cargo.lock,
+   crates/**, apps/**, docs/**, spikes/nekooffice-deckcraft/vendor-probe/**
+   No commit made. Scratch workspace under apps/desktop/src-tauri/target/ may be removed.

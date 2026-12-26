@@ -1,0 +1,10 @@
+OK sha256 craft-libs-preview-limits.diff b483a5f73556a7feb32d8e4278ea1b02337a779344c4696bac5551f252376421
+OK sha256 deckcraft-render-fallible.diff 8d32fc2aeb9710715014649ebe67fb617cc44f4a685584e96160bc343e9cabd8
+OK sha256 deckcraft-preview-limits.diff 531e977f9b153da276da03df5960f38ee1946c17c93ceafae56262253cfdcbf0
+OK sha256 deckcraft-isolated-fonts.diff 1464bdee8cd8bf8a08469eb21102c683f405573af3ca39151201a91dc87422e4
+OK sha256 manifest.tsv c4867277723c9908a68a64b91b33431f73c2b77f9e911459bc084a86ac47ee1d
+manifest rows: 23
+OK manifest patch order: craft-libs-preview-limits.diff -> deckcraft-render-fallible.diff -> deckcraft-preview-limits.diff -> deckcraft-isolated-fonts.diff
+OK order=3 crates/pptx/src/lib.rs lines=1306/1306 sha=ba8dcb60e240/ba8dcb60e240
+OK order=3 crates/pptx/src/preview.rs lines=123/123 sha=fb1440c86e58/fb1440c86e58
+verification passed

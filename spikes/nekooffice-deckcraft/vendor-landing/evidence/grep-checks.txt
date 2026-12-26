@@ -1,0 +1,6 @@
+grep -RInE "references/|git[[:space:]]*=" vendor/deckcraft vendor/deckcraft-craft-libs --include Cargo.toml
+matches=0 exit=1(no match)
+grep -RIn "patch.crates-io" vendor/deckcraft vendor/deckcraft-craft-libs --include Cargo.toml
+matches=0 exit=1(no match)
+grep -RIn "dev-dependencies" vendor/deckcraft vendor/deckcraft-craft-libs --include Cargo.toml
+matches=0 exit=1(no match)

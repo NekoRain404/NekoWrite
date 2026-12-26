@@ -1,0 +1,3 @@
+ea8ba4b16bbe6e4c0b2d42a00c241b46eac897049bdf67564a5a8f5b7781241e  spikes/nekooffice-deckcraft/vendor-landing/scripts/collect_evidence.py
+239d6567e7851f7a227fe0ca3e5eb182c2f324cbe1da33db47ffff4806cf63d5  spikes/nekooffice-deckcraft/vendor-landing/scripts/prepare_vendor.py
+4406f304740a9a66f552ae39eed60029c3d7e68d8827246e5906d44d5eb95d2f  spikes/nekooffice-deckcraft/vendor-landing/scripts/verify_patch_manifest.py

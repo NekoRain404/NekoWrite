@@ -1,0 +1,4 @@
+path	original_bytes	vendor_bytes	reason
+deckcraft/crates/fonts/Cargo.toml	690	574	strip-dev-dependencies
+deckcraft/crates/pptx/Cargo.toml	964	642	strip-dev-dependencies
+deckcraft/crates/render/Cargo.toml	952	919	strip-dev-dependencies;patch-deckcraft-render-fallible

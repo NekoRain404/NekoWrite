@@ -1,0 +1,2 @@
+packages=236 registry=208 local=28
+local_names=craft,craft-audio,craft-behavior,craft-cfb,craft-drawingml,craft-font-catalog,craft-host,craft-i18n,craft-keymap,craft-media,craft-metafile,craft-opc,craft-pptx,craft-text,craft-theme,craft-tracked,craft-ui-macros,craft-xml,craft-zip,deckcraft-anim,deckcraft-color,deckcraft-fonts,deckcraft-geom,deckcraft-model,deckcraft-pptx,deckcraft-render,deckcraft-text,nekooffice-deckcraft-vendor-probe

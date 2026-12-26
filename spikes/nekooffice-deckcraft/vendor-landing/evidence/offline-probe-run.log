@@ -1,0 +1,6 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running `apps/desktop/src-tauri/target/nko-slides-vendor-landing-target/debug/nekooffice-deckcraft-vendor-probe`
+preview: bytes=25747 slides=2 inflate_work=75575 limits=ok
+render: slide=1 240x135 pixels=129600 non_blank=true recovered=true
+inject_panic: slide_index=1 recovered=true
+deckcraft vendor probe passed
