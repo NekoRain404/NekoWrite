@@ -779,6 +779,10 @@ fn navigating_away_during_confirm_clears_prepared_and_restores_home() -> Result<
 
 #[path = "tex_project/advanced.rs"]
 mod advanced;
+#[path = "tex_project/member.rs"]
+mod member;
+#[path = "tex_project/member_save.rs"]
+mod member_save;
 #[path = "tex_project/save.rs"]
 mod save;
 #[path = "tex_project/save_conflicts.rs"]

@@ -599,3 +599,32 @@ fn non_utf8_project_root_reads_main_and_matches_existing_baseline() {
         ExistingFileCheckOutcome::MatchesBaseline
     );
 }
+
+#[test]
+fn nested_non_main_member_read_and_baseline_check_work() {
+    let fixture = project("nested-member");
+    let raw = b"\\section{Member}\r\n";
+    fixture.write("chapters/nested/extra.tex", raw);
+    fixture.write("chapters/Upper.TEX", b"UPPER");
+    let port = LinuxTexProjectPort::new();
+    let snapshot = snapshot(&port, &fixture);
+    let root = root_path(&fixture);
+    for (rel, bytes) in [
+        ("chapters/nested/extra.tex", raw.as_slice()),
+        ("chapters/Upper.TEX", b"UPPER".as_slice()),
+    ] {
+        let request = main_request(&snapshot, &root, rel);
+        let file = match port.read_main(&request, &CancelFlag::new()) {
+            TexProjectMainOutcome::Main(file) => file,
+            other => panic!("expected member {rel}, got {other:?}"),
+        };
+        assert_eq!(file.bytes(), bytes);
+        let target = SelectedFileTarget::new_tex(fixture.path(rel).into_os_string()).unwrap();
+        let check = ExistingFileCheckRequest::new(target, file.baseline().clone(), 1).unwrap();
+        assert_eq!(
+            LinuxExistingFilePort::new().check_existing(&check, &CancelFlag::new()),
+            ExistingFileCheckOutcome::MatchesBaseline,
+            "{rel}"
+        );
+    }
+}

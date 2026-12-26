@@ -564,4 +564,12 @@ pub enum MessageId {
     TexProjectConfigTooLarge,
     TexProjectMainMissing,
     TexProjectMainUnsafe,
+    TexProjectMemberReading,
+    TexProjectMemberStateChanged,
+    TexProjectMemberMissing,
+    TexProjectMemberUnsafe,
+    TexProjectMemberPermission,
+    TexProjectMemberUnsupported,
+    TexProjectMemberChanged,
+    TexProjectMemberFailed,
 }

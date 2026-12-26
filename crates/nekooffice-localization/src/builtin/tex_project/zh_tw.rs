@@ -68,5 +68,31 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             TexProjectMainUnsafe,
             "設定的主檔案不是專案內的安全一般檔案；未開啟專案分頁。",
         ),
+        RawMessage::plain(TexProjectMemberReading, "正在開啟專案檔案…"),
+        RawMessage::plain(
+            TexProjectMemberStateChanged,
+            "視窗狀態已改變，檔案未開啟；未新增分頁。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberMissing,
+            "專案資料夾或檔案已不存在；未新增分頁。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberUnsafe,
+            "該檔案不是專案內的安全一般檔案；未新增分頁。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberPermission,
+            "無法讀取該檔案：權限被拒絕；未新增分頁。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberUnsupported,
+            "此系統無法安全讀取專案檔案；未新增分頁。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberChanged,
+            "開啟期間專案或檔案發生變化；未新增分頁，請重試。",
+        ),
+        RawMessage::plain(TexProjectMemberFailed, "無法開啟專案檔案；未新增分頁。"),
     ]
 }

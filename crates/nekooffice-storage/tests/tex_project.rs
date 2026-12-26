@@ -186,3 +186,13 @@ fn port_is_object_safe_and_fail_closed_default_shape() {
         TexProjectSnapshotOutcome::Refused(TexProjectSnapshotRefusal::Unavailable)
     );
 }
+
+#[test]
+fn root_identity_debug_hides_numeric_values() {
+    let identity = TexProjectRootIdentity::new(91, 92, 93, 0o40700);
+    let debug = format!("{identity:?}");
+    assert_eq!(debug, "TexProjectRootIdentity(..)");
+    for bad in ["91", "92", "93", "40700"] {
+        assert!(!debug.contains(bad), "{debug}");
+    }
+}

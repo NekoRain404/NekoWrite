@@ -57,10 +57,11 @@ impl NoteUi {
         self.tex_project_confirm_visible()
     }
 
-    fn project_state_changed_untracked(&self) -> bool {
+    /// Shared operation guard kept verbatim for the project confirm flow and
+    /// reused by member activation/completion. Does not include Home/navigation.
+    pub(crate) fn shared_operation_changed_untracked(&self) -> bool {
         self.prompt_live_untracked()
             || self.panel_open.get_untracked()
-            || self.view.get_untracked().active != ActiveView::Page(Page::Home)
             || self.trash_reservation_active()
             || self.trash_panel_busy_untracked()
             || self
@@ -71,6 +72,11 @@ impl NoteUi {
             || self.history_restore_pending.get_untracked()
             || self.rename_open.get_untracked().is_some()
             || self.rename_composing.get_untracked()
+    }
+
+    fn project_state_changed_untracked(&self) -> bool {
+        self.view.get_untracked().active != ActiveView::Page(Page::Home)
+            || self.shared_operation_changed_untracked()
     }
 
     fn confirm_context_current_untracked(&self) -> bool {
@@ -119,6 +125,11 @@ impl NoteUi {
     }
 
     pub(crate) fn begin_open_tex_folder(&self) {
+        // A member read owns the global open/lease channel; reject without
+        // touching the confirm flow.
+        if self.tex_project_member_reading_untracked() {
+            return;
+        }
         if self.trash_reservation_active() || self.trash_panel_busy_untracked() {
             self.set_trash_busy_status();
             return;
@@ -351,8 +362,17 @@ pub(crate) fn bind_confirm_guard(note: NoteUi) {
             note.history_restore_pending.get(),
             note.rename_open.get(),
             note.rename_composing.get(),
+            note.search_open.get(),
+            note.palette_open.get(),
+            note.history_open.get(),
+            note.history_phase.get(),
+            note.trash_open.get(),
+            note.tex_project_member.with(|ui| {
+                let _ = (ui.phase.get(), ui.status.get(), ui.error.get());
+            }),
         );
         note.guard_tex_project_confirm();
+        note.guard_tex_project_member();
     });
 }
 

@@ -4,8 +4,9 @@
 //! main file independently.
 
 use nekooffice_docs::{
-    CloseProgress, OpenId, OpenResult, Refusal, SaveTargetId, Workspace, WriterFormat,
+    ActiveView, CloseProgress, OpenId, OpenResult, Refusal, SaveTargetId, Workspace, WriterFormat,
 };
+use nekooffice_platform::SelectedFileTarget;
 use nekooffice_tex::TexSource;
 
 use super::note_session::{BoundTarget, NoteSession};
@@ -20,14 +21,85 @@ impl NoteSession {
         source: TexSource,
         binding: TexProjectMainBinding,
     ) -> Result<OpenId, NoteError> {
-        self.open_tex_project_with_binder(baseline, source, binding, |workspace, open, target| {
-            workspace.bind_save_target(open, target)
-        })
+        let title = baseline.title().to_owned();
+        self.open_tex_project_with_binder(
+            baseline,
+            title,
+            source,
+            binding,
+            |workspace, open, target| workspace.bind_save_target(open, target),
+        )
+    }
+
+    /// Open a project member as a bound TeX tab using the origin tab's same
+    /// baseline Arc. A target already bound to another TeX tab is refused
+    /// before any identity allocation or workspace mutation.
+    pub(crate) fn open_tex_project_member(
+        &mut self,
+        baseline: TexProjectBaselineView,
+        title: String,
+        source: TexSource,
+        binding: TexProjectMainBinding,
+    ) -> Result<OpenId, NoteError> {
+        self.can_begin_open()?;
+        if let Some(existing) = self.select_bound_tex_open_for_target(binding.target()) {
+            return Err(NoteError::OpenRejected(OpenResult::AlreadyOpen(existing)));
+        }
+        self.open_tex_project_with_binder(
+            baseline,
+            title,
+            source,
+            binding,
+            |workspace, open, target| workspace.bind_save_target(open, target),
+        )
+    }
+
+    /// Deterministic selection among bound TeX tabs whose raw target equals
+    /// `target`: active tab if it matches, else lowest display number then
+    /// lowest OpenId. Raw bytes only; no normalization or case folding.
+    pub(crate) fn select_bound_tex_open_for_target(
+        &self,
+        target: &SelectedFileTarget,
+    ) -> Option<OpenId> {
+        let active = match self.workspace.active() {
+            ActiveView::Document(open) => Some(open),
+            ActiveView::Page(_) => None,
+        };
+        let mut best: Option<(u64, OpenId)> = None;
+        for (open, tab) in &self.tex_tabs {
+            let matches = tab
+                .bound_target
+                .as_ref()
+                .is_some_and(|bound| bound.target.as_os_str() == target.as_os_str());
+            if !matches {
+                continue;
+            }
+            if active == Some(*open) {
+                return Some(*open);
+            }
+            let candidate = (tab.display, *open);
+            if best.is_none_or(|current| candidate < current) {
+                best = Some(candidate);
+            }
+        }
+        best.map(|(_, open)| open)
+    }
+
+    pub(crate) fn tex_project_bound_target_matches(
+        &self,
+        open: OpenId,
+        target: &SelectedFileTarget,
+    ) -> bool {
+        self.tex_tabs
+            .get(&open)
+            .and_then(|tab| tab.bound_target.as_ref())
+            .is_some_and(|bound| bound.target.as_os_str() == target.as_os_str())
     }
 
     fn open_tex_project_with_binder<F>(
         &mut self,
         baseline: TexProjectBaselineView,
+        title: String,
         source: TexSource,
         binding: TexProjectMainBinding,
         bind: F,
@@ -47,7 +119,6 @@ impl NoteSession {
                 existing.open,
             )));
         }
-        let title = baseline.title().to_owned();
         let target_id = SaveTargetId::new(format!("tex-project:{next_document}"));
         match self
             .workspace
@@ -97,151 +168,5 @@ impl NoteSession {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::fs;
-    use std::os::unix::fs::PermissionsExt;
-    use std::path::PathBuf;
-    use std::sync::atomic::{AtomicU64, Ordering};
-
-    use super::NoteSession;
-    use crate::note::tex_project::{
-        TexProjectBaseline, TexProjectBaselineView, TexProjectMainBinding,
-    };
-    use crate::note::{NoteError, NoteSeed};
-    use nekooffice_docs::{DocumentId, OpenResult, Refusal, SaveTargetId, WriterFormat};
-    use nekooffice_platform::{
-        CancelFlag, LinuxSelectedFilePort, SelectedFilePort, SelectedFileTarget,
-        SelectedFileWriteRequest,
-    };
-    use nekooffice_tex::TexSource;
-
-    static NEXT: AtomicU64 = AtomicU64::new(1);
-
-    fn baseline() -> TexProjectBaselineView {
-        TexProjectBaselineView::new(TexProjectBaseline::new(
-            Vec::new(),
-            "main.tex".to_owned(),
-            "main.tex".to_owned(),
-            false,
-        ))
-    }
-
-    fn binding() -> TexProjectMainBinding {
-        let base = std::env::var_os("CARGO_TARGET_DIR")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../apps/desktop/src-tauri/target")
-            })
-            .join("nko-tex-project-session");
-        fs::create_dir_all(&base).expect("binding dir");
-        fs::set_permissions(&base, fs::Permissions::from_mode(0o700)).expect("binding mode");
-        let path = base.join(format!(
-            "main-{}-{}.tex",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        let target = SelectedFileTarget::new_tex(path.as_os_str().to_os_string()).expect("target");
-        let request =
-            SelectedFileWriteRequest::new(target.clone(), b"body".to_vec(), 1).expect("request");
-        let creation =
-            LinuxSelectedFilePort::new().write_new_file_with_baseline(&request, &CancelFlag::new());
-        let file_baseline = creation.created_baseline().cloned().expect("real baseline");
-        let _ = fs::remove_file(&path);
-        TexProjectMainBinding::new(target, file_baseline)
-    }
-
-    #[test]
-    fn success_binds_project_main_target_and_baseline() {
-        let mut session = NoteSession::new(NoteSeed::default());
-        let binding = binding();
-        let debug = format!("{binding:?}");
-        assert!(debug.contains("target_len"));
-        assert!(debug.contains("CreatedFileBaseline("));
-        assert!(!debug.contains("nko-tex-project-session"));
-        assert!(!debug.contains("main-"));
-        let expected_target = binding.target().clone();
-        let expected_baseline = binding.baseline().clone();
-        let open = session
-            .open_tex_project(baseline(), TexSource::from_bytes(b"body").unwrap(), binding)
-            .expect("open");
-        let snapshot = session.workspace.snapshot(open).expect("snapshot");
-        assert_eq!(
-            snapshot.target,
-            Some(SaveTargetId::new("tex-project:1".to_owned()))
-        );
-        assert!(!snapshot.dirty);
-        let tab = &session.tex_tabs[&open];
-        let bound = tab.bound_target.as_ref().expect("bound");
-        assert_eq!(
-            bound.target_id,
-            SaveTargetId::new("tex-project:1".to_owned())
-        );
-        assert_eq!(bound.target, expected_target);
-        assert_eq!(bound.baseline.as_ref(), Some(&expected_baseline));
-        assert!(tab.project.is_some());
-        assert_eq!(session.next_document_seq, 1);
-        assert_eq!(session.next_display_number, 1);
-        assert!(session.disk_paths.is_empty());
-        assert!(session.disk_objects.is_empty());
-        assert!(session.disk_documents.is_empty());
-    }
-
-    #[test]
-    fn already_open_input_pending_and_prompt_are_refused_without_identity_change() {
-        let mut session = NoteSession::new(NoteSeed::default());
-        let sentinel = match session.workspace.open_document(
-            DocumentId::new("tex-1"),
-            "Sentinel",
-            WriterFormat::Tex,
-        ) {
-            OpenResult::Opened(open) => open,
-            other => panic!("sentinel: {other:?}"),
-        };
-        session.next_document_seq = 0;
-        let before = session.next_display_number;
-        let error = session
-            .open_tex_project(baseline(), TexSource::from_bytes(b"x").unwrap(), binding())
-            .expect_err("already open");
-        assert!(matches!(
-            error,
-            NoteError::OpenRejected(OpenResult::AlreadyOpen(_))
-        ));
-        assert_eq!(session.next_display_number, before);
-        let _ = sentinel;
-
-        let mut session = NoteSession::new(NoteSeed::default());
-        let open = session.new_tex().expect("tex");
-        let generation = session.mount_editor(open).expect("mount");
-        let _ = session
-            .tex_composition_started(open, generation)
-            .expect("composition");
-        let error = session
-            .open_tex_project(baseline(), TexSource::from_bytes(b"x").unwrap(), binding())
-            .expect_err("input pending");
-        assert!(matches!(error, NoteError::InputPending(_)));
-    }
-
-    #[test]
-    fn bind_failure_closes_workspace_tab_without_advancing_identity() {
-        let mut session = NoteSession::new(NoteSeed::default());
-        let before_document = session.next_document_seq;
-        let before_display = session.next_display_number;
-        let error = session
-            .open_tex_project_with_binder(
-                baseline(),
-                TexSource::from_bytes(b"x").unwrap(),
-                binding(),
-                |_workspace, open, _target| Err(Refusal::SaveTargetMismatch(open)),
-            )
-            .expect_err("bind failure");
-        assert!(matches!(
-            error,
-            NoteError::Refused(Refusal::SaveTargetMismatch(_))
-        ));
-        assert!(session.workspace.tabs().is_empty());
-        assert!(session.tex_tabs.is_empty());
-        assert_eq!(session.next_document_seq, before_document);
-        assert_eq!(session.next_display_number, before_display);
-    }
-}
+#[path = "note_session_tex_project_tests.rs"]
+mod tests;

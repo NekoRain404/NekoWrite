@@ -83,5 +83,37 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             TexProjectMainUnsafe,
             "設定されたメインファイルはプロジェクト内の安全な通常ファイルではありません。プロジェクトタブは開かれていません。",
         ),
+        RawMessage::plain(
+            TexProjectMemberReading,
+            "プロジェクトファイルを開いています…",
+        ),
+        RawMessage::plain(
+            TexProjectMemberStateChanged,
+            "ウィンドウの状態が変わったため、ファイルは開かれませんでした。タブは追加されていません。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberMissing,
+            "プロジェクトフォルダーまたはファイルが見つかりません。タブは追加されていません。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberUnsafe,
+            "このファイルはプロジェクト内の安全な通常ファイルではありません。タブは追加されていません。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberPermission,
+            "ファイルを読み込めませんでした（権限が拒否されました）。タブは追加されていません。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberUnsupported,
+            "このシステムではプロジェクトファイルを安全に読み込めません。タブは追加されていません。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberChanged,
+            "開いている間にプロジェクトまたはファイルが変更されました。タブは追加されていません。再試行してください。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberFailed,
+            "プロジェクトファイルを開けませんでした。タブは追加されていません。",
+        ),
     ]
 }

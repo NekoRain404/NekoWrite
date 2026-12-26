@@ -68,5 +68,31 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             TexProjectMainUnsafe,
             "配置的主文件不是项目内的安全普通文件；未打开项目标签页。",
         ),
+        RawMessage::plain(TexProjectMemberReading, "正在打开项目文件…"),
+        RawMessage::plain(
+            TexProjectMemberStateChanged,
+            "窗口状态已改变，文件未打开；未添加标签页。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberMissing,
+            "项目文件夹或文件已不存在；未添加标签页。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberUnsafe,
+            "该文件不是项目内的安全普通文件；未添加标签页。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberPermission,
+            "无法读取该文件：权限被拒绝；未添加标签页。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberUnsupported,
+            "此系统无法安全读取项目文件；未添加标签页。",
+        ),
+        RawMessage::plain(
+            TexProjectMemberChanged,
+            "打开期间项目或文件发生变化；未添加标签页，请重试。",
+        ),
+        RawMessage::plain(TexProjectMemberFailed, "无法打开项目文件；未添加标签页。"),
     ]
 }

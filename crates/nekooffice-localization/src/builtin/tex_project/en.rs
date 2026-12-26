@@ -77,5 +77,34 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             TexProjectMainUnsafe,
             "The configured main file is not a safe regular file inside the project; no project tab was opened.",
         ),
+        RawMessage::plain(TexProjectMemberReading, "Opening the project file…"),
+        RawMessage::plain(
+            TexProjectMemberStateChanged,
+            "The file was not opened because the window state changed; no tab was added.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberMissing,
+            "The project folder or file is no longer present; no tab was added.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberUnsafe,
+            "The file is not a safe regular file inside the project; no tab was added.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberPermission,
+            "The file could not be read: permission denied; no tab was added.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberUnsupported,
+            "This system cannot safely read the project file; no tab was added.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberChanged,
+            "The project or file changed while it was being opened; no tab was added. Try again.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberFailed,
+            "The project file could not be opened; no tab was added.",
+        ),
     ]
 }

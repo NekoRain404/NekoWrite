@@ -566,5 +566,13 @@ impl MessageId {
         Self::TexProjectConfigTooLarge,
         Self::TexProjectMainMissing,
         Self::TexProjectMainUnsafe,
+        Self::TexProjectMemberReading,
+        Self::TexProjectMemberStateChanged,
+        Self::TexProjectMemberMissing,
+        Self::TexProjectMemberUnsafe,
+        Self::TexProjectMemberPermission,
+        Self::TexProjectMemberUnsupported,
+        Self::TexProjectMemberChanged,
+        Self::TexProjectMemberFailed,
     ];
 }

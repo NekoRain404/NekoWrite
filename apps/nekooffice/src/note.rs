@@ -84,6 +84,7 @@ mod tex_outline;
 mod tex_outline_view;
 mod tex_project;
 mod tex_project_flow;
+mod tex_project_member_flow;
 mod tex_project_view;
 mod tex_save;
 mod tex_save_flow;

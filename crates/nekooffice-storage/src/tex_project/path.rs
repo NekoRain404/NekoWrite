@@ -172,12 +172,18 @@ impl fmt::Debug for TexProjectRelativePath {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct TexProjectRootIdentity {
     dev: u64,
     ino: u64,
     uid: u32,
     mode: u32,
+}
+
+impl fmt::Debug for TexProjectRootIdentity {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("TexProjectRootIdentity(..)")
+    }
 }
 
 impl TexProjectRootIdentity {

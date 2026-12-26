@@ -80,5 +80,34 @@ pub(in crate::builtin) fn entries() -> Vec<RawMessage> {
             TexProjectMainUnsafe,
             "El archivo principal configurado no es un archivo regular seguro dentro del proyecto; no se abrió ninguna pestaña de proyecto.",
         ),
+        RawMessage::plain(TexProjectMemberReading, "Abriendo el archivo del proyecto…"),
+        RawMessage::plain(
+            TexProjectMemberStateChanged,
+            "El archivo no se abrió porque cambió el estado de la ventana; no se añadió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberMissing,
+            "La carpeta del proyecto o el archivo ya no existe; no se añadió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberUnsafe,
+            "El archivo no es un archivo regular seguro dentro del proyecto; no se añadió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberPermission,
+            "No se pudo leer el archivo: permiso denegado; no se añadió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberUnsupported,
+            "Este sistema no puede leer el archivo del proyecto de forma segura; no se añadió ninguna pestaña.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberChanged,
+            "El proyecto o el archivo cambió mientras se abría; no se añadió ninguna pestaña. Inténtalo de nuevo.",
+        ),
+        RawMessage::plain(
+            TexProjectMemberFailed,
+            "No se pudo abrir el archivo del proyecto; no se añadió ninguna pestaña.",
+        ),
     ]
 }

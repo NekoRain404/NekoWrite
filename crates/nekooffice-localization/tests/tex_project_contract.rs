@@ -267,12 +267,100 @@ const TABLE: &[(&str, [&str; 6])] = &[
             "El archivo principal configurado no es un archivo regular seguro dentro del proyecto; no se abrió ninguna pestaña de proyecto.",
         ],
     ),
+    (
+        "tex.project.member_reading",
+        [
+            "Opening the project file…",
+            "正在打开项目文件…",
+            "正在開啟專案檔案…",
+            "プロジェクトファイルを開いています…",
+            "프로젝트 파일을 여는 중…",
+            "Abriendo el archivo del proyecto…",
+        ],
+    ),
+    (
+        "tex.project.member_state_changed",
+        [
+            "The file was not opened because the window state changed; no tab was added.",
+            "窗口状态已改变，文件未打开；未添加标签页。",
+            "視窗狀態已改變，檔案未開啟；未新增分頁。",
+            "ウィンドウの状態が変わったため、ファイルは開かれませんでした。タブは追加されていません。",
+            "창 상태가 변경되어 파일이 열리지 않았습니다. 탭이 추가되지 않았습니다.",
+            "El archivo no se abrió porque cambió el estado de la ventana; no se añadió ninguna pestaña.",
+        ],
+    ),
+    (
+        "tex.project.member_missing",
+        [
+            "The project folder or file is no longer present; no tab was added.",
+            "项目文件夹或文件已不存在；未添加标签页。",
+            "專案資料夾或檔案已不存在；未新增分頁。",
+            "プロジェクトフォルダーまたはファイルが見つかりません。タブは追加されていません。",
+            "프로젝트 폴더 또는 파일이 더 이상 존재하지 않습니다. 탭이 추가되지 않았습니다.",
+            "La carpeta del proyecto o el archivo ya no existe; no se añadió ninguna pestaña.",
+        ],
+    ),
+    (
+        "tex.project.member_unsafe",
+        [
+            "The file is not a safe regular file inside the project; no tab was added.",
+            "该文件不是项目内的安全普通文件；未添加标签页。",
+            "該檔案不是專案內的安全一般檔案；未新增分頁。",
+            "このファイルはプロジェクト内の安全な通常ファイルではありません。タブは追加されていません。",
+            "이 파일은 프로젝트 내의 안전한 일반 파일이 아닙니다. 탭이 추가되지 않았습니다.",
+            "El archivo no es un archivo regular seguro dentro del proyecto; no se añadió ninguna pestaña.",
+        ],
+    ),
+    (
+        "tex.project.member_permission",
+        [
+            "The file could not be read: permission denied; no tab was added.",
+            "无法读取该文件：权限被拒绝；未添加标签页。",
+            "無法讀取該檔案：權限被拒絕；未新增分頁。",
+            "ファイルを読み込めませんでした（権限が拒否されました）。タブは追加されていません。",
+            "파일을 읽을 수 없습니다. 권한이 거부되었습니다. 탭이 추가되지 않았습니다.",
+            "No se pudo leer el archivo: permiso denegado; no se añadió ninguna pestaña.",
+        ],
+    ),
+    (
+        "tex.project.member_unsupported",
+        [
+            "This system cannot safely read the project file; no tab was added.",
+            "此系统无法安全读取项目文件；未添加标签页。",
+            "此系統無法安全讀取專案檔案；未新增分頁。",
+            "このシステムではプロジェクトファイルを安全に読み込めません。タブは追加されていません。",
+            "이 시스템에서는 프로젝트 파일을 안전하게 읽을 수 없습니다. 탭이 추가되지 않았습니다.",
+            "Este sistema no puede leer el archivo del proyecto de forma segura; no se añadió ninguna pestaña.",
+        ],
+    ),
+    (
+        "tex.project.member_changed",
+        [
+            "The project or file changed while it was being opened; no tab was added. Try again.",
+            "打开期间项目或文件发生变化；未添加标签页，请重试。",
+            "開啟期間專案或檔案發生變化；未新增分頁，請重試。",
+            "開いている間にプロジェクトまたはファイルが変更されました。タブは追加されていません。再試行してください。",
+            "여는 동안 프로젝트 또는 파일이 변경되었습니다. 탭이 추가되지 않았습니다. 다시 시도하세요.",
+            "El proyecto o el archivo cambió mientras se abría; no se añadió ninguna pestaña. Inténtalo de nuevo.",
+        ],
+    ),
+    (
+        "tex.project.member_failed",
+        [
+            "The project file could not be opened; no tab was added.",
+            "无法打开项目文件；未添加标签页。",
+            "無法開啟專案檔案；未新增分頁。",
+            "プロジェクトファイルを開けませんでした。タブは追加されていません。",
+            "프로젝트 파일을 열 수 없습니다. 탭이 추가되지 않았습니다.",
+            "No se pudo abrir el archivo del proyecto; no se añadió ninguna pestaña.",
+        ],
+    ),
 ];
 
 #[test]
 fn project_ids_are_complete_unique_noncritical_and_argument_free() {
     let set = builtin_catalogs().expect("builtins validate");
-    assert_eq!(TABLE.len(), 24);
+    assert_eq!(TABLE.len(), 32);
     for (key, copies) in TABLE {
         let id = MessageId::ALL
             .iter()
