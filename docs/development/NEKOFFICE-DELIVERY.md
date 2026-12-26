@@ -6901,6 +6901,13 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **矩阵 PASS**：`acceptance-x11` 与 `acceptance-wayland` 各 7 phases（en960 rich、ja420 truncated、zh_cn960 rich、es420 permission error、es960 rich、zh_cn960 reconciliation、zh_cn420 empty），共 72 张截图全部 hash/签名/尺寸通过；verify_fixture=0、POSTCHECK_OK、布局 all_ok；语义读 596、写 0、allowed/disallowed/mutations 0、无 settings/root 写；Reconciliation Check/Review 英文报告字节与剪贴板独立重算完全一致（1224/1236 B、1761/1781 B，match=true，feedback=requested），Recheck 清反馈。独立 accuracy 复核 **PASS WITH NOTES**（文字/计数/commit 数/marker 口径已修正，raw runroots 未改）。
 - **限制**：缺失 catalog/stale/block-char-unknown/size overflow/Busy/TicketExhausted 与真窗 live locale（仅按 LANG 分阶段）标 blocked；420 Check 面板既有布局部分行不可达（完整标签在 960 阶段验证）；420 权限错误正文需滚动可见（AT-SPI 精确匹配）；并发 target/debug 不用于验收，只读 pin 权威；Wayland KWin virtual+fake_input v6、X11 Xvfb+bwrap+xdotool，不称物理显示/IME；不宣称启动迁移全量本地化或 NKO-113。
 
+### 2026-12-26 · NKO-009[Gridcraft `tdf122336.xlsx` 下划线 cell 引用修复隔离副本验证]（代码/证据 56cc79f；不完成 NKO-009）
+
+- **补丁/隔离验证**：`spikes/nekooffice-gridcraft/patches/xlsx-rowcol-ref.diff`（`crates/xlsx/src/sheet.rs`：新增 `parse_underscore_ref`（`1_1`→A1…）、`RowReader::row` 对 `CellRef::parse` 失败且 `n_n` 形式不再丢弃，按 LO `SheetDataContext::importCell` 的下一列回退；加单测）；`patched/craft-libs/crates/xlsx` 隔离副本（808K，无 `.git`）；spike `Cargo.toml` 加 `[workspace] exclude=["patched"]` 与 `[patch."https://github.com/storytold/craft-libs"] craft-xlsx` path，`Cargo.lock` 仅删 craft-xlsx git source 行；`src/main.rs` 新增 `probe_tdf122336_regression`（值/计数断言）与 evidence 重定向；参考 clone 未改，`git apply --check` exit0。
+- **命令/结果**：`cargo build --locked --offline` exit0（23.77s）；`run-patched-xlsx-rowcol.sh` exit0：patched craft-xlsx `sheet::` 单测 5 passed；全 spike probe exit0 `all gridcraft probes passed`（含 `tdf122336-regression`）。
+- **修复前后**：源 XML 22 `<c>`（19 非空+3 空串）；导入 0 cells+warnings=1 → stored=22/非空=19/warnings=0，19 值与 LO FODS 参考逐 cell 一致（含 A2=43459/2018-12-25 等）；导出 4402B 重读 stored=22/非空=19、import/roundtrip 值 TSV 完全一致；`model_diff=11` 仅 G3 style 归一化。18 样本仅 `tdf122336` 行变化；汇总 passed 14→13/failed 4→5 是恢复 11 cell 暴露已知 style 归一化 diff（roundtrip 从假 equal 变 diff:11），值/计数回归通过。
+- **仍开放**：G4 ODS 公式缓存常量/样式/图片/无写回仍 open；G3 style 归一化记录限制；G1 需要上游采用或维护 fork/pin 决策；不完成 NKO-009。
+
 ### 2026-12-26 · NKO-120[LOK default-deny seccomp 覆盖扩展：tile/输入/EXPORT_PDF/媒体/字体缓存]（代码/证据 20d2004；不完成 NKO-120/116）
 
 - **范围/结果**：`seccomp-probe/` coverage 扩展（新 `run-coverage.sh`、`media_fixture.rs`、`evidence/coverage/`；allowlist 增 `chown(92)` → 70 项（68 traced union + `rt_sigreturn` + `wait4`）；新 BPF `allow-clone` 1216B/152 `0082c432…`、`allow` 1184B/148 `149f101d…`、`allow-eperm` `9f403919…`、`allow-inet` `37cc6ba8…`）；`run-coverage.sh` exit0，13 项全 rc=0（trace-viewinput/media 67/66 syscall，union 67，仅新增 `chown`：`/profile/user/registrymodifications.xcu`）。
