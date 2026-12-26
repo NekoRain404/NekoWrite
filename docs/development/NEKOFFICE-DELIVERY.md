@@ -8243,11 +8243,13 @@ cargo build --locked --offline --manifest-path Cargo.toml -p nekooffice-update -
   - P2-D：在 §3.3 列出 `EnginePackVerifyError::cli_code()` 完整穷举 match（含 SignatureError/TrustKeyError/ManifestDecodeError/Incompatibility/ResourceValidationFailure 全子变体、`WrongRole(Engine)` 防御分支），要求 `unit_tests.rs` 逐变体断言。
   - P2-E：新增 §1.3 实施前 HOLD gate：primary owner 计划/§2.2 落档两个新 crate 名称/owner/A→B 顺序，并具名 `Cargo.lock` 串行 owner；落档+复核前 A/B HOLD；§5 第 9 项标注为非开放 gate。
 
-### NKO-130 · 随包引擎启动校验、可恢复状态与修复说明最小纵切（冻结卡 v2；设计复审两轮 GO；未实现）
+### NKO-130 · 随包引擎启动校验、可恢复状态与修复说明最小纵切（冻结卡 v2.1；设计复审两轮 GO；已同步 localization `.ids` 前置卡方案；未实现）
 
-> 冻自 `apps/desktop/src-tauri/target/nko-engine-startup-design/proposal.md`（543 行）；首轮非作者设计 review NO-GO → 修订 → 二轮 GO → P2 收口；未实现，不完成 NKO-130。
+> 冻自 `apps/desktop/src-tauri/target/nko-engine-startup-design/proposal.md`（554 行）；首轮非作者设计 review NO-GO → 修订 → 二轮 GO → P2 收口 → 按 localization registry 独立前置卡同步（18 ID → `message_id_slices/20_engine_startup.ids` + baseline fixture，删除手工 `message_id.rs`/`message_id_registry.rs` 修改）；未实现，不完成 NKO-130。
 
-- 状态：**冻结卡 v2（设计复审 GO，P2 已收口）**；**未实现**，不代表 NKO-130 完成。起草 2026-12-26；修订 2026-12-26。
+
+- 状态：**冻结卡 v2.1（设计复审 GO，P2 已收口，已同步 localization `.ids` 前置卡）**；未实现，不代表 NKO-130 完成。起草 2026-12-26；修订 2026-12-26。
+- 起草日期：2026-12-26；修订日期：2026-12-26。
 - Owner：`A/engine_startup`、`A/home` 的状态/命令接线（启动入口与 Home/Settings 串行交接）。
 - 本卡定位：NKO-130 的**真实主窗口可达最小纵切**。复用已审 NKO-127 `nekooffice-engine-pack` 契约、NKO-119 Linux engine-pack 只读 adapter 与现有 NKO-129 已验证根显示流程，交付随包引擎清单/资源/兼容性检查、Home/Settings 状态与修复说明、取消/generation/旧结果拒收。**不接入 116/108 握手、101/102 占位签、124 更新/签名/修复安装、501 打包，也不宣称任何引擎能力已启用。**
 
@@ -8565,7 +8567,7 @@ required_capabilities = []
 
 ## 5. 文件白名单与行数预算
 
-业务文件保持 `<400`（300 规划拆分，400 当前变更拆分）；测试文件 `<800` 按域拆分。既有 localization 注册文件已 >400 属既有登记例外，本片只在其中做最小枚举/键/注册接线，新文案全部放新 slice 文件。不得修改 `NekoWite_win`、`node_modules`、target 外的生成物、`release`、`test-results`、`.worktrees`、docs、旧 `apps/desktop`、scripts、packaging、根 workspace Cargo.toml、engine-pack/platform 既有源码/测试；许可证问题不处理。**不新增 `startup_migration/engine_wiring.rs`；根 Ready effect 固定在 `startup_migration/wiring.rs`。**
+业务文件保持 `<400`（300 规划拆分，400 当前变更拆分）；测试文件 `<800` 按域拆分。既有 localization 共享文件（`message_keys.rs`/criticality/builtin locale 等）已 >400 属既有登记例外，本片只做最小键/criticality/文案/模块接线；**ID 列表与 `MessageId` enum/`ALL` 由独立前置卡 `nko-localization-registry-design/proposal.md`（`.ids` slice + build.rs 生成）负责，本片不再手工修改 `message_id.rs`/`message_id_registry.rs`**（`message_id_registry.rs` 由前置卡删除；`message_id.rs` 变为前置卡的 `include!(OUT_DIR)`）。不得修改 `NekoWite_win`、`node_modules`、target 外的生成物、`release`、`test-results`、`.worktrees`、docs、旧 `apps/desktop`、scripts、packaging、根 workspace Cargo.toml、engine-pack/platform 既有源码/测试；许可证问题不处理。**不新增 `startup_migration/engine_wiring.rs`；根 Ready effect 固定在 `startup_migration/wiring.rs`。**
 
 | 文件 | 预算/修改 |
 |---|---|
@@ -8590,9 +8592,9 @@ required_capabilities = []
 | `apps/nekooffice/src/note/open_flow_view.rs` | split Home disabled inner view + 同级 engine panel（现 232 → ≤300） |
 | `apps/nekooffice/src/settings/panel.rs` | `settings_panel(..., Option<EngineStartupUi>)` 追加 Engine section（现 370 → ≤390） |
 | `apps/nekooffice/src/startup_migration/wiring.rs` | 创建/绑定 engine UI、复用现有 presentation effect 调 `root_ready_changed(ready)`、传给 note/settings/close dispose（现 380 → ≤395；只加接线，不引用新模块私有类型） |
-| `crates/nekooffice-localization/src/lib.rs` | **仅新增两行**：`mod message_keys_engine_startup;` 与 `mod message_criticality_engine_startup;`（≤+2 行） |
-| `crates/nekooffice-localization/src/message_id.rs` | 追加 18 个变体（现 575，既有例外，**≤+22 行**，新增后逐文件核对 ≤600） |
-| `crates/nekooffice-localization/src/message_id_registry.rs` | 追加 18 个 ALL 项（现 578，**≤+22 行**，新增后逐文件核对 ≤600；若实际超 600 则先拆独立注册模块并回报主审，不在本片扩容） |
+| `crates/nekooffice-localization/src/lib.rs` | **仅新增两行**：`mod message_keys_engine_startup;` 与 `mod message_criticality_engine_startup;`（≤+2 行；前置卡只删除 `mod message_id_registry;`，这两个新模块的 mod 仍需本片添加） |
+| `crates/nekooffice-localization/src/message_id_slices/20_engine_startup.ids` | **新增（独立前置卡机制）**：18 个新 ID，每行一个（按 §6 表行序），LF、无注释/空行；≤40 行（实际 18 行）。不再修改 `message_id.rs`/`message_id_registry.rs` |
+| `crates/nekooffice-localization/tests/fixtures/slice_baselines/20_engine_startup.ids.txt` | **新增有序 baseline fixture（前置卡 append-only 保护）**：18 行，与 `20_engine_startup.ids` 行序一致 |
 | `crates/nekooffice-localization/src/message_keys.rs` | 委托新键模块（≤+6 行） |
 | `crates/nekooffice-localization/src/message_keys_engine_startup.rs` | 新键表（≤160） |
 | `crates/nekooffice-localization/src/message_criticality.rs` | `|| self.is_non_critical_engine_startup()`（≤+5 行） |
@@ -8609,12 +8611,12 @@ required_capabilities = []
 | `apps/nekooffice/tests/engine_startup/real_pack.rs` | 真实 Linux scope fixture 的端到端状态/取消/权限/锚定（≤650） |
 
 - 不修改 `crates/nekooffice-engine-pack/**`、`crates/nekooffice-platform/**`、其他 `crates/**`、`docs/**`、`scripts/**`、`packaging/**`、根 `Cargo.toml`、`apps/desktop/**`（旧端除外范围）。
-- **共享文件串行交接（P2-新6）**：当前 worktree 中并发 TeX/localization 切片已修改 `apps/nekooffice/src/note/note_ui.rs`、`crates/nekooffice-localization/src/{message_id.rs,message_id_registry.rs,message_keys.rs}`、`crates/nekooffice-localization/src/builtin/tex_project/*`、`tests/tex_project_contract.rs` 等共享文件；本片不得与其并行写入这些文件。实现前由集成 owner 等并发切片提交后按**新基线**重新领取 `note_ui.rs`、`message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs`、`message_criticality.rs`、`builtin/mod.rs`、`localization/src/lib.rs` 的写入权；重取行数并核对 localization contract，禁止两个 slice 同时修改；若新基线使 `message_id.rs`/`message_id_registry.rs` 超过 600 或其它业务文件超过 400，停下回报/按主审拆分，不自行扩预算。
+- **共享文件串行交接（P2-新6；按 registry 前置卡更新）**：当前 worktree 中并发 TeX/localization 切片已修改 `apps/nekooffice/src/note/note_ui.rs`、`crates/nekooffice-localization/src/message_keys.rs`、`crates/nekooffice-localization/src/builtin/tex_project/*`、`tests/tex_project_contract.rs` 等共享文件；独立前置卡 `nko-localization-registry-design/proposal.md` 会先实现 build.rs/生成器、把 `message_id.rs` 改为 include 并删除 `message_id_registry.rs`/其 lib.rs mod。本片**不修改 `message_id.rs`/`message_id_registry.rs`**，但依赖前置卡已获批并落地（含 NKO-107 成员激活提交与 base 570 基线）。实现前由集成 owner 等并发切片与 registry 前置卡提交后按**新基线**领取 `note_ui.rs`、`message_keys.rs`、`message_criticality.rs`、`builtin/mod.rs`、`builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs`、`localization/src/lib.rs` 以及新增 `20_engine_startup.ids`/其 baseline fixture 的写入权；重取行数并核对 localization contract，禁止两个 slice 同时修改共享文件；若新基线使其它业务文件超过 400（或前置卡硬上限 600），停下回报/按主审拆分，不自行扩预算。
 - 测试 fixture 使用 `CARGO_TARGET_TMPDIR`（独占目录，`Drop` 清理）；不写 `/tmp`、`~/.cache`、真实用户路径。
 
 ## 6. 本地化新 MessageId：六语言精确表与 criticality
 
-全部新 ID **非 critical**（`EngineStatus*.critical() == false`）；全部无参数（`argument_names() == []`），不参与 plural；键前缀 `engine.status.*`。按钮复用已有非 critical `MessageId::StartupRetryCheck`（键 `startup.action.retry_check`，六语言已有）与 `MessageId::StartupCancelCheck`（键 `startup.action.cancel_check`），不新增重复 action ID；`Close` 等既有 ID 不变。**可见性冻结（P2-新7）**：`builtin/engine_startup/mod.rs` 以 `pub(super) mod en;` 等声明六语言模块；每个 `builtin/engine_startup/{en,zh_cn,zh_tw,ja,ko,es}.rs` 定义 `pub(in crate::builtin) fn entries() -> Vec<RawMessage>`（与既有 `tex_project/en.rs:3` 一致，供 `builtin/{en,...}.rs` 的 `entries.extend(super::engine_startup::<locale>::entries())` 访问）；`message_criticality_engine_startup.rs` 定义 `pub(crate) fn is_non_critical_engine_startup(self) -> bool`（供 `message_criticality.rs` 调用）；`message_keys_engine_startup.rs` 定义 `pub(super) fn engine_startup_key(id: MessageId) -> Option<&'static str>`（与 `message_keys_startup_migration.rs` 一致）。新增 `message_keys_engine_startup.rs` / `message_criticality_engine_startup.rs` 必须分别在 `crates/nekooffice-localization/src/lib.rs` 以 `mod` 声明（白名单仅允许这两行）。`message_criticality.rs` 的 `MessageId::critical()` 调用 `is_non_critical_engine_startup`；新 `message_keys_engine_startup.rs` 返回 key；`builtin/engine_startup/` 六语言文件精确提供以下 **18** 条文案，新 contract 测试逐项断言六语言、键、ALL 注册、无参数、非 critical。
+全部新 ID **非 critical**（`EngineStatus*.critical() == false`）；全部无参数（`argument_names() == []`），不参与 plural；键前缀 `engine.status.*`。按钮复用已有非 critical `MessageId::StartupRetryCheck`（键 `startup.action.retry_check`，六语言已有）与 `MessageId::StartupCancelCheck`（键 `startup.action.cancel_check`），不新增重复 action ID；`Close` 等既有 ID 不变。**ID 注册按独立前置卡（Round 3 同步）**：18 个新 ID 不写入 `message_id.rs`/`message_id_registry.rs`；按 `nko-localization-registry-design/proposal.md` 的 slice 格式写入新文件 `crates/nekooffice-localization/src/message_id_slices/20_engine_startup.ids`（严格 UTF-8、每行一个 `[A-Z][A-Za-z0-9]*` ID、LF、无注释/空行、按本表行序 18 行）并在 `crates/nekooffice-localization/tests/fixtures/slice_baselines/20_engine_startup.ids.txt` 保存同序 18 行 baseline；由前置卡 build.rs/生成器按数值前缀 `20` 生成 `MessageId` enum 与 `MessageId::ALL`（`20_engine_startup.ids` 中依次为 `EngineStatusTitle`、`EngineStatusOffice`、`EngineStatusTex`、`EngineStatusWaitingRoot`、`EngineStatusChecking`、`EngineStatusPackMatched`、`EngineStatusMissing`、`EngineStatusRootUnavailable`、`EngineStatusRootUnsafe`、`EngineStatusRootPermission`、`EngineStatusRootUnsupported`、`EngineStatusUnreadable`、`EngineStatusTooLarge`、`EngineStatusCorrupt`、`EngineStatusIncompatible`、`EngineStatusResourceInvalid`、`EngineStatusCancelled`、`EngineStatusStopped`）。**可见性冻结（P2-新7）**：`builtin/engine_startup/mod.rs` 以 `pub(super) mod en;` 等声明六语言模块；每个 `builtin/engine_startup/{en,zh_cn,zh_tw,ja,ko,es}.rs` 定义 `pub(in crate::builtin) fn entries() -> Vec<RawMessage>`（与既有 `tex_project/en.rs:3` 一致，供 `builtin/{en,...}.rs` 的 `entries.extend(super::engine_startup::<locale>::entries())` 访问）；`message_criticality_engine_startup.rs` 定义 `pub(crate) fn is_non_critical_engine_startup(self) -> bool`（供 `message_criticality.rs` 调用）；`message_keys_engine_startup.rs` 定义 `pub(super) fn engine_startup_key(id: MessageId) -> Option<&'static str>`（与 `message_keys_startup_migration.rs` 一致）。新增 `message_keys_engine_startup.rs` / `message_criticality_engine_startup.rs` 必须分别在 `crates/nekooffice-localization/src/lib.rs` 以 `mod` 声明（白名单仅允许这两行；前置卡只删除 `mod message_id_registry;`，不替代这两行）。`message_criticality.rs` 的 `MessageId::critical()` 调用 `is_non_critical_engine_startup`；新 `message_keys_engine_startup.rs` 返回 key；`builtin/engine_startup/` 六语言文件精确提供以下 **18** 条文案，新 contract 测试逐项断言六语言、键、生成后 ALL 注册、无参数、非 critical、slice/baseline 一致。
 
 | Key | MessageId | en | zh-CN | zh-TW | ja | ko | es | critical |
 |---|---|---|---|---|---|---|---|---|
@@ -8682,7 +8684,7 @@ required_capabilities = []
 
 ### 7.3 Localization contract（`crates/nekooffice-localization/tests/engine_startup_contract.rs`）
 
-- 18 个新 ID 全部注册于 `ALL`、key 精确、无参数、非 critical；六语言逐字符串精确等于 §6；`StartupRetryCheck`/`StartupCancelCheck` 既有键/文案/非 critical 不变；`critical()` 对新增 ID 为 false、`Close` 仍 true；缺键/缺失 catalog 的既有 fallback 行为不变；`lib.rs` 两个新 `mod` 声明存在且能解析（编译本身验证）。
+- 18 个新 ID 来自 `message_id_slices/20_engine_startup.ids` 并由独立前置卡生成器进入 `MessageId`/`ALL`（不手工编辑 `message_id.rs`/`message_id_registry.rs`）；`tests/fixtures/slice_baselines/20_engine_startup.ids.txt` 有序 baseline 与 slice 逐行一致（前置卡 append-only 契约）；新 ID 全部注册于生成后的 `ALL`、key 精确、无参数、非 critical；六语言逐字符串精确等于 §6；`StartupRetryCheck`/`StartupCancelCheck` 既有键/文案/非 critical 不变；`critical()` 对新增 ID 为 false、`Close` 仍 true；缺键/缺失 catalog 的既有 fallback 行为不变；`lib.rs` 两个新 `mod` 声明存在且能解析（前置卡只删除 `mod message_id_registry;`，编译本身验证）。
 
 ### 7.4 命令与门禁（实现阶段执行，fresh exit 0）
 
@@ -8723,7 +8725,7 @@ cargo clippy --locked --offline --workspace --all-targets -- -D warnings
 
 ### 回退
 
-单/小提交（`feat:` 新模块+本地化+接线，`test:` 测试），不涉及持久化/迁移/用户数据/文件写入/进程/签名。回退按顺序：Home/Settings/wiring/AppProps 接线 → `engine_startup` 模块与测试 → localization 新 ID/键/criticality/builtin 文件及 `lib.rs` 两行 mod → `apps/nekooffice/Cargo.toml` 依赖与 `Cargo.lock` 本地边。无需清理用户数据；回退风险低；不覆盖并发用户改动，不碰 docs/旧端/其它 crate。
+单/小提交（`feat:` 新模块+本地化+接线，`test:` 测试），不涉及持久化/迁移/用户数据/文件写入/进程/签名。回退按顺序：Home/Settings/wiring/AppProps 接线 → `engine_startup` 模块与测试 → localization 新 slice/key/criticality/builtin 文件及 `lib.rs` 两行 mod（移除 `20_engine_startup.ids` 与其 baseline fixture；不恢复已由前置卡删除的 `message_id_registry.rs`/不回退前置卡生成机制）→ `apps/nekooffice/Cargo.toml` 依赖与 `Cargo.lock` 本地边。无需清理用户数据；回退风险低；不覆盖并发用户改动，不碰 docs/旧端/其它 crate。
 
 ### 剩余阻塞（必须随实现提交诚实报告，不能写“NKO-130 完成”）
 
@@ -8742,13 +8744,14 @@ cargo clippy --locked --offline --workspace --all-targets -- -D warnings
 3. **完整检查耗时/超时**：NKO-127 `check_pack` 是同步无超时接口；大资源文件的流式 SHA-256 可能耗时；本片依靠后台 blocking + 取消 + 适配器逐块取消，不新增 EnginePack 超时契约。NKO-130 后续若需超时/资源上限策略，另立卡；本片记录风险。
 4. **真实引擎 manifest 未存在**：fixture 使用合成值，不代表真实 LOK/TeX ABI；`Valid` 仅为清单自洽/资源匹配，不是签名可信或隔离合格。
 5. **根 Ready 与启动序列**：本片只绑定现有 `VerifiedRootPresentation::Ready`；若 NKO-129/101 后续改变根授权/呈现 signal，必须保留同一根 Ready 门（`startup_migration/wiring.rs` 单一 effect），不得在 UI/状态机另读 active vault/root。
-6. **本地化既有大文件**：`message_id`/registry/keys/criticality/builtin locale 文件既有 >400 行登记例外；只允许最小接线新增（新文案新 slice 文件），不得借此重构/扩张；`localization/src/lib.rs` 仅两行 mod。
+6. **本地化共享文件与 registry 前置卡**：本片不再触碰 `message_id.rs`/`message_id_registry.rs`；`MessageId` enum/`ALL` 的 source-of-truth 变为独立前置卡 `nko-localization-registry-design/proposal.md` 的 `.ids` slice + build.rs 生成。本片仍只对 `message_keys.rs`（≤+6）、`message_criticality.rs`（≤+5）、`builtin/{en,...}.rs`（各 +1 extend）、`builtin/mod.rs`（+1）、`localization/src/lib.rs`（+2 mod）与新增 key/criticality/locale slice 文件做最小接线；前置卡硬上限 600，任何新基线触碰若超 400/600 停下回报，不扩大例外。
 7. **真窗自动化覆盖**：GTK/AT-SPI 与真实 Wayland 合成器环境可用性受环境限制；若 KWin/Xvfb 场景无法运行，必须记录 blocked 原因与命令，不能以 Headless 截图冒充真窗；慢 fixture 耗时依赖主机 I/O，需记录实测并必要时调大；不能宣称物理显示/IME/跨平台通过。
 8. **并发 worker 与真实 adapter 取消层次**：本片不占用现有 startup migration 的单 worker slot；若 NSH blocking 线程池资源紧张或窗口关闭时 blocking 任务尚未返回，UI 已 dispose/取消并拒收结果，线程退出时间仍取决于 adapter 取消门。app 层无法注入 NKO-119 内部 `test_seam`；逐块大文件取消的确定性证明由 NKO-119 既有测试承担，app 覆盖预取消/入口取消/mapping + scripted Barrier + 真窗慢 fixture 观测，不重复 adapter seam、不改 platform crate。
 9. **Snapshot 诊断 payload 的包内路径**：`ManifestError::DuplicateResourcePath` 等结构化 payload 会保留包内相对 `ResourcePath`（非宿主路径），UI 不渲染；若未来要求快照完全无路径字段，需要在 app 映射时丢弃/归一化 payload 并调整测试（本片选择保留结构化诊断信息，明确允许包内相对路径）。
 10. **`EngineCapabilityState` API 演进**：本片刻意不提供 `Enabled` 变体；未来添加 `Enabled` 是显式 API 扩展，必须等 116/108/120 并走设计 review，不在实现中偷偷加入。
 11. **root open 取消延迟上界（P2-新3）**：`openat2` syscall 本身不可中断，opener 线程可能停在 kernel open 上直到返回；waiter 通过 `Condvar::wait_timeout`（约 25 ms）醒来查取消，但 opener 的退出延迟受 root open 延迟影响，不夸称即时取消。`root_scope` 在返回 Ok/Err 前的最终取消检查是线性化点，检查之后到达的取消不追溯；任何已被观察到的取消不会缓存为 root 失败。
-12. **共享文件并发交接（P2-新6）**：`note_ui.rs`、`message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`builtin/*.rs` 当前与并发 TeX/localization 切片共享；实现前必须按 §5 由集成 owner 串行交接并在新基线重取行数/契约，禁止两个 slice 同时写。
+12. **共享文件并发交接（P2-新6；registry 前置卡后更新）**：`note_ui.rs`、`message_keys.rs`、`message_criticality.rs`、`builtin/*.rs`、`localization/src/lib.rs` 以及新增 `20_engine_startup.ids`/baseline 当前与并发 TeX/localization 切片及 registry 前置卡共享；实现前必须按 §5 由集成 owner 串行交接（前置卡先落地并提交）并在新基线重取行数/契约，禁止两个 slice 同时写；本片不修改 `message_id.rs`/`message_id_registry.rs`。
+13. **独立 localization registry 前置卡依赖（Round 3）**：`20_engine_startup.ids` 与生成 enum/ALL 需要 `nko-localization-registry-design/proposal.md` 已获设计复审/主审批准并落地（build.rs/生成器、`message_id.rs` include、删除 `message_id_registry.rs`、NKO-107 成员激活提交后的 base 570 基线）；前置卡未落地前本片 localization 部分不可实施，不能临时回退手工 `message_id.rs`/registry 修改；`20_engine_startup.ids` 及 baseline fixture 落盘由 integration owner 串行完成并遵守前置卡 append-only baseline 规则。
 
 ### 结论边界
 
@@ -8783,10 +8786,20 @@ cargo clippy --locked --offline --workspace --all-targets -- -D warnings
 | P2-新2 `new(Option)`/`build` 语义与 `active_run` 生命周期 | **接受并冻结**：`EngineStartupUi::new(plan: Arc<EngineStartupPlan>)` 只接受 Arc，`build(None)->None` 不创建 UI/空 state/snapshot（不存在 plan=None 语义）；`Runtime.plan: Arc<...>`；§3.6 新增 `active_run` 生命周期 bullet：每次 Start 置/替换为 `Some(plan.begin_run())`（每代一次），cancel/root_ready(false)/dispose 立即清空，complete finished/溢出清空；worker closure 持有 clone 至返回；有效状态转换（含 Waiting/Cancelled/Exhausted）均发布快照，no-op/Stale 不发布；测试加 `Weak`/strong count 无残留/无迟到快照断言。 | §3.2、§3.6、§3.8、§7.2 |
 | P2-新3 `SharedRoot::Opening` 等待/取消唤醒/Err 竞态 | **接受并冻结**：`root_scope` 等待循环 `wait_timeout`（约 20–25 ms）每次醒来先查 cancel；waiter 被唤醒若缓存恢复 `Unopened` 且自身未取消则继续循环竞争 opener；缓存命中 Ok/Err、open 返回 Ok/Err、wait 醒来所有返回路径均先做最终取消检查并优先 `Cancelled`（线性化点，之后到达的取消不追溯）；open 期间观察到取消恢复 `Unopened`、不缓存失败；§9 明确 openat2 本身不可中断、opener 退出延迟受 kernel open 影响、不夸称即时。 | §3.4、§9 |
 | P2-新4 `manifests` 派生/测试访问 seam/seed API | **接受并冻结**：`from_package_root(Some(root), targets)` 在 checker 构造 `manifests = targets.iter().map(|t| (t.engine().clone(), t.manifest().clone())).collect()`，`from_package_root(None)` 同样派生但 root=None；`with_checker` 不改写映射；`run_with_scope`/`map_*` 为 `pub(super)`；`tests_checker.rs` 为 crate 内 `#[cfg(test)] mod tests_checker;` 单元模块，可通过 `#[cfg(test)] pub(super) fn root_open_calls()` 访问 counter；集成 `real_pack.rs` 只走公共 API；`EngineStartupState::with_last_generation_seed` 仅 `#[cfg(test)] pub(crate)` 供 state 单元 seed，UI 集成不依赖生产 seed。 | §3.4、§7.1、§7.2 |
-| P2-新5 localization 大文件预算 | **接受并收紧**：`message_id.rs`（575）与 `message_id_registry.rs`（578）预算从 `≤+30` 收紧为 `≤+22`（新增后逐文件核对 ≤600；578+22=600）；若实际超 600 先拆独立注册模块并回报主审；其余 locale 最大 es 587+1<600、keys 459+≤6、criticality 279+≤5 均安全。 | §5 |
-| P2-新6 共享文件串行交接 | **接受并写明**：§5 新增“共享文件串行交接”段落，列出当前并发 TeX/localization 修改的 `note_ui.rs`、`message_id.rs`、`message_id_registry.rs`、`message_keys.rs`、`builtin/tex_project/*` 等；实现前由集成 owner 等并发切片提交后按新基线领取相关共享文件写入权，重取行数/localization contract，禁止两 slice 同时写；新基线超预算则停下回报；§9 同样记录。 | §5、§9 |
+| P2-新5 localization 大文件预算 | **已被 Round 3 前置卡方案取代**：原 `message_id.rs`/`message_id_registry.rs` 的 `≤+22` 手工预算作废——本片不再修改这两文件；18 个 ID 改放 `message_id_slices/20_engine_startup.ids`（≤40 行/实际 18 行）+ baseline fixture，生成机制由 `nko-localization-registry-design/proposal.md` 负责（该卡硬上限 600）。 | §5、§6、Round 3 |
+| P2-新6 共享文件串行交接 | **接受并写明（Round 3 更新）**：§5 共享文件交接段落已按 registry 前置卡更新——本片不修改 `message_id.rs`/`message_id_registry.rs`；实现前由集成 owner 等并发 TeX/localization 切片与 registry 前置卡提交后按新基线领取 `note_ui.rs`、`message_keys.rs`、`message_criticality.rs`、`builtin/*.rs`、`localization/src/lib.rs` 及 `20_engine_startup.ids`/baseline 的写入权；禁止两 slice 同时写；新基线超预算停下回报；§9 同步记录。 | §5、§9 |
 | P2-新7 locale slice 可见性 | **接受并冻结**：`builtin/engine_startup/{en,zh_cn,zh_tw,ja,ko,es}.rs` 使用 `pub(in crate::builtin) fn entries() -> Vec<RawMessage>`；`builtin/engine_startup/mod.rs` 用 `pub(super) mod ...`；`message_criticality_engine_startup.rs` 使用 `pub(crate) fn is_non_critical_engine_startup(self) -> bool`；`message_keys_engine_startup.rs` 使用 `pub(super) fn engine_startup_key(...)`（与既有 slice 一致）；contract/编译验证。 | §6、§5 |
 | P2-新8 真窗只读元信息/atime | **接受并冻结**：§8 增加只读元信息比较字段 `dev/ino/nlink/mode(type)/size/mtime(ns)/ctime(ns)` + 内容 SHA-256/大小（目录按条目名/类型/大小/摘要）；明确排除 atime，记录挂载 relatime/noatime 与时间戳精度，不因读取更新 atime 判写入；场景记录同步改为该字段集合。 | §8 |
+
+### Round 3 同步（localization registry 独立前置卡）
+
+依据 `apps/desktop/src-tauri/target/nko-localization-registry-design/proposal.md`（`.ids` slice + build.rs 生成 `MessageId` enum/ALL，已获第二轮设计复审 GO 待 P2 收口）：
+
+- **删除旧手工方案**：不再在 `message_id.rs` 追加 18 个变体、不再在 `message_id_registry.rs` 追加 18 个 ALL 项、不再要求 `≤+22` 手工预算；前置卡会把 `message_id.rs` 改为 `include!(OUT_DIR)` 并删除 `message_id_registry.rs` 与 `lib.rs` 的 `mod message_id_registry;`。
+- **新 source-of-truth**：新增 `crates/nekooffice-localization/src/message_id_slices/20_engine_startup.ids`（18 个 ID，按 §6 表行序，每行一个，LF，无注释/空行，≤40 行）+ `crates/nekooffice-localization/tests/fixtures/slice_baselines/20_engine_startup.ids.txt`（同序 18 行 baseline，遵守前置卡 append-only 保护）；由前置卡生成器按数值前缀 `20` 生成 enum/ALL。
+- **保留的部分**：`crates/nekooffice-localization/src/lib.rs` 仍仅加两行 `mod message_keys_engine_startup;`/`mod message_criticality_engine_startup;`（前置卡只删除 registry mod，不替代这两个新模块 mod）；保留 `message_keys.rs` 委托（≤+6）、新 `message_keys_engine_startup.rs`/`message_criticality_engine_startup.rs`、`message_criticality.rs` 委托（≤+5）、`builtin/mod.rs` 仅 `mod engine_startup;`、6 个 base builtin 各自 `entries.extend(...)`、新 `builtin/engine_startup/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs` 与 localization contract test。
+- **同步位置**：§5 白名单行（移除 message_id/registry 行，新增 `.ids`/baseline 行与预算说明）、§5 共享文件交接段、§6 ID 注册/可见性说明、§7.3 contract、§9 第 6/12 项并新增第 13 项前置卡依赖、回退顺序；未改其它设计结构。
+- **硬前置顺序**：本片 localization 部分需等 `nko-localization-registry-design` 获主审批准并落地（含 NKO-107 成员激活提交后的 base 570 基线、build.rs/生成器、registry 删除）；不得临时回退手工修改 `message_id.rs`/`message_id_registry.rs`；`20_engine_startup.ids` 与 baseline 由 integration owner 串行落盘并复核。
 
 ### 2026-12-26 · NKO-009[Gridcraft `tdf122336.xlsx` 下划线 cell 引用修复隔离副本验证]（代码/证据 56cc79f；不完成 NKO-009）
 
