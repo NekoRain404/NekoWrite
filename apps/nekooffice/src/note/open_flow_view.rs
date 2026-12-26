@@ -4,7 +4,7 @@ use nekooffice_localization::{Message, MessageId};
 use nsh_base::button;
 use nsh_core::prelude::*;
 
-use super::open_disk::OpenPhase;
+use super::open_disk::{OpenKind, OpenPhase};
 use super::{BORDER, MUTED, NoteKind, NoteUi, PANEL, TEXT};
 use crate::selector::text_for;
 fn localized_action_button(
@@ -115,7 +115,8 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                     move || {
                         note.begin_open_pick();
                     },
-                )),
+                ))
+                .child(super::writer_open_home::open_writer_button(note)),
         )
         .child(
             view()
@@ -132,17 +133,22 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
                 note.open_pending.get()
                     && matches!(
                         note.open_phase.get(),
-                        OpenPhase::ReadingDisk | OpenPhase::ReadingProject
+                        OpenPhase::ReadingDisk
+                            | OpenPhase::ReadingProject
+                            | OpenPhase::ReadingWriter
                     )
             },
             move || {
                 view().child(
-                    text(move || super::tex_open_home::reading_text(note))
-                        .min_w(px(0.0))
-                        .whitespace_normal()
-                        .text_size(px(12.0))
-                        .text_color(MUTED)
-                        .test_id("note-open-reading"),
+                    text(move || match note.open_kind.get() {
+                        Some(OpenKind::WriterFile) => super::writer_open_home::reading_text(note),
+                        _ => super::tex_open_home::reading_text(note),
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(MUTED)
+                    .test_id("note-open-reading"),
                 )
             },
         ))
@@ -150,12 +156,15 @@ pub(crate) fn home_section(note: NoteUi) -> impl IntoElement {
             move || note.open_pending.get() && note.open_phase.get() == OpenPhase::DialogPending,
             move || {
                 view().child(
-                    text(move || super::tex_open_home::pending_text(note))
-                        .min_w(px(0.0))
-                        .whitespace_normal()
-                        .text_size(px(12.0))
-                        .text_color(MUTED)
-                        .test_id("note-open-pending"),
+                    text(move || match note.open_kind.get() {
+                        Some(OpenKind::WriterFile) => super::writer_open_home::pending_text(note),
+                        _ => super::tex_open_home::pending_text(note),
+                    })
+                    .min_w(px(0.0))
+                    .whitespace_normal()
+                    .text_size(px(12.0))
+                    .text_color(MUTED)
+                    .test_id("note-open-pending"),
                 )
             },
         ))

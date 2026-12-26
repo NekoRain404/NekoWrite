@@ -52,7 +52,8 @@ impl NoteUi {
             .active_doc
             .as_ref()
             .map(|doc| doc.open)
-            .or_else(|| view.active_tex.as_ref().map(|doc| doc.open));
+            .or_else(|| view.active_tex.as_ref().map(|doc| doc.open))
+            .or_else(|| view.active_writer.as_ref().map(|doc| doc.open));
         if let Some(open) = active_open {
             if let Some(target) = self.tab_refs.with(|refs| refs.get(&open).copied())
                 && target.node().is_some()

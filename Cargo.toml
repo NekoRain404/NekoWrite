@@ -11,10 +11,12 @@ members = [
   "crates/nekooffice-localization",
   "crates/nekooffice-fonts",
   "crates/nekooffice-migration",
+  "crates/nekooffice-writer",
 ]
 exclude = [
   "apps/desktop/src-tauri",
   "spikes",
   "references",
+  "vendor",
 ]
 resolver = "3"

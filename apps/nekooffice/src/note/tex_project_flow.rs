@@ -32,6 +32,7 @@ fn view_blocks_open(view: &super::NoteView) -> bool {
             .active_tex
             .as_ref()
             .is_some_and(|doc| doc.input_pending)
+        || view.active_writer.is_some()
 }
 
 impl NoteUi {

@@ -149,6 +149,9 @@ pub(crate) fn dispatch_command(note: &NoteUi, id: NoteCommandId) {
     match id {
         NoteCommandId::NewMd => note.new_note_shortcut(),
         NoteCommandId::Save => {
+            if note.active_writer_untracked() {
+                return;
+            }
             if note.active_tex_untracked() {
                 note.tex_save_shortcut();
             } else {
@@ -169,7 +172,8 @@ pub(crate) fn dispatch_keyboard_command(note: &NoteUi, id: NoteCommandId) {
     if note.search_open.get_untracked() && id != NoteCommandId::SearchTabs {
         return;
     }
-    if note.active_tex_untracked() && matches!(id, NoteCommandId::NewMd | NoteCommandId::SearchTabs)
+    if note.active_non_note_untracked()
+        && matches!(id, NoteCommandId::NewMd | NoteCommandId::SearchTabs)
     {
         return;
     }

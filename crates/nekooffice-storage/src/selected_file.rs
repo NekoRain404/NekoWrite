@@ -97,6 +97,16 @@ impl SelectedFileTarget {
         Self::validate(raw.into(), supported_tex_extension)
     }
 
+    /// Validate a raw absolute single-file path for a new `.docx` target.
+    pub fn new_docx(raw: impl Into<OsString>) -> Result<Self, SelectedFileTargetError> {
+        Self::validate(raw.into(), |leaf| supported_extension_in(leaf, &["docx"]))
+    }
+
+    /// Validate a raw absolute single-file path for a new `.odt` target.
+    pub fn new_odt(raw: impl Into<OsString>) -> Result<Self, SelectedFileTargetError> {
+        Self::validate(raw.into(), |leaf| supported_extension_in(leaf, &["odt"]))
+    }
+
     fn validate(
         raw: OsString,
         extension_allowed: fn(&str) -> bool,

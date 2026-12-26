@@ -10,10 +10,12 @@ mod message_criticality;
 mod message_criticality_engine_startup;
 mod message_criticality_note;
 mod message_criticality_tex_project;
+mod message_criticality_writer;
 pub mod message_id;
 mod message_keys;
 mod message_keys_engine_startup;
 mod message_keys_startup_migration;
+mod message_keys_writer;
 mod message_metadata;
 pub mod plural;
 

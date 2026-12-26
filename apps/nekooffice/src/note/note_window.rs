@@ -43,7 +43,7 @@ fn bind_window_inner(note: NoteUi, win: &WindowRef, settings: Option<SettingsUi>
             ..Default::default()
         },
         move |_| {
-            if !note.active_tex_untracked() {
+            if !note.active_non_note_untracked() {
                 note.open_palette_shortcut();
             }
         },

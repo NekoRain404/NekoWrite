@@ -7,7 +7,8 @@ impl MessageId {
         !(self.is_non_critical_base()
             || self.is_non_critical_note()
             || self.is_non_critical_tex_project()
-            || self.is_non_critical_engine_startup())
+            || self.is_non_critical_engine_startup()
+            || self.is_non_critical_writer())
     }
 
     fn is_non_critical_base(self) -> bool {

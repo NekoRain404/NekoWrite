@@ -19,6 +19,7 @@ mod startup_surfaces;
 mod tex_copy;
 mod tex_project;
 mod tex_save;
+mod writer;
 mod zh_cn;
 mod zh_tw;
 

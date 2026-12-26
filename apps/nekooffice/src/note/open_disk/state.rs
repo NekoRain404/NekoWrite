@@ -6,6 +6,7 @@ pub(crate) enum OpenKind {
     DiskFile,
     TexFile,
     TexFolder,
+    WriterFile,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -15,6 +16,7 @@ pub(crate) enum OpenPhase {
     DialogPending,
     ReadingDisk,
     ReadingProject,
+    ReadingWriter,
     ConfirmProject,
 }
 

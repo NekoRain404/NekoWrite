@@ -22,6 +22,7 @@ nekooffice-fonts = { path = "../../crates/nekooffice-fonts" }
 nekooffice-migration = { path = "../../crates/nekooffice-migration" }
 nekooffice-note = { path = "../../crates/nekooffice-note" }
 nekooffice-tex = { path = "../../crates/nekooffice-tex" }
+nekooffice-writer = { path = "../../crates/nekooffice-writer" }
 nekooffice-localization = { path = "../../crates/nekooffice-localization" }
 nsh-base = { version = "=0.10.1", default-features = false }
 nsh-core = "=0.10.1"

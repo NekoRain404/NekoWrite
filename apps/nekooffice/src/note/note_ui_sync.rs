@@ -54,11 +54,20 @@ impl NoteUi {
 
     pub(crate) fn has_active_document(&self) -> bool {
         let view = self.view.get();
-        view.active_doc.is_some() || view.active_tex.is_some()
+        view.active_doc.is_some() || view.active_tex.is_some() || view.active_writer.is_some()
     }
 
     pub(crate) fn active_tex_untracked(&self) -> bool {
         self.view.get_untracked().active_tex.is_some()
+    }
+
+    pub(crate) fn active_writer_untracked(&self) -> bool {
+        self.view.get_untracked().active_writer.is_some()
+    }
+
+    pub(crate) fn active_non_note_untracked(&self) -> bool {
+        let view = self.view.get_untracked();
+        view.active_tex.is_some() || view.active_writer.is_some()
     }
 }
 #[cfg(test)]

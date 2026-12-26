@@ -102,7 +102,7 @@ pub(crate) fn close_prompt_panel(note: NoteUi, win: WindowRef) -> impl IntoEleme
 
 fn prompt_box(prompt: ReadSignal<PromptView>, note: NoteUi, win: WindowRef) -> AnyElement {
     let captured = prompt.get_untracked();
-    if captured.kind == super::TabKind::Tex {
+    if matches!(captured.kind, super::TabKind::Tex | super::TabKind::Writer) {
         return super::note_close_prompt_tex::prompt_box(prompt, note, win);
     }
     let token = captured.token;
@@ -260,6 +260,7 @@ impl NoteSession {
                 for open in closed {
                     self.tabs.remove(open);
                     self.tex_tabs.remove(open);
+                    self.writer_tabs.remove(open);
                 }
                 if window {
                     self.clear_disk_mappings();

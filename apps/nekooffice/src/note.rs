@@ -40,6 +40,7 @@ mod note_session;
 mod note_session_copy;
 mod note_session_cycle;
 mod note_session_disk;
+mod note_session_editor;
 mod note_session_history;
 mod note_session_identity;
 mod note_session_replace;
@@ -89,6 +90,14 @@ mod tex_project_view;
 mod tex_save;
 mod tex_save_flow;
 mod tex_save_view;
+mod writer_copy;
+mod writer_copy_flow;
+mod writer_copy_view;
+mod writer_open;
+mod writer_open_flow;
+mod writer_open_home;
+mod writer_preview_view;
+mod writer_session;
 
 use nekooffice_docs::{ActiveView, OpenId, OpenResult, Refusal, Revision};
 use nekooffice_localization::{Message, MessageId};
@@ -172,6 +181,7 @@ pub struct NoteSeed {
 pub enum TabKind {
     Note,
     Tex,
+    Writer,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -232,6 +242,17 @@ pub struct ActiveTexView {
     pub(crate) project: Option<tex_project::TexProjectBaselineView>,
 }
 
+#[derive(Clone, PartialEq, Eq)]
+pub struct ActiveWriterView {
+    pub open: OpenId,
+    pub display: u64,
+    pub title: String,
+    pub format: nekooffice_writer::DocFileFormat,
+    pub preview: String,
+    pub truncated: bool,
+    pub source_bytes_len: usize,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PromptView {
     pub token: nekooffice_docs::PromptToken,
@@ -250,6 +271,7 @@ pub struct NoteView {
     pub tabs: Vec<TabView>,
     pub active_doc: Option<ActiveNoteView>,
     pub active_tex: Option<ActiveTexView>,
+    pub active_writer: Option<ActiveWriterView>,
     pub prompt: Option<PromptView>,
 }
 

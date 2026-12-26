@@ -26,6 +26,10 @@ pub(crate) fn document_panel(note: NoteUi) -> impl IntoElement {
             move || note.view.get().active_doc.is_some(),
             move || note_document_panel(note),
         ))
+        .child(when(
+            move || note.view.get().active_writer.is_some(),
+            move || super::writer_preview_view::document_panel(note),
+        ))
 }
 
 fn note_document_panel(note: NoteUi) -> impl IntoElement {

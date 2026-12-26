@@ -1,0 +1,16 @@
+[package]
+name = "nekooffice-writer"
+description = "NKO-401-W0 read-only DOCX/ODT text preview codec (pure domain, no product IO)."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[dependencies]
+craft-zip = { path = "../../vendor/craft-libs/crates/zip" }
+wordcraft-doc = { path = "../../vendor/wordcraft/crates/doc" }
+wordcraft-docx = { path = "../../vendor/wordcraft/crates/docx" }
+wordcraft-formats = { path = "../../vendor/wordcraft/crates/formats" }
+
+[lints.rust]
+unsafe_code = "forbid"

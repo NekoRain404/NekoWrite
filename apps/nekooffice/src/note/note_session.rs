@@ -17,6 +17,7 @@ use nekooffice_note::{NoteSource, TextHistory};
 use nekooffice_platform::{CreatedFileBaseline, SelectedFileObjectId, SelectedFileTarget};
 
 use super::note_session_tex::TexTabState;
+use super::writer_session::WriterTabState;
 use crate::note::{
     ActiveNoteView, CompositionOutcome, EditOutcome, NoteError, NoteSeed, NoteView, PromptView,
     TabKind, TabView,
@@ -51,6 +52,7 @@ pub struct NoteSession {
     pub(super) workspace: Workspace,
     pub(super) tabs: HashMap<OpenId, NoteTabState>,
     pub(super) tex_tabs: HashMap<OpenId, TexTabState>,
+    pub(super) writer_tabs: HashMap<OpenId, WriterTabState>,
     pub(super) disk_paths: HashMap<OsString, OpenId>,
     pub(super) disk_objects: HashMap<SelectedFileObjectId, OpenId>,
     pub(super) disk_documents: HashMap<OsString, DocumentId>,
@@ -67,6 +69,7 @@ impl NoteSession {
             workspace: Workspace::new(),
             tabs: HashMap::new(),
             tex_tabs: HashMap::new(),
+            writer_tabs: HashMap::new(),
             disk_paths: HashMap::new(),
             disk_objects: HashMap::new(),
             disk_documents: HashMap::new(),
@@ -92,7 +95,11 @@ impl NoteSession {
             .workspace
             .tabs()
             .into_iter()
-            .filter_map(|snap| self.tab_view(&snap).or_else(|| self.tex_tab_view(&snap)))
+            .filter_map(|snap| {
+                self.tab_view(&snap)
+                    .or_else(|| self.tex_tab_view(&snap))
+                    .or_else(|| self.writer_tab_view(&snap))
+            })
             .collect();
         let active = self.workspace.active();
         let active_doc = match active {
@@ -104,6 +111,10 @@ impl NoteSession {
         };
         let active_tex = match active {
             ActiveView::Document(open) => self.tex_active_view(open),
+            ActiveView::Page(_) => None,
+        };
+        let active_writer = match active {
+            ActiveView::Document(open) => self.writer_active_view(open),
             ActiveView::Page(_) => None,
         };
         let prompt = self.prompt.as_ref().and_then(|state| {
@@ -123,6 +134,7 @@ impl NoteSession {
             tabs,
             active_doc,
             active_tex,
+            active_writer,
             prompt,
         }
     }
@@ -168,62 +180,6 @@ impl NoteSession {
             reconciling: snap.reconciling,
             baseline_available,
         })
-    }
-
-    pub fn pending_token(&self, open: OpenId) -> Option<InputToken> {
-        self.tabs
-            .get(&open)
-            .and_then(|tab| tab.pending)
-            .or_else(|| self.tex_tabs.get(&open).and_then(|tab| tab.pending))
-    }
-
-    /// Attach an editor mount generation; stale mounts cannot write into a
-    /// newer editor for the same open identity.
-    pub fn mount_editor(&mut self, open: OpenId) -> Option<u64> {
-        if self.workspace.active() != ActiveView::Document(open) {
-            return None;
-        }
-        if self.tabs.contains_key(&open) {
-            let next = self.next_editor_generation.checked_add(1)?;
-            self.next_editor_generation = next;
-            self.tabs.get_mut(&open)?.generation = next;
-            return Some(next);
-        }
-        if self.tex_tabs.contains_key(&open) {
-            let next = self.next_editor_generation.checked_add(1)?;
-            self.next_editor_generation = next;
-            self.tex_tabs.get_mut(&open)?.generation = next;
-            return Some(next);
-        }
-        None
-    }
-
-    fn active_pending(&self) -> Option<OpenId> {
-        let open = self.workspace.active_document()?;
-        self.workspace
-            .snapshot(open)
-            .is_some_and(|snap| snap.input_pending)
-            .then_some(open)
-    }
-
-    fn check_editor(&self, open: OpenId, generation: u64) -> Result<(), NoteError> {
-        if self.workspace.active() != ActiveView::Document(open) {
-            return Err(NoteError::StaleEditor);
-        }
-        let Some(tab) = self.tabs.get(&open) else {
-            return Err(NoteError::StaleEditor);
-        };
-        if generation == 0 || tab.generation != generation {
-            return Err(NoteError::StaleEditor);
-        }
-        if self
-            .prompt
-            .as_ref()
-            .is_some_and(|state| !state.window && state.prompt.target != open)
-        {
-            return Err(NoteError::PromptBlocksEdit);
-        }
-        Ok(())
     }
 
     pub fn can_begin_open(&self) -> Result<(), NoteError> {

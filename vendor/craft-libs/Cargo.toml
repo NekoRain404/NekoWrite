@@ -1,0 +1,90 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/cfb",
+  "crates/cms",
+  "crates/codepage",
+  "crates/color",
+  "crates/color-transform",
+  "crates/dds",
+  "crates/docx",
+  "crates/drawingml",
+  "crates/flow",
+  "crates/html",
+  "crates/image-codecs",
+  "crates/jpeg",
+  "crates/latex",
+  "crates/markdown",
+  "crates/math",
+  "crates/metadata",
+  "crates/metafile",
+  "crates/mime",
+  "crates/odf",
+  "crates/ods",
+  "crates/offcrypto",
+  "crates/opc",
+  "crates/rtf",
+  "crates/sheet",
+  "crates/tiff",
+  "crates/wordmodel",
+  "crates/xls",
+  "crates/xlsx",
+  "crates/xml",
+  "crates/zip",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/storytold/craft-libs"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(craft_pdf_unicode_fixtures)"] }
+
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
+[workspace.lints.clippy]
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+wildcard_imports = "deny"
+dbg_macro = "warn"
+todo = "warn"
+
+[workspace.dependencies]
+bytemuck = "1"
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+craft-cfb = { path = "crates/cfb" }
+craft-cms = { path = "crates/cms" }
+craft-codepage = { path = "crates/codepage" }
+craft-color = { path = "crates/color" }
+craft-color-transform = { path = "crates/color-transform" }
+craft-dds = { path = "crates/dds" }
+craft-drawingml = { path = "crates/drawingml" }
+craft-flow = { path = "crates/flow" }
+craft-html = { path = "crates/html" }
+craft-jpeg = { path = "crates/jpeg" }
+craft-math = { path = "crates/math" }
+craft-metadata = { path = "crates/metadata" }
+craft-metafile = { path = "crates/metafile" }
+craft-mime = { path = "crates/mime" }
+craft-odf = { path = "crates/odf" }
+craft-offcrypto = { path = "crates/offcrypto" }
+craft-opc = { path = "crates/opc" }
+craft-sheet = { path = "crates/sheet" }
+craft-tiff = { path = "crates/tiff" }
+craft-wordmodel = { path = "crates/wordmodel" }
+craft-xml = { path = "crates/xml" }
+craft-zip = { path = "crates/zip" }
+encoding_rs = "0.8"
+kurbo = "0.13"
+md5 = { package = "md-5", version = "0.10", default-features = false }
+miniz_oxide = "0.8"
+rayon = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+

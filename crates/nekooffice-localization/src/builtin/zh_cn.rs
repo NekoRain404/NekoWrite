@@ -433,5 +433,6 @@ pub(super) fn entries() -> Vec<RawMessage> {
     entries.extend(super::note_save::zh_cn::entries());
     entries.extend(super::note_save_history::zh_cn::entries());
     entries.extend(super::engine_startup::zh_cn::entries());
+    entries.extend(super::writer::zh_cn::entries());
     entries
 }
