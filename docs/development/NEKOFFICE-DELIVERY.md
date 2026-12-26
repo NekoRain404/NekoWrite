@@ -9351,6 +9351,13 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 
 ## 12. 修订记录
 
+### 2026-12-26 · NKO-120[LOK hardened worker 嵌入媒体扩展 spike：PPTX 音视频/DOCX/XLSX 图片]（代码/证据 c4e12b0；不完成 NKO-120/116）
+
+- **位置/产物**：`spikes/nekooffice-lok/sandbox-probe/media-probe/`：`run-media-probe.sh`、`src/{media_probe,case_sandbox,bwrap,bpf,allowlist,wire}.rs`、`inspect_media.py`/`audit_trace.py`/`syscall_union.py`、`samples/`（6 样本共 192,738B，来自 `references/nekooffice/libreoffice-core` `d3fedb2…`，来源/SHA 记 `samples-provenance.txt`）、`evidence/`（SUMMARY/fixed-hashes/filter-hash/media-diff-*/trace-audit-*/trace-union/traces.tar.gz 1,768,284B/cases/saved/run-manifest/cleanup-check/`hashes.out` 22 项）；`.work` 已清；固定 worker/libmergedlo/kernel-id/fixtures hash 与 qualification-probe 一致；allow-clone BPF `0082c432…` 1216B/152 insns 未变。
+- **命令/结果**：`bash run-media-probe.sh` exit0 `RUN_FAILS=0`、42 个 CHECK 全 `ok=1`；每 case `timeout 120s` + `prlimit --as=8GiB`；total_ms 204–781ms、最大 VmPeak 2.69GB（xlsx）、VmHWM 227MB；主审复验 `sha256sum -c evidence/hashes.out` 22/22 OK；references clean。
+- **关键结果**：6 样本（PPTX：WAV 动画声音、MP4 视频+PNG、M4A 解说+PNG、AVI+MP3+2 PNG；DOCX/XLSX 图片对照）在加固 worker（allow-clone）下 LOAD→DOC_SIZE→编辑→EXPORT_PDF→SAVE_AS→CLOSE→SHUTDOWN(code=0)、cleanup clean；新 worker 重开并再 SAVE_AS 全部 REOPEN_OK；媒体保留：WAV/MP4/M4A/AVI/MP3 及 DOCX/XLSX 图片字节完全一致，部分 PPTX 图片被重命名（sha 不变），bnc 中一张 32×32 PNG 被 LO 重编码（3072→2495B），无媒体丢失；PPTX media 部件名不稳定，产品逻辑不得依赖名称/字节 sha。**Syscall/exec 审计**：无新增 syscall（plain union 66 / filtered union 68 全在 allow-clone allowlist 内，无需扩 allowlist）；被 seccomp 拒绝仅 `clone3`(nr 435) count=1 `ENOSYS`（预期 glibc 回退），非预期 ENOSYS=0；execve 仅 `/app/ely-lok-worker`（filtered 多 `/app/media_probe` launcher），无子进程 exec、无 soffice/ffmpeg/gstreamer/vlc；socket 仅 1 个 AF_UNIX；17 条外部路径探测全 ENOENT、无 codec/plugin 路径匹配；`mmap PROT_EXEC` 全 file-backed（`/opt/lo/program/*.so` + libc/libgcc）。
+- **限制**：未触发音视频真正解码/播放路径（仅 LOAD/EDIT/EXPORT_PDF/SAVE_AS）；样本小型（嵌入负载 ≤36KB），未覆盖外部链接媒体、大媒体、畸形容器；仅本机 Linux 7.3 x86_64；不实现产品代码，不完成 NKO-120/116。
+
 ### 2026-12-26 · NKO-130[随包引擎启动校验/状态/修复说明双后端真窗证据（pin fc055f7）]（11 phases × 2 backends 22/22 PASS；不完成 NKO-130）
 
 - **Prep/pin**：`apps/desktop/src-tauri/target/nko-engine-startup-runtime-prep.8syTei`；pin `58f744dc7287f3e65412c1f47df20b5cd6eb4f1335217302564372150d20edf6`（size 655629832、mode 0500、links 1）；干净 `git archive fc055f7`（build-src/archive-check 5082 文件 diff 0、两 manifest 字节一致）；项目 target 下 `CARGO_INCREMENTAL=0` build 334 artifacts（325 fresh + 9 rebuilt）；18 条本地化 marker 全中 missing=0，旧 prep 路径计数 0/新 1。
