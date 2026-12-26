@@ -1,0 +1,12 @@
+SPAWN ready_line="ely-lok-worker: listening" ready_ok=true spawn_ms=1
+HANDSHAKE pid=2365940 version=0.1.22+wire13 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 handshake_ms=0
+BUILD_ID_MS=119 BUILD_ID_JSON={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD doc_id=564574395952005121 kind=0 load_ms=226 url=file:///home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-probe/fixture/input.docx
+DOC_SIZE page_twips=12808x16408 client_scale=0x0 docsize_ms=0
+EDIT text.replace edit_ms=0
+REVISION rev=1 generation=0 blind=1 heard=216 revision_ms=0
+SAVE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-probe/saved-copy.docx bytes=5131 save_ms=19
+CLOSE close_ms=2
+SHUTDOWN reply_ms=0 exit_ms=11 status=code=0 events_skipped=3 socket_exists=false temp_exists=false
+REOPEN kind=0 flat=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-probe/run-lifecycle/reopen-flat.fodt flat_bytes=32821 contains_mark=true total_ms=591
+LIFECYCLE_OK

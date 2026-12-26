@@ -1,0 +1,16 @@
+CASE missing_kernel_id pass=true status=code=1 ready=false log_has_kernel_id=true
+CASE missing_xdg_runtime pass=true status=code=1 ready=false log_has_xdg=true
+  missing_kernel_library build_id_reply=Err(Os { code: 104, kind: ConnectionReset, message: "Connection reset by peer" })
+CASE missing_kernel_library pass=true ready=true hello=true status=code=1 log_has_dlopen=true
+CASE wrong_wire_hello pass=true tag=101 id=0 status=code=1 socket_exists=true message="the app is 0.1.22+wire12 with kernel 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4; this engine is 0.1.22+wire13 with kernel 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4"
+CASE wrong_kernel_hello pass=true tag=101 status=code=1 message="the app is 0.1.22+wire13 with kernel 0000000000000000000000000000000000000000000000000000000000000000; this engine is 0.1.22+wire13 with kernel 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4"
+CASE malformed_requests pass=true unknown="unknown request 99" short="a short frame" survived=true status=code=0
+CASE load_missing_file pass=true reply="Unsupported URL <file:///home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-probe/run-negatives/does-not-exist.docx>: \"type detection failed\"" survived=true status=code=0
+CASE save_target_exists pass=true save_reply="ok(0 bytes)" overwritten=true bytes=5078 zip_magic=true status=code=0
+CASE lifeline_stdin_closed pass=true ready=true status=code=1 elapsed_ms=11 log_has_left=true
+CASE kill_worker pass=true pid=2367119 status=signal=9 temp_left=true socket_exists=false
+CASE abrupt_hangup pass=true status=code=0 elapsed_ms=81 temp_exists=false
+CASE wrong_tmpdir_shutdown pass=true reply="temp dir /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-probe/run-negatives/outside-tmp is not the profile's" status=code=1
+  stalled_partial_frame read_wait_ms=404
+CASE stalled_partial_frame pass=true timed_out=true status=code=1 log_has_frame_read_failed=true
+NEGATIVES_OK 13/13
