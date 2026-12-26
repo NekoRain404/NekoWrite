@@ -10,7 +10,6 @@ mod message_criticality;
 mod message_criticality_note;
 mod message_criticality_tex_project;
 pub mod message_id;
-mod message_id_registry;
 mod message_keys;
 mod message_keys_startup_migration;
 mod message_metadata;
