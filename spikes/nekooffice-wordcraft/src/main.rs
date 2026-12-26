@@ -545,8 +545,8 @@ fn probe_external_samples() -> (usize, usize) {
 
 fn styled_document() -> Document {
     let mut doc = Document::new();
-    let heading = Paragraph::with_text("Wordcraft Styled Heading", CharProps::default())
-        .styled("Heading1");
+    let heading =
+        Paragraph::with_text("Wordcraft Styled Heading", CharProps::default()).styled("Heading1");
     let mut body = Paragraph::new();
     for (text, props) in [
         ("Plain body text with ", CharProps::default()),
@@ -583,11 +583,7 @@ fn styled_document() -> Document {
         align: Some(Align::Center),
         ..Default::default()
     };
-    doc.body = vec![
-        para_block(heading),
-        para_block(body),
-        para_block(centered),
-    ];
+    doc.body = vec![para_block(heading), para_block(body), para_block(centered)];
     doc.core.title = "NKO-008 Wordcraft styled probe".into();
     doc.core.creator = "NekoOffice NKO-008 spike".into();
     doc
@@ -826,14 +822,16 @@ fn probe_lo_cross() {
         println!("lo-cross: skipped (no evidence/lo/cross yet)");
         return;
     }
-    let expected = fs::read_to_string(
-        manifest_dir().join("evidence/wordcraft-text/wordcraft-styled.txt"),
-    )
-    .unwrap_or_default();
+    let expected =
+        fs::read_to_string(manifest_dir().join("evidence/wordcraft-text/wordcraft-styled.txt"))
+            .unwrap_or_default();
     let mut files = Vec::new();
     walk_files(&cross, &mut files);
     files.sort();
-    let mut rows = vec!["file\tkind\tbytes\timport\ttext_equal_exact\ttext_equal_normalized\tvalidate\tchars".to_string()];
+    let mut rows = vec![
+        "file\tkind\tbytes\timport\ttext_equal_exact\ttext_equal_normalized\tvalidate\tchars"
+            .to_string(),
+    ];
     for path in files {
         let ext = path
             .extension()
@@ -844,11 +842,18 @@ fn probe_lo_cross() {
             continue;
         }
         let bytes = fs::read(&path).expect("read LO cross file");
-        let rel = path.strip_prefix(&cross).unwrap_or(&path).display().to_string();
+        let rel = path
+            .strip_prefix(&cross)
+            .unwrap_or(&path)
+            .display()
+            .to_string();
         match ext.as_str() {
             "docx" => match wordcraft_docx::read(&bytes) {
                 Err(e) => {
-                    println!("lo-cross: file={rel} kind=docx bytes={} import=err:{e}", bytes.len());
+                    println!(
+                        "lo-cross: file={rel} kind=docx bytes={} import=err:{e}",
+                        bytes.len()
+                    );
                 }
                 Ok(doc) => {
                     let text = doc.plain_text(StoryRef::Body);
@@ -886,10 +891,16 @@ fn probe_lo_cross() {
                     ));
                 }
                 Some(Err(e)) => {
-                    println!("lo-cross: file={rel} kind=odt bytes={} import=err:{e}", bytes.len());
+                    println!(
+                        "lo-cross: file={rel} kind=odt bytes={} import=err:{e}",
+                        bytes.len()
+                    );
                 }
                 None => {
-                    println!("lo-cross: file={rel} kind=odt bytes={} import=err:no-handler", bytes.len());
+                    println!(
+                        "lo-cross: file={rel} kind=odt bytes={} import=err:no-handler",
+                        bytes.len()
+                    );
                 }
             },
             _ => {}
