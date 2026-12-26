@@ -1,0 +1,30 @@
+exit=0
+rendered slide 1: 240x135 bytes=129600 non_blank=true
+strace_lines=1333
+syscalls:
+      1 +++
+      1 execve
+   1330 openat
+      1 write
+write_mode_openat_count=0
+non_read_only_openat_count=0
+libfontconfig_load_count=0
+fontconfig_or_font_file_open_count=1307
+connect_socket_count=0
+clone_fork_vfork_count=0
+execve_count=1
+write_syscalls:
+1976691 write(1, "rendered slide 1: 240x135 bytes="..., 54) = 54
+non_read_only_opens:
+opened_top_dirs:
+   1252 /usr/share
+     55 /etc/fonts
+      6 /sys/fs
+      5 /home/nekorain
+      3 /usr/lib
+      3 /run/host
+      2 /proc/self
+      1 /var/lib
+      1 /usr/local
+      1 /etc/localtime
+      1 /etc/ld.so.cache

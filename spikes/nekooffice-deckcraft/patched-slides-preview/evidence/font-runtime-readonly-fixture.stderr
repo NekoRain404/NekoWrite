@@ -1,0 +1,5 @@
+
+Fontconfig error: No writable cache directories
+	/var/cache/fontconfig
+	/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/evidence/font-readonly-fixture/cache/fontconfig
+	/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/evidence/font-readonly-fixture/home/.fontconfig

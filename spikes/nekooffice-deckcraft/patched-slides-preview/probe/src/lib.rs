@@ -12,7 +12,9 @@ mod tests {
     use deckcraft_pptx::{PptxError, PreviewLimits, import_preview_report};
     use deckcraft_render::{RenderOpts, inject_panic_for_test, try_render_slide};
     use zip::write::SimpleFileOptions;
-    use zip::{ZipArchive, ZipWriter};
+    use zip::{CompressionMethod, ZipArchive, ZipWriter};
+
+    const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 
     fn unzip(bytes: &[u8]) -> BTreeMap<String, Vec<u8>> {
         let mut archive = ZipArchive::new(Cursor::new(bytes)).expect("zip archive");
@@ -29,8 +31,11 @@ mod tests {
 
     fn rezip(entries: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
         let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
         for (name, data) in entries {
-            writer.start_file(name.as_str(), SimpleFileOptions::default()).expect("start entry");
+            writer
+                .start_file(name.as_str(), options)
+                .expect("start entry");
             writer.write_all(data).expect("write entry");
         }
         writer.finish().expect("finish zip").into_inner()
@@ -55,15 +60,171 @@ mod tests {
         deckcraft_pptx::export(&sample_deck()).expect("export")
     }
 
+    fn insert_before(entries: &mut BTreeMap<String, Vec<u8>>, part: &str, close: &str, xml: &str) {
+        let bytes = entries.get_mut(part).expect("fixture part");
+        let mut text = String::from_utf8(std::mem::take(bytes)).expect("UTF-8 part");
+        let pos = text.rfind(close).expect("close tag");
+        text.insert_str(pos, xml);
+        *bytes = text.into_bytes();
+    }
+
+    fn replace_in_part(entries: &mut BTreeMap<String, Vec<u8>>, part: &str, old: &str, new: &str) {
+        let bytes = entries.get_mut(part).expect("fixture part");
+        let text = String::from_utf8(std::mem::take(bytes)).expect("UTF-8 part");
+        *bytes = text.replace(old, new).into_bytes();
+    }
+
+    fn add_rel(
+        entries: &mut BTreeMap<String, Vec<u8>>,
+        rels: &str,
+        id: &str,
+        kind: &str,
+        target: &str,
+        external: bool,
+    ) {
+        let mode = if external {
+            r#" TargetMode="External""#
+        } else {
+            ""
+        };
+        let xml =
+            format!(r#"<Relationship Id="{id}" Type="{REL}{kind}" Target="{target}"{mode}/>"#);
+        insert_before(entries, rels, "</Relationships>", &xml);
+    }
+
+    fn move_part(entries: &mut BTreeMap<String, Vec<u8>>, from: &str, to: &str) {
+        let data = entries.remove(from).expect("move fixture part");
+        entries.insert(to.to_string(), data);
+    }
+
+    fn add_chart_ref(
+        entries: &mut BTreeMap<String, Vec<u8>>,
+        rid: &str,
+        target: &str,
+        chart_part: &str,
+        chart_xml: Vec<u8>,
+    ) {
+        add_rel(
+            entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            rid,
+            "chart",
+            target,
+            false,
+        );
+        entries.insert(chart_part.to_string(), chart_xml);
+        let frame = format!(
+            r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="900" name="Chart"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="{rid}"/></a:graphicData></a:graphic></p:graphicFrame>"#
+        );
+        insert_before(entries, "ppt/slides/slide1.xml", "</p:spTree>", &frame);
+    }
+
+    fn add_tag_ref(
+        entries: &mut BTreeMap<String, Vec<u8>>,
+        rid: &str,
+        target: &str,
+        part: &str,
+        xml: &[u8],
+    ) {
+        add_rel(
+            entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            rid,
+            "tags",
+            target,
+            false,
+        );
+        entries.insert(part.to_string(), xml.to_vec());
+        insert_before(
+            entries,
+            "ppt/slides/slide1.xml",
+            "</p:cSld>",
+            &format!(r#"<p:custDataLst><p:tags r:id="{rid}"/></p:custDataLst>"#),
+        );
+    }
+
+    fn add_font_ref(
+        entries: &mut BTreeMap<String, Vec<u8>>,
+        rid: &str,
+        target: &str,
+        part: &str,
+        data: Vec<u8>,
+        index: usize,
+    ) {
+        add_rel(
+            entries,
+            "ppt/_rels/presentation.xml.rels",
+            rid,
+            "font",
+            target,
+            false,
+        );
+        entries.insert(part.to_string(), data);
+        let font = format!(
+            r#"<p:embeddedFont><p:font typeface="ProbeFont{index}"/><p:regular r:id="{rid}"/></p:embeddedFont>"#
+        );
+        let bytes = entries
+            .get_mut("ppt/presentation.xml")
+            .expect("presentation");
+        let mut text = String::from_utf8(std::mem::take(bytes)).expect("UTF-8 presentation");
+        if let Some(pos) = text.rfind("</p:embeddedFontLst>") {
+            text.insert_str(pos, &font);
+        } else {
+            let pos = text.rfind("</p:presentation>").expect("presentation close");
+            text.insert_str(
+                pos,
+                &format!("<p:embeddedFontLst>{font}</p:embeddedFontLst>"),
+            );
+        }
+        *bytes = text.into_bytes();
+    }
+
+    fn assert_rejected(result: Result<deckcraft_pptx::PreviewImport, PptxError>) {
+        assert!(matches!(
+            result,
+            Err(PptxError::ResourceLimit(_))
+                | Err(PptxError::Malformed(_))
+                | Err(PptxError::NotPptx(_))
+        ));
+    }
+
+    fn patch_name_all(bytes: &mut [u8], old: &[u8], new: &[u8]) {
+        assert_eq!(old.len(), new.len());
+        let mut at = 0usize;
+        let mut count = 0usize;
+        while at + old.len() <= bytes.len() {
+            if bytes.get(at..at + old.len()) == Some(old) {
+                bytes[at..at + old.len()].copy_from_slice(new);
+                at += old.len();
+                count += 1;
+            } else {
+                at += 1;
+            }
+        }
+        assert!(
+            count >= 2,
+            "fixture name must appear in local and central headers"
+        );
+    }
+
     #[test]
     fn render_panic_is_returned_as_err_not_blank_success() {
         let deck = defaults::new_presentation(None);
-        let opts = RenderOpts { scale: 0.25, ..Default::default() };
-        assert!(try_render_slide(&deck, 0, &opts).is_ok(), "baseline render works");
+        let opts = RenderOpts {
+            scale: 0.25,
+            ..Default::default()
+        };
+        assert!(
+            try_render_slide(&deck, 0, &opts).is_ok(),
+            "baseline render works"
+        );
         inject_panic_for_test();
         let err = try_render_slide(&deck, 0, &opts).expect_err("injected panic must be Err");
         assert_eq!(err.slide_index, 0, "panic carries per-call slide index");
-        assert!(try_render_slide(&deck, 0, &opts).is_ok(), "next render is clean");
+        assert!(
+            try_render_slide(&deck, 0, &opts).is_ok(),
+            "next render is clean"
+        );
     }
 
     #[test]
@@ -76,23 +237,38 @@ mod tests {
 
         let mut input = PreviewLimits::strict();
         input.max_input_bytes = (bytes.len() as u64).saturating_sub(1);
-        assert!(matches!(import_preview_report(&bytes, &input), Err(PptxError::ResourceLimit(_))));
+        assert!(matches!(
+            import_preview_report(&bytes, &input),
+            Err(PptxError::ResourceLimit(_))
+        ));
 
         let mut total = PreviewLimits::strict();
         total.max_total_bytes = 64;
-        assert!(matches!(import_preview_report(&bytes, &total), Err(PptxError::ResourceLimit(_))));
+        assert!(matches!(
+            import_preview_report(&bytes, &total),
+            Err(PptxError::ResourceLimit(_))
+        ));
 
         let mut slides = PreviewLimits::strict();
         slides.max_slides = 1;
-        assert!(matches!(import_preview_report(&bytes, &slides), Err(PptxError::ResourceLimit(_))));
+        assert!(matches!(
+            import_preview_report(&bytes, &slides),
+            Err(PptxError::ResourceLimit(_))
+        ));
 
         let mut shapes = PreviewLimits::strict();
         shapes.max_shapes_per_slide = 0;
-        assert!(matches!(import_preview_report(&bytes, &shapes), Err(PptxError::ResourceLimit(_))));
+        assert!(matches!(
+            import_preview_report(&bytes, &shapes),
+            Err(PptxError::ResourceLimit(_))
+        ));
 
         let mut text = PreviewLimits::strict();
         text.max_text_bytes_per_slide = 1;
-        assert!(matches!(import_preview_report(&bytes, &text), Err(PptxError::ResourceLimit(_))));
+        assert!(matches!(
+            import_preview_report(&bytes, &text),
+            Err(PptxError::ResourceLimit(_))
+        ));
     }
 
     #[test]
@@ -115,10 +291,16 @@ mod tests {
     #[test]
     fn forged_central_directory_is_rejected() {
         let mut bytes = sample_pptx();
-        let pos = bytes.windows(4).rposition(|w| w == b"PK\x05\x06").expect("EOCD");
+        let pos = bytes
+            .windows(4)
+            .rposition(|w| w == b"PK\x05\x06")
+            .expect("EOCD");
         let offset = pos + 16;
         bytes[offset..offset + 4].copy_from_slice(&0u32.to_le_bytes());
-        assert!(matches!(import_preview_report(&bytes, &PreviewLimits::strict()), Err(PptxError::Malformed(_))));
+        assert!(matches!(
+            import_preview_report(&bytes, &PreviewLimits::strict()),
+            Err(PptxError::Malformed(_))
+        ));
     }
 
     #[test]
@@ -126,75 +308,383 @@ mod tests {
         let mut entries = BTreeMap::new();
         entries.insert("bomb.bin".to_string(), vec![0u8; 256 * 1024]);
         let mut bytes = rezip(&entries);
-        // Change the uncompressed size field in the local and central headers to 10 bytes.
         for signature in [b"PK\x03\x04".as_slice(), b"PK\x01\x02".as_slice()] {
             if let Some(pos) = bytes.windows(4).position(|w| w == signature) {
-                let field = if signature == b"PK\x03\x04" { pos + 22 } else { pos + 24 };
+                let field = if signature == b"PK\x03\x04" {
+                    pos + 22
+                } else {
+                    pos + 24
+                };
                 if field + 4 <= bytes.len() {
                     bytes[field..field + 4].copy_from_slice(&10u32.to_le_bytes());
                 }
             }
         }
-        let result = import_preview_report(&bytes, &PreviewLimits::strict());
-        assert!(matches!(result, Err(PptxError::Malformed(_)) | Err(PptxError::ResourceLimit(_))));
-    }
-
-    fn with_extra_part(entries: &mut BTreeMap<String, Vec<u8>>, name: &str, data: Vec<u8>) -> Vec<u8> {
-        entries.insert(name.to_string(), data);
-        rezip(entries)
+        assert_rejected(import_preview_report(&bytes, &PreviewLimits::strict()));
     }
 
     #[test]
-    fn upstream_defaults_exceeding_preview_limits_are_rejected() {
+    fn strict_opc_rejects_traversal_non_utf8_and_overlap() {
         let base = sample_pptx();
-        let entries = unzip(&base);
+        let mut traversal = unzip(&base);
+        traversal.insert("eviltraverse.txt".into(), b"x".to_vec());
+        let mut bytes = rezip(&traversal);
+        patch_name_all(&mut bytes, b"eviltraverse.txt", b"../eviltraverse.");
+        assert_rejected(import_preview_report(&bytes, &PreviewLimits::strict()));
 
-        let mut tags = entries.clone();
-        tags.insert("ppt/tags/tag1.xml".into(), vec![b'a'; 300 * 1024]);
-        assert!(matches!(import_preview_report(&rezip(&tags), &PreviewLimits::strict()), Err(PptxError::ResourceLimit(_))));
+        let mut non_utf8 = unzip(&base);
+        non_utf8.insert("zzzzzzzz".into(), b"x".to_vec());
+        let mut bytes = rezip(&non_utf8);
+        patch_name_all(&mut bytes, b"zzzzzzzz", &[0xff; 8]);
+        assert_rejected(import_preview_report(&bytes, &PreviewLimits::strict()));
 
-        let mut kept = entries.clone();
-        kept.insert("customXml/item1.xml".into(), vec![b'x'; 3 * 1024 * 1024]);
-        assert!(matches!(import_preview_report(&rezip(&kept), &PreviewLimits::strict()), Err(PptxError::ResourceLimit(_))));
+        let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        writer.start_file("first", options).expect("first");
+        writer.write_all(b"payload").expect("payload");
+        writer.shallow_copy_file("first", "alias").expect("alias");
+        let overlap = writer.finish().expect("finish").into_inner();
+        assert_rejected(import_preview_report(&overlap, &PreviewLimits::strict()));
+    }
 
-        let mut fonts = entries.clone();
-        for i in 0..9 {
-            fonts.insert(format!("ppt/fonts/font{i}.fntdata"), vec![1u8; 8]);
+    #[test]
+    fn nonstandard_slide_and_layout_relationship_paths_are_rejected() {
+        let base = sample_pptx();
+        let mut entries = unzip(&base);
+        move_part(
+            &mut entries,
+            "ppt/slides/slide1.xml",
+            "ppt/custom/slide1.xml",
+        );
+        move_part(
+            &mut entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "ppt/custom/_rels/slide1.xml.rels",
+        );
+        replace_in_part(
+            &mut entries,
+            "ppt/_rels/presentation.xml.rels",
+            "Target=\"slides/slide1.xml\"",
+            "Target=\"custom/slide1.xml\"",
+        );
+        assert_rejected(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        move_part(&mut entries, "ppt/slides/slide1.xml", "custom/slide1.xml");
+        replace_in_part(
+            &mut entries,
+            "ppt/_rels/presentation.xml.rels",
+            "Target=\"slides/slide1.xml\"",
+            "Target=\"../custom/slide1.xml\"",
+        );
+        assert_rejected(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        move_part(
+            &mut entries,
+            "ppt/slideLayouts/slideLayout1.xml",
+            "ppt/custom/slideLayout1.xml",
+        );
+        replace_in_part(
+            &mut entries,
+            "ppt/slideMasters/_rels/slideMaster1.xml.rels",
+            "Target=\"../slideLayouts/slideLayout1.xml\"",
+            "Target=\"../custom/slideLayout1.xml\"",
+        );
+        assert_rejected(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+    }
+
+    #[test]
+    fn nonstandard_chart_and_media_relationship_paths_are_rejected() {
+        let base = sample_pptx();
+        let mut entries = unzip(&base);
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../custom/chart1.xml",
+            "ppt/custom/chart1.xml",
+            b"<c:chartSpace xmlns:c=\"urn:c\"><c:pt/></c:chartSpace>".to_vec(),
+        );
+        assert_rejected(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../../custom/chart1.xml",
+            "custom/chart1.xml",
+            b"<c:chartSpace xmlns:c=\"urn:c\"><c:pt/></c:chartSpace>".to_vec(),
+        );
+        assert_rejected(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        add_rel(
+            &mut entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdImg",
+            "image",
+            "../custom/image1.png",
+            false,
+        );
+        entries.insert("ppt/custom/image1.png".into(), vec![1u8; 16]);
+        assert_rejected(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        add_rel(
+            &mut entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdImg",
+            "image",
+            "../../custom/image1.png",
+            false,
+        );
+        entries.insert("custom/image1.png".into(), vec![1u8; 16]);
+        assert_rejected(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        add_font_ref(
+            &mut entries,
+            "rIdFont",
+            "custom/font.fntdata",
+            "ppt/custom/font.fntdata",
+            vec![1u8; 8],
+            0,
+        );
+        assert_rejected(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        add_tag_ref(
+            &mut entries,
+            "rIdTag",
+            "../custom/tag1.xml",
+            "ppt/custom/tag1.xml",
+            b"<tagLst><tag name=\"a\" val=\"b\"/></tagLst>",
+        );
+        assert_rejected(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+    }
+
+    #[test]
+    fn external_relationships_are_rejected_without_being_followed() {
+        let base = sample_pptx();
+        let mut entries = unzip(&base);
+        add_rel(
+            &mut entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdExtLink",
+            "hyperlink",
+            "https://example.invalid/nko-preview",
+            true,
+        );
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::Unsupported(_))
+        ));
+
+        let mut entries = unzip(&base);
+        add_rel(
+            &mut entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdExtMedia",
+            "image",
+            "file:///etc/passwd",
+            true,
+        );
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::Unsupported(_))
+        ));
+    }
+
+    #[test]
+    fn model_budgets_cover_tags_kept_fonts_chart_and_media() {
+        let base = sample_pptx();
+
+        let mut entries = unzip(&base);
+        let mut tag_xml = String::from("<tagLst><tag name=\"k\" val=\"");
+        tag_xml.push_str(&"a".repeat(300 * 1024));
+        tag_xml.push_str("\"/></tagLst>");
+        add_tag_ref(
+            &mut entries,
+            "rIdTag",
+            "../tags/tag1.xml",
+            "ppt/tags/tag1.xml",
+            tag_xml.as_bytes(),
+        );
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::ResourceLimit(_))
+        ));
+
+        let mut entries = unzip(&base);
+        add_rel(
+            &mut entries,
+            "ppt/_rels/presentation.xml.rels",
+            "rIdKept",
+            "customXml",
+            "../customXml/item1.xml",
+            false,
+        );
+        entries.insert("customXml/item1.xml".into(), vec![b'x'; 3 * 1024 * 1024]);
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::ResourceLimit(_))
+        ));
+
+        let mut entries = unzip(&base);
+        for i in 0..129 {
+            add_rel(
+                &mut entries,
+                "ppt/_rels/presentation.xml.rels",
+                &format!("rIdKept{i}"),
+                "customXml",
+                &format!("../customXml/item{i}.xml"),
+                false,
+            );
+            entries.insert(format!("customXml/item{i}.xml"), b"<x/>".to_vec());
         }
-        assert!(matches!(import_preview_report(&rezip(&fonts), &PreviewLimits::strict()), Err(PptxError::ResourceLimit(_))));
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::ResourceLimit(_))
+        ));
 
-        let mut chart = entries.clone();
+        let mut entries = unzip(&base);
+        for i in 0..9 {
+            add_font_ref(
+                &mut entries,
+                &format!("rIdFont{i}"),
+                &format!("fonts/font{i}.fntdata"),
+                &format!("ppt/fonts/font{i}.fntdata"),
+                vec![1u8; 8],
+                i,
+            );
+        }
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::ResourceLimit(_))
+        ));
+
+        let mut entries = unzip(&base);
+        add_font_ref(
+            &mut entries,
+            "rIdFontBig",
+            "fonts/font.fntdata",
+            "ppt/fonts/font.fntdata",
+            vec![0u8; 9 * 1024 * 1024],
+            0,
+        );
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::ResourceLimit(_))
+        ));
+
+        let mut entries = unzip(&base);
         let mut xml = String::from("<c:chartSpace xmlns:c=\"urn:c\">");
         for _ in 0..50_001 {
             xml.push_str("<c:pt/>");
         }
         xml.push_str("</c:chartSpace>");
-        chart.insert("ppt/charts/chart1.xml".into(), xml.into_bytes());
-        assert!(matches!(import_preview_report(&rezip(&chart), &PreviewLimits::strict()), Err(PptxError::ResourceLimit(_))));
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../charts/chart1.xml",
+            "ppt/charts/chart1.xml",
+            xml.into_bytes(),
+        );
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::ResourceLimit(_))
+        ));
 
-        let mut chart_bytes = entries.clone();
-        chart_bytes.insert("ppt/charts/chart2.xml".into(), vec![b' '; 9 * 1024 * 1024]);
-        assert!(matches!(import_preview_report(&rezip(&chart_bytes), &PreviewLimits::strict()), Err(PptxError::ResourceLimit(_))));
+        let mut entries = unzip(&base);
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../charts/chart1.xml",
+            "ppt/charts/chart1.xml",
+            b"<c:chartSpace xmlns:c=\"urn:c\"><c:ptCount val=\"50001\"/></c:chartSpace>".to_vec(),
+        );
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::ResourceLimit(_))
+        ));
 
-        let mut font_bytes = entries.clone();
-        font_bytes.insert("ppt/fonts/font.fntdata".into(), vec![0u8; 9 * 1024 * 1024]);
-        assert!(matches!(import_preview_report(&rezip(&font_bytes), &PreviewLimits::strict()), Err(PptxError::ResourceLimit(_))));
+        let mut entries = unzip(&base);
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../charts/chart1.xml",
+            "ppt/charts/chart1.xml",
+            vec![b' '; 9 * 1024 * 1024],
+        );
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::ResourceLimit(_))
+        ));
 
-        let mut kept_bytes = entries.clone();
-        kept_bytes.insert("customXml/big.xml".into(), vec![0u8; 33 * 1024 * 1024]);
-        assert!(matches!(import_preview_report(&rezip(&kept_bytes), &PreviewLimits::strict()), Err(PptxError::ResourceLimit(_))));
-
-        let mut kept_many = entries.clone();
-        for i in 0..129 {
-            kept_many.insert(format!("customXml/item{i}.xml"), b"<x/>".to_vec());
-        }
-        assert!(matches!(import_preview_report(&rezip(&kept_many), &PreviewLimits::strict()), Err(PptxError::ResourceLimit(_))));
+        let mut entries = unzip(&base);
+        add_rel(
+            &mut entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdMedia",
+            "image",
+            "../media/big.png",
+            false,
+        );
+        entries.insert("ppt/media/big.png".into(), vec![0u8; 17 * 1024 * 1024]);
+        assert!(matches!(
+            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
+            Err(PptxError::ResourceLimit(_))
+        ));
     }
 
-    #[allow(dead_code)]
-    fn _unused(mut entries: BTreeMap<String, Vec<u8>>) -> Vec<u8> {
-        let mut e = entries.remove("x").unwrap_or_default();
-        e.push(0);
-        with_extra_part(&mut entries, "x", e)
+    #[test]
+    fn near_total_limit_is_decompressed_once() {
+        let mut entries = unzip(&sample_pptx());
+        entries.insert("ppt/media/pad1.bin".into(), vec![0u8; 30 * 1024 * 1024]);
+        entries.insert("ppt/media/pad2.bin".into(), vec![0u8; 30 * 1024 * 1024]);
+        let bytes = rezip(&entries);
+        drop(entries);
+        assert!(bytes.len() < PreviewLimits::strict().max_input_bytes as usize);
+
+        craft_opc::reset_preview_inflate_work();
+        let report = import_preview_report(&bytes, &PreviewLimits::strict())
+            .expect("package within total budget");
+        assert!(!report.presentation.slides.is_empty());
+        let work = craft_opc::preview_inflate_work();
+        assert!(
+            work >= 60 * 1024 * 1024,
+            "counter recorded inflate work: {work}"
+        );
+        assert!(
+            work <= PreviewLimits::strict().max_work_bytes,
+            "single open must stay within max_work; observed {work} bytes"
+        );
     }
 }

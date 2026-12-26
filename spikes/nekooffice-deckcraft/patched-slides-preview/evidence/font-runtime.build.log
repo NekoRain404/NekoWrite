@@ -1,0 +1,8 @@
+   Compiling craft-opc v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/opc)
+   Compiling deckcraft-fonts v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/fonts)
+   Compiling craft-pptx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/pptx)
+   Compiling deckcraft-text v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/text)
+   Compiling deckcraft-render v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/render)
+   Compiling deckcraft-pptx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/pptx)
+   Compiling nko-slides-preview-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/probe)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.95s

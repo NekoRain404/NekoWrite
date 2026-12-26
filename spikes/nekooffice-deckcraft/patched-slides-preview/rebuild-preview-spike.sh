@@ -17,6 +17,7 @@ git -C "$ROOT/references/nekooffice/craft-libs" archive "$CRAFT_LIBS_REV" | tar 
 patch -p1 -d "$BUILD/craft-libs" < "$OUT/patches/craft-libs-preview-limits.diff"
 patch -p1 -d "$BUILD/deckcraft" < "$OUT/patches/deckcraft-render-fallible.diff"
 patch -p1 -d "$BUILD/deckcraft" < "$OUT/patches/deckcraft-preview-limits.diff"
+patch -p1 -d "$BUILD/deckcraft" < "$OUT/patches/deckcraft-isolated-fonts.diff"
 cp "$OUT/.pristine/deckcraft/Cargo.lock" "$BUILD/deckcraft/Cargo.lock"
 python3 - "$BUILD" <<'PY'
 import re, sys

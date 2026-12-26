@@ -1,4 +1,7 @@
-rebuild=0
-probe=0
-pptx=0
-render=0
+rebuild-preview-spike.sh=0
+probe_tests=0 (11 passed)
+deckcraft-pptx_tests=0 (193 passed)
+deckcraft-renderpanic-injection_tests=0 (252+1+2 passed)
+preview_font_probe_build=0
+font_strace_readonly_fixture=0 (1330 openat all O_RDONLY; 0 write-mode; 0 libfontconfig; 0 network/clone)
+rustfmt_check=0

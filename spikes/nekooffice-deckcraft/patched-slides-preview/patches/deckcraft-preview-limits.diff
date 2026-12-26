@@ -1,6 +1,5 @@
-diff -ruN a/crates/pptx/src/lib.rs b/crates/pptx/src/lib.rs
---- a/crates/pptx/src/lib.rs	2026-12-25 08:34:27.000000000 +0800
-+++ b/crates/pptx/src/lib.rs	2026-12-26 13:59:53.439466384 +0800
+--- a/crates/pptx/src/lib.rs
++++ b/crates/pptx/src/lib.rs
 @@ -10,9 +10,11 @@
  mod audio;
  mod cfb;
@@ -24,22 +23,21 @@ diff -ruN a/crates/pptx/src/lib.rs b/crates/pptx/src/lib.rs
      #[error("write failed: {0}")]
      Write(String),
      #[error("malformed XML: {0}")]
-@@ -36,6 +42,7 @@
+@@ -36,6 +42,8 @@
          match e {
              craft_pptx::Error::NotPptx(m) => PptxError::NotPptx(m),
              craft_pptx::Error::Unsupported(m) => PptxError::Unsupported(m),
 +            craft_pptx::Error::Limit(m) => PptxError::ResourceLimit(m),
++            craft_pptx::Error::Malformed(m) => PptxError::Malformed(m),
              craft_pptx::Error::Write(m) => PptxError::Write(m),
              craft_pptx::Error::Xml(m) => PptxError::Xml(m),
          }
-diff -ruN a/crates/pptx/src/preview.rs b/crates/pptx/src/preview.rs
---- a/crates/pptx/src/preview.rs	1970-01-01 08:00:00.000000000 +0800
-+++ b/crates/pptx/src/preview.rs	2026-12-26 13:59:53.440466388 +0800
-@@ -0,0 +1,262 @@
-+//! Strict preview import limits and report for the read-only PPTX viewer.
+--- a/crates/pptx/src/preview.rs
++++ b/crates/pptx/src/preview.rs
+@@ -0,0 +1,117 @@
++//! Strict preview import limits for the read-only PPTX viewer.
 +
-+use craft_opc::{Limits as OpcLimits, Oversized, Package};
-+use craft_xml::{El, Local};
++use craft_opc::{Limits as OpcLimits, Oversized};
 +
 +use crate::{PptxError, convert};
 +
@@ -90,6 +88,34 @@ diff -ruN a/crates/pptx/src/preview.rs b/crates/pptx/src/preview.rs
 +            max_embedded_font_bytes: 8 * 1024 * 1024,
 +        }
 +    }
++
++    fn opc_limits(self) -> OpcLimits {
++        OpcLimits {
++            max_entries: self.max_entries,
++            max_part: self.max_part_bytes,
++            max_total: self.max_total_bytes,
++            max_work: self.max_work_bytes,
++            oversized: Oversized::Refuse,
++        }
++    }
++
++    fn model_limits(self) -> craft_pptx::ModelLimits {
++        craft_pptx::ModelLimits {
++            max_slides: self.max_slides,
++            max_shapes_per_slide: self.max_shapes_per_slide,
++            max_shapes_total: self.max_shapes_total,
++            max_text_bytes_per_slide: self.max_text_bytes_per_slide,
++            max_text_bytes_total: self.max_text_bytes_total,
++            max_media_bytes: self.max_media_bytes,
++            max_chart_points: self.max_chart_points,
++            max_chart_decode_bytes: self.max_chart_decode_bytes,
++            max_kept_parts: self.max_kept_parts,
++            max_kept_total_bytes: self.max_kept_total_bytes,
++            max_tag_bytes: self.max_tag_bytes,
++            max_embedded_fonts: self.max_embedded_fonts,
++            max_embedded_font_bytes: self.max_embedded_font_bytes,
++        }
++    }
 +}
 +
 +impl Default for PreviewLimits {
@@ -106,195 +132,23 @@ diff -ruN a/crates/pptx/src/preview.rs b/crates/pptx/src/preview.rs
 +    pub warnings: Vec<String>,
 +}
 +
-+#[derive(Default)]
-+struct Counts {
-+    shapes: usize,
-+    text: usize,
-+    chart_points: usize,
-+    chart_bytes: usize,
-+    kept_parts: usize,
-+    kept_bytes: usize,
-+    tag_bytes: usize,
-+    fonts: usize,
-+    font_bytes: usize,
-+    media_bytes: u64,
-+}
-+
-+fn is_slide_like(name: &str) -> bool {
-+    let n = name.to_ascii_lowercase();
-+    (n.starts_with("ppt/slides/")
-+        || n.starts_with("ppt/slidelayouts/")
-+        || n.starts_with("ppt/slidemasters/")
-+        || n.starts_with("ppt/notesslides/")
-+        || n.starts_with("ppt/notesmasters/")
-+        || n.starts_with("ppt/handoutmasters/"))
-+        && n.ends_with(".xml")
-+        && !n.contains("/_rels/")
-+}
-+
-+fn is_actual_slide(name: &str) -> bool {
-+    let n = name.to_ascii_lowercase();
-+    n.starts_with("ppt/slides/") && n.ends_with(".xml") && !n.contains("/_rels/")
-+}
-+
-+fn is_chart(name: &str) -> bool {
-+    let n = name.to_ascii_lowercase();
-+    n.starts_with("ppt/charts/") && n.ends_with(".xml") && !n.contains("/_rels/")
-+}
-+
-+fn is_media(name: &str) -> bool {
-+    let n = name.to_ascii_lowercase();
-+    n.starts_with("ppt/media/") || n.starts_with("ppt/embeddings/")
-+}
-+
-+fn is_tag(name: &str) -> bool {
-+    let n = name.to_ascii_lowercase();
-+    n.starts_with("ppt/tags/") || n.contains("/tags/")
-+}
-+
-+fn is_font(name: &str) -> bool {
-+    name.to_ascii_lowercase().starts_with("ppt/fonts/")
-+}
-+
-+fn is_kept_like(name: &str) -> bool {
-+    let n = name.to_ascii_lowercase();
-+    !n.starts_with("ppt/") && n != "[content_types].xml" && !n.ends_with(".rels") && n != "docprops/core.xml" && n != "docprops/app.xml"
-+}
-+
-+fn is_shape(el: &El) -> bool {
-+    matches!(el.local(), "sp" | "pic" | "grpSp" | "cxnSp" | "graphicFrame" | "contentPart")
-+}
-+
-+fn scan_xml(el: &El, counts: &mut Counts, chart: bool) -> Result<(), PptxError> {
-+    if is_shape(el) {
-+        counts.shapes = counts.shapes.saturating_add(1);
++fn open_error(e: craft_pptx::Error) -> PptxError {
++    match e {
++        craft_pptx::Error::Limit(m) => PptxError::ResourceLimit(m),
++        craft_pptx::Error::Unsupported(m) => PptxError::Unsupported(m),
++        other => PptxError::Malformed(other.to_string()),
 +    }
-+    if el.local() == "t" {
-+        counts.text = counts.text.saturating_add(el.text().len());
-+    }
-+    if chart && el.local() == "pt" {
-+        counts.chart_points = counts.chart_points.saturating_add(1);
-+    }
-+    for child in el.elements() {
-+        scan_xml(child, counts, chart)?;
-+    }
-+    Ok(())
 +}
 +
-+fn parse_part(el: &[u8], name: &str) -> Result<El, PptxError> {
-+    craft_drawingml::xmlx::parse(el).map_err(|e| PptxError::Xml(format!("{name}: {e}")))
-+}
-+
-+/// Strict read-only preview import. It validates limits against the actual inflated package,
-+/// runs the bounded parser with the same OPC limits, and reports lost slides/warnings instead of
-+/// silently accepting a partial presentation.
++/// Strict read-only preview import. It opens and inflates the package exactly once, audits the
++/// actual relationship graph against the model budgets before model construction, then parses
++/// that same package and reports lost slides/warnings instead of accepting a partial deck.
 +pub fn import_preview_report(bytes: &[u8], limits: &PreviewLimits) -> Result<PreviewImport, PptxError> {
 +    if bytes.len() as u64 > limits.max_input_bytes {
 +        return Err(PptxError::ResourceLimit(format!("input exceeds {} bytes", limits.max_input_bytes)));
 +    }
-+    let opc = OpcLimits {
-+        max_entries: limits.max_entries,
-+        max_part: limits.max_part_bytes,
-+        max_total: limits.max_total_bytes,
-+        max_work: limits.max_work_bytes,
-+        oversized: Oversized::Refuse,
-+    };
-+    let pkg = Package::open(bytes, &opc)
-+        .map_err(|e| if e.is_limit() { PptxError::ResourceLimit(e.to_string()) } else { PptxError::Malformed(e.to_string()) })?;
-+    let names: Vec<String> = pkg.names().map(str::to_string).collect();
-+
-+    let mut counts = Counts::default();
-+    let mut lost_slides = Vec::new();
-+    let root_rels = pkg.rels("");
-+    let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
-+    let pres = pkg.get(&pres_path).ok_or_else(|| PptxError::Malformed(format!("missing presentation part {pres_path}")))?;
-+    let pres_el = parse_part(pres, &pres_path)?;
-+    let pres_rels = pkg.rels(&pres_path);
-+    let mut slides = 0usize;
-+    if let Some(list) = pres_el.child(Local("sldIdLst")) {
-+        for s in list.children(Local("sldId")) {
-+            slides += 1;
-+            if slides > limits.max_slides {
-+                return Err(PptxError::ResourceLimit("slides".into()));
-+            }
-+            let rid = s.attr_local("r:id").unwrap_or("");
-+            match pres_rels.target(rid) {
-+                Some(target) if pkg.get(target).is_some() => {}
-+                Some(target) => lost_slides.push(format!("slide {target} missing")),
-+                None => lost_slides.push(format!("slide relationship {rid} missing")),
-+            }
-+        }
-+    }
-+    if slides == 0 {
-+        return Err(PptxError::Malformed("presentation has no slides".into()));
-+    }
-+
-+    for name in &names {
-+        let Some(part) = pkg.get(name) else { continue };
-+        if is_slide_like(name) {
-+            let root = parse_part(part, name)?;
-+            let mut c = Counts::default();
-+            scan_xml(&root, &mut c, false)?;
-+            counts.shapes = counts.shapes.saturating_add(c.shapes);
-+            counts.text = counts.text.saturating_add(c.text);
-+            if is_actual_slide(name) && c.shapes > limits.max_shapes_per_slide {
-+                return Err(PptxError::ResourceLimit(format!("{name}: shapes per slide")));
-+            }
-+            if is_actual_slide(name) && c.text > limits.max_text_bytes_per_slide {
-+                return Err(PptxError::ResourceLimit(format!("{name}: text per slide")));
-+            }
-+        } else if is_chart(name) {
-+            counts.chart_bytes = counts.chart_bytes.saturating_add(part.len());
-+            if counts.chart_bytes > limits.max_chart_decode_bytes {
-+                return Err(PptxError::ResourceLimit("chart decode bytes".into()));
-+            }
-+            let root = parse_part(part, name)?;
-+            let mut c = Counts::default();
-+            scan_xml(&root, &mut c, true)?;
-+            counts.chart_points = counts.chart_points.saturating_add(c.chart_points);
-+            if counts.chart_points > limits.max_chart_points {
-+                return Err(PptxError::ResourceLimit("chart points".into()));
-+            }
-+        } else if is_media(name) {
-+            counts.media_bytes = counts.media_bytes.saturating_add(part.len() as u64);
-+        } else if is_tag(name) {
-+            counts.tag_bytes = counts.tag_bytes.saturating_add(part.len());
-+        } else if is_font(name) {
-+            counts.fonts += 1;
-+            counts.font_bytes = counts.font_bytes.saturating_add(part.len());
-+        } else if is_kept_like(name) {
-+            counts.kept_parts += 1;
-+            counts.kept_bytes = counts.kept_bytes.saturating_add(part.len());
-+        }
-+    }
-+
-+    if counts.shapes > limits.max_shapes_total {
-+        return Err(PptxError::ResourceLimit("total shapes".into()));
-+    }
-+    if counts.text > limits.max_text_bytes_total {
-+        return Err(PptxError::ResourceLimit("total text bytes".into()));
-+    }
-+    if counts.media_bytes > limits.max_media_bytes {
-+        return Err(PptxError::ResourceLimit("media bytes".into()));
-+    }
-+    if counts.chart_bytes > limits.max_chart_decode_bytes {
-+        return Err(PptxError::ResourceLimit("chart decode bytes".into()));
-+    }
-+    if counts.chart_points > limits.max_chart_points {
-+        return Err(PptxError::ResourceLimit("chart points".into()));
-+    }
-+    if counts.kept_parts > limits.max_kept_parts || counts.kept_bytes > limits.max_kept_total_bytes {
-+        return Err(PptxError::ResourceLimit("kept parts".into()));
-+    }
-+    if counts.tag_bytes > limits.max_tag_bytes {
-+        return Err(PptxError::ResourceLimit("tags".into()));
-+    }
-+    if counts.fonts > limits.max_embedded_fonts || counts.font_bytes > limits.max_embedded_font_bytes {
-+        return Err(PptxError::ResourceLimit("embedded fonts".into()));
-+    }
-+
-+    let (p, more_lost, warnings) = craft_pptx::import_report_with_limits(bytes, &super::DeckDefaults, &opc)?;
-+    lost_slides.extend(more_lost);
++    let pkg = craft_pptx::Package::open_with_limits(bytes, &limits.opc_limits()).map_err(open_error)?;
++    let (p, lost_slides, warnings) = craft_pptx::import_preview_from_package(pkg, &super::DeckDefaults, &limits.model_limits())?;
 +    let presentation = convert::pres_from_craft(p);
 +    Ok(PreviewImport { presentation, lost_slides, warnings })
 +}

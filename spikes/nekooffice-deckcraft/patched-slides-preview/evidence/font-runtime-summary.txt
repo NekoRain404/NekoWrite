@@ -1,0 +1,23 @@
+exit=0
+rendered slide 1: 240x135 bytes=129600 non_blank=true
+strace_lines=4303
+syscalls:
+      1 +++
+      1 execve
+   4300 openat
+      1 write
+write_mode_openat_count=0
+non_read_only_openat_count=0
+creat_count=0
+connect_socket_count=0
+clone_fork_vfork_count=0
+execve_count=1
+font_or_fontconfig_open_count=4271
+non_read_only_opens:
+write_syscalls:
+1907162 write(1, "rendered slide 1: 240x135 bytes="..., 54) = 54
+sample_home_fontconfig_opens:
+1907162 openat(AT_FDCWD, "/etc/fonts/fonts.conf", O_RDONLY|O_CLOEXEC) = 3
+1907162 openat(AT_FDCWD, "/home/nekorain/.config/fontconfig/fonts.conf", O_RDONLY|O_CLOEXEC) = 3
+1907162 openat(AT_FDCWD, "/etc/fonts/fonts.conf", O_RDONLY|O_CLOEXEC) = 3
+1907162 openat(AT_FDCWD, "/home/nekorain/.config/fontconfig/fonts.conf", O_RDONLY|O_CLOEXEC) = 4

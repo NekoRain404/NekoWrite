@@ -1,0 +1,5 @@
+readonly_fixture_openat_rdwr_count=3
+samples:
+1921529 openat(AT_FDCWD, "/var/cache/fontconfig/aa37b3d15daef99f7235a8342b4c290a-le64.cache-12", O_RDWR|O_CLOEXEC) = -1 EACCES (Permission denied)
+1921529 openat(AT_FDCWD, "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/evidence/font-readonly-fixture/cache/fontconfig/aa37b3d15daef99f7235a8342b4c290a-le64.cache-12", O_RDWR|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+1921529 openat(AT_FDCWD, "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/evidence/font-readonly-fixture/home/.fontconfig/aa37b3d15daef99f7235a8342b4c290a-le64.cache-12", O_RDWR|O_CLOEXEC) = -1 ENOENT (No such file or directory)

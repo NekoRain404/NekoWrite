@@ -1,11 +1,16 @@
+patching file crates/opc/Cargo.toml
 patching file crates/opc/src/lib.rs
 patching file crates/opc/src/read.rs
 patching file crates/pptx/src/lib.rs
 patching file crates/pptx/src/package.rs
+patching file crates/pptx/src/preview_limits.rs
+patching file crates/pptx/src/preview_parts.rs
+patching file crates/pptx/src/preview_scans.rs
 patching file crates/pptx/src/read.rs
 patching file crates/render/Cargo.toml
 patching file crates/render/src/lib.rs
 patching file crates/render/src/slide.rs
 patching file crates/pptx/src/lib.rs
 patching file crates/pptx/src/preview.rs
+patching file crates/fonts/src/fontdb.rs
 rebuilt /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build

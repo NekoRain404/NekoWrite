@@ -136,54 +136,142 @@ help: Check that the patched package version and available features are compatib
       with the dependency requirements. If the patch has a different version from
       what is locked in the Cargo.lock file, run `cargo update` to use the new
       version. This may also occur with an optional dependency that is not enabled.
-     Locking 29 packages to highest Rust 1.100.1 compatible versions
-      Adding craft v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/craft)
-      Adding craft-atomic v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/atomic)
-      Adding craft-audio v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/audio)
-      Adding craft-behavior v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/behavior)
-      Adding craft-cfb v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/cfb)
-      Adding craft-codepage v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/codepage)
-      Adding craft-deckcraft-format v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/deckcraft-format)
-      Adding craft-docpath v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/docpath)
-      Adding craft-drawingml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/drawingml)
-      Adding craft-font-catalog v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/font-catalog)
-      Adding craft-host v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/host)
-      Adding craft-i18n v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/i18n)
-      Adding craft-keymap v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/keymap)
-      Adding craft-media v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/media)
-      Adding craft-metafile v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/metafile)
-      Adding craft-mime v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/mime)
-      Adding craft-opc v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/opc)
-      Adding craft-pdf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/pdf)
-      Adding craft-platform v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/platform)
-      Adding craft-pptx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/pptx)
-      Adding craft-rtf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/rtf)
-      Adding craft-text v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/text)
-      Adding craft-theme v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/theme)
-      Adding craft-tracked v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/tracked)
-      Adding craft-ui-macros v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/ui-macros)
-      Adding craft-video v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/video)
-      Adding craft-xml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/xml)
-      Adding craft-zip v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/zip)
-      Adding krilla v0.8.2 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/vendor/krilla)
+   Compiling arrayvec v0.7.8
+   Compiling zlib-rs v0.6.8
+   Compiling quick-xml v0.41.0
+   Compiling bitflags v1.3.2
+   Compiling lazy_static v1.5.1
+   Compiling indexmap v2.14.2
+   Compiling getrandom v0.4.3
+   Compiling typed-path v0.13.0
+   Compiling smallvec v1.16.2
+   Compiling font-types v0.11.3
+   Compiling bumpalo v3.20.3
+   Compiling craft-media v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/media)
+   Compiling ttf-parser v0.25.1
+   Compiling yoke v0.8.3
+   Compiling unicode-properties v0.1.4
+   Compiling unicode-script v0.5.8
+   Compiling strict-num v0.1.1
+   Compiling rustc-hash v2.1.3
+   Compiling unicode-ccc v0.4.0
+   Compiling arrayref v0.3.9
+   Compiling ryu v1.0.23
+   Compiling float-cmp v0.9.0
+   Compiling base64 v0.22.1
+   Compiling siphasher v1.0.4
+   Compiling imagesize v0.14.0
+   Compiling craft-codepage v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/codepage)
+   Compiling xmp-writer v0.3.3
+   Compiling extended v0.1.0
+   Compiling i_float v5.0.0
+   Compiling craft-cfb v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/cfb)
+   Compiling i_key_sort v0.12.0
+   Compiling i_tree v0.20.0
+   Compiling tiny-skia-path v0.12.0
+   Compiling polycool v0.4.0
+   Compiling symphonia-core v0.5.5
+   Compiling zerovec v0.11.8
+   Compiling pdf-writer v0.15.0
+   Compiling fixed_decimal v0.7.3
+   Compiling fontique v0.11.1
+   Compiling craft-theme v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/theme)
+   Compiling harfrust v0.13.3
+   Compiling craft-rtf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/rtf)
+   Compiling craft-mime v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/mime)
+   Compiling zopfli v0.8.3
+   Compiling read-fonts v0.39.2
+   Compiling kurbo v0.13.1
+   Compiling i_shape v5.0.0
+   Compiling craft-xml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/xml)
+   Compiling i_overlay v9.1.0
+   Compiling symphonia-metadata v0.5.5
+   Compiling symphonia-codec-alac v0.5.5
+   Compiling symphonia-codec-pcm v0.5.5
+   Compiling symphonia-codec-aac v0.5.5
+   Compiling symphonia-codec-adpcm v0.5.5
+   Compiling symphonia-utils-xiph v0.5.5
+   Compiling tinystr v0.8.4
+   Compiling zerotrie v0.2.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_pattern v0.5.0
+   Compiling symphonia-format-isomp4 v0.5.5
+   Compiling symphonia-bundle-flac v0.5.5
+   Compiling symphonia-format-ogg v0.5.5
+   Compiling icu_collections v2.3.0
+   Compiling craft-drawingml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/drawingml)
+   Compiling icu_locale_core v2.3.0
+   Compiling peniko v0.6.1
+   Compiling symphonia-format-mkv v0.5.5
+   Compiling symphonia-codec-vorbis v0.5.5
+   Compiling symphonia-bundle-mp3 v0.5.5
+   Compiling symphonia-format-caf v0.5.5
+   Compiling symphonia-format-riff v0.5.5
+   Compiling rustybuzz v0.20.1
+   Compiling craft-audio v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/audio)
+   Compiling craft-video v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/video)
+   Compiling symphonia v0.5.5
+   Compiling icu_provider v2.3.1
+   Compiling flate2 v1.1.10
+   Compiling icu_calendar v2.3.0
+   Compiling icu_plurals v2.3.0
+   Compiling icu_locale_fallback v2.3.0
+   Compiling icu_decimal v2.3.0
+   Compiling icu_provider_blob v2.3.0
+   Compiling icu_normalizer v2.3.0
+   Compiling icu_properties v2.3.0
+   Compiling png v0.18.1
+   Compiling icu_provider_adapters v2.3.0
+   Compiling tiff v0.11.3
+   Compiling zip v9.1.0
+   Compiling craft-font-catalog v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/font-catalog)
+   Compiling zip v3.0.0
+   Compiling vello_common v0.2.0
+   Compiling icu_time v2.3.0
+   Compiling image v0.25.10
+   Compiling icu_datetime v2.3.0
+   Compiling craft-zip v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/zip)
+   Compiling glifo v0.3.0
    Compiling craft-opc v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/opc)
-   Compiling deckcraft-render v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/render)
+   Compiling craft-deckcraft-format v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/deckcraft-format)
+   Compiling vello_cpu v0.2.0
+   Compiling write-fonts v0.48.1
+   Compiling skrifa v0.42.1
+   Compiling craft-i18n v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/i18n)
+   Compiling deckcraft-geom v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/geom)
+   Compiling deckcraft-color v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/color)
+   Compiling craft-metafile v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/metafile)
    Compiling craft-pptx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/pptx)
-   Compiling deckcraft-pdf v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/pdf)
+   Compiling deckcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/model)
+   Compiling deckcraft-media v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/media)
+   Compiling craft-host v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/host)
+   Compiling craft-keymap v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/keymap)
+   Compiling subsetter v0.2.6
+   Compiling krilla v0.8.2 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/vendor/krilla)
+   Compiling craft-behavior v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/behavior)
+   Compiling deckcraft-anim v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/anim)
+   Compiling deckcraft-format v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/format)
+   Compiling deckcraft-ppt v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/ppt)
    Compiling deckcraft-pptx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/pptx)
+   Compiling craft-pdf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/pdf)
+   Compiling craft v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/craft)
+   Compiling deckcraft-fonts v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/fonts)
+   Compiling deckcraft-text v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/text)
+   Compiling deckcraft-render v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/render)
+   Compiling deckcraft-pdf v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/pdf)
    Compiling deckcraft-engine v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/engine)
-    Finished `test` profile [optimized + debuginfo] target(s) in 15.21s
-     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched-slides-preview/debug/build/deckcraft-pptx/26393c6f4105ad6d/out/deckcraft_pptx-26393c6f4105ad6d)
+    Finished `test` profile [optimized + debuginfo] target(s) in 30.48s
+     Running unittests src/lib.rs (build/deckcraft/target/debug/build/deckcraft-pptx/c23f5829cbef48f8/out/deckcraft_pptx-c23f5829cbef48f8)
 
 running 15 tests
-test cfb::tests::a_password_protected_presentation_is_named_as_such ... ok
 test cfb::tests::reads_directory_names ... ok
+test cfb::tests::a_password_protected_presentation_is_named_as_such ... ok
 test shape_owner_scoping_tests::patch_large_geom_adjs_does_not_leak_from_group_into_child_shape ... ok
 test ole_reparse_guard_tests::identifies_ole_by_local_element_name_across_prefixes_and_nesting ... ok
-test ole_reparse_guard_tests::ignores_other_opaque_xml_and_text_that_mentions_oleobj ... ok
-test cfb::tests::hostile_headers_never_panic ... ok
-test import_theme_tests::non_theme_packages_are_errors ... ok
 test shape_owner_scoping_tests::patch_pic_grp_fill_does_not_cross_into_following_pic ... ok
+test ole_reparse_guard_tests::ignores_other_opaque_xml_and_text_that_mentions_oleobj ... ok
+test import_theme_tests::non_theme_packages_are_errors ... ok
+test cfb::tests::hostile_headers_never_panic ... ok
 test audio::tests::export_keeps_the_flac_bytes_over_the_conversion_budget ... ok
 test audio::tests::export_rejects_flac_over_a_small_conversion_budget ... ok
 test import_theme_tests::reads_the_theme_of_a_pptx_and_of_a_thmx ... ok
@@ -192,27 +280,27 @@ test table_direction_tests::table_direction_and_column_order_survive_two_pptx_sa
 test table_direction_tests::over_cap_table_export_is_refused ... ok
 test table_direction_tests::over_cap_table_on_notes_and_handout_master_is_refused ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
 
-     Running tests/autocraft_regression_1977.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched-slides-preview/debug/build/deckcraft-pptx/6ece23b3eb1dd09a/out/autocraft_regression_1977-6ece23b3eb1dd09a)
+     Running tests/autocraft_regression_1977.rs (build/deckcraft/target/debug/build/deckcraft-pptx/354c5a39fa25216b/out/autocraft_regression_1977-354c5a39fa25216b)
 
 running 1 test
 test series_dlbls_delete_hides_that_series_labels ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/chart_data_labels.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched-slides-preview/debug/build/deckcraft-pptx/289abc290e9d5957/out/chart_data_labels-289abc290e9d5957)
+     Running tests/chart_data_labels.rs (build/deckcraft/target/debug/build/deckcraft-pptx/3467178f3696a570/out/chart_data_labels-3467178f3696a570)
 
 running 5 tests
 test series_label_settings_round_trip ... ok
 test series_showval_false_hides_labels ... ok
-test a_combo_chart_keeps_each_groups_own_label_setting ... ok
 test bare_series_showval_shows_labels ... ok
+test a_combo_chart_keeps_each_groups_own_label_setting ... ok
 test chart_options_data_labels_on_overrides_series_off ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests/header_footer_date.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched-slides-preview/debug/build/deckcraft-pptx/723fa786bf7f8b80/out/header_footer_date-723fa786bf7f8b80)
+     Running tests/header_footer_date.rs (build/deckcraft/target/debug/build/deckcraft-pptx/2b6de058a2d4e5c6/out/header_footer_date-2b6de058a2d4e5c6)
 
 running 2 tests
 test a_deck_without_a_date_placeholder_claims_no_format ... ok
@@ -220,196 +308,196 @@ test an_automatic_dates_format_survives_a_round_trip ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched-slides-preview/debug/build/deckcraft-pptx/7133efea5756cb9d/out/it-7133efea5756cb9d)
+     Running tests/it/main.rs (build/deckcraft/target/debug/build/deckcraft-pptx/5d657e4be6c67cec/out/it-5d657e4be6c67cec)
 
 running 185 tests
-test comments::package_carries_both_parts_and_the_slide_anchor ... ok
-test comments::modern_only_package_imports ... ok
-test comments::comments_on_several_slides_round_trip ... ok
-test comments::threads_and_resolved_round_trip ... ok
-test anim_auto_reverse::grow_shrink_reads_auto_reverse_from_its_behaviour_node ... ok
 test comments::every_written_xml_part_binds_its_prefixes ... ok
+test comments::package_carries_both_parts_and_the_slide_anchor ... ok
 test anim_auto_reverse::color_pulse_behaviour_auto_reverse_is_not_the_option ... ok
-test comments::owned_modern_part_still_suppresses_later_legacy ... ok
-test chart_embed::an_edited_chart_does_not_write_a_stale_workbook ... ok
-test corpus_media::an_ink_content_part_still_uses_its_fallback_picture ... ok
+test anim_auto_reverse::grow_shrink_reads_auto_reverse_from_its_behaviour_node ... ok
 test comments::legacy_only_package_imports ... ok
+test comments::threads_and_resolved_round_trip ... ok
+test comments::modern_only_package_imports ... ok
+test corpus_media::an_ink_content_part_still_uses_its_fallback_picture ... ok
+test comments::comments_on_several_slides_round_trip ... ok
+test comments::owned_modern_part_still_suppresses_later_legacy ... ok
 test fills::a_fill_overlay_round_trips ... ok
-test fills::a_gradient_without_stops_is_saved_without_stops ... ok
-test corpus_style::text_and_group_3d_survive ... ok
 test chart_embed::a_chart_past_the_point_budget_is_saved_whole ... ok
-test corpus_style::style_kinds_round_trip ... ok
 test chart_embed::an_unchanged_chart_keeps_its_embedded_workbook ... ok
-test corpus_charts::chart_table_and_text_corpus_round_trips ... ok
-test locks::lock_writes_powerpoints_full_attribute_set ... ok
-test corpus_elements::comments_links_shows_groups_and_inherited_placeholders_round_trip ... ok
+test fills::a_gradient_without_stops_is_saved_without_stops ... ok
 test corpus_media::an_alternate_content_model_keeps_the_glb_and_its_poster ... ok
+test corpus_style::text_and_group_3d_survive ... ok
+test corpus_elements::comments_links_shows_groups_and_inherited_placeholders_round_trip ... ok
 test default_text_style::an_empty_presentation_text_style_stays_empty_after_two_saves ... ok
-test fills::a_table_naming_no_style_is_drawn_with_the_table_grid ... ok
-test locks::lock_and_hidden_round_trip ... ok
 test chart_embed::an_unchanged_chartex_keeps_its_embedded_workbook ... ok
-test corpus_media::object_corpus_round_trips ... ok
-test fills::a_shape_picture_fill_without_stretch_or_tile_tiles ... ok
-test malformed::random_bytes_and_empty ... ok
-test locks::empty_locks_element_is_unlocked ... ok
+test locks::lock_writes_powerpoints_full_attribute_set ... ok
 test fills::black_and_white_and_inverted_alpha_pictures_round_trip ... ok
-test chart_embed::kept_chart_parts_never_collide_with_written_parts ... ok
-test malformed::truncated_zip ... ok
-test fills::a_gradient_tile_rect_is_read_and_round_trips ... ok
-test malformed::zip_without_presentation ... ok
-test locks::partial_locks_are_not_lock ... ok
+test corpus_style::style_kinds_round_trip ... ok
+test locks::lock_and_hidden_round_trip ... ok
+test corpus_media::object_corpus_round_trips ... ok
+test corpus_charts::chart_table_and_text_corpus_round_trips ... ok
 test default_text_style::an_absent_presentation_text_style_stays_empty_after_two_saves ... ok
+test malformed::random_bytes_and_empty ... ok
+test locks::partial_locks_are_not_lock ... ok
+test chart_embed::kept_chart_parts_never_collide_with_written_parts ... ok
+test fills::a_table_naming_no_style_is_drawn_with_the_table_grid ... ok
+test fills::a_shape_picture_fill_without_stretch_or_tile_tiles ... ok
+test malformed::zip_without_presentation ... ok
+test fills::a_gradient_tile_rect_is_read_and_round_trips ... ok
+test chart_embed::an_edited_chart_does_not_write_a_stale_workbook ... ok
+test malformed::truncated_zip ... ok
+test corpus_media::audio_only_webm_saves_as_sound_alongside_webm_video ... ok
 test corpus_themes::effects_and_links_survive_a_round_trip ... ok
+test malformed::a_shared_notes_part_is_read_once ... ok
+test locks::empty_locks_element_is_unlocked ... ok
+test fills::an_upright_picture_fill_round_trips ... ok
+test malformed::export_of_odd_models_is_valid ... ok
 test malformed::relationship_cycles_and_bad_targets ... ok
 test malformed::huge_numbers_and_nonsense_attributes ... ok
-test malformed::export_of_odd_models_is_valid ... ok
-test media_export_audio::empty_unlinked_flac_still_exports ... ok
 test media_export_audio::empty_linked_flac_stays_external_and_unreferenced_flac_is_omitted ... ok
-test math_ns::math_namespace_declared_on_an_enclosing_wrapper_is_kept ... ok
 test media_export_audio::unreadable_embedded_flac_aborts_pptx_export ... ok
-test malformed::a_shared_notes_part_is_read_once ... ok
-test fills::an_upright_picture_fill_round_trips ... ok
 test media_export_audio::unreadable_transition_only_flac_aborts_pptx_export ... ok
-test chart_embed::an_unchanged_chart_with_deleted_series_labels_keeps_all_related_parts ... ok
-test math_ns::math_namespace_declared_on_the_slide_root_is_kept ... ok
-test corpus_media::audio_only_webm_saves_as_sound_alongside_webm_video ... ok
-test master_text_styles::an_explicit_unbulleted_body_style_keeps_its_properties ... ok
-test master_text_styles::an_imported_empty_master_keeps_its_unbulleted_subtitle_after_two_saves ... ok
-test malformed::deep_nesting_is_bounded ... ok
-test master_text_styles::newly_authored_presentations_keep_their_populated_master_defaults ... ok
-test media_export_audio::embedded_flac_exports_as_lossless_wav_without_changing_the_source ... ok
-test corpus_themes::themes_masters_and_layouts_survive_a_round_trip ... ok
-test media_export_audio::transition_only_flac_exports_as_lossless_wav ... ok
+test media_export_audio::empty_unlinked_flac_still_exports ... ok
 test chart_embed::editing_a_chart_with_deleted_series_labels_still_writes_the_changes ... ok
+test math_ns::math_namespace_declared_on_the_slide_root_is_kept ... ok
+test math_ns::math_namespace_declared_on_an_enclosing_wrapper_is_kept ... ok
+test chart_embed::an_unchanged_chart_with_deleted_series_labels_keeps_all_related_parts ... ok
+test media_export_audio::transition_only_flac_exports_as_lossless_wav ... ok
+test master_text_styles::an_imported_empty_master_keeps_its_unbulleted_subtitle_after_two_saves ... ok
+test media_export_audio::embedded_flac_exports_as_lossless_wav_without_changing_the_source ... ok
+test master_text_styles::an_explicit_unbulleted_body_style_keeps_its_properties ... ok
+test master_text_styles::newly_authored_presentations_keep_their_populated_master_defaults ... ok
+test corpus_themes::themes_masters_and_layouts_survive_a_round_trip ... ok
+test malformed::deep_nesting_is_bounded ... ok
 test malformed::unreadable_slide_is_reported ... ok
-test media_timing::video_settings_are_read_from_the_timing_tree ... ok
 test media_timing::muted_audio_has_no_volume_and_other_clips_keep_theirs ... ok
-test notes::notes_import_keeps_bold_levels_and_indents ... ok
+test media_timing::video_settings_are_read_from_the_timing_tree ... ok
 test ole::an_old_ole_object_shows_its_vml_preview ... ok
-test ole::an_ole_object_without_a_matching_vml_shape_has_no_preview ... ok
 test ole_vml::a_declared_octet_stream_wins_over_its_extension ... ok
-test ole_vml::a_declared_type_wins_over_its_extension ... ok
+test ole::an_ole_object_without_a_matching_vml_shape_has_no_preview ... ok
 test ole_vml::a_vml_preview_inside_a_conditional_comment_is_found_by_its_o_spid ... ok
-test ole_vml::a_vml_preview_uses_the_packages_declared_content_type ... ok
-test ole_vml::a_vml_preview_without_a_declaration_falls_back_to_its_extension ... ok
-test ole_vml::a_vml_preview_without_a_known_type_keeps_octet_stream ... ok
+test notes::notes_import_keeps_bold_levels_and_indents ... ok
+test ole_vml::a_declared_type_wins_over_its_extension ... ok
+test default_text_style::authored_presentation_text_styles_survive_two_saves ... ok
 test malformed::missing_slide_relationships_are_reported ... ok
+test corpus_style::paragraph_build_without_bld_lst_still_folds_into_by_paragraph ... ok
+test ole_vml::a_vml_preview_without_a_declaration_falls_back_to_its_extension ... ok
+test ole_vml::a_vml_preview_uses_the_packages_declared_content_type ... ok
+test ole_vml::a_vml_preview_without_a_known_type_keeps_octet_stream ... ok
 test ole_vml::activex_controls_show_their_pictures ... ok
 test ole_vml::an_empty_declaration_falls_back_to_the_extension ... ok
 test ole_vml::an_ole_object_without_a_picture_shows_its_vml_preview ... ok
-test notes::empty_notes_slide_is_preserved_on_save_and_reopen ... ok
-test parent_delays::a_delayed_click_effect_sorted_after_a_with_effect_keeps_the_click_on_the_group ... ok
 test notes::notes_formatting_survives_a_round_trip ... ok
+test parent_delays::a_delayed_click_effect_sorted_after_a_with_effect_keeps_the_click_on_the_group ... ok
 test parent_delays::a_timeline_already_in_order_is_read_unchanged ... ok
-test parent_delays::effects_placed_by_parent_delay_play_when_powerpoint_plays_them ... ok
 test roundtrip::a_picture_duotone_round_trips ... ok
+test parent_delays::effects_placed_by_parent_delay_play_when_powerpoint_plays_them ... ok
 test roundtrip::bisect_slide_variants ... ok
 test roundtrip::bisect_variants ... ok
 test placeholders::a_picture_placeholder_without_geometry_takes_its_layouts ... ok
+test notes::empty_notes_slide_is_preserved_on_save_and_reopen ... ok
 test roundtrip::a_table_fill_round_trips ... ok
-test media_timing::media_autoplay_respects_ancestor_conditions_and_delays ... ok
-test roundtrip::animation_rewind_survives ... ok
-test placeholders::a_placeholder_without_geometry_takes_its_layouts ... ok
-test default_text_style::authored_presentation_text_styles_survive_two_saves ... ok
-test ole_vml::many_objects_sharing_one_vml_drawing_each_get_their_preview ... ok
 test picture_backing::a_transparent_picture_keeps_its_inherited_group_backing ... ok
-test roundtrip::an_embedded_font_list_already_in_the_package_is_read ... ok
+test roundtrip::animation_rewind_survives ... ok
 test picture_backing::an_object_saved_as_its_picture_preview_keeps_its_inherited_group_backing ... ok
-test corpus_style::paragraph_build_without_bld_lst_still_folds_into_by_paragraph ... ok
-test media_timing::media_only_slide_exports_and_round_trips_video_and_audio_timing_nodes ... ok
+test roundtrip::an_embedded_font_list_already_in_the_package_is_read ... ok
+test placeholders::a_placeholder_without_geometry_takes_its_layouts ... ok
+test media_timing::media_autoplay_respects_ancestor_conditions_and_delays ... ok
 test ole::an_ole_objects_fallback_picture_gives_it_its_fill_and_outline ... ok
+test ole_vml::many_objects_sharing_one_vml_drawing_each_get_their_preview ... ok
 test corpus::owned_corpus_round_trip_keeps_parts_and_text ... ok
+test media_timing::media_only_slide_exports_and_round_trips_video_and_audio_timing_nodes ... ok
 test roundtrip::color_pulse_keeps_its_effect_colour_and_duration ... ok
-test roundtrip::default_durations_match_powerpoint ... ok
-test roundtrip::bullet_follow_text_resets_survive_two_pptx_round_trips ... ok
-test roundtrip::alternate_run_language_survives_pptx_saves_and_absence ... ok
-test ole_vml::a_vml_preview_without_a_declaration_falls_back_for_the_added_image_extensions ... ok
 test roundtrip::bullet_size_in_points_survives_two_pptx_round_trips ... ok
-test roundtrip::centered_cell_anchor_survives_two_pptx_round_trips ... ok
+test roundtrip::default_durations_match_powerpoint ... ok
 test roundtrip::colour_map_overrides_round_trip ... ok
+test roundtrip::bullet_follow_text_resets_survive_two_pptx_round_trips ... ok
 test roundtrip::date_fields_keep_their_type_and_saved_text ... ok
+test roundtrip::alternate_run_language_survives_pptx_saves_and_absence ... ok
+test roundtrip::centered_cell_anchor_survives_two_pptx_round_trips ... ok
+test ole_vml::a_vml_preview_without_a_declaration_falls_back_for_the_added_image_extensions ... ok
 test roundtrip::embedded_fonts_round_trip ... ok
-test roundtrip::float_down_is_preset_47_both_ways ... ok
 test roundtrip::compatible_line_spacing_mode_survives_two_pptx_round_trips ... ok
+test roundtrip::float_down_is_preset_47_both_ways ... ok
 test roundtrip::horizontal_ellipsis_is_not_written_because_only_vertical_overflow_has_it ... ok
 test roundtrip::every_animation_effect_survives ... ok
-test picture_backing::unfilled_and_directly_filled_pictures_keep_their_own_backing ... ok
 test roundtrip::darken_and_desaturate_write_powerpoints_hsl_shift ... ok
-test roundtrip::comments_round_trip ... ok
 test roundtrip::linked_pictures_are_written_with_r_link ... ok
+test roundtrip::comments_round_trip ... ok
 test roundtrip::line_break_options_round_trip ... ok
-test roundtrip::every_transition_kind_survives ... ok
-test ole_vml::conditional_vml_previews_keep_their_ole_associations_across_xml_encodings ... ok
 test roundtrip::chartex_waterfall_reads_and_round_trips ... ok
 test roundtrip::deck_level_round_trip ... ok
-test roundtrip::hidden_media_controls_survive_save_and_reopen ... ok
+test roundtrip::every_transition_kind_survives ... ok
 test roundtrip::legacy_ole_object_is_written_in_the_fallback_form ... ok
 test roundtrip::notes_master_placeholders_and_colour_map_survive_save ... ok
-test roundtrip::line_alignment_survives_two_pptx_round_trips ... ok
+test roundtrip::hidden_media_controls_survive_save_and_reopen ... ok
 test roundtrip::large_connector_adjustments_keep_their_elbows_through_two_saves ... ok
-test roundtrip::single_guide_names_follow_the_preset ... ok
-test roundtrip::rich_deck_writes_to_dir ... ok
+test roundtrip::line_miter_limit_survives_two_pptx_round_trips ... ok
+test roundtrip::line_alignment_survives_two_pptx_round_trips ... ok
 test roundtrip::pressured_ink_exports_at_its_mean_width ... ok
 test roundtrip::reflection_angles_and_skews_out_of_range_are_written_inside_the_schema ... ok
 test roundtrip::normalized_character_height_survives_two_pptx_round_trips ... ok
-test roundtrip::line_miter_limit_survives_two_pptx_round_trips ... ok
-test roundtrip::pictures_media_and_ink_round_trip ... ok
-test roundtrip::text_transparency_round_trips ... ok
+test roundtrip::single_guide_names_follow_the_preset ... ok
+test ole_vml::conditional_vml_previews_keep_their_ole_associations_across_xml_encodings ... ok
+test roundtrip::rich_deck_writes_to_dir ... ok
 test roundtrip::literal_line_ends_in_run_text_read_as_breaks_and_survive_save ... ok
-test roundtrip::charts_round_trip ... ok
-test malformed::zip_bomb_entry_is_capped ... ok
+test roundtrip::text_transparency_round_trips ... ok
+test roundtrip::pictures_media_and_ink_round_trip ... ok
 test roundtrip::smartart_without_a_drawing_keeps_its_parts ... ok
 test roundtrip::text_overflow_policies_survive_two_pptx_round_trips ... ok
-test roundtrip::chartex_new_charts_save_as_their_own_type ... ok
-test sample::external_file_imports ... ok
-test roundtrip::transition_sound_is_set_saved_and_removed ... ok
-test roundtrip::rtl_paragraphs_script_fonts_and_just_low_round_trip ... ok
+test malformed::zip_bomb_entry_is_capped ... ok
 test roundtrip::shapes_fills_lines_effects_round_trip ... ok
-test sniff::sniff_rejects_non_packages ... ok
 test roundtrip::thai_distributed_alignment_survives_two_pptx_round_trips ... ok
 test roundtrip::text_and_formatting_round_trip ... ok
+test roundtrip::transition_sound_is_set_saved_and_removed ... ok
+test sample::external_file_imports ... ok
 test roundtrip::tables_round_trip ... ok
-test roundtrip::transition_sound_options_round_trip ... ok
-test roundtrip::reuse_slides_from_another_presentation ... ok
-test roundtrip::radar_stock_and_combo_round_trip ... ok
 test roundtrip::chartex_levels_and_quartiles_round_trip ... ok
-test roundtrip::transition_xml_matches_powerpoints_elements ... ok
+test roundtrip::charts_round_trip ... ok
+test sniff::sniff_rejects_non_packages ... ok
+test roundtrip::reuse_slides_from_another_presentation ... ok
+test roundtrip::rtl_paragraphs_script_fonts_and_just_low_round_trip ... ok
+test roundtrip::transition_sound_options_round_trip ... ok
 test roundtrip::wordart_warps_and_their_adjusts_round_trip ... ok
+test roundtrip::transition_xml_matches_powerpoints_elements ... ok
+test picture_backing::unfilled_and_directly_filled_pictures_keep_their_own_backing ... ok
 test roundtrip::gradient_flip_mode_survives_two_pptx_round_trips ... ok
-test roundtrip::transitions_and_animations_round_trip ... ok
-test transition_xml::powerpoint_half_second_morph_without_spd ... ok
+test roundtrip::radar_stock_and_combo_round_trip ... ok
 test table_styles::table_style_no_table_uses_is_kept_on_save ... ok
 test table_styles::table_styles_the_file_defines_are_read_used_and_kept ... ok
 test transition_xml::missing_spd_is_fast_for_a_plain_transition ... ok
-test transition_xml::spd_and_dur_still_apply ... ok
-test trigger_steps::triggered_click_steps_survive_import_edit_save_reopen ... ok
-test trigger_steps::triggered_paragraph_build_keeps_a_click_for_each_paragraph ... ok
-test roundtrip::templates_and_slide_shows_declare_their_own_main_content_type ... ok
-test roundtrip::pptx_potx_ppsx_export_parity_preserves_masters_charts_themes_and_timing ... ok
-test corpus_kinds::authored_kinds_round_trip_parts_and_text ... ok
-test export_scale::many_media_sections_and_table_styles_export ... ok
-test malformed::missing_parts_still_import ... ok
-test roundtrip::transition_defaults_read_like_powerpoint ... ok
-test malformed::notes_master_and_handout_master_shape_count_bounds ... ok
-test malformed::bad_xml_in_each_part ... ok
-test roundtrip::compress_pictures_shrinks_the_file_and_keeps_shared_originals ... ok
+test roundtrip::transitions_and_animations_round_trip ... ok
+test transition_xml::powerpoint_half_second_morph_without_spd ... ok
 test picture_bullets::picture_bullets_render_and_keep_hanging_indents_after_pptx_reopen ... ok
 test smartart::smartart_text_follows_tx_xfrm ... ok
+test trigger_steps::triggered_click_steps_survive_import_edit_save_reopen ... ok
 test roundtrip::zoom_inserts_linked_slide_pictures ... ok
+test roundtrip::chartex_new_charts_save_as_their_own_type ... ok
 test picture_bullets::picture_bullets_follow_text_desaturation_and_only_preview_empty_markers_during_editing ... ok
-test tags::tags_survive_round_trip ... ok
+test roundtrip::templates_and_slide_shows_declare_their_own_main_content_type ... ok
+test trigger_steps::triggered_paragraph_build_keeps_a_click_for_each_paragraph ... ok
 test sniff::sniff_accepts_content_types_anywhere_in_the_archive ... ok
+test tags::tags_survive_round_trip ... ok
+test transition_xml::spd_and_dur_still_apply ... ok
 test sample::sample_deck_round_trips ... ok
-test anchor::shapes_keep_their_middle_anchor_and_files_without_one_anchor_at_the_top ... ok
 test kept_parts::custom_xml_label_and_custom_properties_survive_save ... ok
-test malformed::over_limit_slide_lists_are_refused ... ok
+test anchor::shapes_keep_their_middle_anchor_and_files_without_one_anchor_at_the_top ... ok
+test roundtrip::pptx_potx_ppsx_export_parity_preserves_masters_charts_themes_and_timing ... ok
+test corpus_kinds::authored_kinds_round_trip_parts_and_text ... ok
+test malformed::missing_parts_still_import ... ok
+test roundtrip::transition_defaults_read_like_powerpoint ... ok
+test export_scale::many_media_sections_and_table_styles_export ... ok
 test tags::a_tags_part_listed_many_times_is_copied_once_and_capped ... ok
+test malformed::notes_master_and_handout_master_shape_count_bounds ... ok
 test tags::new_tag_parts_are_not_parsed_or_cached_after_the_budget_is_exhausted ... ok
+test malformed::bad_xml_in_each_part ... ok
+test roundtrip::compress_pictures_shrinks_the_file_and_keeps_shared_originals ... ok
+test malformed::over_limit_slide_lists_are_refused ... ok
 test tags::empty_tags_count_against_the_budget ... ok
 test malformed::oversized_table_warns_on_import_and_refuses_export ... ok
 test malformed::fuzz_mutations ... ok
 
-test result: ok. 185 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.62s
+test result: ok. 185 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.15s
 
    Doc-tests deckcraft_pptx
 

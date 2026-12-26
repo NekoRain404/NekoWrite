@@ -1,6 +1,5 @@
-diff -ruN a/crates/render/Cargo.toml b/crates/render/Cargo.toml
---- a/crates/render/Cargo.toml	2026-12-25 08:34:27.000000000 +0800
-+++ b/crates/render/Cargo.toml	2026-12-26 13:52:09.069678113 +0800
+--- a/crates/render/Cargo.toml
++++ b/crates/render/Cargo.toml
 @@ -8,6 +8,10 @@
  [lints]
  workspace = true
@@ -12,9 +11,8 @@ diff -ruN a/crates/render/Cargo.toml b/crates/render/Cargo.toml
  [dependencies]
  deckcraft-geom = { workspace = true }
  deckcraft-color = { workspace = true }
-diff -ruN a/crates/render/src/lib.rs b/crates/render/src/lib.rs
---- a/crates/render/src/lib.rs	2026-12-25 08:34:27.000000000 +0800
-+++ b/crates/render/src/lib.rs	2026-12-26 13:59:53.359466071 +0800
+--- a/crates/render/src/lib.rs
++++ b/crates/render/src/lib.rs
 @@ -77,9 +77,11 @@
  #[cfg(test)]
  use renderer::RENDERER;
@@ -29,9 +27,8 @@ diff -ruN a/crates/render/src/lib.rs b/crates/render/src/lib.rs
  };
  pub(crate) use stroke::stroke;
  #[cfg(test)]
-diff -ruN a/crates/render/src/slide.rs b/crates/render/src/slide.rs
---- a/crates/render/src/slide.rs	2026-12-25 08:34:27.000000000 +0800
-+++ b/crates/render/src/slide.rs	2026-12-26 13:52:12.544691184 +0800
+--- a/crates/render/src/slide.rs
++++ b/crates/render/src/slide.rs
 @@ -5,6 +5,28 @@
  
  static PANICS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
