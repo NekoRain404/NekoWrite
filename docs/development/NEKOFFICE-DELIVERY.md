@@ -9351,6 +9351,13 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 
 ## 12. 修订记录
 
+### 2026-12-26 · NKO-126[craft-pdf raster 依赖 vendored 闭包 + 离线冷构建 spike]（代码/证据 0e1d62f；不完成 NKO-126）
+
+- **位置/产物**：`spikes/nekooffice-pdf-probe/`：`vendor/registry/` 78 registry crates（3342 文件 49,007,014B）+ `vendor/local/` 10 path 包（`craft-pdf` + patched `hayro*`/`vello*`/`kurbo`，456 文件 7,386,156B），合计 3798 文件 56,393,170B、0 symlink；`out/vendor-files.sha256`（3798 条，`sha256sum -c` 全过，清单 SHA `fbbd8736…`）；`.cargo/config.toml` 指向 `vendor/registry` + `[net] offline = true`；`Cargo.lock` 保持原样；`PROVENANCE.md`/`README.md`/`out/vendor-*` 日志；vendor 目录本身 63MB（含目录项）；未改产品/docs/根 Cargo/references。
+- **命令/结果**：`cargo vendor --respect-source-config --locked`（repo-local `.spike-cargo-home` rsproxy）exit0（消解此前在线 5min 超时/离线缺 `brotli 8.0.4`）；全新空 `CARGO_HOME` + 新 target `target/nko-pdf-probe-vendor-cold` 下 `cargo build --release --locked --offline` exit0（10.41s）；自包含 `rg` 对 `references/` 无匹配；`cargo metadata --locked --offline` 11 path 包全在 spike 内；vendored release binary 对两样本重渲 exit0 且输出 SHA 与 `93204b8` 非 vendor probe 完全一致（`d27ee39f…` / `3382a8e2…`；`render_ms` 2.753/1.616）。`out/vendor-run/` 日志与 `checksums.sha256`。
+- **根 lock 影响**：`out/root-cargo-lock-additions.md`：相对当前根 lock（470 包）需新增 31 new registry + 10 local path = 41 条（另 47 同名同版本包已在根；19 个同名不同版本并存如 `kurbo 0.13.2` registry vs `0.13.1` local path）；依赖树/features 与 187 个 licence/notice 文件记录于 `out/vendor-*`（许可证不做判断）。
+- **限制/建议**：仅 vendor raster-preview 闭包（`write`/`cos`/`crypt`/`filters` 为占位，无 Krilla/craft-svg）；`vendor/local/craft-pdf/Cargo.toml` 自包含化并去 dev-dependencies（vendored copy 不能直接 `cargo test`）；仅 2 个 1 页小样本，CJK/加密/损坏/大页/透明、worker 隔离/超时/内存/取消/进程树、预乘→straight alpha/PNG→NSH 未验。建议 NKO-126 预览/raster 纵切采用该 vendor（保留 craft-libs rev `05318eb…` 与 manifest 改写记录，纳入产品 vendor 路径并加 `--locked --offline` + 两样本 SHA 回归）；写 PDF/导出另开 slice 重新评估 Krilla。不完成 NKO-126。
+
 ### 2026-12-26 · NKO-010[Deckcraft/patched craft-libs vendored 依赖可行性 spike（Slides HOLD 备料）]（代码/证据 deckcraft-vendor-probe；不完成 NKO-010/301）
 
 - **位置/产物**：`spikes/nekooffice-deckcraft/vendor-probe/`：Deckcraft 8 crates + craft-libs 19 crates（含 4 patches 应用后源码：`de69d515…`/`8d32fc2a…`/`46f2096b…`/`1464bdee…`）+ 许可证/归属 1172 文件 16.9MB；`patches/`、`manifest-diff/`、`evidence/`、`scripts/prepare_vendor.py`；固定 `cf4aeb02`/`c7f3ca30`；未改产品/docs/根 Cargo。
