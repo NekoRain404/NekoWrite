@@ -8,6 +8,7 @@ publish = false
 
 [dev-dependencies]
 craft-opc = { path = "../build/craft-libs/crates/opc", features = ["preview-metrics"] }
+craft-pptx = { path = "../build/craft-libs/crates/pptx" }
 deckcraft-model = { path = "../build/deckcraft/crates/model" }
 deckcraft-pptx = { path = "../build/deckcraft/crates/pptx" }
 deckcraft-render = { path = "../build/deckcraft/crates/render", features = ["panic-injection"] }

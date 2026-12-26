@@ -155,7 +155,7 @@
      #[error("write failed: {0}")]
      Write(String),
      #[error("malformed XML: {0}")]
-@@ -133,6 +141,28 @@
+@@ -133,6 +141,38 @@
      read::import_report(bytes, defaults)
  }
  
@@ -168,7 +168,17 @@
 +    limits: &ModelLimits,
 +) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
 +    preview_limits::audit(&package, limits)?;
-+    read::import_report_from_package(package, defaults)
++    read::import_report_from_package_with_chart_limits(package, defaults, limits.max_chart_points, limits.max_chart_decode_bytes)
++}
++
++/// Strict chart-budget parser entry exposed for direct parser-level probe verification.
++pub fn import_report_from_package_with_chart_limits(
++    package: Package,
++    defaults: &dyn Defaults,
++    max_chart_points: usize,
++    max_chart_decode_bytes: usize,
++) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
++    read::import_report_from_package_with_chart_limits(package, defaults, max_chart_points, max_chart_decode_bytes)
 +}
 +
 +/// [`import_report`] with explicit OPC limits (used by a strict preview wrapper).
@@ -304,7 +314,7 @@
 +        self.visit_rels(&pres_path, &pres_rels, &mut queue, None, true)?;
 +        self.scan_tags(pres_el, &pres_rels)?;
 +        self.scan_fonts(pres_el, &pres_rels)?;
-+        self.scan_raw_xml(pres_el)?;
++        self.scan_raw_xml(pres_el, &pres_rels)?;
 +
 +        let mut slide_count = 0usize;
 +        if let Some(list) = pres_el.child(Local("sldIdLst")) {
@@ -363,6 +373,7 @@
 +            require_dir(path, role.dir())?;
 +        }
 +        let doc = self.pkg.xml(path);
++        let rels = self.pkg.rels(path);
 +        if role != Role::Meta && doc.is_none() {
 +            // Missing or unreadable slides are reported as lost; unreadable other parts are left to
 +            // the parser, which has the same behavior and bounds.
@@ -373,7 +384,7 @@
 +                let (mut shapes, mut text) = (0usize, 0usize);
 +                count_shapes(&doc.root, &mut shapes, &mut text);
 +                self.add_shapes(role, path, owner_slide, shapes, text)?;
-+                self.scan_raw_xml(&doc.root)?;
++                self.scan_raw_xml(&doc.root, &rels)?;
 +            }
 +        }
 +        if role == Role::Diagram {
@@ -382,7 +393,6 @@
 +        if role == Role::Theme || role == Role::Drawing {
 +            self.add_raw_part(path)?;
 +        }
-+        let rels = self.pkg.rels(path);
 +        let next_owner = if role == Role::Slide { Some(path) } else { owner_slide };
 +        self.visit_rels(path, &rels, queue, next_owner, false)?;
 +        if let Some(doc) = &doc
@@ -618,7 +628,7 @@
 +}
 --- a/crates/pptx/src/preview_parts.rs
 +++ b/crates/pptx/src/preview_parts.rs
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,172 @@
 +//! Shared graph-role and XML counting helpers for the strict preview audit.
 +
 +use craft_opc::normalize;
@@ -745,8 +755,10 @@
 +
 +fn max_pt_index(el: &El) -> usize {
 +    el.children(Local("pt"))
-+        .filter_map(|pt| pt.attr_local("idx").and_then(value::to_u32_lossy))
-+        .map(|i| (i as usize).saturating_add(1))
++        .map(|pt| {
++            let i = pt.attr_local("idx").and_then(value::to_u32_lossy).unwrap_or(0) as usize;
++            i.saturating_add(1)
++        })
 +        .max()
 +        .unwrap_or(0)
 +}
@@ -791,11 +803,13 @@
 +}
 --- a/crates/pptx/src/preview_scans.rs
 +++ b/crates/pptx/src/preview_scans.rs
-@@ -0,0 +1,262 @@
+@@ -0,0 +1,307 @@
 +//! Category scans over loaded XML and relationships for the strict preview audit.
 +
 +use std::collections::HashMap;
 +
++use craft_drawingml::chart::chartex::read_chartex_xml;
++use craft_drawingml::chart::read::read_chart_xml;
 +use craft_drawingml::chart::write::sidecar_part;
 +use craft_opc::Rels;
 +use craft_xml::{El, Local};
@@ -991,17 +1005,60 @@
 +        Ok(true)
 +    }
 +
-+    pub(crate) fn scan_raw_xml(&mut self, root: &El) -> Result<(), Error> {
-+        fn walk(el: &El, audit: &mut Audit<'_>) -> Result<(), Error> {
-+            if matches!(el.local(), "extLst" | "graphicFrame" | "scene3d" | "sp3d") {
++    fn frame_is_opaque(&self, frame: &El, rels: &Rels) -> bool {
++        let Some(gd) = frame.path(&[Local("graphic"), Local("graphicData")]) else {
++            return true;
++        };
++        if gd.child(Local("tbl")).is_some() {
++            return false;
++        }
++        let uri = gd.attr_local("uri").unwrap_or("");
++        if let Some(chart) = gd.child(Local("chart")) {
++            let rid = chart.attr_local("r:id").unwrap_or("");
++            let chart_ok = rels
++                .by_id(rid)
++                .filter(|rel| !rel.external)
++                .and_then(|rel| self.pkg.get(&rel.target))
++                .is_some_and(|bytes| if uri.ends_with("/chartex") { read_chartex_xml(bytes).is_some() } else { read_chart_xml(bytes).is_some() });
++            if chart_ok {
++                return false;
++            }
++        }
++        if uri.ends_with("/diagram") {
++            let diagram_ok = (|| -> Option<bool> {
++                let rel_ids = gd.child(Local("relIds"))?;
++                let dm = rels.by_id(rel_ids.attr_local("r:dm").unwrap_or(""))?;
++                let data = self.pkg.xml(&dm.target)?;
++                let drawing_id = data.root.find(Local("dataModelExt"))?.attr_local("relId")?;
++                let drawing_rel = rels.by_id(drawing_id)?;
++                let drawing = self.pkg.xml(&drawing_rel.target)?;
++                let tree = drawing.root.child(Local("spTree"))?;
++                Some(
++                    tree.elements()
++                        .any(|e| matches!(e.local(), "sp" | "pic" | "grpSp" | "cxnSp" | "graphicFrame" | "contentPart" | "AlternateContent")),
++                )
++            })()
++            .unwrap_or(false);
++            if diagram_ok {
++                return false;
++            }
++        }
++        true
++    }
++
++    pub(crate) fn scan_raw_xml(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
++        fn walk(el: &El, rels: &Rels, audit: &mut Audit<'_>) -> Result<(), Error> {
++            if matches!(el.local(), "extLst" | "scene3d" | "sp3d") {
++                audit.add_raw_len(el.to_xml().len())?;
++            } else if el.local() == "graphicFrame" && audit.frame_is_opaque(el, rels) {
 +                audit.add_raw_len(el.to_xml().len())?;
 +            }
 +            for child in el.elements() {
-+                walk(child, audit)?;
++                walk(child, rels, audit)?;
 +            }
 +            Ok(())
 +        }
-+        walk(root, self)
++        walk(root, rels, self)
 +    }
 +
 +    pub(crate) fn add_kept_from_rels(&mut self, owner: &str, rel: &craft_opc::Rel) -> Result<(), Error> {
@@ -1056,7 +1113,55 @@
 +}
 --- a/crates/pptx/src/read.rs
 +++ b/crates/pptx/src/read.rs
-@@ -411,22 +411,28 @@
+@@ -42,6 +42,12 @@
+     pub chart_points: usize,
+     /// Points the presentation may hold across modelled charts.
+     pub chart_points_cap: usize,
++    /// Bytes of chart parts all chart frames may decode.
++    pub chart_decode_bytes_cap: usize,
++    /// Strict preview mode: chart budget overruns are errors, not fallback placeholders.
++    pub strict_chart_limits: bool,
++    /// First strict chart-budget error, checked before the import returns a model.
++    pub limit_error: Option<String>,
+     /// Cached kept sidecars by normalized chart part name.
+     pub kept_charts: HashMap<String, crate::chart::ChartKept>,
+     /// Chart parts whose sidecar capture was refused, with the retained-byte total it started from:
+@@ -66,7 +72,14 @@
+ const MAX_IMPORT_WARNINGS: usize = 32;
+ 
+ impl<'a> Imp<'a> {
+-    fn new(pkg: &'a Package, defaults: &'a dyn Defaults, next: u32, chart_points_cap: usize) -> Self {
++    fn new(
++        pkg: &'a Package,
++        defaults: &'a dyn Defaults,
++        next: u32,
++        chart_points_cap: usize,
++        chart_decode_bytes_cap: usize,
++        strict_chart_limits: bool,
++    ) -> Self {
+         Imp {
+             pkg,
+             defaults,
+@@ -80,6 +93,9 @@
+             kept_sidecar_bytes: 0,
+             chart_points: 0,
+             chart_points_cap,
++            chart_decode_bytes_cap,
++            strict_chart_limits,
++            limit_error: None,
+             kept_charts: HashMap::new(),
+             rejected_kept: HashMap::new(),
+             chart_decode_bytes: 0,
+@@ -392,7 +408,7 @@
+     if !doc.root.is(Local("theme")) {
+         return Err(Error::NotPptx(format!("{theme_path} is not a theme part")));
+     }
+-    let mut imp = Imp::new(&pkg, &crate::Plain, 0, chart::MAX_PRESENTATION_CHART_POINTS);
++    let mut imp = Imp::new(&pkg, &crate::Plain, 0, chart::MAX_PRESENTATION_CHART_POINTS, chart::MAX_CHART_DECODE_BYTES, false);
+     let part = Part::new(&pkg, &theme_path, &doc);
+     let theme = craft_drawingml::theme::read_theme(&mut Src(&mut imp, &part), &doc.root);
+     Ok((theme, imp.media))
+@@ -411,22 +427,40 @@
  /// [`import_checked`], plus warnings for content the file had that was cut to fit a limit (a
  /// table past the cell cap keeps its leading rows).
  pub fn import_report(bytes: &[u8], defaults: &dyn Defaults) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
@@ -1067,14 +1172,24 @@
 +
 +/// [`import_report`] from an already-opened package, without decompressing the archive again.
 +pub(crate) fn import_report_from_package(pkg: Package, defaults: &dyn Defaults) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
-+    import_report_from_package_with_chart_points(pkg, defaults, chart::MAX_PRESENTATION_CHART_POINTS)
++    import_report_from_package_with_chart_points(pkg, defaults, chart::MAX_PRESENTATION_CHART_POINTS, chart::MAX_CHART_DECODE_BYTES, false)
++}
++
++/// Strict parser entry with explicit chart budgets; chart overruns return [`Error::Limit`].
++pub(crate) fn import_report_from_package_with_chart_limits(
++    pkg: Package,
++    defaults: &dyn Defaults,
++    chart_points_cap: usize,
++    chart_decode_bytes_cap: usize,
++) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
++    import_report_from_package_with_chart_points(pkg, defaults, chart_points_cap, chart_decode_bytes_cap, true)
  }
  
  /// [`import_checked`] with the presentation's chart point budget set (tests lower it).
  pub(crate) fn import_with_chart_points(bytes: &[u8], defaults: &dyn Defaults, chart_points_cap: usize) -> Result<(Presentation, Vec<String>), Error> {
 -    import_report_with_chart_points(bytes, defaults, chart_points_cap).map(|(p, lost, _)| (p, lost))
 +    let pkg = Package::open(bytes)?;
-+    import_report_from_package_with_chart_points(pkg, defaults, chart_points_cap).map(|(p, lost, _)| (p, lost))
++    import_report_from_package_with_chart_points(pkg, defaults, chart_points_cap, chart::MAX_CHART_DECODE_BYTES, false).map(|(p, lost, _)| (p, lost))
  }
  
  /// [`import_report`] with the presentation's chart point budget set.
@@ -1084,9 +1199,84 @@
 +    pkg: Package,
      defaults: &dyn Defaults,
      chart_points_cap: usize,
++    chart_decode_bytes_cap: usize,
++    strict_chart_limits: bool,
  ) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
      let mut lost_slides: Vec<String> = vec![];
 -    let pkg = Package::open(bytes)?;
      let root_rels = pkg.rels("");
      let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
      let pres_doc = load(&pkg, &pres_path).ok_or_else(|| Error::NotPptx(format!("missing or unreadable {pres_path}")))?;
+@@ -439,7 +473,7 @@
+     let (master_paths, slide_entries) = master_and_slide_paths(pres_el, &pres_part);
+     let (docs, max_id) = load_part_docs(&pkg, &master_paths, &slide_entries);
+ 
+-    let mut imp = Imp::new(&pkg, defaults, max_id.max(1), chart_points_cap);
++    let mut imp = Imp::new(&pkg, defaults, max_id.max(1), chart_points_cap, chart_decode_bytes_cap, strict_chart_limits);
+     // Slide ids first so hyperlinks anywhere can point at slides.
+     let slide_ids = register_slides(&mut imp, &docs, &slide_entries, &mut lost_slides);
+     read_custom_show_names(&mut imp, pres_el);
+@@ -466,6 +500,9 @@
+     p.media = std::mem::take(&mut imp.media);
+     p.next_id = imp.next;
+     p.fix_next_id();
++    if let Some(error) = imp.limit_error.take() {
++        return Err(Error::Limit(error));
++    }
+     Ok((p, lost_slides, imp.warnings))
+ }
+ 
+--- a/crates/pptx/src/read/chart.rs
++++ b/crates/pptx/src/read/chart.rs
+@@ -2,10 +2,10 @@
+ //! it points at (workbook, styles, colours) kept to be written back.
+ 
+ use craft_drawingml::chart::chartex::read_chartex_xml;
+-use craft_drawingml::chart::read::{MAX_CHART_DECODE_BYTES, point_count, read_chart_xml};
++use craft_drawingml::chart::read::{point_count, read_chart_xml};
+ use craft_drawingml::chart::write::sidecar_part;
+ 
+-pub(crate) use craft_drawingml::chart::read::MAX_PRESENTATION_CHART_POINTS;
++pub(crate) use craft_drawingml::chart::read::{MAX_CHART_DECODE_BYTES, MAX_PRESENTATION_CHART_POINTS};
+ 
+ use crate::chart::Chart;
+ 
+@@ -13,14 +13,21 @@
+ /// decode limits is not modelled: it is kept as its original part with the relationships it
+ /// reaches (`verbatim`), so a save writes it back whole instead of dropping it and its workbook.
+ pub(crate) fn frame_chart(imp: &mut super::Imp, part: &super::Part, rid: &str, uri: &str) -> Option<Chart> {
++    if imp.limit_error.is_some() {
++        return None;
++    }
+     let rel = part.rels.by_id(rid)?;
+     let chartex = uri.ends_with("/chartex");
+     let bytes = imp.pkg.xml_bytes(&rel.target)?;
+-    if imp.chart_decode_bytes.saturating_add(bytes.len()) > MAX_CHART_DECODE_BYTES {
++    if imp.chart_decode_bytes.saturating_add(bytes.len()) > imp.chart_decode_bytes_cap {
++        if imp.strict_chart_limits {
++            imp.limit_error = Some(format!("chart decode bytes: {}", rel.target));
++            return None;
++        }
+         log::warn!("pptx: chart {} is past the presentation's chart decode limit and is not kept", rel.target);
+         return None;
+     }
+-    imp.chart_decode_bytes += bytes.len();
++    imp.chart_decode_bytes = imp.chart_decode_bytes.saturating_add(bytes.len());
+     let parsed = if imp.chart_points < imp.chart_points_cap {
+         let c = if chartex { read_chartex_xml(bytes) } else { read_chart_xml(bytes) }?;
+         let n = point_count(&c);
+@@ -30,7 +37,14 @@
+             c.kept = capture_kept(imp, &rel.target);
+             return Some(c);
+         }
++        if imp.strict_chart_limits {
++            imp.limit_error = Some(format!("chart points: {}", rel.target));
++            return None;
++        }
+         Some(c)
++    } else if imp.strict_chart_limits {
++        imp.limit_error = Some(format!("chart points: {}", rel.target));
++        return None;
+     } else {
+         None
+     };

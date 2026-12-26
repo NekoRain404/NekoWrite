@@ -1,27 +1,30 @@
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
-     Running unittests src/lib.rs (probe/target/debug/build/nko-slides-preview-probe/20cc6bf16c05bc24/out/nko_slides_preview_probe-20cc6bf16c05bc24)
+     Running unittests src/lib.rs (probe/target/debug/build/nko-slides-preview-probe/c1675f1ce73b1a0f/out/nko_slides_preview_probe-c1675f1ce73b1a0f)
 
-running 18 tests
+running 21 tests
 test tests::zip_bomb_declared_small_actual_large_is_rejected ... ok
 test tests::render_panic_is_returned_as_err_not_blank_success ... ok
 test tests::forged_central_directory_is_rejected ... ok
 test tests::nested_chart_sidecar_external_relationship_is_rejected ... ok
-test tests::strict_opc_rejects_traversal_non_utf8_and_overlap ... ok
-test tests::lost_slide_and_truncated_are_not_silent_success ... ok
-test tests::external_relationships_are_rejected_without_being_followed ... ok
 test tests::missing_slide_relationships_are_rejected_not_silently_dropped ... ok
+test tests::lost_slide_and_truncated_are_not_silent_success ... ok
 test tests::strict_preview_limits_accept_small_deck_and_reject_low_limits ... ok
+test tests::external_relationships_are_rejected_without_being_followed ... ok
+test tests::strict_opc_rejects_traversal_non_utf8_and_overlap ... ok
 test tests::nonstandard_slide_and_layout_relationship_paths_are_rejected ... ok
+test tests::parser_chart_limits_are_authoritative_without_preview_audit ... ok
 test tests::external_relationships_in_loaded_metadata_parts_are_rejected ... ok
 test tests::chart_sidecar_budget_counts_own_rels_and_long_relationship_strings ... ok
-test tests::chart_points_follow_sparse_idx_chartex_and_lossy_numbers ... ok
 test tests::nonstandard_chart_and_media_relationship_paths_are_rejected ... ok
+test tests::chart_points_follow_sparse_idx_chartex_and_lossy_numbers ... ok
+test tests::normal_large_table_and_chart_frames_are_not_raw_rejected ... ok
 test tests::model_budgets_cover_tags_kept_fonts_chart_and_media ... ok
-test tests::chart_direct_v_fallback_counts_series_values ... ok
 test tests::raw_model_budget_covers_docprops_table_styles_and_opaque_shapes ... ok
 test tests::near_total_limit_is_decompressed_once ... ok
+test tests::chart_direct_v_fallback_counts_series_values ... ok
+test tests::chart_pt_missing_or_invalid_idx_counts_a_slot ... ok
 
-test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.02s
 
    Doc-tests nko_slides_preview_probe
 

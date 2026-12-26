@@ -962,6 +962,95 @@ mod tests {
     }
 
     #[test]
+    fn chart_pt_missing_or_invalid_idx_counts_a_slot() {
+        let base = sample_pptx();
+        for attr in ["", r#" idx="bad""#] {
+            let mut xml = String::from(r#"<c:chartSpace xmlns:c="urn:c"><c:chart><c:plotArea>"#);
+            for _ in 0..51 {
+                xml.push_str(r#"<c:barChart><c:barDir val="col"/>"#);
+                for _ in 0..1000 {
+                    xml.push_str(&format!(
+                        r#"<c:ser><c:idx val="0"/><c:val><c:numCache><c:ptCount val="0"/><c:pt{attr}><c:v>1</c:v></c:pt></c:numCache></c:val></c:ser>"#
+                    ));
+                }
+                xml.push_str("</c:barChart>");
+            }
+            xml.push_str("</c:plotArea></c:chart></c:chartSpace>");
+            let mut entries = unzip(&base);
+            add_chart_ref(
+                &mut entries,
+                "rIdChart",
+                "../charts/chart1.xml",
+                "ppt/charts/chart1.xml",
+                xml.into_bytes(),
+            );
+            assert_resource_limit(import_preview_report(
+                &rezip(&entries),
+                &PreviewLimits::strict(),
+            ));
+        }
+    }
+
+    #[test]
+    fn parser_chart_limits_are_authoritative_without_preview_audit() {
+        let base = sample_pptx();
+        let mut entries = unzip(&base);
+        let chart = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/><c:ser><c:idx val="0"/><c:val><c:numLit><c:ptCount val="8"/><c:pt idx="0"><c:v>1</c:v></c:pt><c:pt idx="1"><c:v>2</c:v></c:pt><c:pt idx="2"><c:v>3</c:v></c:pt><c:pt idx="3"><c:v>4</c:v></c:pt><c:pt idx="4"><c:v>5</c:v></c:pt><c:pt idx="5"><c:v>6</c:v></c:pt><c:pt idx="6"><c:v>7</c:v></c:pt><c:pt idx="7"><c:v>8</c:v></c:pt></c:numLit></c:val></c:ser><c:axId val="1"/><c:axId val="2"/></c:barChart></c:plotArea></c:chart></c:chartSpace>"#;
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../charts/chart1.xml",
+            "ppt/charts/chart1.xml",
+            chart.as_bytes().to_vec(),
+        );
+        let bytes = rezip(&entries);
+
+        let pkg = craft_pptx::Package::open(&bytes).expect("package");
+        let points = craft_pptx::import_report_from_package_with_chart_limits(
+            pkg,
+            &craft_pptx::Plain,
+            5,
+            1024 * 1024,
+        );
+        assert!(matches!(points, Err(craft_pptx::Error::Limit(_))));
+
+        let pkg = craft_pptx::Package::open(&bytes).expect("package");
+        let decode = craft_pptx::import_report_from_package_with_chart_limits(
+            pkg,
+            &craft_pptx::Plain,
+            1000,
+            32,
+        );
+        assert!(matches!(decode, Err(craft_pptx::Error::Limit(_))));
+    }
+
+    #[test]
+    fn normal_large_table_and_chart_frames_are_not_raw_rejected() {
+        let base = sample_pptx();
+        let pad = " ".repeat(5 * 1024 * 1024);
+
+        let mut entries = unzip(&base);
+        let table = format!(
+            r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="910" name="BigTable"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblGrid><a:gridCol w="100"/></a:tblGrid><a:tr h="100"><a:tc><a:txBody><a:bodyPr/><a:p/></a:txBody><a:tcPr/></a:tc></a:tr>{pad}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>"#
+        );
+        insert_before(&mut entries, "ppt/slides/slide1.xml", "</p:spTree>", &table);
+        assert!(import_preview_report(&rezip(&entries), &PreviewLimits::strict()).is_ok());
+
+        let mut entries = unzip(&base);
+        let chart = format!(
+            r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/><c:ser><c:idx val="0"/><c:val><c:numLit><c:ptCount val="1"/><c:pt idx="0"><c:v>1</c:v></c:pt></c:numLit></c:val></c:ser><c:axId val="1"/><c:axId val="2"/></c:barChart></c:plotArea></c:chart>{pad}</c:chartSpace>"#
+        );
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../charts/chart1.xml",
+            "ppt/charts/chart1.xml",
+            chart.into_bytes(),
+        );
+        assert!(import_preview_report(&rezip(&entries), &PreviewLimits::strict()).is_ok());
+    }
+
+    #[test]
     fn near_total_limit_is_decompressed_once() {
         let mut entries = unzip(&sample_pptx());
         entries.insert("ppt/media/pad1.bin".into(), vec![0u8; 30 * 1024 * 1024]);
