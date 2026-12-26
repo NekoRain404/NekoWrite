@@ -6873,6 +6873,13 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **测试/审查**：红绿：加测后 create_edit 2 failed/3 passed，实现后 5 passed；layout 8 passed、tex_session 97 passed；owner workspace fmt/clippy/all-targets **2324 passed**（并发高负载下两个偶发失败单独/最终重跑通过）；主审 fresh 定向 create_edit **5 passed**、layout **8 passed**（退出 0）。原非作者 reviewer 代码审查 **GO**，无阻断；仅 P3 备注（missing-catalog 仍为 helper-only、dirty 期望取 catalog、重复断言无害）。
 - **限制/未覆盖**：不含真窗证据；missing-catalog 只按既有 non-critical `[unavailable]`/`text_for` helper 覆盖，不声称 TeX 集成注入缺失 catalog；不宣称 NKO-113 完成。
 
+### 2026-12-26 · NKO-010[Deckcraft 外部真实 PPTX/ODP 样本 + 系统 Impress 参考扩展 spike]（代码/证据 5f4662e；发现音频/备注字段/VML/路径丢失；不完成 NKO-010/301）
+
+- **样本/范围**：从 libreoffice-core@d3fedb245 复制 11 个真实 fixture（8 PPTX + 3 ODP，共 195,874B，provenance 在 `samples/provenance.tsv`）；系统 `soffice` 26.8.3.1 仅独立 Impress 参考（隔离 profile under `.spike-deckcraft/lo-ref`），非固定内核/产品证据。
+- **Deckcraft 实测（exit 0 external）**：8/8 真实 PPTX 导入/validate 0 问题/导出/模型级 reimport；3/3 ODP `sniff=false` 拒绝（ODP 无任何导入路径）。发现真实丢失：`animation-sound-embedded.pptx` 的 `ppt/media/audio1.wav` 丢失（动画内嵌声音）；`tdf149865`/`tdf146223` notes 页码 `sldNum`/`<a:fld>` 字段导出后为空（LO 回读 `<number>` 变空）；`ole.pptx` VML 回退 `vmlDrawing1.vml(+rels)` 丢失且 embedding 路径重写；`tdf169694` OLE xlsx 路径从 embeddings 迁 media；`tdfpictureplaceholder` 丢 `ppt/revisionInfo.xml` 与 thumbnail，部分图片名归一化；customXml/page props 等 10 kept parts 保留，表格/布局 clrMap/多页/超链接往返一致。命中：8 真实 PPTX 30/30 中心命中 Shape、29/30 命中自身（1 OLE 重叠）、21/30 text、hidden_leaks=0；生成 hidden deck 5/5。
+- **Impress 参考对比**：17/17 次转换 exit 0 无崩溃；`lo-compare.tsv` 94 项检查 92 通过 2 失败——Deckcraft 导出在 LO 回读 vs 模型 54/54 全过；原始 LO 回读 vs 导出 LO 回读 38/40，仅两例 notes 页码字段丢失；`run-external.sh`/`run-lo-reference.sh` exit 1 反映这 2 条差异。命令/日志在 `evidence/{10-external-run,11-lo-reference-run,12-run-external,13-internal-probe}.log`；phase2 +1.0G（probe target 949M，自有合计 1.78G）。
+- **剩余阻塞**：ODP 读写全缺；音频/notes 字段/VML/缩略图/未知部件/OLE 路径丢失；渲染/全屏放映/E-08/平台媒体端口/E-69/NKO-120/NKO-116 未验；无真实 PowerPoint 重开（仅系统 LO 参考）；不完成 NKO-010/301，无许可证决定。模型未由报告声明，记为未知。
+
 ### 2026-12-26 · NKO-010[Deckcraft 固定 rev 离线构建 + PPTX/隐藏页/备注/命中/幻灯片操作 spike]（代码/证据 38cec9a；发现无 ODP/未知部件丢弃；不完成 NKO-010/301）
 
 - **固定版本/缓存**：Deckcraft `cf4aeb02` + craft-libs pin `c7f3ca30`（既有 pin；patch krilla 同 rev；craft-i18n 文档 pin `e388c15f` 未 fetch/未测因未构建 UI）；仓内 `.spike-deckcraft/cargo-home` 829M，rsproxy 抓 317 registry crates 35,877,223 B（SHA 全匹配），git checkouts rev 记录于 `git-pins.tsv`；host `~/.cargo` 未写。
