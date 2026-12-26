@@ -1,0 +1,18 @@
+# COMMAND: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/commit_probe stage /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-enospc /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-probe/fixture/input.docx  (exit 0)
+STAGE label=stage pid=2726950 handshake_ms=0 build_ok=true revision=1 save_ms=12 bytes=5142 entries=10 sha256=d748f36d5205d32c5db9d810d7c0dff37d6dd01baf7ed0316e5bed9b7c9ef33c doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=1 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=2
+STAGE_PATH=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-enospc/stage-run/staging-stage/candidate-f1dad3cc989f940800299c18c99a7ad8.docx
+STAGE_SHA256=d748f36d5205d32c5db9d810d7c0dff37d6dd01baf7ed0316e5bed9b7c9ef33c
+STAGE_BYTES=5142
+STAGE_MARK=ElyProbeEdit c0b6a61d3a9d Detail 1.1
+STAGE_DIR=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-enospc/stage-run
+# COMMAND: unshare -rm sh -c mount tmpfs(size=16k) + dd 12k filler + /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/commit_probe publish-new <stage> <tmpfs>/target.docx <state> <mark> tail keep
+# STAGE_SHA256=d748f36d5205d32c5db9d810d7c0dff37d6dd01baf7ed0316e5bed9b7c9ef33c
+# STAGE_MARK=ElyProbeEdit c0b6a61d3a9d Detail 1.1
+PUBLISH_NEW committed=false kind=temp_failure detail="temp failure: No space left on device (os error 28)" target=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-enospc/tmpfs-target-dir/target.docx target_exists=false
+commit_probe: temp failure: No space left on device (os error 28)
+PUBLISH_EXIT=1
+TARGET_EXISTS=false
+TMP_LEFT=0
+TMPFS_CONTENTS=filler,
+# UNSPACE_WRAPPER_EXIT=0
+# STATE_DIR_ENTRIES=

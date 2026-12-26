@@ -1,0 +1,70 @@
+COMMANDS_AND_EXIT_CODES
+rustc --edition=2024 -O -D warnings spikes/nekooffice-lok/commit_probe.rs -o references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/commit_probe -> exit 0
+commit_probe all <worker> <install> <workdir> <fixture> -> exit 0 (see evidence/commit-probe.out)
+commit_probe stage <worker> <install> <workdir> <fixture> -> exit 0
+unshare -rm tmpfs(16k, 12k filler) + commit_probe publish-new ... -> wrapper exit 0 (see evidence/commit-enospc.out)
+
+HASHES_AND_SIZES
+29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker
+9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/libmergedlo.so
+94fd75d7a798fe5e253431645b155b98b10837ef58a27f7f4d4738e09cce008e  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/versionrc
+196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/ely-kernel-id
+755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-probe/fixture/input.docx
+d80e4cd88e9d34f96ad83d6d7a5846672c5ecc337e2a351d981d60da8f0b3247  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/commit_probe.rs
+18e1cf1ce0c97262dac92791d0866a9eaadfda25efb4e82db514fd0c67f12429  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/commit_probe
+SIZE 5029368 /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker
+SIZE 150053520 /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/libmergedlo.so
+SIZE 1088 /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-probe/fixture/input.docx
+SIZE 155145 /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/commit_probe.rs
+SIZE 5036472 /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/commit_probe
+FIXTURE_SHA256_BEFORE=755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e
+FIXTURE_SHA256_AFTER=755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e
+
+CLEANUP_AND_PROCESS_CHECK
+OUR_WORKER_PROCS_BEFORE=0 AFTER=0 (paths matching built worker-target)
+ALL_ELY_LOK_WORKER_PROCS_BEFORE=3 AFTER=3 (3 pre-existing system /opt/ely-office idle workers untouched)
+COMMIT_PROBE_PROCS_AFTER=0
+STAGING_FILES_LEFT=0
+TARGET_TMP_FILES_LEFT=2 (expected 2 preserved conflict candidates in recovery-paths/*-external)
+MARKERS_LEFT=2 (expected 2 preserved conflict markers in recovery-paths/*-external)
+PRESERVED_CONFLICT_STATE:
+  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-all/recovery-paths/overwrite-precommit-external/target-dir/.doc.docx.nko-commit-2726357-9cb4ff5ce7c9cb53002999d5bc0cee30.tmp 5144 bytes
+  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-all/recovery-paths/new-precommit-external/target-dir/.doc.docx.nko-commit-2726460-c0eeebf04a5191a700299a3cbe48281b.tmp 5144 bytes
+  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-all/recovery-paths/overwrite-precommit-external/state/commit.state 1835 bytes
+  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-all/recovery-paths/new-precommit-external/state/commit.state 1592 bytes
+KILLED_WORKER_PRIVATE_TEMP_DIRS_LEFT=6 (hard-kill cases skip teardown, as in prior negatives; inside ignored profile)
+CLEAN_NORMAL_CASE_SOCKETS=0
+GIT_STATUS_SHORT:
+ M spikes/nekooffice-tex/README.md
+ M spikes/nekooffice-tex/scripts/run-sandbox-cases.sh
+?? prototypes/
+?? spikes/nekooffice-agent-host/
+?? spikes/nekooffice-deckcraft/
+?? spikes/nekooffice-gridcraft/
+?? spikes/nekooffice-lok/commit_probe.rs
+?? spikes/nekooffice-lok/discover.rs
+?? spikes/nekooffice-lok/discover_tests.rs
+?? spikes/nekooffice-lok/discovery.rs
+?? spikes/nekooffice-lok/discovery_files.rs
+?? spikes/nekooffice-lok/evidence/commit-enospc.out
+?? spikes/nekooffice-lok/evidence/commit-probe.out
+?? spikes/nekooffice-lok/evidence/commit-verify.out
+?? spikes/nekooffice-lok/view_input_probe.rs
+?? spikes/nekooffice-nsh-shell/
+?? spikes/nekooffice-ratex/
+?? spikes/nekooffice-tex/fixtures/oversize-gate/
+?? spikes/nekooffice-tex/fixtures/readonly-write-probe/
+?? spikes/nekooffice-tex/gate/
+?? spikes/nekooffice-tex/scripts/gate-record.sh
+?? spikes/nekooffice-tex/scripts/lib/
+?? spikes/nekooffice-tex/scripts/run-provider-gate.sh
+
+DISK_AND_ARTIFACT_ACCOUNTING
+DF_AVAIL_BEFORE_ALL=227463401472
+DF_AVAIL_AFTER_ALL=227199602688
+DF_DELTA=-263798784
+RUN_ALL_BYTES=5234039
+RUN_ENOSPC_BYTES=216388
+ARTIFACT_DIR_BYTES=10486899
+EVIDENCE_DIR_BYTES=45518
+OLD_ARTIFACT_CHECKSUM=3c5fa4eacf1a4690e76a115a40a4fa6c6d4bf3caacacc1aca03119792f5ffb3c

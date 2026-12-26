@@ -1,0 +1,62 @@
+COMMIT_PROBE_START worker=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker install=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program workdir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-all fixture=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-probe/fixture/input.docx
+INPUT_FIXTURE sha256=755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e bytes=1088 identity=[dev=66309 ino=1951632392 size=1088 mtime=1798246958.146648736 ctime=1798246958.146648736]
+WORKER sha256=29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee bytes=5029368 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+STAGE label=new pid=2725726 handshake_ms=0 build_ok=true revision=1 save_ms=19 bytes=5142 entries=10 sha256=4e36f0380b5c8cf95200a3e9fa743db3a79ce52e5472aae917257baa3eb51ef0 doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=0 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+REOPEN label=new-target kind=0 flat_bytes=32836 has_mark=true has_tail=true has_detail=true status=code=0 socket_gone=true temp_gone=true group_gone=true
+DETAIL new_target committed=true via=renameat2(RENAME_NOREPLACE) target_bytes=5142 target_sha256=4e36f0380b5c8cf95200a3e9fa743db3a79ce52e5472aae917257baa3eb51ef0 staged_bytes=5142 staged_entries=10 zip_crc_ok=true edited_mark=true unedited_tail=true marker_gone=true target_dir_only_target=true temp_left=0 input_unchanged=true reopen_ok=true
+CASE new_target pass=true
+STAGE label=exists pid=2725743 handshake_ms=0 build_ok=true revision=1 save_ms=19 bytes=5142 entries=10 sha256=b73a161941adafffefec7b02874e3c458544c5d94655a0027b90f196209fe629 doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=0 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+DETAIL new_target_exists_refusal result=already_exists sentinel_untouched=true sentinel_bytes=23 target_dir_only_sentinel=true marker_written=false temp_left=0
+CASE new_target_exists_refusal pass=true
+STAGE label=race-create pid=2725749 handshake_ms=0 build_ok=true revision=1 save_ms=19 bytes=5143 entries=10 sha256=cebcca7fe9731c9c1c1395313a8a82fb6b3a9a98d207ea809f033305582f84c0 doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=0 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+DETAIL new_target_created_race hook_fired=true result=already_exists created_target_untouched=true temp_left=0 marker_left=0
+CASE new_target_created_race pass=true
+STAGE label=overwrite pid=2725774 handshake_ms=0 build_ok=true revision=1 save_ms=12 bytes=5143 entries=10 sha256=4594f0bff431732ec64b88d127d66f7b5930ff565de824dabde7bc1c05b39fe4 doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=0 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+REOPEN label=overwrite kind=0 flat_bytes=32836 has_mark=true has_tail=true has_detail=true status=code=0 socket_gone=true temp_gone=true group_gone=true
+DETAIL overwrite_baseline committed=true via=renameat2(RENAME_EXCHANGE)+baseline-verify target_ino_before=422859091 target_ino_after=423216644 target_sha256=4594f0bff431732ec64b88d127d66f7b5930ff565de824dabde7bc1c05b39fe4 zip_crc_ok=true old_baseline_temp_removed=true marker_gone=true load_file_unchanged_before_commit=true reopen_ok=true
+CASE overwrite_baseline pass=true
+STAGE label=external pid=2725805 handshake_ms=0 build_ok=true revision=1 save_ms=19 bytes=5142 entries=10 sha256=733c51aa5135d81b93a089154a5eba075b3a140d3787aad531f71c0a4200a82e doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=0 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+DETAIL overwrite_external kind=inplace refused=true result=baseline_conflict target_preserved=true identity_preserved=true baseline_hash_same_identity_changed=true marker_gone=true temp_left=0 candidate_not_published=true
+DETAIL overwrite_external kind=replace-different refused=true result=baseline_conflict target_preserved=true identity_preserved=true baseline_hash_same_identity_changed=true marker_gone=true temp_left=0 candidate_not_published=true
+DETAIL overwrite_external kind=replace-same-content refused=true result=baseline_conflict target_preserved=true identity_preserved=true baseline_hash_same_identity_changed=true marker_gone=true temp_left=0 candidate_not_published=true
+CASE overwrite_external pass=true
+STAGE label=race pid=2725813 handshake_ms=0 build_ok=true revision=1 save_ms=19 bytes=5143 entries=10 sha256=95569022cb9b2660dfba3a19f8a33cbd5b1d791a4fc233dcfe169d3f9688904d doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=0 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+DETAIL overwrite_race_window hook_fired=true refused=true result=rolled_back rollback=true target_preserved_external=true target_same_inode=true candidate_sha=95569022cb9b2660dfba3a19f8a33cbd5b1d791a4fc233dcfe169d3f9688904d target_sha=e78afbb8a400bff3583b90269bae63dc9b48c8c504d3af5454b471f43e9aaed2 candidate_not_published=true marker_gone=true temp_left=0
+CASE overwrite_race_window pass=true
+STAGE label=a pid=2725819 handshake_ms=0 build_ok=true revision=1 save_ms=23 bytes=5141 entries=10 sha256=b27a4271863b271f9a025888118bdb873403a6a62c3b2d62692c1403098cf13f doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=1 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+STAGE label=b pid=2725825 handshake_ms=0 build_ok=true revision=1 save_ms=19 bytes=5144 entries=10 sha256=876edaa027bbaff166a4d244af5ba1a806b55ed1e67fd949f844df2876c492b1 doc_xml_bytes=1686 staging_mode=700 shutdown_reply_ms=1 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+DETAIL concurrent_publishers publishers=4 committed=1 exists_refusals=3 other_error="" winner_index=2 winner_sha=b27a4271863b271f9a025888118bdb873403a6a62c3b2d62692c1403098cf13f valid=true single_candidate_at_target=true target_dir_only_target=true markers_gone=true temp_left=0
+CASE concurrent_publishers pass=true
+DETAIL kill_before_save status=signal=9 revision=1 group_gone=true stage_absent_before=true stage_absent_after=true target_absent=true input_unchanged=true worker_temp_left=true commit_attempted=false
+CASE kill_before_save pass=true
+REOPEN label=kill-after kind=0 flat_bytes=32836 has_mark=true has_tail=true has_detail=true status=code=0 socket_gone=true temp_gone=true group_gone=true
+DETAIL kill_after_save status=signal=9 stage_valid=true stage_sha256=594aa23cb07bb7f281f69a300e0cc4db4b5367e61421006717b5f0e7b4a0e40d published=true publish_via=renameat2(RENAME_NOREPLACE) target_sha256=594aa23cb07bb7f281f69a300e0cc4db4b5367e61421006717b5f0e7b4a0e40d reopen_ok=true group_gone=true worker_temp_left=true input_unchanged=true
+CASE kill_after_save pass=true
+DETAIL kill_during_save iterations=3 results=[iter=0:stage_exists=false,stage_valid=false,published=false,target_exists=false,group_gone=true; iter=1:stage_exists=false,stage_valid=false,published=false,target_exists=false,group_gone=true; iter=2:stage_exists=false,stage_valid=false,published=false,target_exists=false,group_gone=true] invalid_stage_never_published=true partial_discarded=true target_untouched_on_invalid=true
+CASE kill_during_save pass=true
+DETAIL timeout_cancel timed_out=true save_reply="WouldBlock: Resource temporarily unavailable (os error 11)" wait_ms=1 protocol_cancel=none kill_note=kill_pgrp status=signal=9 group_gone=true stage_exists=false stage_valid=false staging_entries_before_cleanup=1 staging_discarded=true target_preserved=true target_dir_only_sentinel=true input_unchanged=true worker_temp_left=true
+CASE timeout_cancel pass=true
+DETAIL staging_unwritable save_reply="saveAs failed for file:///home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-all/staging-unwritable/staging/candidate.docx: exception: SfxBaseModel::impl_store <file:///home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-commit-probe/run-all/staging-unwritable/staging/candidate.docx> failed: 0x302(Error Area:Io Class:NotExists Code:2)" save_failed=true stage_exists=false staging_entries=0 target_absent=true shutdown=code=0 socket_gone=true temp_gone=true group_gone=true
+CASE staging_unwritable pass=true
+STAGE label=corrupt pid=2726013 handshake_ms=0 build_ok=true revision=1 save_ms=15 bytes=5142 entries=10 sha256=d8673a9db95f14da80d0905dab35d8e68bbae0eec0682542d83cd91d581d6401 doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=1 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+DETAIL corrupt_stage truncated_rejected=true trunc_err="ZIP end record not found" bitflip_rejected=true flip_err="distance beyond output" commit_refused=true target_absent=true temp_left=0 marker_left=0
+CASE corrupt_stage pass=true
+STAGE label=temp-fail pid=2726036 handshake_ms=0 build_ok=true revision=1 save_ms=12 bytes=5142 entries=10 sha256=dfb95b817d07e64c216c75509e4c0069c6e15c85e2d894398284130d1d7b5cfb doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=1 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+DETAIL temp_create_failure result=temp_failure error="temp failure: Permission denied (os error 13)" target_untouched=true target_dir_only_target=true marker_gone=true temp_left=0
+CASE temp_create_failure pass=true
+STAGE label=quota pid=2726137 handshake_ms=0 build_ok=true revision=1 save_ms=20 bytes=5142 entries=10 sha256=c988150656de280223a135a9cf5743e5be854933c078e762e9622e1ca82b3f64 doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=1 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+DETAIL quota_fsize limit_bytes=2048 child_status=code=0 child_result="FSIZE_RESULT committed=false kind=temp_failure error=\"temp failure: File too large (os error 27)\"" committed=false size_error=true target_absent=true target_dir_empty=true marker_gone=true temp_left=0
+CASE quota_fsize pass=true
+STAGE label=recovery pid=2726162 handshake_ms=0 build_ok=true revision=1 save_ms=21 bytes=5144 entries=10 sha256=9e4c2b7df1beb4be78e6ca3f6c8cd9f4808ff71c5925782f29896e55ee5f1ecb doc_xml_bytes=1684 staging_mode=700 shutdown_reply_ms=1 shutdown_status=code=0 socket_gone=true temp_gone=true group_gone=true events=3
+DETAIL recovery new-precommit gate_ok=true killed=true marker_seen=true classification=not_committed marker_removed=true temp_removed=true target_absent=true target_dir_empty=true
+REOPEN label=r2 kind=0 flat_bytes=32836 has_mark=true has_tail=true has_detail=true status=code=0 socket_gone=true temp_gone=true group_gone=true
+DETAIL recovery new-postcommit gate_ok=true killed=true marker_seen=true target_present=true classification=committed marker_removed=true valid_docx=true target_dir_only_target=true reopen_ok=true
+DETAIL recovery overwrite-precommit-clean gate_ok=true killed=true classification=not_committed marker_removed=true temp_removed=true target_matches_baseline=true target_dir_only_target=true
+DETAIL recovery overwrite-postcommit gate_ok=true killed=true marker_seen=true classification=committed marker_removed=true old_baseline_temp_removed=true valid_docx=true target_dir_only_target=true
+DETAIL recovery overwrite-precommit-external gate_ok=true killed=true classification=conflict marker_removed=false temp_removed=false external_target_preserved=true marker_preserved=true temp_preserved=true
+DETAIL recovery new-precommit-external gate_ok=true killed=true classification=conflict marker_removed=false external_target_preserved=true marker_preserved=true temp_preserved=true
+DETAIL recovery_paths subcases=6 failed=[] user_data_never_overwritten=true
+CASE recovery_paths pass=true
+INPUT_FIXTURE_UNCHANGED=true sha256_after=755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e workdir_bytes=5234039
+COMMIT_PROBE_SUMMARY passed=16/16
+COMMIT_PROBE_OK 16/16
