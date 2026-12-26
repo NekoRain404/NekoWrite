@@ -1,0 +1,154 @@
+diff -ruN a/crates/opc/src/lib.rs b/crates/opc/src/lib.rs
+--- a/crates/opc/src/lib.rs	2026-12-12 02:30:48.000000000 +0800
++++ b/crates/opc/src/lib.rs	2026-12-26 13:54:02.988109609 +0800
+@@ -122,6 +122,12 @@
+     /// The parts together inflate to more than `limit` bytes.
+     #[error("the package expands to more than {limit} bytes")]
+     PackageTooLarge { limit: u64 },
++    /// Strict read (oversized = Refuse): an archive entry could not be read.
++    #[error("part {part} could not be read: {error}")]
++    UnreadablePart { part: String, error: String },
++    /// Strict read rejected the archive structure (for example duplicate names or a forged directory).
++    #[error("unsafe package structure: {0}")]
++    UnsafePackage(String),
+     /// An XML part could not be read.
+     #[error("{part}: {error}")]
+     Xml { part: String, error: craft_xml::Error },
+@@ -136,7 +142,7 @@
+         match self {
+             Error::TooManyEntries { .. } | Error::TooManyEndRecords(_) | Error::PartTooLarge { .. } | Error::PackageTooLarge { .. } => true,
+             Error::Xml { error, .. } => error.is_limit(),
+-            Error::Zip(_) | Error::Write(_) => false,
++            Error::Zip(_) | Error::Write(_) | Error::UnreadablePart { .. } | Error::UnsafePackage(_) => false,
+         }
+     }
+ }
+diff -ruN a/crates/opc/src/read.rs b/crates/opc/src/read.rs
+--- a/crates/opc/src/read.rs	2026-12-12 02:30:48.000000000 +0800
++++ b/crates/opc/src/read.rs	2026-12-26 13:54:04.252114430 +0800
+@@ -15,13 +15,28 @@
+ /// The archive, its declared entry count checked before it is indexed. `max_total` is the
+ /// archive's own total; a reader that keeps its own counts passes `u64::MAX`.
+ fn open_zip<'a>(bytes: &'a [u8], limits: &Limits, max_total: u64) -> Result<Zip<'a>, Error> {
+-    let zip = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: limits.max_entries as u64, max_total_bytes: max_total })
++    let strict = limits.oversized == Oversized::Refuse;
++    if strict {
++        let max_cd = (limits.max_entries as u64).saturating_mul(512).max(4096);
++        craft_zip::preflight::preflight(
++            bytes,
++            craft_zip::preflight::Limits { max_entries: limits.max_entries as u64, max_central_directory_bytes: max_cd, max_name_bytes: 4096 },
++        )
++        .map_err(|e| Error::UnsafePackage(e.to_string()))?;
++    }
++    let mut zip = craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: limits.max_entries as u64, max_total_bytes: max_total })
+         .map_err(crate::zip_error)?;
+     // `zip` keeps one entry of a repeated name. Part names are compared by spelling rules this
+     // crate applies itself (see `Package::new`); an exact repeat is noted, as other spellings are.
+     if zip.has_duplicate_names() {
++        if strict {
++            return Err(Error::UnsafePackage("duplicate entry names".into()));
++        }
+         log::warn!("opc: the archive repeats an entry name; one of the entries is read");
+     }
++    if strict && zip.has_overlapping_files().unwrap_or(false) {
++        return Err(Error::UnsafePackage("overlapping archive entries".into()));
++    }
+     Ok(zip)
+ }
+ 
+@@ -113,6 +128,9 @@
+                 // past it).
+                 Err(e) => {
+                     work = work.saturating_add(size);
++                    if !skip {
++                        return Err(Error::UnreadablePart { part: name, error: e.to_string() });
++                    }
+                     log::warn!("opc: zip entry {name} unreadable: {e}");
+                     skipped.push(name);
+                 }
+diff -ruN a/crates/pptx/src/lib.rs b/crates/pptx/src/lib.rs
+--- a/crates/pptx/src/lib.rs	2026-12-12 02:30:48.000000000 +0800
++++ b/crates/pptx/src/lib.rs	2026-12-26 13:59:53.477466533 +0800
+@@ -46,6 +46,8 @@
+     NotPptx(String),
+     #[error("unsupported: {0}")]
+     Unsupported(String),
++    #[error("limit exceeded: {0}")]
++    Limit(String),
+     #[error("write failed: {0}")]
+     Write(String),
+     #[error("malformed XML: {0}")]
+@@ -133,6 +135,15 @@
+     read::import_report(bytes, defaults)
+ }
+ 
++/// [`import_report`] with explicit OPC limits (used by a strict preview wrapper).
++pub fn import_report_with_limits(
++    bytes: &[u8],
++    defaults: &dyn Defaults,
++    limits: &craft_opc::Limits,
++) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
++    read::import_report_with_limits(bytes, defaults, limits)
++}
++
+ /// [`import`] with a lower presentation-wide chart point budget, so tests reach the over-budget
+ /// path without a multi-million-point chart.
+ #[doc(hidden)]
+diff -ruN a/crates/pptx/src/package.rs b/crates/pptx/src/package.rs
+--- a/crates/pptx/src/package.rs	2026-12-12 02:30:48.000000000 +0800
++++ b/crates/pptx/src/package.rs	2026-12-26 13:59:53.479466541 +0800
+@@ -48,7 +48,11 @@
+ 
+ impl Package {
+     pub fn open(bytes: &[u8]) -> Result<Self, Error> {
+-        let pkg = craft_opc::Package::open(bytes, &LIMITS).map_err(|e| Error::NotPptx(e.to_string()))?;
++        Self::open_with_limits(bytes, &LIMITS)
++    }
++    pub fn open_with_limits(bytes: &[u8], limits: &Limits) -> Result<Self, Error> {
++        let pkg = craft_opc::Package::open(bytes, limits)
++            .map_err(|e| if e.is_limit() { Error::Limit(e.to_string()) } else { Error::NotPptx(e.to_string()) })?;
+         Ok(Package { types: pkg.content_types(), pkg })
+     }
+     pub fn get(&self, name: &str) -> Option<&[u8]> {
+diff -ruN a/crates/pptx/src/read.rs b/crates/pptx/src/read.rs
+--- a/crates/pptx/src/read.rs	2026-12-12 02:30:48.000000000 +0800
++++ b/crates/pptx/src/read.rs	2026-12-26 13:54:16.451160983 +0800
+@@ -411,12 +411,21 @@
+ /// [`import_checked`], plus warnings for content the file had that was cut to fit a limit (a
+ /// table past the cell cap keeps its leading rows).
+ pub fn import_report(bytes: &[u8], defaults: &dyn Defaults) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
+-    import_report_with_chart_points(bytes, defaults, chart::MAX_PRESENTATION_CHART_POINTS)
++    import_report_with_chart_points(bytes, defaults, chart::MAX_PRESENTATION_CHART_POINTS, None)
++}
++
++/// [`import_report`] with strict OPC limits (used by a preview wrapper).
++pub fn import_report_with_limits(
++    bytes: &[u8],
++    defaults: &dyn Defaults,
++    limits: &craft_opc::Limits,
++) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
++    import_report_with_chart_points(bytes, defaults, chart::MAX_PRESENTATION_CHART_POINTS, Some(limits))
+ }
+ 
+ /// [`import_checked`] with the presentation's chart point budget set (tests lower it).
+ pub(crate) fn import_with_chart_points(bytes: &[u8], defaults: &dyn Defaults, chart_points_cap: usize) -> Result<(Presentation, Vec<String>), Error> {
+-    import_report_with_chart_points(bytes, defaults, chart_points_cap).map(|(p, lost, _)| (p, lost))
++    import_report_with_chart_points(bytes, defaults, chart_points_cap, None).map(|(p, lost, _)| (p, lost))
+ }
+ 
+ /// [`import_report`] with the presentation's chart point budget set.
+@@ -424,9 +433,13 @@
+     bytes: &[u8],
+     defaults: &dyn Defaults,
+     chart_points_cap: usize,
++    package_limits: Option<&craft_opc::Limits>,
+ ) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
+     let mut lost_slides: Vec<String> = vec![];
+-    let pkg = Package::open(bytes)?;
++    let pkg = match package_limits {
++        Some(limits) => Package::open_with_limits(bytes, limits)?,
++        None => Package::open(bytes)?,
++    };
+     let root_rels = pkg.rels("");
+     let pres_path = root_rels.first("officeDocument").map(|r| r.target.clone()).unwrap_or_else(|| "ppt/presentation.xml".into());
+     let pres_doc = load(&pkg, &pres_path).ok_or_else(|| Error::NotPptx(format!("missing or unreadable {pres_path}")))?;

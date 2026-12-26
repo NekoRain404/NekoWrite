@@ -1,0 +1,13 @@
+[package]
+name = "nko-slides-preview-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dev-dependencies]
+deckcraft-model = { path = "../build/deckcraft/crates/model" }
+deckcraft-pptx = { path = "../build/deckcraft/crates/pptx" }
+deckcraft-render = { path = "../build/deckcraft/crates/render", features = ["panic-injection"] }
+zip = { version = "3", default-features = false, features = ["deflate"] }

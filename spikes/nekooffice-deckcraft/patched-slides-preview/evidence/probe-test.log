@@ -1,0 +1,24 @@
+   Compiling craft-opc v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/opc)
+   Compiling deckcraft-render v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/render)
+   Compiling craft-pptx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/craft-libs/crates/pptx)
+   Compiling deckcraft-pptx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/build/deckcraft/crates/pptx)
+   Compiling nko-slides-preview-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched-slides-preview/probe)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.37s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched-slides-preview/debug/build/nko-slides-preview-probe/3cf6536f4e88fbcf/out/nko_slides_preview_probe-3cf6536f4e88fbcf)
+
+running 6 tests
+test tests::zip_bomb_declared_small_actual_large_is_rejected ... ok
+test tests::render_panic_is_returned_as_err_not_blank_success ... ok
+test tests::forged_central_directory_is_rejected ... ok
+test tests::lost_slide_and_truncated_are_not_silent_success ... ok
+test tests::strict_preview_limits_accept_small_deck_and_reject_low_limits ... ok
+test tests::upstream_defaults_exceeding_preview_limits_are_rejected ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+   Doc-tests nko_slides_preview_probe
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
