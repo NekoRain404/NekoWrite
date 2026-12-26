@@ -1,0 +1,142 @@
+NKO-120 Linux LOK worker qualification-gap probe (spike-only; does NOT complete NKO-120/116)
+
+Model: Opus 5 (claude-opus-5[500k])
+Host: Linux 7.3.9-zen1-1-zen x86_64; uid/gid 1000; bwrap 0.13.1; prlimit util-linux 2.42.4;
+GNU libc 2.44. Fixed worker/kernel/fixtures unchanged (evidence/fixed-hashes.out):
+  worker ely-lok-worker 29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee
+  libmergedlo.so 9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d
+  ely-kernel-id file 196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922
+               content 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+  fixtures docx 755d23d7..., xlsx 8a78b752..., pptx 8d182eae...
+Method: copied read-only modules from seccomp-probe into this new spike (bwrap/bpf/allowlist/
+wire/media_fixture/hardening_check); hardening-probe/seccomp-probe/peer-identity-probe files
+were not modified. All worker runs used hardened supervisor user+mount namespace, noexec/nosuid/
+nodev bind-remount mounts, 16MiB private /tmp, hard4096 limits, allow-clone classic BPF
+1216B/152 insns SHA 0082c432edcd2f54ebd0309b42c7dbbbabb12249ac878fed646ebbe3bf7fa57e,
+seccomp=2/filters=1, caps=0, NoNewPrivs=1, worker cleanup token_pids=[]/socket=false/temp=false.
+All commands and rc are in evidence/run-manifest.txt; run-qualification.sh exit 0
+(expected failure cgroup-xlsx-tasks32 is rc=1 and checked separately).
+
+1. /cache CANONICAL PATH (positive, flags, negative helper control)
+- Supervisor now bind-remounts a per-case cache dir at /cache rw,nosuid,nodev,noexec and
+  bwrap binds it to /cache alongside /out,/profile,/run; env remains:
+  HOME=/profile/home, XDG_CACHE_HOME=/cache, XDG_CONFIG_HOME=/profile/config,
+  XDG_DATA_HOME=/profile/data, 20 env keys (COVERAGE_ENV in cache-*.out).
+- cache-helper (hardening_check diag-full, hardened mounts, no seccomp):
+  MOUNT /cache options=rw,nosuid,nodev,noexec; write_cache=ok; exec_cache=err:13 (EACCES);
+  write_out/tmp/profile/run=ok; exec_out/tmp/profile/run=err:13; status=code=0.
+- Real worker allow-clone/hard4096:
+  * cache-docx: FORMAT_OK, out_cache_exists=false, profile_cache_exists=false,
+    canonical_cache_exists=true canonical_cache_files=3 canonical_cache_bytes=346176;
+    /cache mount flags hardened=true; cleanup clean; rc=0.
+  * cache-xlsx: FORMAT_OK, same cache/out/profile facts, /cache hardened=true; rc=0.
+  * cache-pptx: FORMAT_OK, same cache/out/profile facts, /cache hardened=true; rc=0.
+  * cache-media (embedded-PNG DOCX): MEDIA_PDF image_objects=2 width_160=true height_100=true;
+    MEDIA_SAVED has_word_media_image1_png=true; same cache/out/profile facts; rc=0.
+- Result: LOK writes its font/cache (346,176B, 3 files) to canonical /cache, not /out/.cache
+  and not /profile/cache, coexisting with HOME/XDG config/data redirects; /cache has all
+  noexec/nosuid/nodev flags and exec is denied. This closes the prior "/cache LOK untested"
+  gap for this host/kernel/worker/three formats + embedded-PNG media. Recommended card
+  decision: canonical XDG_CACHE_HOME=/cache (rather than /profile/cache); keep /cache in
+  production mount plan with the same flags, cleanup boundary and quota.
+
+2. NPROC / cgroup v2 (systemd user scope)
+- systemd-run --user --scope -p TasksMax=32 produces cgroup
+  run-p*.scope with PIDS_MAX=32 (evidence/cgroup-info-tasks32.out); worker cgroup path is
+  recorded in WORKER_CGROUP lines. MemoryMax=268435456 is accepted and memory.max=268435456
+  with memory.swap.max=max (evidence/memorymax-info.out).
+- Positive controls under TasksMax=32:
+  * DOCX: FORMAT_OK rc=0, worker threads=4 at LOAD/SAVE, cleanup clean.
+  * PPTX: FORMAT_OK rc=0, cleanup clean.
+  * XLSX: **reproducibly fails** at TasksMax=32: worker closed output with exit code=139
+    (SIGSEGV) after cell.set, before SAVE; fail-closed cleanup observed:
+    token_left=[] post_socket=false post_temp=false (pre_temp=true);
+    evidence/cgroup-xlsx-tasks32.out + worker log. Same XLSX passes at TasksMax=40 and
+    TasksMax=64 (FORMAT_OK, exit 0, cleanup clean; tasks40/tasks64.out).
+  * Conclusion: TasksMax=32 is NOT sufficient for XLSX on this host/worker; use at least
+    TasksMax=64 headroom (40 passed too, 32 failed reproducibly). The failure is a crash
+    (SIGSEGV), not an EAGAIN visible in worker; supervisor cleanup still cleaned it.
+- Negative control under TasksMax=32 (bounded helper spawn-test 64):
+  NPROC children_spawned=31 first_failure=Some((31, 11, "wouldblock" / EAGAIN));
+  NPROC threads_spawned=31 first_failure=Some((31, 11, "wouldblock" / EAGAIN));
+  SPAWN_DONE rc=0; no helper children/threads left (cleanup-check.out). This proves
+  cgroup TasksMax enforcement and bounded EAGAIN refusal (the helper stops at first refusal,
+  never fork-bombs).
+- MemoryMax pressure attempt (optional, evidence/memorymax-pressure.out): 400MiB touched
+  Python allocation under MemoryMax=268435456 reached MEM_CUR_DURING=268333056 and
+  MEM_SWAP_DURING=158900224, and exited 0 (swap.max=max). This is NOT a clean OOM proof;
+  MemoryMax enforcement under swap need swap.max=0/stress follow-up before marking qualified.
+- RLIMIT_NPROC host-uid accounting: prior hardening-probe evidence remains valid
+  (outer prlimit --nproc=64 fails bwrap namespace creation EAGAIN because uid 1000 already
+  has >64 tasks; --nproc=8192 works; in-userns accounting differs). Our worker /proc/limits
+  still reports nproc=513541:513541 (host limit), confirming the preset does not provide
+  per-worker NPROC. Production recommendation: RLIMIT_NPROC cannot be the production bound;
+  require delegated cgroup v2 pids.max (systemd user scope or caller-owned cgroup), fail
+  closed (Blocked/NprocLimitUnavailable) if delegation is unavailable; set TasksMax >= 64
+  for three-format XLSX safety and verify on release kernel; MemoryMax remains conditional.
+
+3. MULTI-SESSION / HEALTH / BACKPRESSURE / WIRE CANCEL CURRENT STATE
+- Multi-doc on one connection (multi.out, hardened allow-clone): concurrent DOCX + XLSX
+  load returned distinct ids (docx=1797814752521486337, xlsx=...338), both doc_size worked,
+  both edits+saves passed (concurrent.docx 5129B, concurrent.xlsx 6051B), closing DOCX left
+  XLSX alive and usable; closing both and idling 250ms left worker alive and BUILD_ID worked
+  (IDLE_RELEASE sleep_ms=250 worker_alive=true build_id_after_idle=true).
+- Multi-session / second client: while first connection is active, second connect fails
+  with NotFound (MULTI_SESSION active_second_connect_ok=false err=Some(NotFound)); worker
+  listener unlinks its socket after accept+greet and accepts one session only. This matches
+  endpoint.rs/worker.rs single-connection design; multi-session needs a worker/protocol
+  change or a new worker per session. Current limitation is explicit, not silently claimed.
+- Health: sending WAIT (tag 37, payload u64=1) produced no reply within 300ms (WouldBlock,
+  elapsed 307ms); sending WAIT=0 then BUILD_ID still worked (HEALTH wait_no_reply=true
+  alive_after=true). Worker tag list/ipc has no PING/health/cancel request; WAIT is only a
+  lock-wait note consumed by the reader (`waits::noted`), not an in-band health check.
+  Production supervisor must use process liveness/control-frame ACK/timeouts; no wire cancel
+  exists (CancelFlag/timeout+kills remain supervisor-side).
+- Backpressure / slow consumer (backpressure.out): client sent 2048 POST_TEXT frames with
+  4096-byte payload (4116B each) without reading replies in 5ms; worker accepted all 2048
+  (send_error=None) and stayed alive; worker RSS grew 93,656 -> 100,880 KB (+7,224 KB)
+  before any reply was drained; then 2048/2048 ERR replies drained (reply_tags={101: 2048})
+  and shutdown/cleanup clean. Source read-only check: Linux reader thread in
+  `crates/ely-lok/src/worker/unipoll.rs` uses unbounded `std::sync::mpsc::channel()`
+  (`Note::Ask`), `PENDING` is only a counter, and reader continues reading while main loop
+  blocks writing to a slow client; `MAX_FRAME=64MiB`, AS=4GiB. This bounded probe demonstrates
+  queue growth but stays far from OOM; a same-UID client sending larger/longer stream can
+  exhaust worker memory up to AS. No inbound cap / slow-reader backpressure in worker:
+  needs worker-side queue bound or an explicit trusted-client/AS mitigation; currently an
+  open qualification gap, not a pass.
+- No wire cancel/PING/health tags; multi-doc same worker works, multi-client same worker
+  does not; idle release after closing all docs works; these are the current facts.
+
+4. PRODUCTIONUNLOCK ASSESSMENT (do NOT self-unlock)
+- Newly supported / conditionally downgraded:
+  * `/cache` LOK canonical path: NOW POSITIVE on this dev host (three formats + media +
+    flags + env + cleanup). Card §2.2 `/cache` can be changed from "部分未验" to
+    YES (conditional on release kernel/glibc rerun and production mount plan using /cache).
+  * cgroup TasksMax: positive evidence exists for delegated systemd user scope; but
+    **TasksMax=32 fails XLSX (SIGSEGV)**, TasksMax>=40/64 passes; production must require
+    delegated cgroup and TasksMax>=64 (or prove a safe threshold) and fail closed when
+    delegation is absent. NPROC is not fully closed because MemoryMax pressure is
+    inconclusive (swap.max=max) and no non-systemd delegation path was tested.
+  * multi-doc same-worker lifecycle and idle release are evidenced; single-client/session
+    limit and no in-band health are explicit limitations; inbound queue bound is NOT closed
+    (RSS growth observed; source unbounded channel).
+- Still hard blockers / unresolved:
+  * worker-side client authentication absent + real cross-UID negative test not done
+    (peer-identity-probe remains partial host-side only; `Listener::close()` unconditional
+    unlink path race).
+  * release kernel/glibc (AlmaLinux 8/glibc 2.28) untested; all evidence is Linux 7.3/glibc 2.44.
+  * media expansion beyond embedded-PNG DOCX, real document/font corpus, XLSX/PPTX
+    tile/input/export coverage, external codecs/plugins untested.
+  * real-window L3/L4 (NKO-116/130/101) absent; full instdir release manifest pin not frozen.
+  * MemoryMax pressure / non-systemd cgroup delegation / multi-client/session/health/wire
+    cancel / inbound queue bound / worker EPIPE self-clean remain open.
+  * New crate plan registration + serial Cargo.lock owner (implementation HOLD), unshare_unsafe
+    security review, localization .ids prerequisite remain unchanged.
+- ProductionUnlock remains BLOCKED. This spike closes/clarifies only the /cache, cgroup
+  TasksMax, and same-worker multi-doc/idle/backpressure facts above; it does not qualify
+  worker-side auth, release envelope, media, real window, or full production seam.
+
+Artifacts: this directory (src/*.rs copied read-only + new qualification_probe.rs modifications,
+run-qualification.sh, evidence/*.out, run-manifest.txt, fixed-hashes.out, filter-hash.out,
+cleanup-check.out, disk-delta.out, hashes.out). `.work` removed after evidence capture;
+no leftover worker/socket/temp/process; cleanup-check.out empty lists. Model: Opus 5.

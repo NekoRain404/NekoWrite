@@ -1,0 +1,4 @@
+SPAWN limits_nproc=513541:513541
+NPROC children_spawned=31 first_failure=Some((31, 11, "wouldblock"))
+NPROC threads_spawned=31 first_failure=Some((31, 11, "wouldblock"))
+SPAWN_DONE

@@ -1,0 +1,39 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+LAUNCH case=cgroup-xlsx-tasks64 format=xlsx variant="hardened" filter=AllowClone limits=hard4096 ready_ok=true bwrap_child_pid=Some(743395) status_line="{ \"child-pid\": 743395, \"cgroup-namespace\": 4026533458, \"ipc-namespace\": 4026533456, \"mnt-namespace\": 4026533454, \"net-namespace\": 4026533459, \"pid-namespace\": 4026533457, \"uts-namespace\": 4026533455 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(743395) worker_pid=2 ms=0
+WORKER_STATUS format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO pid=743398 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=36092 vmpeak_kb=260088 vmhwm_kb=36092
+WORKER_CGROUP format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO pid=743398 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p743375-i30006587.scope
+WORKER_LIMITS format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO pid=743398 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO pid=743398 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=54 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.xlsx doc_id=412833922938830849 kind=1 ms=115
+WORKER_STATUS format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=LOAD pid=743398 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=702784 rss_kb=201168 vmpeak_kb=761256 vmhwm_kb=201168
+WORKER_CGROUP format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=LOAD pid=743398 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p743375-i30006587.scope
+WORKER_LIMITS format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=LOAD pid=743398 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EDIT format=xlsx command=cell.set ms=0
+SAVE format=xlsx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/cgroup-xlsx-tasks64/out/saved.xlsx bytes=6050 zip=true sha256=afcc936752701e59116a3352d44e475682701b3ac2fc31ac7754811349d9984c ms=23
+WORKER_STATUS format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=SAVE pid=743398 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=2427692 rss_kb=206640 vmpeak_kb=2702236 vmhwm_kb=206640
+WORKER_CGROUP format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=SAVE pid=743398 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p743375-i30006587.scope
+WORKER_LIMITS format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=SAVE pid=743398 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=xlsx limits=hard4096 case=cgroup-xlsx-tasks64 phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=3
+SHUTDOWN exit=code=0 ms=11
+CLEANUP cgroup-xlsx-tasks64 token_pids=[] socket_exists=false temp_exists=false
+RESULT format=xlsx limits=hard4096 variant=hardened filter=AllowClone case=cgroup-xlsx-tasks64 status=code=0 total_ms=251 events=8
+FORMAT_OK case=cgroup-xlsx-tasks64 format=xlsx

@@ -1,0 +1,24 @@
+[721b6cdee4f22bfdafba6f47e9123b0e 2026-12-26T05:41:50.367Z INFO  ely_lok::endpoint::unix] lok-worker: listening on /run/ely-office/lok-sec-743171-cgroup-xlsx-tasks32.sock
+[721b6cdee4f22bfdafba6f47e9123b0e 2026-12-26T05:41:50.367Z INFO  ely_lok::endpoint] lok-worker: app 0.1.22+wire13 connected on lok-sec-743171-cgroup-xlsx-tasks32
+[721b6cdee4f22bfdafba6f47e9123b0e 2026-12-26T05:41:50.401Z INFO  ely_lok::ffi] lok: hooked /opt/lo/program: library in 10 ms, kernel in 24 ms
+[721b6cdee4f22bfdafba6f47e9123b0e 2026-12-26T05:41:50.401Z INFO  ely_lok::worker::stages] lok-worker: start kernel hooked in 34 ms, 0 page-ins, 0 block reads
+[721b6cdee4f22bfdafba6f47e9123b0e 2026-12-26T05:41:50.401Z INFO  ely_lok::worker] lok-worker: up, profile /profile
+Fontconfig error: Cannot load default config file: File not found
+warn:ely.vcl.fonts:2:2:vcl/unx/generic/fontmanager/fontconfig.cxx:233: 721b6cdee4f22bfdafba6f47e9123b0e no system fontconfig rules, fontconfig's built-in ones are used
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:384: 721b6cdee4f22bfdafba6f47e9123b0e read 1 other names of 58 font families in 0 ms
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 721b6cdee4f22bfdafba6f47e9123b0e a font is missing: took another (system substitute)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 721b6cdee4f22bfdafba6f47e9123b0e a font is missing: took another (system substitute)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 721b6cdee4f22bfdafba6f47e9123b0e a font is missing: took another (system substitute)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:384: 721b6cdee4f22bfdafba6f47e9123b0e read 1 other names of 58 font families in 0 ms
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 721b6cdee4f22bfdafba6f47e9123b0e a font is missing: took another (system substitute)
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 721b6cdee4f22bfdafba6f47e9123b0e a font is missing: took another (metric-compatible)
+info:ely.vcl.fonts:2:8:vcl/source/font/PhysicalFontCollection.cxx:1059: 721b6cdee4f22bfdafba6f47e9123b0e a font is missing: took another (metric-compatible)
+[721b6cdee4f22bfdafba6f47e9123b0e 2026-12-26T05:41:50.555Z INFO  ely_lok::ffi] lok: loaded into view 0
+[721b6cdee4f22bfdafba6f47e9123b0e 2026-12-26T05:41:50.555Z INFO  ely_lok::worker::stages] lok-worker: start first document loaded in 117 ms, 0 page-ins, 0 block reads
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 721b6cdee4f22bfdafba6f47e9123b0e a font is missing: took another (metric-compatible)
+Allowlisted languages: en 
+[721b6cdee4f22bfdafba6f47e9123b0e 2026-12-26T05:41:50.561Z INFO  ely_lok::worker] lok-worker: 1 documents open
+[721b6cdee4f22bfdafba6f47e9123b0e 2026-12-26T05:41:50.561Z INFO  ely_lok::worker] lok-worker: loaded file:///in/input.xlsx, filter options ""
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 721b6cdee4f22bfdafba6f47e9123b0e a font is missing: took another (system substitute)
+[721b6cdee4f22bfdafba6f47e9123b0e 2026-12-26T05:41:50.570Z INFO  ely_lok::worker::input] lok-worker: ran cell.set
+info:ely.vcl.fonts:2:2:vcl/source/font/PhysicalFontCollection.cxx:1059: 721b6cdee4f22bfdafba6f47e9123b0e a font is missing: took another (metric-compatible)

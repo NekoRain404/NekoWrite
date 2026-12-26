@@ -1,0 +1,30 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+COVERAGE_LAUNCH case=cache-pptx ops=cache-pptx variant=hardened filter=AllowClone trace=false limits=hard4096 ready_ok=true bwrap_child_pid=Some(738512) status_line="{ \"child-pid\": 738512, \"cgroup-namespace\": 4026533458, \"ipc-namespace\": 4026533456, \"mnt-namespace\": 4026533454, \"net-namespace\": 4026533459, \"pid-namespace\": 4026533457, \"uts-namespace\": 4026533455 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(738512) worker_pid=2 ms=0
+WORKER_STATUS ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO pid=738517 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=34284 vmpeak_kb=260088 vmhwm_kb=34284
+WORKER_CGROUP ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO pid=738517 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+WORKER_LIMITS ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO pid=738517 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_MOUNT ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_CHECK ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO pid=738517 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=cache-pptx limits=hard4096 case=cache-pptx phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+COVERAGE_ENV ops=cache-pptx limits=hard4096 case=cache-pptx pid=738517 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=61 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.pptx doc_id=2330391801032081409 kind=2 ms=436
+EDIT format=pptx command=notes.set ms=1
+SAVE format=pptx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/cache-pptx/out/saved.pptx bytes=136894 zip=true sha256=a3e4b0059cd0718bb0c55ba1f3c5464e6cbf63a9f017385a81b858517a55079d ms=178
+CLOSE ms=14
+CACHE_FORMAT_OK format=pptx doc_id=2330391801032081409
+COVERAGE_CACHE ops=cache-pptx limits=hard4096 case=cache-pptx out_cache_exists=false out_cache_files=0 out_cache_bytes=0 profile_cache_exists=false profile_cache_files=0 profile_cache_bytes=0 canonical_cache_exists=true canonical_cache_files=3 canonical_cache_bytes=346176
+CACHE_MOUNT ops=cache-pptx limits=hard4096 case=cache-pptx pid=738517 path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+SHUTDOWN exit=code=0 ms=21
+CLEANUP cache-pptx token_pids=[] socket_exists=false temp_exists=false
+RESULT ops=cache-pptx limits=hard4096 variant=hardened filter=AllowClone trace=false case=cache-pptx status=code=0 total_ms=765 events=3
+COVERAGE_OK case=cache-pptx ops=cache-pptx

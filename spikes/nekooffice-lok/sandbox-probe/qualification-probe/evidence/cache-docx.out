@@ -1,0 +1,30 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+COVERAGE_LAUNCH case=cache-docx ops=cache-docx variant=hardened filter=AllowClone trace=false limits=hard4096 ready_ok=true bwrap_child_pid=Some(736838) status_line="{ \"child-pid\": 736838, \"cgroup-namespace\": 4026533460, \"ipc-namespace\": 4026533458, \"mnt-namespace\": 4026533455, \"net-namespace\": 4026533461, \"pid-namespace\": 4026533459, \"uts-namespace\": 4026533456 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(736838) worker_pid=2 ms=0
+WORKER_STATUS ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO pid=736844 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=35516 vmpeak_kb=260088 vmhwm_kb=35516
+WORKER_CGROUP ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO pid=736844 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+WORKER_LIMITS ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO pid=736844 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_MOUNT ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_CHECK ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO pid=736844 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=cache-docx limits=hard4096 case=cache-docx phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+COVERAGE_ENV ops=cache-docx limits=hard4096 case=cache-docx pid=736844 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=46 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=2920731830346842113 kind=0 ms=97
+EDIT format=docx command=text.replace ms=1
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/cache-docx/out/saved.docx bytes=5129 zip=true sha256=7639f35be893a2d96599dda415c2e747e104cdeb778cc7d11ad58ade926387e2 ms=8
+CLOSE ms=8
+CACHE_FORMAT_OK format=docx doc_id=2920731830346842113
+COVERAGE_CACHE ops=cache-docx limits=hard4096 case=cache-docx out_cache_exists=false out_cache_files=0 out_cache_bytes=0 profile_cache_exists=false profile_cache_files=0 profile_cache_bytes=0 canonical_cache_exists=true canonical_cache_files=3 canonical_cache_bytes=346176
+CACHE_MOUNT ops=cache-docx limits=hard4096 case=cache-docx pid=736844 path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+SHUTDOWN exit=code=0 ms=11
+CLEANUP cache-docx token_pids=[] socket_exists=false temp_exists=false
+RESULT ops=cache-docx limits=hard4096 variant=hardened filter=AllowClone trace=false case=cache-docx status=code=0 total_ms=214 events=3
+COVERAGE_OK case=cache-docx ops=cache-docx

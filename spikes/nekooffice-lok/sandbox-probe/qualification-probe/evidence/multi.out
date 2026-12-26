@@ -1,0 +1,38 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+MULTI_LAUNCH case=multi filter=AllowClone limits=hard4096 ready_ok=true bwrap_child_pid=Some(741808)
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(741808) worker_pid=2 ms=0
+WORKER_STATUS multi case=multi phase=HELLO pid=741818 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=34800 vmpeak_kb=260088 vmhwm_kb=34800
+WORKER_CGROUP multi case=multi phase=HELLO pid=741818 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+WORKER_LIMITS multi case=multi phase=HELLO pid=741818 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT multi case=multi phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT multi case=multi phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT multi case=multi phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT multi case=multi phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK multi case=multi pid=741818 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK multi case=multi mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK multi case=multi mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK multi case=multi mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK multi case=multi mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=57 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+MULTI_SESSION active_second_connect_ok=false err=Some(NotFound)
+LOAD guest=/in/input.docx doc_id=1206739549359702017 kind=0 ms=116
+LOAD guest=/in/input.xlsx doc_id=1206739549359702018 kind=1 ms=52
+MULTI_DOC docs docx=1206739549359702017 xlsx=1206739549359702018 distinct=true
+MULTI_DOC sizes docx=(12808, 16408, 0, 0) xlsx=(29445, 13005, 256, 3840)
+EDIT format=docx command=text.replace ms=1
+EDIT format=xlsx command=cell.set ms=0
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/multi/out/concurrent.docx bytes=5129 zip=true sha256=3d57268371fef50eeb407b04cd07bdd2e45f199dea51051ece1695c44e608d3c ms=9
+SAVE format=xlsx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/multi/out/concurrent.xlsx bytes=6051 zip=true sha256=109d31281a7681d80749416742773abda4090eecc4501f5e43adfd8f8c521277 ms=26
+CLOSE ms=3
+MULTI_DOC after_close_docx xlsx_still_alive=true
+CLOSE ms=2
+BUILD_ID ms=0 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+IDLE_RELEASE sleep_ms=250 worker_alive=true build_id_after_idle=true
+HEALTH wait_note reply_received=false timed_out=true elapsed_ms=304 err=Some(WouldBlock)
+BUILD_ID ms=0 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+HEALTH wait_no_reply=true alive_after=true ping_tag_present=false
+SHUTDOWN exit=code=0 ms=11
+CLEANUP multi token_pids=[] socket_exists=false temp_exists=false
+MULTI_RESULT status=code=0 token_left=[] socket=false temp=false
+MULTI_OK case=multi

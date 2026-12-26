@@ -1,0 +1,33 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+MEDIA_FIXTURE dir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/media-fixtures docx=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/media-fixtures/input.docx bytes=67025 sha256=65d0f42fda6222867c828fe07829b275ed01801e15d7f18844ecbaa3cf51fdcd png=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/media-fixtures/probe.png png_bytes=64168 png_sha256=bb9b55987d29f6eb1cdf5f9ad5034dc0a196fde83dbe98934d4c9e516fce1a00
+FILTER spec=AllowClone bytes=1216 insns=152
+COVERAGE_LAUNCH case=cache-media ops=cache-media variant=hardened filter=AllowClone trace=false limits=hard4096 ready_ok=true bwrap_child_pid=Some(740928) status_line="{ \"child-pid\": 740928, \"cgroup-namespace\": 4026533458, \"ipc-namespace\": 4026533456, \"mnt-namespace\": 4026533454, \"net-namespace\": 4026533459, \"pid-namespace\": 4026533457, \"uts-namespace\": 4026533455 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(740928) worker_pid=2 ms=0
+WORKER_STATUS ops=cache-media limits=hard4096 case=cache-media phase=HELLO pid=740933 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=34560 vmpeak_kb=260088 vmhwm_kb=34560
+WORKER_CGROUP ops=cache-media limits=hard4096 case=cache-media phase=HELLO pid=740933 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-claude\x2dcode\x2ddesktop@0ef4a93a66c945748e9108d939082ff2.service
+WORKER_LIMITS ops=cache-media limits=hard4096 case=cache-media phase=HELLO pid=740933 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT ops=cache-media limits=hard4096 case=cache-media phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=cache-media limits=hard4096 case=cache-media phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=cache-media limits=hard4096 case=cache-media phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT ops=cache-media limits=hard4096 case=cache-media phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_MOUNT ops=cache-media limits=hard4096 case=cache-media phase=HELLO path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_CHECK ops=cache-media limits=hard4096 case=cache-media phase=HELLO pid=740933 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK ops=cache-media limits=hard4096 case=cache-media phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=cache-media limits=hard4096 case=cache-media phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=cache-media limits=hard4096 case=cache-media phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK ops=cache-media limits=hard4096 case=cache-media phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+COVERAGE_ENV ops=cache-media limits=hard4096 case=cache-media pid=740933 env_keys=20 home=Some("/profile/home") xdg_cache=Some("/cache") xdg_config=Some("/profile/config") xdg_data=Some("/profile/data")
+BUILD_ID ms=56 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=48213258460463105 kind=0 ms=131
+EDIT format=docx command=text.replace ms=1
+COVERAGE_PDF guest=/out/export.pdf host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/cache-media/out/export.pdf bytes=14082 sha256=ce1c679f4c878f5202fe7446f41ff7f2584a994b695fb61362bd7a9b475d5c8d header_pdf=true image_objects=2 width_160=true height_100=true ms=11
+MEDIA_PDF bytes=14082 sha256=ce1c679f4c878f5202fe7446f41ff7f2584a994b695fb61362bd7a9b475d5c8d image_objects=2 width_160=true height_100=true
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/cache-media/out/saved.docx bytes=69762 zip=true sha256=392fa02e44d57043917a6ef4b191cb9a546063e712cc96385632cccd91c3ffa4 ms=15
+MEDIA_SAVED bytes=69762 has_word_media_image1_png=true
+MEDIA_OPS_OK saved_sha256=392fa02e44d57043917a6ef4b191cb9a546063e712cc96385632cccd91c3ffa4
+COVERAGE_CACHE ops=cache-media limits=hard4096 case=cache-media out_cache_exists=false out_cache_files=0 out_cache_bytes=0 profile_cache_exists=false profile_cache_files=0 profile_cache_bytes=0 canonical_cache_exists=true canonical_cache_files=3 canonical_cache_bytes=346176
+CACHE_MOUNT ops=cache-media limits=hard4096 case=cache-media pid=740933 path=/cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+SHUTDOWN exit=code=0 ms=14
+CLEANUP cache-media token_pids=[] socket_exists=false temp_exists=false
+RESULT ops=cache-media limits=hard4096 variant=hardened filter=AllowClone trace=false case=cache-media status=code=0 total_ms=286 events=4
+COVERAGE_OK case=cache-media ops=cache-media

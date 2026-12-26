@@ -1,0 +1,4 @@
+CGROUP_INFO
+0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p743125-i30082271.scope
+PIDS_MAX=32
+MEMORY_MAX=max

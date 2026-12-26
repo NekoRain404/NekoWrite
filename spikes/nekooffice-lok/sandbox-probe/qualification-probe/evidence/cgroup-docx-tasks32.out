@@ -1,0 +1,39 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+LAUNCH case=cgroup-docx-tasks32 format=docx variant="hardened" filter=AllowClone limits=hard4096 ready_ok=true bwrap_child_pid=Some(743137) status_line="{ \"child-pid\": 743137, \"cgroup-namespace\": 4026533458, \"ipc-namespace\": 4026533456, \"mnt-namespace\": 4026533454, \"net-namespace\": 4026533459, \"pid-namespace\": 4026533457, \"uts-namespace\": 4026533455 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(743137) worker_pid=2 ms=0
+WORKER_STATUS format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO pid=743138 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=34480 vmpeak_kb=260088 vmhwm_kb=34480
+WORKER_CGROUP format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO pid=743138 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p743133-i30110434.scope
+WORKER_LIMITS format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO pid=743138 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO pid=743138 seccomp=2 filters=1 nnp=1 caps_zero=true threads=1 seccomp_ok=true
+WORKER_CHECK format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO mount=/out options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO mount=/tmp options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO mount=/profile options=rw,nosuid,nodev,noexec,relatime hardened=true
+WORKER_CHECK format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=HELLO mount=/run options=rw,nosuid,nodev,noexec,relatime hardened=true
+BUILD_ID ms=55 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=1258917977462407169 kind=0 ms=103
+WORKER_STATUS format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=LOAD pid=743138 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=544408 rss_kb=190660 vmpeak_kb=544408 vmhwm_kb=190660
+WORKER_CGROUP format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=LOAD pid=743138 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p743133-i30110434.scope
+WORKER_LIMITS format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=LOAD pid=743138 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=LOAD path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=LOAD path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=LOAD path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=LOAD path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+EDIT format=docx command=text.replace ms=1
+SAVE format=docx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/qualification-probe/.work/cases/cgroup-docx-tasks32/out/saved.docx bytes=5128 zip=true sha256=27abbc8d172944e67f77cf4efac30e0169330b0a7a45fe51529d7356848c5286 ms=11
+WORKER_STATUS format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=SAVE pid=743138 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=551500 rss_kb=194172 vmpeak_kb=559692 vmhwm_kb=194172
+WORKER_CGROUP format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=SAVE pid=743138 cgroup=0::/user.slice/user-1000.slice/user@1000.service/app.slice/run-p743133-i30110434.scope
+WORKER_LIMITS format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=SAVE pid=743138 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=SAVE path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=SAVE path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=SAVE path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 hardened=true
+WORKER_MOUNT format=docx limits=hard4096 case=cgroup-docx-tasks32 phase=SAVE path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs hardened=true
+CLOSE ms=2
+SHUTDOWN exit=code=0 ms=11
+CLEANUP cgroup-docx-tasks32 token_pids=[] socket_exists=false temp_exists=false
+RESULT format=docx limits=hard4096 variant=hardened filter=AllowClone case=cgroup-docx-tasks32 status=code=0 total_ms=229 events=3
+FORMAT_OK case=cgroup-docx-tasks32 format=docx

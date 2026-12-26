@@ -1,0 +1,23 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+RUNTIME discovered=13
+CACHE_HELPER_EXIT code=0
+CACHE_HELPER MOUNT / options=ro,nosuid,nodev,relatime fstype=tmpfs source=tmpfs super=rw,uid=1000,gid=1000,inode64,huge=advise
+CACHE_HELPER MOUNT /in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 super=rw,inode64,logbufs=8,logbsize=32k,noquota
+CACHE_HELPER MOUNT /out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 super=rw,inode64,logbufs=8,logbsize=32k,noquota
+CACHE_HELPER MOUNT /profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 super=rw,inode64,logbufs=8,logbsize=32k,noquota
+CACHE_HELPER MOUNT /run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 super=rw,inode64,logbufs=8,logbsize=32k,noquota
+CACHE_HELPER MOUNT /cache options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 super=rw,inode64,logbufs=8,logbsize=32k,noquota
+CACHE_HELPER MOUNT /tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs super=rw,size=16384k,uid=1000,gid=1000,inode64,huge=advise
+CACHE_HELPER MOUNT /proc options=ro,nosuid,nodev,noexec,relatime fstype=proc source=proc super=rw
+CACHE_HELPER write_out=ok
+CACHE_HELPER exec_out=err:13:permissiondenied
+CACHE_HELPER write_tmp=ok
+CACHE_HELPER exec_tmp=err:13:permissiondenied
+CACHE_HELPER write_profile=ok
+CACHE_HELPER exec_profile=err:13:permissiondenied
+CACHE_HELPER write_run=ok
+CACHE_HELPER exec_run=err:13:permissiondenied
+CACHE_HELPER write_cache=ok
+CACHE_HELPER exec_cache=err:13:permissiondenied
+CACHE_HELPER_RESULT mount_ok=true write_ok=true exec_denied=true status=code=0 token_left=[] socket_exists=false temp_exists=false
+CACHE_HELPER_OK
