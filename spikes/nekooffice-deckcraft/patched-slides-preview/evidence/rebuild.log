@@ -1,3 +1,7 @@
+patching file crates/drawingml/Cargo.toml
+patching file crates/drawingml/src/chart/chartex.rs
+patching file crates/drawingml/src/chart/read.rs
+patching file crates/drawingml/src/lib.rs
 patching file crates/opc/Cargo.toml
 patching file crates/opc/src/lib.rs
 patching file crates/opc/src/read.rs

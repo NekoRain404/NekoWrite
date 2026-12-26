@@ -108,6 +108,12 @@ mod tests {
         entries.insert(to.to_string(), data);
     }
 
+    fn chart_frame(rid: &str, id: u32) -> String {
+        format!(
+            r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="{id}" name="Chart"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="{rid}"/></a:graphicData></a:graphic></p:graphicFrame>"#
+        )
+    }
+
     fn add_chart_ref(
         entries: &mut BTreeMap<String, Vec<u8>>,
         rid: &str,
@@ -124,9 +130,7 @@ mod tests {
             false,
         );
         entries.insert(chart_part.to_string(), chart_xml);
-        let frame = format!(
-            r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="900" name="Chart"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="{rid}"/></a:graphicData></a:graphic></p:graphicFrame>"#
-        );
+        let frame = chart_frame(rid, 900);
         insert_before(entries, "ppt/slides/slide1.xml", "</p:spTree>", &frame);
     }
 
@@ -1048,6 +1052,141 @@ mod tests {
             chart.into_bytes(),
         );
         assert!(import_preview_report(&rezip(&entries), &PreviewLimits::strict()).is_ok());
+    }
+
+    #[test]
+    fn repeated_chart_frames_hit_decode_budget_before_full_chart_parse() {
+        let chart = format!(
+            r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/><c:ser><c:idx val="0"/><c:val><c:numLit><c:ptCount val="1"/><c:pt idx="0"><c:v>1</c:v></c:pt></c:numLit></c:val></c:ser><c:axId val="1"/><c:axId val="2"/></c:barChart></c:plotArea></c:chart>{}</c:chartSpace>"#,
+            " ".repeat(128)
+        );
+        let mut entries = unzip(&sample_pptx());
+        add_rel(
+            &mut entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdChart",
+            "chart",
+            "../charts/chart1.xml",
+            false,
+        );
+        entries.insert("ppt/charts/chart1.xml".into(), chart.into_bytes());
+        let frames = chart_frame("rIdChart", 900).repeat(20_000);
+        let slide = entries.get_mut("ppt/slides/slide1.xml").expect("slide1");
+        let mut text = String::from_utf8(std::mem::take(slide)).expect("UTF-8 slide");
+        let pos = text.rfind("</p:spTree>").expect("spTree close");
+        text.insert_str(pos, &frames);
+        *slide = text.into_bytes();
+
+        let mut limits = PreviewLimits::strict();
+        limits.max_shapes_per_slide = 25_000;
+        limits.max_shapes_total = 30_000;
+        craft_drawingml::reset_preview_chart_parses();
+        let result = import_preview_report(&rezip(&entries), &limits);
+        assert_resource_limit(result);
+        assert_eq!(
+            craft_drawingml::preview_chart_parses(),
+            0,
+            "chart decode budgets must reject before the full chart parser runs"
+        );
+    }
+
+    #[test]
+    fn over_point_cap_chart_is_rejected_before_full_chart_parse() {
+        let chart = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/><c:ser><c:idx val="0"/><c:val><c:numLit><c:ptCount val="50001"/></c:numLit></c:val></c:ser><c:axId val="1"/><c:axId val="2"/></c:barChart></c:plotArea></c:chart></c:chartSpace>"#;
+        let mut entries = unzip(&sample_pptx());
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../charts/chart1.xml",
+            "ppt/charts/chart1.xml",
+            chart.as_bytes().to_vec(),
+        );
+        craft_drawingml::reset_preview_chart_parses();
+        let result = import_preview_report(&rezip(&entries), &PreviewLimits::strict());
+        assert_resource_limit(result);
+        assert_eq!(
+            craft_drawingml::preview_chart_parses(),
+            0,
+            "chart point budget must reject before the full chart parser runs"
+        );
+    }
+
+    #[test]
+    fn normal_chart_frames_only_run_the_parser_per_frame() {
+        let chart = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/><c:ser><c:idx val="0"/><c:val><c:numLit><c:ptCount val="1"/><c:pt idx="0"><c:v>1</c:v></c:pt></c:numLit></c:val></c:ser><c:axId val="1"/><c:axId val="2"/></c:barChart></c:plotArea></c:chart></c:chartSpace>"#;
+        let mut entries = unzip(&sample_pptx());
+        add_rel(
+            &mut entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdChart",
+            "chart",
+            "../charts/chart1.xml",
+            false,
+        );
+        entries.insert("ppt/charts/chart1.xml".into(), chart.as_bytes().to_vec());
+        let frames = format!(
+            "{}{}",
+            chart_frame("rIdChart", 900),
+            chart_frame("rIdChart", 901)
+        );
+        insert_before(
+            &mut entries,
+            "ppt/slides/slide1.xml",
+            "</p:spTree>",
+            &frames,
+        );
+        craft_drawingml::reset_preview_chart_parses();
+        import_preview_report(&rezip(&entries), &PreviewLimits::strict())
+            .expect("normal chart frames import");
+        assert_eq!(
+            craft_drawingml::preview_chart_parses(),
+            2,
+            "only the parser's two frame decodes may call the full chart parser"
+        );
+    }
+
+    #[test]
+    fn empty_alternate_content_diagram_stays_raw_opaque() {
+        let drawings = [
+            r#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><dsp:spTree><mc:AlternateContent><mc:Choice Requires="p14"/><mc:Fallback/></mc:AlternateContent></dsp:spTree></dsp:drawing>"#,
+            r#"<dsp:drawing xmlns:dsp="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><dsp:spTree><mc:AlternateContent><mc:Choice Requires="unsupported"><dsp:sp/></mc:Choice><mc:Fallback/></mc:AlternateContent></dsp:spTree></dsp:drawing>"#,
+        ];
+        let big = "G".repeat(5 * 1024 * 1024);
+        for drawing in drawings {
+            let mut entries = unzip(&sample_pptx());
+            add_rel(
+                &mut entries,
+                "ppt/slides/_rels/slide1.xml.rels",
+                "rIdDiagData",
+                "diagramData",
+                "../diagrams/data1.xml",
+                false,
+            );
+            add_rel(
+                &mut entries,
+                "ppt/slides/_rels/slide1.xml.rels",
+                "rIdDiagDraw",
+                "diagramDrawing",
+                "../diagrams/drawing1.xml",
+                false,
+            );
+            entries.insert(
+                "ppt/diagrams/data1.xml".into(),
+                br#"<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:dataModelExt relId="rIdDiagDraw"/></dgm:dataModel>"#.to_vec(),
+            );
+            entries.insert(
+                "ppt/diagrams/drawing1.xml".into(),
+                drawing.as_bytes().to_vec(),
+            );
+            let frame = format!(
+                r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="950" name="EmptySmartArt"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:relIds xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" r:dm="rIdDiagData"/><x:big xmlns:x="urn:x">{big}</x:big></a:graphicData></a:graphic></p:graphicFrame>"#
+            );
+            insert_before(&mut entries, "ppt/slides/slide1.xml", "</p:spTree>", &frame);
+            assert_resource_limit(import_preview_report(
+                &rezip(&entries),
+                &PreviewLimits::strict(),
+            ));
+        }
     }
 
     #[test]

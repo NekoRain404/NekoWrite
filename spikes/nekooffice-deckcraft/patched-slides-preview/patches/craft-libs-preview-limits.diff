@@ -1,3 +1,71 @@
+--- a/crates/drawingml/Cargo.toml
++++ b/crates/drawingml/Cargo.toml
+@@ -10,6 +10,10 @@
+ [lints]
+ workspace = true
+ 
++[features]
++# Probe-only counter of full chart parses, proving the strict preview audit never builds a Chart.
++preview-metrics = []
++
+ [dependencies]
+ chrono = { workspace = true }
+ craft-xml = { workspace = true }
+--- a/crates/drawingml/src/chart/chartex.rs
++++ b/crates/drawingml/src/chart/chartex.rs
+@@ -89,6 +89,7 @@
+ 
+ /// Parse a `chartEx` part. `None` for anything else, and for layouts with no [`crate::chart::ChartType`].
+ pub fn read_chartex_xml(bytes: &[u8]) -> Option<Chart> {
++    crate::note_preview_chart_parse();
+     let doc = crate::xmlx::parse(bytes).ok()?;
+     let mut root = doc;
+     crate::xmlx::resolve_mc(&mut root);
+--- a/crates/drawingml/src/chart/read.rs
++++ b/crates/drawingml/src/chart/read.rs
+@@ -113,6 +113,7 @@
+ 
+ /// Parse a chart part. Returns `None` for something that isn't a chart we can read.
+ pub fn read_chart_xml(bytes: &[u8]) -> Option<Chart> {
++    crate::note_preview_chart_parse();
+     let doc = crate::xmlx::parse(bytes).ok()?;
+     let mut root = doc;
+     crate::xmlx::resolve_mc(&mut root);
+--- a/crates/drawingml/src/lib.rs
++++ b/crates/drawingml/src/lib.rs
+@@ -40,6 +40,32 @@
+ pub mod write;
+ pub mod xmlx;
+ 
++#[cfg(feature = "preview-metrics")]
++thread_local! {
++    static PREVIEW_CHART_PARSES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
++}
++
++/// Probe-only: reset the full chart parser call counter for the strict preview audit test.
++#[cfg(feature = "preview-metrics")]
++pub fn reset_preview_chart_parses() {
++    PREVIEW_CHART_PARSES.with(|counter| counter.set(0));
++}
++
++/// Probe-only: full chart parses (`read_chart_xml` / `read_chartex_xml`) on this thread, proving
++/// the audit checks budgets without constructing a chart model first.
++#[cfg(feature = "preview-metrics")]
++pub fn preview_chart_parses() -> u64 {
++    PREVIEW_CHART_PARSES.with(|counter| counter.get())
++}
++
++#[cfg(feature = "preview-metrics")]
++pub(crate) fn note_preview_chart_parse() {
++    PREVIEW_CHART_PARSES.with(|counter| counter.set(counter.get().saturating_add(1)));
++}
++
++#[cfg(not(feature = "preview-metrics"))]
++pub(crate) fn note_preview_chart_parse() {}
++
+ /// Namespace URIs.
+ pub mod ns {
+     pub const NS_A: &str = "http://schemas.openxmlformats.org/drawingml/2006/main";
 --- a/crates/opc/Cargo.toml
 +++ b/crates/opc/Cargo.toml
 @@ -13,6 +13,8 @@
@@ -228,7 +296,7 @@
              Err(e) => {
 --- a/crates/pptx/src/preview_limits.rs
 +++ b/crates/pptx/src/preview_limits.rs
-@@ -0,0 +1,397 @@
+@@ -0,0 +1,400 @@
 +//! Strict model-budget audit over the real relationship graph, before model construction.
 +
 +use std::collections::{HashMap, HashSet, VecDeque};
@@ -253,6 +321,7 @@
 +    pub(crate) chart_bytes: usize,
 +    pub(crate) chart_points_cache: HashMap<String, usize>,
 +    pub(crate) chart_sidecars: HashMap<String, (usize, usize)>,
++    pub(crate) chart_modeled: HashMap<(String, bool), bool>,
 +    pub(crate) kept_seen: HashSet<String>,
 +    pub(crate) kept_parts: usize,
 +    pub(crate) kept_bytes: usize,
@@ -281,6 +350,7 @@
 +            chart_bytes: 0,
 +            chart_points_cache: HashMap::new(),
 +            chart_sidecars: HashMap::new(),
++            chart_modeled: HashMap::new(),
 +            kept_seen: HashSet::new(),
 +            kept_parts: 0,
 +            kept_bytes: 0,
@@ -379,13 +449,12 @@
 +            // the parser, which has the same behavior and bounds.
 +            return Ok(());
 +        }
-+        if let Some(doc) = &doc {
-+            if role.shape_doc() {
-+                let (mut shapes, mut text) = (0usize, 0usize);
-+                count_shapes(&doc.root, &mut shapes, &mut text);
-+                self.add_shapes(role, path, owner_slide, shapes, text)?;
-+                self.scan_raw_xml(&doc.root, &rels)?;
-+            }
++        if let Some(doc) = &doc
++            && role.shape_doc()
++        {
++            let (mut shapes, mut text) = (0usize, 0usize);
++            count_shapes(&doc.root, &mut shapes, &mut text);
++            self.add_shapes(role, path, owner_slide, shapes, text)?;
 +        }
 +        if role == Role::Diagram {
 +            self.add_media(path)?;
@@ -398,8 +467,10 @@
 +        if let Some(doc) = &doc
 +            && role.shape_doc()
 +        {
++            // Chart budgets run first; raw opacity checks must never build a Chart model.
 +            self.scan_chart_refs(&doc.root, &rels)?;
 +            self.scan_tags(&doc.root, &rels)?;
++            self.scan_raw_xml(&doc.root, &rels)?;
 +        }
 +        Ok(())
 +    }
@@ -628,8 +699,10 @@
 +}
 --- a/crates/pptx/src/preview_parts.rs
 +++ b/crates/pptx/src/preview_parts.rs
-@@ -0,0 +1,172 @@
+@@ -0,0 +1,236 @@
 +//! Shared graph-role and XML counting helpers for the strict preview audit.
++
++use std::collections::HashSet;
 +
 +use craft_opc::normalize;
 +use craft_xml::{El, Local, value};
@@ -801,22 +874,84 @@
 +    }
 +    1usize.saturating_add(walk(root))
 +}
++
++/// Lightweight structural equivalent of `read_chart_xml` / `read_chartex_xml` success, after
++/// `mc:AlternateContent` has been resolved. It never builds a Chart model or copies raw XML:
++/// the audit only needs to know whether the parser will model the frame or keep it opaque.
++pub(crate) fn chart_layout_is_modeled(root: &El, chartex: bool) -> bool {
++    if !root.is(Local("chartSpace")) {
++        return false;
++    }
++    if chartex {
++        return chartex_layout_is_modeled(root);
++    }
++    let Some(chart) = root.child(Local("chart")) else { return false };
++    let Some(plot_area) = chart.child(Local("plotArea")) else { return false };
++    const GROUPS: [&str; 16] = [
++        "barChart",
++        "bar3DChart",
++        "lineChart",
++        "line3DChart",
++        "areaChart",
++        "area3DChart",
++        "pieChart",
++        "pie3DChart",
++        "ofPieChart",
++        "doughnutChart",
++        "scatterChart",
++        "bubbleChart",
++        "radarChart",
++        "stockChart",
++        "surfaceChart",
++        "surface3DChart",
++    ];
++    plot_area.elements().any(|g| GROUPS.contains(&g.local()))
++}
++
++fn chartex_layout_is_modeled(root: &El) -> bool {
++    let Some(chart_data) = root.child(Local("chartData")) else { return false };
++    let data_ids: HashSet<&str> = chart_data.children(Local("data")).take(64).map(|d| d.attr_local("id").unwrap_or("0")).collect();
++    let Some(chart) = root.child(Local("chart")) else { return false };
++    let Some(region) = chart.child(Local("plotArea")).and_then(|area| area.child(Local("plotAreaRegion"))) else {
++        return false;
++    };
++    let mut has_kind = false;
++    for series in region.children(Local("series")).take(1000) {
++        let layout = series.attr_local("layoutId").unwrap_or("");
++        if layout == "paretoLine" {
++            has_kind = true;
++            continue;
++        }
++        if !matches!(layout, "waterfall" | "funnel" | "treemap" | "sunburst" | "clusteredColumn" | "boxWhisker" | "regionMap") {
++            return false;
++        }
++        if series.attr_local("hidden").and_then(value::to_bool) == Some(true) {
++            continue;
++        }
++        let data_id = series.child(Local("dataId")).and_then(|id| id.attr_local("val")).unwrap_or("0");
++        if !data_ids.contains(data_id) {
++            return false;
++        }
++        has_kind = true;
++    }
++    has_kind
++}
 --- a/crates/pptx/src/preview_scans.rs
 +++ b/crates/pptx/src/preview_scans.rs
-@@ -0,0 +1,307 @@
+@@ -0,0 +1,353 @@
 +//! Category scans over loaded XML and relationships for the strict preview audit.
 +
 +use std::collections::HashMap;
 +
-+use craft_drawingml::chart::chartex::read_chartex_xml;
-+use craft_drawingml::chart::read::read_chart_xml;
 +use craft_drawingml::chart::write::sidecar_part;
++use craft_drawingml::xmlx;
 +use craft_opc::Rels;
 +use craft_xml::{El, Local};
 +
 +use crate::Error;
++use crate::package::Package;
 +use crate::preview_limits::Audit;
-+use crate::preview_parts::{TAG_PAIR_COST, count_chart_slots, keepable, norm, require_dir};
++use crate::preview_parts::{TAG_PAIR_COST, chart_layout_is_modeled, count_chart_slots, keepable, norm, require_dir};
 +
 +impl Audit<'_> {
 +    pub(crate) fn scan_tags(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
@@ -1005,7 +1140,7 @@
 +        Ok(true)
 +    }
 +
-+    fn frame_is_opaque(&self, frame: &El, rels: &Rels) -> bool {
++    fn frame_is_opaque(&mut self, frame: &El, rels: &Rels) -> bool {
 +        let Some(gd) = frame.path(&[Local("graphic"), Local("graphicData")]) else {
 +            return true;
 +        };
@@ -1015,35 +1150,52 @@
 +        let uri = gd.attr_local("uri").unwrap_or("");
 +        if let Some(chart) = gd.child(Local("chart")) {
 +            let rid = chart.attr_local("r:id").unwrap_or("");
-+            let chart_ok = rels
-+                .by_id(rid)
-+                .filter(|rel| !rel.external)
-+                .and_then(|rel| self.pkg.get(&rel.target))
-+                .is_some_and(|bytes| if uri.ends_with("/chartex") { read_chartex_xml(bytes).is_some() } else { read_chart_xml(bytes).is_some() });
-+            if chart_ok {
-+                return false;
++            if let Some(rel) = rels.by_id(rid).filter(|rel| !rel.external) {
++                let key = norm(&rel.target);
++                let chartex = uri.ends_with("/chartex");
++                let modeled = if let Some(&modeled) = self.chart_modeled.get(&(key.clone(), chartex)) {
++                    modeled
++                } else if self.chart_checked.contains(&key) && self.pkg.get(&rel.target).is_some() {
++                    // Chart budgets have already passed for this target. Inspect structure only:
++                    // building the Chart model here would duplicate parser work before raw limits.
++                    let modeled = self.pkg.xml(&rel.target).is_some_and(|mut doc| {
++                        xmlx::resolve_mc(&mut doc.root);
++                        chart_layout_is_modeled(&doc.root, chartex)
++                    });
++                    self.chart_modeled.insert((key, chartex), modeled);
++                    modeled
++                } else {
++                    false
++                };
++                if modeled {
++                    return false;
++                }
 +            }
 +        }
-+        if uri.ends_with("/diagram") {
-+            let diagram_ok = (|| -> Option<bool> {
-+                let rel_ids = gd.child(Local("relIds"))?;
-+                let dm = rels.by_id(rel_ids.attr_local("r:dm").unwrap_or(""))?;
-+                let data = self.pkg.xml(&dm.target)?;
-+                let drawing_id = data.root.find(Local("dataModelExt"))?.attr_local("relId")?;
-+                let drawing_rel = rels.by_id(drawing_id)?;
-+                let drawing = self.pkg.xml(&drawing_rel.target)?;
-+                let tree = drawing.root.child(Local("spTree"))?;
-+                Some(
-+                    tree.elements()
-+                        .any(|e| matches!(e.local(), "sp" | "pic" | "grpSp" | "cxnSp" | "graphicFrame" | "contentPart" | "AlternateContent")),
-+                )
-+            })()
-+            .unwrap_or(false);
-+            if diagram_ok {
-+                return false;
-+            }
++        if uri.ends_with("/diagram") && self.diagram_is_modeled(gd, rels) {
++            return false;
 +        }
 +        true
++    }
++
++    fn diagram_is_modeled(&self, gd: &El, rels: &Rels) -> bool {
++        let Some(rel_ids) = gd.child(Local("relIds")) else { return false };
++        let Some(dm) = rels.by_id(rel_ids.attr_local("r:dm").unwrap_or("")).filter(|r| !r.external) else { return false };
++        let Some(data) = self.pkg.xml(&dm.target) else { return false };
++        let Some(drawing_id) = data.root.find(Local("dataModelExt")).and_then(|x| x.attr_local("relId")) else { return false };
++        let Some(drawing_rel) = rels.by_id(drawing_id).filter(|r| !r.external) else { return false };
++        let Some(mut drawing) = self.pkg.xml(&drawing_rel.target) else { return false };
++        // Match the parser's SmartArt path: resolve mc:AlternateContent on the drawing before
++        // deciding whether spTree yields any modelled shapes. Nonempty raw fallback counts.
++        xmlx::resolve_mc(&mut drawing.root);
++        let Some(tree) = drawing.root.child(Local("spTree")) else { return false };
++        let drawing_rels = self.pkg.rels(&drawing_rel.target);
++        tree.elements().any(|e| match e.local() {
++            "sp" | "pic" | "grpSp" | "cxnSp" | "graphicFrame" => true,
++            "contentPart" => content_part_modeled(self.pkg, &drawing_rels, e),
++            "AlternateContent" => model_alternate_modeled(self.pkg, &drawing_rels, e),
++            _ => false,
++        })
 +    }
 +
 +    pub(crate) fn scan_raw_xml(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
@@ -1110,6 +1262,35 @@
 +    [&rel.id, &rel.ty, &rel.target_raw]
 +        .iter()
 +        .all(|s| !s.is_empty() && s.len() <= 4096 && !s.chars().any(|c| c.is_control() || matches!(c, '<' | '>' | '"' | '\'')))
++}
++
++fn model3d_rel(rel: &craft_opc::Rel) -> bool {
++    !rel.external && (rel.kind() == "model3d" || rel.target.to_ascii_lowercase().ends_with(".glb"))
++}
++
++fn content_part_modeled(pkg: &Package, rels: &Rels, el: &El) -> bool {
++    el.attr_local("r:id")
++        .filter(|s| !s.is_empty())
++        .and_then(|id| rels.by_id(id))
++        .filter(|rel| model3d_rel(rel))
++        .is_some_and(|rel| pkg.get(&rel.target).is_some())
++}
++
++fn find_content_part(el: &El, depth: usize) -> Option<&El> {
++    if depth > 16 {
++        return None;
++    }
++    if el.is(Local("contentPart")) {
++        return Some(el);
++    }
++    el.elements().find_map(|c| find_content_part(c, depth + 1))
++}
++
++fn model_alternate_modeled(pkg: &Package, rels: &Rels, el: &El) -> bool {
++    if el.children(Local("Choice")).find_map(|ch| find_content_part(ch, 0)).is_some_and(|content| content_part_modeled(pkg, rels, content)) {
++        return true;
++    }
++    el.child(Local("Fallback")).is_some_and(|fb| fb.elements().any(|c| c.is(Local("pic"))))
 +}
 --- a/crates/pptx/src/read.rs
 +++ b/crates/pptx/src/read.rs

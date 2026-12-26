@@ -1,5 +1,5 @@
 rebuild-preview-spike.sh=0
-probe_tests=0 (21 passed)
+probe_tests=0 (25 passed; includes 20k repeated chart and >50k points budget-before-full-parse probes)
 deckcraft-pptx_tests=0 (208 passed)
 deckcraft-render_panic-injection_tests=0 (252+1+2 passed)
 preview_font_probe_build=0

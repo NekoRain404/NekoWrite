@@ -7,6 +7,7 @@ publish = false
 [workspace]
 
 [dev-dependencies]
+craft-drawingml = { path = "../build/craft-libs/crates/drawingml", features = ["preview-metrics"] }
 craft-opc = { path = "../build/craft-libs/crates/opc", features = ["preview-metrics"] }
 craft-pptx = { path = "../build/craft-libs/crates/pptx" }
 deckcraft-model = { path = "../build/deckcraft/crates/model" }
