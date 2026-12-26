@@ -188,6 +188,18 @@ mod tests {
         ));
     }
 
+    fn assert_resource_limit(result: Result<deckcraft_pptx::PreviewImport, PptxError>) {
+        assert!(matches!(result, Err(PptxError::ResourceLimit(_))));
+    }
+
+    fn assert_malformed(result: Result<deckcraft_pptx::PreviewImport, PptxError>) {
+        assert!(matches!(result, Err(PptxError::Malformed(_))));
+    }
+
+    fn assert_unsupported(result: Result<deckcraft_pptx::PreviewImport, PptxError>) {
+        assert!(matches!(result, Err(PptxError::Unsupported(_))));
+    }
+
     fn patch_name_all(bytes: &mut [u8], old: &[u8], new: &[u8]) {
         assert_eq!(old.len(), new.len());
         let mut at = 0usize;
@@ -605,34 +617,16 @@ mod tests {
         ));
 
         let mut entries = unzip(&base);
-        let mut xml = String::from("<c:chartSpace xmlns:c=\"urn:c\">");
-        for _ in 0..50_001 {
-            xml.push_str("<c:pt/>");
-        }
-        xml.push_str("</c:chartSpace>");
         add_chart_ref(
             &mut entries,
             "rIdChart",
             "../charts/chart1.xml",
             "ppt/charts/chart1.xml",
-            xml.into_bytes(),
+            b"<c:chartSpace xmlns:c=\"urn:c\"><c:numCache><c:ptCount val=\"50001\"/></c:numCache></c:chartSpace>".to_vec(),
         );
-        assert!(matches!(
-            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
-            Err(PptxError::ResourceLimit(_))
-        ));
-
-        let mut entries = unzip(&base);
-        add_chart_ref(
-            &mut entries,
-            "rIdChart",
-            "../charts/chart1.xml",
-            "ppt/charts/chart1.xml",
-            b"<c:chartSpace xmlns:c=\"urn:c\"><c:ptCount val=\"50001\"/></c:chartSpace>".to_vec(),
-        );
-        assert!(matches!(
-            import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
-            Err(PptxError::ResourceLimit(_))
+        assert_resource_limit(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
         ));
 
         let mut entries = unzip(&base);
@@ -661,6 +655,195 @@ mod tests {
         assert!(matches!(
             import_preview_report(&rezip(&entries), &PreviewLimits::strict()),
             Err(PptxError::ResourceLimit(_))
+        ));
+    }
+
+    #[test]
+    fn chart_points_follow_sparse_idx_chartex_and_lossy_numbers() {
+        let base = sample_pptx();
+        let cases: [(&str, &[u8]); 6] = [
+            (
+                "sparse_idx",
+                br#"<c:chartSpace xmlns:c="urn:c"><c:numCache><c:ptCount val="1"/><c:pt idx="99999"><c:v>1</c:v></c:pt></c:numCache></c:chartSpace>"#,
+            ),
+            (
+                "chartex_lvl_ptcount",
+                br#"<c:chartSpace xmlns:cx="urn:cx"><cx:chartData><cx:data id="0"><cx:numDim type="val"><cx:lvl ptCount="100000"><cx:pt idx="0"><cx:v>1</cx:v></cx:pt></cx:lvl></cx:numDim></cx:data></cx:chartData></c:chartSpace>"#,
+            ),
+            (
+                "chartex_sparse_idx",
+                br#"<c:chartSpace xmlns:cx="urn:cx"><cx:chartData><cx:data id="0"><cx:numDim type="val"><cx:lvl><cx:pt idx="99999"><cx:v>1</cx:v></cx:pt></cx:lvl></cx:numDim></cx:data></cx:chartData></c:chartSpace>"#,
+            ),
+            (
+                "fraction_ptcount",
+                br#"<c:chartSpace xmlns:c="urn:c"><c:numCache><c:ptCount val="50001.0"/></c:numCache></c:chartSpace>"#,
+            ),
+            (
+                "whitespace_ptcount",
+                br#"<c:chartSpace xmlns:c="urn:c"><c:numCache><c:ptCount val=" 
+ 50001 	 "/></c:numCache></c:chartSpace>"#,
+            ),
+            (
+                "multi_cache",
+                br#"<c:chartSpace xmlns:c="urn:c"><c:numCache><c:ptCount val="26000"/></c:numCache><c:numCache><c:ptCount val="25000"/></c:numCache></c:chartSpace>"#,
+            ),
+        ];
+        for (name, chart) in cases {
+            let mut entries = unzip(&base);
+            add_chart_ref(
+                &mut entries,
+                "rIdChart",
+                "../charts/chart1.xml",
+                "ppt/charts/chart1.xml",
+                chart.to_vec(),
+            );
+            let result = import_preview_report(&rezip(&entries), &PreviewLimits::strict());
+            assert!(
+                matches!(result, Err(PptxError::ResourceLimit(_))),
+                "{name} must be rejected by chart point budget"
+            );
+        }
+    }
+
+    #[test]
+    fn missing_slide_relationships_are_rejected_not_silently_dropped() {
+        let base = sample_pptx();
+        let mut entries = unzip(&base);
+        let rel4 = r#"<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/>"#;
+        replace_in_part(&mut entries, "ppt/_rels/presentation.xml.rels", rel4, "");
+        assert_malformed(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        let rel3 = r#"<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>"#;
+        replace_in_part(&mut entries, "ppt/_rels/presentation.xml.rels", rel3, "");
+        replace_in_part(&mut entries, "ppt/_rels/presentation.xml.rels", rel4, "");
+        assert_malformed(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+    }
+
+    #[test]
+    fn raw_model_budget_covers_docprops_table_styles_and_opaque_shapes() {
+        let base = sample_pptx();
+
+        let mut entries = unzip(&base);
+        let big = "A".repeat(5 * 1024 * 1024);
+        entries.insert(
+            "docProps/core.xml".into(),
+            format!(
+                r#"<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>{big}</dc:title></cp:coreProperties>"#
+            )
+            .into_bytes(),
+        );
+        assert_resource_limit(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        entries.insert(
+            "ppt/tableStyles.xml".into(),
+            format!(
+                r#"<a:tblStyleLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" def="{{00000000-0000-0000-0000-000000000000}}">{}</a:tblStyleLst>"#,
+                " ".repeat(5 * 1024 * 1024)
+            )
+            .into_bytes(),
+        );
+        assert_resource_limit(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        let big = "B".repeat(5 * 1024 * 1024);
+        let frame = format!(
+            r#"<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="901" name="Opaque"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="100" cy="100"/></p:xfrm><a:graphic><a:graphicData uri="urn:opaque"><x:big xmlns:x="urn:x">{big}</x:big></a:graphicData></a:graphic></p:graphicFrame>"#
+        );
+        insert_before(&mut entries, "ppt/slides/slide1.xml", "</p:spTree>", &frame);
+        assert_resource_limit(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+    }
+
+    #[test]
+    fn external_relationships_in_loaded_metadata_parts_are_rejected() {
+        let base = sample_pptx();
+
+        let mut entries = unzip(&base);
+        entries.insert(
+            "ppt/_rels/tableStyles.xml.rels".into(),
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.invalid/table" TargetMode="External"/></Relationships>"#.to_vec(),
+        );
+        assert_unsupported(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        entries.insert(
+            "ppt/_rels/viewProps.xml.rels".into(),
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="file:///etc/passwd" TargetMode="External"/></Relationships>"#.to_vec(),
+        );
+        assert_unsupported(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+
+        let mut entries = unzip(&base);
+        add_rel(
+            &mut entries,
+            "ppt/slides/_rels/slide1.xml.rels",
+            "rIdComments",
+            "comments",
+            "../comments/comment1.xml",
+            false,
+        );
+        entries.insert(
+            "ppt/comments/comment1.xml".into(),
+            br#"<p:cmLst xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>"#
+                .to_vec(),
+        );
+        entries.insert(
+            "ppt/comments/_rels/comment1.xml.rels".into(),
+            br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.invalid/comment" TargetMode="External"/></Relationships>"#.to_vec(),
+        );
+        assert_unsupported(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
+        ));
+    }
+
+    #[test]
+    fn chart_sidecar_budget_counts_own_rels_and_long_relationship_strings() {
+        let base = sample_pptx();
+        let mut entries = unzip(&base);
+        let mut rels = String::from(
+            r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">"#,
+        );
+        for i in 0..700 {
+            let id = format!("rId{i}{}", "a".repeat(3000));
+            rels.push_str(&format!(
+                r#"<Relationship Id="{id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/small.bin"/>"#
+            ));
+        }
+        rels.push_str("</Relationships>");
+        entries.insert("ppt/charts/_rels/chart1.xml.rels".into(), rels.into_bytes());
+        entries.insert("ppt/media/small.bin".into(), vec![1u8; 16]);
+        add_chart_ref(
+            &mut entries,
+            "rIdChart",
+            "../charts/chart1.xml",
+            "ppt/charts/chart1.xml",
+            b"<c:chartSpace xmlns:c=\"urn:c\"><c:numCache><c:ptCount val=\"1\"/></c:numCache></c:chartSpace>".to_vec(),
+        );
+        assert_resource_limit(import_preview_report(
+            &rezip(&entries),
+            &PreviewLimits::strict(),
         ));
     }
 

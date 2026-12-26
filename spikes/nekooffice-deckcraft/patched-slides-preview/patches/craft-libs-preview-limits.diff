@@ -218,7 +218,7 @@
              Err(e) => {
 --- a/crates/pptx/src/preview_limits.rs
 +++ b/crates/pptx/src/preview_limits.rs
-@@ -0,0 +1,350 @@
+@@ -0,0 +1,417 @@
 +//! Strict model-budget audit over the real relationship graph, before model construction.
 +
 +use std::collections::{HashMap, HashSet, VecDeque};
@@ -246,6 +246,7 @@
 +    pub max_tag_bytes: usize,
 +    pub max_embedded_fonts: usize,
 +    pub max_embedded_font_bytes: usize,
++    pub max_raw_bytes: usize,
 +}
 +
 +use crate::preview_parts::{KEPT_RELS, Role, count_shapes, keepable, norm, require_dir, require_exact, require_media};
@@ -270,6 +271,8 @@
 +    font_seen: HashSet<String>,
 +    fonts: usize,
 +    font_bytes: usize,
++    pub(crate) raw_seen: HashSet<String>,
++    pub(crate) raw_bytes: usize,
 +    visited: HashSet<String>,
 +    pub(crate) chart_checked: HashSet<String>,
 +}
@@ -296,6 +299,8 @@
 +            font_seen: HashSet::new(),
 +            fonts: 0,
 +            font_bytes: 0,
++            raw_seen: HashSet::new(),
++            raw_bytes: 0,
 +            visited: HashSet::new(),
 +            chart_checked: HashSet::new(),
 +        }
@@ -319,6 +324,7 @@
 +        self.visit_rels(&pres_path, &pres_rels, &mut queue, None, true)?;
 +        self.scan_tags(pres_el, &pres_rels)?;
 +        self.scan_fonts(pres_el, &pres_rels)?;
++        self.scan_raw_xml(pres_el)?;
 +
 +        let mut slide_count = 0usize;
 +        if let Some(list) = pres_el.child(Local("sldIdLst")) {
@@ -328,11 +334,10 @@
 +                    return Err(Error::Limit("slides".into()));
 +                }
 +                let rid = s.attr_local("r:id").unwrap_or("");
-+                if let Some(rel) = pres_rels.by_id(rid) {
-+                    self.reject_if_external(rel, &pres_path)?;
-+                    require_dir(&rel.target, Role::Slide.dir())?;
-+                    queue.push_back((rel.target.clone(), Role::Slide, None));
-+                }
++                let rel = pres_rels.by_id(rid).ok_or_else(|| Error::Malformed(format!("slide relationship {rid} is missing")))?;
++                self.reject_if_external(rel, &pres_path)?;
++                require_dir(&rel.target, Role::Slide.dir())?;
++                queue.push_back((rel.target.clone(), Role::Slide, None));
 +            }
 +        }
 +        if slide_count == 0 {
@@ -374,24 +379,35 @@
 +        owner_slide: Option<&str>,
 +        queue: &mut VecDeque<(String, Role, Option<String>)>,
 +    ) -> Result<(), Error> {
-+        require_dir(path, role.dir())?;
-+        let Some(doc) = self.pkg.xml(path) else {
++        if role != Role::Meta {
++            require_dir(path, role.dir())?;
++        }
++        let doc = self.pkg.xml(path);
++        if role != Role::Meta && doc.is_none() {
 +            // Missing or unreadable slides are reported as lost; unreadable other parts are left to
 +            // the parser, which has the same behavior and bounds.
 +            return Ok(());
-+        };
-+        if role.shape_doc() {
-+            let (mut shapes, mut text) = (0usize, 0usize);
-+            count_shapes(&doc.root, &mut shapes, &mut text);
-+            self.add_shapes(role, path, owner_slide, shapes, text)?;
++        }
++        if let Some(doc) = &doc {
++            if role.shape_doc() {
++                let (mut shapes, mut text) = (0usize, 0usize);
++                count_shapes(&doc.root, &mut shapes, &mut text);
++                self.add_shapes(role, path, owner_slide, shapes, text)?;
++                self.scan_raw_xml(&doc.root)?;
++            }
 +        }
 +        if role == Role::Diagram {
 +            self.add_media(path)?;
 +        }
++        if role == Role::Theme || role == Role::Drawing {
++            self.add_raw_part(path)?;
++        }
 +        let rels = self.pkg.rels(path);
 +        let next_owner = if role == Role::Slide { Some(path) } else { owner_slide };
 +        self.visit_rels(path, &rels, queue, next_owner, false)?;
-+        if role.shape_doc() {
++        if let Some(doc) = &doc
++            && role.shape_doc()
++        {
 +            self.scan_chart_refs(&doc.root, &rels)?;
 +            self.scan_tags(&doc.root, &rels)?;
 +        }
@@ -507,18 +523,51 @@
 +                }
 +                "comments" => {
 +                    require_dir(target, "ppt/comments/")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
 +                }
 +                "hyperlink" => {
 +                    require_dir(target, Role::Slide.dir())?;
 +                }
-+                "tableStyles" => require_exact(target, "ppt/tablestyles.xml")?,
-+                "viewProps" => require_exact(target, "ppt/viewprops.xml")?,
-+                "presProps" => require_exact(target, "ppt/presprops.xml")?,
-+                "core-properties" => require_exact(target, "docprops/core.xml")?,
-+                "extended-properties" => require_exact(target, "docprops/app.xml")?,
-+                "commentAuthors" => require_exact(target, "ppt/commentauthors.xml")?,
-+                "authors" => require_exact(target, "ppt/authors.xml")?,
-+                "thumbnail" => require_exact(target, "docprops/thumbnail.jpeg")?,
++                "tableStyles" => {
++                    require_exact(target, "ppt/tablestyles.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "viewProps" => {
++                    require_exact(target, "ppt/viewprops.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "presProps" => {
++                    require_exact(target, "ppt/presprops.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "core-properties" => {
++                    require_exact(target, "docprops/core.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "extended-properties" => {
++                    require_exact(target, "docprops/app.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "commentAuthors" => {
++                    require_exact(target, "ppt/commentauthors.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "authors" => {
++                    require_exact(target, "ppt/authors.xml")?;
++                    self.add_raw_part(target)?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
++                "thumbnail" => {
++                    require_exact(target, "docprops/thumbnail.jpeg")?;
++                    queue.push_back((target.to_string(), Role::Meta, None));
++                }
 +                _ => {
 +                    // Unknown relationship types are allowed only when they point at a media
 +                    // directory (opaque/embedded object bytes are loaded as media); anything else
@@ -568,14 +617,32 @@
 +            self.tag_bytes = self.tag_bytes.saturating_add(bytes.len());
 +        }
 +    }
++
++    pub(crate) fn add_raw_part(&mut self, name: &str) -> Result<(), Error> {
++        let key = norm(name);
++        if self.raw_seen.insert(key)
++            && let Some(bytes) = self.pkg.get(name)
++        {
++            self.add_raw_len(bytes.len())?;
++        }
++        Ok(())
++    }
++
++    pub(crate) fn add_raw_len(&mut self, len: usize) -> Result<(), Error> {
++        self.raw_bytes = self.raw_bytes.saturating_add(len);
++        if self.raw_bytes > self.limits.max_raw_bytes {
++            return Err(Error::Limit("raw model bytes".into()));
++        }
++        Ok(())
++    }
 +}
 --- a/crates/pptx/src/preview_parts.rs
 +++ b/crates/pptx/src/preview_parts.rs
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,144 @@
 +//! Shared graph-role and XML counting helpers for the strict preview audit.
 +
 +use craft_opc::normalize;
-+use craft_xml::El;
++use craft_xml::{El, Local, value};
 +
 +use crate::Error;
 +
@@ -588,7 +655,6 @@
 +];
 +
 +pub(crate) const MEDIA_DIRS: [&str; 2] = ["ppt/media/", "ppt/embeddings/"];
-+pub(crate) const SIDECAR_DIRS: [&str; 6] = ["ppt/embeddings/", "ppt/charts/", "ppt/drawings/", "ppt/media/", "xl/", "word/"];
 +
 +#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 +pub(crate) enum Role {
@@ -601,6 +667,7 @@
 +    Diagram,
 +    Theme,
 +    Drawing,
++    Meta,
 +}
 +
 +impl Role {
@@ -615,6 +682,7 @@
 +            Role::Diagram => "ppt/diagrams/",
 +            Role::Theme => "ppt/theme/",
 +            Role::Drawing => "ppt/drawings/",
++            Role::Meta => "",
 +        }
 +    }
 +
@@ -675,32 +743,60 @@
 +    }
 +}
 +
-+pub(crate) fn count_chart_slots(el: &El, slots: &mut (usize, usize)) {
-+    if el.local() == "pt" {
-+        slots.0 = slots.0.saturating_add(1);
++fn max_pt_index(el: &El) -> usize {
++    el.children(Local("pt"))
++        .filter_map(|pt| pt.attr_local("idx").and_then(value::to_u32_lossy))
++        .map(|i| (i as usize).saturating_add(1))
++        .max()
++        .unwrap_or(0)
++}
++
++fn cache_slots(el: &El) -> usize {
++    let declared = el.child(Local("ptCount")).and_then(|count| count.attr_local("val")).and_then(value::to_u32_lossy).unwrap_or(0) as usize;
++    declared.max(max_pt_index(el))
++}
++
++fn level_slots(el: &El) -> usize {
++    let declared = el
++        .attr_local("ptCount")
++        .and_then(value::to_u32_lossy)
++        .or_else(|| el.child(Local("ptCount")).and_then(|count| count.attr_local("val")).and_then(value::to_u32_lossy))
++        .unwrap_or(0) as usize;
++    declared.max(max_pt_index(el))
++}
++
++/// Decoded chart slots following the parser: each standard cache and each `cx:lvl` expands by
++/// `max(ptCount, max(pt.idx)+1)` (fractional/whitespace numbers via `to_u32_lossy`), and the chart
++/// itself counts one slot. Caches/levels are summed before the presentation-wide budget applies.
++pub(crate) fn count_chart_slots(root: &El) -> usize {
++    fn walk(el: &El) -> usize {
++        let mut n = 0usize;
++        if matches!(el.local(), "strCache" | "numCache" | "strLit" | "numLit") {
++            n = n.saturating_add(cache_slots(el));
++        } else if el.local() == "lvl" {
++            n = n.saturating_add(level_slots(el));
++        }
++        for child in el.elements() {
++            n = n.saturating_add(walk(child));
++        }
++        n
 +    }
-+    if el.local() == "ptCount"
-+        && let Some(n) = el.attr_local("val").and_then(|v| v.parse::<usize>().ok())
-+    {
-+        slots.1 = slots.1.saturating_add(n);
-+    }
-+    for child in el.elements() {
-+        count_chart_slots(child, slots);
-+    }
++    1usize.saturating_add(walk(root))
 +}
 --- a/crates/pptx/src/preview_scans.rs
 +++ b/crates/pptx/src/preview_scans.rs
-@@ -0,0 +1,190 @@
+@@ -0,0 +1,266 @@
 +//! Category scans over loaded XML and relationships for the strict preview audit.
 +
-+use std::collections::HashSet;
++use std::collections::HashMap;
 +
++use craft_drawingml::chart::write::sidecar_part;
 +use craft_opc::Rels;
 +use craft_xml::{El, Local};
 +
 +use crate::Error;
 +use crate::preview_limits::Audit;
-+use crate::preview_parts::{SIDECAR_DIRS, TAG_PAIR_COST, count_chart_slots, keepable, norm, path_in, require_dir};
++use crate::preview_parts::{TAG_PAIR_COST, count_chart_slots, keepable, norm, require_dir};
 +
 +impl Audit<'_> {
 +    pub(crate) fn scan_tags(&mut self, root: &El, rels: &Rels) -> Result<(), Error> {
@@ -766,15 +862,7 @@
 +                    let points = if let Some(points) = audit.chart_points_cache.get(&key) {
 +                        *points
 +                    } else {
-+                        let points = audit
-+                            .pkg
-+                            .xml(&rel.target)
-+                            .map(|doc| {
-+                                let mut slots = (0usize, 0usize);
-+                                count_chart_slots(&doc.root, &mut slots);
-+                                slots.0.max(slots.1)
-+                            })
-+                            .unwrap_or(0);
++                        let points = audit.pkg.xml(&rel.target).map(|doc| count_chart_slots(&doc.root)).unwrap_or(0);
 +                        audit.chart_points_cache.insert(key.clone(), points);
 +                        points
 +                    };
@@ -804,37 +892,114 @@
 +    }
 +
 +    fn chart_sidecar_stats(&self, chart: &str) -> Result<(usize, usize), Error> {
-+        let mut seen: HashSet<String> = HashSet::from([norm(chart)]);
 +        let mut parts = 0usize;
 +        let mut bytes = 0usize;
-+        let mut stack = vec![chart.to_string()];
-+        while let Some(owner) = stack.pop() {
-+            let rels = self.pkg.rels(&owner);
-+            for rel in &rels.list {
-+                if rel.external {
-+                    return Err(Error::Unsupported(format!("external chart relationship {} is not allowed in preview", rel.kind())));
-+                }
-+                let target = rel.target.as_str();
-+                if !SIDECAR_DIRS.iter().any(|dir| path_in(target, dir)) {
-+                    continue;
-+                }
-+                let key = norm(target);
-+                if !seen.insert(key) {
-+                    continue;
-+                }
-+                if let Some(data) = self.pkg.get(target) {
-+                    parts = parts.saturating_add(1);
-+                    bytes = bytes.saturating_add(data.len());
-+                    let rp = craft_opc::rels_path(target);
-+                    if let Some(rel_bytes) = self.pkg.get(&rp) {
-+                        parts = parts.saturating_add(1);
-+                        bytes = bytes.saturating_add(rel_bytes.len());
-+                    }
-+                    stack.push(target.to_string());
++        let mut seen: HashMap<String, bool> = HashMap::from([(norm(chart), true)]);
++        let chart_rels_path = craft_opc::rels_path(chart);
++        if let Some(rels_bytes) = self.pkg.get(&chart_rels_path) {
++            const CT_RELS: &str = "application/vnd.openxmlformats-package.relationships+xml";
++            let rname = self.pkg.original_name(&chart_rels_path).unwrap_or(&chart_rels_path).trim_start_matches('/').to_string();
++            parts = parts.saturating_add(1);
++            bytes = bytes.saturating_add(rels_bytes.len().saturating_add(rname.len()).saturating_add(CT_RELS.len()));
++            if parts > self.limits.max_kept_parts || bytes > self.limits.max_kept_total_bytes {
++                return Err(Error::Limit("kept parts".into()));
++            }
++        }
++        let rels = self.pkg.rels(chart);
++        for rel in &rels.list {
++            if rel.external {
++                return Err(Error::Unsupported(format!("external chart relationship {} is not allowed in preview", rel.kind())));
++            }
++            if !safe_chart_rel(rel) {
++                continue;
++            }
++            if self.copy_chart_part(&rel.target, &mut parts, &mut bytes, &mut seen, 0)? {
++                bytes = bytes.saturating_add(rel.id.len() + rel.ty.len() + rel.target_raw.len() + rel.target.len());
++                if parts > self.limits.max_kept_parts || bytes > self.limits.max_kept_total_bytes {
++                    return Err(Error::Limit("kept parts".into()));
 +                }
 +            }
 +        }
 +        Ok((parts, bytes))
++    }
++
++    fn copy_chart_part(
++        &self,
++        part: &str,
++        parts: &mut usize,
++        bytes: &mut usize,
++        seen: &mut HashMap<String, bool>,
++        depth: usize,
++    ) -> Result<bool, Error> {
++        if depth > 8 || *parts >= 256 {
++            return Ok(false);
++        }
++        let key = norm(part);
++        if let Some(&ok) = seen.get(&key) {
++            return Ok(ok);
++        }
++        if !sidecar_part(part) {
++            seen.insert(key, false);
++            return Ok(false);
++        }
++        let Some(data) = self.pkg.get(part) else {
++            seen.insert(key, false);
++            return Ok(false);
++        };
++        let name = self.pkg.original_name(part).unwrap_or(part).trim_start_matches('/').to_string();
++        if !sidecar_part(&name) {
++            seen.insert(key, false);
++            return Ok(false);
++        }
++        let content_type = self.pkg.content_type(part).unwrap_or_default();
++        *parts = parts.saturating_add(1);
++        *bytes = bytes.saturating_add(data.len().saturating_add(name.len()).saturating_add(content_type.len()));
++        if *parts > self.limits.max_kept_parts || *bytes > self.limits.max_kept_total_bytes {
++            return Err(Error::Limit("kept parts".into()));
++        }
++        seen.insert(key, true);
++        let rp = craft_opc::rels_path(part);
++        if sidecar_part(&rp)
++            && seen.get(&norm(&rp)).is_none()
++            && let Some(rels_bytes) = self.pkg.get(&rp)
++        {
++            const CT_RELS: &str = "application/vnd.openxmlformats-package.relationships+xml";
++            seen.insert(norm(&rp), true);
++            let rname = self.pkg.original_name(&rp).unwrap_or(&rp).trim_start_matches('/').to_string();
++            *parts = parts.saturating_add(1);
++            *bytes = bytes.saturating_add(rels_bytes.len().saturating_add(rname.len()).saturating_add(CT_RELS.len()));
++            if *parts > self.limits.max_kept_parts || *bytes > self.limits.max_kept_total_bytes {
++                return Err(Error::Limit("kept parts".into()));
++            }
++            let targets: Vec<String> = self.pkg.rels(part).list.into_iter().filter(|r| !r.external).map(|r| r.target).collect();
++            for target in targets {
++                let _ = self.copy_chart_part(&target, parts, bytes, seen, depth + 1)?;
++            }
++        }
++        Ok(true)
++    }
++
++    pub(crate) fn scan_raw_xml(&mut self, root: &El) -> Result<(), Error> {
++        fn opaque_frame(el: &El) -> bool {
++            let Some(gd) = el.path(&[Local("graphic"), Local("graphicData")]) else {
++                return true;
++            };
++            let uri = gd.attr_local("uri").unwrap_or("");
++            !(uri.ends_with("/diagram") || gd.child(Local("tbl")).is_some() || gd.child(Local("chart")).is_some())
++        }
++        fn walk(el: &El, audit: &mut Audit<'_>) -> Result<(), Error> {
++            if el.local() == "extLst" {
++                audit.add_raw_len(el.to_xml().len())?;
++            }
++            if el.local() == "graphicFrame" && opaque_frame(el) {
++                audit.add_raw_len(el.to_xml().len())?;
++            }
++            for child in el.elements() {
++                walk(child, audit)?;
++            }
++            Ok(())
++        }
++        walk(root, self)
 +    }
 +
 +    pub(crate) fn add_kept_from_rels(&mut self, owner: &str, rel: &craft_opc::Rel) -> Result<(), Error> {
@@ -880,6 +1045,12 @@
 +        }
 +        Ok(())
 +    }
++}
++
++fn safe_chart_rel(rel: &craft_opc::Rel) -> bool {
++    [&rel.id, &rel.ty, &rel.target_raw]
++        .iter()
++        .all(|s| !s.is_empty() && s.len() <= 4096 && !s.chars().any(|c| c.is_control() || matches!(c, '<' | '>' | '"' | '\'')))
 +}
 --- a/crates/pptx/src/read.rs
 +++ b/crates/pptx/src/read.rs
