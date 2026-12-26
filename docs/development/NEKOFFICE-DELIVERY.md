@@ -6901,6 +6901,1052 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **矩阵 PASS**：`acceptance-x11` 与 `acceptance-wayland` 各 7 phases（en960 rich、ja420 truncated、zh_cn960 rich、es420 permission error、es960 rich、zh_cn960 reconciliation、zh_cn420 empty），共 72 张截图全部 hash/签名/尺寸通过；verify_fixture=0、POSTCHECK_OK、布局 all_ok；语义读 596、写 0、allowed/disallowed/mutations 0、无 settings/root 写；Reconciliation Check/Review 英文报告字节与剪贴板独立重算完全一致（1224/1236 B、1761/1781 B，match=true，feedback=requested），Recheck 清反馈。独立 accuracy 复核 **PASS WITH NOTES**（文字/计数/commit 数/marker 口径已修正，raw runroots 未改）。
 - **限制**：缺失 catalog/stale/block-char-unknown/size overflow/Busy/TicketExhausted 与真窗 live locale（仅按 LANG 分阶段）标 blocked；420 Check 面板既有布局部分行不可达（完整标签在 960 阶段验证）；420 权限错误正文需滚动可见（AT-SPI 精确匹配）；并发 target/debug 不用于验收，只读 pin 权威；Wayland KWin virtual+fake_input v6、X11 Xvfb+bwrap+xdotool，不称物理显示/IME；不宣称启动迁移全量本地化或 NKO-113。
 
+### NKO-401-W0 · Writer DOCX/ODT 只读预览与字节保真另存副本（冻结卡 v3；设计复审 GO；未实现）
+
+> 冻自 `apps/desktop/src-tauri/target/nko-writer-design/proposal.md`（1042 行）；三轮非作者设计复审 NO-GO → NO-GO → GO → P2 收口；含主审决定（NKO-008 只读 Wordcraft 窄范围、§3.9 窄例外、原字节 Save a copy、`60_writer.ids` 前缀、官方 WPS/MS 基线）。未实现；W0-T0 依赖/离线缓存/夹具主审另批 HOLD；不完成 NKO-401/008。
+
+
+- 日期：2026-12-26
+- 状态：**冻结卡 v3（设计复审 GO、P2 已收口）；未实现；W0-T0 依赖登记 HOLD**；不完成 NKO-401/008。日期 2026-12-26。
+- 修订：已处理 `review-1.md`（P1-1..P1-4、P2-1..P2-6）、`review-2.md`（P1-1/P1-2、P2-1..P2-3）、`review-3.md`（P1-3、P2-4/P2-5 及实现提醒）；修订记录见 §14（v2）与 §15（v3）。
+- 建议 owner：Writer（`C/writer`）设计 owner；实现 owner 待主审指派
+- 文件位置：ignored `apps/desktop/src-tauri/target/nko-writer-design/proposal.md`
+- 边界：只读分析提案；不修改任何已跟踪源码、docs、plan、DELIVERY、AGENTS.md、旧端或其它 spike；不 git commit；不处理许可证。
+- 范围一句话：依据主审已批准的 **NKO-008 窄范围决定**（Wordcraft 固定 `03aa92e` + craft-libs `c09cc994` + craft-i18n `02f5956`，仅作只读 DOCX/ODT 文本预览 codec），新增一个从真实主窗口 Home 可达的 Writer 首片：打开一个 ≤8 MiB 的 `.docx`/`.odt` 文件，显示有界的只读纯文本预览，并可用 create-only 方式把**原始字节**另存为新文件；不做编辑、不做 Wordcraft 回写、不宣称 NKO-008 或 NKO-401 完成。实现仍以 W0-T0 的依赖登记/离线构建与工作区夹具登记获批为前提保持 HOLD。
+
+---
+
+## 0. 结论摘要：能不能做窄纵切
+
+**可以做，但必须诚实收窄到“只读预览 + 原字节另存副本”，并以主审已批准的 NKO-008 窄范围决定及 W0-T0 依赖登记为门控；当前不能做 Writer 编辑或 Wordcraft 回写导出。**
+
+主审前提与门控（v3 收口冻结）：
+
+- NKO-008 的**窄范围决定已成立**：只允许固定 rev 的 Wordcraft 只读 codec 进入产品 `WriterCodecPort` adapter，固定来源为 Wordcraft `03aa92e062aef3b340476a6aca43a7f24d775e37`（`wordcraft-doc`/`wordcraft-docx`/`wordcraft-formats`）、craft-libs `c09cc994ba803972cbf7ae7f0c911035a6f43ce4`、craft-i18n `02f5956811881daad9ea25c87501671b1e140a97`；这**不等于** NKO-008 full gate 通过，不授权编辑/写回/导出。
+- 依赖的仓库来源、`Cargo.lock` 新包、离线构建缓存与工作区夹具登记仍由 **W0-T0（root/集成 owner）在主审另批后**完成；在该批准前实现保持 HOLD，不得以 `references/nekooffice/` path 依赖绕过。
+- 仍要求在完整产品化（编辑/保存/导出或自动/后台打开）前把只读解析迁移到独立预览 worker sandbox；本片只是在主进程 blocking worker 中的明确窄例外，详见 §4.4。
+
+理由：
+
+1. **LOK 路线当前不可达**。`docs/development/NEKOFFICE-DELIVERY.md` 的 NKO-120 LOK 卡状态明确写为“冻结卡 rev5；未实现；`ProductionUnlock` 仍 BLOCKED”；`QualificationGate::ProductionUnlock` 仍因 peer identity、release kernel/glibc、`/cache`、多会话/健康/背压、NPROC/cgroup、`/out` 配额/提交真实路径、真窗 L3/L4、媒体扩展、full instdir manifest 等返回 BLOCKED（`NEKOFFICE-DELIVERY.md:6913-6919, 7626-7634, 7642-7653`）。因此 NKO-116 生产 LOK/view 接线仍被阻塞，不能用 LOK 做首片。
+2. **Wordcraft 已被证明能读真实 DOCX/ODT 小样本**。固定 `03aa92e` + craft-libs `c09cc994` 的 NKO-008 spike 10/10 外部样本导入成功、9/9 可导出样本正文往返相等（`NEKOFFICE-DELIVERY.md:11088-11093`）；旧 `.doc` 仅导入，不能作为本片格式。
+3. **ODT kept 桥接修复已证明能修复无编辑回写丢失，但它还不适合作为产品写回路径的隐含前提**。隔离副本验证 `8beb14c` 显示 `fdo60842.odt` 的 typed table cell 属性与 `tdf112123.odt` 的空 `<text:date>` 原始段落可在无编辑 roundtrip 中保留（`NEKOFFICE-DELIVERY.md:10938-10943`），但：
+   - 补丁尚只在 `spikes/nekooffice-wordcraft/patches/odt-kept-bridge.diff` 与隔离副本，未上游合入或产品依赖；
+   - typed cell 模型语义未实现，编辑/模型重建仍会丢 typed 属性；
+   - DOCX `comment-in-footnote` 的 `COMMENT-RANGE-UNPAIRED` 与系统 LO SIGABRT 仍开放；
+   - NKO-008 外部语料、目标应用回读、旧 DOC 等仍未完成。
+   因此本片 **不调用 Wordcraft 写回/导出**；只对刚打开的同一个文件做 `Save a copy`，写出原始字节。这样既不需要 ODT kept 修复，也不会把 Wordcraft 的写损失带进产品。
+4. **只读预览 + 字节复制不依赖 NKO-116/NKO-120**：它不启动 LOK worker、不执行外部进程、不调用 OS 打印/网络/文件替换端口。它仍然读取不可信 ZIP/XML，所以需要本卡的解析边界与工作线程/票号保护。
+5. **NKO-008 窄范围决定已成立，但不能写成“无 caller 的假 Writer UI”**。主审已接受 Wordcraft 固定 rev 仅作只读 DOCX/ODT 文本预览 codec（§3.8/§11.1 冻结边界），因此可以在依赖与离线构建获批后实现真实 Home → picker → worker → 预览标签链路；如果 W0-T0 的依赖来源/离线方案未获主审另批，本片保持 HOLD，不实施假 parser/假按钮。不能把该前置误写成“NKO-008 尚未决定”或“NKO-008 已通过 full gate”。
+
+---
+
+## 1. 读取的基线与当前实际结构
+
+### 1.1 计划与执行记录事实
+
+- NKO-008 的目标是 Wordcraft 取舍：UI 无关编译、DOCX/ODT/旧 DOC、分页与未知部件；不可用则保留 LOK（`docs/development/NEKOFFICE-0.1-PLAN.md:910`）。
+- NKO-401 是 DOC 文档编辑，依赖 `008 取舍, 101, 116`，验收包含 DOCX/ODT 样式/查找/打印版式与打印设置、PDF export/print-preparation API、重开（`NEKOFFICE-0.1-PLAN.md:960`）。本片是 **NKO-401 的只读子切片**，不满足 NKO-401；不能改父任务依赖或完成状态，需主审另登记子切片准入。
+- NKO-402（OMML 公式）、NKO-403（DOC 结构化工具）、NKO-404（兼容回归）、NKO-128[DOC]/E-49/E-52/E-56（Agent 外编协调/原件授权/交还）均不在本片；不验证 E-49/E-52/E-56。
+- NKO-008 外部样本 spike：10/10 导入、9/9 可导出、ODT typed cells 与空日期字段真实丢失（`NEKOFFICE-DELIVERY.md:11088-11093`）；修复验证在隔离副本 `8beb14c`（`NEKOFFICE-DELIVERY.md:10938-10943`），仍不完成 NKO-008。
+- **主审已批准的 NKO-008 窄范围前提**（见 §3.8 与 §11.1）：固定 Wordcraft `03aa92e062aef3b340476a6aca43a7f24d775e37` 的 `wordcraft-doc`/`wordcraft-docx`/`wordcraft-formats` 仅作只读 DOCX/ODT 文本预览；craft-libs `c09cc994ba803972cbf7ae7f0c911035a6f43ce4`；craft-i18n `02f5956811881daad9ea25c87501671b1e140a97`。不授权写回/导出、不宣称 NKO-008 或 NKO-401 完成；产品构建不得使用 `references/nekooffice/` path 依赖。
+- NKO-120 的 `ProductionUnlock` 当前仍 BLOCKED，生产 supervisor seam 未实现；NKO-116 生产 LOK/view 接线未开始（`NEKOFFICE-DELIVERY.md:6913-6920, 7626-7634`）。
+- 总计划 §9.2 要求：原生 Rust 每个实际 manifest 单独 fmt/clippy/test/build；真窗/显示证据按主审 #3 接受的 Linux 证据约定：Wayland KWin virtual 合成器 + X11 Xvfb+bwrap，并诚实标注“非物理显示/IME”（不能用 headless、浏览器、模拟 DOM、SKIP、0 tests 或旧日志冒充产品门；`NEKOFFICE-0.1-PLAN.md:862-867`）。§9.3 的完整发布门不在本片。
+
+### 1.2 `apps/nekooffice` 当前结构（真实可用接线参考）
+
+- `crates/nekooffice-docs/src/document.rs:54-156`：`WriterFormat::{Doc, Md, Mdx, Tex}`，`DocumentKind` 六类，`DocumentFormat::Writer(WriterFormat)`，`WriterFormat::Doc` 已存在并可映射 `DocumentKind::Document`；`DocumentFormat::allows_new` 拒绝 PDF，Writer 允许。
+- `crates/nekooffice-docs/src/workspace.rs:150-207`：`Workspace::{open_document,new_document}` 管理 tab、活跃视图、重复身份、格式冲突、序号分配；本片可只用 `open_document(..., WriterFormat::Doc)`。
+- `apps/nekooffice/src/note/note_session.rs:50-62`：`NoteSession` 同时持有 `Workspace`、Note `tabs`、TeX `tex_tabs`、磁盘映射与身份序号。TeX 采用独立 `tex_tabs`，不污染 Note 状态（`docs/development/NEKOFFICE-DELIVERY.md:670, 769`）；本片沿用同型隔离。
+- `apps/nekooffice/src/note/note_session_view.rs:7-70`：`display_for/kind_for/title_kind_for`、`tex_tab_view/tex_active_view` 是共享 view 装配点；`NoteView` 在 `apps/nekooffice/src/note.rs:247-254`；`TabKind`/`TabView`/`PromptView` 在 `note.rs:171-254`。
+- `apps/nekooffice/src/note/note_editor.rs:16-29`：活动内容按 `active_tex` / `active_doc` 分支渲染；`tex_editor.rs` 是 TeX 面板参考；`tex_home.rs`、`tex_open_home.rs`、`open_flow_view.rs:1-241` 是 Home 入口与共享打开状态参考。
+- `apps/nekooffice/src/note/note_tabs.rs:12-28, 47-70, 207-259`：共享 tab strip/激活/关闭/内容区；`note_tabs_tex.rs:11-54` 用 `TabTitleKind::Literal` 和当前 locale 渲染标题/关闭标签。
+- `apps/nekooffice/src/note/note_ui_sync.rs:7-62`：把 `NoteSession.view()` 同步到 reactive view，`has_active_document` 需要包含新增 Writer active view；`note_editor.rs`/`note_tabs.rs`/`note_commands.rs` 均按 active note/tex 分支，新增 Writer 必须显式封住这些分支，不能让它误入 Note 编辑/保存路径。
+- 文件打开端口：`apps/nekooffice/src/note/tex_open.rs:39-97` 使用 `nsh_core::picker::FilePickRequest`、filter、max size、`PickedFile` 校验；`apps/nekooffice/src/note/open_disk/flow.rs:22-127` 使用 `OpenDialog` + 共享 `open_ticket/open_pending/open_kind/open_phase`；`apps/nekooffice/src/note/open_disk/state.rs:4-43` 已定义 `OpenKind::{MemoryCopy,DiskFile,TexFile,TexFolder}` 与 `OpenPhase::{Idle,DialogPending,ReadingDisk,ReadingProject,ConfirmProject}`。
+- 保存/复制端口：`crates/nekooffice-storage/src/selected_file.rs:18-161` 的 `SelectedFileTarget` 目前只接受 `.md/.mdx`（`new`）或 `.tex`（`new_tex`），`MAX_SELECTED_FILE_BYTES = 8_388_608`；`SelectedFileWriteRequest` 固定字节上限 8 MiB；`SelectedFilePort` 为 create-only、不覆盖、不跟随符号链接、不创建父目录（`selected_file.rs:367-389`）。`LinuxSelectedFilePort` 是现有实现。
+- 文件租约/保存状态：`apps/nekooffice/src/note/note_file_lease.rs`、`note_save/flow.rs:31-54`、`note_save/view.rs:27-45` 的快照/保存门与 `SavePhase` 是 Note/TeX 共享的并发写互斥资产；Writer copy 可复用 `save_pending`/`save_close_blocked`/`file_lease` 门禁，但使用独立 `WriterCopyUi`，不占用 `save_phase`，也不能进入 Note 的保存绑定链。
+- 本地化：`crates/nekooffice-localization/src/message_id_slices/` 现有 `00_base_a.ids`、`00_base_b.ids`、`20_engine_startup.ids`；`build.rs` 由 `.ids` 生成 `MessageId`；`message_keys.rs` + `message_keys_<slice>.rs` 维护稳定 key；`message_criticality.rs` 调用各 slice 的 `is_non_critical_*`；`builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` 通过 `entries.extend(super::<slice>::<locale>::entries())` 注册 slice；`20_engine_startup` 已有对应 baseline `tests/fixtures/slice_baselines/20_engine_startup.ids.txt` 与 contract test。
+- 行数基线（v2 实测）：`apps/nekooffice/src/note/note_session.rs` 395 行、`note.rs` 346、`note_ui.rs` 371、`note_session_title.rs` 424、`note_save/view.rs` 382、`note_save/flow.rs` 362、`note_editor.rs` 360、`note_close_prompt.rs` 358、`note_window.rs` 322、`open_flow_view.rs` 241（review-1 时为 244，按当前实测基线冻结）、`tex_open_home.rs` 74、`message_keys.rs` 462、六个 base builtin 文件 437–588 行（`en.rs` 524、`zh_cn.rs` 437、`zh_tw.rs` 440、`ja.rs` 551、`ko.rs` 521、`es.rs` 588）；新增代码必须放新文件，且对接近 400 行的文件只做最少接缝，必要时在本片先做小拆分。共享 localization base 文件的 >400 行唯一窄例外见 §5.1、§6.4。
+
+---
+
+## 2. 唯一用户行为与范围（冻结候选）
+
+### 2.1 唯一用户行为链
+
+**唯一用户行为**：
+
+> 用户在真实 NekoOffice 主窗口 Home 点击“Open DOCX/ODT…”，经原生单文件选择器选择一个 ≤8 MiB 的 `.docx` 或 `.odt` 文件；NekoOffice 在后台用固定 Wordcraft 只读 codec 提取正文纯文本并在主窗口打开一个只读预览标签；用户可查看有界纯文本预览，并可通过“Save a copy…”把**原始文件字节**create-only 另存到用户选择的新路径；关闭标签/窗口时不出现未保存提示。
+
+具体步骤与边界：
+
+1. **入口**：Home 的 action 行新增按钮（test_id `note-home-open-writer`），与现有 Open Markdown/LaTeX 入口并列。无独立隐藏路由、无无按钮命令。
+2. **选择**：`FilePickRequest::new(false, 1)`、`FileFilter::new("DOCX/ODT", ["docx", "odt"])`、`max_size(8_388_608)`。只接受 leaf 扩展名 `.docx`/`.odt`（ASCII 大小写不敏感）；目录、多文件、无扩展名、`.docx.txt`、`.doc`、`.docm`、`.dotx`、`.tex`、`.md` 全部拒绝。从 `PickedFile.name` 取 `last_component`（同时按 `/` 与 `\` 切分，复用 `tex_open` 语义）得到**原始 leaf** 并以 `DocFileFormat::from_leaf` 校验；原始 leaf 另存为 `OpenedWriter.leaf`/`WriterTabState.leaf`，不得从展示标题反推。
+3. **解析**：选择器返回后，在后台阻塞 worker 中调用 `WriterCodecPort::preview(format, bytes, max_preview_chars)`；主窗口不执行 ZIP/XML 解析。解析期间保持共享 `open_pending`/`open_kind`/`open_phase`，`open_phase = ReadingWriter`，Home 通过 `writer_open_home::pending_text/reading_text` 显示“Waiting for a DOCX or ODT file…”/“Reading DOCX/ODT preview…”；导航、切页、打开其它 modal、关闭窗口或发起其它 open/save 按现有 open 守卫处理（结果作废，不创建 tab）。
+4. **预览标签**：成功后创建干净的 `TabKind::Writer` / `WriterFormat::Doc` 标签：
+   - 标题用 `escape_inventory_display` 处理的 leaf 文件名（`TabTitleKind::Literal`），不显示目录；真实 raw leaf 只留在 `WriterTabState.leaf`（供 `Save a copy` 预填与源格式校验），不用于展示。无“Untitled Writer”新建入口（本片不创建新 Writer 文档）。
+   - 面板显示：只读 badge“Read-only text preview”、格式标签 `DOCX` 或 `ODT`（技术文档类型名，不做翻译文案）、只读提示“仅显示纯文本，不显示格式/表格/图片/页眉页脚/公式/无缓存字段及隐藏文字”、预览文本、截断提示（如发生）、`Save a copy…` 按钮、共享关闭按钮。
+   - 预览显示 `preview_body_text(&doc)` 的前 `262,144` 个 Unicode 标量；该提取路径不直接使用 `Document::plain_text`，而是按 §3.1.3 过滤 `hidden` run（含样式解析出的 hidden、ODT hidden section/run；区分 `w:webHidden`），默认不显示隐藏文字（与 Word 默认屏幕 Hidden text 关闭一致）。超出则在字符边界截断并显示 `WriterPreviewTruncated`。不渲染分页、样式、表格布局、图片、页眉页脚、批注/修订或公式。
+   - **已知诚实限制**：Wordcraft 模型的 typed table cells、空 live `<text:date>` 等可能不在提取的纯文本中显示；隐藏文字按 §3.1.3 默认不显示且无开关；因此这类文档只能用原标题/格式/纯文本预览，不能宣称完整版面或字段查看。`Save a copy` 仍按原字节完整保存原文件（含隐藏文字）。
+5. **另存副本（Save a copy…）**：
+   - 只对当前 active Writer 预览标签可用；按钮 test_id `writer-copy`。
+   - 弹出原生保存对话框，filter 与源格式一致（`.docx` 只能保存 `.docx`，`.odt` 只能保存 `.odt`），默认 leaf 为 `WriterTabState.leaf` 保存的**原始 leaf**（不是 `title` 的转义文本；不提供跨格式转换、不提供无扩展名）；`SelectedFileTarget::new_docx/new_odt` 校验。
+   - 通过现有 `SelectedFilePort::write_new_file_with_baseline` create-only 写入**当前打开时捕获的原始字节**（`Arc<[u8]>`，长度 ≤8 MiB；在构造 `SelectedFileWriteRequest` 时一次性转换为 `Vec<u8>`，峰值额外 ≤8 MiB，见 §3.5）；目标已存在拒绝且不覆盖；不创建父目录；不跟随链接；不修改源文件。
+   - 成功只报告 `WriterCopySaved`；不把副本绑定为 tab 的保存目标，不清/不改任何 revision、dirty、saved_revision；标签始终 clean、无 target；不写保存历史、不写回收站、不更新设置/数据库。
+   - 取消对话框/取消 worker/目标存在/权限失败/父目录缺失/不安全路径/未知结果/陈旧结果分别显示对应 MessageId；不吞错，不假报成功；不留下源文件改动。
+6. **关闭**：Writer 标签始终 clean（revision=0，dirty=false，target=None，无 input token），Tab 关闭和混合窗口关闭走现有共享 close 流程，不生成 close prompt；有 `Save a copy` 的 dialog/worker in-flight 时由现有 save close guard 阻塞关闭/窗口关闭（除非先取消/结算；worker 运行中不提供 UI 强杀），避免陈旧写入反馈。关闭 `Done` 时删除 `writer_tabs` 状态。
+7. **并发/陈旧**：
+   - 打开 picker / 解析票号使用共享 `open_ticket` 或独立的 writer open ticket 单调递增；窗口状态变化后旧 picker/worker 结果静默丢弃，不创建/改写 tab。
+   - `Save a copy` 使用共享 `save_pending`/`save_close_blocked`/`FileWorkerLease` 门禁及独立 `WriterCopyUi` 反馈通道（不占用 Note/TeX `save_phase`/`save_status`），复用 `open_ticket`/save ticket；在 Note/TeX 保存或 Writer copy 进行中阻止新的写操作；旧 dialog/worker 结果只匹配当前 ticket/context/tab，不匹配则丢弃并按现有 stale 规则报告（绝不写第二份）。
+   - Writer 只读状态不接收 `begin_input`/`edit`/IME/undo 操作；现有 Note/TeX 保存/编辑/搜索/重命名路径不能看到 Writer 状态（与 TeX `self.tabs.get(&open)==None` 隔离边界同型）。
+8. **资源上限**：`MAX_WRITER_FILE_BYTES = 8_388_608`（与 `MAX_SELECTED_FILE_BYTES` 冻结一致）；`MAX_WRITER_PREVIEW_CHARS = 262_144`；`MAX_WRITER_PREVIEW_TABS = 8` 且 `MAX_WRITER_PREVIEW_SOURCE_BYTES = 32 * 1024 * 1024`（跨所有 Writer preview tab 的原始字节总量）；超过时 `open_writer_preview` 拒绝并显示 `WriterOpenLimitReached`，不创建 tab。
+
+### 2.2 本片交付 vs 不交付（不得混淆）
+
+**本片交付（仅 proposal 冻结后实现才成立）**：
+
+- 一个 Home 可达、有真实 main-window caller 的只读 DOCX/ODT 文本预览标签。
+- 有界输入/预览/内存/错误映射与后台解析票号/陈旧结果保护。
+- create-only、字节保真的 `Save a copy` 路径（不是 Wordcraft export）。
+- 新 `nekooffice-writer` 纯格式 crate 的文件格式/预览端口/Wordcraft 只读 adapter 与 ZIP/XML 预检（前提：主审已批准的 NKO-008 窄决定；W0-T0 登记前 HOLD）。
+- 本地化六语言 slice、状态/流程/布局测试与 Wayland/X11 证据矩阵（主审约定：KWin virtual + Xvfb+bwrap，标注非物理显示/IME）。
+
+**本片明确不交付**：
+
+- 不完成 NKO-401：不做 DOCX/ODT 编辑、in-place Save、样式/查找/打印版式/打印设置/PDF 导出/重开绑定/历史/撤销。
+- **不完成 E-21（只读文件）与 E-22（加密文档）**：标签只读不等同 Word Protected View/Always Open Read-Only/Restrict Editing/Mark as Final/OS 只读状态；加密 DOCX/ODT fail-closed 也不等同密码打开/修改/重试流程；本片不识别、不模拟这些状态，不提供密码输入/解密/恢复/打印预览/Open and Repair。
+- 不完成 NKO-008：不声称 Wordcraft gate 通过，不依赖或宣称 ODT kept 桥接修复已上游/已产品化；不宣称 ODT typed cell 语义或空日期字段显示已解决。
+- 不实现 Wordcraft/ODT/DOCX 写回导出；不把 `Save a copy` 叫作“另存为 DOCX/ODT”或“保存文档”。
+- 不识别/不模拟 Compatibility Mode、Always Open Read-Only、Mark as Final、Protected View/信任文档、Open and Repair、密码输入/解密/恢复/打印/打印预览；不提供 Word Convert/Check Compatibility；不能暗示完整 Word 文档查看。
+- 不涉及 NKO-402/403/404/125/128[DOC]/E-49/E-52/E-56；无公式、无结构化工具、无 Agent 外编、无 OS 打印服务、无 PDF。
+- 不涉及 NKO-116/NKO-120/LOK；不启动任何 LOK worker；不宣称 `ProductionUnlock`、NKO-120、NKO-116 或 G-Isolation。
+- 不支持 `.doc`/`.docm`/`.dotx`/`.ott`、加密/密码文档、宏、嵌入对象、外部关系抓取、图片预览、打印、跨格式转换、Windows/macOS 适配；不提供隐藏文字显示/打印开关。
+- 不创建新 Writer 文档、不做 Writer 模板/新标签快捷键、不做 Writer 命令面板/搜索/回收站/重命名/保存历史。
+- 不改 `nekooffice-docs` 的 `WriterFormat`/`Workspace` 语义（若实现中必须改，先回到设计复审，不自行扩）。
+
+---
+
+## 3. 数据 / API / 状态机 / 错误类型
+
+### 3.1 crate 划分
+
+新增 `crates/nekooffice-writer`（`C/writer`）作为格式/预览域；app 只做 UI/session 组合与平台 port 接线：
+
+```
+crates/nekooffice-writer/
+  Cargo.toml
+  src/lib.rs
+  src/format.rs          # DocFileFormat、leaf 扩展名与界限常量
+  src/preview.rs         # WriterPreview、WriterCodecError、WriterCodecPort、截断、手动 Debug
+  src/zip_preflight.rs   # 仅读 ZIP 中央目录的严格条目/声明解压上限预检（craft-zip）
+  src/wordcraft_codec.rs # 固定 Wordcraft 只读 adapter（已批准 NKO-008 窄前提；含 panic 边界）
+  tests/wordcraft_preview.rs
+  tests/preview_limits.rs
+  tests/security_boundaries.rs
+```
+
+`nekooffice-writer` **不依赖** `nekooffice-localization`、`nekooffice-note`、`nekooffice-storage`、Tauri/NSH 或任何 UI；它只负责纯字节→格式校验→有界预览。所有用户可见文案由 app 的 `MessageId` 映射，错误不携带路径/原始 XML/内容。
+
+#### 3.1.1 精确 API 草案
+
+```rust
+// format.rs
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DocFileFormat { Docx, Odt }
+
+impl DocFileFormat {
+    pub const fn extension(self) -> &'static str; // "docx" | "odt"
+    pub fn from_leaf(name: &str) -> Option<Self>;  // leaf-only, case-insensitive
+    pub fn matches_leaf(self, name: &str) -> bool;
+}
+
+pub const MAX_WRITER_FILE_BYTES: usize = 8_388_608;
+pub const MAX_WRITER_PREVIEW_CHARS: usize = 262_144;
+pub const MAX_WRITER_PREVIEW_TABS: usize = 8;
+pub const MAX_WRITER_PREVIEW_SOURCE_BYTES: usize = 32 * 1024 * 1024;
+// 外层 ZIP 预检（在 Wordcraft 固定解析器限制之上再收紧；见 §4.4）
+pub const MAX_WRITER_ZIP_ENTRIES: u64 = 20_000;
+pub const MAX_WRITER_ZIP_CENTRAL_DIRECTORY_BYTES: u64 = 8_388_608;
+pub const MAX_WRITER_ZIP_NAME_BYTES: u16 = 512;
+pub const MAX_WRITER_ZIP_ENTRY_BYTES: u64 = 64 * 1024 * 1024;
+pub const MAX_WRITER_ZIP_TOTAL_BYTES: u64 = 64 * 1024 * 1024;
+
+// preview.rs
+#[derive(Clone, PartialEq, Eq)]
+pub struct WriterPreview {
+    pub text: String,       // <= MAX_WRITER_PREVIEW_CHARS scalar values
+    pub truncated: bool,
+}
+impl fmt::Debug for WriterPreview { /* 仅 text_len/truncated，绝不打印 text */ }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WriterCodecError {
+    TooLarge,             // 仅输入 >8 MiB 或外层 zip_preflight 条目/中央目录/声明大小限额
+    InvalidDocument,      // 损坏 zip/xml/缺主部件/不支持结构，以及 Wordcraft parser 级限额（ODT Some(Err)/DOCX Limit）
+    PasswordProtected,    // 检测到加密；不尝试密码/decrypt
+    Unsupported,          // 格式/策略拒绝
+    Unavailable,          // adapter 内部失败（含 catch_unwind 的 panic 边界）
+}
+
+pub trait WriterCodecPort: Send + Sync {
+    fn preview(
+        &self,
+        format: DocFileFormat,
+        bytes: &[u8],
+        max_chars: usize,
+    ) -> Result<WriterPreview, WriterCodecError>;
+}
+
+// wordcraft_codec.rs（固定 Wordcraft adapter；只读 API，不提供 write/export）
+pub struct WordcraftCodec;
+
+impl WriterCodecPort for WordcraftCodec {
+    fn preview(&self, format: DocFileFormat, bytes: &[u8], max_chars: usize)
+        -> Result<WriterPreview, WriterCodecError>
+    {
+        // 精确顺序见 §3.1.2；所有解析路径包在
+        // std::panic::catch_unwind(AssertUnwindSafe(...)) 内；panic -> Unavailable。
+        // 1. bytes.len() > MAX_WRITER_FILE_BYTES -> TooLarge
+        // 2. encryption:
+        //    Docx: wordcraft_docx::is_encrypted(bytes)
+        //    Odt:  wordcraft_formats::odt::is_encrypted(bytes)
+        //    true -> PasswordProtected（不调用 decrypt/read_with_password）
+        // 3. zip_preflight::check(bytes)?   // craft_zip::preflight + Archive 虚拟名称/大小
+        // 4. Docx: wordcraft_docx::read(bytes)  -> map_docx_error
+        //    Odt:  wordcraft_formats::import("odt", bytes):
+        //          None -> Unsupported
+        //          Some(Err(_)) -> InvalidDocument（ODT parser 级限额也归此）
+        //          Some(Ok(doc)) -> Ok(doc)
+        // 5. preview_body_text(&doc)（过滤 hidden runs，见 §3.1.3） -> truncate_chars(max_chars)
+        // 6. catch_unwind Err -> Unavailable；不打印/不携带错误字符串或正文
+    }
+}
+```
+
+`truncate_chars` 必须按 `char` 边界截断（不是 byte index），并返回 `truncated`；空文档（或全部正文为隐藏文字）仍返回 `WriterPreview { text: "", truncated: false }`，可打开空预览标签。`WordcraftCodec` 不保存 `wordcraft_doc::Document` 到 app：worker 返回后仅保留 `WriterPreview`；原始字节由 app 为 `Save a copy` 保留。
+
+#### 3.1.2 Wordcraft 实际 API、加密检测与错误映射（review-1 P2-1 / review-2 P2-3 冻结）
+
+实际固定 rev API（`wordcraft` `03aa92e`，craft-libs `c09cc994`）：
+
+- DOCX：`wordcraft_docx::is_encrypted(bytes) -> bool`（`docx/src/lib.rs:21-23`，内部 `cfb_guard` + `craft_docx::is_encrypted`）；`wordcraft_docx::read(bytes) -> Result<wordcraft_doc::Document, DocxError>`（`docx/src/lib.rs:45-47`，转调 `craft_docx::read_with`）。
+- ODT：`wordcraft_formats::odt::is_encrypted(bytes) -> bool` 是 `craft_odf::text::is_encrypted` 的 re-export（`formats/src/odt.rs:12`），检查 ODF manifest 中是否有加密条目；`wordcraft_formats::import("odt", bytes) -> Option<Result<wordcraft_doc::Document, String>>`（`formats/src/lib.rs:125-142`）。**`None` 表示扩展不支持，`Some(Err)` 表示解析失败，`Some(Ok)` 才是文档**；实现不得对 `Option` 直接 `?`，也不得把 `Some(Err(String))` 原文传给 UI/日志。
+- Wordcraft 自身还会在 `read_with` 中检查加密；若 `is_encrypted` 未命中但 `DocxError::PasswordRequired`/`WrongPassword`/`Encryption(_)` 返回，统一映射 `PasswordProtected`，不尝试密码。
+
+`map_docx_error` 冻结为：
+
+| `DocxError` 变体 | `WriterCodecError` |
+|---|---|
+| `Limit(_)` | `InvalidDocument`（parser 级限额不映射 `TooLarge`，见下方 ODT 分类决定） |
+| `PasswordRequired` / `WrongPassword` / `Encryption(_)` | `PasswordProtected` |
+| `Zip(_)` / `MissingPart(_)` / `Xml(_)` / `NotWord(_)` / `NotWordXml` / `MailMerge(_)` / `RadioControls` | `InvalidDocument` |
+
+**限额错误分类（review-2 P2-3，主审已批准）**：`TooLarge` **仅**由输入 8 MiB 上限与 §3.1.2 外层 `zip_preflight` 产生；Wordcraft parser 级限额（ODT `wordcraft_formats::import` 返回 `Some(Err(String))` 的一切内部条目/包累计/XML/资源限额，以及 DOCX `DocxError::Limit(_)`）统一映射 `InvalidDocument`。实现**不得**通过解析错误字符串猜测分类；若未来需要把 ODT parser 限额细分出去，必须先有可区分错误类型，不在本片内自创。
+
+`wordcraft_docx::read`、`wordcraft_formats::import`、加密检测、`preview_body_text` 与截断整体置于 `catch_unwind(AssertUnwindSafe(...))`：展开捕获返回 `WriterCodecError::Unavailable`，不向 UI/log 暴露 panic payload、错误字符串、路径、ZIP entry 或 XML；`blocking` worker 外层 panic 仍由 `WriterOpenFailed` 兜底。
+
+**ZIP 预检（review-2 P1-2 修复，精确 API）**（`zip_preflight.rs`，依赖同一 pin 的 `craft-zip`，不反序列化任何内容）：
+
+1. 先调用 `craft_zip::preflight::preflight(bytes, craft_zip::preflight::Limits { max_entries: MAX_WRITER_ZIP_ENTRIES, max_central_directory_bytes: MAX_WRITER_ZIP_CENTRAL_DIRECTORY_BYTES, max_name_bytes: MAX_WRITER_ZIP_NAME_BYTES })`。`preflight::Error::TooManyEntries` / `CentralDirectoryTooLarge` / `NameTooLong` → `TooLarge`；`preflight::Error::MissingEndRecord` / `AmbiguousEndRecords` / `Invalid(_)` → `InvalidDocument`。此步在任何 ZIP reader 前拒绝歧义 EOCD/异常中央目录/超长名称/超条目。
+2. 再用 `craft_zip::Archive::open(bytes, craft_zip::Limits { max_entries: MAX_WRITER_ZIP_ENTRIES, max_total_bytes: u64::MAX })`（`max_entries` 是 `u64`；`MAX_WRITER_ZIP_ENTRIES` 定义为 `u64`，不做隐式 `usize` 转换）；`Archive::open` 的 `TooManyEntries`/`EntryTooLarge`/`BudgetSpent` → `TooLarge`，`NotZip`/`TooManyEndRecords`/`Entry` → `InvalidDocument`。
+3. 若 `archive.has_duplicate_names()` 为真 → `InvalidDocument`（原始名重复）；遍历 `index in 0..archive.len()`：
+   - `match archive.virtual_entry_name(index)`：`Ok(Some(value))` 继续；`Ok(None)` **必须拒绝**为 `InvalidDocument`（非 UTF-8、路径穿越、空/仅分隔符等虚拟非法名，不得跳过）；`Err(e)` 按 Archive 错误映射。
+   - 虚拟名称去重：`HashSet<String>::insert(value)` 失败 → `InvalidDocument`（覆盖 `a` 与 `/a`/`\a` 等去前导分隔符后的虚拟重名；`..`/绝对路径/非 UTF-8 已在 `None` 拒绝）。
+   - `match archive.virtual_entry_size(index)`：`Ok(Some(declared))` 继续；`Ok(None)`/`Err(e)` 分别 `InvalidDocument`/按错误映射；**不得**用 sanitize 后的名称再查 `declared_size(name)`（那会让 `/word/document.xml` 的原始名查不到并跳过检查）。
+   - `declared > MAX_WRITER_ZIP_ENTRY_BYTES` → `TooLarge`；`let total = total.checked_add(declared).ok_or(TooLarge)?`，若 `total > MAX_WRITER_ZIP_TOTAL_BYTES` → `TooLarge`（溢出也必须 `TooLarge`，不得 wrapping/saturating 后放行）。
+4. 只有预检全部通过才调用 Wordcraft；Wordcraft 固定 parser 的 20,000 条目/256 MiB 单部件/512 MiB（DOCX）或 2 GiB（ODT）总限制仍是第二层防线。前导 `/` 的合法 OPC 名称经 virtual 名称与 `virtual_entry_size` 得到同一真实条目大小，不能被绕过；非 UTF-8/穿越/重名/歧义 EOCD 一律 `InvalidDocument`，超条目/超声明大小/中央目录/名称长度/总和溢出一律 `TooLarge`。
+
+#### 3.1.3 隐藏文字（hidden text）预览策略（review-3 P1-3 冻结）
+
+- **默认不显示隐藏文字**，与 Word 默认屏幕设置（Hidden text 未勾选）一致；不新增“显示隐藏文字”开关、不实现编辑/打印/隐藏文字设置，也不模拟 Word WPS 的显示/打印隐藏文字选项。
+- Wordcraft `Document::plain_text`（`document.rs:368-370` → `TextMode::Plain` → `Paragraph::plain_text`）**不过滤 `CharProps.hidden`，也不过滤 `CharProps.del`（修订删除）**，因此本片**不得直接调用 `Document::plain_text` 作为预览正文**。`WordcraftCodec` 新增 `preview_body_text(&Document) -> String`：沿 `Document.body` 的段落/表格（及现有 plain_text 的对象文本规则）提取正文，逐 run 使用 `run_ranges()` 与 `Document::styles.resolve_char_in(para_style, table_char, props)`（含字符/段落样式解析）判断 `hidden`，跳过 hidden run；区分 `w:webHidden`（Web 布局隐藏，不等于 `w:vanish` 的 `hidden`）与 `w:vanish`/ODT `text:display="none"`/隐藏样式的 `CharProps.hidden`；ODT 隐藏 section（`text:display="none"`）与隐藏 run 同样不进入预览。隐藏段落标记/仅隐藏文字段落按既有段落分隔规则处理，空结果允许。
+- **表格样式 hidden 的 `table_char` 计算（实现提醒，冻结）**：`preview_body_text` 不能只看 run 自身 `CharProps`。进入每个 `Table` 时按与 Wordcraft 私有 `each_anchor_para` 相同的规则计算单元格继承字符：`t.props.style.as_deref().and_then(|id| styles.table_style(id))` 得合并链 `TableStyleProps`；`bands = (style.parts.band_size.unwrap_or(0), style.parts.col_band_size.unwrap_or(0))`；按行/网格列索引（`row.first_grid()`、cell `span()`、`t.cols()`、`t.rows.len()`，跳过 `VMerge::Continue` 或按既有单元格遍历规则处理）调用 `PartSet::of_cell(&t.props.look, bands, (ri, t.rows.len()), (col, span, ncols))`；按 `region.iter()` 的优先级顺序把 `style.part(part).chr` 逐项 `overlay` 到 `CharProps` 得 `table_char`。每段用 `resolve_char_in(p.props.style.as_deref(), table_char.as_ref(), props)` 判断 hidden；嵌套表格在各自层级重新计算内层 `table_char`（不读取私有函数，只复用公开的 `StyleSheet::table_style`/`PartSet::of_cell`/`TableStyleProps`）。fixture 必须覆盖 **table style hidden**（DOCX table style 的 `w:vanish`/条件区 hidden、单元格内可见与隐藏 run 混排；ODT 若 model 可表达 table style hidden 同样覆盖）。
+- **Tracked deletion / 修订策略（冻结）**：`CharProps.del.is_some()` / `resolve_char_in(...).del` 的 tracked deletion run 在预览中**跳过**（连同删除的 inline 对象，按 `final_text` “所有更改已接受”的删除语义）；tracked insertion 按正文显示；不渲染批注/修订标记，不提供接受/拒绝修订或修订视图切换。`preview_body_text` 同时过滤 hidden 与 deleted run；`Save a copy` 始终复制打开时原始字节，保留全部修订与隐藏文字。
+- DOCX 直接 `w:vanish`、样式解析出的 `hidden`、表格样式 hidden、ODT hidden 样式（`style:text-properties text:display="none"` / 隐藏 run）、tracked deletion fixture 都必须有表驱动测试：预览不出现隐藏/删除 canary，可见文字保留；隐藏文字导致截断/空预览的边界分别测试 `truncated`/空预览标签。`Save a copy` 始终复制打开时原始字节，隐藏/删除/修订内容仍在副本中原样保留，不因预览过滤而改变（SHA-256 相等）。
+- `WriterPreviewNotice` 六语言文案增加“隐藏文字/修订删除内容不显示”；不新增 MessageId（仍为 27），见 §5.2；同步 localization contract 测试。
+
+### 3.2 storage 的 target 扩展
+
+现有 `SelectedFileTarget` 只接受 `.md/.mdx` 或 `.tex`。本片新增显式构造器，不改变 `new` 和 `new_tex` 语义：
+
+```rust
+// crates/nekooffice-storage/src/selected_file.rs
+impl SelectedFileTarget {
+    pub fn new_docx(raw: impl Into<OsString>) -> Result<Self, SelectedFileTargetError>;
+    pub fn new_odt(raw: impl Into<OsString>) -> Result<Self, SelectedFileTargetError>;
+}
+```
+
+- 结构校验复用私有 `validate`；只多两个 leaf extension predicate（大小写不敏感 `docx` / `odt`）。
+- `SelectedFileWriteRequest` 仍保持 8 MiB 上限；Writer copy 的原始字节上限与其一致。
+- `SelectedFileWriteOutcome`/`SelectedFilePort` 不改写策略；使用 create-only、baseline 返回值只用于确认创建，不绑定 Writer tab。
+- 不新增平台 adapter；`LinuxSelectedFilePort` 继续负责真实文件创建，输入字节原样写出。
+
+### 3.3 app 状态与视图
+
+在 `apps/nekooffice` 保持现有 `NoteSession` 是唯一 workspace/session 所有者，新增独立 `writer_tabs`，不碰 `tabs`/`tex_tabs`：
+
+```rust
+// writer_session.rs
+pub(crate) struct WriterTabState {
+    pub(crate) display: u64,
+    pub(crate) format: DocFileFormat,
+    pub(crate) leaf: String,            // 原始 leaf（仅用于 title 转义前的预填/格式校验，≤255 bytes）
+    pub(crate) preview: String,         // <= 262,144 scalars
+    pub(crate) truncated: bool,
+    pub(crate) original: Arc<[u8]>,     // <= 8 MiB, exact picked bytes
+}
+// 手动 Debug：仅 display/format/leaf_len/preview(text_len,truncated)/original_len，绝不打印 leaf/title/text/bytes
+
+// note.rs（视图结构）
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TabKind { Note, Tex, Writer }
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct ActiveWriterView {
+    pub open: OpenId,
+    pub display: u64,
+    pub title: String,                  // escape_inventory_display 后的展示值
+    pub format: DocFileFormat,
+    pub preview: String,
+    pub truncated: bool,
+    pub source_bytes_len: usize,
+}
+// 手动 Debug：open/display/title_len/format/preview(text_len,truncated)/source_bytes_len
+
+pub struct NoteView {
+    // existing fields...
+    pub active_writer: Option<ActiveWriterView>,
+}
+```
+
+`NoteSession` 新增：
+
+```rust
+pub(crate) writer_tabs: HashMap<OpenId, WriterTabState>,
+
+impl NoteSession {
+    pub(crate) fn open_writer_preview(
+        &mut self,
+        opened: OpenedWriter, // { title, leaf, format, preview, original }
+    ) -> Result<OpenId, WriterSessionError>;
+
+    pub(crate) fn capture_active_writer_copy(
+        &self,
+    ) -> Result<CapturedWriterCopy, WriterCopyCaptureError>;
+}
+```
+
+`OpenedWriter.leaf` 与 `WriterTabState.leaf` 是同一份经 `last_component` + `DocFileFormat::from_leaf` 校验的原始 leaf；`title` 只由 `escape_inventory_display(OsStr::new(&leaf))` 生成，`capture_active_writer_copy` 必须直接取 `tab.leaf.clone()`，不得从 `title` 还原（`escape_inventory_display` 不可逆）。
+
+`WriterSessionError`：`PromptActive`、`InputPending(OpenId)`、`SequenceExhausted`、`LimitReached`、`OpenRejected(OpenResult)`；`WriterCopyCaptureError`：`NoActiveWriter`、`TabChanged`、`TooLarge`。`open_writer_preview` 必须：
+
+1. `can_begin_open()`（`PromptActive`/`InputPending(open)` -> 对应 `WriterSessionError`）；
+2. `next_identity("writer")` 计算候选 `DocumentId("writer-N")` 和 display 序号（**只计算、不推进** `next_document_seq`/`next_display_number`；失败 `SequenceExhausted` 时不推进）；
+3. 检查 `writer_tabs` 数量/总原始字节上限（超限 `LimitReached`，不计算/不推进序列）；
+4. 在调用 workspace 前检查 `workspace.tabs()` 是否已有候选 `doc_id`（若有 -> `OpenRejected(AlreadyOpen(existing))`，不调用 `open_document`、不改变任何 tab/active/title）；
+5. 调 `workspace.open_document(document_id, title, WriterFormat::Doc)`；
+6. 仅 `OpenResult::Opened(open)` 时 `accept_identity` 并插入 `WriterTabState`；`Activated/AlreadyOpen/FormatConflict/CreationNotAllowed/InputPending/IdentityExhausted` 全部经 §3.6 唯一映射拒绝，且**不创建 tab、不插入 writer_tabs、不推进 `next_document_seq`/`next_display_number`、不改变已有 tab**；
+7. 不创建 `NoteTabState`、`TexTabState`、磁盘映射、save target、history 或 input token；不调用 `bind_save_target`。
+
+`NoteSession` 现有共享方法需接入 Writer：
+
+- `display_for/kind_for/title_kind_for` 查 `writer_tabs`；`kind_for` 返回 `TabKind::Writer`，`title_kind_for` 返回 `Literal`。
+- `view()` 的 tabs 过滤链增加 `writer_tab_view`；`active_writer = writer_active_view(active)`；Writer 的 `TabView`：`dirty=false, input_pending=false, target_bound=false, reconciling=false, revision=0`。
+- `pending_token` 不查 `writer_tabs`（无编辑/无 IME）；`mount_editor`/`check_editor` 对 Writer 返回 `None/StaleEditor`（调用方不会调用）。
+- 关闭 `CloseProgress::Done(closed)` 清理 `writer_tabs.remove(open)`；混合窗口关闭时 Writer clean 无需 prompt，`Workspace` 继续选右邻后左邻或回 Home。
+- 任何 Note/TeX 编辑/保存/搜索/重命名/回收站/保存历史方法因只查 `tabs`/`tex_tabs`，对 Writer 不可用；增加测试证明不能越权。
+
+### 3.4 Open 流程状态机与类型
+
+新增 `apps/nekooffice/src/note/writer_open.rs`、`writer_open_flow.rs`、`writer_open_home.rs`；复用 `NoteUi` 既有 `open_pending`、`open_ticket`、`open_kind`、`open_phase`、`open_status`、`open_error` 以及 `open_disk::OpenKind`/`OpenPhase`：
+
+```rust
+// open_disk/state.rs
+pub(crate) enum OpenKind { MemoryCopy, DiskFile, TexFile, TexFolder, WriterFile }
+pub(crate) enum OpenPhase { Idle, DialogPending, ReadingDisk, ReadingProject, ReadingWriter, ConfirmProject }
+
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct OpenedWriter {
+    pub(crate) title: String,           // escape_inventory_display 展示值
+    pub(crate) leaf: String,            // 原始合法 leaf（非转义）
+    pub(crate) format: DocFileFormat,
+    pub(crate) preview: WriterPreview,
+    pub(crate) original: Arc<[u8]>,
+}
+// 手动 Debug：title_len/leaf_len/format/preview(text_len,truncated)/original_len
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum WriterOpenError {
+    TooLarge,
+    UnsupportedExtension,
+    Unreadable,
+    InvalidDocument,
+    PasswordProtected,
+    Unsupported,
+    StateChanged,
+    Cancelled, // picker cancel uses existing status path; kept explicit for tests
+    TicketExhausted,
+    SequenceExhausted,
+    LimitReached,
+    WorkerFailed,
+    CodecUnavailable,
+}
+```
+
+状态机：
+
+```
+Idle --(Home Open button, guards pass)--> DialogPending
+DialogPending --(picker cancel)--> Idle (WriterOpenCancelled, no tab)
+DialogPending --(state changed)--> Idle (WriterOpenStateChanged, no tab)
+DialogPending --(file selected, valid leaf/size)--> ReadingWriter (worker ticket)
+DialogPending --(invalid/too large/unreadable)--> Idle (error, no tab)
+ReadingWriter --(worker success, ticket/state current)--> Idle + new Writer tab
+ReadingWriter --(worker error/panic)--> Idle (WriterOpenFailed/Invalid/Password, no tab)
+ReadingWriter --(state changed/late ticket)--> Idle (silent drop, no tab, no overwrite)
+ReadingWriter --(open limit reached)--> Idle (WriterOpenLimitReached, no tab)
+```
+
+- `begin_open_writer_pick` 守卫与 TeX open 一致：`trash_reservation_active/trash_panel_busy`、`prompt_live`、`history_restore_pending`、`open_pending`、`save_copy_pending`、`save_pending`、Home panel、`can_begin_open`（PromptActive/InputPending）；`open_ticket.checked_add(1)` 溢出显示 `WriterOpenExhausted`，不推进 ticket。
+- picker 使用 `FilePickRequest::new(false, 1).filter(FileFilter::new("DOCX/ODT", ["docx","odt"])).max_size(MAX_WRITER_FILE_BYTES as u64)`；`PickedFile` status 先于扩展名/长度校验，`PickedStatus::TooLarge` 映射 `WriterOpenTooLarge`；leaf 由 `last_component(&picked.name)` 取得（`/` 与 `\` 均切分，复用 `tex_open` 语义），校验 raw leaf 非空/≤255 bytes/无 NUL 且 `DocFileFormat::from_leaf` 命中（否则 `WriterOpenUnsupported`）；原始 leaf 保留到 `OpenedWriter.leaf`，展示 title 由 `escape_inventory_display(OsStr::new(&leaf))` 单独生成；不得将 title 用于目标扩展名校验或保存预填。
+- 解析必须在 `blocking` worker（与 save/copy 同类）执行，不在 UI 线程执行 `wordcraft_docx::read`/`wordcraft_formats::import`；worker 只传 ticket + bytes + format 的不可变副本，返回 `Result<WriterPreview, WriterCodecError>`；`blocking` 返回错误（panic）映射 `WriterOpenFailed`。`WriterCodecPort` 自身也用 `catch_unwind` 给 direct-call 测试提供有限错误，见 §3.1.2。
+- worker 返回后再次核对 `ticket`、`open_pending`、`open_kind == WriterFile`、`open_phase == ReadingWriter`、Home active、无 prompt/panel/trash/save/open-copy pending；否则静默丢弃。没有“后台已创建 tab”副作用。
+- 不承诺能中断已开始的 in-process ZIP/XML 解析（Wordcraft API 没有 CancelFlag）；取消仅覆盖 picker、状态变化丢弃晚到结果和后续不再启动 worker；这是本片明确的取消语义与残余风险。
+
+### 3.5 Save a copy 流程状态机与类型
+
+新增 `apps/nekooffice/src/note/writer_copy.rs`（纯协议/映射/测试）和 `writer_copy_flow.rs`（UI/worker 编排）、`writer_copy_view.rs`（按钮与反馈）：
+
+```rust
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct CapturedWriterCopy {
+    pub(crate) open: OpenId,
+    pub(crate) display: u64,
+    pub(crate) format: DocFileFormat,
+    pub(crate) leaf: String,            // 直接来自 WriterTabState.leaf 的原始 leaf
+    pub(crate) bytes: Arc<[u8]>,        // exact original bytes, <= MAX_WRITER_FILE_BYTES（廉价快照）
+}
+// 手动 Debug：open/display/format/leaf_len/bytes_len，不打印 leaf/bytes
+
+#[derive(Clone)]
+pub(crate) struct WriterCopyContext {
+    pub(crate) ticket: u64,
+    pub(crate) captured: CapturedWriterCopy,
+    pub(crate) target: Option<SelectedFileTarget>,
+    pub(crate) invalidated: bool,
+}
+// 手动 Debug：ticket/captured(lengths)/target(summary Debug)/invalidated，不打印原文/字节
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum WriterCopyPhase { Idle, DialogPending, WorkerRunning, Result }
+
+// 独立于 Note/TeX 的 Writer copy 反馈通道，避免 save_status/save_error 跨类型残留。
+#[derive(Clone, Copy)]
+pub(crate) struct WriterCopyUi {
+    pub(crate) phase: Signal<WriterCopyPhase>,
+    pub(crate) status: Signal<Option<MessageId>>,
+    pub(crate) error: Signal<Option<MessageId>>,
+    pub(crate) context: Stored<Option<WriterCopyContext>>,
+    pub(crate) ticket: Signal<Option<u64>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum WriterCopyFeedback {
+    Status(MessageId),
+    Error(MessageId),
+}
+```
+
+选定的反馈/生命周期方案是**独立 WriterCopyUi + 共享门禁**，而不是复用 `save_status`/`save_error`：`NoteUi` 只新增 `writer_copy: Stored<WriterCopyUi>`（与现有 `tex_copy` 同型），内部 `phase/status/error/context/ticket` 归 Writer copy 所有；`save_pending()/save_pending_untracked()`、`save_disabled_reason*` 的 `copy_pending`、`save_close_blocked()` 与 `escape_owners.save_pending` 都把 `writer_copy_pending()` 并入共享守卫。`clear_save_result()`（非 pending 时）和 `finish_save_result()` 调用 `clear_writer_copy_result()`；`begin_writer_copy()` 先调用 `clear_save_result()` 清掉旧 Note/TeX/Writer 结果再开新流；`finish_writer_copy_result()` 只写 WriterCopyUi 并清 `close_blocked`，不清 Note/TeX 的工作区状态。这样切换回 Note/TeX 不会看到上一条 Writer copy 文案，Writer 面板也不会看到旧 Note/TeX 保存状态。
+
+流程：
+
+```
+Idle --(Save a copy button, active Writer clean, guards pass)--> DialogPending
+DialogPending --(picker cancel Ok(None))--> Result(Status WriterCopyCancelled)
+DialogPending --(dialog Err / invalidated / state changed)--> Result(Error WriterCopyNotStarted)
+DialogPending --(invalid target/extension/too large/request error)--> Result(Error WriterCopyWrongType/WriterCopyNotStarted)
+DialogPending --(lease busy)--> Result(Error WriterCopyBlocked)
+DialogPending --(target valid, lease acquired)--> WorkerRunning (SelectedFilePort create-only)
+WorkerRunning --(Created/baseline)--> Result(Status WriterCopySaved)
+WorkerRunning --(TargetExists)--> Result(Error WriterCopyExists)
+WorkerRunning --(Cancelled)--> Result(Status WriterCopyCancelled)
+WorkerRunning --(Unconfirmed/None/worker panic/ticket mismatch)--> Result(Error WriterCopyUnknown)
+WorkerRunning --(TargetConflict/Failed/PermissionDenied/ParentMissing/ParentNotDirectory/UnsafePath/Unsupported/Unavailable)--> Result(Error WriterCopyNotCreated)
+WorkerRunning --(matching result but tab/context changed)--> Result(Error WriterCopyStale)
+DialogPending/WorkerRunning --(close/window close)--> dialog invalidated if pending; worker blocks close until settled
+late dialog/worker (not matching active ticket/context) --> silent drop; no second write; no state mutation
+```
+
+- `capture_active_writer_copy` 只允许 active tab 是 Writer 且 snapshot format=`WriterFormat::Doc`、clean、无 reconciling、`writer_tabs` 存在、原始字节 ≤ 限额；捕获 `WriterTabState.original` 的 `Arc<[u8]>` 克隆（不复制字节），`leaf = tab.leaf.clone()`；不修改 revision、dirty、target。
+- `SelectedFileTarget::new_docx/new_odt` 依据 `captured.format` 选择；`UnsupportedExtension` 映射 `WriterCopyWrongType`，其他结构错误映射 `WriterCopyNotStarted`；若构造器返回后 `format.matches_leaf(target.leaf_str())` 为假（防御）仍是 `WriterCopyWrongType`；不启动 worker、不写文件。
+- 共享 `FileWorkerLease`（现有 `note_file_lease`）获取失败映射 `WriterCopyBlocked`，绝不与 Note/TeX 写并发。
+- **`Arc<[u8]>` → `Vec<u8>` 的转换与费用（冻结）**：`CapturedWriterCopy.bytes` 保持 `Arc<[u8]>` 以便捕获零拷贝；在对话框成功、target 校验与 lease 获取成功后，仅做一次 `let request_bytes: Vec<u8> = captured.bytes.as_ref().to_vec();`，把该 `Vec<u8>` 传给 `SelectedFileWriteRequest::new(target, request_bytes, ticket)`。费用为一次 ≤8 MiB 的分配+复制（只在真正启动写 worker 前发生；对话框取消/预检失败/lease busy 不复制），`request` move 进 worker 后由 worker/port 持有并随 worker 结束 drop；不额外修改 storage API、不把 Arc 直接当 Vec。
+- `SelectedFileWriteRequest::new(target, request_bytes, ticket)` 强制 8 MiB 上限；`SelectedFilePort::write_new_file_with_baseline` 在 blocking worker 执行。`CancelFlag` 语义冻结为与现有 TeX copy 一致：worker 内使用局部 `let cancel = CancelFlag::new()`，**没有 UI 取消按钮、没有 context 取消操作、没有强杀**；正常 UI/context 永远不会置位 cancel，只有 fake/scripted port 或 port 内部动作可能返回 `Cancelled`。picker 取消是真实取消路径，走 `WriterCopyCancelled`。
+- `SelectedFileCreation` 映射为唯一结果（详见 §3.6）：`created_baseline().is_some()` -> `WriterCopySaved`；`not_created_outcome()` 按 §3.6 表逐变体映射；worker 返回 ticket 不匹配/`blocking` Err/panic/`SelectedFileCreation` 畸形 -> `WriterCopyUnknown`（不写第二次、不重试）；**仅当结果对应当前 ticket/phase，但当前 active tab/Writer context 已改变（例如关闭/替换后防御性晚到）** -> `WriterCopyStale`；上下文已完全不属于当前操作时静默丢弃。
+- 不复用 `SavePhase` 作为 Writer 状态（`save_phase` 继续只服务 Note/TeX）；但 `writer_copy_pending()` 纳入 `save_pending`/`save_close_blocked`/`copy_pending` 守卫，`save_close_blocked` 在 Writer dialog pending 时调用 `invalidate_writer_copy_dialog()`，worker running 时阻塞关闭直到 worker settle；`finish_writer_copy_result` 清理 `close_blocked`。
+- 不调用 `nekooffice_docs::Workspace::begin_save/complete_save`；不会创建 `SaveTicket`/`SaveTargetId` 绑定，不改变 `saved_revision`，不进入保存历史/回收站。
+- 不调用 Wordcraft `write`/`export`，因此不依赖 `odt-kept-bridge.diff`；`Save a copy` 写出与输入 byte-for-byte 相同的原始文件字节（SHA-256 相等）。
+
+### 3.6 错误 → MessageId 映射（单一冻结，无“or”）
+
+**Open 映射**
+
+| 错误源 | 变体 | MessageId |
+|---|---|---|
+| open | `TooLarge` (picker/status/bytes/外层 `zip_preflight`) | `WriterOpenTooLarge` |
+| open | `UnsupportedExtension`（含非法 leaf/扩展名） | `WriterOpenUnsupported` |
+| open | `Unreadable`（picker status/IO） | `WriterOpenFailed` |
+| open | `InvalidDocument` | `WriterOpenInvalid` |
+| open | `PasswordProtected` | `WriterOpenPasswordProtected` |
+| open | `Unsupported` / `CodecUnavailable` | `WriterOpenFailed` |
+| open | `StateChanged` | `WriterOpenStateChanged` |
+| open | `TicketExhausted`/`SequenceExhausted` | `WriterOpenExhausted` |
+| open | `LimitReached` | `WriterOpenLimitReached` |
+| open | `WorkerFailed` / codec worker panic | `WriterOpenFailed` |
+| open | `Cancelled`（picker cancel） | `WriterOpenCancelled`（status 通道） |
+| open（`open_writer_preview`） | `WriterSessionError::PromptActive` | `WriterOpenError::StateChanged` -> `WriterOpenStateChanged`（不建 tab/不推进序列） |
+| open（`open_writer_preview`） | `WriterSessionError::InputPending(_)` | `WriterOpenError::StateChanged` -> `WriterOpenStateChanged`（不建 tab/不推进序列） |
+| open（`open_writer_preview`） | `WriterSessionError::SequenceExhausted` | `WriterOpenError::SequenceExhausted` -> `WriterOpenExhausted`（不建 tab/不推进序列） |
+| open（`open_writer_preview`） | `WriterSessionError::LimitReached` | `WriterOpenError::LimitReached` -> `WriterOpenLimitReached`（不建 tab/不推进序列） |
+| open（`open_writer_preview`） | `WriterSessionError::OpenRejected(OpenResult::Opened(_))`（防御性不变量） | `WriterOpenError::WorkerFailed` -> `WriterOpenFailed`（不建 tab/不推进序列） |
+| open（`open_writer_preview`） | `WriterSessionError::OpenRejected(OpenResult::Activated(_))` / `AlreadyOpen(_)` / `FormatConflict(_,_,_)` / `InputPending(_)` | `WriterOpenError::StateChanged` -> `WriterOpenStateChanged`（不建 tab/不推进序列/不修改已有 tab） |
+| open（`open_writer_preview`） | `WriterSessionError::OpenRejected(OpenResult::CreationNotAllowed(_))` | `WriterOpenError::Unsupported` -> `WriterOpenFailed`（不建 tab/不推进序列） |
+| open（`open_writer_preview`） | `WriterSessionError::OpenRejected(OpenResult::IdentityExhausted)` | `WriterOpenError::SequenceExhausted` -> `WriterOpenExhausted`（不建 tab/不推进序列） |
+
+**Save a copy 映射（每个源/变体唯一）**
+
+| 阶段/错误源 | 变体/条件 | MessageId / 通道 |
+|---|---|---|
+| capture | `NoActiveWriter` / `TabChanged` / `TooLarge` | `WriterCopyNotStarted`（Error；不启动 dialog/worker） |
+| dialog | picker `Ok(None)` | `WriterCopyCancelled`（Status；无文件） |
+| dialog | picker `Err(_)` / `context.invalidated` / state changed | `WriterCopyNotStarted`（Error；无文件） |
+| target | `SelectedFileTargetError::UnsupportedExtension` 或格式不匹配 | `WriterCopyWrongType`（Error；无文件） |
+| target | 其余 `SelectedFileTargetError`（`Empty/NulByte/Relative/RootPath/TrailingSeparator/EmptySegment/CurrentDirectory/ParentDirectory/LeafTooLong/InvalidLeafEncoding`） | `WriterCopyNotStarted`（Error；无文件） |
+| request | `SelectedFileWriteRequestError::BytesTooLong` / `ZeroAttempt` | `WriterCopyNotStarted`（Error；无文件） |
+| ticket | `checked_add` 溢出 | `WriterCopyNotStarted`（Error；无文件） |
+| lease/guard | `FileWorkerLease::acquire` 失败或共享 guard 阻断 | `WriterCopyBlocked`（Error；无文件） |
+| worker | `SelectedFileCreation::created_baseline().is_some()` | `WriterCopySaved`（Status） |
+| worker | `SelectedFileWriteOutcome::TargetExists` | `WriterCopyExists`（Error） |
+| worker | `SelectedFileWriteOutcome::Cancelled` | `WriterCopyCancelled`（Status） |
+| worker | `SelectedFileWriteOutcome::Unconfirmed` / `Created`（构造器归一为 Unconfirmed）/ 畸形 Creation | `WriterCopyUnknown`（Error） |
+| worker | `SelectedFileWriteOutcome::TargetConflict` / `Failed` / `ParentMissing` / `ParentNotDirectory` / `UnsafePath` / `PermissionDenied` / `Unsupported` / `Unavailable` | `WriterCopyNotCreated`（Error） |
+| worker | `blocking` join Err/panic、返回 ticket 不匹配 | `WriterCopyUnknown`（Error；不再写/不重试） |
+| worker | 当前 ticket/phase 匹配但 active tab/context 已改变 | `WriterCopyStale`（Error；不重试） |
+| late | 不属于当前 ticket/phase/context 的 dialog/worker 回答 | 静默丢弃（不产生反馈、不写） |
+
+错误类型必须是有限枚举；不得把 Wordcraft/String、OS path、XML 内容、zip entry 名或原始 errno 文本传给 UI/log。所有保留 `Debug` 的 Writer 类型必须手动实现安全摘要（见 §4.3）：`WriterPreview`、`OpenedWriter`、`ActiveWriterView`、`WriterTabState`、`CapturedWriterCopy`、`WriterCopyContext` 只显示长度/flags/枚举，不打印正文、title/leaf 原文或原始字节；`PartialEq/Eq` 仅用于内部状态比较。
+
+### 3.7 共享 UI 守卫接入（必须覆盖，不得让 Writer 漂入 Note/TeX）
+
+- `note.rs`：`TabKind::Writer`；`PromptView.kind` 可携带 Writer（防御性，但 Writer clean 正常不产生 prompt）；`NoteView.active_writer`。
+- `note_session_view.rs`：`display_for/kind_for/title_kind_for` 增加 Writer；新增 `writer_tab_view`/`writer_active_view`。
+- `note_session.rs`：`writer_tabs` 字段/初始化；`view()` tabs filter + active_writer；`mount_editor`/`pending_token` 不匹配 Writer；关闭清理 Writer（由新 `writer_session.rs` 方法或一行清理）；为保持 ≤400 行，**把现有 `pending_token`/`mount_editor`/`active_pending`/`check_editor`（约 55 行）移到新 `note_session_editor.rs`**，不改变行为，再在原文件加 Writer 字段/分支。
+- `note_ui_sync.rs`：`has_active_document` 包含 `active_writer`；`sync()`/`restore_editor_text` 对 active Writer 给空编辑内容（不把 preview 当 Note 编辑正文）；新增 `active_writer_untracked`/`active_non_note_untracked`。
+- `note_editor.rs`：`document_panel` 增加 `when(active_writer.is_some(), writer_preview_view::document_panel)`；Note/TeX 面板不变。
+- `note_tabs.rs`：`focus_active_tab_or_page` 的 active_open 加 `active_writer`；`note_tabs_chip` 继续共享 title/close 文本（`Literal` 已支持）。
+- `note_commands.rs` / `note_window.rs`：Writer active 时按 TeX 同样阻止 Note-only 新标签/搜索/命令面板（或只允许 Close/Cycle；冻结为：`NewMd`/`SearchTabs`/命令面板快捷键在 Writer active 时被忽略；`Save` 快捷键不触发 Note save；`CloseTab`/Ctrl+W/Ctrl+Tab/Ctrl+Shift+Tab 仍可用）；`note_window.rs` 的 palette shortcut guard 用 `active_non_note_untracked`。
+- `note_close_prompt.rs`：`CloseProgress::Done` 清理 `writer_tabs`；Writer 始终 clean 不产生 prompt；`note_close_prompt` 的 Tex/Writer 分支防御性处理（不暴露 Note 保存选项）。
+- `tex_project_flow.rs`：`view_blocks_open` 把 active Writer 视为占用（避免 Writer active 时从 Home 发起 folder open 绕过）；Writer 的 open flow 同样使用 `open_pending`/`save_pending` 守卫。
+- `note_ui.rs`：只新增 `pub(crate) writer_copy: Stored<WriterCopyUi>`（及 `WriterCopyUi::new()` 初始化），内部信号/上下文由 `writer_copy.rs` 拥有；与 `tex_copy` 同型的独立反馈通道，不新增一堆顶层 Writer 专属信号，不占用 Note/TeX `save_status/save_error`。
+- `note_save/view.rs`：`save_pending()/save_pending_untracked()` 包含 `writer_copy_pending()`；`save_disabled_reason*` 的 `copy_pending` 包含 `writer_copy_pending()`；`clear_save_result()` 在非 pending 时调用 `clear_writer_copy_result()`；`finish_save_result()` 在设置 Note/TeX 结果前调用 `clear_writer_copy_result()`。`note_save/flow.rs`：`save_close_blocked` 在 Writer dialog pending 时调用 `invalidate_writer_copy_dialog()`（worker running 只阻塞、不 invalidate），并继续设置 `CloseBlocked::SaveInFlight`。
+- `open_flow_view.rs`：Home 增加 `writer_open_home::open_writer_button(note)`；reading 条件从 `ReadingDisk | ReadingProject` 扩展为 `ReadingDisk | ReadingProject | ReadingWriter`；`text` 闭包按 `open_kind == Some(OpenKind::WriterFile)` 调用 `writer_open_home::reading_text` / `writer_open_home::pending_text`，其他 kind 仍调用 `tex_open_home::*`；**不修改 `tex_open_home.rs`**（避免把 Writer 文案塞进 TeX 文件）。`note-home-notice` 的文案调整仅限避免误导 Writer 状态；尽量只改必要几行。
+- `startup_migration/wiring.rs` / `app.rs`：不新增 AppProps 字段；`NoteFilePorts::new` 默认构造 `Arc::new(WordcraftCodec)`（已批准前提；W0-T0 登记前不落地）；`NoteFilePorts` 新增 `writer_codec: Arc<dyn WriterCodecPort>` 及 `with_writer_codec_port` 测试注入；真实 main 走默认 codec。
+
+### 3.8 NKO-008 窄范围前提与依赖来源（已批准前提；W0-T0 实现 HOLD）
+
+**主审已批准的 NKO-008 窄决定（前提，不得重新描述为“待决定”）**：
+
+- 允许且仅允许 `WordcraftCodec` 使用固定 rev 的 Wordcraft 做**只读 DOCX/ODT 纯文本预览**，用于本片；不允许 Wordcraft 编辑、写回、导出、排版打印或替代 LOK；不完成 NKO-008 full gate，不满足 NKO-401，不宣称 typed cell/空日期/ODT kept 修复已解决。
+- 精确来源：
+  - Wordcraft `https://github.com/storytold/wordcraft` rev `03aa92e062aef3b340476a6aca43a7f24d775e37`，只取 `wordcraft-doc`、`wordcraft-docx`、`wordcraft-formats`（版本 `0.22.0`，`version = "=0.22.0"`）。
+  - craft-libs `https://github.com/storytold/craft-libs` rev `c09cc994ba803972cbf7ae7f0c911035a6f43ce4`（版本 `=0.1.0`；由 Wordcraft 的 workspace 依赖固定；若为 §3.1.2 的 ZIP 预检直接依赖，则同样固定此 rev 的 `craft-zip`）。
+  - craft-i18n `https://github.com/storytold/craft-i18n` rev `02f5956811881daad9ea25c87501671b1e140a97`（数据来源 pin；`wordcraft-doc/docx/formats` 读取闭包不依赖其构建时数据；若构建闭包意外要求 `CRAFT_I18N_DIR`，必须使用此精确 rev 的仓内只读副本并在 W0-T0 失败关闭，禁止联网抓取）。
+- **Cargo 来源方案（冻结）**：
+  1. 由 root/integration owner 在根 `Cargo.toml` 的 `[workspace.dependencies]` 或 `crates/nekooffice-writer/Cargo.toml` 使用固定 git 依赖（`git = "https://github.com/storytold/wordcraft", rev = "03aa92e…", version = "=0.22.0"`）；craft crates 通过 Wordcraft 固定 workspace 继承解析到 `c09cc994…`；若直接声明 `craft-zip` 用于预检，也必须是 `git = "https://github.com/storytold/craft-libs", rev = "c09cc994…", version = "=0.1.0"`。
+  2. 根 `Cargo.lock`（仅 root owner 修改）必须记录上述 `git+https://github.com/storytold/wordcraft?rev=03aa92e…#03aa92e…` / `git+https://github.com/storytold/craft-libs?rev=c09cc994…#c09cc994…` 源；不得出现 `path+file://.../references/nekooffice/...`、不得用 `[patch]` 改写到 `references/nekooffice/`，不得复制 `spikes/nekooffice-wordcraft/Cargo.toml` 的 path 依赖写法。
+  3. 离线构建要求：W0-T0 必须在仓库内准备**仓库自有、可审计的 Cargo 离线缓存**（独立的 `CARGO_HOME`，含两 rev 的 git db/checkout 与 lock 所需 registry crates；记录来源镜像/归档清单与 SHA；不写 host `~/.cargo`），并用 `CARGO_HOME=<repo-owned-cache> cargo test/build --manifest-path ... --locked --offline` 验证；不得在 manifest/config/脚本中引用 `references/nekooffice/` 作为产品构建输入。现有 `references/nekooffice/.spike-wordcraft/cargo-home` 只作为已存在证据来源，可经批准流程复制到仓库自有缓存，不能直接作为构建路径。
+  4. W0-T0 仍必须由主审另批（依赖文件、`Cargo.lock`、缓存准备、`workspace_metadata` 夹具更新一起 review），在此之前所有 W0 实现保持 HOLD；未获批不得留下无 caller adapter。
+- 禁止：`references/nekooffice/` path 依赖；Wordcraft `write`/`export` API；`decrypt`/`read_with_password`；从 Wordcraft panic/字符串输出正文或路径；把 `odt-kept-bridge.diff` 当作本片依赖。
+
+---
+
+## 4. 安全边界
+
+### 4.1 输入边界
+
+- 只通过用户主动点击 Home 按钮 + 原生 picker 得到**单个** `PickedFile`；不接受路径参数、命令行打开、启动恢复、拖拽、剪贴板、网络 URL、目录扫描或任意文件浏览器输入。
+- 只接受 leaf `.docx`/`.odt`（ASCII 大小写不敏感）；拒绝 `.doc`/`.docm`/`.dotm`/`.dotx`/`.ott`/`.odt.txt`/目录/无扩展名；扩展名检查在字节解析前；`PickedStatus::Read`/`TooLarge`/其它状态优先映射。
+- 输入字节上限 `8_388_608`（与 `MAX_SELECTED_FILE_BYTES` 同值）；picker `max_size` 和 codec/worker 双重检查，声明长度与实际 bytes 长度都检查。`nekooffice-writer` 在调用 Wordcraft 前用固定 `craft-zip` 只读中央目录预检：条目 ≤20,000、单条目声明解压 ≤64 MiB、全部声明解压总和 ≤64 MiB（§4.4）；Wordcraft 固定 rev 的 20,000 条目/256 MiB 单部件/512 MiB（DOCX）或 2 GiB（ODT）总限制继续作为第二层防线。超限输入不进入解析。
+- 加密/密码保护文档在解析前按格式分别识别并拒绝（不尝试密码、不调用 `decrypt`/`read_with_password`）：DOCX 用 `wordcraft_docx::is_encrypted(bytes)`，ODT 用 `wordcraft_formats::odt::is_encrypted(bytes)`；`read`/`import` 若仍返回加密错误也映射 `PasswordProtected`。检测失败则按 `InvalidDocument`/`Unsupported` fail-closed，不继续猜测。
+- 不信任格式 sniff 结果：按选择器得到的显式 `DocFileFormat` 调用对应 reader；若 reader 拒绝则拒绝，不 fallback 到另一格式，不把异常文本当内容。
+
+### 4.2 解析/资源边界
+
+- 解析只在阻塞 worker 线程（`blocking`）执行；UI 线程不执行 ZIP/XML 解析、不读取文件系统、不等待潜在慢解析；worker 不可取消时由 ticket/phase 丢弃迟到结果；不抱“已取消但仍在解析”的假承诺。
+- 只使用固定 Wordcraft 纯库只读 API（`wordcraft_docx::is_encrypted`/`wordcraft_docx::read`、`wordcraft_formats::odt::is_encrypted`/`wordcraft_formats::import("odt", ...)`）；不调用 LOK/系统 LibreOffice/TeX/外部进程/网络/系统打印；不展开宏、不执行脚本、不跟随 external relations、不提取图片/嵌入对象到磁盘、不写临时文件。`wordcraft_docx::read` 使用默认 `ReadOptions`（`chunks: None`），altChunk 不导入；`wordcraft_docx`/`wordcraft_formats` 的读取闭包经源码/依赖扫描无 `std::fs` 写、`std::process`、`std::net`、`Command`、临时文件 API（§7.3）。
+- ZIP 预检先用 `craft_zip::preflight::preflight` 再按索引读虚拟名称/声明大小（§3.1.2），不分配解压缓冲区；Wordcraft 解析器自身限制（§4.4）仍生效。`WriterCodecPort::preview` 的解析与 `preview_body_text` 整体由 `catch_unwind` 转为 `WriterCodecError::Unavailable`，worker 外层 panic 仍转 `WriterOpenFailed`；不可信输入不得触发 `unwrap`/`expect`。
+- 不保留 Wordcraft `Document` 在 tab/UI；worker 仅返回截断后的 `String`，模型在 worker 结束时 drop；同时限制预览字符数 262,144、总 Writer tab 数 8、总原始字节 32 MiB，避免无界内存/视图快照。
+- 每个 Writer tab 只在内存保留原始 bytes 和截断预览；无磁盘缓存、无临时文件、无关闭后残留；关闭即 drop；不写 native JSON/设置/日志内容。
+
+### 4.3 输出/保存边界
+
+- `Save a copy` 只调用现有 create-only `SelectedFilePort`；目标必须经 `SelectedFileTarget::new_docx/new_odt` 校验为绝对单文件、无 NUL、无 `.`/`..`/空段、leaf ≤255 bytes、扩展名与源格式一致；不覆盖已有目标、不创建父目录、不跟随链接。默认 prefill 使用 `WriterTabState.leaf` 的原始 leaf，展示标题只用 `escape_inventory_display`；不得把转义标题或 raw path 写日志。
+- 写入字节是打开时捕获的 `Arc<[u8]>` 原始副本（与源文件 byte-for-byte 相等）；在启动 worker 前一次性转成 `Vec<u8>`（≤8 MiB 临时复制，见 §3.5），不经过 Wordcraft 写回逻辑；不修改源文件、不改变源 hash、不写临时/历史/回收站；不把副本绑定为 tab target。
+- `SelectedFilePort` 返回 `TargetExists` 时绝不覆盖；`Unconfirmed` 不得宣称成功，显示 `WriterCopyUnknown` 并保留 `WriterCopyUi` 的 `Result` 状态（不占用 Note/TeX `save_phase`）；不把未知结果转换成成功/自动重试。
+- 共享 `FileWorkerLease` 与 `save_pending`/`save_close_blocked` 门禁保证同一时间只有 Note/TeX/Writer 一个写任务；`WriterCopyUi` 独立保存 Writer copy 状态，`save_phase` 仍只服务 Note/TeX；close/window close 在 dialog pending 时使 dialog 失效，在 worker running 时阻塞；迟到 dialog/worker 结果只能无副作用丢弃。
+- 不暴露路径/文件名/错误细节到日志；标题使用 `escape_inventory_display`；`WriterPreview`、`OpenedWriter`、`ActiveWriterView`、`WriterTabState`、`CapturedWriterCopy`、`WriterCopyContext` 手动实现 `Debug`，只打印长度/flags/枚举，不打印正文、title/leaf 或原始字节（§7.1 Debug 脱敏测试）。
+- `CancelFlag` 只存在于 worker 局部的 `SelectedFilePort::write_new_file_with_baseline` 调用中，没有 UI/context 取消接口；picker 取消不启动 worker；worker 运行中关闭请求被阻塞直到 settle；不假装可中断写入。
+
+### 4.4 主审已接受的“主进程只读窄例外”与冻结界限（review-1 P1-3）
+
+**主审已接受的窄例外（逐字冻结）**：
+
+> 本片的 Wordcraft 只读解析运行在 NekoOffice 主进程的 blocking worker 线程中，**不是 §3.9 隔离**，不是独立 OS process/worker sandbox，**不宣称 NKO-120、E-69、G-Isolation 或 `ProductionUnlock` 通过**，也不能作为它们或任何不可信文档隔离的替代证据。此窄例外仅覆盖“真实主窗口 Home 按钮 → 原生 picker 显式选择单个 ≤8 MiB `.docx`/`.odt` → 只读纯文本预览 → 原字节 create-only Save a copy”，仅限内存解析；**在完整产品化（包括 Writer 编辑、任何保存/导出、后台/启动/恢复自动打开、其他文档来源或对外发布该能力）之前必须迁移到独立预览 worker sandbox（独立进程边界、可强制终止、资源监督与失败隔离）**，迁移设计/验证是后续前置，不是本片交付。解析过程严格禁止：宏/VBA 执行、脚本执行、外部关系（external relationships）抓取、网络访问、子进程启动、临时文件写入、任何磁盘写入、嵌入对象/媒体提取或执行；解析只在内存中产生有限纯文本。
+
+**冻结的 DOCX/ODT 条目、解压、XML、输入与字符上限**（数值与 enforcement 位置）：
+
+| 项目 | 冻结上限/行为 | enforcement / 固定 rev 依据 |
+|---|---|---|
+| 输入文件 | `MAX_WRITER_FILE_BYTES = 8_388_608` bytes；`file.len` 与 `bytes.len()` 都检查，超出 `TooLarge` | picker `max_size(8_388_608)` + `nekooffice-writer::WordcraftCodec` 在任何解析前；超限不可进入 ZIP/XML |
+| 外层 ZIP 预检（DOCX/ODT 共用） | `craft_zip::preflight`：入口 `max_entries=20_000`、`max_central_directory_bytes=8_388_608`、`max_name_bytes=512`；`Archive` 虚拟名称去重，`virtual_entry_name(i)==None` 拒绝；`virtual_entry_size(i)` 单条目声明 ≤64 MiB、总和 `checked_add` ≤64 MiB；`preflight` 的 `TooManyEntries`/`CentralDirectoryTooLarge`/`NameTooLong` 与大小/总和溢出 → `TooLarge`；`MissingEndRecord`/`AmbiguousEndRecords`/`Invalid`、非 UTF-8/穿越/重复/非法虚拟名 → `InvalidDocument`；声明与实际不符由 Wordcraft 读取拒绝为有限错误 | `nekooffice-writer::zip_preflight`，使用固定 `craft-zip` c09cc994：先 `craft_zip::preflight::preflight`（不读取 reader），再 `Archive::open` 按索引 `virtual_entry_name`/`virtual_entry_size`（不再按 sanitize 名查 `declared_size`），不展开/解压任何条目；详见 §3.1.2 |
+| DOCX 固定 parser 第二层 | 条目 ≤20,000；单 part ≤256 MiB；全部解压 parts ≤512 MiB（非 wasm 构建） | `wordcraft_docx::read` → `craft_docx::read_with`（`wordcraft` 03aa92e + craft-libs c09cc994，`package.rs` `MAX_ENTRIES/MAX_PART/MAX_TOTAL`）；超限 `DocxError::Limit` → `InvalidDocument`（parser 级限额分类） |
+| DOCX XML 第二层 | 元素嵌套 `MAX_DEPTH=256`（parser 以 `max_depth=MAX_DEPTH+1` 计数并拒绝超深）；每元素属性 ≤1024；单次解析元素 ≤8,000,000；整次读取元素累计 ≤16,000,000；XML 输入大小受外层 64 MiB 声明上限约束（flat/XML 专用 1 GiB 路径不启用） | `craft-docx` c09cc994 `xml.rs` `MAX_DEPTH/MAX_ELEMENTS/MAX_ELEMENTS_TOTAL/MAX_ATTRS` 与 `craft_xml::Limits`；超限 `DocxError::Limit` → `InvalidDocument` |
+| ODT 固定 parser 第二层 | 条目 ≤20,000；单 entry ≤256 MiB；单 package 累计读取 ≤2 GiB（`Limits::DEFAULT`，`text::import` 以 `MAX_ENTRY=256 MiB` 覆盖 entry）；保留的未读 parts 另限 1,000 个/64 MiB；图片预算 256 MiB | `wordcraft_formats::import("odt", bytes)` → `craft_odf` c09cc994 `Limits`；包限制/超限表现为 `Some(Err(_))` → 统一 `InvalidDocument`（不得猜字符串细分 `TooLarge`）；外层 64 MiB 预检先拒绝常见超限 |
+| ODT XML 行为 | stream XML 不构建 DOM（`text/xml.rs` 使用无上限的流式 `craft_xml` options）；正文 `Body` 在深度达到 `MAX_XML_DEPTH=512` 后**停止下降并忽略更深内容**，仍返回有界结果，不递归、不 panic；截断/畸形 XML 结束事件流；`.fodt` 专用 512 限制路径不使用（仅 `import("odt")`） | `craft-odf` c09cc994 `text/xml.rs`、`text/body.rs`（`MAX_XML_DEPTH=512`）；测试必须覆盖 depth 512/513 及截断 XML 的有限结果，不能宣称 ODT 超深必报 `TooLarge` |
+| 隐藏文字/修订删除 | 默认不显示 hidden run（含 DOCX `w:vanish` 直接/样式解析 hidden/表格样式 hidden、ODT hidden run/hidden section）；`w:webHidden` 与 `w:vanish` 区分；`CharProps.del` tracked deletion 按接受更改跳过、不渲染修订标记；`preview_body_text` 不直接调用 `Document::plain_text`；无显示开关/打印；`Save a copy` 仍原字节含隐藏/修订内容 | `nekooffice-writer::wordcraft_codec::preview_body_text` 按 §3.1.3 用 `styles.resolve_char_in(para_style, table_char, props)` 过滤 hidden/deleted；`table_char` 由 `Table.props.style`/`StyleSheet::table_style`/`PartSet::of_cell` 计算；fixture 覆盖 direct/style/table-style hidden、tracked deletion、截断/空预览、原字节 SHA 相等 |
+| 预览字符 | `MAX_WRITER_PREVIEW_CHARS = 262_144` 个 Unicode 标量；按 `char` 边界截断并设 `truncated=true`；空文档/全隐藏正文返回空预览标签 | `nekooffice-writer::preview::truncate_chars`；不按 byte index 切坏 UTF-8 |
+| Tab/原始字节内存 | Writer preview tabs ≤8；所有 Writer 预览标签原始 bytes 总量 ≤32 MiB；超限 `WriterOpenLimitReached`，不插入 tab | `NoteSession::open_writer_preview` 二次检查 |
+| 解析 panic | `WordcraftCodec` 内 `catch_unwind` → `WriterCodecError::Unavailable`；worker 外层 join panic → `WriterOpenFailed`；不输出 payload/错误字符串 | `wordcraft_codec.rs` + open flow worker；测试 fake panic 与 direct codec panic 边界 |
+
+**对应正负测试（必须落地，当前仅为目标）**：
+
+- 正例：接近/等于上限的合成 DOCX/ODT 正常 `preview`；20,000 条目中央目录可被预检通过（不必实际展开）；DOCX XML 深度接受 256；预览恰好 262,144 标量不截断、262,145 截断；隐藏文字 fixture 可见文字保留。
+- 负例：输入/`file.len` 8,388,609 与外层 `zip_preflight` 的 20,001 条目、中央目录 >8 MiB、名称 >512 bytes、单条目声明 >64 MiB、总和声明 >64 MiB、总和 `checked_add` 溢出 → `TooLarge`；前导 `/`/`\`、非 UTF-8、`..`、虚拟重名、歧义 EOCD、损坏/声明不符 → `InvalidDocument`（或 Wordcraft 有限错误）；DOCX XML 深度 257/元素/属性超限 → `InvalidDocument`（不是 `TooLarge`）；ODT depth 513 仍有限且不越过 512；隐藏 run/section 不出现；超限/畸形均只返回有限 `WriterCodecError`、不 panic、不写文件、不产生新 tab。
+- 副作用：含宏/VBA、altChunk、external relationship URL、嵌入媒体/对象、损坏 ZIP/XML 的 DOCX/ODT fixtures，见 §7.1/§7.3；断言无临时/输出文件、无进程/网络调用、无宏执行、无嵌入对象提取；源码/依赖扫描与运行测试双证。
+
+### 4.5 其他安全残余（必须显式登记）
+
+- 主进程 narrow exception 的 CPU/内存仍由 8 MiB 输入、外层 64 MiB 声明解压预检与 Wordcraft 固定解析限制兜底，但**不能在解析过程中强制 kill**；若产品要求不可信文档必须在独立 worker sandbox 中解析，须等待/实施 §4.4 的迁移（不是本片交付）。
+- Wordcraft 路径仍存在 NKO-008 已知边界：typed cell display、空 live date、DOCX comment-range、未知部件/大语料未覆盖；本片通过“不做写回、只做有界纯文本预览”避开写损失，不宣称 parser 对所有恶意/畸形 ZIP/XML 完备。
+- 解析期间不提供强制 kill；只能丢弃结果/关闭标签；不使用 `std::process` 或超时杀线程。
+
+---
+
+## 5. 本地化（新 MessageId、六语言表与 criticality）
+
+### 5.1 slice 约定
+
+- 新 slice 文件：`crates/nekooffice-localization/src/message_id_slices/60_writer.ids`（27 行，按下面顺序；`60_` 避开已规划/现有 20/30/40/50）。
+- 新 baseline：`crates/nekooffice-localization/tests/fixtures/slice_baselines/60_writer.ids.txt`（与 `.ids` 内容一致，按 registry 规则生成/冻结）。
+- 不手改生成物 `message_id.rs`；build.rs 负责从 `.ids` 生成 `MessageId`。
+- key 表：`src/message_keys_writer.rs`，`message_keys.rs::key()` 顶部加 `if let Some(key) = super::message_keys_writer::writer_key(self) { return key; }`。
+- metadata：所有 ID 无参数、无 plural；`message_metadata.rs` 无需新增参数分支（默认 `&[]`）。
+- criticality：新增 `src/message_criticality_writer.rs`（`is_non_critical_writer` 对全部 27 项返回 true），`message_criticality.rs` 的 `critical()` OR 链加 `|| self.is_non_critical_writer()`，`lib.rs` 注册模块。即 **全部 criticality = false（非关键）**，与现有 TeX open/save 消息的处理一致。
+- 六语言表：`src/builtin/writer/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs`；`builtin/mod.rs` 加 `mod writer;`；六个 base builtin 文件各加 `entries.extend(super::writer::<locale>::entries());`（沿用 `20_engine_startup` 的追加式注册）。
+- contract test：`crates/nekooffice-localization/tests/writer_contract.rs` 断言 `.ids`/baseline 顺序、六语言每个 RAW 表精确文本、所有 ID 在 `MessageId::ALL` 唯一出现、key 唯一、无参数、`critical()==false`、缺失/额外 ID 报错。
+
+**本地化共享文件 >400 行窄例外（主审 #2 已批准前提，逐文件白名单）**：`message_keys.rs`（462 行）与六个 base builtin 文件（当前 `en.rs` 524、`zh_cn.rs` 437、`zh_tw.rs` 440、`ja.rs` 551、`ko.rs` 521、`es.rs` 588 行）在本次修改前已经超过 400 行。主审已接受只允许在下列**唯一**共享文件追加 slice 注册所需行，且每文件只增加下列 1–3 行、不重构、不改既有条目；除此之外任何超过 400 行的共享文件修改都不在白名单内：
+
+| 共享文件 | 允许追加（只此内容） | 追加后上限 |
+|---|---|---|
+| `crates/nekooffice-localization/src/message_keys.rs` | `key()` 顶部 `if let Some(key) = super::message_keys_writer::writer_key(self) { return key; }`（≤3 行，含空行/格式） | ≤465 |
+| `crates/nekooffice-localization/src/builtin/en.rs` | 1 行 `entries.extend(super::writer::en::entries());` | ≤525 |
+| `crates/nekooffice-localization/src/builtin/zh_cn.rs` | 1 行 `entries.extend(super::writer::zh_cn::entries());` | ≤438 |
+| `crates/nekooffice-localization/src/builtin/zh_tw.rs` | 1 行 `entries.extend(super::writer::zh_tw::entries());` | ≤441 |
+| `crates/nekooffice-localization/src/builtin/ja.rs` | 1 行 `entries.extend(super::writer::ja::entries());` | ≤552 |
+| `crates/nekooffice-localization/src/builtin/ko.rs` | 1 行 `entries.extend(super::writer::ko::entries());` | ≤522 |
+| `crates/nekooffice-localization/src/builtin/es.rs` | 1 行 `entries.extend(super::writer::es::entries());` | ≤589 |
+
+`message_criticality.rs`（280 行，未超 400）只加 1 行 OR 分支；`builtin/mod.rs`（43 行）只加 1 行 `mod writer;`；`lib.rs`（30 行）只加 2 行模块声明。此例外是主审已批准的既有 `20_engine_startup` slice 追加模式窄化延续；W0-T3 按此白名单执行，不得扩展或顺手重构；`note_session_title.rs`（424 行）不修改。
+
+### 5.2 新 MessageId 六语言表（全部 critical=false、无 args）
+
+| MessageId | key | en | zh-CN | zh-TW | ja | ko | es |
+|---|---|---|---|---|---|---|---|
+| `HomeOpenWriter` | `home.open_writer` | Open DOCX/ODT… | 打开 DOCX/ODT… | 開啟 DOCX/ODT… | DOCX/ODT を開く… | DOCX/ODT 열기… | Abrir DOCX/ODT… |
+| `WriterOpenPending` | `writer.open.pending` | Waiting for a DOCX or ODT file… | 等待选择 DOCX 或 ODT 文件… | 等待選擇 DOCX 或 ODT 檔案… | DOCX または ODT ファイルの選択を待っています… | DOCX 또는 ODT 파일 선택을 기다리는 중… | Esperando un archivo DOCX u ODT… |
+| `WriterOpenReading` | `writer.open.reading` | Reading DOCX/ODT preview… | 正在读取 DOCX/ODT 预览… | 正在讀取 DOCX/ODT 預覽… | DOCX/ODT プレビューを読み込んでいます… | DOCX/ODT 미리보기를 읽는 중… | Leyendo la vista previa de DOCX/ODT… |
+| `WriterOpenCancelled` | `writer.open.cancelled` | Open cancelled; no tab was created. | 已取消打开；未创建标签页。 | 已取消開啟；未建立分頁。 | 開くのをキャンセルしました。タブは作成されていません。 | 열기가 취소되었습니다. 탭이 생성되지 않았습니다. | Apertura cancelada; no se creó ninguna pestaña. |
+| `WriterOpenUnsupported` | `writer.open.unsupported` | Only .docx and .odt files can be opened in this preview. | 此预览只能打开 .docx 和 .odt 文件。 | 此預覽只能開啟 .docx 和 .odt 檔案。 | このプレビューで開けるのは .docx と .odt ファイルのみです。 | 이 미리보기에서는 .docx 및 .odt 파일만 열 수 있습니다. | Esta vista previa solo puede abrir archivos .docx y .odt. |
+| `WriterOpenTooLarge` | `writer.open.too_large` | The selected document exceeds the preview size or archive limits; no tab was created. | 所选文档超过预览大小或归档上限；未创建标签页。 | 所選文件超過預覽大小或封存上限；未建立分頁。 | 選択した文書がプレビューサイズまたはアーカイブ上限を超えています。タブは作成されていません。 | 선택한 문서가 미리보기 크기 또는 보관 한도를 초과합니다. 탭이 생성되지 않았습니다. | El documento seleccionado supera los límites de tamaño o archivo de la vista previa; no se creó ninguna pestaña. |
+| `WriterOpenInvalid` | `writer.open.invalid` | The selected file is not a valid DOCX or ODT document; no tab was created. | 所选文件不是有效的 DOCX 或 ODT 文档；未创建标签页。 | 所選檔案不是有效的 DOCX 或 ODT 文件；未建立分頁。 | 選択したファイルは有効な DOCX または ODT 文書ではありません。タブは作成されていません。 | 선택한 파일이 유효한 DOCX 또는 ODT 문서가 아닙니다. 탭이 생성되지 않았습니다. | El archivo seleccionado no es un documento DOCX u ODT válido; no se creó ninguna pestaña. |
+| `WriterOpenPasswordProtected` | `writer.open.password_protected` | Password-protected documents are not supported in this preview; no tab was created. | 此预览不支持受密码保护的文档；未创建标签页。 | 此預覽不支援受密碼保護的文件；未建立分頁。 | このプレビューはパスワード保護された文書に対応していません。タブは作成されていません。 | 이 미리보기는 암호로 보호된 문서를 지원하지 않습니다. 탭이 생성되지 않았습니다. | Esta vista previa no admite documentos protegidos con contraseña; no se creó ninguna pestaña. |
+| `WriterOpenStateChanged` | `writer.open.state_changed` | The document could not be opened because the window changed; no tab was created. | 窗口已变化，无法打开文档；未创建标签页。 | 視窗已變更，無法開啟文件；未建立分頁。 | ウィンドウが変わったため文書を開けません。タブは作成されていません。 | 창이 변경되어 문서를 열 수 없습니다. 탭이 생성되지 않았습니다. | No se pudo abrir el documento porque la ventana cambió; no se creó ninguna pestaña. |
+| `WriterOpenExhausted` | `writer.open.exhausted` | The document could not be opened because the open request sequence is exhausted; no tab was created. | 打开请求序列已耗尽，无法打开文档；未创建标签页。 | 開啟請求序列已耗盡，無法開啟文件；未建立分頁。 | 開く要求のシーケンスを使い切りました。タブは作成されていません。 | 열기 요청 시퀀스가 소진되어 문서를 열 수 없습니다. 탭이 생성되지 않았습니다. | Se agotó la secuencia de solicitudes de apertura; no se creó ninguna pestaña. |
+| `WriterOpenFailed` | `writer.open.failed` | The document preview could not be prepared; no tab was created. | 无法准备文档预览；未创建标签页。 | 無法準備文件預覽；未建立分頁。 | 文書プレビューを準備できません。タブは作成されていません。 | 문서 미리보기를 준비할 수 없습니다. 탭이 생성되지 않았습니다. | No se pudo preparar la vista previa del documento; no se creó ninguna pestaña. |
+| `WriterOpenLimitReached` | `writer.open.limit_reached` | The Writer preview limit has been reached; close a preview tab first. | 已达到 Writer 预览上限；请先关闭一个预览标签页。 | 已達到 Writer 預覽上限；請先關閉一個預覽分頁。 | Writer プレビューの上限に達しました。先にプレビュータブを閉じてください。 | Writer 미리보기 한도에 도달했습니다. 먼저 미리보기 탭을 닫으세요. | Se alcanzó el límite de vistas previas de Writer; cierre primero una pestaña de vista previa. |
+| `WriterPreviewBadge` | `writer.preview.badge` | Read-only text preview | 只读纯文本预览 | 唯讀純文字預覽 | 読み取り専用のテキストプレビュー | 읽기 전용 텍스트 미리보기 | Vista previa de texto de solo lectura |
+| `WriterPreviewNotice` | `writer.preview.notice` | Read-only plain-text preview. Formatting, tables, images, headers, footers, formulas, uncached fields, tracked deletions, and hidden text are not shown. | 只读纯文本预览。不显示格式、表格、图片、页眉页脚、公式、无缓存字段、修订删除内容及隐藏文字。 | 唯讀純文字預覽。不顯示格式、表格、圖片、頁首頁尾、公式、無快取欄位、修訂刪除內容及隱藏文字。 | 読み取り専用のプレーンテキストプレビューです。書式、表、画像、ヘッダー/フッター、数式、キャッシュのないフィールド、変更履歴の削除、隠し文字は表示されません。 | 읽기 전용 일반 텍스트 미리보기입니다. 서식, 표, 이미지, 머리글/바닥글, 수식, 캐시 없는 필드, 변경 내용 추적의 삭제, 숨겨진 텍스트는 표시되지 않습니다. | Vista previa de texto sin formato de solo lectura. No se muestran formato, tablas, imágenes, encabezados/pies, fórmulas, campos sin caché, eliminaciones registradas ni texto oculto. |
+| `WriterPreviewTruncated` | `writer.preview.truncated` | Preview truncated to the first 262,144 characters; Save a copy still writes the complete original file. | 预览已截断为前 262,144 个字符；另存副本仍会写出完整原文件。 | 預覽已截斷為前 262,144 個字元；另存副本仍會寫出完整原檔案。 | プレビューは先頭 262,144 文字で切り詰められています。コピー保存は元ファイル全体を書き出します。 | 미리보기가 처음 262,144자로 잘렸습니다. 복사본 저장은 원본 파일 전체를 기록합니다. | La vista previa se truncó a los primeros 262.144 caracteres; Guardar una copia sigue escribiendo el archivo original completo. |
+| `WriterCopy` | `writer.copy.action` | Save a copy… | 另存副本… | 另存副本… | コピーを保存… | 복사본 저장… | Guardar una copia… |
+| `WriterCopyPending` | `writer.copy.pending` | Waiting for a save location… | 等待选择保存位置… | 等待選擇儲存位置… | 保存先の選択を待っています… | 저장 위치를 기다리는 중… | Esperando una ubicación de guardado… |
+| `WriterCopyRunning` | `writer.copy.running` | Saving a copy… | 正在保存副本… | 正在儲存副本… | コピーを保存しています… | 복사본을 저장하는 중… | Guardando una copia… |
+| `WriterCopySaved` | `writer.copy.saved` | Copied the original file to the selected path. | 已将原文件复制到所选路径。 | 已將原檔案複製到所選路徑。 | 元ファイルを選択したパスにコピーしました。 | 원본 파일을 선택한 경로에 복사했습니다. | Se copió el archivo original en la ruta seleccionada. |
+| `WriterCopyCancelled` | `writer.copy.cancelled` | Save a copy cancelled; no file was written. | 已取消另存副本；未写入文件。 | 已取消另存副本；未寫入檔案。 | コピー保存をキャンセルしました。ファイルは書き込まれていません。 | 복사본 저장이 취소되었습니다. 파일이 기록되지 않았습니다. | Se canceló Guardar una copia; no se escribió ningún archivo. |
+| `WriterCopyExists` | `writer.copy.exists` | The selected file already exists; nothing was overwritten. | 所选文件已存在；未覆盖任何内容。 | 所選檔案已存在；未覆寫任何內容。 | 選択したファイルは既に存在します。何も上書きしていません。 | 선택한 파일이 이미 있습니다. 아무것도 덮어쓰지 않았습니다. | El archivo seleccionado ya existe; no se sobrescribió nada. |
+| `WriterCopyNotCreated` | `writer.copy.not_created` | The copy could not be created; no file was written. | 无法创建副本；未写入任何文件。 | 無法建立副本；未寫入任何檔案。 | コピーを作成できませんでした。ファイルは書き込まれていません。 | 복사본을 만들 수 없습니다. 파일이 기록되지 않았습니다. | No se pudo crear la copia; no se escribió ningún archivo. |
+| `WriterCopyWrongType` | `writer.copy.wrong_type` | The selected file name must keep the original .docx or .odt extension; no file was written. | 所选文件名必须保留原文件的 .docx 或 .odt 扩展名；未写入任何文件。 | 所選檔案名稱必須保留原檔案的 .docx 或 .odt 副檔名；未寫入任何檔案。 | 選択したファイル名は元ファイルの .docx または .odt 拡張子を維持する必要があります。ファイルは書き込まれていません。 | 선택한 파일 이름은 원본의 .docx 또는 .odt 확장자를 유지해야 합니다. 파일이 기록되지 않았습니다. | El archivo seleccionado debe conservar la extensión .docx o .odt original; no se escribió ningún archivo. |
+| `WriterCopyUnknown` | `writer.copy.unknown` | The copy result could not be confirmed; the selected file may or may not exist. Check it before retrying. | 无法确认副本结果；所选文件可能存在，也可能不存在。重试前请检查。 | 無法確認副本結果；所選檔案可能存在，也可能不存在。重試前請先檢查。 | コピーの結果を確認できませんでした。選択したファイルが存在する場合としない場合があります。再試行する前に確認してください。 | 복사본 결과를 확인할 수 없습니다. 선택한 파일이 존재할 수도 있고 없을 수도 있습니다. 다시 시도하기 전에 확인하세요. | No se pudo confirmar el resultado de la copia; el archivo seleccionado puede existir o no. Compruébelo antes de reintentar. |
+| `WriterCopyNotStarted` | `writer.copy.not_started` | The copy could not be started; no file was written. | 无法开始另存副本；未写入任何文件。 | 無法開始另存副本；未寫入任何檔案。 | コピー保存を開始できませんでした。ファイルは書き込まれていません。 | 복사본 저장을 시작할 수 없습니다. 파일이 기록되지 않았습니다. | No se pudo iniciar Guardar una copia; no se escribió ningún archivo. |
+| `WriterCopyStale` | `writer.copy.stale` | The copy result could not be applied because the tab changed; the file may or may not have been created. Check it before retrying. | 标签页已变化，无法应用副本结果；文件可能已创建，也可能没有。重试前请检查。 | 分頁已變更，無法套用副本結果；檔案可能已建立，也可能沒有。重試前請檢查。 | タブが変わったためコピーの結果を適用できません。ファイルが作成された可能性があります。再試行する前に確認してください。 | 탭이 변경되어 복사본 결과를 적용할 수 없습니다. 파일이 생성되었을 수 있습니다. 다시 시도하기 전에 확인하세요. | No se pudo aplicar el resultado de la copia porque la pestaña cambió; el archivo puede haberse creado o no. Compruébelo antes de reintentar. |
+| `WriterCopyBlocked` | `writer.copy.blocked` | Save a copy is unavailable while another operation is in progress. | 另一项操作正在进行时无法另存副本。 | 另一項操作進行中時無法另存副本。 | 別の操作が進行中のためコピーを保存できません。 | 다른 작업이 진행 중이어서 복사본을 저장할 수 없습니다. | Guardar una copia no está disponible mientras hay otra operación en curso. |
+
+注：`WriterPreviewBadge` 旁边显示的 `DOCX`/`ODT` 是技术格式名，不需要翻译；不新增 untitled Writer 标题 ID，因为本片不新建 Writer 文档，打开的文件标题用现有 `TabTitleKind::Literal` + `escape_inventory_display`。`WriterCopyPending`/`WriterCopyRunning` 由独立 `WriterCopyUi` 的 `DialogPending`/`WorkerRunning` 显示，仍计入 27 个 ID；`WriterCopyNotStarted`/`WriterCopyBlocked`/`WriterCopyStale` 按 §3.6 单一映射可达，不留无 caller ID。
+
+---
+
+## 6. 文件白名单与行数预算
+
+预算规则：业务/源码文件 **≤400 行**（超过 300 规划拆分；本卡新增业务文件按 ≤300 设计余量）；测试文件按行为域拆分，**>800 行必须拆**。下表为未来实现卡的文件白名单；本提案不修改任何文件。现有文件接近/超过 400 行的说明见 §6.4。
+
+### 6.1 新增 `crates/nekooffice-writer`（建议实现 owner `C/writer`）
+
+| 文件 | 预算 | 内容 |
+|---|---|---|
+| `crates/nekooffice-writer/Cargo.toml` | ≤60 | 新 workspace member；固定 Wordcraft 只读 crates 与 pin 的 `craft-zip`（来源见 §3.8，**禁止 references/nekooffice path**）；`publish = false`；不依赖 UI/localization/storage |
+| `src/lib.rs` | ≤100 | 模块导出、限制常量、无 I/O |
+| `src/format.rs` | ≤180 | `DocFileFormat`、leaf extension、limits（含 MAX_WRITER_ZIP_* 与 tab 限额） |
+| `src/preview.rs` | ≤220 | `WriterPreview`（手动 Debug）、`WriterCodecError`、`WriterCodecPort`、`truncate_chars` |
+| `src/zip_preflight.rs` | ≤220 | `craft_zip::preflight`（`preflight::Limits` 20k/8 MiB/512 bytes）+ `Archive::open` 按索引 `virtual_entry_name`/`virtual_entry_size`/虚拟重名/`checked_add` 的严格预检，不展开条目 |
+| `src/wordcraft_codec.rs` | ≤360 | 只读 `WordcraftCodec`（加密检测、预检、DOCX/ODT read、`import` Option 分流、`preview_body_text` 隐藏文字过滤、有限错误映射、catch_unwind）；不提供 write/export API |
+| `tests/wordcraft_preview.rs` | ≤550 | 合成 DOCX/ODT + CJK/emoji/table/empty；隐藏文字直接/样式/ODT hidden fixture；只读 preview 行为；条件外部 fixture 用例 |
+| `tests/preview_limits.rs` | ≤450 | 8 MiB/262144 chars/20k entries/8 MiB 中央目录/512 name/64 MiB 声明/`checked_add` 溢出、前导 `/`/`\`/非 UTF-8/`..`/虚拟重名/歧义 EOCD/声明不符测试、截断、畸形/加密/错格式/panic 映射 |
+| `tests/security_boundaries.rs` | ≤450 | 宏/VBA/altChunk/external rel/嵌入媒体 fixtures、无临时/输出文件/网络/进程、Debug 脱敏、源码/依赖扫描 |
+
+### 6.2 新增 app writer 模块（`A/note` + integration owner 串行接线）
+
+| 文件 | 预算 | 内容 |
+|---|---|---|
+| `apps/nekooffice/src/note/writer_session.rs` | ≤300 | `WriterTabState`（raw leaf/manual Debug）、`OpenedWriter`、`WriterSessionError`、`NoteSession::open_writer_preview`、`capture_active_writer_copy`、limit 检查 |
+| `apps/nekooffice/src/note/writer_open.rs` | ≤260 | `DocFileFormat` re-export/选择器请求、`PickedFile` 校验（`last_component` 原始 leaf + title 转义）、`WriterOpenError` 到 MessageId、title/bytes capture |
+| `apps/nekooffice/src/note/writer_open_flow.rs` | ≤320 | Home picker ticket、blocking worker、状态变化/陈旧/取消/错误处理、调用 session |
+| `apps/nekooffice/src/note/writer_open_home.rs` | ≤140 | Home 按钮、`pending_text`/`reading_text`（`WriterOpenPending`/`WriterOpenReading`；测试 ID `note-home-open-writer`） |
+| `apps/nekooffice/src/note/writer_copy.rs` | ≤300 | `CapturedWriterCopy`（manual Debug）、`WriterCopyContext`、`WriterCopyUi`/`WriterCopyPhase`、target 校验、单一 feedback/error 到 MessageId 映射 |
+| `apps/nekooffice/src/note/writer_copy_flow.rs` | ≤340 | Save dialog、lease、worker、Arc→Vec 一次转换、ticket/context/stale/unknown、close guard、CancelFlag 语义 |
+| `apps/nekooffice/src/note/writer_copy_view.rs` | ≤180 | `writer-copy` 按钮、disabled reason、反馈文本（独立 WriterCopyUi） |
+| `apps/nekooffice/src/note/writer_preview_view.rs` | ≤260 | Writer document panel：只读 badge/notice、格式/标题、有界文本预览、截断提示、copy controls、共享 close |
+| `apps/nekooffice/src/note/note_session_editor.rs` | ≤140 | 从现有 `note_session.rs` 搬出 `pending_token`/`mount_editor`/`active_pending`/`check_editor`（行为不变，仅腾出 400 行预算） |
+
+### 6.3 修改既有文件（只做最小接缝）
+
+| 文件 | 预计改动 | 预算/说明 |
+|---|---|---|
+| `apps/nekooffice/src/note.rs` | +约 20–25 行（module、TabKind::Writer、ActiveWriterView、NoteView 字段） | 346 → ≤375 |
+| `apps/nekooffice/src/note/note_session.rs` | 移出编辑器辅助到 `note_session_editor.rs`，新增 `writer_tabs` 字段/初始化/view 分支 | 395 → ≤360（拆分后）；不得超 400 |
+| `apps/nekooffice/src/note/note_session_view.rs` | +约 55–70 行（display/kind/title/writer tab/active view） | 71 → ≤145 |
+| `apps/nekooffice/src/note/note_ui.rs` | +3–5 行（`writer_copy: Stored<WriterCopyUi>` 字段/初始化/import） | 371 → ≤376 |
+| `apps/nekooffice/src/note/note_ui_sync.rs` | +约 10–15 行（active writer/has_active_document/active_non_note） | 144 → ≤160 |
+| `apps/nekooffice/src/note/note_editor.rs` | +约 4 行（dispatch writer panel） | 360 → ≤366 |
+| `apps/nekooffice/src/note/note_tabs.rs` | +约 3 行（active open/focus） | 259 → ≤264 |
+| `apps/nekooffice/src/note/note_commands.rs` | +约 6–10 行（active_non_note 守卫） | 177 → ≤190 |
+| `apps/nekooffice/src/note/note_window.rs` | +1–3 行（palette guard 使用 active_non_note） | 322 → ≤326 |
+| `apps/nekooffice/src/note/note_close_prompt.rs` | +1 行清理 writer_tabs（必要时 +3 行防御性分支） | 358 → ≤362 |
+| `apps/nekooffice/src/note/note_save/flow.rs` | +约 2–4 行（`save_close_blocked` invalidate writer dialog） | 362 → ≤366 |
+| `apps/nekooffice/src/note/note_save/view.rs` | +约 4–8 行（pending/copy_pending 与 clear/finish writer result 清理） | 382 → ≤390 |
+| `apps/nekooffice/src/note/open_flow_view.rs` | +约 6–10 行（Home Writer 按钮、ReadingWriter 条件、按 OpenKind 调 writer_open_home pending/reading） | 241 → ≤251（预算 ≤260；不得超 400） |
+| `apps/nekooffice/src/note/tex_project_flow.rs` | +约 2 行 view_blocks_open 含 active writer | 原文件小改动 |
+| `apps/nekooffice/src/note/note_ports.rs` | +约 15–25 行（`writer_codec` 字段、默认 WordcraftCodec、builder） | 63 → ≤90 |
+| `apps/nekooffice/src/note/open_disk/state.rs` | +2 行（`OpenKind::WriterFile`, `OpenPhase::ReadingWriter`） | 109 → ≤112 |
+| `apps/nekooffice/Cargo.toml` | +1 行 `nekooffice-writer` 依赖 | 集成 owner 最小变更；lock 由 root owner |
+| `apps/nekooffice/tests/workspace_metadata.rs` | 3 处成员列表 + import `LAYOUT_WRITER_REL`：product root manifest 列表、self-contained layout 首组 case、root exclude mutated root 期望列表 | 现有测试文件；仅同步新增 workspace member 的夹具断言（§9 W0-T0） |
+| `apps/nekooffice/tests/workspace_metadata/fixture.rs` | 新增 `LAYOUT_WRITER_REL = "crates/nekooffice-writer"`；`minimal_lock` 加 `("nko100_fixture_writer", &[])`；`write_package` 生成 `crates/nekooffice-writer` 的 manifest/lib.rs | 现有夹具；与 root workspace member 精确匹配 |
+| `Cargo.toml`（root） | +1 行 workspace member；固定 git 依赖登记见 §3.8 | **root owner/集成 owner 单写** |
+| `Cargo.lock` | 由 root owner 在批准依赖/来源后更新（固定 git source；禁止 path 到 references） | 不在 `C/writer` 实现卡中并发编辑 |
+| `crates/nekooffice-storage/src/selected_file.rs` | +约 12–16 行（`new_docx`/`new_odt`） | 381 → ≤397 |
+| `crates/nekooffice-storage/tests/selected_file_writer.rs`（新） | ≤240 | `.docx`/`.odt` target 校验与拒绝矩阵 |
+| `crates/nekooffice-localization/src/message_id_slices/60_writer.ids`（新） | 27 行 | 新 slice |
+| `crates/nekooffice-localization/tests/fixtures/slice_baselines/60_writer.ids.txt`（新） | 27 行 | baseline |
+| `crates/nekooffice-localization/src/message_keys_writer.rs`（新） | ≤100 | 27 key 映射 |
+| `crates/nekooffice-localization/src/message_keys.rs` | +3 行 | 现有 462 行数据 dispatch；见 §6.4 |
+| `crates/nekooffice-localization/src/message_criticality_writer.rs`（新） | ≤80 | 27 项非关键分类 |
+| `crates/nekooffice-localization/src/message_criticality.rs` | +1 行 OR 分支 | 现有 280 行 |
+| `crates/nekooffice-localization/src/lib.rs` | +2 行 mod | 30 行级 |
+| `crates/nekooffice-localization/src/builtin/writer/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs`（新） | 每文件 ≤120（数据表） | 六语言 copy |
+| `crates/nekooffice-localization/src/builtin/mod.rs` | +1 行 mod | 43 行 |
+| `crates/nekooffice-localization/src/builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` | 各 +1 行 entries.extend | 现有数据文件 >400；见 §6.4 |
+| `crates/nekooffice-localization/tests/writer_contract.rs`（新） | ≤500 | 六语言/键/ID/非关键/基线 contract |
+
+### 6.3.1 新增 app 集成测试文件（按行为域拆分；单文件 >800 必须拆）
+
+| 文件 | 预算 | 内容 |
+|---|---|---|
+| `apps/nekooffice/tests/writer_session/support.rs` | ≤400 | Headless 真实 app 组件、fake codec/file port、fixture builder、SHA 断言辅助 |
+| `apps/nekooffice/tests/writer_session/open_preview.rs` | ≤600 | Home 按钮、picker 请求、成功 DOCX/ODT 预览、标题/格式/只读限制、隐藏文字不显示、截断、空文档 |
+| `apps/nekooffice/tests/writer_session/open_failures.rs` | ≤550 | 扩展名/大小/损坏/加密/worker panic/错误映射/取消/状态变化/限额；`WriterSessionError` 全映射且无 tab/无序列消耗 |
+| `apps/nekooffice/tests/writer_session/copy.rs` | ≤550 | Save a copy 请求/字节保真/目标 filter/成功/取消/clean/target-free |
+| `apps/nekooffice/tests/writer_session/copy_failures.rs` | ≤550 | exists/parent/permission/unsafe/unavailable/满盘 fake/Unknown/Stale/并发 lease/关闭守卫 |
+| `apps/nekooffice/tests/writer_session/tabs_close.rs` | ≤500 | 混合 MD/TeX/Writer 标签隔离、关闭/窗口关闭清理、快捷键/命令守卫 |
+| `apps/nekooffice/tests/writer_session/localization_layout.rs` | ≤550 | 六语言所有新文案、420/960 布局、live locale 切换、missing catalog 行为 |
+| `apps/nekooffice/tests/writer_session/stale_concurrency.rs` | ≤500 | 并发 open/copy、旧 ticket、重复 dialog、晚到 worker、单写保证 |
+
+### 6.4 既有超 400 行文件与拆分说明
+
+- 共享 localization base 文件的 >400 行窄例外已由主审（#2）批准并在 §5.1 逐文件冻结：`message_keys.rs`（462）只 +≤3 行、六个 base builtin（`en` 524/`zh_cn` 437/`zh_tw` 440/`ja` 551/`ko` 521/`es` 588）各 +1 行；这些文件写入 W0-T3 白名单，禁止顺手重构或改其他行。
+- 主审已接受该唯一窄例外；`note_session_title.rs`（424 行）不在本次修改范围。不得在 Writer 实现中扩展共享文件改动或顺手重构。
+- `note_session.rs` 395 行必须按 §6.2 先抽出 `note_session_editor.rs` 后再加 Writer 字段/分支，否则会越过 400 行；抽出的函数保持原签名/行为不变，仅移动。
+- `open_flow_view.rs` 当前实测 241 行（review-1 所记 244 行为更早快照），本卡预算 ≤260、硬上限 <400；不得借 Writer 分支重构 Home 其他文案/结构。
+- 所有新测试按行为域拆分（见 §7/§8），单文件 >800 行必须拆。
+
+---
+
+## 7. 测试矩阵（失败 / 取消 / 并发 / 陈旧 / 满盘）
+
+测试先按最小行为红绿，再跑 `cargo fmt/clippy/test/build` 对应 manifest（`nekooffice-writer`、`nekooffice-storage`、`nekooffice-localization`、`nekooffice-app`）及 §9.2 相关门；产品真实窗口证据单列 §8。以下为未来验收目标测试名/矩阵，不是已通过记录。
+
+### 7.1 纯 `nekooffice-writer` / storage 测试
+
+| 域 | 用例（建议测试） | 预期 |
+|---|---|---|
+| 格式/限制 | `docx_odt_leaf_case_insensitive_and_other_extensions_rejected` | `.docx/.odt` 大小写接受；`.doc/.docx.txt/.docm/.tex/.md/目录/无后缀` 拒绝；只取 leaf；原始 leaf 与转义 title 分离 |
+| 输入边界 | `file_size_exact_limit_and_over_limit_both_rejected` | 8,388,608 接受；8,388,609 在 picker/bytes/codec 均拒绝；空文件可预览空文本 |
+| ZIP 预检边界 | `zip_preflight_entry_and_declared_size_limits_are_bounded` | `craft_zip::preflight` 正例（含前导 `/`/`\` 合法 OPC 名）/20,000 条目；20,001 条目、中央目录 >8 MiB、名称 >512 bytes、单条目声明 >64 MiB、总和声明 >64 MiB、`checked_add` 溢出 → `TooLarge`；非 UTF-8、`..`/绝对穿越、`a`/`/a`/`\a` 虚拟重名、歧义 EOCD、损坏中央目录 → `InvalidDocument`；声明与实际不符 -> 有限错误；预检不展开条目、不产生临时/输出文件 |
+| XML/资源边界 | `docx_odt_xml_depth_and_resource_limits_are_bounded` | DOCX depth 256 接受、257 → `InvalidDocument`；ODT depth 512/513 与截断 XML 只返回有限结果且深度 512 后内容被忽略；ODT parser 内部限额（`Some(Err)`）统一 `InvalidDocument`，DOCX `DocxError::Limit` 统一 `InvalidDocument`；元素/属性/fixture 超限不 panic |
+| 隐藏文字 | `hidden_text_is_omitted_from_preview_and_save_copy_keeps_original_bytes` | DOCX `w:vanish` 直接 hidden、字符/段落样式解析 hidden、**table style hidden**（覆盖 `table_char` 计算）；ODT hidden style/隐藏 section；`w:webHidden` 不等同 hidden；tracked deletion（`CharProps.del`）按接受更改跳过且不显示修订标记；预览不含隐藏/删除 canary 但保留可见文字；全部隐藏/截断边界正确；`WriterPreviewNotice` 六语言含隐藏文字/修订删除说明；`Save a copy` 文件 SHA 与原字节相等（隐藏/修订内容完整保留） |
+| 预览截断 | `preview_truncates_at_262144_scalars_not_bytes` | CJK/emoji 多字节不切坏 UTF-8；恰好边界 `truncated=false`；多 1 字符 `truncated=true` |
+| 成功 | `wordcraft_previews_synthetic_docx_and_odt_plain_text` | 合成 DOCX/ODT 的正文段落纯文本一致；表格/图片/格式仅表现为 `preview_body_text` 的纯文本规则 |
+| 失败/加密 API | `malformed_zip_xml_and_wrong_container_are_finite_errors` / `password_protected_docx_odt_rejected_before_read` | 截断 ZIP、非 ZIP、缺 `content.xml`/`word/document.xml`、错格式、加密 fixture -> 精确有限 `WriterCodecError`（`InvalidDocument`/`TooLarge`/`PasswordProtected`）；`TooLarge` 仅输入/外层预检，ODT parser 限额与 DOCX Limit 均 `InvalidDocument`；分别调用 `wordcraft_docx::is_encrypted`/`wordcraft_formats::odt::is_encrypted`；ODT `None/Some(Err)/Some(Ok)` 逐一测试；不尝试 decrypt、不 panic、不泄路径/原文 |
+| 副作用 fixtures | `macros_external_relationships_altchunk_and_embedded_media_do_not_execute_or_write` | 含 VBA/宏、altChunk、external relationship URL、嵌入媒体/OLE 的 DOCX/ODT fixtures：仅有限 preview/error；不执行宏/脚本、不抓取 URL、不提取嵌入对象/媒体；输出/临时目录前后无新文件；无进程/网络调用 |
+| Debug 脱敏 | `debug_outputs_redact_preview_title_leaf_and_raw_bytes` | `WriterPreview`/`OpenedWriter`/`ActiveWriterView`/`WriterTabState`/`CapturedWriterCopy`/`WriterCopyContext` 的 `Debug` 只含长度/flags/枚举；含 canary 正文/title/leaf/bytes 的测试断言输出不含 canary |
+| panic/边界 | `codec_worker_panic_maps_to_worker_failed` | 测试 fake port/线程 panic -> app 显示 `WriterOpenFailed`，无 tab、无残留；direct `WordcraftCodec` catch_unwind -> `Unavailable` |
+| 目标策略 | `new_docx_and_new_odt_targets_validate_leaf_and_structure` | 大小写接受；结构错误复用 Note/Tex 同规则；原始 leaf 控制字符/bidi/反斜杠/大小写扩展名的预填与 target 行为覆盖；不改变 `.md/.tex` 旧路径 |
+| 无副作用静态扫描 | `writer_crate_has_no_fs_ui_localization_or_write_api` | 源码/公共 API 断言不提供 write/export/fs；源码与依赖闭包扫描无 `std::fs` 写、`std::process`/`Command`、`std::net`/`TcpStream`、`tempfile`、`OpenOptions`/`File::create`（Wordcraft/craft 读取路径白名单审计）；仅只读 codec |
+
+### 7.2 会话与 UI 流程（headless，真实 app 组件）
+
+| 域 | 用例 | 预期 |
+|---|---|---|
+| Home/成功 | `home_open_writer_requests_one_bounded_docx_or_odt_file` | `FilePickRequest` 单文件、filter、max_size；点击按钮进入 pending；取消清理且无 tab |
+| Home 文案 | `writer_open_shows_writer_pending_and_reading_text_not_note_text` | DialogPending 显示 `WriterOpenPending`；`ReadingWriter` 显示 `WriterOpenReading`；`open_flow_view` reading 条件包含 `ReadingWriter`，不显示 `NoteOpenPending`/`NoteOpenReading` |
+| 成功打开 | `open_writer_creates_clean_readonly_preview_tab_without_note_state` | `TabKind::Writer`、`WriterFormat::Doc`、title 转义 literal、raw leaf 保存、preview、revision=0、clean、无 target、无 Note/Tex/disk maps；`ActiveWriterView` 正确；pane 显示 badge/notice/truncation |
+| 失败打开 | `writer_open_errors_map_exactly_and_never_create_tabs` | 逐项覆盖 TooLarge/Unsupported/Invalid/Password/Unreadable/WorkerFailed/CodecUnavailable/StateChanged/Exhausted；tab 列表不变、旧 tab 不变、status/error 精确 |
+| Session 映射 | `writer_session_errors_map_exactly_without_tab_or_sequence_consumption` | 逐项覆盖 `WriterSessionError::{PromptActive, InputPending, SequenceExhausted, LimitReached, OpenRejected(OpenResult 各变体)}` 的 §3.6 唯一映射；每个失败分支断言 `writer_tabs`/workspace tabs 不变、`next_document_seq`/`next_display_number` 不推进、旧 active/title 不被修改 |
+| 陈旧/取消 | `navigation_panel_tab_switch_and_late_worker_drop_writer_open_without_side_effects` | picker 后切页/开面板/切 tab/打开 save；晚到 picker/worker 不建 tab、不覆盖已有 tab；重新 open 清空反馈 |
+| 并发 | `writer_open_pending_blocks_new_open_and_save_while_other_tab_actions_guarded` | 并发 Home 点击/快捷键/open 第二个文件被防重；单票号；无两 worker 提交 |
+| 限额 | `writer_preview_tab_count_and_total_source_bytes_limits_fail_closed` | 8 tabs/32 MiB 上限；超限 `WriterOpenLimitReached`，不插入 tab、不消耗后续序号（或无副作用） |
+| 混合标签 | `mixed_note_tex_writer_tabs_isolate_content_and_writer_close_is_clean` | 切 tab 显示正确 active 视图；Writer 关闭无 prompt；混合窗口关闭不把 Writer 当 Note/TeX；Note/TeX 保存/编辑/搜索/重命名/回收站看不到 Writer 状态 |
+| 快捷键/命令 | `writer_active_blocks_note_palette_new_search_save_but_allows_close_cycle` | Ctrl+W/Ctrl+Tab/Ctrl+Shift+Tab 可用；Note 专属 Ctrl+N/Search/Save/palette 被守卫；不产生假保存 |
+| Save copy 成功 | `writer_copy_writes_exact_original_bytes_and_leaves_tab_clean` | 对话框 filter 同格式、prefill 使用原始 leaf；`SelectedFilePort` 收到精确 bytes/新 target；文件字节与源 SHA 相等；success 文案；dirty=false、target=None、revision=0 |
+| 取消/关闭 | `writer_copy_dialog_cancel_and_close_invalidation_write_zero` | dialog cancel 无写入；dialog pending 时关 tab/窗口 invalidates；晚到 dialog 不启动 worker |
+| 错误/满盘 | `writer_copy_maps_existing_parent_missing_permission_unsafe_unavailable_to_frozen_feedback` | `TargetExists` 不覆盖；`ParentMissing/PermissionDenied/UnsafePath/Unsupported/Unavailable/Failed/TargetConflict` 全部唯一映射 `WriterCopyNotCreated`；测试 fake port 的 `ENOSPC`/满盘式 `Failed`/`Unavailable` 不留下成功 tab/状态；不修改源 |
+| 未知/陈旧 | `writer_copy_unknown_stale_one_write_and_no_retry_loop` | `Unconfirmed`/worker panic/ticket mismatch/畸形 Creation -> 恒为 `WriterCopyUnknown`；仅当前 ticket/phase 匹配但 tab/context 改变 -> `WriterCopyStale`；晚到/不匹配回答静默丢弃；不重复调用 port、不标 saved、不写第二个文件 |
+| 单一映射覆盖 | `writer_copy_every_error_variant_maps_to_exactly_one_feedback` | 覆盖 §3.6 每个 capture/target/request/ticket/lease/Creation outcome；不存在“or”分支；`NotStarted` 前置失败不调用 port，`NotCreated` 仅 worker started |
+| 反馈生命周期 | `writer_copy_feedback_lifecycle_and_save_result_clearing` | WriterCopyUi 独立 status/error；Note/TeX `clear_save_result`/`finish_save_result` 清旧 Writer 结果；`begin_writer_copy` 清旧 Note/TeX 结果；切换 tab 不串文案；close guard invalidate dialog 而不 invalidate worker |
+| 并发/租约 | `writer_copy_shares_file_lease_with_note_and_tex_save_and_blocks_close_while_running` | lease busy -> `WriterCopyBlocked`；运行中 Note/TeX/Writer 新写被拒；close/window close 被 `SaveCloseBlocked` 阻止；worker settle 后 lease 释放、状态可再操作 |
+| 右写/目标 | `writer_copy_wrong_extension_huge_request_zero_attempt_rejected_before_port` | `.docx` 源不能选 `.odt` 目标；bytes >8MiB/零 ticket 不调用 port；无文件创建；原始 leaf 控制字符/bidi/反斜杠/大小写扩展名预填与 target 测试 |
+| 本地化布局 | `writer_copy_and_preview_six_locales_at_420_and_960_fit_and_order_preserved` | 六语言所有新文案渲染、无截断/重叠；disabled/pending/running/error 状态说明准确；`WriterOpenPending`/`WriterOpenReading` 与 `WriterPreviewNotice` 隐藏文字说明在六语言下不串 Note 文案 |
+| 打开失败路径 | `writer_picker_status_too_large_precedes_extension_and_invalid_bytes` | `PickedStatus::TooLarge` 先于扩展名；错误顺序与 TeX/Note 同规则 |
+| 旧 Tab 清理 | `closing_one_writer_tab_frees_state_and_keeps_other_writer_tab_intact` | 后台/活动关闭后 map/active view 正确；close 顺序右邻后左邻；关闭后重开产生新 OpenId/DocumentId |
+
+### 7.3 安全/IPC/边界测试
+
+- 真实 `SelectedFilePort`（Linux adapter）测试：新 `.docx`/`.odt` target 创建成功、存在目标 `TargetExists` 不覆盖、父目录缺失/非目录/权限拒绝/符号链接/相对路径拒绝；`MAX_SELECTED_FILE_BYTES` 边界。
+- App 流程必须通过真实 app 组件（`NoteUi`/`Session`/Home UI）测试，不能只测 helper；错误不能泄漏路径、XML、zip entry 名（断言错误文案只来自 MessageId）。
+- 解析 worker 在 fake `WriterCodecPort` 下覆盖延迟/panic/重复/旧 ticket；不启动真实外部进程（测试断言没有 `std::process`/LOK/网络调用；源码/依赖扫描 + 运行测试）。
+- **显式副作用与边界 fixtures**：DOCX/ODT 各含宏/VBA（`vbaProject.bin`/Basic）、altChunk、external relationship URL（image/hyperlink/ole 外部目标）、嵌入媒体/OLE、前导 `/`/`\`、非 UTF-8、`..`、虚拟重名、歧义 EOCD、声明大小与实际不符、超条目/声明 ZIP 炸弹、DOCX XML depth 257、ODT depth 513、隐藏文字 direct/style/section 与畸形/截断 ZIP/XML；断言仅有限 `WriterCodecError` 或合法有界 `WriterPreview`，不执行宏/脚本、不抓取外部 URL、不提取/执行嵌入对象、不写临时/输出/日志文件、不启动进程/网络。运行测试比较 cwd/temp/output 目录前后快照；源码扫描覆盖 `nekooffice-writer` 与固定 Wordcraft/craft 读取路径，依赖清单审计禁止运行时 process/network 新依赖（变更须复审）。
+- 资源边界：输入上限/外层 ZIP 预检（preflight 20k/8 MiB 中央目录/512 name + 虚拟大小 64 MiB/`checked_add`）/预览上限/tab 数量上限/原始字节总上限；连续打开+关闭不泄漏 map/bytes；不可用/panic 不残留 `open_pending`/`writer_copy` 或 lease。
+- Debug 脱敏：所有保留 Debug 的 Writer 类型断言只输出长度/flags/枚举，不包含正文/title/raw leaf/原始 bytes canary。
+- 满盘：`SelectedFilePort` fake 返回 `Failed`/`Unavailable` 及 `TargetExists`、`Unconfirmed`；真实 Linux 测试用受控只读目录/缺失父目录；如测试环境不能安全制造满盘，必须记录 fake 覆盖与真实适配器不可验证项，不能假报满盘通过。
+
+### 7.4 验收命令（实现时由主审 fresh 复跑；现在只是目标）
+
+```bash
+cargo fmt --manifest-path crates/nekooffice-writer/Cargo.toml --all -- --check
+cargo clippy --manifest-path crates/nekooffice-writer/Cargo.toml --locked --all-targets -- -D warnings
+cargo test --manifest-path crates/nekooffice-writer/Cargo.toml --locked --all-targets
+cargo build --manifest-path crates/nekooffice-writer/Cargo.toml --locked --all-targets
+# W0-T0 登记与 workspace member 夹具验收（review-1 P1-1）
+cargo test -p nekooffice-app --test workspace_metadata --locked
+# 对应 storage / localization / app manifests 同样独立 fmt/clippy/test/build；完整 workspace 与 §9.2 门由主审按计划执行
+# 依赖来源检查：Cargo.lock/Cargo.toml/cargo metadata 无 references/nekooffice path，固定 rev 精确匹配；构建用仓库自有离线缓存 --locked --offline
+# 旧端门禁（若本片触发旧端/共享文件）：pnpm typecheck / lint / test / perf / e2e / build
+```
+
+---
+
+## 8. 主窗口显示证据矩阵（主审 #3 约定：Wayland KWin virtual + X11 Xvfb+bwrap）
+
+验收必须从真实 `apps/nekooffice` 启动入口运行真实 NSH/Gtk 窗口，不能用 headless 浏览器、模拟 DOM、SKIP、0 tests 或旧日志代替；但**主审 #3 已接受既有 Linux 证据约定**：Wayland 使用 **KWin virtual 合成器**（记录实际 `XDG_SESSION_TYPE=wayland`、`WAYLAND_DISPLAY` 与 KWin virtual 启动方式），X11 使用 **Xvfb + bwrap**（记录 `DISPLAY`、Xvfb 启动参数及 bwrap 沙箱/挂载/网络限制）。两列都必须逐行诚实标注 **“非物理显示/IME”**：本环境不是物理显示器，也不验证真实物理显示或真实输入法/IME；不得把该证据写成物理显示器或真实 IME 覆盖。Wayland 主路径优先，X11 兼容另列，不能用一侧证据补另一侧。
+
+| 场景 | Wayland（KWin virtual 合成器，主路径；非物理显示/IME） | X11（Xvfb + bwrap，兼容；非物理显示/IME） | 断言 |
+|---|---|---|---|
+| W0-W1 / W0-X1 打开 DOCX 预览 | 启动真实主窗口→Home 点击 `note-home-open-writer`→原生 picker 选合成/真实小 `.docx`→观察 `WriterOpenPending`/`WriterOpenReading`→等待预览 | 同左，在 Xvfb+bwrap 中执行 | 新 `TabKind::Writer` 标签、转义 leaf 标题、DOCX 标签、只读 badge/notice、正文预览文本、可关闭；无 Note/TeX 控件；pending/reading 为 Writer 文案；每行标注非物理显示/IME |
+| W0-W2 / W0-X2 打开 ODT 预览 | 真实 picker 选小 `.odt` | 同左，在 Xvfb+bwrap 中执行 | 同上，格式 ODT；文档含显式文本时预览一致；typed cell/空日期限制符合 §2.1（不伪造显示）；隐藏文字按 §2.1 不显示 |
+| W0-W3 / W0-X3 Save a copy 成功 | 在预览点 `writer-copy`→picker 选新路径→等待成功 | 同左，在 Xvfb+bwrap 中执行 | 新文件字节与源 SHA-256 相等；源 SHA/内容不变；tab 仍 clean；显示 `WriterCopySaved` |
+| W0-W4 / W0-X4 取消与错误 | picker 取消；选择密码/损坏/错误扩展/不存在/已有目标/只读目录；观察错误文案 | 同左，在 Xvfb+bwrap 中执行 | 无 tab/无写入/无覆盖；错误文案来自六语言 MessageId；可重试；无残留 pending；密码/损坏不进入解析写入 |
+| W0-W5 / W0-X5 陈旧/并发 | 打开 picker 后切页/开面板/切 tab；打开另一文件及 save-copy dialog/worker 进行中尝试关闭窗口/切 tab | 同左，在 Xvfb+bwrap 中执行 | 晚到结果丢弃；pending 时关闭/切 tab 被守卫；worker 结算后可关闭；无第二个文件、无残留租约 |
+| W0-W6 / W0-X6 混合标签与窗口关闭 | 同时打开 MD/TeX/Writer，切换、关闭 Writer、关窗口；验证焦点/键盘 | 同左，在 Xvfb+bwrap 中执行 | Writer 内容隔离，无未保存 prompt；混合关闭正确；Ctrl+W/Ctrl+Tab 可用，Note-only 命令被守卫 |
+| W0-W7 / W0-X7 六语言与窄窗 | 切换 `en/zh-CN/zh-TW/ja/ko/es`，在 420px 与 960px 检查 Writer 预览/错误/复制状态 | 同左（至少代表性语言；六语言 headless 另列） | 无硬编码英文、无重叠/截断按钮；选择器/按钮可访问名正确；`WriterOpenPending`/`WriterOpenReading` 与隐藏文字说明不串 Note 文案 |
+| W0-W8 / W0-X8 真实长预览 | 选择接近 8 MiB/超过 262144 字符的合成文档 | 同左，在 Xvfb+bwrap 中执行 | 预览截断提示出现；UI 不阻塞（worker 完成前有 pending）；Save a copy 原字节完整；内存/响应在记录上限内 |
+
+每行记录：日期、二进制 SHA、Wayland KWin virtual / X11 Xvfb+bwrap 环境与启动参数、**非物理显示/IME** 标注、启动命令、选择器文件 SHA、操作步骤、selector 文本/截图路径、结果、退出码；Wayland 与 X11 分别留证，不能用一侧证据补另一侧。
+
+---
+
+## 9. 实施任务拆分（供冻结后派工；当前不执行）
+
+| 任务 | 文件 | 验收/测试 | 回退风险 |
+|---|---|---|---|
+| W0-T0 依赖/工作区登记（root/integration owner 单写；主审另批前 HOLD） | root `Cargo.toml`/`Cargo.lock`、`apps/nekooffice/Cargo.toml`、`crates/nekooffice-writer/Cargo.toml`、`apps/nekooffice/tests/workspace_metadata.rs`、`apps/nekooffice/tests/workspace_metadata/fixture.rs` | 固定 rev Wordcraft `03aa92e` + craft-libs `c09cc994` + craft-i18n `02f5956` 登记；无 references path；仓库自有离线缓存 `--locked --offline` 构建成功；`cargo test -p nekooffice-app --test workspace_metadata --locked` 通过；不改旧端锁；NKO-008 窄前提已记录（§3.8） | 仅依赖/成员/夹具登记；回退删除 member/deps/夹具行；不改用户数据 |
+| W0-T1 Writer 只读 codec + 预览限额 + 预检/安全 | `crates/nekooffice-writer/src/*`（含 `zip_preflight.rs`、hidden `preview_body_text`、manual Debug）、`tests/wordcraft_preview.rs`、`tests/preview_limits.rs`、`tests/security_boundaries.rs` | 格式/输入/`craft_zip::preflight`+虚拟大小/XML/隐藏文字/截断/畸形/加密/panic/副作用/Debug 脱敏/源码依赖扫描测试通过；无 write/export API | 删除新 crate 不影响旧端；不持久化 |
+| W0-T2 storage target 扩展 | `crates/nekooffice-storage/src/selected_file.rs`、`tests/selected_file_writer.rs` | `new_docx/new_odt` 校验矩阵通过；旧 `new/new_tex` 回归 | 只新增构造器；回退方法及测试 |
+| W0-T3 本地化 slice（共享 >400 行窄例外见 §5.1/§6.4，主审 #2 已批准） | `60_writer.ids`、baseline、`message_keys_writer.rs`、`message_criticality_writer.rs`、`builtin/writer/*`、`builtin/mod.rs`、`lib.rs`、及白名单共享文件 `message_keys.rs`/`message_criticality.rs`/`builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs`、`writer_contract.rs` | 六语言精确文本（含隐藏文字说明及新 TooLarge 文案）、key/ID/非关键/基线 contract；registry tests；共享文件仅允许 §5.1 的 1–3 行追加且逐文件预算通过 | 删除 slice/注册行即可；不改既有文案 |
+| W0-T4 app session/view | `note_session.rs` + 新 `note_session_editor.rs`、`writer_session.rs`、`note_session_view.rs`、`note.rs`、`note_ui_sync.rs`、`note_editor.rs`、`note_tabs.rs`、`note_close_prompt.rs` | Writer tab 创建/隔离/关闭/view/受限限额测试；旧 Note/TeX 测试通过；raw leaf 保存/转义分离 | 移除 writer_tabs/模块与拆分回退（拆分若单独 review 先落地） |
+| W0-T5 Home open 流程 | `writer_open.rs`、`writer_open_flow.rs`、`writer_open_home.rs`、`open_flow_view.rs`、`open_disk/state.rs`、`note_ui_sync.rs`/guards；**不改 `tex_open_home.rs`** | picker/成功/错误/取消/陈旧/并发测试；`ReadingWriter` pending/reading 六语言测试；Headless 真组件 | 删除 Writer OpenKind/flow/button；不触碰已打开 Note/TeX 数据 |
+| W0-T6 Save a copy 流程 | `writer_copy.rs`、`writer_copy_flow.rs`、`writer_copy_view.rs`、`note_ui.rs`、`note_save/flow.rs`、`note_save/view.rs`、`note_ports.rs`、`writer_preview_view.rs` | 单一映射/clear-finish 生命周期/Arc→Vec 一次转换/CancelFlag 语义/create-only/字节相等/取消/未知/陈旧/满盘/lease/close guard 测试；真实 Linux selected-file port 测试 | 删除 Writer copy 字段/模块；不写源/不绑定 target；用户已创建副本保留 |
+| W0-T7 证据矩阵 | 新增测试/验证脚本（路径由 owner 列）、证据文件 | 主审 #3 约定 Wayland KWin virtual + X11 Xvfb+bwrap 矩阵全部有记录；逐行标注“非物理显示/IME”；无残留进程；不覆盖旧证据 | 仅测试/证据；回退删除新增测试脚本/证据 |
+
+每个任务必须由非作者 reviewer 按主计划 §9.2 与 §10.2 验收；本提案不授权实现、不改任务依赖表。主审已记录 NKO-008 窄范围前提（§3.8）并把 W0 登记为 NKO-401 只读子切片；**W0-T0 的依赖登记/离线缓存/workspace fixture 仍需主审另批，批准前实现保持 HOLD**。
+
+---
+
+## 10. 回退与非目标
+
+### 10.1 回退
+
+- 回退 W0 实现：删除 `crates/nekooffice-writer`、workspace member/依赖/锁变更（由 root owner）、storage 新增构造器及测试、`apps/nekooffice/src/note/writer_*`/`note_session_editor.rs` 与共享文件最小接缝、localization `60_writer` slice/baseline/keys/criticality/builtin 注册与 contract test、`apps/nekooffice/tests/workspace_metadata.rs`/`fixture.rs` 的 W0 夹具行及依据实现新增的测试/证据文件。
+- 本片不写用户数据、不写设置、不写回收站/保存历史/保存绑定、不修改源文件；回退不会清理用户已经明确创建的 `Save a copy` 副本，也不会改旧端或其它 spike。
+- `note_session_editor.rs` 拆分若已先落地必须保留原行为并单独 review；回退 Writer 时不应回退该拆分造成函数丢失，按拆分任务单独回退。
+- 回退后 Writer 按钮/标签/能力完全消失；Wordcraft 依赖若未获批准不得留下隐藏/无 caller adapter；NKO-116/120/LOK 状态保持原阻塞。
+
+### 10.2 非目标（再次冻结，防止扩张）
+
+- 不做 DOCX/ODT 编辑、原地保存、Wordcraft 写回、格式转换、重开绑定、保存历史、撤销/重做、搜索、样式、页面设置、打印、PDF、公式（NKO-402）、Agent 结构化工具（NKO-403/404/128[DOC]）或 E-49/E-52/E-56。
+- 不实现 NKO-101/103 的 Writer 编辑部分、不做 Writer 新建文档/模板/快捷键/命令面板/重命名/回收站。
+- 不触碰 LOK、NKO-116、NKO-120、ProductionUnlock、Worker 隔离或 NKO-127/130/501。
+- 不支持旧 `.doc`、`.docm`、`.dotx`、`.ott`、密码文档、宏、嵌入对象、外部链接抓取、图片/图表/页眉页脚渲染；不实现跨 OS。
+- **不完成 E-21/E-22**；不识别/不模拟 Compatibility Mode、Always Open Read-Only、Mark as Final、Protected View/信任文档；不提供 Open and Repair、密码输入/解密/恢复、打印/打印预览；不提供隐藏文字显示/打印开关。
+- 不改 `nekooffice-docs` 文档枚举/Workspace 语义；不改旧端/其它 spike/docs；不做许可证判断；不把本片当 NKO-008/401 或 E-21/E-22 完成证据。
+
+---
+
+## 11. 仍阻塞 / 未覆盖 / 开放问题
+
+### 11.1 已批准前提、硬阻塞与实施门控
+
+1. **NKO-008 窄范围决定已批准（主审 #1 前提）**：只允许主审已记录的窄范围——Wordcraft 固定 `03aa92e062aef3b340476a6aca43a7f24d775e37`（`wordcraft-doc`/`wordcraft-docx`/`wordcraft-formats`）+ craft-libs `c09cc994ba803972cbf7ae7f0c911035a6f43ce4` + craft-i18n `02f5956811881daad9ea25c87501671b1e140a97`，仅作只读 DOCX/ODT 纯文本预览；不授权编辑/写回/导出，不宣称 NKO-008 full gate（typed cell、comment-range、大语料、目标应用回读、旧 DOC）或 NKO-401 完成。来源/离线/禁止 path 依赖的冻结方案见 §3.8。
+2. **W0-T0 依赖登记/离线缓存/夹具登记（实施 HOLD，主审另批）**：由 root/集成 owner 按 §3.8 登记固定 git rev、生成 `Cargo.lock` 新包、准备仓库自有离线缓存（不写 host `~/.cargo`）并更新 `apps/nekooffice/tests/workspace_metadata.rs`/`fixture.rs`；要求 `--locked --offline` 产品构建和 `cargo test -p nekooffice-app --test workspace_metadata` 通过，且无 `references/nekooffice/` path 依赖。主审另批前所有 W0 实现保持 HOLD；此阻塞不是 NKO-008 决策未定，也不能由子代理自行改锁/改依赖。
+3. **NKO-120/116 LOK 阻塞保持不变（独立开放路线）**：`ProductionUnlock` 仍 BLOCKED，NKO-116 生产 LOK/视图不可用；本片不依赖也不解锁它们。不以此片替代 LOK 或 G-Isolation；若后续改为 LOK，仍须先通过 NKO-120 资格并解锁 NKO-116。
+4. **ODT kept 桥接补丁仅隔离证据**：`8beb14c` 的 `odt-kept-bridge.diff` 尚未上游/产品化；本片不调用 Wordcraft 写回所以不依赖它，但**任何后续 Writer 保存/导出/编辑切片必须先合入或维护 fork/pin bump 并通过窄 ODT gate**，同时解决 typed cell model 与 comment-range。
+5. **主审 #2/#4 已批准前提（不再开放）**：localization base 文件 >400 行窄例外按 §5.1/§6.4 逐文件白名单执行（各仅 1–3 行追加）；当前冻结限额（输入 8 MiB、外层 ZIP 20,000 条目/8 MiB 中央目录/512 bytes 名称/64 MiB 声明解压、预览 262,144 标量、8 tabs/32 MiB 总源字节）与 §3.6 单一错误/MessageId 映射（含 ODT parser 限额统一 `InvalidDocument`）均为主审已接受前提，不得重新列为开放问题。
+6. **主审 #3 证据环境约定（已批准前提）**：§8 使用 Wayland KWin virtual 合成器 + X11 Xvfb+bwrap，逐行标注“非物理显示/IME”；不得再以物理 X11/Wayland 或禁止 Xvfb 为阻塞；但缺证据仍须补跑，不能用 headless/浏览器/模拟 DOM 冒充真实 app 窗口操作。
+
+### 11.2 本片明确未覆盖/残余
+
+- 只读纯文本预览不等于完整文档查看：格式、页面布局、表格、图片、页眉页脚、批注/修订、公式、字段结果（尤其无缓存 `<text:date>`）不显示；隐藏文字按 §3.1.3 默认不显示且无显示/打印开关；typed table cells 可能在预览中为空；需要后续 NKO-008/401 功能切片。
+- 本片 `Save a copy` 是原字节复制，不是 Wordcraft 保存/导出；不验证 DOCX/ODT writer、ODT kept 修复、typed cell 回写或目标应用回读。
+- **不完成 E-21/E-22**：不识别/不模拟 OS 只读、Always Open Read-Only、Restrict Editing、Mark as Final、兼容模式（Compatibility Mode）、Protected View/信任文档；不提供 Open and Repair、密码输入/解密/恢复、打印预览或打印；仅纯文本只读预览，不能作为 E-21/E-22 证据。
+- 安全上仅为主审已接受的**主进程只读窄例外**（§4.4）：不是 §3.9 隔离，不宣称 NKO-120/E-69/G-Isolation/ProductionUnlock；**完整产品化前必须迁移到独立预览 worker sandbox**；本片不替代该迁移。
+- 解析不能强杀；只支持 picker 取消/状态变化丢弃迟到结果；长解析的 CPU/内存时间上界为固定输入（8 MiB）、外层 ZIP 预检（§4.4）和固定 Wordcraft 解析限制（§4.4）。
+- 不验证 E-49/E-52/E-56、不验证 NKO-401/402/403/404、不验证 NKO-125/E-67/E-68 打印/PDF、不验证 NKO-501 打包、不验证 Windows/macOS。
+- `Save a copy` 的 Unknown/Stale 结果不做持久锁定；只显示明确文案并要求用户检查目标；不自动重试。
+- 不提供 Wordcraft parser 的 worker 取消；不提供隐藏文字显示/打印开关；Word/WPS 行为参考见 §13 的差异说明。
+
+### 11.3 剩余开放问题（v3 后）
+
+1. W0-T0 的固定 git rev/`Cargo.lock`/仓库自有离线缓存/`workspace_metadata` 夹具登记是否获批（实施 HOLD 的闸门）；如不批准，本片不开始。
+2. 若后续主审改选 LOK/其它 parser，是否保留本片 UI/state/storage/localization 设计，仅替换 `WriterCodecPort` adapter（待 NKO-120/116 解锁后再实现）？
+
+---
+
+## 12. 只读引用核对（供 reviewer 复核本提案依据）
+
+- `docs/development/NEKOFFICE-0.1-PLAN.md:850-905`（§9 / §10.1）、`:960-975`（NKO-401/402/403/404、子切片准入与接线）、`:910`（NKO-008）、`:1199-1212`（E-49/E-52/E-56 等）。
+- `docs/development/NEKOFFICE-DELIVERY.md:10938-10943`（NKO-008 ODT kept 桥接修复验证 `8beb14c`，仍开放项）、`:11088-11093` 与 `:11102-11107`（固定 rev/离线构建/外部样本 spike，不完成 008/401）。
+- `docs/development/NEKOFFICE-DELIVERY.md:6913-6920, 7511, 7626-7634, 7642-7653`（NKO-120 LOK qualification、ProductionUnlock BLOCKED、NKO-116 阻断）。
+- `apps/nekooffice/src/note/note_session.rs:50-62`、`note_session_view.rs:7-70`、`note.rs:171-254`、`note_editor.rs:16-29`、`note_ui_sync.rs:7-62`、`note_tabs.rs:12-28,47-70,207-259`、`note_tabs_tex.rs:11-54`。
+- `apps/nekooffice/src/note/tex_open.rs:39-97`、`tex_open_flow.rs:1-120`、`tex_open_home.rs:1-74`、`open_flow_view.rs:1-241`、`open_disk/state.rs:4-43`、`open_disk/flow.rs:22-180`、`tex_save_flow.rs:1-330`、`tex_save_view.rs:1-185`。
+- `apps/nekooffice/src/note/note_save/flow.rs:31-150`、`note_save/view.rs:27-229`、`note_file_lease.rs`、`note_ports.rs:1-63`、`note_ui.rs:30-289`。
+- `crates/nekooffice-docs/src/document.rs:54-216`、`workspace.rs:150-289`。
+- `crates/nekooffice-storage/src/selected_file.rs:18-161,177-254,367-389`；`crates/nekooffice-platform/src/lib.rs:100-112`。
+- `crates/nekooffice-localization/src/message_id_slices/`、`message_keys.rs:1-15`、`message_criticality.rs:1-11`、`message_metadata.rs:5-58`、`builtin/mod.rs:1-43`、`builtin/*`；`crates/nekooffice-localization/tests/message_registry_slices.rs:421-460`（slice baseline 规则）。
+- `spikes/nekooffice-wordcraft/evidence/summary-external-lo.txt:40-46`、`evidence/summary.txt`；`spikes/nekooffice-wordcraft/patches/odt-kept-bridge.diff`（只读证据，不依赖本片写出）。
+- `apps/nekooffice/tests/workspace_metadata.rs:84-96,149-161,257-266`；`apps/nekooffice/tests/workspace_metadata/fixture.rs:10-26,183-194,197-273`（P1-1 夹具精确接入点）。
+- `spikes/nekooffice-wordcraft/Cargo.lock:340-357,499-522,603-614,642-659,1774-1802,1970-2050`（Wordcraft/craft 固定源证据；仅证据，不复用 path 依赖写法）；`spikes/nekooffice-wordcraft/Cargo.toml:12-19`（spike path 写法，产品禁止）。
+- `references/nekooffice/wordcraft/crates/formats/src/lib.rs:125-142`、`.../formats/src/odt.rs:12,66-79`、`.../docx/src/lib.rs:21-23,45-74`、`.../doc/src/document.rs:368-385`、`.../doc/src/text_walk.rs:137-160`、`.../doc/src/para.rs:100-113,253`；`references/nekooffice/craft-libs` pin `c09cc994` 的 `crates/docx/src/{lib.rs:183-221,xml.rs:10-18,474-489,package.rs:10-20}`、`crates/zip/src/{archive.rs:65-80,120-150,221-228,preflight.rs:43-52,192-213}`、`crates/odf/src/{package.rs:8-21,zip_guard.rs}`、`crates/odf/src/text/{import.rs:12-13,limits.rs:1-41,body.rs:978-991,xml.rs:38-73}`（§3.1.2/§3.1.3/§4.4 常量与 API 证据）。
+- `apps/desktop/src-tauri/target/nko-office-reference-baseline/report.md`（S1-S10/S20/S30-S35 官方来源与行为基线）；`apps/desktop/src-tauri/target/nko-office-reference-audit.md`（Writer 隐藏文字/E-21/E-22/URL 审计）；`apps/desktop/src-tauri/target/nko-writer-design/review-2.md`、`review-3.md`（本次修订依据）。
+
+---
+
+## 13. 微软 Word / WPS 文字官方公开帮助行为对照（访问日期：2026-12-26）
+
+以下仅作为用户行为参考，**不引入源码、不改变已定窄范围**（只读纯文本预览 + 原字节 create-only `Save a copy`）；URL 全部为公开官方帮助页，未使用非官方镜像。
+
+### 13.1 引用页面与访问日期
+
+| 产品 | 行为主题（基线来源 ID） | 官方公开帮助 URL | 访问日期 |
+|---|---|---|---|
+| Microsoft Word | Protected View / 受保护视图（S1） | https://support.microsoft.com/en-us/office/collab-files/what-is-protected-view | 2026-12-26 |
+| Microsoft Word | Make a document read only / Always Open Read-Only（S4） | https://support.microsoft.com/en-us/word/make-a-document-read-only-in-word | 2026-12-26 |
+| Microsoft Word | Mark as Final（S3） | https://support.microsoft.com/en-us/office/collab-files/help-prevent-changes-to-a-final-version-of-a-file | 2026-12-26 |
+| Microsoft Word | Compatibility Mode / 转换文档（S6） | https://support.microsoft.com/en-us/word/converting-documents-to-a-newer-format | 2026-12-26 |
+| Microsoft Word | Word Options (Display) / 隐藏文字显示与打印（S10） | https://support.microsoft.com/en-us/word/word-options-display | 2026-12-26 |
+| Microsoft Word | 密码保护文档（补充官方页，未纳入本次基线复核） | https://support.microsoft.com/en-us/word/protect-a-word-document-with-a-password | 2026-12-26 |
+| Microsoft Word | Save a Copy before editing（S7） | https://support.microsoft.com/en-us/office/collab-files/save-a-copy-before-editing-to-prevent-changing-the-original-file | 2026-12-26 |
+| Microsoft Word | 打开/保存 ODT 与兼容性提示（补充官方页，未纳入本次基线复核） | https://support.microsoft.com/en-us/word/use-word-to-open-or-save-a-document-in-the-opendocument-text-odt-format | 2026-12-26 |
+| Microsoft Word | Printing and print preview（S8） | https://support.microsoft.com/en-us/office/printing-and-print-preview | 2026-12-26 |
+| Microsoft Word | Print a document in Word（S9） | https://support.microsoft.com/en-us/word/print-a-document-in-word | 2026-12-26 |
+| Microsoft Word | Open a document after a file corruption error（S20） | https://support.microsoft.com/en-us/word/open-a-document-after-a-file-corruption-error | 2026-12-26 |
+| WPS 文字 | 怎么给文档设置打开和编辑密码（S31） | https://help.wps.cn/c/docs-ksrm/2115644443810037762 | 2026-12-26 |
+| WPS 文字 | mac端 WPS 文字限制编辑功能使用指南（S30） | https://help.wps.cn/c/docs-syypz/2103063676784857090 | 2026-12-26 |
+| WPS 文字 | WPS 文字保存与另存为功能使用指南（S33） | https://help.wps.cn/c/docs-ksrm/2104741989408428034 | 2026-12-26 |
+| WPS 文字 | mac端 WPS 文字隐藏文字功能使用指南（S34） | https://help.wps.cn/c/docs-bjyxz/2103063651778416641 | 2026-12-26 |
+| WPS 文字 | WPS 文字打印文档的附加信息功能使用指南（S35） | https://help.wps.cn/c/docs-wdydy/2104476698589908994 | 2026-12-26 |
+| WPS 文字 | WPS 文字兼容模式使用教程（S32） | https://www.wps.cn/article/wps-wenzi-jianrong-moshi.html | 2026-12-26 |
+
+说明：WPS“文档恢复”及其付费/版本细节未在本基线核验，已从本表删除；不作为本片行为依据，也不在范围。表中“密码保护文档”与“打开/保存 ODT 与兼容性提示”两行为**补充官方页、未纳入本次基线 source table 复核**（访问日期仍为 2026-12-26，仅作补充行为参考）。
+
+### 13.2 对齐点、差异与未覆盖
+
+| 主题 | Microsoft Word / WPS 官方行为（参考） | 本提案对齐点 | 差异/未覆盖（不扩张范围） |
+|---|---|---|---|
+| 只读/受保护视图与 Always Open Read-Only、Mark as Final | Word Protected View 是只读模式，多数编辑禁用；可查看，退出保护视图后才可编辑/保存/打印（S1）；Always Open Read-Only 只是提醒审阅者不要误改（S4）；Mark as Final 不是安全功能、可被取消（S3）。WPS 也有“不允许任何更改（只读）”限制编辑（S30）。 | 本片标签全程只读，不显示编辑控件；始终显示只读 badge/notice；不把 raw text 当编辑区；不创建 Note/TeX 编辑状态。 | 本片不提供“Enable Editing/退出只读/信任文档”，也不会把文件标为 trusted；**不识别/不模拟 Protected View、Always Open Read-Only、Restrict Editing、Mark as Final、OS 只读**，不完成 E-21；不是 Word/WPS 安全只读机制，仅主进程 read-only 窄例外（§4.4），完整产品化前迁移 worker sandbox。 |
+| 密码保护/加密与 E-22 | Word 可在 File > Info > Protect Document 设置打开密码/限制；受保护文件需密码，忘记无法恢复。WPS 支持打开密码和修改密码（S31：打开需密码，修改需权限），忘记不可恢复。 | 遇到加密 DOCX/ODT 立即 fail-closed，显示 `WriterOpenPasswordProtected`，不读正文、不尝试密码/decrypt、不留下 tab。 | **本片不完成 E-22**：不提供密码输入框、不尝试解密、不区分 open password 与 edit-only password、不提供重试/密码管理；不实现 WPS/Word 的密码设置或恢复。加密 fail-closed 是明确窄差异，不是 E-22 证据。 |
+| Save a Copy / Save As（含 E-21/E-22 边界） | Microsoft 365 的 File > Save a Copy 是一个编辑前流程，**副本保存后自动打开并成为后续继续工作的文档**，原文件保持不变（S7）；WPS 帮助主要提供 Save As 另选名称/路径/格式（S33），没有独立的 Microsoft 式 Save a Copy 说明。 | `Save a copy…` 只写入新目标，不覆盖原件，默认 leaf 为原始源文件名，保持源格式；create-only 拒绝已存在目标；成功不绑定 tab、不 dirty、不改源。 | **本片不完成 E-21/E-22**。本片 `Save a copy` **只复制打开时原始字节**：不绑定/不切换当前文档目标、副本不成为后续继续编辑的文档（不是 Microsoft 365 Save a Copy 语义）、不是 WPS Save As 的编辑后“另存为”；不支持编辑后内容、格式转换、覆盖确认、云保存/自动保存、历史或撤销，当前 Writer 预览标签仍只读 clean。 |
+| 隐藏文字（hidden text）与修订删除 | Word 的隐藏文字显示（`File > Options > Display > Hidden text`，默认关闭）与打印隐藏文字是独立设置（S10）；WPS 也有隐藏属性、显示与打印的三个独立设置（S34/S35）。 | 预览默认**不显示**隐藏文字，与 Word 默认屏幕设置一致；`preview_body_text` 按 §3.1.3 过滤直接/样式/表格样式解析的 hidden run、ODT hidden style/section，区分 `w:webHidden`；tracked deletion（`CharProps.del`）按“接受所有更改”跳过、不显示修订标记，tracked insertion 保留；`WriterPreviewNotice` 六语言说明隐藏文字/修订删除不显示。 | 不提供“显示隐藏文字”开关、不实现编辑/隐藏文字设置/打印隐藏文字、不提供接受/拒绝修订或修订视图切换；隐藏/删除文字默认省略；`Save a copy` 仍复制原始字节，隐藏与修订内容完整保留，不受预览过滤影响。 |
+| Compatibility Mode / Always Open Read-Only / Mark as Final / 来源状态 | Word 打开较旧版本文档通常进入 Compatibility Mode，可通过 Info > Convert 或 Save As 新格式取消（S6）；Always Open Read-Only（S4）和 Mark as Final（S3）是独立只读/提醒状态；WPS 也有兼容模式（S32）。 | 本片只作为纯文本只读预览，不根据这些状态改变解析或展示；不显示兼容/只读/Final 徽标，不改变文件。 | **不识别/不模拟 Compatibility Mode、Always Open Read-Only、Mark as Final、Protected View/信任文档**；不提供 Convert、Check Compatibility、取消 Final、另存新格式或任何状态写入；不能暗示完整 Word 文档查看或 E-21 覆盖。 |
+| 打开不支持格式/损坏文件提示 | Word 对受支持 ODT 可打开/保存并提示兼容性可能丢失；损坏文件可尝试 `Open and Repair`（S20，可能恢复但不保证）。WPS 文档恢复的付费/版本细节未在本基线核验，已删除并不在范围。 | 打不开/不合法/加密/超限都返回有限 MessageId，不创建 tab、不写源文件；ODT 帮助的兼容性提示对应本片明确提示“仅纯文本，不显示格式/表格/图片等”。 | 不提供 Open and Repair、文档恢复、从任意文件恢复文本、修复/转换或“忽略格式打开”；`.doc`/`.docm`/`.dotx`/`.ott` 等直接拒绝；损坏/超限只报错不恢复。 |
+| 打印/打印预览 | Word File > Print 在同一窗口显示页面预览和打印设置（S8/S9）；WPS 提供打印与隐藏文字等附加信息设置（S35）。 | 本片明确把预览定位为“纯文本只读预览”，不宣称页面版式/打印预览；提供 `WriterPreviewNotice` 说明不显示页眉页脚/图片/公式/表格布局/隐藏文字。 | 不显示分页/页面布局/字体样式/图片，不提供打印、打印设置、PDF 输出、打印预览、页范围或批注打印；完全不在本片范围。 |
+| ODT 兼容性 | Word 支持打开/保存 ODT，但提示与 OpenDocument 应用之间格式可能丢失，建议保存副本并重开检查；本片 NKO-008 已知 typed cell/空日期字段限制也属此类兼容风险。 | 预览只承诺 `preview_body_text` 的有界纯文本；完全不写回，`Save a copy` 原字节保留原件，避免写损失；提示文案诚实说明不显示元素。 | 不做 ODT 导出/写回、不验证 Word/WPS 目标应用回读、不修复 typed cell/日期字段，也不宣称 Word 兼容性等价；后续 Writer 写回需 ODT kept 修复与独立 gate。 |
+
+## 14. 修订记录（review-1 NO-GO → v2）
+
+- **修订日期**：2026-12-26；**依据**：`apps/desktop/src-tauri/target/nko-writer-design/review-1.md`（全文 4 P1 + 6 P2，结论 NO-GO）；**范围**：仅原地修订本 ignored proposal；未改源码/规范/计划/DELIVERY/旧端/其它 spike；未 commit。
+- **P1-1（workspace_metadata 夹具）**：§6.3 增列 `apps/nekooffice/tests/workspace_metadata.rs` 的 3 处成员列表 + import 与 `workspace_metadata/fixture.rs` 的 `LAYOUT_WRITER_REL`/`minimal_lock`/`write_package`；§9 W0-T0 明确文件/验收；§7.4 增加 `cargo test -p nekooffice-app --test workspace_metadata --locked`；§10 回退与 §12 引用同步。
+- **P1-2（原始 leaf 文件名）**：§2.1/§3.3/§3.4/§3.5 为 `OpenedWriter`、`WriterTabState` 增加经 `last_component` + `DocFileFormat::from_leaf` 校验的 raw `leaf: String`；`CapturedWriterCopy.leaf` 直接取 `WriterTabState.leaf`；`title` 仅由 `escape_inventory_display` 生成，明确不可逆；§7.1/§7.2 增控制字符/bidi/反斜杠/大小写扩展名预填与 target 测试。
+- **P1-3（主审窄例外与上限）**：新增 §4.4 逐字冻结“主审已接受的主进程只读窄例外”：不是 §3.9 隔离、不宣称 NKO-120/E-69、完整产品化前必须迁移独立预览 worker sandbox、无宏/外部关系/网络/子进程/临时/磁盘写；表格冻结输入 8 MiB、外层 ZIP 20,000 条目/64 MiB 单条目与总和声明解压、DOCX 固定 20k/256 MiB/512 MiB 与 XML depth 256/attr 1024/elements 限制、ODT 固定 20k/256 MiB/2 GiB 与 XML depth 512 行为、预览 262,144 标量、8 tabs/32 MiB；增正负测试清单；§4.5 保留残余。
+- **P1-4（NKO-008 前提与依赖来源）**：§3.8 将主审批准的 NKO-008 窄决定记录为已成立前提（不再是“待决定”），列精确 rev：Wordcraft `03aa92e062aef3b340476a6aca43a7f24d775e37`（doc/docx/formats `=0.22.0`）、craft-libs `c09cc994ba803972cbf7ae7f0c911035a6f43ce4`（含预检直接 `craft-zip`）、craft-i18n `02f5956811881daad9ea25c87501671b1e140a97`；冻结固定 git 源/根 Cargo.lock 校验/仓库自有离线缓存 `--locked --offline` 要求，明确禁止 `references/nekooffice/` path 依赖与重复 spike 写法；W0-T0 仍 HOLD/主审另批；§0/§1.1/§6.1/§11 同步。
+- **P2-1（实际 API/加密/ODT Option）**：新增 §3.1.2：`wordcraft_docx::is_encrypted`/`wordcraft_docx::read`、`wordcraft_formats::odt::is_encrypted`（re-export 于 odt.rs:12）/`wordcraft_formats::import("odt", bytes) -> Option<Result<Document,String>>` 的 `None`/`Some(Err)`/`Some(Ok)` 分流、DocxError 全变体映射、catch_unwind、ZIP 预检 exact craft_zip API/错误映射；§7.1 增 API/错误测试。
+- **P2-2（WriterCopy 单一映射/生命周期/CancelFlag/Arc→Vec）**：§3.5/§3.6 改为每个错误源/outcome/条件唯一映射（删除全部“or”）；独立 `WriterCopyUi`（phase/status/error/context/ticket）与共享 `save_pending/save_close_blocked/copy_pending/FileWorkerLease` 接入；明确 `clear_save_result`/`finish_save_result` 清旧 Writer 结果、`begin_writer_copy` 清旧 Note/TeX 结果；冻结 `CancelFlag` 仅 worker 局部且 UI/context 不可触发（只 fake/port 可返回 Cancelled）；冻结在启动 worker 前一次 `Arc<[u8]>::to_vec()`（≤8 MiB 临时费），取消/失败不复制；§7.2 增单一映射/生命周期/满盘用例。
+- **P2-3（Home pending/reading 接线）**：§3.7 明确 `open_flow_view.rs` 的 reading 条件加入 `ReadingWriter`，并按 `OpenKind::WriterFile` 调 `writer_open_home::{pending_text,reading_text}`；不修改 `tex_open_home.rs`；§7.2 增 Writer 文案断言，§8 真窗矩阵增 pending/reading 断言；§6.3/W0-T5 白名单与预算同步。
+- **P2-4（Debug 脱敏）**：§3.1.1/§3.3/§3.4/§3.6 规定 `WriterPreview`、`OpenedWriter`、`ActiveWriterView`、`WriterTabState`、`CapturedWriterCopy`、`WriterCopyContext` 手动 Debug 仅长度/flags/枚举；§7.1/§7.3 增 canary 脱敏测试；§4.3 同步。
+- **P2-5（行数基线/共享文件例外）**：§1.2/§6.4 冻结 `open_flow_view.rs` 当前实测 241 行（review-1 时 244）→ ≤251/预算 ≤260；§5.1 逐文件冻结 localization base >400 行唯一窄例外（`message_keys.rs` ≤3 行、六个 builtin 各 1 行，含上限表）；§6.3/§6.4/W0-T3/W0-T5 白名单同步。（v3 已按主审 #2 确认该例外为已批准前提。）
+- **P2-6（副作用/严格边界 fixtures）**：§4.4/§7.1/§7.3 增显式宏/VBA、altChunk、external relationship URL、嵌入媒体/OLE、ZIP 条目/声明解压炸弹、DOCX XML depth 257、ODT depth 513、截断 ZIP/XML fixtures；运行测试断言有限错误/无新文件/无宏执行/无进程/网络；增加源码与依赖闭包扫描（禁用 fs 写/process/network/temp APIs）。
+- **补充（用户新增要求）**：按用户“多多参考 WPS Microsoft office”要求，新增 §13 官方公开帮助引用 URL + 访问日期 2026-12-26，并逐主题说明对齐点、差异/未覆盖；仅行为参考，不改变已定窄范围。
+- **当前状态**：提案 v2 修订记录（历史）；提案 v3 见下。
+
+## 15. 修订记录（review-2 NO-GO + review-3 补充 → v3）
+
+- **修订日期**：2026-12-26；**依据**：`review-2.md`（2 P1 + 3 P2，NO-GO）、`review-3.md`（补充 P1-3 + P2-4/P2-5）、`nko-office-reference-audit.md` Writer 项；**范围**：仅原地修订本 ignored proposal；未改源码/规范/计划/DELIVERY/旧端/其它 spike；未 commit。
+- **P1-1（真窗矩阵冲突）**：§1.1/§8/§11.1 #6/W0-T7 重写为 **Wayland KWin virtual 合成器 + X11 Xvfb+bwrap** 主审 #3 约定，逐行标注“非物理显示/IME”，删除禁止 Xvfb/必须物理 X11 的旧口径；§11.3 删除该开放问题。
+- **P1-2（zip_preflight 绕过）**：§3.1.2 改为先 `craft_zip::preflight::preflight`（冻结 `preflight::Limits`：20,000 entries / 8 MiB central directory / 512 bytes name；错误精确映射 `TooLarge`/`InvalidDocument`），再 `Archive::open`（`max_entries` u64）按索引 `virtual_entry_name`/`virtual_entry_size`（`None` 必拒、虚拟名称去重、`checked_add` 总和溢出，不再按 sanitize 名查 `declared_size`）；§4.4/§6/§7.1/§7.3 同步并补前导 `/`/`\`、非 UTF-8、路径穿越、虚拟重名、歧义 EOCD、声明不符、20,001 条目、总和溢出测试。
+- **P2-1（主审 #2/#4 前提）**：§5.1/§6.4/§11.1/§11.3 将 localization base >400 行窄例外与冻结限额/单一错误映射改为主审已批准前提，删除“若主审不确认”条件句与对应开放问题；§11.3 仅保留 W0-T0 HOLD 与 LOK 独立开放问题。
+- **P2-2（WriterSessionError 映射）**：§3.3 `open_writer_preview` 步骤补充不推进序列/预检已有身份；§3.6 增 `PromptActive`/`InputPending`/`SequenceExhausted`/`LimitReached`/`OpenRejected(OpenResult)` 逐项唯一映射表；§7.2 增无 tab/无序列消耗/旧 active/title 不变测试。
+- **P2-3（ODT 限额分类）**：§3.1.1/§3.1.2/§4.4/§7.1 冻结 `TooLarge` 仅来自输入 8 MiB 与外层 `zip_preflight`；ODT parser 级限额（`Some(Err(String))`）与 DOCX `DocxError::Limit` 统一 `InvalidDocument`，禁止猜字符串；测试断言同步。
+- **P1-3（隐藏文字）**：新增 §3.1.3 与 §4.4 隐藏文字行：默认不显示 hidden text（与 Word 默认屏幕设置一致），`preview_body_text` 按 `CharProps.hidden` + `styles.resolve_char_in` 过滤直接/样式 hidden、ODT hidden style/section，区分 `w:webHidden`；不得直接调用不过滤 hidden 的 `Document::plain_text`；§2.1/§5.2 `WriterPreviewNotice` 六语言更新；§6/§7/§8 增 DOCX `w:vanish`/样式、ODT hidden、截断/空预览与 Save a copy 原字节保留测试。
+- **P2-4（E-21/E-22 与来源状态）**：§2.2/§10.2/§11.2/§13.2 明确“不完成 E-21/E-22”，列明不识别/不模拟 Compatibility Mode、Always Open Read-Only、Mark as Final、Protected View/信任文档，不提供 Open and Repair、密码输入/解密/恢复、打印预览或隐藏文字开关。
+- **P2-5（官方 URL/Save a Copy）**：§13.1 按基线统一当前官方 URL（S3/S4/S6/S10/S20、Save a Copy S7、WPS S30/S31/S33/S34/S35/S32 等）与访问日期 2026-12-26；删除旧 `support.office.live.com` 与未核验 WPS 文档恢复付费细节；§13.2 逐字说明 Microsoft 365 Save a Copy 会让副本成为继续工作文档，而本片只复制原字节、不绑定/不切换当前文档目标、不支持编辑后内容/格式转换/覆盖确认/云保存/自动保存，并区分 WPS Save As。
+- **当前状态**：提案 v3 修订候选；实现未开始，W0-T0 依赖登记/离线缓存/夹具仍 HOLD；仍开放问题仅 §11.3 两项。
+
+## 16. 收口修订记录（review-3 GO 后 3 P2 + 实现提醒）
+
+- **修订日期**：2026-12-26；**依据**：第三轮复审 GO 附 3 个非阻塞 P2 与 1 个实现提醒；**范围**：仅改本 ignored proposal，未 commit。
+- **P2-1**：§4.3 改为“共享 `FileWorkerLease` 与 `save_pending`/`save_close_blocked` 门禁；`WriterCopyUi` 独立保存 Writer copy 状态，`save_phase` 仅服务 Note/TeX”，与 §3.5 一致。
+- **P2-2**：顶部状态更新为 **v3 冻结候选**（依据 review-1/review-2/review-3 与官方基线审计，修订记录见 §14/§15）。
+- **P2-3**：§13.1 两条补充官方页（密码保护、ODT 打开/保存）标注“补充官方页，未纳入本次基线来源表复核”，并保留访问日期 2026-12-26 与说明。
+- **实现提醒**：§3.1.3 详述 `preview_body_text` 的 `table_char` 计算（`Table.props.style` → `StyleSheet::table_style` 合并链 → `band_size/col_band_size` → `PartSet::of_cell` 按 `each_anchor_para` 规则处理行/网格列/span/vmerge → `TableStyleProps` overlay）；新增 table style hidden fixture 要求；明确 `CharProps.del`/tracked deletion 预览策略（默认跳过删除 run、不显示修订标记、插入保留、无接受/拒绝 UI；`Save a copy` 原字节保留全部内容），并同步 `WriterPreviewNotice` 六语言与 §4.4/§7.1/§13.2。
+
 ### 2026-12-26 · NKO-120[LOK release 内核/glibc 2.28 可行性 + legacy syscall 静态分析]（报告 nko-lok-release-kernel-feasibility；不完成 NKO-120/116）
 
 - **容器/环境**：Docker 29.10.2 可用（daemon/overlayfs，国内镜像源可用），无本地镜像；podman/buildah 缺失，systemd-nspawn/chroot 存在；已拉取 `almalinux:8@sha256:8b469a3a…`（压缩 69.3MiB / 未压缩 284.5MB，保留在 docker 供后续复用）；容器内只有 dnf/curl/rpm，dnf makecache 在 90–150s 探针中超时未下载/安装；未构建完整 `ely-office-linux-build` 镜像；主机 Rust 1.100.1 可在 Alma8 容器运行（GLIBC≤2.17）。
