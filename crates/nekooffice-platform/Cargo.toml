@@ -11,6 +11,7 @@ unsafe_code = "forbid"
 
 [dependencies]
 nekooffice-appearance = { path = "../nekooffice-appearance" }
+nekooffice-engine-pack = { path = "../nekooffice-engine-pack" }
 nekooffice-storage = { path = "../nekooffice-storage" }
 nekooffice-localization = { path = "../nekooffice-localization" }
 nekooffice-fonts = { path = "../nekooffice-fonts" }

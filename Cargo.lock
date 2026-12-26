@@ -1802,6 +1802,7 @@ dependencies = [
  "fontconfig-parser",
  "fontdb",
  "nekooffice-appearance",
+ "nekooffice-engine-pack",
  "nekooffice-fonts",
  "nekooffice-localization",
  "nekooffice-storage",

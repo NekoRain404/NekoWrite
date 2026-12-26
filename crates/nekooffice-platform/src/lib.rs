@@ -12,6 +12,8 @@ compile_error!(
 #[cfg(target_os = "linux")]
 mod linux_create_target;
 #[cfg(target_os = "linux")]
+mod linux_engine_pack;
+#[cfg(target_os = "linux")]
 mod linux_existing_file;
 #[cfg(target_os = "linux")]
 mod linux_existing_file_replace;
@@ -56,6 +58,8 @@ pub mod startup_probe;
 mod startup_storage;
 #[cfg(target_os = "linux")]
 pub use linux_create_target::{LinuxCreateTargetError, bind_new_file};
+#[cfg(target_os = "linux")]
+pub use linux_engine_pack::{LinuxEnginePackOpenError, LinuxEnginePackScope};
 #[cfg(target_os = "linux")]
 pub use linux_existing_file::LinuxExistingFilePort;
 #[cfg(target_os = "linux")]
