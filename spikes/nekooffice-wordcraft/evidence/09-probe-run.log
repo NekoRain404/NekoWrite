@@ -1,0 +1,234 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.26
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling memchr v2.8.3
+   Compiling typenum v1.20.1
+   Compiling crc32fast v1.5.2
+   Compiling thiserror v2.0.21
+   Compiling zlib-rs v0.6.8
+   Compiling autocfg v1.5.1
+   Compiling rustversion v1.0.23
+   Compiling zerocopy v0.8.61
+   Compiling log v0.4.34
+   Compiling zune-core v0.5.3
+   Compiling quick-error v2.0.1
+   Compiling weezl v0.1.12
+   Compiling bitflags v2.13.2
+   Compiling fax v0.2.7
+   Compiling serde_json v1.0.154
+   Compiling stable_deref_trait v1.2.1
+   Compiling version_check v0.9.5
+   Compiling itoa v1.0.18
+   Compiling pxfm v0.1.30
+   Compiling byteorder-lite v0.1.0
+   Compiling color_quant v1.1.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling libc v0.2.191
+   Compiling quote v1.0.47
+   Compiling zmij v1.0.23
+   Compiling crossbeam-epoch v0.9.21
+   Compiling base64 v0.23.1
+   Compiling miniz_oxide v0.9.1
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling crossbeam-deque v0.8.8
+   Compiling unicode-segmentation v1.13.3
+   Compiling rayon-core v1.13.0
+   Compiling zune-jpeg v0.5.15
+   Compiling equivalent v1.0.2
+   Compiling hashbrown v0.17.1
+   Compiling getrandom v0.4.3
+   Compiling cmov v0.5.4
+   Compiling arrayvec v0.7.8
+   Compiling const-oid v0.10.2
+   Compiling target-features v0.1.6
+   Compiling gif v0.14.2
+   Compiling image-webp v0.2.4
+   Compiling simdutf8 v0.1.5
+   Compiling generic-array v0.14.7
+   Compiling typed-path v0.13.0
+   Compiling either v1.19.0
+   Compiling num-traits v0.2.19
+   Compiling scopeguard v1.2.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling polycool v0.4.0
+   Compiling core_detect v1.0.0
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling quick-xml v0.41.0
+   Compiling roxmltree v0.21.2
+   Compiling ctutils v0.4.7
+   Compiling icu_normalizer_data v2.3.0
+   Compiling alloc-no-stdlib v3.0.0
+   Compiling utf8_iter v1.0.4
+   Compiling craft-codepage v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling cpufeatures v0.2.17
+   Compiling icu_properties_data v2.3.0
+   Compiling cpufeatures v0.3.1
+   Compiling alloc-stdlib v0.3.0
+   Compiling getrandom v0.3.4
+   Compiling zune-inflate v0.2.54
+   Compiling fearless_simd v0.4.1
+   Compiling lebe v0.5.3
+   Compiling cpubits v0.1.1
+   Compiling brotli-decompressor v6.3.1
+   Compiling bit_field v0.10.4
+   Compiling syn v3.0.6
+   Compiling syn v2.0.119
+   Compiling constant_time_eq v0.6.2
+   Compiling encoding_rs v0.8.42
+   Compiling zune-jpegxl v0.5.2
+   Compiling craft-cfb v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling indexmap v2.14.2
+   Compiling jpeg-encoder v0.7.1
+   Compiling percent-encoding v2.3.2
+   Compiling winnow v1.0.4
+   Compiling once_cell v1.21.4
+   Compiling unicode-bidi v0.3.18
+   Compiling alloc-no-stdlib v2.0.4
+   Compiling foldhash v0.2.0
+   Compiling craft-sheet v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling bytes v1.12.1
+   Compiling form_urlencoded v1.2.2
+   Compiling alloc-stdlib v0.2.4
+   Compiling hybrid-array v0.4.15
+   Compiling brotli-decompressor v5.0.3
+   Compiling wordcraft-fonts v0.22.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/wordcraft/crates/fonts)
+   Compiling bumpalo v3.20.3
+   Compiling tinyvec v1.13.3
+   Compiling unicode-script v0.5.8
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling uuid v1.27.0
+   Compiling unicode-linebreak v0.1.5
+   Compiling web-time v1.1.0
+   Compiling chrono v0.4.45
+   Compiling fnv v1.0.7
+   Compiling zopfli v0.8.4
+   Compiling unicode-normalization v0.1.26
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling inout v0.2.2
+   Compiling cfb v0.15.0
+   Compiling rayon v1.12.0
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling md-5 v0.10.6
+   Compiling sha2 v0.10.9
+   Compiling sha1 v0.10.7
+   Compiling chardetng v1.0.0
+   Compiling digest v0.11.3
+   Compiling cipher v0.5.2
+   Compiling hmac v0.13.0
+   Compiling sha1 v0.11.0
+   Compiling sha2 v0.11.1
+   Compiling md4 v0.11.0
+   Compiling aes v0.9.3
+   Compiling craft-mime v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling moxcms v0.8.1
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling synstructure v0.14.0
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling bytemuck_derive v1.12.1
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling craft-cms v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-dds v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling flate2 v1.1.10
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerotrie v0.2.5
+   Compiling bytemuck v1.25.2
+   Compiling zerovec v0.11.9
+   Compiling png v0.18.1
+   Compiling wuff v0.2.9
+   Compiling zip v3.0.0
+   Compiling craft-jpeg v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-xls v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling qoi v0.4.1
+   Compiling font-types v0.12.7
+   Compiling hayro-jpeg2000 v0.3.5
+   Compiling craft-proof v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling read-fonts v0.44.0
+   Compiling tinystr v0.8.4
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.3.0
+   Compiling zerocopy-derive v0.8.61
+   Compiling zeroize_derive v1.5.0
+   Compiling multiversion-macros v0.8.1
+   Compiling icu_locale_core v2.3.0
+   Compiling zeroize v1.9.1
+   Compiling zip v9.8.2
+   Compiling multiversion v0.8.1
+   Compiling icu_provider v2.3.1
+   Compiling icu_properties v2.3.0
+   Compiling smallvec v1.16.2
+   Compiling craft-xml v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-color v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling kurbo v0.13.1
+   Compiling icu_normalizer v2.3.0
+   Compiling read-fonts v0.46.0
+   Compiling craft-color-transform v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-math v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-offcrypto v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-zip v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.8
+   Compiling craft-opc v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-drawingml v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-wordmodel v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling half v2.7.1
+   Compiling tiff v0.11.3
+   Compiling exr v1.74.3
+   Compiling image v0.25.10
+   Compiling craft-tiff v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling skrifa v0.47.0
+   Compiling craft-metadata v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-xlsx v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-image-codecs v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-metafile v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-flow v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-docx v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-doc-binary v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling harfrust v0.15.0
+   Compiling craft-odf v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-html v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-rtf v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-latex v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling craft-markdown v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling wordcraft-geom v0.22.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/wordcraft/crates/geom)
+   Compiling wordcraft-validate v0.22.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/wordcraft/crates/validate)
+   Compiling wordcraft-doc v0.22.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/wordcraft/crates/doc)
+   Compiling craft-ods v0.1.0 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)
+   Compiling wordcraft-docx v0.22.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/wordcraft/crates/docx)
+   Compiling wordcraft-docbin v0.22.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/wordcraft/crates/docbin)
+   Compiling wordcraft-layout v0.22.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/wordcraft/crates/layout)
+   Compiling wordcraft-formats v0.22.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/wordcraft/crates/formats)
+   Compiling nekooffice-wordcraft-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft)
+warning: constant `REL` is never used
+  --> src/main.rs:17:7
+   |
+17 | const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+   |       ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nekooffice-wordcraft-probe` (bin "nekooffice-wordcraft-probe") generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.27s
+     Running `apps/desktop/src-tauri/target/nekooffice-wordcraft-spike/debug/nekooffice-wordcraft-probe`
+docx-basic: bytes=6880 validate=Pass checks=58
+docx-unknown-part: preserved verbatim via rels+content-type over two saves
+odt: packaged=4303 flat=18573 round-trip text preserved
+legacy-doc: compressed+UTF-16 read; non-CFB rejected as error
+pagination: pages=7 body_pages=7 ms=45.12
+all wordcraft probes passed

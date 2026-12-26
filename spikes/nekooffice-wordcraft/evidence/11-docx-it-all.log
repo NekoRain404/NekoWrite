@@ -1,0 +1,537 @@
+warning: unused workspace dependency `aes`
+   --> Cargo.toml:129:1
+    |
+129 | aes = "0.9"
+    | ^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `aes`
+warning: unused workspace dependency `hmac`
+   --> Cargo.toml:132:1
+    |
+132 | hmac = "0.13"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `hmac`
+warning: unused workspace dependency `miniz_oxide`
+   --> Cargo.toml:120:1
+    |
+120 | miniz_oxide = "0.9"
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `miniz_oxide`
+warning: unused workspace dependency `sha1`
+   --> Cargo.toml:130:1
+    |
+130 | sha1 = "0.11"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `sha1`
+warning: unused workspace dependency `sha2`
+   --> Cargo.toml:131:1
+    |
+131 | sha2 = "0.11"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `sha2`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:19:1
+   |
+19 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:20:1
+   |
+20 | repository = "https://github.com/storytold/wordcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 7 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=dab3e05b3ee4636814834c5d846e12ebcf133dc6#dab3e05b)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=dab3e05b3ee4636814834c5d846e12ebcf133dc6#dab3e05b)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=dab3e05b3ee4636814834c5d846e12ebcf133dc6#dab3e05b)` was not used in the crate graph
+warning: patch `hayro v0.7.1 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.16s
+     Running tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-wordcraft-spike/debug/build/wordcraft-docx/50990c365cbfbcfa/out/it-50990c365cbfbcfa)
+
+running 470 tests
+test alt_chunks::a_wordprocessing_chunk_is_read_without_an_importer_and_flows_in_its_section ... ok
+test alt_chunks::nested_wordprocessing_chunks_stop_at_a_depth ... ok
+test bidi::reads_word_style_bidi_markup ... ok
+test bidi::hostile_bidi_markup_is_bounded ... ok
+test alt_chunks::a_chunk_comes_in_through_the_importer_where_it_stands ... ok
+test alt_chunks::a_chunks_pictures_come_with_it ... ok
+test alt_chunks::match_src_keeps_a_word_chunks_own_formatting ... ok
+test alt_chunks::a_picture_dropped_inside_a_chunk_is_recorded_against_the_chunk ... ok
+test alt_chunks::hostile_chunks_never_panic ... ok
+test bidi_runs::split_runs_keep_their_formatting ... ok
+test bidi_runs::an_inherited_bidi_language_is_not_repeated ... ok
+test border_lines::compound_cell_and_page_borders_are_written_back_as_read ... ok
+test bidi_runs::line_breaks_stay_in_the_split_runs ... ok
+test bidi_runs::rtl_paragraph_splits_latin_out_of_rtl_runs ... ok
+test alt_chunks::a_bookmark_opened_before_a_chunk_at_the_start_of_the_body_is_kept ... ok
+test bidi_runs::arabic_pieces_say_they_are_arabic ... ok
+test alt_chunks::a_chunk_in_a_comment_keeps_its_comments_beside_the_documents ... ok
+test bidi_runs::hebrew_inside_an_ltr_paragraph_is_marked_right_to_left ... ok
+test alt_chunks::a_bookmark_opened_between_a_table_and_a_chunk_starts_the_chunk ... ok
+test bidi::bidi_markup_is_written_in_schema_order ... ok
+test bidi_runs::rtl_paragraph_brackets_email_and_final_stop_take_the_paragraph_direction ... ok
+test alt_chunks::match_src_gives_each_renamed_style_its_own_id ... ok
+test bidi_runs::hebrew_pieces_say_they_are_hebrew ... ok
+test bidi_runs::text_without_rtl_characters_is_one_run ... ok
+test alt_chunks::a_chunks_total_of_dropped_pictures_counts_past_the_list ... ok
+test bidi_runs::explicit_run_direction_is_kept ... ok
+test border_lines::compound_paragraph_borders_are_written_back_as_read ... ok
+test bidi_runs::a_language_the_run_already_has_is_kept ... ok
+test char_units::character_indents_read_and_round_trip ... ok
+test bidi::persian_paragraph_round_trips ... ok
+test citations::zotero_fields_and_prefs_are_read ... ok
+test citations::orphan_markers_from_editing_are_dropped_on_save ... ok
+test bidi::rtl_tables_and_sections_round_trip ... ok
+test complex_script_inheritance::split_runs_add_no_phantom_tracked_formatting ... ok
+test cell_margin_inheritance::partial_margin_stays_partial ... ok
+test alt_chunks::a_chunk_in_a_footnote_keeps_its_comments_beside_the_documents ... ok
+test char_units::automatic_spacing_reads_and_round_trips ... ok
+test alt_chunks::permission_ranges_of_chunks_and_their_host_stay_apart ... ok
+test content_controls::every_kind_reads_with_its_properties ... ok
+test content_controls::a_controls_run_properties_are_read_and_kept ... ok
+test content_control_save_cost::the_document_body_is_written_as_it_was ... ok
+test citations::unterminated_and_resultless_addin_fields ... ok
+test complex_script_inheritance::equal_explicit_complex_script_values_are_not_discarded ... ok
+test complex_script_inheritance::separate_hebrew_font_size_language_and_flags_survive ... ok
+test complex_script_inheritance::latin_style_properties_leave_complex_script_style_chain_inherited ... ok
+test complex_script_inheritance::complex_script_direct_properties_leave_latin_defaults_inherited ... ok
+test cell_margin_inheritance::no_default_table_style_means_no_cell_margins ... ok
+test complex_script_inheritance::latin_direct_properties_leave_complex_script_defaults_inherited ... ok
+test char_units::adjust_right_indent_is_preserved ... ok
+test bidi_runs::mixed_paragraph_round_trips_text_and_direction ... ok
+test content_controls::range_toc_without_control_stays_unwrapped_and_section_break_toc_control_hands_over ... ok
+test complex_script_inheritance::tracked_formatting_keeps_independent_complex_script_values ... ok
+test content_controls::toc_gallery_around_a_free_form_toc_round_trips ... ok
+test default_size::a_file_that_omits_the_default_size_is_still_read_as_ten_points ... ok
+test default_font::a_new_document_keeps_its_own_default_font ... ok
+test content_controls::toc_gallery_around_a_toc_whose_heading_is_in_a_block_control_round_trips ... ok
+test content_controls::controls_round_trip ... ok
+test citations::zotero_fields_and_prefs_round_trip ... ok
+test custom_xml::custom_stores_do_not_shadow_reserved_bibliography_names ... ok
+test citations::programmatic_range_field_writes_as_word_field ... ok
+test content_controls::word_toc_gallery_with_field_end_after_entries_round_trips_without_update ... ok
+test alt_chunks::a_chunk_imported_twice_counts_its_dropped_pictures_past_the_list_once ... ok
+test content_controls::deeply_nested_controls_are_bounded ... ok
+test default_size::an_unset_default_size_does_not_take_a_styles_size ... ok
+test drawing_payload::own_picture_fill_keeps_image ... ok
+test content_controls::toc_gallery_around_the_engine_form_goes_to_the_toc ... ok
+test default_font::a_file_that_names_no_font_opens_in_times_new_roman ... ok
+test east_asian_lang::east_asian_lang_style_and_whitespace_trim ... ok
+test east_asian_layout::a_character_style_keeps_its_east_asian_layout ... ok
+test content_controls::edited_documents_still_write_whole_controls ... ok
+test fixtures::a_hostile_fallback_list_keeps_its_leading_families ... ok
+test east_asian_layout::east_asian_layout_is_written_after_lang ... ok
+test east_asian_lang::east_asian_lang_survives_a_save ... ok
+test fixtures::a_chart_part_is_built_once_and_only_through_a_chart_relationship ... ok
+test fixtures::a_list_level_without_a_list_takes_the_style_s_list ... ok
+test east_asian_layout::values_outside_the_schema_are_dropped_not_guessed ... ok
+test emphasis_marks::emphasis_marks_are_read_and_saved ... ok
+test custom_xml::absent_and_external_stores_are_not_fetched_or_written ... ok
+test custom_xml::opaque_non_utf8_data_and_strict_relationship_types_are_preserved ... ok
+test fixtures::a_style_defined_twice_is_its_last_definition ... ok
+test fixtures::a_real_fallback_list_is_read_whole ... ok
+test east_asian_layout::two_lines_in_one_and_horizontal_in_vertical_survive_a_save ... ok
+test fixtures::a_frame_in_the_paragraph_defaults_frames_nothing ... ok
+test custom_xml::bound_store_bytes_properties_and_relationships_survive_two_edited_saves ... ok
+test default_size::an_unset_default_size_keeps_its_effective_size_across_save_and_reopen ... ok
+test drawing_payload::frame_preset_opens_and_saves_as_a_frame ... ok
+test content_control_save_cost::the_controls_are_written_where_they_were ... ok
+test fixtures::alternate_content_choice_and_fallback ... ok
+test citations::custom_property_bookmark_links_survive_saves_and_value_edits ... ok
+test fixtures::a_text_box_s_style_font_colour_is_read ... ok
+test custom_xml::package_and_document_roots_share_parts_and_keep_multiple_stores ... ok
+test drawing_payload::original_inline_xml_keeps_box ... ok
+test fixtures::anchor_alignment_reference_areas_and_distances ... ok
+test fixtures::builtin_heading_change_old_snapshot_keeps_its_outline_level ... ok
+test fixtures::body_level_equation_is_kept ... ok
+test custom_xml::reserved_part_targets_are_renamed_instead_of_shadowing_or_looping ... ok
+test fixtures::border_theme_colour_wins_over_the_fixed_colour ... ok
+test fixtures::bookmark_end_name_and_id_trim ... ok
+test fixtures::body_cell_vml_picture_stays_in_its_cell ... ok
+test fixtures::char_border_reads_and_nil_resolves_off ... ok
+test fixtures::builtin_styles_write_bcs_and_ics_with_b_and_i ... ok
+test fixtures::chart_and_diagram_drawings_are_graphic_objects ... ok
+test fixtures::a_sym_character_keeps_its_symbol_font_when_the_text_font_changes ... ok
+test fixtures::an_unqualified_relationship_attribute_round_trips ... ok
+test fixtures::compatibility_mode_defaults_for_snapshots_without_the_key ... ok
+test fixtures::a_none_level_s_literal_text_is_its_label ... ok
+test fixtures::a_shape_fill_keeps_its_transparency ... ok
+test fixtures::a_right_triangle_keeps_its_right_angle ... ok
+test fixtures::custom_style_named_like_a_quick_builtin_is_not_quick ... ok
+test drawing_payload::model_nested_picture_roundtrip ... ok
+test fixtures::anchor_stacking_order_is_read_and_kept ... ok
+test fixtures::absolute_vml_text_box_in_header_floats ... ok
+test fixtures::documents_without_a_compatibility_mode_are_laid_out_as_word_2007 ... ok
+test fixtures::arrowheads_keep_their_kind_and_size ... ok
+test fixtures::a_sym_character_round_trips_as_w_sym ... ok
+test fixtures::drop_cap_frame_keeps_other_fonts ... ok
+test fixtures::cell_hide_mark_reads_and_round_trips ... ok
+test fixtures::bookmark_around_final_table_keeps_its_end ... ok
+test drawing_payload::picture_group_canvas_keep_kind ... ok
+test fixtures::deleting_a_group_with_native_ink_writes_no_orphan_ink_part ... ok
+test fixtures::empty_field_keeps_begin_props ... ok
+test fixtures::empty_field_results_keep_line ... ok
+test fixtures::bare_break_directly_in_paragraph ... ok
+test fixtures::empty_tbl_borders_elements_leave_sides_unset ... ok
+test fixtures::custom_xml_store_beside_native_ink_is_kept_and_ink_leaves_no_orphan ... ok
+test fixtures::field_code_spans_paragraphs ... ok
+test fixtures::equation_in_alternate_content_is_read ... ok
+test fixtures::deleting_drawing_level_native_ink_writes_no_orphan_ink_part ... ok
+test fixtures::cover_page_group_fills_freeforms_and_text_box_margins ... ok
+test fixtures::hinted_east_asian_or_cs_font_does_not_replace_the_latin_font ... ok
+test fixtures::chart_round_trips_with_its_parts ... ok
+test fixtures::bidi_theme_slots_follow_the_theme_font_language ... ok
+test fixtures::east_asian_number_formats_read_label_and_round_trip ... ok
+test fixtures::drawingml_shapes_survive_saving ... ok
+test fixtures::frame_zero_side_is_automatic ... ok
+test fixtures::hostile_vml_style_values_stay_finite ... ok
+test fixtures::compatibility_mode_is_read_and_defaults_to_word_2007 ... ok
+test fixtures::hyperlink_runs_and_wrappers ... ok
+test complex_script_inheritance::complex_script_runs_take_bold_and_italic_only_from_bcs_and_ics ... ok
+test fixtures::embedded_fonts_survive_a_round_trip ... ok
+test fixtures::a_link_on_an_office_2016_charts_drawing_is_kept ... ok
+test fixtures::hostile_embedded_relationships_stay_bounded ... ok
+test fixtures::direct_native_ink_content_part_survives_unrelated_edit_and_two_saves ... ok
+test fixtures::faded_picture_behind_text_in_header ... ok
+test fixtures::header_self_reference_and_escaping_targets ... ok
+test fixtures::localized_toc_style_ids_take_the_engine_ids ... ok
+test fixtures::group_member_ink_on_its_own_is_left_out_without_orphans ... ok
+test fixtures::line_rule_is_read_case_insensitively ... ok
+test fixtures::linked_nested_group_in_a_note_separator_is_flattened ... ok
+test fixtures::formatting_revisions_round_trip ... ok
+test default_size::an_explicit_default_size_is_written_as_it_is ... ok
+test fixtures::native_ink_in_a_group_shows_its_fallback_picture ... ok
+test fixtures::cover_page_relative_position_and_freeform_drawn_back_to_its_start ... ok
+test fixtures::hyperlink_with_empty_target_is_no_link ... ok
+test fixtures::native_ink_in_a_nested_group_is_written_at_its_place_in_the_outer_group ... ok
+test fixtures::native_ink_missing_part_uses_available_fallback ... ok
+test fixtures::do_not_expand_shift_return_is_read_and_kept ... ok
+test fixtures::nil_shading_paints_no_fill ... ok
+test fixtures::note_marks_reference_their_own_note ... ok
+test fixtures::east_asian_theme_script_is_populated_from_theme_font_lang ... ok
+test fixtures::hide_spelling_and_grammar_errors_survive_a_save ... ok
+test fixtures::ole_preview_keeps_its_corrections ... ok
+test fixtures::native_ink_requires_the_bound_namespace_and_ink_content_type ... ok
+test fixtures::bare_turns_are_kept_through_a_save ... ok
+test fixtures::native_ink_missing_optional_preview_keeps_native_part ... ok
+test fixtures::move_revisions_round_trip ... ok
+test fixtures::only_printable_characters_are_written_as_w_sym ... ok
+test fixtures::html_auto_spacing_off_is_read_and_kept ... ok
+test fixtures::moved_and_copied_chart_keeps_its_parts ... ok
+test fixtures::roman_fonts_are_read_from_the_font_table ... ok
+test fixtures::native_ink_copies_have_independent_parts_and_current_frames ... ok
+test fixtures::note_separators_and_continuation_notice_round_trip ... ok
+test fixtures::roman_fonts_split_fallback_lists ... ok
+test fixtures::pcl6_symbol_roundtrip ... ok
+test fixtures::omitted_paragraph_defaults_can_be_edited ... ok
+test fixtures::native_ink_preserves_inner_transform_and_rotation_padding_on_unrelated_saves ... ok
+test fixtures::resized_office_2016_chart_resizes_its_fallback_too ... ok
+test fixtures::our_banded_table_styles_write_their_band_sizes ... ok
+test fixtures::ref_links_keep_cached_results ... ok
+test fixtures::picture_brightness_contrast_transparency ... ok
+test fixtures::repeated_style_ids_use_last ... ok
+test fixtures::native_ink_survives_unrelated_edit_and_two_saves ... ok
+test fixtures::single_entry_toc_keeps_formatted_result_and_nested_page_field ... ok
+test fixtures::style_rfonts_without_ascii_inherits_doc_defaults_font ... ok
+test fixtures::row_table_borders_round_trip ... ok
+test fixtures::strict_namespace_and_bad_numbers ... ok
+test fixtures::styles_with_qformat_keep_their_gallery ... ok
+test fixtures::signature_line_round_trips ... ok
+test fixtures::styles_without_qformat_get_the_default_gallery ... ok
+test fixtures::includepicture_keeps_its_embedded_picture ... ok
+test fixtures::rounded_rectangle_corners_are_read_and_saved ... ok
+test fixtures::ole_object_round_trips ... ok
+test fixtures::styles_numbering_settings_notes_comments_from_parts ... ok
+test fixtures::sym_hex_prefixes_and_break_type_casing ... ok
+test fixtures::hostile_native_ink_in_a_group_never_panics ... ok
+test fixtures::strict_line_heights_with_a_unit_are_read_as_point_multiples ... ok
+test fixtures::shape_gradients_and_transparency_are_read_and_survive_saving ... ok
+test fixtures::table_style_whole_table_shading_and_margins ... ok
+test fixtures::theme_colour_without_a_theme_keeps_the_fixed_colour ... ok
+test fixtures::table_look_bitmask_and_legacy_merges ... ok
+test fixtures::theme_font_wins_over_the_fixed_font ... ok
+test fixtures::theme_colours_follow_the_colour_scheme_mapping ... ok
+test fixtures::table_style_band_sizes_read_as_word_reads_them ... ok
+test fixtures::theme_tint_wins_over_theme_shade ... ok
+test fixtures::toc_entry_links_lose_the_hyperlink_style ... ok
+test fixtures::native_ink_keeps_alternate_content_and_preview_with_renamed_prefixes ... ok
+test fixtures::theme_colour_wins_over_the_fixed_colour ... ok
+test fixtures::unbalanced_fields_and_markers ... ok
+test fixtures::toc_entry_links_lose_a_localized_hyperlink_style ... ok
+test fixtures::rotated_ole_objects_round_trip ... ok
+test fixtures::native_ink_markup_limit_does_not_write_a_dangling_reference ... ok
+test fixtures::field_result_keeps_run_props ... ok
+test fixtures::table_contextual_spacing_compatibility_flag_is_read ... ok
+test fixtures::symbol_font_text_reads_as_unicode_and_round_trips_unchanged ... ok
+test fixtures::vml_image_and_inline_drawing ... ok
+test fixtures::vml_lines_and_rectangles ... ok
+test fixtures::text_frames_read_and_round_trip ... ok
+test fixtures::washout_picture_watermark_in_header ... ok
+test fixtures::vml_preset_shapes_are_drawn ... ok
+test fixtures::toc_complex_field_spanning_paragraphs ... ok
+test fixtures::word_group_with_nested_group ... ok
+test fixtures::underline_without_a_val_draws_no_underline ... ok
+test fixtures::vml_textbox_style_anchor_and_fit ... ok
+test fixtures::vml_freeform_rule_in_header ... ok
+test fixtures::vml_preset_hostile_types_never_panic ... ok
+test fixtures::vml_shape_wrap_side_and_anchor_case_insensitivity ... ok
+test fixtures::theme_styled_connectors_and_callout_boxes_keep_their_paint ... ok
+test fixtures::vml_nearest_preset_shape_survives_saving ... ok
+test fixtures::locked_frame_anchor_survives_two_saves ... ok
+test glossary::a_missing_picture_in_a_building_block_names_the_glossary_part ... ok
+test fixtures::vml_textpath_in_body_is_shown ... ok
+test fixtures::hostile_sym_fonts_never_panic ... ok
+test fixtures::vml_preset_shape_survives_saving ... ok
+test glossary::a_kept_glossary_that_cant_be_rewritten_privately_is_written_from_the_model ... ok
+test glossary::an_external_glossary_relationship_is_passed_over ... ok
+test fixtures::table_alternate_content_keeps_nested_row_and_cell_controls ... ok
+test fixtures::office_2016_chart_keeps_its_chart_part_and_fallback_through_saves ... ok
+test fixtures::header_cell_picture_placed_on_the_page ... ok
+test glossary::glossary_entries_are_read_into_the_model ... ok
+test fixtures::zero_effects_stay_zero_rotated ... ok
+test glossary::a_private_save_escapes_the_attribute_values_it_rewrites ... ok
+test glossary::a_private_save_keeps_character_references_in_attribute_values_as_written ... ok
+test heading_levels::built_in_heading_styles_have_their_outline_level_without_outline_lvl ... ok
+test glossary::a_new_entry_in_a_new_document_makes_a_glossary ... ok
+test legacy_forms::fields_without_ff_data_write_none ... ok
+test fixtures::paragraph_default_presence_survives_repeated_saves ... ok
+test ligatures::no_ligatures_element_without_a_value ... ok
+test fixtures::vml_textpath_in_header_is_the_watermark ... ok
+test malformed::a_malformed_main_part_is_an_error_not_a_truncated_document ... ok
+test ligatures::unknown_ligature_values_are_ignored ... ok
+test glossary::an_unchanged_glossary_follows_the_privacy_settings ... ok
+test malformed::a_repeating_difat_is_refused_before_cfb_opens_it ... ok
+test malformed::broken_secondary_parts_are_ignored ... ok
+test fixtures::word_watermark_survives_save ... ok
+test glossary::unchanged_glossary_is_carried_byte_for_byte ... ok
+test legacy_forms::form_fields_keep_their_ff_data ... ok
+test line_numbering::line_numbering_options_and_style_round_trip ... ok
+test malformed::many_fields_and_huge_attribute_values ... ok
+test malformed::missing_or_wrong_main_part ... ok
+test malformed::random_bytes_and_empty_input ... ok
+test malformed::deep_nesting_is_rejected ... ok
+test glossary::an_unchanged_glossary_whose_bytes_werent_kept_is_written_from_the_model ... ok
+test fixtures::zero_frame_keeps_normal_flow ... ok
+test glossary::a_document_without_glossary_writes_none ... ok
+test legacy_forms::rows_keep_their_skipped_grid_columns ... ok
+test fixtures::vml_horizontal_rules_are_read_and_kept ... ok
+test malformed::long_header_reference_chain_is_cut_off ... ok
+test missing_pictures::the_notes_of_a_part_share_one_copy_of_its_name ... ok
+test missing_pictures::external_missing_and_link_only_pictures_are_recorded_and_still_dropped ... ok
+test ligatures::ligatures_in_defaults_styles_and_runs_survive_saving ... ok
+test glossary::edited_glossary_is_written_from_the_model ... ok
+test missing_pictures::vml_image_data_links_are_recorded ... ok
+test missing_pictures::a_picture_that_is_there_is_not_recorded ... ok
+test glossary::a_private_save_keeps_the_glossary_entries_the_model_passed_over ... ok
+test missing_pictures::a_header_pictures_story_is_the_header_part ... ok
+test nested_block_controls::a_bound_repeating_section_followed_by_a_body_bookmark_stays_block_level ... ok
+test fixtures::native_ink_in_a_group_or_canvas_survives_unrelated_edit_and_two_saves ... ok
+test note_comments::comment_ranges_inside_notes_are_kept ... ok
+test nested_block_controls::a_bound_repeating_section_at_the_end_of_the_body_stays_block_level ... ok
+test malformed::random_bytes_never_panic ... ok
+test nested_block_controls::a_repeating_section_around_one_paragraph_stays_around_the_paragraph ... ok
+test nested_block_controls::a_block_control_followed_by_a_body_bookmark_stays_around_its_paragraph ... ok
+test nested_block_controls::a_run_level_control_stays_inside_its_paragraph ... ok
+test nested_block_controls::plain_nested_block_controls_around_one_paragraph_stay_block_level ... ok
+test nested_block_controls::nested_block_controls_in_a_table_cell_stay_block_level ... ok
+test nested_block_controls::a_repeating_section_round_trips_its_controls_and_text ... ok
+test passthrough::comments_without_durable_ids_get_unique_ones ... ok
+test nested_block_controls::a_repeating_section_followed_by_a_body_bookmark_stays_block_level ... ok
+test passthrough::a_local_date_with_a_z_is_not_saved_as_utc ... ok
+test picture_links::a_link_on_a_pictures_drawing_is_read ... ok
+test fixtures::compatibility_mode_preserves_omission_and_explicit_values_on_save ... ok
+test passthrough::parts_the_writer_owns_or_the_body_refers_to_are_not_carried ... ok
+test missing_pictures::the_list_is_capped_and_the_document_is_still_equal ... ok
+test passthrough::comment_durable_ids_and_utc_dates_survive_and_match_the_written_paragraph_ids ... ok
+test passthrough::a_part_reached_under_many_spellings_is_kept_and_written_once ... ok
+test passthrough::localized_default_styles_keep_their_default_flag ... ok
+test passthrough::comment_references_use_the_documents_annotation_reference_style ... ok
+test positional_tabs::a_positional_tab_with_an_unknown_alignment_is_a_plain_tab ... ok
+test positional_tabs::positional_tabs_keep_their_alignment_base_and_leader ... ok
+test passthrough::extended_properties_are_kept_without_words_counts_and_personal_ones_follow_the_privacy_setting ... ok
+test passthrough::list_identities_survive_and_a_copied_definition_gets_none ... ok
+test fixtures::shape_dashes_import_and_save ... ok
+test malformed::malformed_or_hostile_bibliography_never_panics ... ok
+test roundtrip::char_border_written_between_u_and_shd ... ok
+test passthrough::comment_ids_keep_sparse_threads_reservations_and_missing_parts ... ok
+test roundtrip::a_corporate_author_round_trips ... ok
+test roundtrip::alt_text_title_and_decorative_round_trip_for_every_object ... ok
+test picture_links::a_linked_picture_is_saved_with_its_link_on_the_drawing_too ... ok
+test roundtrip::blank_watermark_writes_nothing ... ok
+test roundtrip::cell_text_direction_round_trips ... ok
+test roundtrip::custom_note_mark_stays_in_the_note ... ok
+test roundtrip::builtin_stylesheet_survives ... ok
+test privacy::remove_personal_information_and_dates_on_save ... ok
+test passthrough::unmodelled_parts_are_carried_with_relationships_and_content_types ... ok
+test passthrough::embedded_fonts_load_and_save_when_the_package_spells_the_font_table_in_capitals ... ok
+test roundtrip::comments_round_trip ... ok
+test roundtrip::attached_template_and_link_styles_round_trip ... ok
+test roundtrip::drop_cap_options_round_trip ... ok
+test roundtrip::enclosed_characters_round_trip_in_words_structure ... ok
+test roundtrip::every_para_prop_round_trips ... ok
+test fixtures::vml_line_caps_import_and_round_trip ... ok
+test roundtrip::every_table_style_part_round_trips ... ok
+test privacy::each_privacy_setting_works_alone ... ok
+test roundtrip::every_char_prop_round_trips ... ok
+test roundtrip::fields_and_special_chars_round_trip ... ok
+test roundtrip::equation_manual_breaks_round_trip ... ok
+test roundtrip::drawing_canvas_round_trips ... ok
+test roundtrip::floating_tables_round_trip ... ok
+test roundtrip::hostile_model_values_still_write ... ok
+test roundtrip::groups_round_trip ... ok
+test roundtrip::ensure_empty_and_table_end_document_is_valid ... ok
+test roundtrip::field_dirty_flag_round_trips ... ok
+test roundtrip::hyperlinks_and_bookmarks_round_trip ... ok
+test fixtures::shape_caps_import_and_round_trip ... ok
+test roundtrip::note_options_round_trip_per_section ... ok
+test roundtrip::nested_omath_para_revisions_read ... ok
+test roundtrip::list_level_overrides_round_trip ... ok
+test roundtrip::note_never_references_itself ... ok
+test roundtrip::images_round_trip ... ok
+test roundtrip::notes_round_trip ... ok
+test roundtrip::bibliography_sources_round_trip ... ok
+test roundtrip::gutter_at_top_survives_open_and_save ... ok
+test roundtrip::rotated_group_and_shadow_rotation_round_trip ... ok
+test roundtrip::ink_and_freeforms_round_trip_as_custom_geometry ... ok
+test roundtrip::rotated_drawing_canvas_round_trips ... ok
+test roundtrip::ruby_phonetic_guide_round_trips_as_w_ruby ... ok
+test roundtrip::style_definition_level_only_numbering_resolves_from_based_on_chain ... ok
+test roundtrip::range_toc_dirty_flag_round_trips ... ok
+test roundtrip::style_revisions_continue_xml_id_sequence_past_body ... ok
+test roundtrip::rotation_and_flips_round_trip ... ok
+test roundtrip::sections_headers_footers_round_trip ... ok
+test roundtrip::flat_opc_round_trip_equals_docx ... ok
+test roundtrip::shape_effects_round_trip ... ok
+test roundtrip::compatibility_mode_round_trips ... ok
+test roundtrip::toc_field_skips_nested_stories ... ok
+test roundtrip::styles_and_lists_round_trip ... ok
+test roundtrip::table_style_formatting_round_trips ... ok
+test roundtrip::style_definition_property_changes_roundtrip ... ok
+test roundtrip::tracked_changes_round_trip ... ok
+test roundtrip::self_showing_text_box_saves_bounded ... ok
+test roundtrip::watermark_font_name_writes_wellformed_css ... ok
+test roundtrip::settings_core_theme_round_trip ... ok
+test roundtrip::tracked_equations_round_trip ... ok
+test roundtrip::tracked_paragraph_marks_round_trip ... ok
+test roundtrip::tracked_style_definition_change_round_trips ... ok
+test roundtrip::tables_with_merges_round_trip ... ok
+test roundtrip::shapes_textboxes_equations_dropcaps_round_trip ... ok
+test roundtrip::second_generation_is_stable ... ok
+test roundtrip::watermark_even_pages_header ... ok
+test run_props::old_style_paragraph_properties_get_heading_and_list_normalization ... ok
+test roundtrip::watermark_header_respects_linking ... ok
+test roundtrip::toc_field_wraps_its_entries ... ok
+test roundtrip::watermark_joins_existing_headers ... ok
+test roundtrip::wrap_polygons_round_trip ... ok
+test row_property_exceptions::an_empty_row_exception_element_is_kept ... ok
+test roundtrip::page_background_picture_round_trips ... ok
+test run_props::style_paragraph_and_run_changes_keep_independent_authors ... ok
+test roundtrip::watermark_in_table_only_header ... ok
+test row_property_exceptions::row_property_exceptions_round_trip_before_the_row_properties ... ok
+test run_props::paragraph_adjust_right_indent_inherits_from_style ... ok
+test section_line_numbering::section_line_numbering_without_count_by_is_off ... ok
+test section_line_numbering::section_line_numbering_with_zero_count_by_is_off ... ok
+test roundtrip::word_note_mark_round_trips_once ... ok
+test section_line_numbering::section_line_numbering_with_count_by_is_on ... ok
+test roundtrip::wrap_text_sides_round_trip ... ok
+test roundtrip::warps_and_glued_connectors_round_trip ... ok
+test run_props::run_and_style_snap_to_grid_and_web_hidden_survive_two_saves ... ok
+test run_props::run_and_style_emphasis_marks_survive_two_saves ... ok
+test section_form_protection::form_protection_round_trips_in_schema_order ... ok
+test roundtrip::watermark_without_header_gains_one ... ok
+test section_page_number_type::page_number_type_is_kept_even_when_it_only_repeats_the_defaults ... ok
+test section_page_number_type::a_section_without_page_number_type_writes_none ... ok
+test section_text_direction::paragraph_style_text_direction_is_preserved_and_direct_value_overrides_it ... ok
+test roundtrip::watermark_roundtrips ... ok
+test section_metadata_preservation::invalid_section_metadata_is_ignored_and_missing_values_stay_missing ... ok
+test section_text_direction::explicit_horizontal_direction_is_kept_in_sections_and_cells ... ok
+test section_valign::section_vertical_alignment_round_trips_with_justified ... ok
+test section_text_direction::section_text_direction_round_trips_in_schema_order ... ok
+test text_boxes::hostile_links_read_without_chains_running_wild ... ok
+test text_boxes::left_to_right_vertical_text_still_opens ... ok
+test text_alignment::text_alignment_is_written_back_as_read ... ok
+test strict_drawings::strict_shapes_read_like_their_transitional_twins ... ok
+test section_page_number_type::page_number_type_with_a_start_and_format_still_round_trips ... ok
+test strict_drawings::strict_shapes_are_saved_and_reopened ... ok
+test text_boxes::hidden_drawings_stay_hidden ... ok
+test text_boxes::direction_alignment_and_links_round_trip ... ok
+test settings_merge::settings_written_by_wordcraft_keep_no_original ... ok
+test section_text_direction::paragraph_text_direction_round_trips_through_two_saves_and_json ... ok
+test text_boxes::picture_in_box_keeps_its_frame ... ok
+test section_metadata_preservation::section_metadata_survives_native_json_and_two_docx_save_reopen_cycles ... ok
+test roundtrip::zoom_round_trips ... ok
+test twips_wrap::in_range_and_unit_values_are_unchanged ... ok
+test text_boxes::text_box_in_a_linked_nested_group_survives_pruning ... ok
+test twips_wrap::indents_beyond_16_bits_wrap ... ok
+test twips_wrap::spacing_beyond_16_bits_wraps ... ok
+test undefined_style::a_paragraph_naming_an_undefined_style_is_formatted_as_normal ... ok
+test vml_shapes::a_group_member_finds_its_shapetype_beside_the_group ... ok
+test fixtures::table_alternate_content_keeps_selected_rows_and_cells ... ok
+test toc_ranges::hyperlink_field_entries_read_as_linked_text_with_their_page_field ... ok
+test vml_shapes::a_top_level_shape_still_finds_its_shapetype ... ok
+test text_boxes::vml_text_boxes_keep_their_inset_fit_and_anchor ... ok
+test vml_shapes::a_vml_group_keeps_its_members ... ok
+test undefined_style::an_undefined_style_is_written_back_as_it_was_named ... ok
+test vml_shapes::a_vml_group_shifts_its_members_by_its_coordorigin ... ok
+test settings_merge::changed_zoom_survives_merged_settings_and_reads_back_as_page_width ... ok
+test toc_ranges::hyperlink_field_targets_follow_the_field_code ... ok
+test vml_shapes::every_shape_in_a_pict_is_read ... ok
+test vml_shapes::deeply_nested_vml_groups_stop_at_the_depth_bound ... ok
+test settings_merge::do_not_track_moves_round_trips ... ok
+test vml_shapes::a_pict_of_a_rect_a_text_box_and_a_group_all_come_through ... ok
+test text_boxes::story_shared_by_many_shapes_is_written_once ... ok
+test vml_shapes::nested_vml_groups_are_flattened_into_the_outer_one ... ok
+test toc_ranges::section_break_keeps_an_explicit_range_and_toc_prefix_is_not_a_toc ... ok
+test toc_ranges::simple_lowercase_toc_and_multiple_tocs_keep_their_own_ranges ... ok
+test vml_shapes::a_vml_group_with_no_member_we_can_show_is_left_out ... ok
+test toc_ranges::toc_in_table_cell_does_not_capture_the_next_cell ... ok
+test settings_merge::unmodelled_settings_survive_a_save_and_owned_ones_follow_the_model ... ok
+test word_xml::word_2003_xml_with_windows_line_ends_reads_one_space_per_line_break ... ok
+test word_xml::reads_a_hand_written_flat_opc_package ... ok
+test word_xml::imports_word_2003_xml ... ok
+test vml_shapes::a_vml_group_survives_being_saved ... ok
+test toc_ranges::missing_end_and_excessive_nesting_stay_bounded_and_save_balanced ... ok
+test roundtrip::watermark_font_roundtrips_through_the_textpath_style ... ok
+test word_xml::word_2003_xml_picture_keeps_washout ... ok
+test word_xml::flat_opc_binary_data_reads_the_same_in_cdata_and_character_references ... ok
+test roundtrip::table_contextual_spacing_compatibility_flag_round_trips ... ok
+test vml_shapes::a_preset_takes_its_gradient_from_the_shapetype ... ok
+test vml_shapes::a_group_of_several_text_boxes_keeps_every_one ... ok
+test wordml2003_write::round_trips_through_the_2003_reader ... ok
+test wordml2003_write::control_characters_and_unsupported_content_do_not_break_the_file ... ok
+test wordml2003_write::picture_brightness_and_contrast_round_trip ... ok
+test toc_ranges::unstyled_toc_keeps_range_nested_field_and_formatting_through_two_edited_saves ... ok
+test alt_chunks::a_file_brings_in_a_bounded_number_of_chunks ... ok
+test toc_ranges::styled_heading_does_not_expand_partial_custom_or_short_ranges ... ok
+test word_xml::hostile_word_xml_is_an_error_not_a_panic ... ok
+test fixtures::hostile_vml_paths_stay_finite ... ok
+test malformed::mutated_document_xml_never_panics ... ok
+test wordml2003_write::headers_past_the_inlined_byte_budget_fail_the_export ... ok
+test wordml2003_write::big_and_deep_documents_write ... ok
+test wordml2003_write::shared_header_and_repeated_note_are_not_inlined_per_reference ... ok
+test malformed::truncated_zip_never_panics ... ok
+test malformed::millions_of_attributes_on_one_paragraph_are_capped ... ok
+test glossary::hostile_glossaries_never_panic ... ok
+test malformed::mutated_standard_encryption_never_panics ... ok
+test malformed::comments_with_non_numeric_ids_open_in_linear_time ... ok
+test word_xml::flat_opc_limits_count_what_is_not_kept ... ok
+test malformed::hostile_bibliography_source_count_is_capped ... ok
+test comment_save_cost::many_comments_save_without_quadratic_id_searches ... ok
+test content_control_save_cost::a_document_with_many_inline_content_controls_saves_in_linear_time ... ok
+test content_control_save_cost::a_document_with_many_block_content_controls_saves_in_linear_time ... ok
+
+test result: ok. 470 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.48s
+

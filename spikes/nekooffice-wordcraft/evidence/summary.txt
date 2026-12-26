@@ -1,0 +1,71 @@
+NKO-008 Wordcraft dependency/build spike summary (2026-12-26)
+
+Fixed revisions tested
+  wordcraft: 03aa92e062aef3b340476a6aca43a7f24d775e37 (HEAD, clean tree)
+    includes refs/nekooffice-audits/2026-12-21-8edd3f0a and tag for historical 8edd3f0a
+  craft-libs: c09cc994ba803972cbf7ae7f0c911035a6f43ce4 (Wordcraft's current pin;
+    historical pin 823197fc kept in refs/nekooffice-pins/wordcraft, untouched)
+  craft-i18n: 02f5956811881daad9ea25c87501671b1e140a97 (wordcraft craft-i18n.rev)
+  toolchain: rustc 1.100.1, cargo 1.100.1 (Wordcraft rust-version 1.95)
+
+Repo-local caches (no host ~/.cargo writes; find ~/.cargo -newermt session start = 0)
+  CARGO_HOME: references/nekooffice/.spike-wordcraft/cargo-home (971M)
+    crates.io mirror: sparse+https://rsproxy.cn/index/
+    download URL: https://rsproxy.cn/api/v1/crates/{name}/{version}/download
+    319 registry crates fetched, 34,284,820 bytes compressed; all SHA-256 values
+    match the wordcraft/nekooffice probe Cargo.lock entries (see dependencies.tsv).
+    Git checkouts: craft-libs c09cc994, craft-ai-integrations d94a3593,
+    egui dab3e05b, harfbuzz f32ed1e5, winit 60d49bec, winprint.rs 74f630be/ec999443.
+  craft-i18n checkout: references/nekooffice/.spike-wordcraft/craft-i18n (59M)
+  build target: apps/desktop/src-tauri/target/nekooffice-wordcraft-spike (6.5G after
+    removing 4.5G incremental cache; CARGO_INCREMENTAL=0 in run-offline.sh)
+    Disk delta for this spike: ~7.6G; repo total 215G -> 227G (12G, includes
+    unrelated concurrent work); disk free 52.4GB -> 40.0GB (12.4GB delta).
+
+Commands (fresh runs; full log in evidence/15-run-offline.log; script exit 0)
+  spikes/nekooffice-wordcraft/run-offline.sh runs with --locked --offline and exits 0:
+    cargo test -p wordcraft-docx --test it roundtrip::     72 passed, 0 failed, 398 filtered
+    cargo test -p wordcraft-docx --test it                470 passed, 0 failed
+    cargo test -p wordcraft-formats                        94 passed, 0 failed
+    cargo test -p wordcraft-docbin                          3 passed, 0 failed, 2 ignored
+    cargo test -p wordcraft-validate                      352 + 606 + 4 doctests passed, 0 failed
+    cargo test -p wordcraft-layout                       1219 lib + 8 integration passed,
+                                                          0 failed, 2 ignored
+    cargo build -p wordcraft-cli                          built all UI-independent crates;
+                                                          ./wordcraft-cli --version = 0.22.0, exit 0
+    cargo run --manifest-path spikes/nekooffice-wordcraft/Cargo.toml  exit 0
+
+Notes on failures before cache/pin population
+  - First offline docbin run failed on md4 0.11.0 (missing cache); fetched from
+    rsproxy then offline pass.
+  - First layout run (without optional CRAFT_I18N_DIR) had 4 hyphenation failures
+    (1215 passed); with pinned craft-i18n 02f5956 + CRAFT_I18N_DIR, 1219 passed.
+    Upstream AGENTS/docs states this optional build input is required for
+    proofing/hyphenation tests.
+  - quick-xml 0.42.0 and zip 9.1.0 named in the historical pin note are not the
+    versions used by the Linux build graph at this rev: built crates use
+    quick-xml 0.41.0 and zip 9.8.2 (zip 3.0.0 is also fetched); quick-xml 0.42.0
+    is only a lock entry through plist for a non-Linux/other target and was not
+    needed or fetched. cfb 0.15.0 and md4 0.11.0 were fetched and checksum-matched.
+
+Probe results (spikes/nekooffice-wordcraft/src/main.rs, offline --locked)
+  docx-basic: 6880 bytes; wordcraft_validate verdict Pass; 58 checks run
+  docx-unknown-part: unknown part + relationship + content-type override
+    preserved byte-for-byte over two read/write cycles
+  odt: packaged 4303 bytes + flat 18573 bytes; text round-trips
+  legacy-doc: compressed cp1252 and UTF-16 text read; non-CFB input errors
+  pagination: 160 paragraphs -> 7 pages (layout cache deterministic); ~45ms
+
+Upstream gaps observed
+  - Legacy DOC is import-only (wordcraft-docbin); no writer. Two upstream docbin
+    tests are intentionally #[ignore] for craft-doc-binary truncating at the
+    character budget instead of refusing (#6359).
+  - No UI/application readback (Word/WPS/LibreOffice) or external real DOCX/ODT
+    sample round-trip in this spike; only upstream synthetic fixtures + the
+    added probe. NKO-008 gate is not claimed complete.
+
+Files added
+  spikes/nekooffice-wordcraft/{Cargo.toml,Cargo.lock,src/main.rs,run-offline.sh,
+    evidence/*.{log,tsv}, evidence/summary.txt}
+  references/nekooffice/.spike-wordcraft/** (ignored caches)
+  apps/desktop/src-tauri/target/nekooffice-wordcraft-spike/** (ignored build)

@@ -1,0 +1,20 @@
+[package]
+name = "nekooffice-wordcraft-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "NKO-008 Wordcraft fixed-revision build/format probe (no product integration)"
+
+# Own workspace: keep the spike independent from NekoWite's root workspace.
+[workspace]
+
+[dependencies]
+wordcraft-doc = { path = "../../references/nekooffice/wordcraft/crates/doc" }
+wordcraft-docx = { path = "../../references/nekooffice/wordcraft/crates/docx" }
+wordcraft-formats = { path = "../../references/nekooffice/wordcraft/crates/formats" }
+wordcraft-docbin = { path = "../../references/nekooffice/wordcraft/crates/docbin" }
+wordcraft-layout = { path = "../../references/nekooffice/wordcraft/crates/layout" }
+wordcraft-validate = { path = "../../references/nekooffice/wordcraft/crates/validate" }
+wordcraft-fonts = { path = "../../references/nekooffice/wordcraft/crates/fonts", features = ["test-support"] }
+craft-zip = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4", version = "=0.1.0" }
+cfb = "=0.15.0"

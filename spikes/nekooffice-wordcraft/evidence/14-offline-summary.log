@@ -1,0 +1,62 @@
+=== formats ===
+test tests::a_format_that_cannot_be_read_is_an_error_not_a_blank_document ... ok
+test tests::shared_conversion_errors_propagate_through_all_formats_without_empty_fallback ... ok
+test tests::open_document_import_on_reports_section_conversion_errors ... ok
+test result: ok. 94 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+EXIT_formats:0
+=== validate ===
+test budget_tests::dml_coordinate_deferred_unselected_branch_warnings_preserve_observed_evidence_and_error_priority ... ok
+test budget_tests::malformed_budget_keeps_first_reachable_error_ahead_of_unused_warning_and_second_error ... ok
+test budget_tests::malformed_part_with_unmatched_begin_is_incomplete_without_a_field_error ... ok
+test budget_tests::dml_coordinate_budget_keeps_errors_ahead_of_warnings_across_orderings_and_parts ... ok
+test budget_tests::media_magic_budget_keeps_errors_ahead_of_warnings_in_both_orders ... ok
+test budget_tests::media_magic_keeps_the_error_for_implausible_headers_of_skipped_formats ... ok
+test budget_tests::media_magic_keeps_error_and_explains_codec_declined_layout ... ok
+test evidence_audit_tests::mutation_observed_error_pointing_at_wrong_shape_is_rejected ... ok
+test evidence_audit_tests::mutation_silent_semantic_loss_cannot_back_error ... ok
+test evidence_audit_tests::mutation_tolerated_probe_cannot_back_error ... ok
+test evidence_audit_tests::mutation_observed_error_without_record_is_rejected ... ok
+test evidence_audit_tests::observed_error_cannot_use_a_missing_record_waiver ... ok
+test evidence_audit_tests::mutation_error_on_interim_inferred_or_spec_is_rejected_by_i4 ... ok
+test evidence_audit_tests::observed_error_and_corrupt_require_a_verified_anchor_and_complete_attestation ... ok
+test evidence_audit_tests::error_on_inferred_debt_is_bound_to_its_recorded_grade ... ok
+test result: ok. 352 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.99s
+test ambiguous_sources::malformed_competing_note_sources_keep_independent_xml_errors_in_both_orders ... ok
+test doctype_ownership::adjacent_other_measured_part_types_stay_warning_when_unreferenced_and_error_when_reached ... ok
+test validate::ct_dup_main_competing_roots_keep_errors_in_both_orders ... ok
+test validate::dml_coordinate_unresolved_alternate_content_withholds_error ... ok
+test validate::dml_coordinate_warnings_at_cap_do_not_crowd_out_measured_errors ... ok
+test validate::media_magic_keeps_the_error_for_a_hyperlink_to_an_image_relationship ... ok
+test validate::media_magic_calibration_retains_the_picture_error ... ok
+test validate::note_pr_listing_error_even_when_required ... ok
+test validate::note_pr_listing_error_when_ordinary_unreferenced ... ok
+test validate::note_pr_listing_error_when_unused ... ok
+test validate::prop_dup_name_is_an_error ... ok
+test validate::relationship_only_classified_part_decode_error_is_processed ... ok
+test validate::validate_path_on_missing_file_is_an_io_error ... ok
+test validate::xml_doctype_batch2a_external_rels_grade_error_observed_and_unmoved_cells_hold ... ok
+test validate::xml_doctype_classificationlabels_external_public_warns_while_system_errors ... ok
+test validate::xml_doctype_evidence_survives_a_document_profile_gate_or_encoding_error ... ok
+test validate::xml_doctype_batch2b_diagram_data_grades_error_observed_while_definitions_warn ... ok
+test validate::xml_doctype_batch2a_part_roles_grade_error_observed_in_attlist_and_external ... ok
+test validate::xml_doctype_main_part_entity_name_opening_bracket_is_error ... ok
+test validate::xml_doctype_batch2a_story_owner_rels_grade_error_observed_in_attlist_and_external ... ok
+test validate::xml_doctype_batch1_part_roles_grade_error_observed_in_attlist_and_external ... ok
+test validate::xml_doctype_webextension_external_public_warns_while_system_errors ... ok
+test validate::xml_doctype_main_part_entity_name_starting_with_digit_is_error ... ok
+test validate::xml_doctype_other_promoted_external_public_cells_grade_error_observed ... ok
+test validate::xml_doctype_main_part_entity_with_unicode_whitespace_around_literal_is_error ... ok
+test whole_surface::unique_custom_properties_keep_duplicate_error ... ok
+test validate::fredapps_1_partial_sets_retain_proven_errors ... ok
+test result: ok. 606 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+EXIT_validate:0
+=== docbin ===
+test tests::rejects_non_compound_input_with_the_shared_error_category ... ok
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+EXIT_docbin:0
+=== CLI ===
+wordcraft-cli 0.22.0
+CLI_EXIT:0

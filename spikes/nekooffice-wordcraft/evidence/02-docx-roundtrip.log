@@ -1,0 +1,139 @@
+warning: unused workspace dependency `aes`
+   --> Cargo.toml:129:1
+    |
+129 | aes = "0.9"
+    | ^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `aes`
+warning: unused workspace dependency `hmac`
+   --> Cargo.toml:132:1
+    |
+132 | hmac = "0.13"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `hmac`
+warning: unused workspace dependency `miniz_oxide`
+   --> Cargo.toml:120:1
+    |
+120 | miniz_oxide = "0.9"
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `miniz_oxide`
+warning: unused workspace dependency `sha1`
+   --> Cargo.toml:130:1
+    |
+130 | sha1 = "0.11"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `sha1`
+warning: unused workspace dependency `sha2`
+   --> Cargo.toml:131:1
+    |
+131 | sha2 = "0.11"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `sha2`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:19:1
+   |
+19 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:20:1
+   |
+20 | repository = "https://github.com/storytold/wordcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 7 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=dab3e05b3ee4636814834c5d846e12ebcf133dc6#dab3e05b)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=dab3e05b3ee4636814834c5d846e12ebcf133dc6#dab3e05b)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=dab3e05b3ee4636814834c5d846e12ebcf133dc6#dab3e05b)` was not used in the crate graph
+warning: patch `hayro v0.7.1 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.36s
+     Running tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-wordcraft-spike/debug/build/wordcraft-docx/50990c365cbfbcfa/out/it-50990c365cbfbcfa)
+
+running 72 tests
+test roundtrip::char_border_written_between_u_and_shd ... ok
+test roundtrip::custom_note_mark_stays_in_the_note ... ok
+test roundtrip::cell_text_direction_round_trips ... ok
+test roundtrip::blank_watermark_writes_nothing ... ok
+test roundtrip::a_corporate_author_round_trips ... ok
+test roundtrip::fields_and_special_chars_round_trip ... ok
+test roundtrip::comments_round_trip ... ok
+test roundtrip::drawing_canvas_round_trips ... ok
+test roundtrip::every_para_prop_round_trips ... ok
+test roundtrip::hyperlinks_and_bookmarks_round_trip ... ok
+test roundtrip::list_level_overrides_round_trip ... ok
+test roundtrip::every_char_prop_round_trips ... ok
+test roundtrip::every_table_style_part_round_trips ... ok
+test roundtrip::enclosed_characters_round_trip_in_words_structure ... ok
+test roundtrip::drop_cap_options_round_trip ... ok
+test roundtrip::builtin_stylesheet_survives ... ok
+test roundtrip::groups_round_trip ... ok
+test roundtrip::hostile_model_values_still_write ... ok
+test roundtrip::floating_tables_round_trip ... ok
+test roundtrip::images_round_trip ... ok
+test roundtrip::equation_manual_breaks_round_trip ... ok
+test roundtrip::note_options_round_trip_per_section ... ok
+test roundtrip::field_dirty_flag_round_trips ... ok
+test roundtrip::ink_and_freeforms_round_trip_as_custom_geometry ... ok
+test roundtrip::nested_omath_para_revisions_read ... ok
+test roundtrip::alt_text_title_and_decorative_round_trip_for_every_object ... ok
+test roundtrip::style_revisions_continue_xml_id_sequence_past_body ... ok
+test roundtrip::notes_round_trip ... ok
+test roundtrip::style_definition_level_only_numbering_resolves_from_based_on_chain ... ok
+test roundtrip::attached_template_and_link_styles_round_trip ... ok
+test roundtrip::rotated_drawing_canvas_round_trips ... ok
+test roundtrip::ensure_empty_and_table_end_document_is_valid ... ok
+test roundtrip::gutter_at_top_survives_open_and_save ... ok
+test roundtrip::rotated_group_and_shadow_rotation_round_trip ... ok
+test roundtrip::range_toc_dirty_flag_round_trips ... ok
+test roundtrip::toc_field_skips_nested_stories ... ok
+test roundtrip::shape_effects_round_trip ... ok
+test roundtrip::bibliography_sources_round_trip ... ok
+test roundtrip::note_never_references_itself ... ok
+test roundtrip::shapes_textboxes_equations_dropcaps_round_trip ... ok
+test roundtrip::page_background_picture_round_trips ... ok
+test roundtrip::flat_opc_round_trip_equals_docx ... ok
+test roundtrip::sections_headers_footers_round_trip ... ok
+test roundtrip::style_definition_property_changes_roundtrip ... ok
+test roundtrip::watermark_font_name_writes_wellformed_css ... ok
+test roundtrip::rotation_and_flips_round_trip ... ok
+test roundtrip::self_showing_text_box_saves_bounded ... ok
+test roundtrip::table_style_formatting_round_trips ... ok
+test roundtrip::tracked_paragraph_marks_round_trip ... ok
+test roundtrip::styles_and_lists_round_trip ... ok
+test roundtrip::tables_with_merges_round_trip ... ok
+test roundtrip::ruby_phonetic_guide_round_trips_as_w_ruby ... ok
+test roundtrip::watermark_even_pages_header ... ok
+test roundtrip::settings_core_theme_round_trip ... ok
+test roundtrip::watermark_joins_existing_headers ... ok
+test roundtrip::tracked_style_definition_change_round_trips ... ok
+test roundtrip::watermark_header_respects_linking ... ok
+test roundtrip::wrap_text_sides_round_trip ... ok
+test roundtrip::tracked_changes_round_trip ... ok
+test roundtrip::tracked_equations_round_trip ... ok
+test roundtrip::second_generation_is_stable ... ok
+test roundtrip::toc_field_wraps_its_entries ... ok
+test roundtrip::compatibility_mode_round_trips ... ok
+test roundtrip::watermark_without_header_gains_one ... ok
+test roundtrip::word_note_mark_round_trips_once ... ok
+test roundtrip::watermark_in_table_only_header ... ok
+test roundtrip::wrap_polygons_round_trip ... ok
+test roundtrip::watermark_roundtrips ... ok
+test roundtrip::warps_and_glued_connectors_round_trip ... ok
+test roundtrip::zoom_round_trips ... ok
+test roundtrip::watermark_font_roundtrips_through_the_textpath_style ... ok
+test roundtrip::table_contextual_spacing_compatibility_flag_round_trips ... ok
+
+test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 398 filtered out; finished in 0.03s
+

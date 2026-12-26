@@ -1,0 +1,9 @@
+   Compiling nekooffice-wordcraft-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-wordcraft)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.80s
+     Running `apps/desktop/src-tauri/target/nekooffice-wordcraft-spike/debug/nekooffice-wordcraft-probe`
+docx-basic: bytes=6880 validate=Pass checks=58
+docx-unknown-part: preserved verbatim via rels+content-type over two saves
+odt: packaged=4303 flat=18573 round-trip text preserved
+legacy-doc: compressed+UTF-16 read; non-CFB rejected as error
+pagination: pages=7 body_pages=7 ms=47.02
+all wordcraft probes passed

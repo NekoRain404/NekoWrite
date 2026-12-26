@@ -1,0 +1,167 @@
+warning: unused workspace dependency `aes`
+   --> Cargo.toml:129:1
+    |
+129 | aes = "0.9"
+    | ^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `aes`
+warning: unused workspace dependency `hmac`
+   --> Cargo.toml:132:1
+    |
+132 | hmac = "0.13"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `hmac`
+warning: unused workspace dependency `miniz_oxide`
+   --> Cargo.toml:120:1
+    |
+120 | miniz_oxide = "0.9"
+    | ^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `miniz_oxide`
+warning: unused workspace dependency `sha1`
+   --> Cargo.toml:130:1
+    |
+130 | sha1 = "0.11"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `sha1`
+warning: unused workspace dependency `sha2`
+   --> Cargo.toml:131:1
+    |
+131 | sha2 = "0.11"
+    | ^^^^
+    |
+help: consider removing the workspace dependency `sha2`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:19:1
+   |
+19 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:20:1
+   |
+20 | repository = "https://github.com/storytold/wordcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 7 warnings
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=dab3e05b3ee4636814834c5d846e12ebcf133dc6#dab3e05b)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=dab3e05b3ee4636814834c5d846e12ebcf133dc6#dab3e05b)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=dab3e05b3ee4636814834c5d846e12ebcf133dc6#dab3e05b)` was not used in the crate graph
+warning: patch `hayro v0.7.1 (https://github.com/storytold/craft-libs?rev=c09cc994ba803972cbf7ae7f0c911035a6f43ce4#c09cc994)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.17s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-wordcraft-spike/debug/build/wordcraft-formats/e14b3c7210d2e104/out/wordcraft_formats-e14b3c7210d2e104)
+
+running 94 tests
+test sheet::tests::ods_dates_and_durations ... ok
+test tests::a_format_that_cannot_be_read_is_an_error_not_a_blank_document ... ok
+test tests::brackets_do_not_turn_later_links_into_text ... ok
+test sheet::tests::a_zone_offset_has_two_digit_hours_and_minutes ... ok
+test sheet::tests::a_date_alone_drops_its_zone ... ok
+test sheet::tests::a_zone_is_at_most_fourteen_hours ... ok
+test sheet::tests::a_leap_second_is_not_a_time ... ok
+test sheet::tests::a_zone_is_z_or_an_offset_not_both ... ok
+test sheet::tests::a_clock_time_keeps_its_seconds_fraction_as_written ... ok
+test sheet::tests::a_duration_with_t_needs_a_time ... ok
+test tests::code_spans_and_links_around_backticks_read_as_before ... ok
+test mht::tests::a_part_named_twice_is_copied_once ... ok
+test mht::tests::every_reference_is_charged_to_the_budget ... ok
+test html::text_breaks::tests::work_on_many_glued_pieces_that_never_match_is_bounded_by_the_limit ... ok
+test comments::tests::marker_walk_preserves_comment_quotes_order_and_unpaired_objects ... ok
+test comments::tests::comment_export_discovery_scales_with_unrelated_markers ... ok
+test tests::dispatch_unknown ... ok
+test tests::html_img_sources_go_through_the_loader ... ok
+test tests::html_ruby_at_the_paragraph_start_keeps_a_leading_space ... ok
+test tests::hidden_drawings_are_left_out_of_exports ... ok
+test sheet::tests::an_ods_date_with_two_zones_reads_its_text ... ok
+test sheet::tests::ods_cells_read_their_typed_values ... ok
+test sheet::tests::a_typed_ods_value_keeps_to_the_cell_limit ... ok
+test tests::bounded_scans_keep_ordinary_markdown_and_entities ... ok
+test tests::latex_export_carries_no_commands_from_the_document ... ok
+test tests::latex_href_keeps_ampersand ... ok
+test tests::exported_links_keep_only_safe_targets ... ok
+test tests::html_ruby_round_trip ... ok
+test tests::html_title_outside_head_is_metadata_not_body ... ok
+test tests::markdown_text_shapes ... ok
+test tests::latex_export_keeps_repeated_spaces ... ok
+test tests::markdown_code_fence_outgrows_its_content ... ok
+test tests::html_container_shading_is_paragraph_shading_while_inline_highlight_stays_on_runs ... ok
+test tests::decorative_picture_exports_with_empty_alt_text ... ok
+test tests::markdown_link_targets_with_unicode_spaces_read_back ... ok
+test tests::dropped_names_and_links_are_logged_once_per_document ... ok
+test tests::plain_text_note_before_a_page_break_keeps_the_paragraph_whole ... ok
+test tests::plain_text_keeps_footnotes_and_endnotes ... ok
+test tests::plain_text_leaves_out_notes_without_a_part ... ok
+test tests::plain_text_note_skips_hidden_and_deleted_runs ... ok
+test tests::markdown_round_trip ... ok
+test tests::hostile_rtf_bits ... ok
+test tests::rtf_comment_round_trip_with_author_and_date ... ok
+test tests::chart_alt_text_is_an_image_alt_never_body_text ... ok
+test tests::html_round_trip ... ok
+test tests::rtf_footnote_and_endnote_round_trip ... ok
+test tests::rtf_notes_comments_tracked_changes_and_sections_work_together ... ok
+test tests::odt_list_item_later_paragraphs_stay_in_the_item ... ok
+test tests::shared_conversion_errors_propagate_through_all_formats_without_empty_fallback ... ok
+test tests::markdown_list_items_that_start_like_blocks_keep_their_text ... ok
+test tests::rtf_round_trip ... ok
+test txt::legacy_oracle_tests::cp1252_agrees_with_encoding_rs_on_every_byte ... ok
+test tests::odt_export_gives_header_positional_tabs_a_stop ... ok
+test tests::latex_round_trip ... ok
+test tests::odt_export_gives_positional_tabs_a_stop_where_they_land ... ok
+test tests::odt_export_positional_tab_replaces_own_stop_at_its_place ... ok
+test tests::page_break_char_splits_paragraph ... ok
+test txt::tests::a_page_break_between_paragraphs_keeps_them_apart_on_save ... ok
+test txt::tests::test_import_preserves_soft_breaks ... ok
+test tests::text_sniffing ... ok
+test tests::txt_round_trip ... ok
+test txt::tests::test_table_export_colspan_covered_and_newline_cleaning ... ok
+test tests::txt_export_writes_symbol_font_text_as_unicode ... ok
+test txt::tests::utf32_marks_one_incomplete_trailing_unit ... ok
+test tests::open_document_import_on_reports_section_conversion_errors ... ok
+test tests::txt_export_keeps_list_labels ... ok
+test tests::a_header_band_as_tall_as_the_page_leaves_the_text_room ... ok
+test tests::rtf_merged_cells_and_lists ... ok
+test txt::tests::page_and_column_breaks_survive_a_plain_text_save_and_reopen ... ok
+test txt::tests::txt_table_export_flattens_record_separators_without_adding_spaces_for_empty_paragraphs ... ok
+test txt::tests::test_utf32_bom_decode_and_sniffing ... ok
+test txt::tests::test_txt_export_preserves_spaces_inside_table_cells ... ok
+test tests::code_blocks_and_rules ... ok
+test tests::numbered_list_after_bullets_keeps_its_kind ... ok
+test tests::odt_round_trip ... ok
+test tests::garbage_never_panics ... ok
+test txt::tests::imported_vertical_tab_round_trips_as_docx_line_break ... ok
+test tests::unnamed_default_font_exports_as_times_new_roman_in_rtf_and_odt ... ok
+test tests::overlong_font_names_and_links_are_dropped ... ok
+test tests::spans_share_their_link_target ... ok
+test tests::run_link_and_font_copies_are_budgeted ... ok
+test tests::markdown_text_round_trips ... ok
+test tests::hostile_importer_input_takes_linear_time ... ok
+test tests::latex_text_round_trips ... ok
+test tests::fuzz_markdown ... ok
+test tests::latex_labels_in_a_row_are_read_in_linear_time ... ok
+test tests::fuzz_rtf ... ok
+test tests::deep_nesting_is_bounded ... ok
+test tests::unmatched_backtick_runs_take_linear_time ... ok
+test tests::fuzz_latex ... ok
+test tests::fuzz_html ... ok
+test txt::legacy_oracle_tests::random_buffers_never_panic_and_match ... ok
+test tests::rtf_hostile_notes_and_comments_do_not_panic ... ok
+test txt::legacy_oracle_tests::shared_detect_matches_the_old_local_copies ... ok
+
+test result: ok. 94 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+   Doc-tests wordcraft_formats
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
