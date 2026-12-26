@@ -6836,6 +6836,12 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **矩阵 PASS**：`acceptance-x11` 与 `acceptance-wayland` 各 7 phases（en960 rich、ja420 truncated、zh_cn960 rich、es420 permission error、es960 rich、zh_cn960 reconciliation、zh_cn420 empty），共 72 张截图全部 hash/签名/尺寸通过；verify_fixture=0、POSTCHECK_OK、布局 all_ok；语义读 596、写 0、allowed/disallowed/mutations 0、无 settings/root 写；Reconciliation Check/Review 英文报告字节与剪贴板独立重算完全一致（1224/1236 B、1761/1781 B，match=true，feedback=requested），Recheck 清反馈。独立 accuracy 复核 **PASS WITH NOTES**（文字/计数/commit 数/marker 口径已修正，raw runroots 未改）。
 - **限制**：缺失 catalog/stale/block-char-unknown/size overflow/Busy/TicketExhausted 与真窗 live locale（仅按 LANG 分阶段）标 blocked；420 Check 面板既有布局部分行不可达（完整标签在 960 阶段验证）；420 权限错误正文需滚动可见（AT-SPI 精确匹配）；并发 target/debug 不用于验收，只读 pin 权威；Wayland KWin virtual+fake_input v6、X11 Xvfb+bwrap+xdotool，不称物理显示/IME；不宣称启动迁移全量本地化或 NKO-113。
 
+### 2026-12-26 · NKO-101/113[TeX 编辑拒绝反馈六语言本地化]（代码 cd5d383；非作者代码审查 GO；真窗证据待合并；不完成 NKO-113）
+
+- **范围/实现**：卡片 `fce9452` 冻结；`cd5d383`（5 文件：`tex_editor.rs` 380 行 reactive `NoteEditRejected`、`note_constants.rs` 删除 `TEX_EDIT_ERROR` 与过时注释、`tests/tex_session/{create_edit 196, layout 331, support 219}.rs` 六语言/undo-redo 代理/live switch/420+960 布局）。无新 MessageId/localization/Cargo/lock/docs 变更；英文文本逐字节不变。
+- **测试/审查**：红绿：加测后 create_edit 2 failed/3 passed，实现后 5 passed；layout 8 passed、tex_session 97 passed；owner workspace fmt/clippy/all-targets **2324 passed**（并发高负载下两个偶发失败单独/最终重跑通过）；主审 fresh 定向 create_edit **5 passed**、layout **8 passed**（退出 0）。原非作者 reviewer 代码审查 **GO**，无阻断；仅 P3 备注（missing-catalog 仍为 helper-only、dirty 期望取 catalog、重复断言无害）。
+- **限制/未覆盖**：不含真窗证据；missing-catalog 只按既有 non-critical `[unavailable]`/`text_for` helper 覆盖，不声称 TeX 集成注入缺失 catalog；不宣称 NKO-113 完成。
+
 ### 2026-12-26 · NKO-018[Tectonic 固定版本 + 最小离线 bundle + bwrap 沙箱 spike]（Linux 真实引擎证据；不完成 NKO-018/108/120）
 
 - **固定二进制**：spike 选择上游静态 musl `tectonic-0.17.0-x86_64-unknown-linux-musl`（release tarball `https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz`，asset SHA-256 `8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7`；binary `apps/desktop/src-tauri/target/nko018-tex/bin/...` SHA-256 `a98aa59ad5c1df39a6c9e56cbfc5088f2b11d6c179c0130b97998e4bd46a46da`，26,401,904 bytes，`Tectonic 0.17.0`，ELF 静态/无 NEEDED/INTERP；`--help` 确认 `-b/--bundle`、`-C/--only-cached`、`--untrusted`、`--keep-logs`、`--outdir`）。验证重要发现：`--only-cached` 本身不是离线开关，必须显式 `-b <fixed TTB>`（空缓存默认 bundle 用例 exit 101 尝试网络索引）；Arch 0.17.0-2 动态包也已验签/闭包核对但未用于沙箱。
