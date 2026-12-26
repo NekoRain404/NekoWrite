@@ -1,0 +1,11 @@
+status=open_error
+input=spikes/nekooffice-pdf-probe/samples/repo-encrypted-aes128.pdf
+input_bytes=1153
+pages=0
+pages_rendered=0
+open_ms=0.074
+render_total_ms=0.000
+wall_ms=0.101
+peak_rss_kb=5428
+error_kind=decryption:PasswordProtected
+error=PDF parser rejected the document: Decryption(PasswordProtected)

@@ -1,0 +1,4 @@
+file=spikes/nekooffice-pdf-probe/samples/synth-encrypted-userpw.pdf input_bytes=15245 pages=1 open_ms=0.104 peak_rss_kb=5976
+page=1 width_pt=300.000 height_pt=220.000 width_px=600 height_px=440 rgba_bytes=1056000 render_ms=1.232 image_decode_failed=false unsupported_font=false content_truncated=false out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/synth-encrypted-userpw-144-pw-neko/synth-encrypted-userpw-p1.rgba
+total_ms=1.398 peak_rss_kb=10080 out_dir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/synth-encrypted-userpw-144-pw-neko
+status=ok pages_rendered=1

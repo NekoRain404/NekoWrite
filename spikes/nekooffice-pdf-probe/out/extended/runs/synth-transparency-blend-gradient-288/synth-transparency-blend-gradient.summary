@@ -1,0 +1,11 @@
+status=ok
+input=spikes/nekooffice-pdf-probe/samples/synth-transparency-blend-gradient.pdf
+input_bytes=4485
+pages=1
+pages_rendered=1
+open_ms=0.142
+render_total_ms=38.896
+wall_ms=39.114
+peak_rss_kb=19356
+error_kind=
+error=

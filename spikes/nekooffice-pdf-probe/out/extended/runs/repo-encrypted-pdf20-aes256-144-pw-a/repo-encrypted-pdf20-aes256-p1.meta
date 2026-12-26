@@ -1,0 +1,15 @@
+input=spikes/nekooffice-pdf-probe/samples/repo-encrypted-pdf20-aes256.pdf
+input_bytes=16482
+page=1
+pages=1
+width_pt=595.304
+height_pt=841.890
+dpi=144.000
+width_px=1190
+height_px=1683
+rgba_bytes=8011080
+render_ms=2.210
+image_decode_failed=false
+unsupported_font=false
+content_truncated=false
+format=premultiplied_rgba8

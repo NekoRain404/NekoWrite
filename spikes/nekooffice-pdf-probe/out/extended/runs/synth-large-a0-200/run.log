@@ -1,0 +1,3 @@
+file=spikes/nekooffice-pdf-probe/samples/synth-large-a0.pdf input_bytes=6679 pages=1 open_ms=0.145 peak_rss_kb=6468
+page=1 width_pt=2384.000 height_pt=3370.000 page_error=1 render_ms=0.001 error_kind=output_limit error=PDF raster exceeds the output size limit
+status=page_error page=1 error_kind=output_limit error=PDF raster exceeds the output size limit

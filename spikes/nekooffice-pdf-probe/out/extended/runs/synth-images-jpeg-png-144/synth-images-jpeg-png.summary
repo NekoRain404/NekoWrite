@@ -1,0 +1,11 @@
+status=ok
+input=spikes/nekooffice-pdf-probe/samples/synth-images-jpeg-png.pdf
+input_bytes=14767
+pages=1
+pages_rendered=1
+open_ms=0.151
+render_total_ms=2.435
+wall_ms=2.728
+peak_rss_kb=10036
+error_kind=
+error=

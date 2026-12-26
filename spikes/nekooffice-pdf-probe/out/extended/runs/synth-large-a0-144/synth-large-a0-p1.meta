@@ -1,0 +1,15 @@
+input=spikes/nekooffice-pdf-probe/samples/synth-large-a0.pdf
+input_bytes=6679
+page=1
+pages=1
+width_pt=2384.000
+height_pt=3370.000
+dpi=144.000
+width_px=4768
+height_px=6740
+rgba_bytes=128545280
+render_ms=43.575
+image_decode_failed=false
+unsupported_font=false
+content_truncated=false
+format=premultiplied_rgba8

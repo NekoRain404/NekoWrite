@@ -1,0 +1,15 @@
+input=spikes/nekooffice-pdf-probe/samples/repo-multipage-5.pdf
+input_bytes=128322
+page=4
+pages=5
+width_pt=595.200
+height_pt=841.920
+dpi=144.000
+width_px=1190
+height_px=1683
+rgba_bytes=8011080
+render_ms=8.287
+image_decode_failed=false
+unsupported_font=false
+content_truncated=false
+format=premultiplied_rgba8

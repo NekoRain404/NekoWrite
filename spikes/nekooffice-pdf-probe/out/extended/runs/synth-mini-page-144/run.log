@@ -1,0 +1,4 @@
+file=spikes/nekooffice-pdf-probe/samples/synth-mini-page.pdf input_bytes=5182 pages=1 open_ms=0.138 peak_rss_kb=6324
+page=1 width_pt=36.000 height_pt=18.000 width_px=72 height_px=36 rgba_bytes=10368 render_ms=0.232 image_decode_failed=false unsupported_font=false content_truncated=false out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/synth-mini-page-144/synth-mini-page-p1.rgba
+total_ms=0.293 peak_rss_kb=9292 out_dir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/synth-mini-page-144
+status=ok pages_rendered=1

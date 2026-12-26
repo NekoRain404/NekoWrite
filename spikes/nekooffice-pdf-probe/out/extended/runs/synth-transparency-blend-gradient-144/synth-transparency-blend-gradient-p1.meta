@@ -1,0 +1,15 @@
+input=spikes/nekooffice-pdf-probe/samples/synth-transparency-blend-gradient.pdf
+input_bytes=4485
+page=1
+pages=1
+width_pt=300.000
+height_pt=200.000
+dpi=144.000
+width_px=600
+height_px=400
+rgba_bytes=960000
+render_ms=10.181
+image_decode_failed=false
+unsupported_font=false
+content_truncated=false
+format=premultiplied_rgba8

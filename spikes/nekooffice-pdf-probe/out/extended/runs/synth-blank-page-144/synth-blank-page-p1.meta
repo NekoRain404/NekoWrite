@@ -1,0 +1,15 @@
+input=spikes/nekooffice-pdf-probe/samples/synth-blank-page.pdf
+input_bytes=1298
+page=1
+pages=1
+width_pt=200.000
+height_pt=300.000
+dpi=144.000
+width_px=400
+height_px=600
+rgba_bytes=960000
+render_ms=0.376
+image_decode_failed=false
+unsupported_font=false
+content_truncated=false
+format=premultiplied_rgba8

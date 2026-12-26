@@ -1,0 +1,4 @@
+file=spikes/nekooffice-pdf-probe/samples/synth-transparency-blend-gradient.pdf input_bytes=4485 pages=1 open_ms=0.135 peak_rss_kb=6236
+page=1 width_pt=300.000 height_pt=200.000 width_px=600 height_px=400 rgba_bytes=960000 render_ms=10.181 image_decode_failed=false unsupported_font=false content_truncated=false out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/synth-transparency-blend-gradient-144/synth-transparency-blend-gradient-p1.rgba
+total_ms=10.315 peak_rss_kb=11452 out_dir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/synth-transparency-blend-gradient-144
+status=ok pages_rendered=1

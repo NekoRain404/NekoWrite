@@ -1,0 +1,2 @@
+page=1 width_px=1224 height_px=1584 rgba_bytes=7755264 sha256=da2eb9cc441d435d7d1b84130d877f6a54c6c25e4509054c73a5b961c5c77c01 nonwhite_pixels=247660 max_channel_diff=255 alpha_min=255 alpha_max=255
+page=2 width_px=1224 height_px=1584 rgba_bytes=7755264 sha256=c7f3490f7f3844ff8d04039f922ceef9504679aa0faeff5f3b0b2f2e26074fa7 nonwhite_pixels=247660 max_channel_diff=255 alpha_min=255 alpha_max=255

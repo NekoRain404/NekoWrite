@@ -1,0 +1,4 @@
+file=spikes/nekooffice-pdf-probe/samples/repo-tiny-page-200pt.pdf input_bytes=455 pages=1 open_ms=0.062 peak_rss_kb=6000
+page=1 width_pt=200.000 height_pt=200.000 width_px=400 height_px=400 rgba_bytes=640000 render_ms=0.346 image_decode_failed=false unsupported_font=false content_truncated=false out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/repo-tiny-page-200pt-144/repo-tiny-page-200pt-p1.rgba
+total_ms=0.443 peak_rss_kb=8692 out_dir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/repo-tiny-page-200pt-144
+status=ok pages_rendered=1

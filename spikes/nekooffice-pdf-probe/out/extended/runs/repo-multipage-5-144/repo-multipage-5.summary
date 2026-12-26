@@ -1,0 +1,11 @@
+status=ok
+input=spikes/nekooffice-pdf-probe/samples/repo-multipage-5.pdf
+input_bytes=128322
+pages=5
+pages_rendered=5
+open_ms=0.141
+render_total_ms=36.009
+wall_ms=36.291
+peak_rss_kb=20388
+error_kind=
+error=

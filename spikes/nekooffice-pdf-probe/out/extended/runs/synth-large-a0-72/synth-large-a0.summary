@@ -1,0 +1,11 @@
+status=ok
+input=spikes/nekooffice-pdf-probe/samples/synth-large-a0.pdf
+input_bytes=6679
+pages=1
+pages_rendered=1
+open_ms=0.145
+render_total_ms=13.242
+wall_ms=13.480
+peak_rss_kb=46904
+error_kind=
+error=

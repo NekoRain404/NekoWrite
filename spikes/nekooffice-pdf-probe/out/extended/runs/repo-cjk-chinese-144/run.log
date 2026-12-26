@@ -1,0 +1,4 @@
+file=spikes/nekooffice-pdf-probe/samples/repo-cjk-chinese.pdf input_bytes=11119 pages=1 open_ms=0.136 peak_rss_kb=6204
+page=1 width_pt=595.280 height_pt=841.890 width_px=1190 height_px=1683 rgba_bytes=8011080 render_ms=5.133 image_decode_failed=false unsupported_font=false content_truncated=false out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/repo-cjk-chinese-144/repo-cjk-chinese-p1.rgba
+total_ms=5.746 peak_rss_kb=19172 out_dir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/repo-cjk-chinese-144
+status=ok pages_rendered=1

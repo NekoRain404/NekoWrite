@@ -1,0 +1,11 @@
+status=open_error
+input=spikes/nekooffice-pdf-probe/samples/synth-encrypted-userpw.pdf
+input_bytes=15245
+pages=0
+pages_rendered=0
+open_ms=0.081
+render_total_ms=0.000
+wall_ms=0.119
+peak_rss_kb=5668
+error_kind=decryption:PasswordProtected
+error=PDF parser rejected the document: Decryption(PasswordProtected)

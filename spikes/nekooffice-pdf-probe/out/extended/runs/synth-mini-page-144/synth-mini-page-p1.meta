@@ -1,0 +1,15 @@
+input=spikes/nekooffice-pdf-probe/samples/synth-mini-page.pdf
+input_bytes=5182
+page=1
+pages=1
+width_pt=36.000
+height_pt=18.000
+dpi=144.000
+width_px=72
+height_px=36
+rgba_bytes=10368
+render_ms=0.232
+image_decode_failed=false
+unsupported_font=false
+content_truncated=false
+format=premultiplied_rgba8

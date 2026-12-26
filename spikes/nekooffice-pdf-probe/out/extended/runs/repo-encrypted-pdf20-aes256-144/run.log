@@ -1,0 +1,2 @@
+file=spikes/nekooffice-pdf-probe/samples/repo-encrypted-pdf20-aes256.pdf input_bytes=16482 pages=0 open_ms=4.124 peak_rss_kb=5408
+status=open_error error_kind=decryption:PasswordProtected error=PDF parser rejected the document: Decryption(PasswordProtected)

@@ -1,0 +1,3 @@
+file=references/nekooffice/libreoffice-core/sdext/source/pdfimport/test/testdocs/verticaltext.pdf input_bytes=16533 pages=1 open_ms=0.231 peak_rss_kb=5968
+page=1 width_pt=595.000 height_pt=842.000 width_px=1190 height_px=1684 rgba_bytes=8015840 render_ms=57.947 image_decode_failed=false unsupported_font=false content_truncated=false out=spikes/nekooffice-pdf-probe/out/extended/repro-verticaltext/verticaltext-p1.rgba
+total_ms=72.221 peak_rss_kb=17864 out_dir=spikes/nekooffice-pdf-probe/out/extended/repro-verticaltext

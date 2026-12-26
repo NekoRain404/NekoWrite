@@ -1,0 +1,11 @@
+status=ok
+input=spikes/nekooffice-pdf-probe/samples/synth-encrypted-owner-only.pdf
+input_bytes=15251
+pages=1
+pages_rendered=1
+open_ms=0.214
+render_total_ms=3.771
+wall_ms=4.362
+peak_rss_kb=10040
+error_kind=
+error=

@@ -1,0 +1,4 @@
+file=spikes/nekooffice-pdf-probe/samples/repo-empty-page.pdf input_bytes=7208 pages=1 open_ms=0.101 peak_rss_kb=5988
+page=1 width_pt=612.000 height_pt=792.000 width_px=1224 height_px=1584 rgba_bytes=7755264 render_ms=2.091 image_decode_failed=false unsupported_font=false content_truncated=false out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/repo-empty-page-144/repo-empty-page-p1.rgba
+total_ms=2.612 peak_rss_kb=16736 out_dir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/repo-empty-page-144
+status=ok pages_rendered=1

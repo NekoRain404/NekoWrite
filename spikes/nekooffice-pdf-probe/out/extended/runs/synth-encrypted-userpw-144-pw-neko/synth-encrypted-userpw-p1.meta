@@ -1,0 +1,15 @@
+input=spikes/nekooffice-pdf-probe/samples/synth-encrypted-userpw.pdf
+input_bytes=15245
+page=1
+pages=1
+width_pt=300.000
+height_pt=220.000
+dpi=144.000
+width_px=600
+height_px=440
+rgba_bytes=1056000
+render_ms=1.232
+image_decode_failed=false
+unsupported_font=false
+content_truncated=false
+format=premultiplied_rgba8

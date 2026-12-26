@@ -1,0 +1,4 @@
+file=spikes/nekooffice-pdf-probe/samples/repo-encrypted-pdf20-aes256.pdf input_bytes=16482 pages=1 open_ms=5.542 peak_rss_kb=5864
+page=1 width_pt=595.304 height_pt=841.890 width_px=1190 height_px=1683 rgba_bytes=8011080 render_ms=2.210 image_decode_failed=false unsupported_font=false content_truncated=false out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/repo-encrypted-pdf20-aes256-144-pw-a/repo-encrypted-pdf20-aes256-p1.rgba
+total_ms=2.826 peak_rss_kb=17892 out_dir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/repo-encrypted-pdf20-aes256-144-pw-a
+status=ok pages_rendered=1

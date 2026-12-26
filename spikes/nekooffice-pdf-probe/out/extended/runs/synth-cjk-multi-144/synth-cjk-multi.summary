@@ -1,0 +1,11 @@
+status=ok
+input=spikes/nekooffice-pdf-probe/samples/synth-cjk-multi.pdf
+input_bytes=160510
+pages=1
+pages_rendered=1
+open_ms=0.157
+render_total_ms=3.181
+wall_ms=3.459
+peak_rss_kb=11388
+error_kind=
+error=

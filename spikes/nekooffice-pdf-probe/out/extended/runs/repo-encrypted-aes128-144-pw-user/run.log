@@ -1,0 +1,4 @@
+file=spikes/nekooffice-pdf-probe/samples/repo-encrypted-aes128.pdf input_bytes=1153 pages=1 open_ms=0.085 peak_rss_kb=5800
+page=1 width_pt=612.000 height_pt=792.000 width_px=1224 height_px=1584 rgba_bytes=7755264 render_ms=1.196 image_decode_failed=false unsupported_font=false content_truncated=false out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/repo-encrypted-aes128-144-pw-user/repo-encrypted-aes128-p1.rgba
+total_ms=1.696 peak_rss_kb=16616 out_dir=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-pdf-probe/out/extended/runs/repo-encrypted-aes128-144-pw-user
+status=ok pages_rendered=1

@@ -1,0 +1,11 @@
+status=ok
+input=spikes/nekooffice-pdf-probe/samples/repo-cjk-chinese.pdf
+input_bytes=11119
+pages=1
+pages_rendered=1
+open_ms=0.136
+render_total_ms=5.746
+wall_ms=5.958
+peak_rss_kb=19172
+error_kind=
+error=

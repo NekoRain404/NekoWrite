@@ -1,0 +1,1 @@
+page=1 width_px=72 height_px=36 rgba_bytes=10368 sha256=736dd4b738aca0e8e133ebe13407fa336c64e50d7081e8b5d98005e2a26a20bb nonwhite_pixels=916 max_channel_diff=229 alpha_min=255 alpha_max=255

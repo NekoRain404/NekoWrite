@@ -1,0 +1,11 @@
+status=open_error
+input=spikes/nekooffice-pdf-probe/samples/synth-garbage.pdf
+input_bytes=138
+pages=0
+pages_rendered=0
+open_ms=0.036
+render_total_ms=0.000
+wall_ms=0.117
+peak_rss_kb=5076
+error_kind=invalid
+error=PDF parser rejected the document: Invalid

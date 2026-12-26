@@ -33,6 +33,10 @@ no product source/docs/plans/DELIVERY/root Cargo files/references working tree c
   `hayro-cmap`, `hayro-postscript`, `vello_cpu`, `vello_common`, `kurbo`).
 - `PROVENANCE.md` — source revisions, copy inventory, manifest rewrites, licence file inventory.
 - `out/` — logs, dependency trees, per-file hashes, licence inventory, lock-addition report.
+- `EXTENDED-EVIDENCE.md`, `samples/`, `out/extended/` — extended corpus evidence (22
+  small repo/synthetic samples, 33 runs): CJK, multi-page, A0/DPI, transparency/blend/
+  gradient, JPEG/PNG images, encrypted, truncated/corrupt, empty/tiny pages; includes
+  fail-closed/diagnostic/no-panic results and limitations. Does not complete NKO-126.
 - `.spike-cargo-home/`, `.spike-vendor-empty-cargo-home/`, `out/**/*.rgba` are ignored.
 
 ### Manifest rewrite
@@ -100,9 +104,15 @@ non-vendor probe recorded render 4.832 / 4.329 ms for the same outputs.
   adopting export/write would require re-vendoring Krilla and related crates.
 - Manifest trimming removed `craft-pdf` dev-dependencies: `cargo test` for the vendored
   copy is not runnable as-is. Tests were not run in this task.
-- Only the two small 1-page samples were rendered. CJK/complex/malformed/encrypted/large
-  PDFs, multi-page memory, cancellation, worker isolation, print paths, and UI
-  reachability remain unvalidated for NKO-126.
+- Extended corpus evidence (`EXTENDED-EVIDENCE.md`): 22 samples / 33 runs via `--extended`
+  mode. The original default path and both sample output hashes are unchanged. Covered:
+  CJK, 5/20-page, A0 72/144/200/300 DPI, transparency/blend/gradient, JPEG/PNG, encrypted
+  (no/wrong/correct password, owner-only), truncated/corrupt/repair, empty/tiny pages.
+  Fail-closed: `PasswordProtected` (exit 3), `Invalid` (exit 3), `OutputLimit` (exit 4);
+  corrupt JPEG yields `image_decode_failed` diagnostic; no panic/timeout/signal. Limits:
+  tiling for large-page high DPI, worker isolation/timeout/cancellation, very large real
+  PDFs, JPX/JBIG2/CCITT, annotations/forms, print paths and UI reachability remain
+  unvalidated for NKO-126.
 - `.cargo/config.toml` is discovered when running Cargo from the spike directory; a
   command run from elsewhere with `--manifest-path` will not load it unless configured
   or run with `--config`.

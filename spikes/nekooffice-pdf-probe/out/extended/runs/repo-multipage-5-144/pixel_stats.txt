@@ -1,0 +1,5 @@
+page=1 width_px=1190 height_px=1683 rgba_bytes=8011080 sha256=33533a88740e6977faaf848b1f5475608be56779de9079b66d0978b7d30c753d nonwhite_pixels=168507 max_channel_diff=255 alpha_min=255 alpha_max=255
+page=2 width_px=1190 height_px=1683 rgba_bytes=8011080 sha256=c66377687b9e1fea597c1a3acbac0a5cb55ce326b32c75975d774ebe9623c54b nonwhite_pixels=111484 max_channel_diff=255 alpha_min=255 alpha_max=255
+page=3 width_px=1190 height_px=1683 rgba_bytes=8011080 sha256=a11ebf0e3cde4ebfd4932feeaa1ee3e77920df7fd81c3c664b33bbdfeef36827 nonwhite_pixels=171753 max_channel_diff=255 alpha_min=255 alpha_max=255
+page=4 width_px=1190 height_px=1683 rgba_bytes=8011080 sha256=2c91fd5a239e1b92695b4339b7037defce22422b338470891a1c7d2515815c28 nonwhite_pixels=192033 max_channel_diff=255 alpha_min=255 alpha_max=255
+page=5 width_px=1190 height_px=1683 rgba_bytes=8011080 sha256=9d94872eb864ec2bb03ab06fb71ad2fd7305331a90eae1e6b30e8a73dc6ce0a9 nonwhite_pixels=30832 max_channel_diff=255 alpha_min=255 alpha_max=255
