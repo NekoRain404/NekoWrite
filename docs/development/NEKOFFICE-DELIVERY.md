@@ -6905,8 +6905,6 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 
 > 冻自 `apps/desktop/src-tauri/target/nko-engine-startup-design/proposal.md`（543 行）；首轮非作者设计 review NO-GO → 修订 → 二轮 GO → P2 收口；未实现，不完成 NKO-130。
 
-
-- 状态：**设计提案 v2**（首轮非作者 review `review-1.md` NO-GO 后修订；待复审）；**不是实现**，不代表 NKO-130 完成。
 - 状态：**冻结卡 v2（设计复审 GO，P2 已收口）**；**未实现**，不代表 NKO-130 完成。起草 2026-12-26；修订 2026-12-26。
 - Owner：`A/engine_startup`、`A/home` 的状态/命令接线（启动入口与 Home/Settings 串行交接）。
 - 本卡定位：NKO-130 的**真实主窗口可达最小纵切**。复用已审 NKO-127 `nekooffice-engine-pack` 契约、NKO-119 Linux engine-pack 只读 adapter 与现有 NKO-129 已验证根显示流程，交付随包引擎清单/资源/兼容性检查、Home/Settings 状态与修复说明、取消/generation/旧结果拒收。**不接入 116/108 握手、101/102 占位签、124 更新/签名/修复安装、501 打包，也不宣称任何引擎能力已启用。**
