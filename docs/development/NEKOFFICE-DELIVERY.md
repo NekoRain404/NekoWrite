@@ -7947,6 +7947,609 @@ cargo test -p nekooffice-app --test workspace_metadata --locked
 - **P2-3**：§13.1 两条补充官方页（密码保护、ODT 打开/保存）标注“补充官方页，未纳入本次基线来源表复核”，并保留访问日期 2026-12-26 与说明。
 - **实现提醒**：§3.1.3 详述 `preview_body_text` 的 `table_char` 计算（`Table.props.style` → `StyleSheet::table_style` 合并链 → `band_size/col_band_size` → `PartSet::of_cell` 按 `each_anchor_para` 规则处理行/网格列/span/vmerge → `TableStyleProps` overlay）；新增 table style hidden fixture 要求；明确 `CharProps.del`/tracked deletion 预览策略（默认跳过删除 run、不显示修订标记、插入保留、无接受/拒绝 UI；`Save a copy` 原字节保留全部内容），并同步 `WriterPreviewNotice` 六语言与 §4.4/§7.1/§13.2。
 
+### NKO-009/201 · 主窗口只读 XLSX 预览（Gridcraft 导入/重算证据片；冻结卡 v4；设计复审 GO；未实现）
+
+> 冻自 `apps/desktop/src-tauri/target/nko-sheets-design/proposal.md`（599 行）；三轮非作者设计复审 NO-GO → NO-GO → GO → 4 个 P2 收口；含主审决定（只读 Gridcraft 窄 Gate、vendored `04a1d839`+craft-libs `d525cf04`+`xlsx-rowcol-ref.diff`、默认重算、§3.9 窄例外、`70_sheets.ids`、官方 WPS/MS 基线）。未实现；依赖与 Cargo.lock HOLD；不完成 NKO-009/201。
+
+
+- 状态：**冻结卡 v4（设计复审 GO，P2 已收口）；未实现；依赖/vendor/Cargo.lock HOLD**；不完成 NKO-009/201。日期 2026-12-26。
+- 日期：2026-12-26。
+- 设计 owner：Sheets 方向（`C/sheets` + `A/sheets-preview`）。
+- 复审输入：`apps/desktop/src-tauri/target/nko-sheets-design/review-1.md`、`review-2.md`（均全文已读）；官方参考交叉审计：`apps/desktop/src-tauri/target/nko-office-reference-audit.md`（已读）。
+- 本卡一句话：**从真实 Home 文件选择器打开 `.xlsx`，用固定 Gridcraft 源做只读导入与显示用重算，在现有共享标签系统里打开一个不可编辑、不可保存的表格预览标签页。**
+- 范围锚点：NKO-009（`docs/development/NEKOFFICE-0.1-PLAN.md:911`）、NKO-201（`:953`）、E-49（`:1203`）、E-56（`:1210`）；当前 `DocumentFormat::Sheet`/`Workspace` 已有基础（`crates/nekooffice-docs/src/document.rs:86,96`）。
+
+## 0. 结论、主审决定与硬前置
+
+**NKO-201 本体仍 blocked**：`009 取舍, 101, 116` 未满足；`NKO-116` 仍被 `NKO-120` 的 `ProductionUnlock` 阻塞（`docs/development/NEKOFFICE-DELIVERY.md:7627-7628`、`:9015`），`NKO-116` 生产 LOK 没有实现；`NKO-201` 依赖的 ODS 保存、CSV 导入导出、公式栏粘贴、PDF export/print-settings API 都不存在。因此本卡**不**做编辑/保存/ODS/CSV/打印，也不声称 `NKO-201` 完成。
+
+**主审已决定的窄例外（冻结原文，适用于本卡全部解析路径）**：
+
+> 接受「只读 Gridcraft XLSX 预览」作为 NKO-009 窄 Gate 证据：纯 Rust parser 在 **app 进程内 `blocking` 线程**处理用户显式选择的字节；**只读、无写、无宏/无外部关系解析、无网络、无子进程、无临时文件**；严格上限；`panic → 显式错误`；不写盘。**这不是 §3.9 隔离，不宣称 NKO-120/E-69 或完整产品化；完整产品化前必须迁移到独立预览 worker sandbox。**
+
+本卡的硬前置（缺任一即 HOLD，不创建产品 crate/按钮）：
+
+1. **NKO-009 窄 Gate 已由主审接受**：仅允许固定 Gridcraft 源作为只读 XLSX 预览候选；不改变 D2 的“LOK 是权威编辑路径”，不批准 LOK 以外的编辑后端。若后续发现不满足上面的窄例外前提，立即停止并回退本片。
+2. **依赖准入已冻结、待主审批准具体 vendored 清单**：
+   - 固定 Gridcraft **`04a1d839`** + craft-libs **`d525cf04`**，且**必须包含 `xlsx-rowcol-ref.diff` 修复的 vendored patched `craft-xlsx`**（`spikes/nekooffice-gridcraft/patches/xlsx-rowcol-ref.diff`；`DELIVERY.md:10924-10929`：未打补丁时 `tdf122336` 整表 0 cells，修后 19 非空 cells）。
+   - 禁止产品 manifest 直接 path 到 `references/`；vendored 目录与 lock 改动必须列入单独准入清单（见 §6.4），由 integration owner 串行处理；`zip` 固定 **`=9.8.2`、`default-features=false`、`features=["deflate"]`**；`quick-xml` 直接依赖固定 **`=0.42.0`**，`craft-xml` 固定 **0.1.0**（其 `quick-xml` 固定 **`=0.41.0`**）。`vendor/gridcraft/Cargo.toml`、`vendor/craft-libs/Cargo.toml`、patched `vendor/craft-libs/crates/xlsx/Cargo.toml` 与依赖映射全部纳入 §6.4 清单/HOLD；所有 vendored `git =` 依赖改写为 `vendor/craft-libs/...` path。
+   - **具体 vendored 目录/依赖清单未获主审批准前 HOLD**，不创建 `crates/nekooffice-sheets`、不注入按钮；准入时执行离线 build 验证（见 §6.4）。
+   - 不再使用“失败门替代补丁”或“等待上游”方案；主审决定已冻结为 vendored patched 方案。
+3. **本地化注册表前置**：`nko-localization-registry-design` 的 `.ids`/baseline 机制须已落地；新 ID 放 `message_id_slices/70_sheets.ids`，不手改生成 enum。若该机制未落地，localization 部分 HOLD。
+4. **正常任务门与共享工作树交接**：主审指定唯一 owner 与非作者 reviewer；设计复审通过；共享文件按 §6.5 串行领取，重取 `wc -l` 基线；不改 `docs/`、`plan`、`DELIVERY`（由主审维护）。
+
+**主审已决定的行为项**：
+- 接受只读 Gridcraft XLSX 预览作为 NKO-009 窄 Gate 证据（见上）。
+- 接受预览默认重算公式（`recalculated = true`），显示用、不保存；不提供“只显示缓存值”的第二种模式。
+- 接受真窗证据中若原生 picker 无法稳定自动化，可用受控 picker answer 注入仅替代选择动作，但必须同时使用真实主窗口与真实 `GridcraftPreviewImporter` 并明确标注；不得用 headless 替代真窗。
+
+**仍开放/待办（不是设计方向问题）**：主审对 vendored 依赖准入清单与 hash 的批准（未批准前 HOLD）；`.ids` 注册表机制落地；implementation owner/reviewer 指派与设计复审通过；下游 `NKO-009/201/116/120/125` 不因本片完成。
+
+## 1. 既有证据（只读引用；不凭记忆）
+
+### 1.1 Gridcraft 固定 rev 与已验证能力
+
+- 固定 `04a1d839` + craft-libs pin `d525cf04`，离线 `run-offline.sh` 14 crates **4278 passed / 0 failed / 5 ignored**；公式依赖/增量/全量、跨表、shared formula、错误/循环、volatile、1900/1904；XLSX 中文/样式/numfmt/merge/跨表公式往返；ODS 仅数据导入、公式变常量、无写回；selection 几何和扩展正常（`DELIVERY.md:11018-11023`）。
+- 真实外部样本 18 个（9 XLSX + 9 ODS，来源 `libreoffice-core@d3fedb245`）：14 roundtrip equal，1 style diff；`tdf122336` 曾整表丢失（LF FODS 有 19 cells，Gridcraft 0 cells）；系统 LO 仅作参考，不是固定产品内核（`DELIVERY.md:11011-11016`）。
+- `tdf122336` 隔离补丁 `spikes/nekooffice-gridcraft/patches/xlsx-rowcol-ref.diff` 已由 `run-patched-xlsx-rowcol.sh` 验证：导入 19 非空/22 stored/0 warnings，导出重读一致，仅 style normalization diff=11（`DELIVERY.md:10924-10929`）。
+- 这些证明 **XLSX 导入 + 公式核心 + 基础显示**可做；**不**证明 ODS 保存、真实 Excel/WPS 回读、编辑/保存事务或 LOK 生产路径。本卡只消费前者，且只读。
+
+### 1.2 LOK / 116 / 120 现状（为何不做 LOK 预览）
+
+- `NKO-116` 要求 `C/lok`、`C/lok-view`，并“只在 NKO-120 对目标 OS 的 worker 隔离资格通过后接入生产”（`NEKOFFICE-0.1-PLAN.md:934`）。
+- `ProductionUnlock` 仍 **BLOCKED**；当前仍缺 worker-side client auth/跨 UID 负控、release kernel/glibc、`/cache`、多会话/健康/背压、NPROC/cgroup、`/out` 配额、真实主窗等（`DELIVERY.md:7627-7628`、`:9009-9015`）。现有 LOK 只是 spike/资格证据，不能作为主窗口 Sheet 后端。
+- 因此本卡**不**启动任何引擎 worker/进程、**不**注入 LOK port、**不**宣称 `116/120` 解锁；本片解析线程与应用内 `blocking` 线程不是 §3.9 隔离，不能互相替代。
+
+### 1.3 当前主窗口/共享标签结构（本片真实接线点）
+
+- `Workspace` 已有 `DocumentFormat::Sheet`、`DocumentKind::Sheet`、`open_document/new_document` 和统一 `OpenId/Revision/TabSnapshot`（`crates/nekooffice-docs/src/document.rs:80-125`；`workspace.rs`）。
+- `NoteSession` 目前只有 `tabs: NoteTabState` 与 `tex_tabs: TexTabState`（`apps/nekooffice/src/note/note_session.rs:50-62`），`TabKind` 只有 Note/Tex（`apps/nekooffice/src/note.rs:171-175`）；这就是本片要补的共享标签分支。
+- Home 目前有 Markdown/TeX/目录打开与 `note-open-status/error/pending` 共享反馈（`open_flow_view.rs`、`open_flow.rs`）；真实入口走 `nsh_core::element::pick_files`，后台工作使用 `blocking` + `spawn`（`open_disk/flow.rs`）。
+- `DocumentFormat::Sheet` 目前**没有真实 consumer**：本片是第一个（Home 按钮 → 共享 Sheet tab → 只读视图）。若不能注入真实 importer，UI 不显示按钮；不创建无 caller 的假按钮。
+
+### 1.4 官方公开行为基线（只作参考，不是产品证据；访问日期 2026-12-26）
+
+| 官方页面（URL） | 访问日期 | 本卡采用的行为基线 / 偏离 |
+|---|---|---|
+| Microsoft Support — [Hide or Unhide worksheets](https://support.microsoft.com/en-us/excel/hide-or-unhide-worksheets) | 2026-12-26 | 隐藏工作表默认不出现在标签栏；`xlSheetVeryHidden` 的普通 Unhide 菜单不显示它（不推断只有 VBA 可恢复）；隐藏不删除数据，其他表仍可引用；本预览只显示 `Visible` sheet，隐藏/极隐藏 sheet 不进 tab；公式仍可引用隐藏表（只影响显示列表）。 |
+| Microsoft Support — [Change formula recalculation, iteration, or precision in Excel](https://support.microsoft.com/en-us/excel/change-formula-recalculation-iteration-or-precision-in-excel) | 2026-12-26 | Excel 自动模式修改依赖即重算；手动模式仅在 F9/手动重算时更新。**本预览为显示目的有意强制重算（即使 workbook 为 Manual），属于只读预览专用偏离，必须显示 `SheetPreviewRecalculated`，不保存。** |
+| Microsoft Support — [Protection and security in Excel](https://support.microsoft.com/en-us/excel/protection-and-security-in-excel) | 2026-12-26 | 文件级加密/打开或修改密码、工作簿结构保护、工作表保护是不同层次；工作表保护不是安全边界。本预览**永不编辑**；不把自身称为 Protected View；加密/打开密码在导入前 fail-closed 拒绝，不弹密码框。 |
+| Microsoft Support — [What is Protected View?](https://support.microsoft.com/en-us/office/what-is-protected-view-d6f09ac7-e6b9-4495-8e43-2bbcdbcb6653) | 2026-12-26 | Protected View 是来自 Internet/不安全位置的只读模式（多数编辑禁用、带 Enable Editing 条）。本预览始终只读，不提供 Enable Editing，不称为 Protected View。 |
+| WPS 官方帮助 — [WPS Sheets Hide/Unhide Worksheet Feature Guide](https://help.wps.com/c/wps-sheets-editing-collaboration/2104459965120499714-wps-sheets-hide-unhide-worksheet-feature-guide) | 2026-12-26 | 隐藏表不删除数据，仍可被公式引用；至少保留一个可见 sheet；隐藏不等于保护。本预览只列可见 sheet，不提供隐藏/取消隐藏动作。 |
+| WPS 官方帮助 — [WPS表格计算选项功能使用指南](https://help.wps.cn/c/et-gsyhs/2104459972036907009?entry=category) | 2026-12-26 | 自动/手动重算与 F9；手动模式编辑后不自动更新。与 Excel 基线一致，本预览强制重算并明确提示偏离。 |
+| WPS 官方帮助 — [WPS Sheets Protect Sheet Feature User Guide](https://help.wps.com/c/wps-sheets-editing-collaboration/2104459915136978946-wps-sheets-protect-sheet-feature-user-guide) | 2026-12-26 | 工作表保护限制编辑但不阻止查看，密码不是文档加密。本预览只读，因此保护表仍可查看；不改变保护状态、不提供编辑/解除保护。 |
+
+**关键解释**：预览是“只读的导入/重算快照”，不是 Excel/WPS 的编辑会话，也不是 Protected View；官方行为只用于决定隐藏 sheet/行列、手动重算差异、外部链接与密码处理的基线。外部链接/未知函数仍按 §3.2 明确处理（外部链接拒绝，未知函数保留 Gridcraft saved fallback）。
+
+### 1.5 不纳入本片的关系
+
+- **E-49**：需要 111/128 工作副本、外编协调、差异审查、导入/另存；本片无写路径、无 `C/agent-documents`，不触及 E-49。
+- **E-56**：需要本地引擎持有原件、租约、交还与对账；本片不持有写锁、不交还原件、不调用 LOK，不触及 E-56。
+- **NKO-202/203**：无结构化工具、无兼容回归样本全集；本片只读预览。
+
+## 2. 唯一用户行为与范围
+
+### 2.1 唯一行为（真实主窗口可达）
+
+**用户从 Home 点击“Open spreadsheet (preview)…”，选择单个 `.xlsx` 文件，等待只读预览标签页打开，查看工作表切换与单元格显示值；关闭标签页回 Home，文件从未被写入。**
+
+1. Home 只有注入了 `SheetPreviewImporter` 时才显示按钮 `note-home-open-sheet-preview`（MessageId `SheetPreviewOpenAction`）。没有 importer 时不显示、不创建空状态。
+2. 点击后走现有 `pick_files`：单文件、filter `["xlsx"]`、`max_size = 16 MiB`，取消/状态变化/大小超限/扩展名不符都不创建 tab，反馈沿用 `note-open-status/error`。
+3. picker 返回真实字节后，在**应用进程内 `blocking` 线程**中调用注入的 `SheetPreviewImporter::import_xlsx`；UI 保持响应，显示 `sheet-preview-reading` 与 `sheet-preview-cancel` 按钮。取消只取消本次请求，迟到结果不得打开 tab。
+4. 成功后调用 `Workspace::new_document(..., DocumentFormat::Sheet)`，在共享 `note-tabs` 中出现 `#N <basename>.xlsx` 的 `TabKind::Sheet` 标签；`DocumentFormat::Sheet` 是唯一格式事实源。
+5. 标签页内是只读面板：
+   - 明确的 `sheet-preview-readonly` 声明（`SheetPreviewReadOnly`，含隐藏工作表/隐藏行列不显示且不能在本预览取消隐藏的可见文案）；
+   - `sheet-preview-recalculated` 声明（`SheetPreviewRecalculated`，按主审决定始终显示用重算、不保存，文案限定“受支持公式 + 未知/不可用函数可能保留保存值见 warnings”）；
+   - `sheet-preview-truncated` 可选；`sheet-preview-warnings` **不是可选**：当 `cached_formula_count > 0` 时始终可见，并显示 `SheetPreviewWarnings` 的 `count`；
+   - 只列出 `Visibility::Visible` 的工作表；隐藏（`Hidden`）与极隐藏（`VeryHidden`）sheet 不显示、不提供取消隐藏；sheet 按钮最多 8 个（test_id `sheet-preview-sheet-{index}`），点击只切换当前预览 sheet（不改变 revision/dirty）；
+   - 只读网格（纵向/横向 `scroll`），显示最多 100 个可见行 × 20 个可见列（隐藏行/列按官方基线不显示到网格，但公式重算仍使用完整 workbook；用户可见声明必须说明隐藏工作表/行列不显示、不能取消隐藏）；文本经 `gridcraft-numfmt` 格式化并显示重算后的公式结果；**没有输入框、没有编辑、没有保存、没有重命名、没有复制/粘贴/拖拽**。
+6. 关闭 tab 走现有共享关闭路径；Sheet tab `revision == saved_revision == 0`、无 target、无 input token，因此 **不出现 close prompt**。窗口关闭同样直接清理。
+7. 同一文件再次打开可再建一个只读预览 tab（无路径去重；当前 `PickedFile` 只有 basename）；这是显式行为，不制造“已打开”假身份。
+
+### 2.2 本片明确不交付 / 仍阻塞与官方行为差异
+
+- 不完成 **NKO-201**：不编辑、不保存、不改原格式；不写 CSV 导入/导出；不做公式栏粘贴；不做选区/填充/撤销/重做/查找替换；不提供 PDF export / print-settings API（留待有真实最小格式模型与 NKO-125 时另卡）。
+- 不完成 **NKO-009**：未对 ODS 损失、全部外部样本、Excel/WPS 回读、双计算/固定引擎对照作最终裁决。
+- **不完成 E-05**：本片强制显示用重算、不保存、不重开，不证明“改单元格→保存→重开公式与缓存一致”；`SheetPreviewRecalculated` 不能作为 E-05 证据。`cached_formula_count > 0` 时 `SheetPreviewWarnings` 必须用户可见。
+- **不完成 E-21 / E-22**：本片不做 OS 只读/推荐只读/限制编辑/只读原因识别（E-21）；加密工作簿 fail-closed、不弹密码框，不完成“正确密码打开加密文档”的 E-22。
+- **不支持 ODS**：ODS 只有数据导入、公式变常量、样式/图片丢失、无写回；在只读预览里会把公式伪装成常量，本片直接拒绝（`SheetPreviewUnsupported`），不显示误导性数据。
+- **不支持 `.xlsm/.xltx/.xltm/.xlsb/.xls/.csv`、宏/活动内容、密码/加密工作簿、外部工作簿链接、Python part**：改名 `.xlsx` 的宏包也不接受；宏/VBA/Python/外部工作簿链接拒绝为 `UnsupportedFormat`（见 §3.2）；加密文件在导入前拒绝，不弹密码输入框。**这是相对 Excel/WPS 打开加密文件时提示输入密码的有意窄范围差异**，安全优先。普通 hyperlink external relationship 可保留在 `wb.preserved`，但不解析、不渲染、不跟随、不发起网络（见 §3.2 措辞消歧）。
+- **已知 `ReadReport.warnings` 限制**：任何读取 warning（包括 `tdf121887.xlsx` 的 `no styles part`、`overlapping-cell-styles.xlsx` 的重复地址等良性 warning）都 fail-closed 拒绝并显示 `SheetPreviewUnsupported`；没有部分预览。这是主审决定保留的空 allowlist 策略，不能把 `SheetPreviewWarnings` 误当成读取 warning 列表。
+- **不是 Excel Protected View 等价物**：本预览始终只读且无 Enable Editing 条；不称其为 Protected View。`read_only_recommended`/write reservation/工作表保护不改变本片“只读预览”的本质，不提供编辑或解除保护。
+- **公式重算偏离官方 Manual 模式**：Excel/WPS 手动模式在 F9 前不自动更新；本预览按主审决定始终在导入时重算并显示 `SheetPreviewRecalculated`，不保存；未知函数的 Gridcraft saved fallback 保留（见 §3.2）。`SheetPreviewRecalculated` 文案必须说明“受支持公式；部分未知/不可用函数可能保留保存值（另见 warnings）”。
+- **隐藏内容**：`Hidden`/`VeryHidden` sheet 与隐藏行列不在预览显示；本预览不能取消隐藏；公式仍使用完整 workbook（隐藏表/行列可被引用）。**VeryHidden 的官方表述是“普通 Unhide 菜单不显示”，不是断言只有 VBA 可恢复。**
+- 不支持 `.xlsx` 的合并/完整样式绘制、图片/图表/条件格式、公式栏/选区、打印；只读网格只显示值/数值格式和公式结果。
+- 不完成 `NKO-101/107/115/116/120/125/130/201/202/203`；不改 `docs/`、`plan`、`DELIVERY`、旧 `apps/desktop`、`NekoWite_win`、`references`、`spikes` 既有内容。
+
+## 3. 数据、API、状态机与错误类型（冻结提案）
+
+### 3.1 新 crate：`crates/nekooffice-sheets`（纯导入模型 + Gridcraft adapter）
+
+**边界**：crate 只接受 `&[u8]`，不接收路径，不持有文件句柄，不写盘、不联网、不启动进程、不执行宏；不依赖 `nekooffice-platform`/NSH/GTK；UI 只消费不可变 `SheetPreview`。解析执行在 app 的 `blocking` 线程，属于 §0 窄例外，不是 §3.9 隔离。
+
+```rust
+// src/preview.rs
+pub const MAX_PREVIEW_FILE_BYTES: usize = 16 * 1024 * 1024;
+pub const MAX_ZIP_ENTRIES: usize = 4_096;
+pub const MAX_ZIP_ENTRY_BYTES: u64 = 32 * 1024 * 1024;
+pub const MAX_ZIP_TOTAL_BYTES: u64 = 64 * 1024 * 1024;
+pub const MAX_IMPORT_SHEETS: usize = 32;
+pub const MAX_IMPORT_CELLS: usize = 100_000;
+pub const MAX_PREVIEW_SHEETS: usize = 8;
+pub const MAX_PREVIEW_ROWS: u32 = 100;
+pub const MAX_PREVIEW_COLS: u32 = 20;
+pub const MAX_PREVIEW_CELLS_PER_SHEET: usize = 2_000;
+pub const MAX_CELL_TEXT_CHARS: usize = 256;
+pub const MAX_FORMULA_TEXT_CHARS: usize = 1_024;
+pub const MAX_SHEET_NAME_CHARS: usize = 64;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PreviewValueKind { Empty, Number, Text, Bool, Error, Array }
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct PreviewCell { /* fields private; getters below; manual redacted Debug */ }
+#[derive(Clone, PartialEq, Eq)]
+pub struct PreviewSheet { /* fields private; getters below; manual redacted Debug */ }
+#[derive(Clone, PartialEq, Eq)]
+pub struct SheetPreview { /* fields private; getters below; manual redacted Debug */ }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PreviewInvariantError {
+    EmptyWorkbook, TooManySheets, DuplicateOrUnsortedCells, CellOutOfBounds,
+    TooManyCells, StringTooLong, EmptySheetName, SheetNameTooLong,
+}
+```
+
+- **私有字段 + 校验构造**（不再公开裸字段）：`PreviewCell::try_new(row, column, display_text, formula, kind, truncated) -> Result<Self, PreviewInvariantError>`；`PreviewSheet::try_new(name, rows: Vec<u32>, columns: Vec<u32>, cells: Vec<PreviewCell>, truncated)`；`SheetPreview::try_new(sheets, cached_formula_count, truncated)`。`try_new` 强制：`sheets` 非空且 ≤8；每个 sheet 名 1..=64 chars；`rows` 严格升序、≤100、实际 rows < 1_048_576；`columns` 严格升序、≤20、<16_384；cells 按 `(row,column)` 严格升序/不重复、行/列必须在 rows/columns 中、≤2,000；text ≤256 / formula ≤1,024 chars；无控制字符（sheet name 清理后）。`SheetPreview::validate()` 可被 session 重验。
+- `SheetPreview` getters：`sheets()`, `cached_formula_count()`, `truncated()`, `recalculated() -> true`（主审决定；没有 `false` 构造）。`PreviewCell` getters：`row()`, `column()`, `display_text()`, `formula()`, `kind()`, `truncated()`；`PreviewSheet` getters：`name()`, `rows()`, `columns()`, `cells()`, `truncated()`。UI/测试不直接写模型。
+- **手工脱敏 `Debug`**：`PreviewCell`/`PreviewSheet`/`SheetPreview` 不 derive `Debug`；手写 `impl fmt::Debug` 只输出 `row/column` 数量、sheet 数、cell 数、字段长度、`truncated`/`cached_formula_count` 等元数据，**不输出** sheet 名、`display_text`、`formula` 或原始文本。`ActiveSheetView` 的 `Debug` 传播此脱敏输出；测试断言 Debug 不含 fixture 的敏感单元格文本/公式/sheet 名。
+- `PreviewValueKind::Array` 对应实际 `gridcraft_core::Value::Array`；显示按 Gridcraft `format_value_full` 的首个标量（`Value::Array` 的显示语义）映射，动态数组 anchor 标记 `Array`，spill 子单元格按 `sheet.value(c)` 作为独立标量显示，测试覆盖 spill。`numfmt` 精确调用见 §3.2 第 8 步。
+
+```rust
+// src/import.rs
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SheetImportError {
+    TooLargeFile,       // bytes > 16 MiB
+    UnsupportedFormat,  // non-XLSX / ODS / XLSB / XLS / CSV / macro / VBA / Python / external link / dropped model
+    Encrypted,          // password-protected OLE/zip
+    Malformed,          // zip/xml/workbook invalid or missing
+    TooComplex,         // zip/cell/sheet caps (including pre-scan), Gridcraft limits
+    NoVisibleSheet,     // all sheets Hidden/VeryHidden
+    Cancelled,          // cancel observed before/during guard/import/after
+    ReaderFailed,       // parsing thread panicked / importer unavailable
+}
+
+#[derive(Clone, Default)]
+pub struct ImportCancel(std::sync::Arc<std::sync::atomic::AtomicBool>);
+impl ImportCancel {
+    pub fn new() -> Self;
+    pub fn cancel(&self);
+    pub fn is_cancelled(&self) -> bool;
+}
+
+pub trait SheetPreviewImporter: Send + Sync {
+    fn import_xlsx(&self, bytes: &[u8], cancel: &ImportCancel)
+        -> Result<SheetPreview, SheetImportError>;
+}
+
+pub struct GridcraftPreviewImporter { /* production fixed clock; test-only fixed_now helper */ }
+impl GridcraftPreviewImporter {
+    pub fn new() -> Self;
+    #[doc(hidden)] pub fn with_fixed_now(now_serial: f64) -> Self; // dev/test-only; production never calls
+}
+```
+
+- `GridcraftPreviewImporter` 是固定 vendored 源的唯一生产实现；测试可注入 fake `SheetPreviewImporter` 验证失败/取消/陈旧，但**至少一条 app 集成测试必须走真实 `GridcraftPreviewImporter`**。直接依赖必须包含 `gridcraft-core`/`gridcraft-model`/`gridcraft-formula`/`gridcraft-functions`/`gridcraft-calc`/`gridcraft-numfmt`/`gridcraft-math`/`gridcraft-xlsx`（见 §6.2/§6.4），因为读取入口需要真正的 `FunctionInfo` 与 `is_known_function`。
+- `GridcraftPreviewImporter::with_fixed_now` 改为 **`#[doc(hidden)] pub`**（不再 `#[cfg(test)]`，集成测试 `tests/gridcraft_samples.rs` 可直接调用；仅测试确定性 volatile `NOW/TODAY`，生产 `new()` 使用系统时钟 `Calc.fixed_now = None`，生产代码/其他 crate 不调用；不承诺公共 semver）。`ImportCancel` 只在应用内 blocking 线程边界/guard 检查；`read_xlsx_with` 与 `recalc` 不可中断，取消是“停止发布、尽快在 guard/检查点停止”，不是强杀线程；§7 测试与 §8 证据必须如此标注。
+
+### 3.2 导入流水线（唯一顺序；含内容/宏/外部关系/资源预检）
+
+`src/gridcraft_import.rs` 编排，`src/zip_guard.rs` 做压缩包/内容预检，`src/preview_builder.rs` 做 workbook→preview 映射：
+
+1. `cancel` 检查 → `Cancelled`。
+2. `bytes.len() > MAX_PREVIEW_FILE_BYTES` → `TooLargeFile`。
+3. `gridcraft_xlsx::sniff(bytes)`：
+   - `Xlsx` → 继续；
+   - `Encrypted` → `Encrypted`；
+   - 其余（`Ods`、`Xls`、`Xlsb`、`Csv`、`LegacyBinary`、`Unknown`）→ `UnsupportedFormat`。
+4. `zip_guard::preflight`（在任何 `read_xlsx_with` 前执行；不落盘、不保留解压内容）：
+   - 条目数 >4096、单条目实际解压 >32 MiB、总实际解压 >64 MiB → `TooComplex`；zip 损坏/截断 → `Malformed`；每个条目之间检查 `cancel` → `Cancelled`。
+   - **活动内容/外部关系拒绝**（有界 XML 读取 `[Content_Types].xml`、所有 `.rels` 与 zip entry 名；**只读取关系元数据以识别禁用项，不解析/不跟随外部目标**）：
+     - 工作簿 content type 含 `macroEnabled`/`template`/`vbaProject`/`python+xml`/`externalLink`（或 `application/vnd.ms-excel.*` 宏/模板主类型）→ `UnsupportedFormat`；
+     - entry 名 `xl/vbaProject.bin`、`xl/python.xml`、`xl/externalLinks/*` 等 → `UnsupportedFormat`；
+     - relationship type 含 `/vbaProject`、`/externalLink`、`/externalLinkPath`、`/Python`，或指向上述部件 → `UnsupportedFormat`。**普通 hyperlink 的 external relationship 允许保留在 `wb.preserved`，但本片不解析、不渲染、不跟随、不发起网络；不得把所有 `TargetMode="External"` 一刀切拒绝。** 工作簿 `externalLink`/Python/VBA 才拒绝。
+   - **提前资源预扫描**（避免 Gridcraft 内部 4096 sheets/16M cells/512 MiB 上限先消耗）：用同一有界流式 XML pass 统计 `xl/workbook.xml` 的 `<sheet>` 数与 `xl/worksheets/*.xml` 的 `<c>` 元素数（含空/起始 tag）；>32 sheets 或 >100,000 cells 立即 `TooComplex`，不进入 `read_xlsx_with`。XML 节点/属性上限另由固定 Gridcraft 硬限制约束，预扫描遇到超限即 `TooComplex`。
+5. **使用与固定 Gridcraft 引擎一致的读取入口**，不是 `read_xlsx(bytes)` 默认 fallback：
+   ```rust
+   const XLSX_FUNCTIONS: gridcraft_xlsx::FunctionInfo = gridcraft_xlsx::FunctionInfo {
+       is_builtin: |name| gridcraft_functions::lookup(name).is_some(),
+       is_scalar_arg: |name, i| gridcraft_functions::lookup(name).is_none_or(|s| s.is_scalar_arg(i)),
+   };
+   let (wb, report) = gridcraft_xlsx::read_xlsx_with(
+       bytes,
+       (XLSX_FUNCTIONS, &gridcraft_calc::is_known_function as &dyn Fn(&str) -> bool),
+   )?; // 实际返回 Result<(Workbook, ReadReport), IoError>
+   ```
+   - 该函数逐项等价于 `gridcraft_engine::io::XLSX_FUNCTIONS` + `&gridcraft_calc::is_known_function`（`engine/src/io.rs:14-17,347`）；`gridcraft-functions`/`gridcraft-calc` 为直接依赖。这样 legacy formula 的隐式 `@`/implicit-intersection、未知用户函数、Google Sheets 导出包装处理与固定 Gridcraft 一致。
+   - `IoError::{Zip,Xml,Format}` → `Malformed`；`IoError::TooLarge` → `TooComplex`；**不再使用不存在的 read-time `DroppedPart` 错误**（`DroppedPart` 是 writer-only；本片只读）。
+   - 读取后防御性拒绝：`wb.dropped_model.is_some()` → `UnsupportedFormat`；`wb.vba_project.is_some()`、`!wb.macros.is_empty()`、`!wb.macros_read.is_empty()`、`!wb.macros_unread.is_empty()` → `UnsupportedFormat`；`wb.preserved` 的 rels/parts/name 含 externalLink 或外部 Python 痕迹 → `UnsupportedFormat`；任何 `cell.py.is_some()` 或 Python 公式 → `UnsupportedFormat`。
+   - **`ReadReport.warnings` 策略（见 review-2 P2-7）**：**任何 warning 非空即 `UnsupportedFormat`**（没有“非数据丢失仅计数”的 allowlist；即 count-only 集合为空）。这覆盖 fixed source 的 cell-drop、shared-string/date/numeric 丢失、PivotTable/chart/controls/hyperlink/shared-string 丢失等所有读取告警，避免数据丢失只变成数量提示；原始 warning 文本不进入 UI。`SheetPreviewWarnings` 仅用于 `cached_formula_count`（见第 7 步），不用于 `ReadReport`。
+6. 读取后再次核对 workbook 上限（防御性，与预扫描一致）：sheets >32 或总 cells >100,000 → `TooComplex`；若 `wb` 无 visible sheet → `NoVisibleSheet`（映射 `SheetPreviewUnsupported`）。
+7. **强制显示用重算（主审已接受）**：`let mut calc = Calc::new();`（测试可设 `fixed_now`），`let retained = calc.recalc_all_with_saved_unavailable(&mut wb);`；`cached_formula_count = retained.len()`。`CalcMode::Manual` 也被覆盖——这是对 Excel/WPS 手动重算的**预览专用偏离**，必须显示 `SheetPreviewRecalculated`；`recalc_all_with_saved_unavailable` 保留外部/未知函数 saved fallback；外部链接已在步骤 4 拒绝，不再跟随。重算前后检查 `cancel`；重算内部不可中断（§4.5）。
+8. 构建 `SheetPreview`：
+   - 只取 `Visibility::Visible` sheets（`Hidden`/`VeryHidden` 不加入 `sheets`；公式计算已包含全部 sheet，所以引用隐藏表的值仍正确；若没有 visible sheet → `NoVisibleSheet`）。最多 8 个 visible sheet。
+   - 对每个 visible sheet，从 `sheet.cells` 与 `sheet.spill` 的 key 求 used 范围；按实际行号扫描跳过 `sheet.is_row_hidden(row)`、按实际列号跳过 `sheet.is_col_hidden(col)`，各取前 100/20 个可见行/列；`rows: Vec<u32>`/`columns: Vec<u32>` 为实际 0-based 标签序列（隐藏行列不显示）。
+   - 对每个 `(row, column)` 读取 `sheet.value(CellRef)`（含 spill）；若 `Value::Empty` 且无 formula 则跳过；否则构造 `PreviewCell`：
+     - `formula = sheet.cell(c).and_then(|cell| cell.formula.as_ref()).map(|f| truncate_chars(f.text, 1024))`（无前导 `=`，spill 子单元格 None）；
+     - `display_text`：`let style = wb.styles.get(sheet.style_id(c)); let fmt = gridcraft_numfmt::NumberFormat::parse(style.num_fmt.as_str()); let formatted = gridcraft_numfmt::format_value_full(&value, &fmt, wb.date_system);` 取 `formatted.text` 后按 Unicode scalar 截到 256；`kind` 映射 `Value::{Empty,Number,Text,Bool,Error,Array}`。
+   - 达到 sheet/row/col/cell/字符上限时置 `truncated=true`；sheet 名去控制字符并截到 64 chars；`sheet.rows`/`columns` 严格升序；cell 严格按 `(row,column)` 升序且不重复；不超过 2,000 cells/visible sheet。
+9. 以上任何阶段失败均返回 `Err`，**绝不返回部分 `SheetPreview`**；`Ok` 必须通过 `SheetPreview` 不变量构造器。
+
+**已知限制必须显式登记**：Gridcraft 对 `check-boolean` 等少数自定义 numFmt/布尔样本与 LO 解释不同；只读预览展示 Gridcraft 值，不作权威保存结果。ODS 拒绝，不显示。样式/合并/图片不进模型。
+
+- **已知限制（fail-closed warning 空 allowlist，主审决定保留）**：任何 `ReadReport.warnings` 非空即 `UnsupportedFormat`，即使 warning 是良性（例如 `tdf121887.xlsx` 的 `no styles part`、`overlapping-cell-styles.xlsx` 的重复地址）；用户只得到 `SheetPreviewUnsupported`，没有部分预览/tab。该保守策略牺牲兼容性换取不静默丢数据；`SheetPreviewWarnings` 仅用于 cached formula fallback，不用于读取 warning。若未来放宽，必须另立 allowlist/完整性验证与回归测试。
+- **`tdf121887.xlsx` / `overlapping-cell-styles.xlsx` 负例必须存在**：两者均因非空 warnings 被拒绝为 `UnsupportedFormat`；测试不能只覆盖 cell-drop warning。
+
+### 3.3 共享标签与 app 状态
+
+在现有 `nekooffice-docs::Workspace` 上新增一个 `SheetTabState`（不复制 Workspace）：
+
+```rust
+// apps/nekooffice/src/note/note_session_sheet.rs
+pub(super) struct SheetTabState {
+    pub(super) display: u64,
+    pub(super) preview: Arc<nekooffice_sheets::SheetPreview>,
+    pub(super) active_sheet: usize, // validated: preview.sheets().len() > 0 and index in range
+}
+// note.rs 新增
+pub enum TabKind { Note, Tex, Sheet }
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ActiveSheetView { pub open: OpenId, pub display: u64, pub title: String,
+    pub preview: Arc<SheetPreview>, pub active_sheet: usize }
+// NoteView 增加 active_sheet: Option<ActiveSheetView>
+```
+
+`NoteSession` 新增 `sheet_tabs: HashMap<OpenId, SheetTabState>`（与 `tabs`/`tex_tabs` 并列，**不塞进 NoteTabState**）和：
+
+```rust
+pub fn open_sheet_preview(&mut self, title: String, preview: SheetPreview)
+    -> Result<OpenId, NoteError>;
+pub fn select_sheet(&mut self, open: OpenId, index: usize) -> Result<(), NoteError>;
+```
+
+- `open_sheet_preview` 的顺序冻结为：`can_begin_open()`（prompt/input-pending 检查）→ `preview.validate()`（失败 `InvalidSheetPreview`，不分配 identity）→ `next_identity("sheet")`（checked_add 失败 `SequenceExhausted`，不改变 `next_*`）→ `workspace.new_document(document_id, title, DocumentFormat::Sheet)`（`InputPending/IdentityExhausted/AlreadyOpen/其他` 直接映射 `NoteError`）→ **只有 `OpenResult::Opened(open)` 后才** `accept_identity(next_document, next_display)` 并 `sheet_tabs.insert(open, SheetTabState{display, preview: Arc::new(preview), active_sheet: 0})`。所有失败路径都不推进 `next_document_seq`/`next_display_number`、不留下 `sheet_tabs` 项、不创建孤儿 Workspace tab；`next_identity`/`accept_identity` 已为 `note_session_identity.rs` 的 `pub(super)` 方法，可从 sibling `note_session_sheet.rs` 调用。
+- `select_sheet`：仅更新 `active_sheet` 索引；不调用 `workspace.edit`，不增加 revision/dirty；越界返回新建显式 `NoteError::InvalidSheetIndex`，不改变状态。`InvalidSheetPreview` 为 `NoteError` 新变体。
+- `NoteSession::view()`、`tab_view()`、`active_doc_view()` **完整移出** `note_session.rs` 到 sibling `note_session_view.rs`（见 §6 精确抽取/预算）；`prompt` 字段改为 `pub(super)`（或提供 `pub(super) fn prompt_state(&self)`）以便 sibling 读取；`view()` 把 Sheet 加入 `tabs`、`active_sheet`、`display_for/kind_for/title_kind_for`；`sheet_tab_view`/`sheet_active_view` 放 `note_session_sheet.rs`（预算见 §6）。`title_kind` 用 `Literal`，不新造本地化 untitled。
+- `apply_progress` 的 `Done` 分支同时 `sheet_tabs.remove(open)`；`begin_close`/窗口关闭走 `Workspace`，Sheet 永远 clean，无 close prompt。
+- `NoteUi` 只增加一个 `sheet_preview: Stored<SheetPreviewRuntime>`（保持 `NoteUi: Copy`）；`SheetPreviewRuntime` 持有 `importer: Option<Arc<dyn SheetPreviewImporter>>`、`cancel: Option<ImportCancel>`、`pending_title: Option<String>`。
+- `NoteUi` 新增 `sheet_preview_available()`, `active_sheet_untracked()`；`has_active_document()` 包含 `view.active_sheet.is_some()`。
+- `note_editor::document_panel` 在 `active_tex`/`active_doc` 之外增加 `active_sheet` 分支；Sheet 激活时 `active_doc` 与 `active_tex` 均为 None，Writer 的保存/重命名/历史/搜索/回收站命令不作用于它。
+- `note_tabs` 的 `focus_active_tab_or_page` 把 `active_sheet.open` 计入 active_open；`note_tabs_chip` 关闭路径沿用；`TabView.kind == Sheet` 的 label 走既有 literal title（`#N <filename>`），不新增 title kind。
+- **命令/搜索行为冻结**：`NoteCommands::CloseTab` 对 `active_sheet` 可用（`active_doc.is_some() || active_sheet.is_some()`；必要时同批仅保留现有 Note/TeX 语义）；`Save` 仍仅 `active_doc`；重命名/历史/回收站仅 active_doc；`note_session_search` 只返回 MD/MDX，Sheet 不进搜索结果、不新增 Sheet 搜索；Ctrl+W/关闭 tab 走既有 `close_active_tab` + `note_close`，Sheet clean 无 prompt。
+- **不修改 `crates/nekooffice-docs`**：`DocumentFormat::Sheet`/`Workspace` 已足够；不新增 Sheet 专属格式状态到 docs。
+
+### 3.4 Open 流程状态机（复用现有 open ticket/phase）
+
+- `open_disk/state.rs`：`OpenKind` 增加 `SheetPreview`；`OpenPhase` 增加 `ParsingSheet`。`OpenKind`/`OpenPhase` 的现有 match 补全（含测试）。
+- 复用 `NoteUi.open_ticket`、`open_pending`、`open_kind`、`open_phase`、`open_status`、`open_error`、`open_actions_disabled()`；不新造第二套模态锁。
+- 状态：
+  - `Idle → DialogPending`：`begin_open_sheet_preview_pick`；检查 prompt/save/trash/panel/`session.can_begin_open()`；`open_ticket` checked_add；`pick_files(sheet_pick_request())`。
+  - `DialogPending → ParsingSheet`：picker 返回 1 个合法 `.xlsx` + status Read + len 合法；记录 escaped basename；创建 `ImportCancel`；在**应用内 `blocking` 线程**调 `importer.import_xlsx`；`spawn` 回调。
+  - `DialogPending → Idle`：取消选择（`SheetPreviewCancelled` 单一口径）、无效扩展名/TooLarge/Unreadable/状态变化 → 对应错误，无 tab。
+  - `ParsingSheet → Idle(成功)`：结果仍是当前 ticket/phase，且 `state_changed()==false`，且 `import` 为 `Ok`，且 `session.open_sheet_preview` 成功 → 清 pending/status/error、切到新 tab、sync。
+  - `ParsingSheet → Idle(失败/取消)`：`Err(e)` 或 `state_changed()`；映射错误；不创建 tab。
+  - 显式 `Cancel`：设置 `ImportCancel`，丢弃 `ParsingSheet` 状态，状态 `SheetPreviewCancelled`；后台线程返回被 ticket/phase 检查丢弃。
+  - `invalidate_open()`（切页、打开其他流、关闭提示、设置/回收站等既有路径）必须 `cancel` 当前 token 并清空 `sheet_preview` pending；迟到结果不写 UI。
+- 新尝试永远新 ticket；旧 ticket 的 `Ok`/`Err` 都不能改变新状态。重复点击由 `open_pending` + disabled 按钮阻止，不叠加线程。
+
+### 3.5 错误映射（唯一真源：§5 的 14 个 MessageId；不出现第 15 个）
+
+| 内部结果 | 用户 MessageId | 行为 |
+|---|---|---|
+| picker 取消 / `SheetImportError::Cancelled` | `SheetPreviewCancelled`（唯一口径；不复用 `NoteOpenCancelled`） | 无 tab；`note-open-status` |
+| 非 `.xlsx` 扩展 | `SheetPreviewNotXlsx` | 无 tab；`note-open-error` |
+| ODS / XLSB / XLS / CSV / 宏 / Python / 外部链接 / dropped model / 无 visible sheet | `SheetPreviewUnsupported` | 无 tab；`note-open-error` |
+| picker `TooLarge` 或 `TooLargeFile` | `SheetPreviewTooLarge` | 无 tab |
+| `Encrypted` | `SheetPreviewEncrypted` | 无 tab |
+| `Malformed` | `SheetPreviewMalformed` | 无 tab |
+| `TooComplex`（zip/cell/sheet/预扫描上限） | `SheetPreviewTooComplex` | 无 tab |
+| 解析线程 panic / importer 不可用/`ReaderFailed` | `NoteDiskWorkerPanic`（既有 ID） | 无 tab；不显示假成功 |
+| `NoteError::InvalidSheetPreview`（importer/session 校验拒绝非法模型） | `NoteDiskWorkerPanic`（既有 ID；内部 reader 契约失败） | 无 tab；不写入 `sheet_tabs`/不推进 identity |
+| `NoteError::InvalidSheetIndex`（`select_sheet` 越界/陈旧点击） | 无用户错误（stale click ignored）；UI 不显示 status/error | 不改变 `active_sheet`/revision/dirty；测试断言不 panic |
+| ticket/sequence 耗尽 | 复用 `NoteOpenTicketExhausted` / `NoteOpenSequenceExhausted` | 无 tab |
+| 状态变化/迟到 | 复用 `NoteOpenStateChanged` | 无 tab |
+
+所有错误文本不带路径、不带原始 Gridcraft warning 文本；只显示固定本地化消息与计数。`SheetImportError::ReaderFailed` 不是 MessageId；其唯一用户映射是既有 `NoteDiskWorkerPanic`。
+
+## 4. 安全边界与资源限制
+
+- **§3.9 窄例外（必须原文保留在实现/验收说明中）**：本片是纯 Rust parser 在 **app 进程内 `blocking` 线程**处理用户显式选择字节的窄例外；前提是只读、无写、无宏、无外部关系解析/跟随、无网络、无子进程、无临时文件、严格上限、`panic → 显式错误`、不写盘。它**不是 §3.9 隔离**，不宣称 NKO-120/E-69，也不能替代引擎 worker sandbox。**完整产品化前必须迁移到独立预览 worker sandbox**；届时若没有迁移，不得把本片当作安全隔离能力或发布完整 Office 产品。
+- **只读边界**：新 crate 无 `std::fs`/写 API/路径参数；UI 无 save target；Sheet tab 不绑定 `SaveTargetId`、无 `note-save` controls、无 close prompt。程序不会创建、修改、删除或重命名用户文件；因此“满盘”对本片不适用，测试断言不存在写端口/不创建临时文件。
+- **输入上限**：picker `max_size`+crate 二次检查 16 MiB；zip 预检按实际解压流计数（不只信 central directory），上限 4096 entries / 单条 32 MiB / 总 64 MiB；**在 `read_xlsx_with` 前**流式扫描内容类型/关系/entry 名和 worksheet `<c>`/workbook `<sheet>` 数量，超 32 sheets 或 100,000 cells 直接 `TooComplex`；读取后再核对 workbook 上限。预览 8 visible sheets / 100×20 visible 行列 / 每 sheet 2,000 cells / 256 text chars / 1,024 formula chars；所有加法 checked/saturating；超限回滚整个结果。
+- **资源最坏情况与取消延迟（诚实登记）**：即使预扫描拒绝大表，固定 Gridcraft `read_xlsx_with` 仍可读取最多 64 MiB 解压内容/单 part 32 MiB，并受其 `MAX_XML_NODES`/per-part 限制约束；这些解析在应用内 `blocking` 线程执行且**不可中途取消**。`recalc_all_with_saved_unavailable` 对最多 100,000 cells 的 workbook 执行，也不可中途取消。取消只在 guard 条目间、`read_xlsx_with` 前后、重算前后检查；这是窄例外的已知限制，不能伪装成可抢占隔离；更严格的中断/内存上限属于迁移独立预览 worker sandbox 的范围。
+- **格式/活动内容拒绝（fail-closed）**：只接受 `sniff == Xlsx` 且扩展名 leaf 为 `.xlsx`（大小写不敏感）；ODS/XLSB/XLS/CSV/加密均拒绝。`zip_guard` + 读取后双重检查：拒绝 macro-enabled/template main content type、`vbaProject`/`macros`、Python part/Python 单元格、external workbook link/externalLinkPath/externalLink 部件；改名 `.xlsx` 的宏包同样拒绝。**预检只读关系元数据，不解引用外部目标；普通 hyperlink 的 external relationship 允许保留在 `wb.preserved`，但不解析、不渲染、不跟随、不发起网络；不得一刀切拒绝所有 `TargetMode="External"`。** `DroppedPart` 是 writer-only，本片不使用；`wb.dropped_model` 存在即拒绝；**任何 `ReadReport.warnings` 非空即 `UnsupportedFormat`**（count-only allowlist 为空；无数据丢失仅数量提示）。
+- **公式/外部**：强制显示用重算；`recalc_all_with_saved_unavailable` 对未知/不可用函数保留 saved fallback（计入 `cached_formula_count`；`cached_formula_count > 0` 时 `SheetPreviewWarnings` 必须用户可见）；外部工作簿链接已拒绝。不执行宏/VBA/Python；不调用外部进程/网络/文件系统；不跟随外部链接。
+- **线程与 UI**：解析在**应用内 `blocking` 线程**；UI 线程只做 picker/状态更新；ticket/phase/generation 校验后才可发布；取消/过期结果丢弃；线程 panic 映射为 `ReaderFailed` → `NoteDiskWorkerPanic`，不会留下 pending 状态。
+- **文本**：sheet 名、单元格文本、错误显示都作为纯文本进入 NSH text（不解析 HTML/Markdown），控制字符清理；显示长度截断按 Unicode 标量，不切多字节字符。
+- **路径隐私**：只保留 picker 的 basename 作为 tab title；不把绝对路径写进错误、日志、模型或测试断言；`PreviewCell`/`PreviewSheet`/`SheetPreview` 使用 §3.1 的手工脱敏 `Debug`（只含数量/长度/truncated），不打印工作簿内容；`ActiveSheetView` 传播此脱敏 `Debug`，测试断言 Debug 不含 fixture 的单元格文本/公式/sheet 名。
+- **权限**：本片不访问 vault/root 权限、不持有 lease、不做外部编辑；不改变 `VerifiedRoot`/settings 生命周期。`PickedFile` 由 NSH 原生 picker 提供，受现有 picker 权限约束。
+- **不伪造**：importer 为 None 时无按钮/无 tab；不存在“空白预览”或假网格；`SheetPreview` 只能由真实 importer 或通过校验构造器产生；非法模型被 session 拒绝。
+
+## 5. 本地化：新 MessageId 六语言表（唯一真源 14 个，全部 non-critical）
+
+沿用 `nko-localization-registry-design`：新增 `message_id_slices/70_sheets.ids` + baseline；`message_keys_sheet_preview.rs`、`message_criticality_sheet_preview.rs`、`builtin/sheet_preview/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs`。**不手改生成 enum**；`Close` 等既有 critical 保持；本片全部 ID 在 `pub(crate) fn is_non_critical_sheet_preview(self)` 返回 true；各 locale `pub(in crate::builtin) fn entries() -> Vec<RawMessage>`（与现有 `builtin/tex_project` 模式一致）。`builtin/sheet_preview/mod.rs` **必须**声明 `pub(super) mod en; pub(super) mod zh_cn; pub(super) mod zh_tw; pub(super) mod ja; pub(super) mod ko; pub(super) mod es;`，否则 sibling `builtin/{en,...}.rs` 的 `super::sheet_preview::<locale>::entries()` 无法访问。
+
+**参数 schema 必须同时落盘**：`crates/nekooffice-localization/src/message_metadata.rs` 增加：
+- `Self::SheetPreviewTruncated => &["sheets", "rows", "columns"]`
+- `Self::SheetPreviewWarnings => &["count"]`
+两 ID 的 `MessageId::plural()` 明确保持 **false**（`SheetPreviewWarnings` 文案改为不区分单复数；`SheetPreviewTruncated` 三个上限常量均大于 1）；contract 断言 `argument_names()`、六语言模板占位符集合、`Message::with_texts` 渲染成功，避免 `CatalogError::ArgumentMismatch`。`SheetPreviewWarnings` 的 `count` = `cached_formula_count`（见 §3.2），不传原始 warning 文本；`cached_formula_count > 0` 时该消息必须可见，不是可选。
+
+| key | MessageId | en | zh-CN | zh-TW | ja | ko | es | crit |
+|---|---|---|---|---|---|---|---|---|
+| `sheet.preview.open_action` | `SheetPreviewOpenAction` | Open spreadsheet (preview)… | 打开表格（预览）… | 開啟試算表（預覽）… | スプレッドシートを開く（プレビュー）… | 스프레드시트 열기(미리보기)… | Abrir hoja de cálculo (vista previa)… | non-critical |
+| `sheet.preview.read_only` | `SheetPreviewReadOnly` | Read-only preview. Editing and saving are not available. Hidden worksheets and hidden rows or columns are not shown; this preview cannot unhide them. | 只读预览。此版本不提供编辑和保存。隐藏的工作表及隐藏行列不显示；此预览无法取消隐藏。 | 唯讀預覽。此版本不提供編輯與儲存。隱藏的工作表及隱藏列與欄不顯示；此預覽無法取消隱藏。 | 読み取り専用のプレビューです。編集と保存はできません。非表示のシート、行、列は表示されず、このプレビューでは再表示できません。 | 읽기 전용 미리보기입니다. 편집과 저장을 사용할 수 없습니다. 숨겨진 시트와 숨겨진 행/열은 표시되지 않으며 이 미리보기에서는 숨기기를 해제할 수 없습니다. | Vista previa de solo lectura. No se puede editar ni guardar. Las hojas ocultas y las filas o columnas ocultas no se muestran; esta vista previa no puede desocultarlas. | non-critical |
+| `sheet.preview.recalculated` | `SheetPreviewRecalculated` | Preview recalculates supported formulas for display only; some unknown or unavailable functions may keep their saved values (see the saved-value count). Nothing is saved. | 预览仅为显示重算受支持的公式；部分未知或不可用函数可能保留保存值（见保留保存值计数）。不会保存。 | 預覽僅為顯示重算受支援的公式；部分未知或無法使用的函數可能保留儲存值（見保留儲存值計數）。不會儲存。 | プレビューでは表示のために対応する数式を再計算します。未対応または利用できない関数は保存値を保持する場合があります（保存値の件数を参照）。保存はしません。 | 미리보기는 표시를 위해 지원되는 수식만 다시 계산합니다. 알 수 없거나 사용할 수 없는 함수는 저장된 값을 유지할 수 있습니다(유지된 값 수 참조). 저장하지 않습니다. | La vista previa recalcula las fórmulas compatibles solo para mostrarlas; algunas funciones desconocidas o no disponibles pueden conservar sus valores guardados (consulta el recuento de valores guardados). No se guarda nada. | non-critical |
+| `sheet.preview.truncated` | `SheetPreviewTruncated` | Preview is limited to {sheets} sheets, {rows} rows and {columns} columns. | 预览仅显示 {sheets} 个工作表、{rows} 行和 {columns} 列。 | 預覽僅顯示 {sheets} 個工作表、{rows} 列與 {columns} 欄。 | プレビューは最大 {sheets} シート、{rows} 行、{columns} 列までです。 | 미리보기는 최대 {sheets}개 시트, {rows}행, {columns}열까지 표시합니다. | La vista previa se limita a {sheets} hojas, {rows} filas y {columns} columnas. | non-critical |
+| `sheet.preview.warnings` | `SheetPreviewWarnings` | Some formulas kept their saved values in this preview. Formulas keeping saved values: {count}. | 部分公式保留了文件中的缓存值。保留保存值的公式数：{count}。 | 部分公式保留了檔案中的快取值。保留儲存值的公式數：{count}。 | 一部の数式は保存済みの値を保持しています。保存値を保持している数式: {count} 件。 | 일부 수식은 저장된 값을 유지했습니다. 저장된 값을 유지한 수식: {count}개. | Algunas fórmulas conservaron sus valores guardados. Fórmulas que conservan sus valores guardados: {count}. | non-critical |
+| `sheet.preview.parsing` | `SheetPreviewParsing` | Reading spreadsheet preview… | 正在读取表格预览… | 正在讀取試算表預覽… | スプレッドシートのプレビューを読み込んでいます… | 스프레드시트 미리보기를 읽는 중… | Leyendo la vista previa de la hoja de cálculo… | non-critical |
+| `sheet.preview.cancel` | `SheetPreviewCancel` | Cancel | 取消 | 取消 | キャンセル | 취소 | Cancelar | non-critical |
+| `sheet.preview.cancelled` | `SheetPreviewCancelled` | The spreadsheet preview was cancelled; no tab was opened. | 已取消表格预览；未打开标签页。 | 已取消試算表預覽；未開啟分頁。 | スプレッドシートのプレビューをキャンセルしました。タブは開きませんでした。 | 스프레드시트 미리보기가 취소되었습니다. 탭이 열리지 않았습니다. | Se canceló la vista previa de la hoja de cálculo; no se abrió ninguna pestaña. | non-critical |
+| `sheet.preview.error.not_xlsx` | `SheetPreviewNotXlsx` | Only .xlsx workbooks can be previewed; no tab was opened. | 仅支持预览 .xlsx 工作簿；未打开标签页。 | 僅支援預覽 .xlsx 活頁簿；未開啟分頁。 | .xlsx ブックのみプレビューできます。タブは開きませんでした。 | .xlsx 통합 문서만 미리 볼 수 있습니다. 탭이 열리지 않았습니다. | Solo se pueden previsualizar libros .xlsx; no se abrió ninguna pestaña. | non-critical |
+| `sheet.preview.error.too_large` | `SheetPreviewTooLarge` | The selected spreadsheet is larger than the preview file limit; no tab was opened. | 所选表格超过预览文件大小上限；未打开标签页。 | 所選試算表超過預覽檔案大小上限；未開啟分頁。 | 選択したスプレッドシートはプレビューのファイル上限を超えています。タブは開きませんでした。 | 선택한 스프레드시트가 미리보기 파일 한도를 초과했습니다. 탭이 열리지 않았습니다. | La hoja de cálculo seleccionada supera el límite de tamaño de la vista previa; no se abrió ninguna pestaña. | non-critical |
+| `sheet.preview.error.encrypted` | `SheetPreviewEncrypted` | Password-protected workbooks are not supported in this preview; no tab was opened. | 此预览不支持受密码保护的工作簿；未打开标签页。 | 此預覽不支援受密碼保護的活頁簿；未開啟分頁。 | このプレビューではパスワード保護されたブックはサポートされていません。タブは開きませんでした。 | 이 미리보기에서는 암호로 보호된 통합 문서를 지원하지 않습니다. 탭이 열리지 않았습니다. | Esta vista previa no admite libros protegidos con contraseña; no se abrió ninguna pestaña. | non-critical |
+| `sheet.preview.error.malformed` | `SheetPreviewMalformed` | The workbook could not be read as a valid XLSX file; no tab was opened. | 无法将该工作簿作为有效的 XLSX 文件读取；未打开标签页。 | 無法將該活頁簿作為有效的 XLSX 檔案讀取；未開啟分頁。 | ブックを有効な XLSX ファイルとして読み取れませんでした。タブは開きませんでした。 | 통합 문서를 올바른 XLSX 파일로 읽을 수 없습니다. 탭이 열리지 않았습니다. | No se pudo leer el libro como un archivo XLSX válido; no se abrió ninguna pestaña. | non-critical |
+| `sheet.preview.error.unsupported` | `SheetPreviewUnsupported` | This workbook is not supported by the preview or has warnings the preview cannot safely show; no tab was opened. | 预览不支持此工作簿，或工作簿包含预览无法安全显示的警告；未打开标签页。 | 預覽不支援此活頁簿，或活頁簿包含預覽無法安全顯示的警告；未開啟分頁。 | このブックはプレビューでサポートされていないか、プレビューで安全に表示できない警告があります。タブは開きませんでした。 | 이 통합 문서는 미리보기에서 지원하지 않거나 미리보기에서 안전하게 표시할 수 없는 경고가 있습니다. 탭이 열리지 않았습니다. | La vista previa no admite este libro o contiene advertencias que no puede mostrar de forma segura; no se abrió ninguna pestaña. | non-critical |
+| `sheet.preview.error.too_complex` | `SheetPreviewTooComplex` | The workbook exceeds the preview's complexity limit; no tab was opened. | 工作簿超过预览的复杂度上限；未打开标签页。 | 活頁簿超過預覽的複雜度上限；未開啟分頁。 | ブックがプレビューの複雑さの上限を超えています。タブは開きませんでした。 | 통합 문서가 미리보기 복잡도 한도를 초과했습니다. 탭이 열리지 않았습니다. | El libro supera el límite de complejidad de la vista previa; no se abrió ninguna pestaña. | non-critical |
+
+- **唯一 14 个 ID**：`SheetPreviewOpenAction`, `SheetPreviewReadOnly`, `SheetPreviewRecalculated`, `SheetPreviewTruncated`, `SheetPreviewWarnings`, `SheetPreviewParsing`, `SheetPreviewCancel`, `SheetPreviewCancelled`, `SheetPreviewNotXlsx`, `SheetPreviewTooLarge`, `SheetPreviewEncrypted`, `SheetPreviewMalformed`, `SheetPreviewUnsupported`, `SheetPreviewTooComplex`。不存在 `SheetPreviewOpen*` 旧名、不存在第 15 个 ID。
+- 复用既有 ID（不新增）：`NoteOpenPending`（picker 等待）、`NoteInputPending`、`NoteOpenStateChanged`、`NoteOpenTicketExhausted`、`NoteOpenSequenceExhausted`、`NoteDiskDialogUnavailable`、`NoteDiskBusy`、`NoteDiskWorkerPanic`。picker 取消与解析取消统一用 `SheetPreviewCancelled`。
+- `SheetPreviewTruncated` 参数 `sheets=8, rows=100, columns=20` 由 UI 传入；`SheetPreviewWarnings` 的 `count` = `cached_formula_count`（`>0` 时必须可见），不传原始 warning 文本。
+- 新增 contract test：六语言精确字符串、key 唯一、所有新 ID `!critical()`、`Close` 仍 critical、`argument_names`/plural/六语言渲染、缺翻译不会使新 ID 变为 critical（对齐现有 `engine_startup_contract` 模式）。
+
+## 6. 文件白名单、行数预算与共享交接（业务 ≤400；测试 >800 才拆）
+
+**原则**：新增逻辑全部进新文件；已有接近 400 行的文件先做**行为保持的提取**或只加委托行；不把 Sheet 逻辑塞进 `note_session.rs`/`app.rs` 原大函数。下面“现状”为 2026-12-26 当前工作树 `wc -l` 实测；所有实现前须在共享文件交接后重取一次并记录。
+
+### 6.1 共享文件串行交接（必须执行）
+
+当前工作树已有并发 NKO-130/TeX 切片未提交修改，涉及 `apps/nekooffice/src/{app.rs,identity.rs,note/note_ui.rs,note/open_flow_view.rs,startup_migration/wiring.rs}` 与 `crates/nekooffice-localization/src/{lib.rs,message_keys.rs,message_criticality.rs,builtin/mod.rs,builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs}`，以及根 `Cargo.lock`/`apps/nekooffice/Cargo.toml`。本片与这些文件高度重叠：
+
+- **禁止并发提交这些共享文件。** 先由主审/integration owner 提交/冻结当前 NKO-130/TeX 工作树并重取 `wc -l` 基线；本片 owner 再按本节白名单逐文件领取。
+- `Cargo.lock`、根 `Cargo.toml`、`apps/nekooffice/Cargo.toml`、vendored 目录仅由 integration owner 串行修改；本片实现 owner 不得在并发工作树中重写 `Cargo.lock` 或覆盖别人未提交的共享改动。
+- 提交信息中记录共享文件交接基线 commit + 行数；若白名单文件在交接后又有他人改动，停止并重新裁定，不混入提交。
+
+### 6.2 新 crate（业务文件）
+
+| 文件 | 预算 |
+|---|---:|
+| `crates/nekooffice-sheets/Cargo.toml` | manifest（只允许 §6.4 vendored `gridcraft-{core,model,formula,functions,calc,numfmt,math,xlsx}` path 依赖 + `zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }` + `quick-xml = "=0.42.0"`；`gridcraft-functions`/`gridcraft-calc` 为直接依赖） |
+| `crates/nekooffice-sheets/src/lib.rs` | ≤80 |
+| `crates/nekooffice-sheets/src/preview.rs`（私有字段/校验构造器/常量/错误） | ≤300 |
+| `crates/nekooffice-sheets/src/import.rs`（trait/错误/ImportCancel） | ≤180 |
+| `crates/nekooffice-sheets/src/zip_guard.rs`（流式 zip/内容类型/关系/预扫描） | ≤300 |
+| `crates/nekooffice-sheets/src/preview_builder.rs`（visible 过滤/隐藏行列/numfmt/Array/上限） | ≤340 |
+| `crates/nekooffice-sheets/src/gridcraft_import.rs`（固定 importer 编排/警告策略/重算） | ≤260 |
+| `crates/nekooffice-sheets/tests/support/mod.rs`（fixture 构造/测试支持） | ≤350 |
+| `.../tests/preview_model.rs`（构造不变量/Array/截断/排序） | ≤450 |
+| `.../tests/import_validation.rs`（格式/宏/Python/外部链接/隐藏/warning；含 `tdf121887.xlsx` 与 `overlapping-cell-styles.xlsx` 良性 warning 负例） | ≤750 |
+| `.../tests/zip_guard.rs`（zip/预扫描/内容类型/关系/取消） | ≤650 |
+| `.../tests/gridcraft_samples.rs`（真实样本/公式/Manual/fixed_now/cached fallback/tdf122336） | ≤750 |
+| `.../tests/cancel_and_concurrency.rs` | ≤400 |
+| `.../tests/fixtures/`（小 XLSX/宏改名/Python/外部链接/加密样本/`tdf121887.xlsx`/`overlapping-cell-styles.xlsx`，`PROVENANCE.txt`） | 二进制，不入行数 |
+
+`SheetPreview` 字段私有，`try_new`/`validate` 校验；`PreviewValueKind::Array` 与 spill 测试归 `preview_model`/`gridcraft_samples`。`ZipGuard` 预扫描的 XML 依赖必须与固定 Gridcraft 的 XML 版本一致：直接 `quick-xml = "=0.42.0"`，vendored `craft-xml 0.1.0` 内 `quick-xml = "=0.41.0"`；不得引入第三版本（`Cargo.lock` 只允许这两个 quick-xml 版本）。
+
+### 6.3 新 app 文件与既有 app 文件
+
+| 文件 | 现状/预算 | 修改 |
+|---|---:|---|
+| `apps/nekooffice/src/note/sheet_preview/mod.rs` | 新 ≤120 | 模块/导出/类型 |
+| `apps/nekooffice/src/note/sheet_preview/runtime.rs` | 新 ≤180 | importer/cancel/pending title 状态 |
+| `apps/nekooffice/src/note/sheet_preview/open.rs` | 新 ≤340 | picker/app 内 blocking 线程/回调/取消 |
+| `apps/nekooffice/src/note/sheet_preview/home.rs` | 新 ≤180 | Home 按钮/pending/cancel/错误展示 |
+| `apps/nekooffice/src/note/sheet_preview/view.rs` | 新 ≤380 | 只读面板/visible sheet 切换/网格 |
+| `apps/nekooffice/src/note/note_session_sheet.rs` | 新 ≤320 | SheetTabState + open/select + `sheet_tab_view`/`sheet_active_view` |
+| `apps/nekooffice/src/app/props_eq.rs` | 新 ≤150 | 从 `app.rs` 完整提取 `impl PartialEq for AppProps`，含新字段 |
+| `apps/nekooffice/src/app.rs` | 385 → ≤350 | 移出 PartialEq 到 `props_eq.rs`；加 `sheet_preview_importer` 字段/构造/with_* |
+| `apps/nekooffice/src/identity.rs` | 93 → ≤110 | 依赖准入批准后注入 `GridcraftPreviewImporter`（当前基线重取为 93，保留注入余量） |
+| `apps/nekooffice/src/startup_migration/wiring.rs` | 387 → ≤395 | 传 `sheet_preview_importer` 到 `NoteFilePorts`（1-2 行） |
+| `apps/nekooffice/src/note.rs` | 346 → ≤390 | `TabKind::Sheet`、`ActiveSheetView`、`NoteView.active_sheet`、`NoteError::InvalidSheetIndex/InvalidSheetPreview`、module/reexports |
+| `apps/nekooffice/src/note/note_session.rs` | 395 → ≤350 | 移出 `view()`/`tab_view()`/`active_doc_view()` 全部 82 行（`note_session.rs:90-171`）到 `note_session_view.rs`；`prompt` 改 `pub(super)`；新增 `sheet_tabs` 字段/初始化；余 ≤350 |
+| `apps/nekooffice/src/note/note_session_view.rs` | 71 → ≤190 | 接收 `view()`/`tab_view()`/`active_doc_view()`；调用 `sheet_tab_view`/`sheet_active_view`；保持 display/kind/title_kind |
+| `apps/nekooffice/src/note/note_ui.rs` | 371 → ≤385 | 只加 `sheet_preview: Stored<SheetPreviewRuntime>` 与构造字段 |
+| `apps/nekooffice/src/note/note_ui_sync.rs` | 144 → ≤160 | body fallback/has_active_document 包含 Sheet |
+| `apps/nekooffice/src/note/note_editor.rs` | 360 → ≤375 | `document_panel` 增加 `active_sheet` 分支 |
+| `apps/nekooffice/src/note/note_tabs.rs` | 259 → ≤270 | `focus_active_tab_or_page` 计入 active_sheet |
+| `apps/nekooffice/src/note/note_close_prompt.rs` | 358 → ≤362 | `apply_progress Done` 清理 `sheet_tabs` |
+| `apps/nekooffice/src/note/open_flow.rs` | 184 → ≤190 | `invalidate_open` 取消 sheet cancel/token |
+| `apps/nekooffice/src/note/open_flow_view.rs` | 241 → ≤270 | 插入 `sheet_preview::home_button` 与 `home_feedback`；Cancel 在 disabled 容器外可点 |
+| `apps/nekooffice/src/note/open_disk/state.rs` | 109 → ≤125 | `OpenKind::SheetPreview` / `OpenPhase::ParsingSheet` + 映射测试 |
+| `apps/nekooffice/src/note/note_ports.rs` | 63 → ≤80 | `sheet_preview: Option<Arc<dyn SheetPreviewImporter>>` + builder |
+| `apps/nekooffice/src/note/note_commands.rs` | 177 → ≤200 | `CloseTab` 对 active_sheet 可用；Save 仍仅 active_doc；SearchTabs 不纳入 Sheet 结果 |
+
+**抽取闭合说明**：`note_session.rs` 移出的 `view()`（39 行）、`tab_view()`（15 行）、`active_doc_view()`（26 行）必须一起进入 `note_session_view.rs`；`note_session.rs` 的 `prompt` 字段改为 `pub(super)`（`PromptState` 字段已有 `pub(super)`）以便 sibling 读取，或添加 `pub(super) fn prompt_state(&self)`。`note_session_sheet.rs` 负责 `sheet_tab_view`/`sheet_active_view`，不依赖 `note_session.rs` 私有方法；`next_identity`/`accept_identity` 为 `pub(super)` 可从 sibling 调用。`note_session.rs` 移动后预计约 313 行，加 `sheet_tabs` 字段/初始化后 ≤350；`note_session_view.rs` 预计约 153-170 行，Sheet 调用逻辑不超预算。`note_search.rs` 不修改：Sheet 不进 MD/MDX 搜索，`note_search` 仍仅 Note overlay。
+
+### 6.4 依赖、vendored 目录与 lock 白名单（未批准即 HOLD）
+
+| 路径 | 预算/批准 | 内容 |
+|---|---|---|
+| `vendor/gridcraft/Cargo.toml` | 依赖准入 HOLD；第三方 vendored workspace 根，不纳入 400 行业务预算 | 冻结 `04a1d839` 子集 workspace：`members = ["crates/core","crates/model","crates/formula","crates/functions","crates/calc","crates/numfmt","crates/math","crates/xlsx"]`；复制原 `[workspace.package]`（version 0.20.0/edition 2024/license/rust-version 1.95/repository）与 `[workspace.lints]`；`[workspace.dependencies]` 映射所有 gridcraft-* path、所有所需 `craft-*` 到 `../craft-libs/crates/<dir>` path；`quick-xml = "=0.42.0"`、`zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }`；其余外部版本精确等于固定 spike `Cargo.lock`。剥离 vendored dev-dependencies/test-only 未用依赖/未用 optional feature 并在 PROVENANCE 记录 manifest diff。 |
+| `vendor/craft-libs/Cargo.toml` | 同上 | 固定 `d525cf04` 子集 workspace 根：`[workspace.package]` version 0.1.0/edition 2024/license/rust-version 1.95/repository 与 `[workspace.lints]` 复制；members 为所需闭包（`crates/{cfb,csv,drawingml,math,ods,offcrypto,opc,xls,xml,xlsx,sheet,odf,zip}` 及经批准 manifest 列出的必要依赖）；`craft-*` workspace deps 全部 path；**所有非 craft-* `[workspace.dependencies]` 精确版本**：`thiserror = "=2.0.21"`（lock 若保留 `1.0.69` 仅作既有 transitive）、`serde = "=1.0.229"`、`serde_json = "=1.0.154"`、`chrono = "=0.4.45"`、`kurbo = "=0.13.1"`、`md5 = { package = "md-5", version = "=0.10.6", default-features = false }`、`flate2 = "=1.1.10"`、`miniz_oxide = "=0.8.9"`（workspace；craft-xls 直接 `=0.9.1`）、`base64 = "=0.23.1"`、`aes = "=0.9.3"`、`hmac = "=0.13.0"`、`sha1 = "=0.11.0"`（`=0.10.7` 仅供 craft-xls 既有用途）、`sha2 = "=0.11.1"`、`getrandom = "=0.3.4"`（`0.4.3` 只能为该锁既有 transitive）、`zeroize = "=1.9.1"`、`log = "=0.4.34"`、`roxmltree = "=0.21.2"`、`memchr = "=2.8.3"`、`encoding_rs = "=0.8.42"`；`craft-xml` 的 `quick-xml = "=0.41.0"`；`craft-opc`/`craft-zip` 的 `zip = { version = "=9.8.2", default-features = false, features = ["deflate-flate2"] }`；**逐 crate manifest diff/hash（含上述 workspace 映射与剥离项）必须写入 `PROVENANCE.txt` 并纳入 §6.4 HOLD 表**；剥离未使用的 optional feature/dev-dependencies 或为保留项补全 workspace 映射；不得有任何 `git =` 来源。 |
+| `vendor/gridcraft/crates/**`、`vendor/craft-libs/crates/**` | 依赖准入 HOLD；第三方 vendored source，不纳入 400 行业务预算 | 不含 `.git`；路径、源 commit、文件清单、逐文件 hash、`PROVENANCE.txt`；不得 path 到 `references/`；除 `xlsx-rowcol-ref.diff`（hash `1e87cb91292e835bf298744bd653e1199439cf46b8e372ffa834883fcf0d67d5`）与 dev-dep/manifest 归一化外不修改源。 |
+| `vendor/craft-libs/crates/xlsx/Cargo.toml` | 同上 | 使用 `d525cf04` 上游 manifest 的 workspace 继承形态（非 spike standalone `[workspace]`）；依赖全部改为 `vendor/craft-libs/...` path / `workspace = true`；**不得保留 `craft-drawingml`/`craft-opc`/`craft-sheet`/`craft-xml` 的 `git = ...`**；`sheet.rs` 应用 `xlsx-rowcol-ref.diff`；记录 manifest diff/hash。 |
+| `vendor/gridcraft/Cargo.lock`、`vendor/craft-libs/Cargo.lock` | 同上；只用于离线 build 验证，非产品发布锁 | 各自在批准的离线 cache 下 `--locked --offline` 生成；与产品根 `Cargo.lock` 的对应版本一致；hash 入准入清单。 |
+| `Cargo.toml`（根） | 仅 integration owner 串行；只加 `crates/nekooffice-sheets` member / 必要 `[patch]` path 到 vendored | 不添加 `references` path；不引入未批准外部依赖 |
+| `Cargo.lock`（产品根） | 仅 integration owner 串行；独立准入批准后更新 | 只允许 `nekooffice-sheets` 本地边、已批准 vendored path 边、`zip 9.8.2`（features 合并 `deflate`/`deflate-flate2`，无默认 features）、`quick-xml 0.42.0`/`0.41.0` 与同源依赖；禁止 git/网络来源与未批准版本；完整 diff/规模/hash 记录在准入清单 |
+| `apps/nekooffice/Cargo.toml` | 仅 integration owner 串行 | 加 `nekooffice-sheets` path dep |
+| `crates/nekooffice-sheets/Cargo.toml` | 依赖准入批准后创建 | 只写 §6.4 vendored path 依赖；直接依赖包含 `gridcraft-functions`、`gridcraft-calc`；`zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }`；`quick-xml = "=0.42.0"`；不写 `references` path |
+| `crates/nekooffice-sheets/tests/fixtures/PROVENANCE.txt` | 新 | 记录从 `spikes/nekooffice-gridcraft/samples` 复制的样本路径/原 SHA、生成 fixture 的脚本/命令；不修改 spikes |
+
+**离线 build 验证（准入前必须执行并记录）**：在隔离 `CARGO_HOME` 指向既有批准缓存、断网条件下，`cargo metadata --locked --offline --manifest-path vendor/gridcraft/Cargo.toml`、`cargo check --locked --offline --manifest-path vendor/gridcraft/Cargo.toml --workspace`、同两个命令对 `vendor/craft-libs/Cargo.toml`，以及产品 `cargo check --locked --offline -p nekooffice-sheets`（+`cargo test --locked --offline -p nekooffice-sheets --no-run` 至少编译通过）均 exit 0；日志记录命令、cwd、source/lock/manifest hash。任一步需要联网或解析 git source 即 HOLD。
+
+**HOLD 规则**：主审未批准 vendored 目录清单、patched manifest、补丁/源码 hash、vendor 根 workspace 依赖映射与根 `Cargo.lock` 变化前，不创建 `crates/nekooffice-sheets`、不修改根 `Cargo.toml`/`Cargo.lock`、不注入 importer/按钮。
+
+### 6.5 局部化（localization）白名单与预算
+
+当前工作树基线（2026-12-26）：`lib.rs` 24、`message_keys.rs` 462、`message_criticality.rs` 280、`message_metadata.rs` 68、`builtin/mod.rs` 43、`builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` = 524/437/440/551/521/588。采用与现有 slice 一致的方式（允许六个 base locale 文件各 +1 行）：
+
+| 文件 | 现状/预算 | 修改 |
+|---|---:|---|
+| `crates/nekooffice-localization/src/lib.rs` | 24 → 26 | 加 `mod message_keys_sheet_preview; mod message_criticality_sheet_preview;` |
+| `crates/nekooffice-localization/src/message_keys.rs` | 462 → ≤466（既有 >400） | 加 `sheet_preview_key` 委托（现格式约 3 行，允许 ≤+4）；不在此加 14 arms |
+| `crates/nekooffice-localization/src/message_criticality.rs` | 280 → 281 | 加 `is_non_critical_sheet_preview()` 委托 |
+| `crates/nekooffice-localization/src/message_metadata.rs` | 68 → ≤72 | 加 `SheetPreviewTruncated` 3 args 与 `SheetPreviewWarnings` count 分支；明确 `plural()` false |
+| `crates/nekooffice-localization/src/builtin/mod.rs` | 43 → 44 | 仅 `mod sheet_preview;` |
+| `crates/nekooffice-localization/src/builtin/en.rs` | 524 → 525 | 仅 +1 行 `entries.extend(super::sheet_preview::en::entries());` |
+| `crates/nekooffice-localization/src/builtin/zh_cn.rs` | 437 → 438 | 同上（`zh_cn`） |
+| `crates/nekooffice-localization/src/builtin/zh_tw.rs` | 440 → 441 | 同上（`zh_tw`） |
+| `crates/nekooffice-localization/src/builtin/ja.rs` | 551 → 552 | 同上（`ja`） |
+| `crates/nekooffice-localization/src/builtin/ko.rs` | 521 → 522 | 同上（`ko`） |
+| `crates/nekooffice-localization/src/builtin/es.rs` | 588 → 589 | 同上（`es`） |
+| `crates/nekooffice-localization/src/message_id_slices/70_sheets.ids` | 新 | 14 行新 ID（append-only slice） |
+| `crates/nekooffice-localization/tests/fixtures/slice_baselines/70_sheets.ids.txt` | 新 | baseline |
+| `crates/nekooffice-localization/src/message_keys_sheet_preview.rs` | 新 ≤90 | stable wire keys |
+| `crates/nekooffice-localization/src/message_criticality_sheet_preview.rs` | 新 ≤50 | 14 个 non-critical，`pub(crate)` |
+| `crates/nekooffice-localization/src/builtin/sheet_preview/mod.rs` + 6 语言文件 | 各 ≤140 | `pub(super) mod en/zh_cn/zh_tw/ja/ko/es;`；`pub(in crate::builtin) fn entries()` + 六语言文案 |
+| `crates/nekooffice-localization/tests/sheet_preview_contract.rs` | 新 ≤600 | 六语言/keys/args/plural/non-critical/fallback/`Close` critical |
+
+**既有超 400 文件说明**：`message_keys.rs`（462）与六个 base builtin 文件（437–588）在当前仓库已超 400；本片遵守现有 slice 模式，只加委托/挂载行，不把新 ID 文案塞进这些文件。若主审要求所有触碰文件降到 ≤400，需先做 localization 大文件拆分前置，本片 localization 部分 HOLD。
+
+### 6.6 新测试文件（app）
+
+| 文件 | 预算 |
+|---|---:|
+| `apps/nekooffice/tests/sheet_preview.rs`（模块入口/公共 helper） | ≤200 |
+| `apps/nekooffice/tests/sheet_preview/support/mod.rs` | ≤350 |
+| `apps/nekooffice/tests/sheet_preview/open_success.rs` | ≤600 |
+| `apps/nekooffice/tests/sheet_preview/open_failures.rs` | ≤650 |
+| `apps/nekooffice/tests/sheet_preview/cancel_stale.rs` | ≤600 |
+| `apps/nekooffice/tests/sheet_preview/tabs_workspace.rs`（含 CloseTab/Ctrl+W/focus/view 抽取回归） | ≤650 |
+| `apps/nekooffice/tests/sheet_preview/render_and_locale.rs` | ≤650 |
+| `apps/nekooffice/tests/sheet_preview/real_importer.rs`（真实 Gridcraft、无 fake；含 fixture provenance） | ≤550 |
+
+所有测试文件 ≤800；任何新测试增长到 >800 必须按行为域再拆，不能合并为 mega test。
+
+## 7. 测试矩阵（失败/取消/并发/陈旧/满盘）
+
+| 域 | 用例 | 断言 |
+|---|---|---|
+| crate 导入成功 | 有效 XLSX：中文 sheet/单元格、数字/日期/百分比 numfmt、公式/跨表/shared formula、2 个 visible sheet | 返回完整 `SheetPreview`；`recalculated()` 恒 true；值/显示文本/公式文本正确；无原始路径 |
+| crate 公式 | `=1/0`、`#NAME?`、循环、SUM/跨表、volatile 固定 `fixed_now`、Manual mode、未知函数 saved fallback、动态数组 spill、**legacy implicit-intersection（用真实 `FunctionInfo`/`is_known_function`）**、未知用户函数、**Google Sheets 导出包装（成功解包与不可恢复负例）** | `PreviewValueKind::{Error,Array}`；与引擎相同 `read_xlsx_with` 语义；Manual 也被强制重算；`cached_formula_count` >0 时 saved fallback 保留；GS 包装不支持的 warning 走 `UnsupportedFormat`；无保存 |
+| crate 拒绝 | `.ods`、`.xlsb`、`.xls`、CSV、非 zip、加密、空 bytes、损坏 zip/XML、缺 workbook、改名为 `.xlsx` 的宏包、VBA、Python part/Python 单元格、external workbook link、`dropped_model`、**任意 `ReadReport.warnings`**（含 cell-drop/shared-string/date/numeric/hyperlink 等）、**`tdf121887.xlsx`（`no styles part`）与 `overlapping-cell-styles.xlsx`（重复地址，良性 warning）** | 分别 `UnsupportedFormat`/`Encrypted`/`Malformed`/`TooComplex`，绝不返回部分 preview；任意 warning 都 fail-closed（无 count-only 数据丢失）；`tdf121887.xlsx`/`overlapping-cell-styles.xlsx` 明确以 `UnsupportedFormat` 拒绝；无外部链接请求/无宏执行 |
+| crate 外部关系 | 普通 hyperlink 的 external relationship 与工作簿 `externalLink`/Python/VBA 关系分别 fixture | 普通 hyperlink 允许保留在 `wb.preserved` 且不解析/不渲染/不跟随/不发起网络；externalLink/Python/VBA 拒绝 `UnsupportedFormat`（不得一刀切拒绝 hyperlink） |
+| crate 隐藏行为 | Hidden/VeryHidden sheet、隐藏行/列、全部隐藏（无 visible sheet）、隐藏 sheet 被公式引用 | Hidden/VeryHidden 不入 tab；隐藏行列不入网格；公式仍可引用隐藏 sheet（重算正确）；无 visible → `NoVisibleSheet`→`SheetPreviewUnsupported` |
+| crate 限制/预扫描 | file 16 MiB 边界/超一；zip entry 4096/4097；单条 32 MiB、总 64 MiB；sheet 32/33；cell 100000/100001（读前预扫描拒绝）；预览 8 sheets、100×20、2000 cells、256/1024 chars | 边界接受，超一 `TooComplex` 或截断+`truncated=true`；Unicode 文本不切坏字符；超限不进 `read_xlsx_with` |
+| crate cancel/并发 | 预取消、zip 条目间取消、读后取消、两线程同时导入不同字节/同一 importer | 返回 `Cancelled` 或独立结果；不返回 preview；无共享 mutable 状态/临时文件；明确 `read_xlsx_with`/重算不可中断延迟 |
+| crate samples/基线 | `3d-reference.xlsx`、`table-reference-shared-formula.xlsx`、`tdf122336.xlsx`（必须 patched craft-xlsx）；覆盖 Manual / unknown-function cached / Array spill / hidden 行列 的本地 fixture | 值/公式与 Gridcraft/LibreOffice 参考一致；`tdf122336` 19 非空 cells 不丢；已知 style diff 不冒充值损失；fixture 来源/SHA 在 `PROVENANCE.txt` |
+| 模型不变量 | `PreviewSheet`/`SheetPreview::try_new` 空 sheets/重复/乱序/越界/超上限/字符串超长、`select_sheet` 越界、非法 active index、**手工 Debug 脱敏** | 构造/session 返回显式错误；不 panic；非法 preview 不产生 tab/map 项；`format!("{:?}", ...)` 不含 sheet 名/`display_text`/formula 明文 |
+| app 按钮 | importer 注入 vs 未注入 | 注入才出现 `note-home-open-sheet-preview`；未注入无按钮、无假可达路径 |
+| app picker | filter/limit、取消、无效扩展、TooLarge、dialog unavailable | 一次 pick 请求 `["xlsx"]`、max 16 MiB、limit 1；失败无 tab、错误文案正确 |
+| app 成功 | 真实/脚本 importer 成功；含 hidden sheet/行列与 `cached_formula_count>0` fixture | `TabKind::Sheet` tab 出现，`#N basename.xlsx`；只读/重算声明含隐藏不可取消隐藏文案；`dirty=false`；可切 visible sheet；隐藏 sheet/行列不显示；`SheetPreviewWarnings` 在 cached>0 时可见；切换不增 revision |
+| app 失败 | malformed/encrypted/unsupported（含 ODS/宏/Python/外部链接）/too complex/解析线程 panic | 无 tab；`note-open-error` 对应 MessageId；已有 Note/TeX tab 状态不变 |
+| app 取消 | picker 取消；`ParsingSheet` 点 `sheet-preview-cancel`；取消后新开新文件 | 取消无 tab、统一 `SheetPreviewCancelled`；旧 blocking 结果不改变新 ticket；新开可成功 |
+| app 并发 | 单击/双击；open_pending 时其他 Home action 禁用；Note 保存/关闭提示/回收站/设置面板占用时开始 sheet open | 不启动第二个 picker/blocking 线程；不抢占模态；无状态串扰 |
+| app 陈旧 | 解析中切 Home/打开其他文件/invalidate_open/窗口关闭；旧 ticket 迟到；ticket/sequence 耗尽 | 旧结果丢弃；不创建 tab/不覆盖新状态；耗尽 fail-closed 且无 panic |
+| app 关闭/命令 | 关闭 sheet tab；窗口关闭；多 tab 混合；Sheet 激活时 Ctrl+W/CloseTab/焦点；Save/rename/history/trash/search 排除；`focus_active_tab_or_page` | 无 close prompt；只移除该 sheet；其他 tab/保存状态保留；CloseTab 可用（含 palette）；Save 等不可用；Sheet 不进搜索结果；无写盘 |
+| app 满盘 | 本片无写路径 | 无写端口/临时文件；断言操作前后源文件 bytes/hash 不变；测试接口不提供 save target |
+| localization | 14 ID 六语言精确串、key 唯一、参数映射/plural、`Close` critical、缺翻译 fallback | `argument_names`/模板占位符一致；六语言 catalog 构造成功；全部 non-critical；缺翻译不会阻塞其他 critical |
+| 真实 provider | app 集成测试注入真实 `GridcraftPreviewImporter`（非 fake）打开 fixture | 真实导入成功生成 tab；`tdf122336` 不丢 cells；读取真实 bytes 不改原文件 |
+| 抽取回归 | `NoteSession` `view()`/`tab_view()`/`active_doc_view()` 移出后 Note/TeX 既有多 tab/close/prompt 回归；`open_sheet_preview` 失败无孤儿 map/identity 不推进 | 现有全部 Note/TeX 测试通过；失败路径不改变 `next_document_seq`/`next_display_number`、不插入 `sheet_tabs` |
+| 错误负例 | 解析线程 panic / importer None / state changed after pick / invalid sheet index / invalid preview | 明确映射：`ReaderFailed`/`InvalidSheetPreview`→`NoteDiskWorkerPanic`，`InvalidSheetIndex`→无可见错误 stale click ignored；无丢数据、无 panic；sheet index/模型不变量校验 |
+
+**命令级验收（实施时）**：
+- `cargo test --locked --offline -p nekooffice-sheets`
+- `cargo test --locked --offline -p nekooffice-app --test sheet_preview`
+- `cargo test --locked --offline -p nekooffice-localization`
+- 根 workspace `fmt --check`、`clippy --locked --offline --workspace --all-targets -- -D warnings`、`test --locked --offline --workspace --all-targets`、`build`；改动 `Cargo.lock` 时由串行 owner 执行并复核。
+
+## 8. 真窗证据矩阵（Wayland 主路径 + X11 兼容）
+
+**证据要求**：必须从真实 NSH/GTK4 主窗口启动，加载真实 `GridcraftPreviewImporter` 与真实 fixture；不使用 headless 截图替代；日志/截图只存 ignored target；记录 binary/source SHA、OS/backend、文件 fixture SHA。Wayland 与 X11 分列；Xvfb 仅标为 X11 protocol evidence，不冒充原生 Xorg。**生产 `identity.rs` 必须注入真实 `GridcraftPreviewImporter`；慢速/脚本 wrapper 只允许出现在测试/证据 harness，不得进入生产注入。**
+
+| 编号 | 主窗口操作 | 断言 | Wayland | X11 |
+|---|---|---|---|---|
+| W1 | 启动主窗口 → 点 `note-home-open-sheet-preview` → 选择固定 `.xlsx` | picker 请求 `["xlsx"]`/max 16MiB；真实 Gridcraft 导入；tab `#1 basic.xlsx`；只读/重算声明（含隐藏 sheet/行列不可见且不能取消隐藏的文案）；显示中文/数字/公式值；隐藏 sheet 不在 tab、隐藏行列不显示 | 必测 | 必测（Xvfb 标注） |
+| W2 | 在多 visible sheet fixture 上点击 `sheet-preview-sheet-1`，再切回；关闭 sheet tab；含 `cached_formula_count>0` fixture | 内容切换；无 edit/save/rename 控件；关闭无 close prompt；回 Home；原文件 hash 不变；`SheetPreviewRecalculated` 与 Manual fixture 偏离说明可见；`SheetPreviewWarnings` 在 cached>0 时可见 | 必测 | 必测 |
+| W3 | 打开损坏/加密/ODS 改名/宏改名 `.xlsx`/Python/外部链接/超限/无 visible sheet fixture；取消 picker | 无 tab；`note-open-error` 精确本地化消息；已有 note tab/输入不变；无外部关系发起 | 必测 | 必测 |
+| W4 | 打开大 fixture（或测试/证据 harness 注入慢速 `SheetPreviewImporter`）→ 点 Cancel；随后再打开正常 fixture | 取消不产生 tab；旧结果不覆盖第二次/不重新显示；状态回到可操作；**慢速 wrapper 仅测试 harness，标注不冒充真实 importer 性能；生产必须真实 Gridcraft** | 必测（若用慢速 wrapper，明确标注仅证据驱动） | 必测（同上） |
+| W5 | 真实窗口内切换语言（六语言至少 en/zh-CN）重渲染 Sheet tab/声明/错误 | 文案随 `LocaleSnapshot` 更新；预览内容/revision 不变；不重新导入/不重算 | 必测 | 必测 |
+
+**picker 限制（主审已接受 Q4 处理）**：若某个后端无法稳定自动化原生文件选择器，该行须记为 **blocked** 或明确采用现有 NSH picker answer 注入（仅替代选择动作）+真实主窗/真实 importer，并单独标注“原生 picker 未自动验证”；不得用 headless 通过替代真窗，也不得伪造选择。W1/W2 的真窗窗口、按钮点击、tab 渲染和关闭必须真实执行。
+
+## 9. 回退与非目标
+
+### 9.1 回退
+
+按逆序、只删本卡新增，不触碰用户数据（本片无写路径）：
+1. `identity.rs` 撤回 importer 注入 → 按钮立即消失；`wiring.rs`/`app.rs`/`note_ports.rs` 撤回字段/构造。
+2. 删除 `apps/nekooffice/src/note/sheet_preview/`、`note_session_sheet.rs`、`app/props_eq.rs`；恢复 `note_session_view.rs` 的 `view()`/`tab_view()`/`active_doc_view()` 搬回或保留提取（若保留提取，需单独验证不混入回退）；恢复 `note.rs`/`note_ui*`/`note_editor`/`note_tabs`/`note_close_prompt`/`open_flow*`/`open_disk/state`/`note_commands`。
+3. 删除 `crates/nekooffice-sheets/` 与根 `Cargo.toml`/`apps/nekooffice/Cargo.toml` 依赖及 lock 中本地/ vendored 边；若 vendored Gridcraft/craft-libs 是本卡准入引入的，则按 §6.4 准入清单回退 vendored 目录/lock；若已作为独立前置保留，则保留其决定但移除本卡边。
+4. 删除 localization 的 `70_sheets.ids`/baseline、keys/criticality/metadata/builtin 文件与 registry 委托行；恢复 `builtin/mod.rs`/六个 base builtin/`message_keys.rs`/`message_criticality.rs`/`message_metadata.rs`/`lib.rs` 原始行。
+5. 回退后必须验证：无 Sheet 按钮/无 Sheet tab；Note/TeX 既有测试与 `DocumentFormat::Sheet` docs 测试仍通过；`Close` 仍 critical；没有残留的 `SheetPreview*` 消息或业务文件。旧 user files/settings/history 不变。
+
+### 9.2 非目标 / 仍阻塞
+
+- **§3.9 窄例外不是隔离**：本片不做独立预览 worker sandbox，不宣称 NKO-120/E-69 或完整产品化；完整产品化前必须迁移到独立预览 worker sandbox，本片不得作为安全隔离证明。
+- **不完成 E-05 / E-21 / E-22**：强制显示用重算、不保存、不重开，不是公式/缓存一致性验收（E-05）；无 OS/推荐只读/限制编辑识别（E-21）；加密工作簿 fail-closed、不弹密码框，不是加密文档流程（E-22）。`cached_formula_count > 0` 时 `SheetPreviewWarnings` 必须用户可见。
+- 不实现 **NKO-201** 的编辑/保存、CSV、公式栏粘贴、PDF export/print-settings API、OS 打印；不调用 `PrintServicePort`。
+- 不实现 **NKO-009** 最终取舍；不把 Gridcraft 声明为 LOK 替代编辑后端；不宣称“无双计算”Gate 通过（本片只有单个只读预览源，未做 LOK 对比）。
+- 不实现 **NKO-202/203/125/128/111**；不实现 Agent 提案/工作副本/原件交还（E-49/E-56 保持未覆盖）；不启动 Worker/Agent/TeX/LOK。
+- 不支持 ODS/ODS 写回、CSV、XLSB/XLS、加密、宏/VBA/Python/外部工作簿链接、图表/图片/样式/合并/选区/公式栏/打印；不承诺跨 OS 支持；普通 hyperlink external rel 保留但不解析/不跟随。
+- 不改 `docs/`、`plan`、`DELIVERY`；不改 `references`、`spikes` 既有数据；不处理许可证（用户明确延后，另行登记）。
+
+## 10. 建议的冻结判定
+
+- 主审已接受 Q1（只读 Gridcraft 预览作为 NKO-009 窄 Gate 证据）、Q3（默认重算公式）、Q4（native picker 受限时的受控 answer 标注）；主审已冻结依赖方案（`04a1d839`+`d525cf04`+`xlsx-rowcol-ref.diff` vendored，`zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }`，`quick-xml` `0.42.0`/`0.41.0`，禁止 references path），但**具体 vendored 清单/目录/manifest/hash/lock 仍待主审批准，未批准前 HOLD**（含离线 build 验证）。
+- 批准后本提案可送非作者设计复审；通过后才允许创建 `crates/nekooffice-sheets`、vendored 依赖、真实 importer 与实现本卡。
+- 若依赖准入未获批准或窄例外前提不再成立：**本卡 HOLD**，不创建无 caller 模型、不添加假 Button、不把 `DocumentFormat::Sheet` 变成空壳；继续推进 NKO-009 裁决与 NKO-120/116。
+- 本片完成后可宣称为：**真实主窗口可达的只读 XLSX 预览证据片**，不能宣称 NKO-009/201/116/120 完成。
+
+## 11. 修订记录（rev2：历史处置 review-1；v3 增量见 §12）
+
+| Review finding | 处置 |
+|---|---|
+| P1-1 §3.9 窄例外 | §0 增加主审冻结原文与前提；§4 安全边界首条、§9.2 非目标再次写明；全文把本片解析执行统一为“应用内 `blocking` 线程”，仅对 LOK/引擎保留 worker 术语；明确不是 §3.9 隔离、不宣称 NKO-120/E-69、完整产品化前迁移独立预览 worker sandbox。 |
+| P1-2 依赖准入 | §0 第 2 条/§6.4 冻结 `04a1d839`+`d525cf04`+`xlsx-rowcol-ref.diff` vendored patched craft-xlsx；禁止 `references` path；`zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }`；删除失败门替代/等待上游 Q2；补 `Cargo.lock`/vendor 目录/依赖清单白名单、hash/PROVENANCE、integration owner 串行、HOLD。 |
+| P1-3 宏/活动内容/外部关系 | §3.2 第 4 步新增 zip/Content-Types/.rels/entry 名的 macro/VBA/Python/externalLink 拒绝；读取后检查 `vba_project`/`macros*`/Python 单元格/`preserved` 外部链接/`dropped_model`；明确 hyperlink 等外部关系不解析/不跟随/不渲染；§7 增加改名宏包、VBA、Python、external-link 负例。 |
+| P1-4 14 ID 不一致 | §3.5 改为 §5 的 14 个名称，删除全部 `SheetPreviewOpen*`；picker/解析取消统一 `SheetPreviewCancelled`；`ReaderFailed`/importer unavailable 唯一映射既有 `NoteDiskWorkerPanic`；明确无第 15 个 ID。 |
+| P1-5 参数 schema | §5 增加 `message_metadata.rs` 两分支（`sheets,rows,columns` 与 `count`）、`plural()==false` 决策、六语言不区分复数文案；§6.5 增加 `message_metadata.rs` 68→≤72 白名单/预算；contract 断言参数/渲染。 |
+| P1-6 builtin 接线 | §5/§6.5 冻结方案 (a)：六个 base `builtin/{en,zh_cn,zh_tw,ja,ko,es}.rs` 各 +1 行 `entries.extend(super::sheet_preview::<locale>::entries())`，`builtin/mod.rs` 只加 `mod sheet_preview;`；新 locale 文件 `pub(in crate::builtin) fn entries()`；criticality 方法 `pub(crate)`；更新基础行数与预算。 |
+| P1-7 note_session 抽取 | §3.3/§6.3 冻结：`view()`/`tab_view()`/`active_doc_view()` 共 82 行（`note_session.rs:90-171`）一起移入 `note_session_view.rs`；`prompt` 改 `pub(super)`；`note_session.rs` 预计 ~313 行 + sheet 字段 ≤350；`note_session_view.rs` ≤190；Sheet view helpers 放 `note_session_sheet.rs` ≤320；`next_identity`/`accept_identity` 为 `pub(super)` sibling 可访问；失败路径不推进 identity/不插 map。 |
+| P2-1 `DroppedPart`/warnings | §3.2 删除 read-time `DroppedPart` 幻影分支（writer-only）；按实际 `read_xlsx_with -> (Workbook, ReadReport)`；`wb.dropped_model` 拒绝。**v3 进一步把 `ReadReport.warnings` 改为任意非空即拒绝（见 §12）；本行为历史记录。** |
+| P2-2 模型不变量/Array/numfmt | §3.1 字段私有 + `try_new`/`validate` 强制非空、排序、unique、上限、索引、字符；§3.2 第 8 步精确冻结 `wb.styles.get(sheet.style_id(c)).num_fmt` + `NumberFormat::parse` + `format_value_full(..., wb.date_system)`；增加 `PreviewValueKind::Array`/spill 规则与测试；`recalculated()==true` 固定。 |
+| P2-3 资源/取消 | §3.2 第 4 步增加 `read_xlsx_with` 前 zip/XML 预扫描（sheets ≤32、cells ≤100k）并拒绝大包；§4 明确 `read_xlsx_with`/`recalc_all_with_saved_unavailable` 不可中断、最坏资源、guard/前后检查的取消延迟；§7 增加 100001 cells/预扫描/cancel 延迟测试。 |
+| P2-4 Q1/Q3/Q4 与官方重算 | §0/§10 改为已接受决定；删除“缓存值可选/若主审接受 Q1”；§1.4 记录 Microsoft/WPS 官方 Manual/F9 行为并声明本预览强制重算的预览专用偏离；§3.2 使用 `recalc_all_with_saved_unavailable` 并记录 `cached_formula_count`；§7 增加 Manual、fixed_now volatile、unknown-function cached fallback 测试。 |
+| P2-5 隐藏/保护/加密 | §1.4 记录 Microsoft/WPS 官方隐藏/Protected View/保护基线；§2.1/§3.2 只列 `Visible` sheet、跳过隐藏行列、无 visible→`NoVisibleSheet`→`SheetPreviewUnsupported`；§2.2/§4 明确加密不弹密码框、非 Protected View、read-only recommended/工作表保护不改变只读；§7 增加 hidden/VeryHidden/隐藏行列/no-visible 测试。 |
+| P2-6 Commands/搜索 | §3.3 冻结 CloseTab 对 active_sheet 可用（Ctrl+W/命令一致），Save/rename/history/trash 仍仅 active_doc，SearchTabs/搜索仅 MD/MDX、Sheet 不进结果；§6.3 加入 `note_commands.rs` 修改预算；§7 增加 CloseTab/焦点/view 抽取回归。 |
+| P2-7 预算/白名单漂移 | §6 重取所有当前 `wc -l`（identity 93、open_flow_view 241、builtin 524/437/440/551/521/588 等）；加 `Cargo.lock`/vendor/依赖清单行；`message_keys.rs` 预算放宽至 ≤+4；补 `message_metadata.rs`；所有共享文件标注既有超 400 例外及重取要求。 |
+| P2-8 共享并发交接 | §6.1 新增共享文件串行交接：列明当前并发 NKO-130/TeX 脏文件、禁止并发提交、integration owner 先提交并重取基线、Cargo.lock/根 Cargo/共享 app/localization 文件按顺序领取。 |
+| P2-9 测试矩阵/W4/fixture | §7 增加宏/Python/外部链接、hidden/VeryHidden/隐藏行列、warnings/dropped_model、Array/spill、模型不变量、CloseTab/Ctrl+W、view 抽取回归、Manual/cached 等负例；§8 W4 明确慢速 wrapper 仅测试/证据 harness，生产必须真实 importer；§6.2/§6.4 增加 fixture 来源/provenance。 |
+| 官方参考 | §1.4 新增 7 个 Microsoft/WPS 官方公开帮助 URL 与访问日期 2026-12-26，明确仅为行为基线，不是产品证据。 |
+
+## 12. 修订记录（rev3：逐条处置 review-2）
+
+| Review finding | 处置 |
+|---|---|
+| P1-1 `read_xlsx` 与固定引擎入口不一致 | §3.2 第 5 步改为 `gridcraft_xlsx::read_xlsx_with(bytes, (XLSX_FUNCTIONS, &gridcraft_calc::is_known_function))`；冻结与 `gridcraft_engine::io::XLSX_FUNCTIONS` 等价的 `FunctionInfo`（`gridcraft_functions::lookup`/`is_scalar_arg`）与 `is_known_function`；`gridcraft-functions`/`gridcraft-calc` 列为直接依赖（§6.2/§6.4）；§7 增加 legacy implicit-intersection、未知函数、Google Sheets 包装（成功/不可恢复）测试。 |
+| P1-2 依赖/vendored 冻结不完整 | §0/§6.4/§10 冻结 `zip = { version = "=9.8.2", default-features = false, features = ["deflate"] }`、`quick-xml = "=0.42.0"`、`craft-xml 0.1.0` 及其 `quick-xml = "=0.41.0"`；冻结 `vendor/gridcraft/Cargo.toml` 与 `vendor/craft-libs/Cargo.toml` 的 workspace/依赖映射；patched `craft-xlsx` 使用上游 workspace 继承 manifest、所有 git deps 改为 `vendor/craft-libs/...` path；vendor 清单/hash/Cargo.lock 全部入 §6.4 HOLD 表并加离线 build 验证命令；未批准仍 HOLD。 |
+| P2-1 官方审计项 | §1.4 把 VeryHidden 改为“普通 Unhide 菜单不显示”；§2.2/§9.2 明确不完成 E-05/E-21/E-22；`SheetPreviewReadOnly` 六语言文案增加隐藏 sheet/行列不显示且不能取消隐藏；`SheetPreviewRecalculated` 文案限定受支持公式/保存值 fallback；`SheetPreviewWarnings` 在 `cached_formula_count>0` 时强制可见（不再“可选”）且 count=`cached_formula_count`；§7 增加隐藏/警告可见断言。 |
+| P2-2 Debug 隐私 | §3.1 移除 `PreviewCell`/`PreviewSheet`/`SheetPreview` 的 `derive(Debug)`，改为手工脱敏 `Debug`（只输出计数/长度/truncated，不含 sheet 名/display_text/formula）；`ActiveSheetView` 传播脱敏 Debug；§4/§7 增加脱敏测试。 |
+| P2-3 模型/视图类型细节 | §3.3 给 `ActiveSheetView` 补 `#[derive(Clone, Debug, PartialEq, Eq)]`；§5/§6.5 冻结 `builtin/sheet_preview/mod.rs` 的 `pub(super) mod en/zh_cn/zh_tw/ja/ko/es;` 与 locale `pub(in crate::builtin) fn entries()`。 |
+| P2-4 Invalid 错误映射 | §3.5 增加 `NoteError::InvalidSheetPreview`→`NoteDiskWorkerPanic`（无 tab/不写 map/不推进 identity）；`NoteError::InvalidSheetIndex`→无用户错误（stale click ignored、不改状态/不 panic）；§7 错误负例同步。 |
+| P2-5 identity 基线 | §6.3 把 `identity.rs` 基线从 91 改为实际 93，预算 93→≤110；§6.4 明确 vendor 清单仍在 HOLD 且 vendor 不计业务 400 行，manifest/lock 审批对象为 vendor 根 + patched `craft-xlsx` + `Cargo.lock`。 |
+| P2-6 外部关系措辞消歧 | §3.2 第 4 步/§4/§2.2 明确：预检只读关系元数据，不解引用目标；普通 hyperlink external rel 允许保留在 `wb.preserved` 但不解析/不渲染/不跟随/不网络；只有 `externalLink`/`externalLinkPath`/Python/VBA 等拒绝；不得一刀切拒绝所有 `TargetMode="External"`；§7 增加 hyperlink vs externalLink 对照测试。 |
+| P2-7 警告策略 | §3.2 第 5 步/§4 改为**任何 `ReadReport.warnings` 非空即 `UnsupportedFormat`**（count-only allowlist 为空），覆盖 cell/shared-string/date/numeric/PivotTable/chart/controls/hyperlink 等各类数据或功能丢失告警；`SheetPreviewWarnings` 仅用于 `cached_formula_count`；§7 增加任意 warning 拒绝测试。 |
+| P2-8 其余 review-2 P2 | 官方审计的 E-05/E-21/E-22、隐藏文案、VeryHidden、Debug、ActiveSheetView derive、builtin 可见性、Invalid 映射、identity 93、外部关系、warning 策略、legacy/GS 测试均已落入对应正文与 §7；§8 真窗 W1/W2 增加隐藏声明/警告可见断言。 |
+
+## 13. 修订记录（rev4：收口 review-3 的 4 个非阻塞 P2）
+
+| Review finding | 处置 |
+|---|---|
+| P2-1 `with_fixed_now` `#[cfg(test)]` 集成测试不可见 | §3.1 改为 `#[doc(hidden)] pub fn with_fixed_now`，集成测试 `tests/gridcraft_samples.rs` 可直接调用；说明 dev/test-only、生产 `new()` 不调用、不承诺 semver。 |
+| P2-2 良性 warning 也 fail-closed | §2.2/§3.2 明确将空 allowlist fail-closed 写入已知限制与 `SheetPreviewUnsupported` 六语言用户文案；§7 增加 `tdf121887.xlsx`（`no styles part`）与 `overlapping-cell-styles.xlsx`（重复地址）均被 `UnsupportedFormat` 拒绝的负例；§6.2 fixture 列表补充两者。 |
+| P2-3 vendor/craft-libs 非 craft 依赖未精确冻结 | §6.4 的 `vendor/craft-libs/Cargo.toml` 行冻结全部非 `craft-*` workspace 依赖精确版本（thiserror/serde/serde_json/chrono/kurbo/md-5/flate2/miniz_oxide/base64/aes/hmac/sha1/sha2/getrandom/zeroize/log/roxmltree/memchr/encoding_rs/quick-xml/zip），并规定逐 crate manifest diff/hash 入 PROVENANCE 与 §6.4 HOLD 表。 |
+| P2-4 `SheetPreviewWarnings` 将 cached count 称 Warnings | §5 六语言 `SheetPreviewWarnings` 文案改为 “Formulas keeping saved values: {count}” / “保留保存值的公式数：{count}” 等；`SheetPreviewRecalculated` 同步改引 “saved-value count”，ID/key/参数/`count=cached_formula_count` 不变。 |
+
 ### 2026-12-26 · NKO-120[LOK release 内核/glibc 2.28 可行性 + legacy syscall 静态分析]（报告 nko-lok-release-kernel-feasibility；不完成 NKO-120/116）
 
 - **容器/环境**：Docker 29.10.2 可用（daemon/overlayfs，国内镜像源可用），无本地镜像；podman/buildah 缺失，systemd-nspawn/chroot 存在；已拉取 `almalinux:8@sha256:8b469a3a…`（压缩 69.3MiB / 未压缩 284.5MB，保留在 docker 供后续复用）；容器内只有 dnf/curl/rpm，dnf makecache 在 90–150s 探针中超时未下载/安装；未构建完整 `ely-office-linux-build` 镜像；主机 Rust 1.100.1 可在 Alma8 容器运行（GLIBC≤2.17）。
