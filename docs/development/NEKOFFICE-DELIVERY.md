@@ -9351,6 +9351,13 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 
 ## 12. 修订记录
 
+### 2026-12-26 · NKO-010[Deckcraft/patched craft-libs vendored 依赖可行性 spike（Slides HOLD 备料）]（代码/证据 deckcraft-vendor-probe；不完成 NKO-010/301）
+
+- **位置/产物**：`spikes/nekooffice-deckcraft/vendor-probe/`：Deckcraft 8 crates + craft-libs 19 crates（含 4 patches 应用后源码：`de69d515…`/`8d32fc2a…`/`46f2096b…`/`1464bdee…`）+ 许可证/归属 1172 文件 16.9MB；`patches/`、`manifest-diff/`、`evidence/`、`scripts/prepare_vendor.py`；固定 `cf4aeb02`/`c7f3ca30`；未改产品/docs/根 Cargo。
+- **构建/命令**：repo-local `CARGO_HOME=references/nekooffice/.spike-deckcraft/cargo-home`、target `target/nekooffice-deckcraft-vendor-probe`：`cargo fetch --locked --offline`/`metadata --offline` exit0；`cargo build --locked --offline -p nekooffice-deckcraft-vendor-probe` exit0（20.84s，0 warnings）；`cargo run --locked --offline` probe exit0（import_preview_report/PreviewLimits + try_render_slide 240×135 + panic-injection 返回 RenderPanic 可恢复）。lock：208 registry + 28 path，0 git；208/208 registry 全缓存。
+- **根集成清单**：61 条 local 解析边；产品最小直接依赖 `deckcraft-pptx`/`deckcraft-model`/`deckcraft-render`；根 lock 需新增 27 local + 118 new registry（全已缓存；`evidence/root-lock-new-registry.tsv`）；根 exclude/s 需决定 vendor 接入。
+- **裁剪/阻塞**：18 crate 删 `[dev-dependencies]`（vendored crate 测试不可直接跑）；`craft` facade 裁到 font-catalog/keymap/text feature；移除 Deckcraft `[patch.crates-io]` git egui/winit（改用 registry ecolor/emath/epaint_default_fonts 0.37.0）；probe 仅合成 deck，未验真实语料/ODP/legacy/编辑器/UI；不完成 NKO-010/301。
+
 ### 2026-12-26 · NKO-120[AlmaLinux 8 release 资格矩阵复跑：24/24、候选 74 项 BPF、19 runtime pins、新 manifest digest]（报告 qualification；不完成 NKO-120/116）
 
 - **环境/矩阵**：建成 `ely-office-linux-qual:latest`（AlmaLinux 8 源码构建 bwrap 0.13.1 SHA `0e85c870…`，与 dev 同加固参数 `--disable-userns`/`--assert-userns-disabled`/`--json-status-fd`/`--seccomp 4`；嵌套 bwrap 需 Docker `--privileged --user 1000:1000`；guest uid1000 caps0 nnp1）。`run-release-matrix.sh` `RUN_FAILS=0` 24/24：lifecycle DOCX/XLSX/PPTX `FORMAT_OK`；coverage viewinput（DOCX + 新 XLSX/PPTX 的 tile 100/200%、repeat/adjacent、PAINT_PART、鼠标/键盘/IME、selection、EXPORT_PDF、SAVE）；media 内嵌 PNG PDF `image_objects=2` 160×100 保存含 image1.png；`/cache` canonical 3 文件 346176B；probe baseline/candidate 正负控；worker_probe negatives 13/13；hard4096 `cpu=2:3 as=4GiB fsize=8MiB nofile=128 core=0`（as512 预期失败 cleanup 干净）；MULTI/BACKPRESSURE 2048/2048；timeout/teardown（fork EPERM、supervisor-only 6 后代清理、hangup/kill/no-HELLO）与两个并发 worker（DOCX+PPTX）exit0；formats_probe 三格式 `FORMAT_OK` 重开 FODT/FODS/FODP 保留基线。
