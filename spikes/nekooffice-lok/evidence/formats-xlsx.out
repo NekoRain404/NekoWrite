@@ -1,0 +1,31 @@
+CMD: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/formats_probe xlsx /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-xlsx /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/fixtures/out/xlsx.xlsx /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-xlsx/saved-copy.xlsx
+INPUT path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/fixtures/out/xlsx.xlsx bytes=5512 magic_pk0304=true mark=ElyFormatsProbeXlsx
+SPAWN ready_line="ely-lok-worker: listening" ready_ok=true spawn_ms=1
+HANDSHAKE pid=2573670 version=0.1.22+wire13 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 handshake_ms=1
+BUILD_ID_MS=123 BUILD_ID_JSON={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+WIRE_TAGS_SUPPORTED=BUILD_ID=1 LOAD=2 DOC_SIZE=3 SAVE_AS=4 CLOSE_DOC=5 SHUTDOWN=6 VERIFY=7 POST_MOUSE=8 RUN_MACRO=10 POST_KEY=11 PAINT_TILE=12 EVENTS=13 POST_UNO=14 POST_TEXT=15 COPY=16 PASTE=17 CUT=18 VALUES=19 PAGES=20 GRAPHIC=21 EXPORT_PDF=22 SHEETS=23 SHOW_SHEET=24 VISIBLE_AREA=25 SELECTION_TEXT=26 SET_AUTHOR=27 COMPLETE_FUNCTION=28 IMPORT=29 EXPORT_TEXT=30 PAINT_PART=31 SLIDE_LAYERS=32 EXPECT=33 REVISION=34 SLIDE_LAYER=35 TURN=36 WAIT=37 HELLO=38 RELEASE=39 READ_ONLY=40 SLIDE_IDS=41 SHOWN=42 PAGE=43 DELETE_READ=44 TIMED_WAITS=45 SET_FONT_PICKS=46
+LOAD doc_id=2469635319373234177 kind=1 expected_kind=1 load_ms=217 url=file:///home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/fixtures/out/xlsx.xlsx
+DOC_SIZE page_twips=26775x13005 client_scale=256x3840
+PAGES bytes=0 json=
+SELECTION_TEXT bytes=13 text=Baseline cell
+SHEETS current=0 count=1 names=["Sheet1"] bytes=206
+REVISION_BEFORE rev=0 generation=0 blind=1 heard=152
+XLSX_SHEET name="Sheet1" edit_address=Sheet1!B1
+VALUES xlsx_a1 command=".uno:CellAt?address=Sheet1%21A1" ok={ "commandName": ".uno:CellAt", "address": "Sheet1!$A$1", "text": "Baseline cell", "input": "Baseline cell"}
+VALUES xlsx_b1_before command=".uno:CellAt?address=Sheet1%21B1" ok={ "commandName": ".uno:CellAt", "address": "Sheet1!$B$1", "text": "", "input": ""}
+EDIT command=cell.set address=Sheet1!B1 value=ElyFormatsProbeXlsx edit_ms=2
+REVISION_AFTER rev=1 generation=0 blind=1 heard=159 delta=1
+VALUES xlsx_b1_after command=".uno:CellAt?address=Sheet1%21B1" ok={ "commandName": ".uno:CellAt", "address": "Sheet1!$B$1", "text": "ElyFormatsProbeXlsx", "input": "ElyFormatsProbeXlsx"}
+SAVE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-xlsx/saved-copy.xlsx bytes=5954 save_ms=56 magic_pk0304=true
+CLOSE close_ms=11
+SHUTDOWN reply_ms=4 exit_ms=25 status=code=0 events_skipped=3 socket_exists=false temp_exists=false
+INPUT_UNTOUCHED=true bytes_before=5512 bytes_after=5512
+REOPEN_LOAD doc_id=238900069712003073 kind=1 expected_kind=1
+DOC_SIZE page_twips=26775x13005 client_scale=256x3840
+SELECTION_TEXT bytes=13 text=Baseline cell
+VALUES reopen_xlsx_a1 command=".uno:CellAt?address=Sheet1%21A1" ok={ "commandName": ".uno:CellAt", "address": "Sheet1!$A$1", "text": "Baseline cell", "input": "Baseline cell"}
+VALUES reopen_xlsx_b1 command=".uno:CellAt?address=Sheet1%21B1" ok={ "commandName": ".uno:CellAt", "address": "Sheet1!$B$1", "text": "ElyFormatsProbeXlsx", "input": "ElyFormatsProbeXlsx"}
+REOPEN_FLAT path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-xlsx/saved-copy.fods format=fods bytes=45510 contains_mark=true contains_other_baseline=true
+REOPEN_SHUTDOWN status=code=0 socket_exists=false temp_exists=false
+FORMAT_OK format=xlsx mark=ElyFormatsProbeXlsx total_ms=901
+EXIT_CODE=0

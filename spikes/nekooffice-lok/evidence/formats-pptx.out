@@ -1,0 +1,30 @@
+CMD: /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/formats_probe pptx /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-pptx /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/fixtures/out/pptx.pptx /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-pptx/saved-copy.pptx
+INPUT path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/fixtures/out/pptx.pptx bytes=8191 magic_pk0304=true mark=ElyFormatsProbePptx
+SPAWN ready_line="ely-lok-worker: listening" ready_ok=true spawn_ms=4
+HANDSHAKE pid=2574352 version=0.1.22+wire13 kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 handshake_ms=0
+BUILD_ID_MS=126 BUILD_ID_JSON={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+WIRE_TAGS_SUPPORTED=BUILD_ID=1 LOAD=2 DOC_SIZE=3 SAVE_AS=4 CLOSE_DOC=5 SHUTDOWN=6 VERIFY=7 POST_MOUSE=8 RUN_MACRO=10 POST_KEY=11 PAINT_TILE=12 EVENTS=13 POST_UNO=14 POST_TEXT=15 COPY=16 PASTE=17 CUT=18 VALUES=19 PAGES=20 GRAPHIC=21 EXPORT_PDF=22 SHEETS=23 SHOW_SHEET=24 VISIBLE_AREA=25 SELECTION_TEXT=26 SET_AUTHOR=27 COMPLETE_FUNCTION=28 IMPORT=29 EXPORT_TEXT=30 PAINT_PART=31 SLIDE_LAYERS=32 EXPECT=33 REVISION=34 SLIDE_LAYER=35 TURN=36 WAIT=37 HELLO=38 RELEASE=39 READ_ONLY=40 SLIDE_IDS=41 SHOWN=42 PAGE=43 DELETE_READ=44 TIMED_WAITS=45 SET_FONT_PICKS=46
+LOAD doc_id=2008597007081406465 kind=2 expected_kind=2 load_ms=211 url=file:///home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/fixtures/out/pptx.pptx
+DOC_SIZE page_twips=15876x8931 client_scale=0x0
+PAGES bytes=0 json=
+SELECTION_TEXT bytes=0 text=
+SHEETS current=0 count=1 names=["Slide 1"] bytes=364
+REVISION_BEFORE rev=0 generation=0 blind=1 heard=135
+VALUES pptx_slides_before command=".uno:ElySlides" ok={ "slides": [ { "name": "Slide 1", "layout": 0, "title": "", "hidden": false, "notes": "", "boxes": { "notes": false}}]}
+VALUES pptx_notes_before command=".uno:SlideNotes" ok={ "part": 0, "editable": true, "text": "", "rich": false}
+EDIT command=notes.set slide=0 text=ElyFormatsProbePptx expected_rev=0 edit_ms=2
+REVISION_AFTER rev=1 generation=0 blind=1 heard=139 delta=1
+VALUES pptx_notes_after command=".uno:SlideNotes" ok={ "part": 0, "editable": true, "text": "ElyFormatsProbePptx", "rich": false}
+SAVE path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-pptx/saved-copy.pptx bytes=11825 save_ms=25 magic_pk0304=true
+CLOSE close_ms=7
+SHUTDOWN reply_ms=3 exit_ms=44 status=code=0 events_skipped=3 socket_exists=false temp_exists=false
+INPUT_UNTOUCHED=true bytes_before=8191 bytes_after=8191
+REOPEN_LOAD doc_id=4051449208731860993 kind=2 expected_kind=2
+DOC_SIZE page_twips=15876x8931 client_scale=0x0
+SELECTION_TEXT bytes=0 text=
+VALUES reopen_pptx_slides command=".uno:ElySlides" ok={ "slides": [ { "name": "Slide 1", "layout": 0, "title": "", "hidden": false, "notes": "ElyFormatsProbePptx", "boxes": { "notes": false}}]}
+VALUES reopen_pptx_notes command=".uno:SlideNotes" ok={ "part": 0, "editable": true, "text": "ElyFormatsProbePptx", "rich": false}
+REOPEN_FLAT path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-pptx/saved-copy.fodp format=fodp bytes=86278 contains_mark=true contains_other_baseline=true
+REOPEN_SHUTDOWN status=code=0 socket_exists=false temp_exists=false
+FORMAT_OK format=pptx mark=ElyFormatsProbePptx total_ms=966
+EXIT_CODE=0

@@ -1,0 +1,69 @@
+INDEPENDENT_FORMAT_INSPECTION (unzip/XML/text; no worker involved)
+--- SAVED run-docx/saved-copy.docx ---
+-rw-r--r-- 1 nekorain nekorain 5470 Dec 26 09:09 run-docx/saved-copy.docx
+26ffaf7d8d748cd1ccc1dc681e6b9e13a7590ef87ca990ccff1ec3fb9e1f470a  run-docx/saved-copy.docx
+No errors detected in compressed data of run-docx/saved-copy.docx.
+MARK_ENTRY word/document.xml
+--- SAVED run-xlsx/saved-copy.xlsx ---
+-rw-r--r-- 1 nekorain nekorain 5954 Dec 26 09:09 run-xlsx/saved-copy.xlsx
+d60305413a95b6cfb909ac649317efc04efe294dc3afb02a27d57a5416b24403  run-xlsx/saved-copy.xlsx
+No errors detected in compressed data of run-xlsx/saved-copy.xlsx.
+MARK_ENTRY xl/sharedStrings.xml
+BASELINE_ENTRY xl/sharedStrings.xml
+--- SAVED run-pptx/saved-copy.pptx ---
+-rw-r--r-- 1 nekorain nekorain 11825 Dec 26 09:09 run-pptx/saved-copy.pptx
+26102d0192967e0c25ec1955d71e01ff8187a62cfecaa637d62193c0120216e8  run-pptx/saved-copy.pptx
+No errors detected in compressed data of run-pptx/saved-copy.pptx.
+BASELINE_ENTRY ppt/slides/slide1.xml
+MARK_ENTRY ppt/notesSlides/notesSlide1.xml
+--- DOCX saved document.xml text ---
+<w:t>ElyFormatsProbeDocx paragraph for NekoWite format probe.</w:t>
+--- XLSX saved sharedStrings ---
+<t xml:space="preserve">Baseline cell</t>
+<t xml:space="preserve">ElyFormatsProbeXlsx</t>
+--- PPTX saved slide1 + notesSlide1 text ---
+<a:t>Baseline Title</a:t>
+<a:t>Baseline Body</a:t>
+[ppt/notesSlides/notesSlide1.xml]
+<a:t>ElyFormatsProbePptx</a:t>
+--- REOPEN FLAT EXPORTS ---
+[run-docx/saved-copy.fodt]
+-rw-r--r-- 1 nekorain nekorain 32796 Dec 26 09:09 run-docx/saved-copy.fodt
+91046d2991ee1d386cf0e92286c03288244404ded30a2e04fc850e850259f875  run-docx/saved-copy.fodt
+marks=ElyFormatsProbeDocx,
+baseline_occurrences=1
+[run-xlsx/saved-copy.fods]
+-rw-r--r-- 1 nekorain nekorain 45510 Dec 26 09:09 run-xlsx/saved-copy.fods
+6e28ec8ccf69883ae9fbdb468386f16f60d79347c7f693c0cb3883f095d4270a  run-xlsx/saved-copy.fods
+marks=ElyFormatsProbeXlsx,
+baseline_occurrences=1
+[run-pptx/saved-copy.fodp]
+-rw-r--r-- 1 nekorain nekorain 86278 Dec 26 09:09 run-pptx/saved-copy.fodp
+b27156818414537a6f94f255acd3b61943e1a34c8f8aea38458ce30fa5553fae  run-pptx/saved-copy.fodp
+marks=ElyFormatsProbePptx,
+baseline_occurrences=2
+--- ORIGINALS UNTOUCHED (sha256sum -c fixtures.sha256) ---
+fixtures/src/docx.fodt: OK
+fixtures/src/pptx.fodp: OK
+fixtures/src/xlsx.fods: OK
+fixtures/out/docx.docx: OK
+fixtures/out/pptx.pptx: OK
+fixtures/out/xlsx.xlsx: OK
+--- LEFTOVER CHECK ---
+sockets:
+worker-temp-files:
+probe-worker-processes (prebuilt worker-target binary):
+NONE
+all ely-lok-worker processes:
+5819 /opt/ely-office/ely-table/bin/ely-lok-worker /opt/ely-office/ely-table/bin/libreoffice/program /home/nekorain/.local/share/ElyOffice/ely-table/lok-profile lok-5562-1-18f33132ac01198f --idle idle-ely-table-9d4edf56d41f5df3
+7294 /opt/ely-office/ely-show/bin/ely-lok-worker /opt/ely-office/ely-show/bin/libreoffice/program /home/nekorain/.local/share/ElyOffice/ely-show/lok-profile lok-5560-1-18f33137865a38bd --idle idle-ely-show-5bafacb62c541f30
+1885749 /opt/ely-office/ely-doc/bin/ely-lok-worker /opt/ely-office/ely-doc/bin/libreoffice/program /home/nekorain/.local/share/ElyOffice/ely-doc/lok-profile lok-1885745-1-18f45b1d4d2cf623 --idle idle-ely-doc-ffd8f3c8bec6826a
+2607349 /app/ely-lok-worker /opt/lo/program /profile missing-runtime
+--- DISK ---
+36K	/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/fixtures
+660K	/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-docx
+688K	/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-xlsx
+724K	/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-pptx
+1.9M	/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe/run-negatives
+8.5M	/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-formats-probe
+/dev/nvme2n1p2  950G  734G  217G  78% /home/nekorain/Documents
