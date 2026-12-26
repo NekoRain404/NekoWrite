@@ -1,0 +1,15 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+FILTER spec=AllowClone bytes=1216 insns=152
+LAUNCH case=positive limits=hard4096 ready="ely-lok-worker: listening" ready_ok=true bwrap_child_pid=Some(240043) status_line="{ \"child-pid\": 240043, \"cgroup-namespace\": 4026533512, \"ipc-namespace\": 4026533510, \"mnt-namespace\": 4026533507, \"net-namespace\": 4026533513, \"pid-namespace\": 4026533511, \"uts-namespace\": 4026533509 }"
+WORKER_IDENTITY positive worker_pid=240044 worker_pgrp=240043 worker_session=240043 worker_ppid=240043 worker_starttime_ticks=42350312 uid=1000 gid=1000 comm="ely-lok-worker" endpoint=lok-peer-240039-positive supervisor_pid=240039 supervisor_pgrp=239951 supervisor_starttime_ticks=42350311 bwrap_child_pid=Some(240043) cmdline="/app/ely-lok-worker /opt/lo/program /profile lok-peer-240039-positive"
+SOCKET_PATH_OK path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/peer-identity-probe/.work/cases/positive/runtime/ely-office/lok-peer-240039-positive.sock mode=600 uid=1000 gid=1000 dev=66309 ino=2020360866
+PIDFD_OPEN worker_pid=240044 starttime_ticks=42350312 pgrp=240043 open_ok=true
+PEER_CRED positive pid=240044 uid=1000 gid=1000
+PEER_VERIFY positive pass=true result=Ok(())
+TOCTOU post_connect worker_pid=240044 starttime_match=true pgrp_match=true state=S
+HELLO ok=true peer_pid=240044 worker_guest_pid=2
+BUILD_ID ok=true json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD doc_id=2384612082357108737 kind=0
+CLEANUP positive token_pids=[] socket_exists=false temp_exists=false
+RESULT positive status=code=0 shutdown_reply_ok=true token_left=[] socket=false temp=false
+POSITIVE_OK

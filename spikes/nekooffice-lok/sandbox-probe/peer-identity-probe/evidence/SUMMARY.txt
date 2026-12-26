@@ -1,0 +1,141 @@
+NKO-120 Linux LOK worker peer-identity spike (spike-only; does NOT complete NKO-120/116)
+
+Model: Opus 5 (claude-opus-5[500k])
+Host: Linux 7.3.9-zen1-1-zen x86_64; uid/gid 1000; bwrap 0.13.1; prlimit util-linux 2.42.4;
+GNU libc 2.44. Fixed worker/kernel/fixtures unchanged:
+  worker 29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee
+  libmergedlo 9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d
+  ely-kernel-id file 196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922
+               content 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+  docx fixture 755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e
+
+METHOD / REUSED HARDENED SANDBOX
+- Reused seccomp-probe bwrap/wire/bpf/allowlist read-only copies in this new spike:
+  unprivileged supervisor userns+mountns, /out,/profile,/run bind-remount noexec/nosuid/nodev,
+  16MiB private tmpfs /tmp, hard4096 limits, home_in_profile=true, allow-clone BPF
+  1216B/152 insns (SHA 0082c432..., verified in this run), /in ro-bind fixture,
+  worker argv `/app/ely-lok-worker /opt/lo/program /profile <endpoint>`.
+- Supervisor records worker identity from /proc after READY: finds exactly one process with
+  comm `ely-lok-worker` and cmdline containing endpoint token; reads `/proc/<pid>/stat`
+  (pid/ppid/pgrp/session/starttime_ticks), `/proc/<pid>/status` Uid/Gid, cmdline; records
+  supervisor pid/pgrp/starttime and bwrap json-status child-pid (observed child-pid is
+  worker ppid/pgrp, worker is its child; e.g. positive: worker_pid=240044, worker_pgrp=240043,
+  worker_ppid=240043, bwrap_child_pid=240043, supervisor_pid=240039).
+- Host connects to worker Unix socket and calls getsockopt(SOL_SOCKET=1, SO_PEERCRED=17) with
+  struct ucred {pid:i32, uid:u32, gid:u32}; compares against the supervisor record and
+  `/proc`/pidfd.
+
+PROPOSED HOST-SIDE VERIFICATION (usable scheme, proven in spike)
+1. Validate socket path before connect via lstat: runtime dir 0700 owner expected uid/gid;
+   /run/ely-office 0700; socket must be a Unix socket (not symlink), 0600, owner expected uid/gid.
+   Fail-closed on missing/symlink/not-socket/mode/owner mismatch.
+2. Before connect open pidfd for recorded worker pid (`pidfd_open`, syscall 434); verify current
+   `/proc/<pid>/stat` starttime_ticks and pgrp equal the supervisor record.
+3. Connect; read SO_PEERCRED. Require peer.pid == recorded worker pid, peer.uid == recorded uid,
+   peer.gid == recorded gid.
+4. Re-read `/proc/<pid>/stat`: require same starttime_ticks, pgrp, comm `ely-lok-worker`, state not
+   Z/X, and `/proc/<pid>/cmdline` contains the endpoints token. Verify pre-opened pidfd still
+   refers to the live recorded process (`pidfd_send_signal(fd, 0)` succeeds). Only then accept
+   HELLO/BUILD_ID/requests. Reject otherwise; never fall back to path-only trust.
+5. SO_PEERCRED has pid/uid/gid but no starttime: supervisor-recorded starttime + pre-opened pidfd
+   are the PID-reuse anchor. After connect, compare starttime to the spawn-time record; if worker
+   exited/PID reused, `/proc` missing or starttime differs -> reject. If the pid is gone after
+   exit, pidfd_open returns ESRCH and verify returns ProcMissing.
+
+POSITIVE RESULT (evidence/positive.out, rc=0)
+- allow-clone filter bytes=1216 insns=152; hardened worker READY.
+- worker_pid=240044 worker_pgrp=240043 worker_ppid=240043 worker_starttime_ticks=42350312
+  supervisor_pid=240039 supervisor_starttime_ticks=42350311 uid=1000 gid=1000
+  cmdline `/app/ely-lok-worker /opt/lo/program /profile lok-peer-240039-positive`.
+- SOCKET_PATH_OK mode=600 uid=1000 gid=1000; PIDFD_OPEN worker_pid=240044 starttime=42350312 pgrp=240043.
+- PEER_CRED positive pid=240044 uid=1000 gid=1000 (host pid of worker, despite worker guest pid 2;
+  SO_PEERCRED returns pid translated to receiver/host PID namespace).
+- PEER_VERIFY positive pass=true result=Ok(()); TOCTOU post_connect starttime_match=true
+  pgrp_match=true state=S; HELLO ok=true peer_pid=240044 worker_guest_pid=2; BUILD_ID ok=true
+  (BuildId 8221e31b...); LOAD doc_id=2384612082357108737 kind=0; shutdown exit code=0;
+  CLEANUP token_pids=[] socket_exists=false temp_exists=false. POSITIVE_OK.
+
+CLIENT-AUTH CHECK / GAP (evidence/client-check.out, rc=0)
+- A separate external process (`peer_probe raw-client`, pid=240056) connected to the worker socket
+  and completed HELLO (peer_pid=240054), BUILD_ID, and SHUTDOWN successfully:
+  CLIENT_CHECK worker_validates_client=false raw_client_ok=true worker_pid=240054
+  external_client_pid=240056 status=code=0.
+- Read-only source confirmation in `snapshot-ff46e5a6/crates/ely-lok/src/endpoint/unix.rs`:
+  `Peer::of(_: u32, stream)` ignores the pid argument and returns `stream.try_clone()`;
+  `folder()` only checks 0700/euid/mode; worker has no SO_PEERCRED/peer-authentication check and
+  accepts the first connection, then unlinks its socket path (`Listener::close`) after accept+greet.
+- Gap: any same-uid process that knows/guesses the endpoint can connect first and drive the worker
+  (including SHUTDOWN); 0700 dir/0600 socket block other uids only. Host-side verification protects
+  the app against a fake/mismatched server, not the worker against a fake client.
+- Minimum mitigations (partial, not full auth): supervisor-owned 0700 runtime dir + 0600 socket;
+  unguessable 128-bit endpoint token; only supervisor/app expose paths and restrict external
+  clients; worker-side peer check or authenticated handshake is the upstream requirement; UID
+  isolation (app vs worker) was not demonstrable unprivileged here. Worker should verify accepted
+  SO_PEERCRED uid/gid/pid/starttime or a pre-shared nonce before accepting HELLO/requests.
+
+NEGATIVE RESULTS (evidence/negatives.out, rc=0; NEGATIVES_OK)
+- Path fail-closed (NEG_PATH all pass): good=Ok; missing=SocketMissing; runtime dir mode 0755=DirMode;
+  ely-office mode 0755=SubdirMode; socket mode 0666=SocketMode; symlink socket=SocketSymlink;
+  regular file=SocketNotSocket; runtime dir symlink=DirSymlink; expected owner mismatch (synthetic
+  uid 1001)=DirOwner.
+- Same-name pre-connect replacement: renamed real socket within same mount; another process fake
+  server bound exact path; connecting peer got fake pid 240068 vs expected worker 240066 ->
+  PidMismatch rejected; restored original socket validates; subsequent real connection Ok.
+- Separate fake server process pid=240069: SO_PEERCRED fake pid -> PidMismatch rejected; synthetic
+  uid mismatch with fake pid -> UidMismatch.
+- Synthetic mismatches against real worker cred: uid 1001 vs 1000 -> UidMismatch; gid 1001 vs 1000
+  -> GidMismatch; starttime+1 -> StartTimeMismatch; pgrp+1 -> PgrpMismatch; pid+1 -> PidMismatch;
+  pidfd/starttime mismatch -> StartTimeMismatch (pidfd_open path also rejects).
+- Post-connect replacement (connection held, no HELLO yet): existing connection's SO_PEERCRED stays
+  worker pid 240066 and verifies Ok; existing HELLO/BUILD_ID still work; worker then performs
+  Listener::close() and unlinks the expected path even though it now contains fake listener's
+  socket (path_after_greet=false); new connect returns NotFound (denied). No fake-server byte
+  reached the app, but worker unlinks whatever is at its recorded path without inode check.
+- After worker exit: old cred verify -> ProcMissing; pidfd_open(old pid) -> ESRCH; pidfd self open/
+  signal 0 succeeds. Any stale old-generation identity is rejected.
+
+TOCTOU / RACE CONCLUSION
+- Socket path lstat/mode/owner is a fail-closed gate but not authentication; path can be replaced
+  by same-uid process before connect. Post-connect SO_PEERCRED + supervisor-recorded
+  pid/pgrp/starttime + cmdline token + pidfd closes server-substitution and PID-reuse TOCTOU.
+- SO_PEERCRED carries no starttime; never accept a bare pid. Record worker identity at spawn and
+  verify `/proc` starttime before/after connect; open pidfd before connect and check signal 0
+  after; reject if `/proc` missing, zombie, starttime/pgrp/comm/cmdline differs, or pidfd fails.
+- Existing connection is unaffected by path replacement (kernel binds socket inode); only new
+  connects after greet are unavailable because worker unlinks path; new generation/endpoint needed.
+- Worker `Listener::close()` unconditional unlink of its recorded path (no inode/owner check) is a
+  same-uid DoS/path-race risk; supervisor must own 0700 runtime dir and clean/allocate fresh
+  endpoint per generation; path replacement before greet causes fake socket to be orphaned
+  (fail-closed for new connects) but worker may unlink a replacement path. Do not use path
+  existence/inode as proof of identity.
+
+OPEN GAPS / RESIDUALS
+- Worker-side client authentication remains absent (not proven by this spike); production
+  ProductionUnlock still needs upstream worker-side peer check/auth or an explicitly accepted
+  single-uid threat model plus mitigations.
+- Real cross-UID SO_PEERCRED rejection not exercised (unprivileged host cannot create second host
+  uid); equality check path is tested with synthetic wrong uid/gid and same-uid fake server. Need
+  root/second-uid negative test in qualification.
+- Supervisor identity capture used /proc scan by comm+endpoint token (spike method). Production
+  supervisor must capture pid/pgrp/starttime from its own spawn/pidfd/child relation, not only
+  scan; avoid PID-reuse race and verify bwrap child/worker relation. `bwrap json-status child-pid`
+  was the worker's parent/pgrp in this setup, not the worker pid.
+- SO_PEERCRED pid is in receiver's PID namespace; production must check both sides share expected
+  host PID namespace view (sandbox guest sees pid 2; host sees host pid).
+- Multi-client/multi-session not supported by worker behavior (accepts one connection then unlinks);
+  reconnect semantics/health not covered.
+- No media/other OS/product code/docs changes; NKO-120/116 still incomplete; no git commit.
+
+IMPACT ON NKO-120 LOK QUALIFICATION PROPOSAL
+- This spike supplies a concrete, tested host-side verification scheme for SO_PEERCRED with
+  positive and negative controls (socket path fail-closed, fake/mismatched server rejection,
+  starttime/pidfd TOCTOU mitigation). Peer identity item can be moved from "未验" to
+  "有方案/部分关闭（host verifies worker identity; worker still does not verify client)" only if
+  the main reviewer agrees. ProductionUnlock must remain blocked until worker-side client
+  authentication/upstream requirement and remaining gaps are closed; do not self-declare closed.
+
+EVIDENCE/ARTIFACTS
+- evidence/{positive,client-check,negatives}.out, run-manifest.txt (all rc=0), hashes.out.
+- source: src/{peer_probe,identity,bwrap,wire,bpf,allowlist}.rs, run-peer.sh; .work removed after
+  evidence capture (no residual worker/socket/temp/process from this spike; fixed fixtures unchanged).
+- Model: Opus 5 (claude-opus-5[500k]).

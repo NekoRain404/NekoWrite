@@ -1,0 +1,39 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+NEG_PATH good pass=true Ok(SocketIdentity { socket_path: "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/peer-identity-probe/.work/cases/neg-path/good/ely-office/lok.sock", dev: 66309, ino: 417513650, mode: 384, uid: 1000, gid: 1000 })
+NEG_PATH missing pass=true Err(SocketMissing)
+NEG_PATH dir_mode pass=true Err(DirMode { actual: 493 })
+NEG_PATH subdir_mode pass=true Err(SubdirMode { actual: 493 })
+NEG_PATH socket_mode pass=true Err(SocketMode { actual: 438 })
+NEG_PATH socket_symlink pass=true Err(SocketSymlink)
+NEG_PATH not_socket pass=true Err(SocketNotSocket)
+NEG_PATH dir_symlink pass=true Err(DirSymlink)
+NEG_PATH owner_mismatch pass=true Err(DirOwner { expected_uid: 1001, expected_gid: 1000, actual_uid: 1000, actual_gid: 1000 })
+NEG_PATH_SUMMARY failures=[]
+FILTER spec=AllowClone bytes=1216 insns=152
+LAUNCH case=negatives limits=hard4096 ready="ely-lok-worker: listening" ready_ok=true bwrap_child_pid=Some(240065) status_line="{ \"child-pid\": 240065, \"cgroup-namespace\": 4026533514, \"ipc-namespace\": 4026533512, \"mnt-namespace\": 4026533510, \"net-namespace\": 4026533515, \"pid-namespace\": 4026533513, \"uts-namespace\": 4026533511 }"
+WORKER_IDENTITY negative worker_pid=240066 worker_pgrp=240065 worker_session=240065 worker_ppid=240065 worker_starttime_ticks=42350342 uid=1000 gid=1000 comm="ely-lok-worker" endpoint=lok-peer-240061-negatives supervisor_pid=240061 supervisor_pgrp=239951 supervisor_starttime_ticks=42350341 bwrap_child_pid=Some(240065) cmdline="/app/ely-lok-worker /opt/lo/program /profile lok-peer-240061-negatives"
+PRE_CONNECT_REPLACEMENT expected_worker_pid=240066 fake_peer_pid=240068 rejected=true result=Err(PidMismatch { expected: 240066, actual: 240068 })
+PRE_CONNECT_REPLACEMENT_RESTORE restored=true validates=true
+PEER_CRED negative-real pid=240066 uid=1000 gid=1000
+NEG_REAL_PEER pass=true result=Ok(())
+NEG_SYNTHETIC uid_mismatch result=Err(UidMismatch { expected: 1001, actual: 1000 })
+NEG_SYNTHETIC gid_mismatch result=Err(GidMismatch { expected: 1001, actual: 1000 })
+NEG_SYNTHETIC starttime_mismatch result=Err(StartTimeMismatch { expected: 42350343, actual: 42350342 })
+NEG_PIDFD starttime_mismatch result=Err(StartTimeMismatch { expected: 42350343, actual: 42350342 })
+NEG_SYNTHETIC pgrp_mismatch result=Err(PgrpMismatch { expected: 240066, actual: 240065 })
+NEG_SYNTHETIC pid_mismatch result=Err(PidMismatch { expected: 240067, actual: 240066 })
+FAKE_SERVER pid=240069 expected_worker_pid=240066 peer_cred_pid=240069
+NEG_FAKE_SERVER pid_mismatch result=Err(PidMismatch { expected: 240066, actual: 240069 })
+NEG_SYNTHETIC fake_uid_mismatch result=Err(UidMismatch { expected: 1001, actual: 1000 })
+FAKE_SERVER_READY pid=240070 path=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-lok/sandbox-probe/peer-identity-probe/.work/cases/negatives/runtime/ely-office/lok-peer-240061-negatives.sock
+POST_CONNECT_REPLACEMENT existing_peer_pid=240066 existing_verify_ok=true result=Ok(())
+POST_CONNECT_REPLACEMENT existing_handshake hello_ok=true build_ok=true
+POST_CONNECT_REPLACEMENT path_after_greet=false new_connect=error:NotFound new_connect_denied=true
+CLEANUP negatives token_pids=[] socket_exists=false temp_exists=false
+NEG_WORKER_SHUTDOWN status=code=0 shutdown_ok=true token_left=[] socket=false temp=false
+TOCTOU after_worker_exit verify_result=Err(ProcMissing("No such file or directory (os error 2)"))
+TOCTOU pidfd_after_exit=Err(Os { code: 3, kind: Uncategorized, message: "No such process" })
+TOCTOU pidfd_self_open=Ok(3)
+TOCTOU pidfd_self_signal_zero=Ok(())
+NEGATIVES failures=[]
+NEGATIVES_OK
