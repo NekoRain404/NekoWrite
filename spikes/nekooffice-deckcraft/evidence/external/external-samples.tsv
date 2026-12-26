@@ -1,0 +1,13 @@
+file	kind	bytes	sniff	import_ok	slides	masters	layouts	media	notes_slides	hidden	kept_parts	validate_problems	export_bytes	reimport_ok	losses	hit_tested	hit_some	hit_self	hidden_leaks	error
+animation-sound-embedded.pptx	pptx	4692	true	true	1	1	1	0	0	[]	0	0	6291	true	0	0	0	0	0	
+layout-clrmap-override.pptx	pptx	7393	true	true	1	1	1	0	0	[]	0	0	6816	true	0	6	6	6	0	
+ole.pptx	pptx	41588	true	true	1	1	11	2	0	[]	0	0	36037	true	0	2	2	1	0	
+ooo72169-1.odp	odp	4740	false	false	-	-	-	-	-	[]	0	0	-	false	0	0	0	0	0	not a PPTX file: missing or unreadable ppt/presentation.xml
+tdf141704.pptx	pptx	25376	true	true	7	1	1	1	0	[]	0	0	17434	true	0	14	14	14	0	
+tdf146223.pptx	pptx	37210	true	true	2	1	2	2	1	[]	10	0	27695	true	0	5	5	5	0	
+tdf149865.pptx	pptx	18373	true	true	1	1	1	0	1	[]	1	0	14810	true	0	1	1	1	0	
+tdf163343.odp	odp	1106	false	false	-	-	-	-	-	[]	0	0	-	false	0	0	0	0	0	not a PPTX file: missing or unreadable ppt/presentation.xml
+tdf169694.pptx	pptx	16408	true	true	1	1	2	2	0	[]	0	0	17049	true	0	1	1	1	0	
+tdfpictureplaceholder.pptx	pptx	28072	true	true	1	1	1	0	0	[]	10	0	18220	true	0	1	1	1	0	
+test-slide-name-fields.odp	odp	10916	false	false	-	-	-	-	-	[]	0	0	-	false	0	0	0	0	0	not a PPTX file: missing or unreadable ppt/presentation.xml
+generated-hidden-notes.pptx	generated-pptx	0	-	true	3	1	11	0	3	[Number(0)]	0	0	28738	true	0	5	5	5	0	

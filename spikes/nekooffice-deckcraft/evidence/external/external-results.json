@@ -1,0 +1,702 @@
+{
+  "fixtures": [
+    {
+      "bytes": 4692,
+      "error": null,
+      "export": {
+        "bytes": 6291,
+        "error": null,
+        "missing_original_entries": [
+          "ppt/media/audio1.wav"
+        ],
+        "ok": true,
+        "path": "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/evidence/external/exports/animation-sound-embedded.exported.pptx",
+        "zip_entries": 16
+      },
+      "file": "animation-sound-embedded.pptx",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "leak_samples": [],
+        "miss_samples": [],
+        "self": 0,
+        "some": 0,
+        "tested": 0,
+        "text": 0
+      },
+      "import_ok": true,
+      "kept_parts": [],
+      "kind": "pptx",
+      "layouts": 1,
+      "masters": 1,
+      "media": 0,
+      "media_names": [],
+      "missing_slides": [],
+      "notes_slides": 0,
+      "notes_texts": [
+        ""
+      ],
+      "roundtrip": {
+        "hidden_equal": true,
+        "kept_parts_equal": true,
+        "losses": [],
+        "media_equal": true,
+        "notes_equal": true,
+        "ok": true,
+        "reimport_ok": true,
+        "slides_equal": true,
+        "text_equal": true,
+        "validate_problems": []
+      },
+      "sections": 0,
+      "shape_kinds": {},
+      "slide_texts": [
+        ""
+      ],
+      "slides": 1,
+      "sniff": true,
+      "validate_problems": [],
+      "warnings": []
+    },
+    {
+      "bytes": 7393,
+      "error": null,
+      "export": {
+        "bytes": 6816,
+        "error": null,
+        "missing_original_entries": [],
+        "ok": true,
+        "path": "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/evidence/external/exports/layout-clrmap-override.exported.pptx",
+        "zip_entries": 16
+      },
+      "file": "layout-clrmap-override.pptx",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "leak_samples": [],
+        "miss_samples": [],
+        "self": 6,
+        "some": 6,
+        "tested": 6,
+        "text": 6
+      },
+      "import_ok": true,
+      "kept_parts": [],
+      "kind": "pptx",
+      "layouts": 1,
+      "masters": 1,
+      "media": 0,
+      "media_names": [],
+      "missing_slides": [],
+      "notes_slides": 0,
+      "notes_texts": [
+        ""
+      ],
+      "roundtrip": {
+        "hidden_equal": true,
+        "kept_parts_equal": true,
+        "losses": [],
+        "media_equal": true,
+        "notes_equal": true,
+        "ok": true,
+        "reimport_ok": true,
+        "slides_equal": true,
+        "text_equal": true,
+        "validate_problems": []
+      },
+      "sections": 0,
+      "shape_kinds": {
+        "shape": 6
+      },
+      "slide_texts": [
+        "bg1 fill + tx1 text\ntx1 fill + bg1 text\nbg2 fill + tx2 text\naccent1\naccent2\nLayout has clrMapOvr: bg1=dk1, tx1=lt1 (inverted colors)"
+      ],
+      "slides": 1,
+      "sniff": true,
+      "validate_problems": [],
+      "warnings": []
+    },
+    {
+      "bytes": 41588,
+      "error": null,
+      "export": {
+        "bytes": 36037,
+        "error": null,
+        "missing_original_entries": [
+          "docProps/thumbnail.jpeg",
+          "ppt/drawings/_rels/vmlDrawing1.vml.rels",
+          "ppt/drawings/vmlDrawing1.vml",
+          "ppt/embeddings/Microsoft_Word_Document.docx"
+        ],
+        "ok": true,
+        "path": "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/evidence/external/exports/ole.exported.pptx",
+        "zip_entries": 38
+      },
+      "file": "ole.pptx",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "leak_samples": [],
+        "miss_samples": [
+          "slide 0 shape 4 -> id 5"
+        ],
+        "self": 1,
+        "some": 2,
+        "tested": 2,
+        "text": 2
+      },
+      "import_ok": true,
+      "kept_parts": [],
+      "kind": "pptx",
+      "layouts": 11,
+      "masters": 1,
+      "media": 2,
+      "media_names": [
+        "image1.emf",
+        "Microsoft_Word_Document.docx"
+      ],
+      "missing_slides": [],
+      "notes_slides": 0,
+      "notes_texts": [
+        ""
+      ],
+      "roundtrip": {
+        "hidden_equal": true,
+        "kept_parts_equal": true,
+        "losses": [],
+        "media_equal": true,
+        "notes_equal": true,
+        "ok": true,
+        "reimport_ok": true,
+        "slides_equal": true,
+        "text_equal": true,
+        "validate_problems": []
+      },
+      "sections": 0,
+      "shape_kinds": {
+        "object": 1,
+        "shape": 1
+      },
+      "slide_texts": [
+        ""
+      ],
+      "slides": 1,
+      "sniff": true,
+      "validate_problems": [],
+      "warnings": []
+    },
+    {
+      "bytes": 4740,
+      "error": "not a PPTX file: missing or unreadable ppt/presentation.xml",
+      "export": {
+        "error": "ODP has no Deckcraft import path",
+        "ok": false
+      },
+      "file": "ooo72169-1.odp",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "self": 0,
+        "some": 0,
+        "tested": 0,
+        "text": 0
+      },
+      "import_ok": false,
+      "kind": "odp",
+      "notes_texts": [],
+      "roundtrip": {
+        "losses": [],
+        "ok": false
+      },
+      "slide_texts": [],
+      "slides": null,
+      "sniff": false,
+      "validate_problems": [],
+      "zip_entries": 2
+    },
+    {
+      "bytes": 25376,
+      "error": null,
+      "export": {
+        "bytes": 17434,
+        "error": null,
+        "missing_original_entries": [
+          "docProps/thumbnail.jpeg",
+          "ppt/media/image1.jpg"
+        ],
+        "ok": true,
+        "path": "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/evidence/external/exports/tdf141704.exported.pptx",
+        "zip_entries": 29
+      },
+      "file": "tdf141704.pptx",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "leak_samples": [],
+        "miss_samples": [],
+        "self": 14,
+        "some": 14,
+        "tested": 14,
+        "text": 7
+      },
+      "import_ok": true,
+      "kept_parts": [],
+      "kind": "pptx",
+      "layouts": 1,
+      "masters": 1,
+      "media": 1,
+      "media_names": [
+        "image1.jpg"
+      ],
+      "missing_slides": [],
+      "notes_slides": 0,
+      "notes_texts": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "roundtrip": {
+        "hidden_equal": true,
+        "kept_parts_equal": true,
+        "losses": [],
+        "media_equal": true,
+        "notes_equal": true,
+        "ok": true,
+        "reimport_ok": true,
+        "slides_equal": true,
+        "text_equal": true,
+        "validate_problems": []
+      },
+      "sections": 0,
+      "shape_kinds": {
+        "picture": 7,
+        "placeholder": 7
+      },
+      "slide_texts": [
+        "Go to the last slide",
+        "Go to the next slide",
+        "Go to the previous slide",
+        "http://www.example.com",
+        "Go to the „End Show” slide",
+        "End Show",
+        "Go to the first slide"
+      ],
+      "slides": 7,
+      "sniff": true,
+      "validate_problems": [],
+      "warnings": []
+    },
+    {
+      "bytes": 37210,
+      "error": null,
+      "export": {
+        "bytes": 27695,
+        "error": null,
+        "missing_original_entries": [
+          "docProps/thumbnail.jpeg",
+          "ppt/media/image1.jpg"
+        ],
+        "ok": true,
+        "path": "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/evidence/external/exports/tdf146223.exported.pptx",
+        "zip_entries": 40
+      },
+      "file": "tdf146223.pptx",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "leak_samples": [],
+        "miss_samples": [],
+        "self": 5,
+        "some": 5,
+        "tested": 5,
+        "text": 5
+      },
+      "import_ok": true,
+      "kept_parts": [
+        "customXml/_rels/item1.xml.rels",
+        "customXml/_rels/item2.xml.rels",
+        "customXml/_rels/item3.xml.rels",
+        "customXml/item1.xml",
+        "customXml/item2.xml",
+        "customXml/item3.xml",
+        "customXml/itemProps1.xml",
+        "customXml/itemProps2.xml",
+        "customXml/itemProps3.xml",
+        "docProps/custom.xml"
+      ],
+      "kind": "pptx",
+      "layouts": 2,
+      "masters": 1,
+      "media": 2,
+      "media_names": [
+        "image1.jpg",
+        "image2.jpeg"
+      ],
+      "missing_slides": [],
+      "notes_slides": 1,
+      "notes_texts": [
+        "",
+        ""
+      ],
+      "roundtrip": {
+        "hidden_equal": true,
+        "kept_parts_equal": true,
+        "losses": [],
+        "media_equal": true,
+        "notes_equal": true,
+        "ok": true,
+        "reimport_ok": true,
+        "slides_equal": true,
+        "text_equal": true,
+        "validate_problems": []
+      },
+      "sections": 0,
+      "shape_kinds": {
+        "connector": 1,
+        "placeholder": 4,
+        "textBox": 1
+      },
+      "slide_texts": [
+        "Title\nBullet Point 1\nBullet Point 2",
+        ""
+      ],
+      "slides": 2,
+      "sniff": true,
+      "validate_problems": [],
+      "warnings": []
+    },
+    {
+      "bytes": 18373,
+      "error": null,
+      "export": {
+        "bytes": 14810,
+        "error": null,
+        "missing_original_entries": [],
+        "ok": true,
+        "path": "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/evidence/external/exports/tdf149865.exported.pptx",
+        "zip_entries": 22
+      },
+      "file": "tdf149865.pptx",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "leak_samples": [],
+        "miss_samples": [],
+        "self": 1,
+        "some": 1,
+        "tested": 1,
+        "text": 0
+      },
+      "import_ok": true,
+      "kept_parts": [
+        "docProps/custom.xml"
+      ],
+      "kind": "pptx",
+      "layouts": 1,
+      "masters": 1,
+      "media": 0,
+      "media_names": [],
+      "missing_slides": [],
+      "notes_slides": 1,
+      "notes_texts": [
+        ""
+      ],
+      "roundtrip": {
+        "hidden_equal": true,
+        "kept_parts_equal": true,
+        "losses": [],
+        "media_equal": true,
+        "notes_equal": true,
+        "ok": true,
+        "reimport_ok": true,
+        "slides_equal": true,
+        "text_equal": true,
+        "validate_problems": []
+      },
+      "sections": 0,
+      "shape_kinds": {
+        "table": 1
+      },
+      "slide_texts": [
+        "Delta\nNext Available \nAs required"
+      ],
+      "slides": 1,
+      "sniff": true,
+      "validate_problems": [],
+      "warnings": []
+    },
+    {
+      "bytes": 1106,
+      "error": "not a PPTX file: missing or unreadable ppt/presentation.xml",
+      "export": {
+        "error": "ODP has no Deckcraft import path",
+        "ok": false
+      },
+      "file": "tdf163343.odp",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "self": 0,
+        "some": 0,
+        "tested": 0,
+        "text": 0
+      },
+      "import_ok": false,
+      "kind": "odp",
+      "notes_texts": [],
+      "roundtrip": {
+        "losses": [],
+        "ok": false
+      },
+      "slide_texts": [],
+      "slides": null,
+      "sniff": false,
+      "validate_problems": [],
+      "zip_entries": 3
+    },
+    {
+      "bytes": 16408,
+      "error": null,
+      "export": {
+        "bytes": 17049,
+        "error": null,
+        "missing_original_entries": [
+          "ppt/embeddings/oleObject1.xlsx"
+        ],
+        "ok": true,
+        "path": "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/evidence/external/exports/tdf169694.exported.pptx",
+        "zip_entries": 20
+      },
+      "file": "tdf169694.pptx",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "leak_samples": [],
+        "miss_samples": [],
+        "self": 1,
+        "some": 1,
+        "tested": 1,
+        "text": 0
+      },
+      "import_ok": true,
+      "kept_parts": [],
+      "kind": "pptx",
+      "layouts": 2,
+      "masters": 1,
+      "media": 2,
+      "media_names": [
+        "image1.emf",
+        "oleObject1.xlsx"
+      ],
+      "missing_slides": [],
+      "notes_slides": 0,
+      "notes_texts": [
+        ""
+      ],
+      "roundtrip": {
+        "hidden_equal": true,
+        "kept_parts_equal": true,
+        "losses": [],
+        "media_equal": true,
+        "notes_equal": true,
+        "ok": true,
+        "reimport_ok": true,
+        "slides_equal": true,
+        "text_equal": true,
+        "validate_problems": []
+      },
+      "sections": 0,
+      "shape_kinds": {
+        "object": 1
+      },
+      "slide_texts": [
+        ""
+      ],
+      "slides": 1,
+      "sniff": true,
+      "validate_problems": [],
+      "warnings": []
+    },
+    {
+      "bytes": 28072,
+      "error": null,
+      "export": {
+        "bytes": 18220,
+        "error": null,
+        "missing_original_entries": [
+          "docProps/thumbnail.jpeg",
+          "ppt/revisionInfo.xml"
+        ],
+        "ok": true,
+        "path": "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/evidence/external/exports/tdfpictureplaceholder.exported.pptx",
+        "zip_entries": 29
+      },
+      "file": "tdfpictureplaceholder.pptx",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "leak_samples": [],
+        "miss_samples": [],
+        "self": 1,
+        "some": 1,
+        "tested": 1,
+        "text": 1
+      },
+      "import_ok": true,
+      "kept_parts": [
+        "customXml/_rels/item1.xml.rels",
+        "customXml/_rels/item2.xml.rels",
+        "customXml/_rels/item3.xml.rels",
+        "customXml/item1.xml",
+        "customXml/item2.xml",
+        "customXml/item3.xml",
+        "customXml/itemProps1.xml",
+        "customXml/itemProps2.xml",
+        "customXml/itemProps3.xml",
+        "docProps/custom.xml"
+      ],
+      "kind": "pptx",
+      "layouts": 1,
+      "masters": 1,
+      "media": 0,
+      "media_names": [],
+      "missing_slides": [],
+      "notes_slides": 0,
+      "notes_texts": [
+        ""
+      ],
+      "roundtrip": {
+        "hidden_equal": true,
+        "kept_parts_equal": true,
+        "losses": [],
+        "media_equal": true,
+        "notes_equal": true,
+        "ok": true,
+        "reimport_ok": true,
+        "slides_equal": true,
+        "text_equal": true,
+        "validate_problems": []
+      },
+      "sections": 0,
+      "shape_kinds": {
+        "placeholder": 1
+      },
+      "slide_texts": [
+        ""
+      ],
+      "slides": 1,
+      "sniff": true,
+      "validate_problems": [],
+      "warnings": []
+    },
+    {
+      "bytes": 10916,
+      "error": "not a PPTX file: missing or unreadable ppt/presentation.xml",
+      "export": {
+        "error": "ODP has no Deckcraft import path",
+        "ok": false
+      },
+      "file": "test-slide-name-fields.odp",
+      "hidden": [],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "self": 0,
+        "some": 0,
+        "tested": 0,
+        "text": 0
+      },
+      "import_ok": false,
+      "kind": "odp",
+      "notes_texts": [],
+      "roundtrip": {
+        "losses": [],
+        "ok": false
+      },
+      "slide_texts": [],
+      "slides": null,
+      "sniff": false,
+      "validate_problems": [],
+      "zip_entries": 8
+    },
+    {
+      "bytes": 0,
+      "error": null,
+      "export": {
+        "bytes": 28738,
+        "error": null,
+        "missing_original_entries": [],
+        "ok": true,
+        "path": "/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/evidence/external/exports/generated-hidden-notes.exported.pptx",
+        "zip_entries": 49
+      },
+      "file": "generated-hidden-notes.pptx",
+      "hidden": [
+        0
+      ],
+      "hit": {
+        "hidden_leaks": 0,
+        "hidden_tested": 0,
+        "leak_samples": [],
+        "miss_samples": [],
+        "self": 5,
+        "some": 5,
+        "tested": 5,
+        "text": 5
+      },
+      "import_ok": true,
+      "kept_parts": [],
+      "kind": "generated-pptx",
+      "layouts": 11,
+      "masters": 1,
+      "media": 0,
+      "media_names": [],
+      "missing_slides": [],
+      "notes_slides": 3,
+      "notes_texts": [
+        "Hidden slide notes\nsecond line",
+        "Visible notes",
+        ""
+      ],
+      "roundtrip": {
+        "hidden_equal": true,
+        "kept_parts_equal": true,
+        "losses": [],
+        "media_equal": true,
+        "notes_equal": true,
+        "ok": true,
+        "reimport_ok": true,
+        "slides_equal": true,
+        "text_equal": true,
+        "validate_problems": []
+      },
+      "sections": 0,
+      "shape_kinds": {
+        "placeholder": 5
+      },
+      "slide_texts": [
+        "Hidden title\nHidden subtitle",
+        "Visible title\nVisible body text\nsecond bullet",
+        "Empty notes slide"
+      ],
+      "slides": 3,
+      "sniff": null,
+      "validate_problems": [],
+      "warnings": []
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+lo-compare: fixture groups checks=94 mismatches=2
+  MISMATCH tdf146223.pptx [lo-original-vs-exported] notes_text: expected="['<number>', '']" actual="['', '']"
+  MISMATCH tdf149865.pptx [lo-original-vs-exported] notes_text: expected="['<number>']" actual="['']"
+LO reference finished with conversion_failures=0 comparison_exit=1

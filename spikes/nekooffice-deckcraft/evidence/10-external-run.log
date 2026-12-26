@@ -1,0 +1,32 @@
+warning: patch `eframe v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui-wgpu v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui-winit v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_glow v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_kittest v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `epaint v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `winit v0.30.13 (https://github.com/storytold/winit.git?rev=0dfcec0eb62fda5904137a63a6dd0c3d83295f45#0dfcec0e)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling nekooffice-deckcraft-probe v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 1.26s
+     Running `apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/debug/nekooffice-deckcraft-probe external spikes/nekooffice-deckcraft/samples spikes/nekooffice-deckcraft/evidence/external`
+EXTERNAL | animation-sound-embedded.pptx | pptx | bytes=4692 | slides=1 | masters=1 | layouts=1 | media=0 | notes_slides=0 | hidden=Array [] | kept_parts=0 | validate=0 | export=true | reimport_ok=true | losses=0 | hit=0/0 self=0 hidden_leaks=0
+EXTERNAL | layout-clrmap-override.pptx | pptx | bytes=7393 | slides=1 | masters=1 | layouts=1 | media=0 | notes_slides=0 | hidden=Array [] | kept_parts=0 | validate=0 | export=true | reimport_ok=true | losses=0 | hit=6/6 self=6 hidden_leaks=0
+EXTERNAL | ole.pptx | pptx | bytes=41588 | slides=1 | masters=1 | layouts=11 | media=2 | notes_slides=0 | hidden=Array [] | kept_parts=0 | validate=0 | export=true | reimport_ok=true | losses=0 | hit=2/2 self=1 hidden_leaks=0
+EXTERNAL | ooo72169-1.odp | odp | bytes=4740 | sniff=false | import=rejected | error=String("not a PPTX file: missing or unreadable ppt/presentation.xml")
+EXTERNAL | tdf141704.pptx | pptx | bytes=25376 | slides=7 | masters=1 | layouts=1 | media=1 | notes_slides=0 | hidden=Array [] | kept_parts=0 | validate=0 | export=true | reimport_ok=true | losses=0 | hit=14/14 self=14 hidden_leaks=0
+EXTERNAL | tdf146223.pptx | pptx | bytes=37210 | slides=2 | masters=1 | layouts=2 | media=2 | notes_slides=1 | hidden=Array [] | kept_parts=10 | validate=0 | export=true | reimport_ok=true | losses=0 | hit=5/5 self=5 hidden_leaks=0
+EXTERNAL | tdf149865.pptx | pptx | bytes=18373 | slides=1 | masters=1 | layouts=1 | media=0 | notes_slides=1 | hidden=Array [] | kept_parts=1 | validate=0 | export=true | reimport_ok=true | losses=0 | hit=1/1 self=1 hidden_leaks=0
+EXTERNAL | tdf163343.odp | odp | bytes=1106 | sniff=false | import=rejected | error=String("not a PPTX file: missing or unreadable ppt/presentation.xml")
+EXTERNAL | tdf169694.pptx | pptx | bytes=16408 | slides=1 | masters=1 | layouts=2 | media=2 | notes_slides=0 | hidden=Array [] | kept_parts=0 | validate=0 | export=true | reimport_ok=true | losses=0 | hit=1/1 self=1 hidden_leaks=0
+EXTERNAL | tdfpictureplaceholder.pptx | pptx | bytes=28072 | slides=1 | masters=1 | layouts=1 | media=0 | notes_slides=0 | hidden=Array [] | kept_parts=10 | validate=0 | export=true | reimport_ok=true | losses=0 | hit=1/1 self=1 hidden_leaks=0
+EXTERNAL | test-slide-name-fields.odp | odp | bytes=10916 | sniff=false | import=rejected | error=String("not a PPTX file: missing or unreadable ppt/presentation.xml")
+EXTERNAL | generated-hidden-notes.pptx | generated | slides=3 | hidden=Array [Number(0)] | notes_slides=3 | export=true | reimport_ok=true | losses=0
+EXTERNAL | wrote 12 fixtures to spikes/nekooffice-deckcraft/evidence/external

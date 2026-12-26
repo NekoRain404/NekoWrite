@@ -29,10 +29,11 @@ our first cargo invocation at 09:07; every cargo command exported CARGO_HOME)
     vectorcraft 6b3a6b8788ebcb420d69449199cbdf323888d27e
     winprint.rs 64e7afd4d1483512385012c340ecaaaf0f3beb7f and
                  8ae097ef941b432b0e7671b1ec3a506800e65e57
-  build target: apps/desktop/src-tauri/target/nekooffice-deckcraft-spike (6.6G,
-    CARGO_INCREMENTAL=0, workspace dev profile copied from deckcraft so deps are
-    opt-level 2 and debug is line-tables-only).
-  spike files: spikes/nekooffice-deckcraft (660K).
+  build target: apps/desktop/src-tauri/target/nekooffice-deckcraft-spike (phase 1
+    full test build was 6.6G, then deleted to free disk; phase 2 rebuilt offline
+    probe-only target 949M, CARGO_INCREMENTAL=0, workspace dev profile copied from
+    deckcraft so deps are opt-level 2 and debug is line-tables-only).
+  spike files: spikes/nekooffice-deckcraft (1.7M after phase 2 samples/evidence).
   Workspace builds used deckcraft/Cargo.lock unchanged with --locked --offline.
   The standalone probe workspace has its own Cargo.lock (343 packages, of which 317
   registry crates are cached): 87 same-name package versions resolve newer than
@@ -115,13 +116,107 @@ Probe results (spikes/nekooffice-deckcraft/src/main.rs; evidence/07-run-offline.
     back-only point hits ShapeId 269; empty point None; shape.visible=false makes
     overlap hit back ShapeId 269 again (hidden shapes skipped).
 
+External real-fixture + system LO reference phase (2026-12-26 continuation)
+  Real fixtures copied read-only from references/nekooffice/libreoffice-core at
+    d3fedb24534ac54b7888427ffced29b9bd330eb1: 11 files, 195,874 bytes total, exact
+    blob/SHA-256/bytes provenance in samples/provenance.tsv.
+  PPTX (8 real fixtures) + generated hidden/notes deck:
+    - tdf149865.pptx (18,373B): 1 slide, 1 table ("Delta / Next Available / As
+      required" read back exactly), notes slide without body text (has_notes_slide
+      true), kept docProps/custom.xml; validate 0 problems; export 14,810B; model
+      reimport losses 0; hit 1/1 self; LO exported readback slide/text/notes/hidden
+      all equal; LO original-vs-exported notes_text loses the notes-slide number
+      placeholder ("<number>" -> "").
+    - tdf146223.pptx (37,210B): 2 slides, 1 master, 2 layouts, 2 images, notes
+      slide present (empty body), 10 kept parts (customXml items 1-3 + itemProps
+      + rels + docProps/custom.xml); validate 0; export 27,695B; model reimport
+      losses 0; missing original entries docProps/thumbnail.jpeg and
+      ppt/media/image1.jpg (renamed image1.jpeg, image bytes/content type kept);
+      hit 5/5 self; LO exported readback all equal; original-vs-exported notes_text
+      also loses "<number>".
+    - layout-clrmap-override.pptx (7,393B): 1 slide, 6 shapes, layout clrMap
+      override; export 6,816B; no missing entries/losses; hit 6/6 self (text 6);
+      LO readback equal.
+    - animation-sound-embedded.pptx (4,692B): 1 slide; original has timing
+      <p:audio><p:tgtEl><p:sndTgt r:embed="rId2"> -> ppt/media/audio1.wav;
+      Deckcraft imports 0 media/shapes and exports without audio1.wav (6,291B).
+      REAL LOSS: embedded animation sound dropped (export self-consistent, LO
+      slide/text/notes/hidden equal).
+    - tdfpictureplaceholder.pptx (28,072B): 1 slide placeholder, 10 kept parts
+      (customXml/rels/custom.xml); export 18,220B; validate 0; missing original
+      ppt/revisionInfo.xml (unknown part under ppt/) and thumbnail; model
+      reimport losses 0; hit 1/1; LO readback equal.
+    - tdf169694.pptx (16,408B): 1 OLE xlsx object, 2 layouts, 2 media
+      (image1.emf + oleObject1.xlsx 6,014B); export 17,049B; missing original
+      ppt/embeddings/oleObject1.xlsx — relocated to ppt/media/media1.xlsx with
+      identical bytes/content type; validate 0; hit 1/1; LO readback equal.
+    - tdf141704.pptx (25,376B): 7 slides (hyperlinks/actions), 7 pictures + 7
+      placeholders, 1 image; export 17,434B; missing original thumbnail +
+      ppt/media/image1.jpg (renamed image1.jpeg, same 610B); model losses 0;
+      hit 14/14 self (text 7); LO slide count/text/hidden equal.
+    - ole.pptx (41,588B): 1 slide OLE Word object + 1 shape, 11 layouts, 2 media
+      (image1.emf + Microsoft_Word_Document.docx 11,229B); export 36,037B; missing
+      original docProps/thumbnail.jpeg, ppt/drawings/vmlDrawing1.vml (+ .rels) and
+      ppt/embeddings/Microsoft_Word_Document.docx (relocated to ppt/media/media1.docx
+      with identical bytes/content type); VML fallback lost; validate 0; hit 2/2
+      some (1 self; overlap), 0 hidden leaks; LO text/notes/hidden equal.
+    - generated-hidden-notes.pptx (3 slides: hidden slide + visible notes + empty
+      notes slide): export 28,738B; model reimport losses 0; LO exported readback
+      slide count 3, hidden [0], notes texts exact, slide texts exact; notes_slides
+      count preserved.
+  ODP (3 real fixtures): tdf163343.odp (1,106B, 1 page), ooo72169-1.odp (4,740B,
+    4 pages, 2 notes), test-slide-name-fields.odp (10,916B, 6 pages, 3 notes,
+    hidden page style). All: deckcraft_pptx::sniff=false, import rejected with
+    "not a PPTX file: missing or unreadable ppt/presentation.xml"; no ODP crate or
+    import path. Deckcraft cannot consume any of these ODP files.
+  External hit probes (8 real PPTX): 30/30 top-level shape centres returned a
+    Shape hit, 29/30 same shape id (one overlap in ole.pptx), 21/30 text-flagged,
+    0 hidden-shape tests/leaks (no hidden shapes in these PPTX fixtures). Generated
+    hidden deck: 5/5 self/text hits, 0 leaks.
+  Note: a scan of all libreoffice-core .pptx fixtures found no slide with
+    show="0"/hidden slide attribute; hidden-slide coverage therefore uses the
+    generated hidden/notes deck (LO readback hidden [0]) plus the ODP hidden-page
+    fixture (test-slide-name-fields.odp), which Deckcraft rejects with the rest.
+  System LibreOffice reference (ONLY independent reference app: LibreOffice
+    26.8.3.1 680(Build:1) headless, isolated profile/HOME under ignored
+    references/nekooffice/.spike-deckcraft/lo-ref; NOT fixed NKO-015 kernel and NOT
+    product evidence):
+    - 17/17 conversions exit 0 (8 original PPTX -> ODP + 9 Deckcraft-exported
+      PPTX -> ODP; 347-501ms each; no crashes/timeouts). Log evidence/lo-run.log,
+      table evidence/lo-conversions.tsv.
+    - comparison evidence/lo-compare.tsv: 94 checks = 92 pass, 2 fail.
+      Exported-vs-Deckcraft readback 54/54 pass (9 fixtures x slide_count, hidden,
+      notes_text, notes_nonempty_slides, slide_text_equal, slide_text_tokens_subset).
+      Original-vs-exported 40 checks: 38 pass, 2 fail — both notes_text loss of the
+      notes-slide number field in tdf146223.pptx and tdf149865.pptx (LO original
+      reads "<number>", exported notesSlide1.xml has no sldNum placeholder/fld).
+      Slide count, hidden flags and slide text match original LO readback 8/8.
+  Commands / exit codes phase 2:
+    cargo build --locked --offline --manifest-path spikes/nekooffice-deckcraft/Cargo.toml
+      -> exit 0 (evidence/09-external-build.log; target rebuilt offline)
+    cargo run --locked --offline --manifest-path spikes/nekooffice-deckcraft/Cargo.toml
+      -> exit 0, 32 PASS/0 FAIL internal (evidence/13-internal-probe.log)
+    cargo run --locked --offline ... -- external samples evidence/external
+      -> exit 0 (12 fixtures, evidence/10-external-run.log, external-samples.tsv,
+      external-results.json)
+    spikes/nekooffice-deckcraft/run-external.sh -> exit 1 overall
+      (evidence/12-run-external.log; external probe exit 0, then LO reference
+      conversion_failures=0 comparison_exit=1 due to the 2 notes mismatch rows)
+    spikes/nekooffice-deckcraft/run-lo-reference.sh -> exit 1
+      (evidence/11-lo-reference-run.log; conversion_failures=0 comparison_exit=1)
+
 Observed gaps / remaining blockers (no NKO-010/301 completion claimed; no license
 decision made)
   - ODP read/write absent (probe confirms); NKO-010 "PPTX/ODP 缺口" and NKO-301
     ODP requirement cannot be met by Deckcraft at this rev.
-  - Arbitrary unknown OPC parts/binary parts are not preserved on PPTX resave
-    (only the three known text rel types above); real external PPTX corpus loss
-    was not measured here (probe used owned/synthetic decks only).
+  - External real fixtures confirm PPTX losses: arbitrary unknown part
+    ppt/revisionInfo.xml and docProps/thumbnail.jpeg dropped; animation-only
+    embedded sound (ppt/media/audio1.wav) dropped; VML drawing part/rels dropped
+    for OLE; OLE embeddings relocated from ppt/embeddings/* to ppt/media/media1.*;
+    notes-slide number field (sldNum/<number>) dropped on save; arbitrary OPC
+    binary/unknown-rel parts still unmodelled. No PowerPoint reopen was tested
+    (only system LO 26.8.3.1 as independent reference, not fixed kernel/product
+    evidence); all 3 real ODP fixtures rejected (no ODP import).
   - Legacy .ppt is import-only (documented upstream; not probed).
   - UI-independent crates only: deckcraft-ui-egui, deckcraft-mcp, apps/deckcraft /
     deckcraft-cli were not built or exercised. Rendering/fullscreen slide show,
@@ -135,19 +230,27 @@ decision made)
     Impress, not a native UI gate, not product integration.
 
 Disk delta
-  Start: df avail 224G (used 727G, 77%), repo du 215G.
-  End:   df avail 208G (used 742G, 79%), repo du 232G.
-  Own delta: .spike-deckcraft 829M + target/nekooffice-deckcraft-spike 6.6G +
-    spike files 660K = ~7.4G (<=15GB). The remaining repo/disk delta came from
-    concurrent unrelated work in the shared worktree.
+  Phase 1 start: df avail 224G (used 727G, 77%), repo du 215G.
+  Phase 1 end:   df avail 208G (used 742G, 79%), repo du 232G.
+  Phase 1 own delta: .spike-deckcraft 829M + target/nekooffice-deckcraft-spike
+    6.6G + spike files 660K = ~7.4G (<=15GB); target was deleted before phase 2.
+  Phase 2 start: df avail 222G, target dir deleted, .spike-deckcraft 829M.
+  Phase 2 end:   df avail 220G (used 731G, 77%), repo du 220G;
+    .spike-deckcraft 832M (lo-ref 3.2M), target/nekooffice-deckcraft-spike 949M
+    (probe-only offline rebuild), spike dir 1.7M.
+  Phase 2 own delta: ~1.0G (<=15GB); cumulative current own artifacts ~1.78G.
+    Remaining repo/disk delta is concurrent unrelated work in the shared worktree.
 
-Files added
-  spikes/nekooffice-deckcraft/Cargo.toml
-  spikes/nekooffice-deckcraft/Cargo.lock
+Files added / extended
+  spikes/nekooffice-deckcraft/Cargo.toml, Cargo.lock
   spikes/nekooffice-deckcraft/src/{main,report,zip_util,pptx_probe,
-    unknown_parts_probe,geometry_probe,ops_probe}.rs
-  spikes/nekooffice-deckcraft/run-offline.sh
-  spikes/nekooffice-deckcraft/evidence/{01..08}-*.log, test-deckcraft-*.log,
-    dependencies.tsv, git-pins.tsv, summary.txt
-  references/nekooffice/.spike-deckcraft/cargo-home/** (ignored cache)
+    unknown_parts_probe,geometry_probe,ops_probe,external_probe,external_analysis}.rs
+  spikes/nekooffice-deckcraft/samples/*.{pptx,odp}, samples/provenance.tsv
+  spikes/nekooffice-deckcraft/compare-lo.py
+  spikes/nekooffice-deckcraft/{run-offline.sh,run-external.sh,run-lo-reference.sh}
+  spikes/nekooffice-deckcraft/evidence/{01..13}-*.log, test-deckcraft-*.log,
+    dependencies.tsv, git-pins.tsv, summary.txt, external-samples.tsv,
+    external-results.json, external/exports/*.exported.pptx,
+    lo-conversions.tsv, lo-run.log, lo-compare.tsv, lo/{original-odp,exported-odp}/*
+  references/nekooffice/.spike-deckcraft/{cargo-home,lo-ref}/** (ignored cache)
   apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/** (ignored build)

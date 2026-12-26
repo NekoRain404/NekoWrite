@@ -1,0 +1,95 @@
+fixture	group	check	pass	expected	actual
+animation-sound-embedded.pptx	lo-exported	slide_count	true	'1'	'1'
+animation-sound-embedded.pptx	lo-exported	hidden	true	'[]'	'[]'
+animation-sound-embedded.pptx	lo-exported	notes_text	true	"['']"	"['']"
+animation-sound-embedded.pptx	lo-exported	notes_nonempty_slides	true	'0'	'0'
+animation-sound-embedded.pptx	lo-exported	slide_text_equal	true	"['']"	"['']"
+animation-sound-embedded.pptx	lo-exported	slide_text_tokens_subset	true	'all Deckcraft tokens present'	'all present'
+animation-sound-embedded.pptx	lo-original-vs-exported	slide_count	true	'1'	'1'
+animation-sound-embedded.pptx	lo-original-vs-exported	hidden	true	'[]'	'[]'
+animation-sound-embedded.pptx	lo-original-vs-exported	notes_text	true	"['']"	"['']"
+animation-sound-embedded.pptx	lo-original-vs-exported	text_tokens_subset	true	'original LO tokens present in exported LO readback'	'all present'
+animation-sound-embedded.pptx	lo-original-vs-exported	slide_text_equal	true	"['']"	"['']"
+layout-clrmap-override.pptx	lo-exported	slide_count	true	'1'	'1'
+layout-clrmap-override.pptx	lo-exported	hidden	true	'[]'	'[]'
+layout-clrmap-override.pptx	lo-exported	notes_text	true	"['']"	"['']"
+layout-clrmap-override.pptx	lo-exported	notes_nonempty_slides	true	'0'	'0'
+layout-clrmap-override.pptx	lo-exported	slide_text_equal	true	"['bg1 fill + tx1 text tx1 fill + bg1 text bg2 fill + tx2 text accent1 accent2 Layout has clrMapOvr: bg1=dk1, tx1=lt1 (inverted colors)']"	"['bg1 fill + tx1 text tx1 fill + bg1 text bg2 fill + tx2 text accent1 accent2 Layout has clrMapOvr: bg1=dk1, tx1=lt1 (inverted colors)']"
+layout-clrmap-override.pptx	lo-exported	slide_text_tokens_subset	true	'all Deckcraft tokens present'	'all present'
+layout-clrmap-override.pptx	lo-original-vs-exported	slide_count	true	'1'	'1'
+layout-clrmap-override.pptx	lo-original-vs-exported	hidden	true	'[]'	'[]'
+layout-clrmap-override.pptx	lo-original-vs-exported	notes_text	true	"['']"	"['']"
+layout-clrmap-override.pptx	lo-original-vs-exported	text_tokens_subset	true	'original LO tokens present in exported LO readback'	'all present'
+layout-clrmap-override.pptx	lo-original-vs-exported	slide_text_equal	true	"['bg1 fill + tx1 text tx1 fill + bg1 text bg2 fill + tx2 text accent1 accent2 Layout has clrMapOvr: bg1=dk1, tx1=lt1 (inverted colors)']"	"['bg1 fill + tx1 text tx1 fill + bg1 text bg2 fill + tx2 text accent1 accent2 Layout has clrMapOvr: bg1=dk1, tx1=lt1 (inverted colors)']"
+ole.pptx	lo-exported	slide_count	true	'1'	'1'
+ole.pptx	lo-exported	hidden	true	'[]'	'[]'
+ole.pptx	lo-exported	notes_text	true	"['']"	"['']"
+ole.pptx	lo-exported	notes_nonempty_slides	true	'0'	'0'
+ole.pptx	lo-exported	slide_text_equal	true	"['']"	"['']"
+ole.pptx	lo-exported	slide_text_tokens_subset	true	'all Deckcraft tokens present'	'all present'
+ole.pptx	lo-original-vs-exported	slide_count	true	'1'	'1'
+ole.pptx	lo-original-vs-exported	hidden	true	'[]'	'[]'
+ole.pptx	lo-original-vs-exported	notes_text	true	"['']"	"['']"
+ole.pptx	lo-original-vs-exported	text_tokens_subset	true	'original LO tokens present in exported LO readback'	'all present'
+ole.pptx	lo-original-vs-exported	slide_text_equal	true	"['']"	"['']"
+tdf141704.pptx	lo-exported	slide_count	true	'7'	'7'
+tdf141704.pptx	lo-exported	hidden	true	'[]'	'[]'
+tdf141704.pptx	lo-exported	notes_text	true	"['', '', '', '', '', '', '']"	"['', '', '', '', '', '', '']"
+tdf141704.pptx	lo-exported	notes_nonempty_slides	true	'0'	'0'
+tdf141704.pptx	lo-exported	slide_text_equal	true	"['Go to the last slide', 'Go to the next slide', 'Go to the previous slide', 'http://www.example.com', 'Go to the „End Show” slide', 'End Show', 'Go to the first slide']"	"['Go to the last slide', 'Go to the next slide', 'Go to the previous slide', 'http://www.example.com', 'Go to the „End Show” slide', 'End Show', 'Go to the first slide']"
+tdf141704.pptx	lo-exported	slide_text_tokens_subset	true	'all Deckcraft tokens present'	'all present'
+tdf141704.pptx	lo-original-vs-exported	slide_count	true	'7'	'7'
+tdf141704.pptx	lo-original-vs-exported	hidden	true	'[]'	'[]'
+tdf141704.pptx	lo-original-vs-exported	notes_text	true	"['', '', '', '', '', '', '']"	"['', '', '', '', '', '', '']"
+tdf141704.pptx	lo-original-vs-exported	text_tokens_subset	true	'original LO tokens present in exported LO readback'	'all present'
+tdf141704.pptx	lo-original-vs-exported	slide_text_equal	true	"['Go to the last slide', 'Go to the next slide', 'Go to the previous slide', 'http://www.example.com', 'Go to the „End Show” slide', 'End Show', 'Go to the first slide']"	"['Go to the last slide', 'Go to the next slide', 'Go to the previous slide', 'http://www.example.com', 'Go to the „End Show” slide', 'End Show', 'Go to the first slide']"
+tdf146223.pptx	lo-exported	slide_count	true	'2'	'2'
+tdf146223.pptx	lo-exported	hidden	true	'[]'	'[]'
+tdf146223.pptx	lo-exported	notes_text	true	"['', '']"	"['', '']"
+tdf146223.pptx	lo-exported	notes_nonempty_slides	true	'0'	'0'
+tdf146223.pptx	lo-exported	slide_text_equal	true	"['Title Bullet Point 1 Bullet Point 2', '']"	"['Title Bullet Point 1 Bullet Point 2', '']"
+tdf146223.pptx	lo-exported	slide_text_tokens_subset	true	'all Deckcraft tokens present'	'all present'
+tdf146223.pptx	lo-original-vs-exported	slide_count	true	'2'	'2'
+tdf146223.pptx	lo-original-vs-exported	hidden	true	'[]'	'[]'
+tdf146223.pptx	lo-original-vs-exported	notes_text	false	"['<number>', '']"	"['', '']"
+tdf146223.pptx	lo-original-vs-exported	text_tokens_subset	true	'original LO tokens present in exported LO readback'	'all present'
+tdf146223.pptx	lo-original-vs-exported	slide_text_equal	true	"['Title Bullet Point 1 Bullet Point 2', '']"	"['Title Bullet Point 1 Bullet Point 2', '']"
+tdf149865.pptx	lo-exported	slide_count	true	'1'	'1'
+tdf149865.pptx	lo-exported	hidden	true	'[]'	'[]'
+tdf149865.pptx	lo-exported	notes_text	true	"['']"	"['']"
+tdf149865.pptx	lo-exported	notes_nonempty_slides	true	'0'	'0'
+tdf149865.pptx	lo-exported	slide_text_equal	true	"['Delta Next Available As required']"	"['Delta Next Available As required']"
+tdf149865.pptx	lo-exported	slide_text_tokens_subset	true	'all Deckcraft tokens present'	'all present'
+tdf149865.pptx	lo-original-vs-exported	slide_count	true	'1'	'1'
+tdf149865.pptx	lo-original-vs-exported	hidden	true	'[]'	'[]'
+tdf149865.pptx	lo-original-vs-exported	notes_text	false	"['<number>']"	"['']"
+tdf149865.pptx	lo-original-vs-exported	text_tokens_subset	true	'original LO tokens present in exported LO readback'	'all present'
+tdf149865.pptx	lo-original-vs-exported	slide_text_equal	true	"['Delta Next Available As required']"	"['Delta Next Available As required']"
+tdf169694.pptx	lo-exported	slide_count	true	'1'	'1'
+tdf169694.pptx	lo-exported	hidden	true	'[]'	'[]'
+tdf169694.pptx	lo-exported	notes_text	true	"['']"	"['']"
+tdf169694.pptx	lo-exported	notes_nonempty_slides	true	'0'	'0'
+tdf169694.pptx	lo-exported	slide_text_equal	true	"['']"	"['']"
+tdf169694.pptx	lo-exported	slide_text_tokens_subset	true	'all Deckcraft tokens present'	'all present'
+tdf169694.pptx	lo-original-vs-exported	slide_count	true	'1'	'1'
+tdf169694.pptx	lo-original-vs-exported	hidden	true	'[]'	'[]'
+tdf169694.pptx	lo-original-vs-exported	notes_text	true	"['']"	"['']"
+tdf169694.pptx	lo-original-vs-exported	text_tokens_subset	true	'original LO tokens present in exported LO readback'	'all present'
+tdf169694.pptx	lo-original-vs-exported	slide_text_equal	true	"['']"	"['']"
+tdfpictureplaceholder.pptx	lo-exported	slide_count	true	'1'	'1'
+tdfpictureplaceholder.pptx	lo-exported	hidden	true	'[]'	'[]'
+tdfpictureplaceholder.pptx	lo-exported	notes_text	true	"['']"	"['']"
+tdfpictureplaceholder.pptx	lo-exported	notes_nonempty_slides	true	'0'	'0'
+tdfpictureplaceholder.pptx	lo-exported	slide_text_equal	true	"['']"	"['']"
+tdfpictureplaceholder.pptx	lo-exported	slide_text_tokens_subset	true	'all Deckcraft tokens present'	'all present'
+tdfpictureplaceholder.pptx	lo-original-vs-exported	slide_count	true	'1'	'1'
+tdfpictureplaceholder.pptx	lo-original-vs-exported	hidden	true	'[]'	'[]'
+tdfpictureplaceholder.pptx	lo-original-vs-exported	notes_text	true	"['']"	"['']"
+tdfpictureplaceholder.pptx	lo-original-vs-exported	text_tokens_subset	true	'original LO tokens present in exported LO readback'	'all present'
+tdfpictureplaceholder.pptx	lo-original-vs-exported	slide_text_equal	true	"['']"	"['']"
+generated-hidden-notes.pptx	lo-exported	slide_count	true	'3'	'3'
+generated-hidden-notes.pptx	lo-exported	hidden	true	'[0]'	'[0]'
+generated-hidden-notes.pptx	lo-exported	notes_text	true	"['Hidden slide notes second line', 'Visible notes', '']"	"['Hidden slide notes second line', 'Visible notes', '']"
+generated-hidden-notes.pptx	lo-exported	notes_nonempty_slides	true	'2'	'2'
+generated-hidden-notes.pptx	lo-exported	slide_text_equal	true	"['Hidden title Hidden subtitle', 'Visible title Visible body text second bullet', 'Empty notes slide']"	"['Hidden title Hidden subtitle', 'Visible title Visible body text second bullet', 'Empty notes slide']"
+generated-hidden-notes.pptx	lo-exported	slide_text_tokens_subset	true	'all Deckcraft tokens present'	'all present'
