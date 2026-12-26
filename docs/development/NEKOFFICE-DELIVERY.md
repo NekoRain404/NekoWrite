@@ -9352,7 +9352,698 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 本提案只冻结一个 **真实主窗口可达的 Note MD/MDX PDF 文本版面导出/预览/已导出副本打印**首片：它提供真实页面图像预览、真实 PDF 文件创建、真实的 `PrintServicePort` 调用路径和分阶段失败/取消/并发/陈旧处理；它不是 PDF/Draw 会话、不是多格式导出、不是 E-57/E-67/E-68 完成。主审决定 1–5 已写入；仍需非作者设计复审、依赖直接边 HOLD 批准、实现、非作者代码复审与 Wayland/X11 真窗证据；没有 fresh 输出不得声称完成。
 
 
+### NKO-010/301 · Slides 只读 PPTX 预览首片（冻结卡 v1；设计复审 GO + round-12 确认；未实现）
+
+> 冻自 `apps/desktop/src-tauri/target/nko-slides-design/proposal.md`（680 行）；review-1..8 多轮 NO-GO → 第 10 轮 GO → 第 11 轮 P2 收口（`04aac2f`）→ 第 12 轮聚焦确认 GO；含主审决定（NKO-010 窄范围部分 GO、§3.9 窄例外 + isolated fonts、`80_slides.ids`、`message_keys_tex.rs` 搬移前提、vendored/pinned 方案 HOLD）。未实现；依赖 vendored/pinned 位置、四项 patch 与 `Cargo.lock` 变更实施前需主审批准；字体真窗 `/proc/fd` 与 0555/0444 只读 fixture 仍是实施前 gate；不完成 NKO-010/301/120/116。
+
+- 日期：2026-12-26
+- 状态：**冻结卡 v1（设计复审 GO、P2 收口、round-12 确认 GO）；未实现；实施 HOLD（依赖落盘/patch 批准、字体真窗 gate）**。
+- 修订：review-1..8 多轮 NO-GO → 第 10 轮 GO → 第 11 轮 P2 收口 → 第 12 轮确认；修订记录见本卡 §12。
+- 边界：冻结卡已按主审裁定回填；未实现，不宣称完成 NKO-010/301/120/116。
+- 定位：NKO-010 的**只读 PPTX 子集证据** + NKO-301 的一个**主窗口可达、无写回**的纵切；不宣称完成 NKO-010 或 NKO-301。
+
+## 0. 结论先行
+
+**完整 NKO-301 仍阻塞；但一个真正的只读 PPTX 预览纵切在技术上可做，且可以只依赖 Deckcraft 已证实的 PPTX 导入与 CPU 渲染能力，不依赖 LOK/116/120。** 它必须明确排除编辑、保存、ODP、放映（全屏/E-08）、媒体（E-69）、PDF 导出/打印和公式。
+
+本片一句话：
+
+> 从真实主窗口 Home 打开一个用户选择的本地 `.pptx`，在主窗口共享标签中只读查看：显示当前页渲染图、页码/总数、上一页/下一页、隐藏页标记和只读演讲者备注；不写盘、不修改原文件、不提供保存或全屏放映。
+
+**主审决定已回填（2026-12-26，原 §0 开放问题均标为已决定）：**
+
+1. **NKO-010 窄范围部分 GO（已批准）**：批准固定版本 Deckcraft 的 `deckcraft-pptx/model/render` 仅作只读 PPTX 导入/静态 CPU 渲染；不启用 writer/export、ODP、engine/MCP/egui、媒体、全屏放映；不宣称 NKO-010/301 完成。该部分门可撤销，不能外推为全量 NKO-010 取舍。
+2. **§3.9 安全边界窄例外（已批准；review-3 字体策略更新）**：接受只读、无写、纯 Rust parser/renderer 在应用进程 `blocking` 线程处理用户显式选择的文件；必须做到无宏/无外部关系/无网络/无子进程/无临时文件写、严格 16 MiB 等输入/条目/形状/文本上限、`catch_unwind` 捕获 panic 转显式错误、不写盘。**主审原按选项 2 允许渲染器只读查询宿主字体/fontconfig；review-3 probe 在只读 cache fixture 下发现 libfontconfig 发出 `O_RDWR` 缓存尝试，因此 `deckcraft-isolated-fonts.diff` 改用 isolated catalog + 纯 Rust `craft-font-catalog` 只读扫描宿主字体/fontconfig XML/font store（`FontEnv::from_process()`、`with_font_service(false)`），不加载 fontique/libfontconfig service、无写；只读 fixture probe strace 1330 `openat` 全 `O_RDONLY`；真窗 strace/fd 仍为冻结前 gate。** **这不是 §3.9 隔离，不宣称 NKO-120/E-69；完整产品化前必须迁移到独立预览 worker sandbox；不得把 worker 线程当隔离。**
+3. **依赖版本与形态（已定，实施 HOLD）**：固定 `cf4aeb02` + craft-libs `c7f3ca30`，采用 vendored/pinned 方案，**不得 path 到 `references/`**；`xlsx-rowcol` 不适用于本片，不纳入固定清单；为满足 P1-1/P1-2，采用已记录的 vendored patch（render fallible 入口、严格 preview limits/model budgets/import report）；patch 来源、文件、SHA 与验证按既有 vendored patch 模式记录。**实施前 HOLD，待主审批准具体 vendored/pinned 落盘、patch 与锁变更。**
+4. **本地化 slice 前缀（已定）**：使用 `80_slides.ids` 与 `tests/fixtures/slice_baselines/80_slides.ids.txt`；已分配前缀为 `20_engine_startup/30_tex_compile/40_agent/50_lok_worker/60_writer/70_sheets`，不得复用。
+5. **`message_keys.rs` 预算（已接受为前提）**：把既有 TeX/TexProject key 分支纯搬移到 `message_keys_tex.rs`；不得改变现有 key/字符串/行为与现有测试，搬移后两者均满足行预算。
+
+**review-2～review-8、第 10 轮 GO 收口隔离 patch 证据已落盘**：`apps/desktop/src-tauri/target/nko-slides-design/patches/{deckcraft-render-fallible.diff,craft-libs-preview-limits.diff,deckcraft-preview-limits.diff,deckcraft-isolated-fonts.diff,manifest.tsv}` 与 `spikes/nekooffice-deckcraft/patched-slides-preview/`（含 `evidence/commands.txt` 与 font strace 证据）；见 §11.1。仍为候选卡，待复审通过后才可冻结/实施。
+
+## 1. 已读证据与复用边界
+
+### 1.1 计划与执行记录
+
+- NKO-010：`docs/development/NEKOFFICE-0.1-PLAN.md:912`，固定消费方 rev，PPTX/ODP 缺口、命中、放映；不启用未过门后端。
+- NKO-301：`NEKOFFICE-0.1-PLAN.md:956`，依赖 `010 取舍,101,116,119`；本片只覆盖其中“只读查看”的最小子集，不覆盖编辑、保存、排序、备注编辑、ODP、放映、媒体、PDF export API。
+- E-08：`NEKOFFICE-0.1-PLAN.md:1162`（200 页演示与单屏放映：缩略图滚动、首页/当前页进入全屏、键盘/点击翻页、隐藏页、备注不显示、Esc 和焦点恢复）。本片**不宣称 E-08**。
+- E-69：`NEKOFFICE-0.1-PLAN.md:1223`（离线嵌入音视频播放与隔离）。本片不播放音频/视频，不处理媒体。
+- NKO-010 最新证据：
+  - 固定版本与离线构建：`NEKOFFICE-DELIVERY.md:11004-11009`。Deckcraft `cf4aeb02a34afd3d2a900f551ec5d454497c9920`（HEAD）、craft-libs `c7f3ca30aba60683533097983e3a3a18eace6348`；workspace 测试 `1879 passed/0 failed/1 ignored`，probe `32 PASS/0 FAIL`；PPTX 文本/备注/隐藏页/命中/复制移动删除撤销已测；**ODP 无实现，未知部件静默丢弃**；渲染/放映/真窗/E-08/119/120/116 未验。
+  - 外部真实样本：`NEKOFFICE-DELIVERY.md:10997-11002`：8/8 真实 PPTX 导入/validate/导出/模型级 reimport；3/3 ODP 无导入路径；发现音频/notes 字段/VML/路径丢失；已记录无真实 PowerPoint 重开。
+  - `2ff5461` 修复验证：`NEKOFFICE-DELIVERY.md:9024-9029`：D2 notes 页码、D1 timing 音频、D9 ODP 明确拒绝；仍开放 D3 VML、D6 未知/二进制 OPC、D7 OLE 路径、D8 JPEG 扩展名；ODP 无实现；渲染/放映/E-08/媒体/E-69/116 均未验。**本片不写回文件，因此 D1/D2 的写入回读修复不构成本片运行时依赖；D9 的明确 ODP 拒绝语义由产品 wrapper 保留。**
+- LOK/生产阻塞：`NEKOFFICE-DELIVERY.md:6913-6919,7626-7629` 记录 NKO-120 rev5 设计未实现、`ProductionUnlock` 仍 BLOCKED；`NEKOFFICE-0.1-PLAN.md:938,942` 要求 NKO-116 等 NKO-120 隔离资格。当前没有 `C/lok` / `C/lok-view` 产品实现，故编辑/保存、LOK 渲染、放映和 PDF 导出不能用。
+- 平台：`crates/nekooffice-platform/src/lib.rs:1-10,120-144` 仍是 Linux-only adapter；`host.rs` 只有窗口初始配置；`print_service.rs` 只接收**已导出** PDF。没有 NKO-301 需要的全屏端口或 media playback 端口。NSH 0.10.1 的 `WindowRef::set_mode(WindowMode::FullScreen)` 原始 API 存在，但当前没有经过 NKO-119 reviewer/真窗验证的端口，不能越权当作 119 已完成。
+- NKO-101/125：现有 `apps/nekooffice/src` 已有共享标签、Home、文件选择器和只读内存打开模式，但 NKO-101 只有多个切片、NKO-125 尚未实现；本片不修改 NKO-125，不实现导出/打印。
+
+### 1.2 当前 app 可复用的结构
+
+- `crates/nekooffice-docs/src/document.rs:82-143` 已有 `DocumentKind::Slide` / `DocumentFormat::Slide`；`workspace.rs:181-203` 的 `new_document` 允许创建 `Slide` 标签。因此不需要先改文档会话公共类型。
+- `apps/nekooffice/src/note/note_session.rs` 用 `Workspace` 管标签、当前视图、关闭轮次；Note 与 TeX 分别用 `tabs` / `tex_tabs` 映射（同文件 `:50-57`）。共享标签条在 `note/note_tabs.rs`，Home 操作区在 `note/open_flow_view.rs`，文本/文件选择器流程在 `note/open_flow.rs` / `note/open_disk/flow.rs`，可作为本片只读内存打开的模板。
+- `apps/nekooffice/src/note/note_editor.rs` 的 `document_panel` 按 `active_doc` / `active_tex` 分支；本片增加第三个 `active_slide` 分支即可复用窗口、标签条和共享关闭路径。
+- NSH 0.10.1 的 `ImageSrc::rgba(width, height, pixels)` 可直接显示 straight RGBA 帧（`nsh-core` 源码 `element/asset.rs`）；Deckcraft `render_slide` 返回 premultiplied RGBA `Image`（`references/nekooffice/deckcraft/crates/render/src/raster.rs:8-24`），适配层需 `to_straight()` 后传入。无需 WebView、PNG 编解码或临时文件。
+- 现有文件选择器只把用户选中的字节交给 app（`nsh_core::element::pick_files` / `PickedFile`）；本片只需 `.pptx` 字节，不新增文件路径读取端口，不接触 `references/nekooffice` 构建输入。**app 输入字节仍只来自 picker；review-3 起预览渲染使用 isolated catalog + 纯 Rust `craft-font-catalog` 只读字体/fontconfig 扫描（不调用 fontique/libfontconfig service）。**
+
+### 1.3 Deckcraft 复用范围
+
+采用固定上游 crates（由依赖 owner 按主审决定落盘；具体 vendored/pinned 位置与锁变更实施前 HOLD，待主审批准）：
+
+- `deckcraft-pptx`（reader、`sniff`、`is_encrypted`、`import`）
+- `deckcraft-model`（`Presentation` / `Slide` / `TextBody` / `hidden` / `notes`）
+- `deckcraft-render`（`render_slide`、`RenderOpts`）
+- `zip = "=3.0.0"`（只用于产品 wrapper 自身的 ODP/容器预检；与固定 Deckcraft 锁中的版本一致）
+
+不引入 `deckcraft-engine`、`deckcraft-ui-egui`、`deckcraft-mcp`、`deckcraft-pdf`、`deckcraft-format`、egui/winit 或 Deckcraft 写回通道。所有引用必须来自固定 `cf4aeb02` + craft-libs `c7f3ca30` 的产品内 vendored/pinned 副本，**不得把 `references/nekooffice/...` 作为 Cargo path 依赖**。`xlsx-rowcol` 不适用于本片，不纳入依赖清单。**P1-1/P1-2 所需的最小 vendored patch（见 §3.1/§6，另行记录来源 commit、patch 文件、SHA 与验证后才能落盘）：**
+
+- `deckcraft-render-fallible.diff`：在 `deckcraft-render` 增加 per-call fallible 入口 `try_render_slide`/`try_render_slide_drawn`（panic 返回 `Err(RenderPanic)`），旧 `render_slide` 保持兼容；配 dev-only panic 注入 feature。
+- `craft-libs-preview-limits.diff` + `deckcraft-preview-limits.diff`：让 OPC/解压与模型预算在**关系图实际枚举、模型构造前**按 `PreviewLimits` 强制生效；严格拒绝 traversal/非 UTF-8/empty/overlap/损坏 entry 与 external relationship；非标准关系路径拒绝；只打开一次 `Package`；保留 `import_report`/lost slides/warnings 信息。
+- `deckcraft-isolated-fonts.diff`：review-3 将 `FontDb::global()` 改为 isolated catalog + 纯 Rust `craft-font-catalog` 只读宿主字体/fontconfig 扫描（`FontEnv::from_process()`、`with_font_service(false)`，不加载 fontique/libfontconfig service，无写）；原选项 2 因只读 cache fixture 下出现 libfontconfig `O_RDWR` 尝试而弃用。
+
+任何新增/扩大 patch 必须另行记录来源、范围与验证后再审批。本片只调用 reader/render；不会调用 `deckcraft_pptx::export`。
+
+**隔离证据（review-2/review-3）**：实际 patch 与 `manifest.tsv` 位于 `apps/desktop/src-tauri/target/nko-slides-design/patches/`（副本在 `spikes/nekooffice-deckcraft/patched-slides-preview/patches/`）；从 `git archive cf4aeb02`/`c7f3ca30` 重建、应用四项 patch、局部路径改写与离线测试脚本在 `spikes/nekooffice-deckcraft/patched-slides-preview/rebuild-preview-spike.sh`；测试 probe 为 `spikes/nekooffice-deckcraft/patched-slides-preview/probe/`；命令/退出码在 `.../evidence/commands.txt`，详见 §11.1。未改 `references/nekooffice` 工作树或 git 元数据。
+
+## 2. 本片范围：唯一用户行为
+
+**从真实主窗口 Home 点击 `Open PPTX (read-only preview)…`，经系统单文件选择器读取一个 `.pptx`；成功后在主窗口共享标签条创建一个只读预览标签。标签内显示：**
+
+1. `Read-only preview` 徽标；
+2. 当前页的静态渲染图；
+3. `Slide {current} of {total}`（当前页/总页数）；
+4. `Previous` / `Next` 按钮（首尾禁用，含隐藏页也按页序遍历）；
+5. 当前页为隐藏页时显示 `Hidden slide` 标记；
+6. `Speaker notes (read-only text)` 区域显示当前页的演讲者备注文本；无备注显示 `No speaker notes on this slide.`；**仅文本抽取，不保证 Notes Page 格式/图片/备注母版**；
+7. 渲染中显示 `Rendering slide…`；渲染失败显示 `This slide could not be rendered; the presentation is unchanged.`。
+
+**明确不包含：**
+
+- 编辑、文本/对象操作、拖动、排序、增删复制页、撤销/重做；
+- 保存、另存、保存历史、覆盖原文件、导出 PDF、打印、打印设置；
+- 全屏放映、隐藏页跳过、Esc 退出/焦点恢复验证（E-08 仍阻塞于 NKO-119 端口与真窗证据）；本片只是查看器，**不要**把查看器命名或表现为“放映”；
+- ODP 读取或写入（明确拒绝并提示另存为 `.pptx`）；
+- 音频/视频播放、动画/切换播放、媒体解码/隔离（E-69/120）；
+- 备注编辑、母版/版式编辑、公式、表格/图表编辑；
+- 缩略图生成/滚动（本片无缩略图，下一片可另行评估）；
+- Agent/结构化工具（NKO-302）、兼容回归（NKO-303）、公式（NKO-304）。
+
+**命名与官方行为对照**：本片是 **Read-only preview（只读预览）**，不是 Microsoft PowerPoint 的 **Reading View**、**Slideshow** 或 **Protected View**，也不得使用这些名称或暗示放映行为。隐藏幻灯片仍在文件中并显示 `Hidden slide`；Normal/Slide Sorter 也显示隐藏标记，而正式 Slide Show 跳过隐藏页，本片不做跳过。`SlideNotes` **只是文本抽取**（`Slide::notes_text()`），不保证 Notes Page 的富文本格式、图片/图表、备注占位符或 Notes Master；本片固定显示只读 `Speaker notes` 面板属于只读正常查看/备注页文本行为，不是放映。加密或需修复的 PPTX **fail-closed**：不弹密码、不提供解密、不提供 Office 的 `Open and Repair`；错误不是 Protected View，也不是完整 PowerPoint 修复流程。Print Notes Pages、全屏放映、Protected View/§3.9 隔离仍明确排除。
+
+| 官方参考（访问日期 2026-12-26） | 用途 |
+|---|---|
+| https://support.microsoft.com/en-us/powerpoint/hide-or-show-a-slide | 隐藏页保留、Normal/Slide Sorter 显示标记、Slideshow 跳过 |
+| https://support.microsoft.com/en-us/powerpoint/training/choose-the-right-view-for-the-task-in-powerpoint | 区分 Normal / Reading View / Slide Show 等视图 |
+| https://support.microsoft.com/en-us/powerpoint/print-speaker-notes | 备注页/打印 Notes Pages 与备注内容边界（本片不做 Notes Page/打印） |
+| https://support.microsoft.com/en-us/office/collab-files/what-is-protected-view | 本片不是 Protected View |
+| https://support.microsoft.com/en-us/word/open-a-document-after-a-file-corruption-error | 本片不提供 Open and Repair（引作官方修复流对照） |
+
+## 3. 数据、API 与状态机
+
+### 3.1 新产品 crate：`crates/nekooffice-slides`
+
+不把 Deckcraft 类型暴露到 app；下层固定版本可通过依赖升级单独复验。公开 API 草案：
+
+```rust
+// P1-2: vendored patch deckcraft-pptx 公开的实际类型（产品 wrapper 不重定义字段）
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PreviewLimits {
+    pub max_input_bytes: u64,          // 16 MiB
+    pub max_entries: usize,            // 2048
+    pub max_part_bytes: u64,           // 32 MiB
+    pub max_total_bytes: u64,          // 64 MiB
+    pub max_work_bytes: u64,           // 64 MiB
+    pub max_slides: usize,             // 1000
+    pub max_shapes_per_slide: usize,   // 1000
+    pub max_shapes_total: usize,       // 20_000
+    pub max_text_bytes_per_slide: usize, // 256 KiB
+    pub max_text_bytes_total: usize,   // 2 MiB
+    pub max_media_bytes: u64,          // 16 MiB
+    pub max_chart_points: usize,       // 50_000
+    pub max_chart_decode_bytes: usize, // 8 MiB
+    pub max_diagram_decode_bytes: usize, // 8 MiB (review-8)
+    pub max_kept_parts: usize,         // 128
+    pub max_kept_total_bytes: usize,   // 2 MiB
+    pub max_tag_bytes: usize,          // 256 KiB
+    pub max_embedded_fonts: usize,     // 8
+    pub max_embedded_font_bytes: usize, // 8 MiB
+    pub max_raw_bytes: usize,          // 4 MiB (review-4)
+}
+impl PreviewLimits { pub const fn strict() -> Self; }
+pub struct PreviewImport {
+    pub presentation: deckcraft_model::Presentation,
+    pub lost_slides: Vec<String>,
+    pub warnings: Vec<String>,
+}
+pub fn import_preview_report(bytes: &[u8], limits: &PreviewLimits) -> Result<PreviewImport, PptxError>;
+
+pub const MAX_PREVIEW_PPTX_BYTES: u64 = 16 * 1024 * 1024;
+pub const MAX_PREVIEW_EDGE: u32 = 2048;
+pub const MAX_PREVIEW_PIXELS: u64 = 2048 * 2048;
+pub const PREVIEW_SCALE_MAX: f64 = 1.5;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PptxOpenError {
+    Empty,
+    TooLarge { actual: u64, limit: u64 },
+    OdpUnsupported,
+    Encrypted,
+    NotPptx,
+    Malformed,
+    Unsupported,
+    NoSlides,
+    ResourceLimit,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SlideRenderError {
+    OutOfRange { index: usize, count: usize },
+    InvalidSlideSize,
+    BitmapTooLarge { width: u32, height: u32 },
+    InvalidBitmap,
+    RendererPanicked,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SlideSummary {
+    pub index: usize,
+    pub hidden: bool,
+    pub has_notes_slide: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PresentationSummary {
+    pub slides: Vec<SlideSummary>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SlideNotes {
+    pub text: String,
+    pub has_notes_slide: bool,
+}
+
+#[derive(Clone)]
+pub struct SlideFrame {
+    width: u32,
+    height: u32,
+    // straight (not premultiplied) RGBA8, rows top-down, shared for NSH ImageSrc
+    pixels: std::sync::Arc<[u8]>,
+}
+
+impl SlideFrame {
+    pub fn width(&self) -> u32;
+    pub fn height(&self) -> u32;
+    // Arc<[u8]> 是 'static + Send + Sync，可直接传给 NSH ImageSrc::rgba；不复制
+    pub fn pixels_arc(&self) -> std::sync::Arc<[u8]>;
+    pub fn pixels(&self) -> &[u8]; // 仅供测试/校验；view 使用 pixels_arc
+}
+
+pub struct LoadedPptx { /* private deck/summary */ }
+
+impl LoadedPptx {
+    pub fn load(bytes: &[u8]) -> Result<Self, PptxOpenError>;
+    pub fn summary(&self) -> PresentationSummary;
+    pub fn slide_notes(&self, index: usize) -> Option<SlideNotes>;
+    pub fn render_slide(&self, index: usize) -> Result<SlideFrame, SlideRenderError>;
+}
+```
+
+补充约定：
+
+- `LoadedPptx` 不实现 `Clone` 以避免大对象误拷贝；**冻结架构为 `Arc<LoadedPptx>`**：源码审计确认 `Presentation` 由 `Arc`/`Vec`/`String`/`Arc<Vec<u8>>` 等 Send+Sync 组成（无生产 `Rc`/`RefCell`），`deckcraft-render` 的 `RENDERER`、glyph cache、text passes 都是线程局部，`FontDb::global()` 使用进程级锁；`nekooffice-slides` 必须加入编译期 `assert_send_sync::<LoadedPptx>()`/`Presentation` 测试。若在固定 patched 源码上该断言失败，本片立即阻塞并回报主审，不在实现期改走专用渲染线程的二选一（如需专用线程须重新设计/复审）。
+- `SlideNotes` 的 `text` 来自 `Slide::notes_text()`；`has_notes_slide` 来自 `Slide::has_notes_slide`，允许“存在备注页但文本为空”的显示差异。
+- `nekooffice-slides` 不依赖 NSH：由 app `slides/view.rs` 用 `ImageSrc::rgba(width, height, frame.pixels_arc())` 构造图像源（无多余 clone）；**冻结不变量：`width > 0 && height > 0 && pixels_arc().len() == width * height * 4`**，`SlideFrame` 构造/E2E 测试必须证明该不变量且 `Arc::ptr_eq` 共享同一 buffer（无每帧 Vec 拷贝）。`SlideFrame` 字节必须 straight RGBA。
+- `render_slide` 计算 `scale = min(PREVIEW_SCALE_MAX, MAX_PREVIEW_EDGE / max(slide_w, slide_h))`；合法性检查 `slide_w/h` 为有限正数；输出宽高至少 1，且 `w*h <= MAX_PREVIEW_PIXELS`；使用 `RenderOpts { scale, edit: false, threads: 0, ..Default::default() }`。不播放动画；只画静态帧；GIF 取首帧。
+- **P1-1（renderer 吞 panic，实际 patch 已落盘）**：`deckcraft-render-fallible.diff` 增加 `#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct RenderPanic { pub slide_index: usize }`、`pub fn try_render_slide(pres,index,opts) -> Result<Image, RenderPanic>`、`pub fn try_render_slide_drawn(pres,index,opts) -> Result<(Image, Rect), RenderPanic>`；在原有 `catch_unwind` 边界捕获 panic 时返回 `Err(RenderPanic{slide_index:index})`、重置 `RENDERER`，不再生成空白 `Image`；旧 `render_slide`/`render_slide_drawn` 仅作为兼容 wrapper 保留，不进入产品路径。`Cargo.toml` 增加默认关闭的 dev/test `panic-injection` feature + `inject_panic_for_test()`；probe 测试 `render_panic_is_returned_as_err_not_blank_success` 调用注入后断言 `Err(RenderPanic{slide_index:0})`、下一次渲染恢复 Ok。wrapper 映射 `RenderPanic` → `SlideRenderError::RendererPanicked` → `SlideRenderFailed`，**不得显示空白图作为成功**。
+- **P1-2（严格上限在关系图/解压生效，实际 patch 已落盘）**：实际调用 `deckcraft_pptx::import_preview_report(bytes, &PreviewLimits::strict())`（内部 `PreviewImport` 返回 `presentation/lost_slides/warnings`）。`deckcraft-preview-limits.diff` 的 `preview.rs` 先按 `PreviewLimits` 构造 `craft_opc::Limits { max_entries, max_part, max_total, max_work, Oversized::Refuse }` 并调用 `craft_pptx::Package::open_with_limits(bytes, &opc)` **只打开/解压一次**；随后把同一 `Package`（含 `ContentTypes`）与 `ModelLimits` 传给 `craft_pptx::import_preview_from_package(pkg, &DeckDefaults, &model)`。该函数先执行 `preview_limits::audit(&pkg, &model)`，再调用 `read::import_report_from_package(pkg, defaults)` 解析**同一已打开 package**，不再第二次 `Package::open`，因此一次导入的 `max_total`/`max_work` 不被重置或翻倍（probe `near_total_limit_is_decompressed_once` 用接近 64MiB 解压量 + `craft-opc` probe-only counter 证明只计一次）。`craft-libs-preview-limits.diff`：`craft-opc::Package::open` 在 `Oversized::Refuse` 时先跑 `craft_zip::preflight`（拒绝伪造/歧义 central directory），拒绝 duplicate entry；严格模式显式拒绝 `has_traversal_component()` 与所有 `virtual_entry_name == None`（遍历、绝对/盘符前缀、空名、非 UTF-8 均 `UnsafePackage`），并把 `has_overlapping_files()` 的 `Err` 通过 `zip_error` 传播（不再 `unwrap_or(false)`）；任何 skipped/damaged entry 返回 `UnreadablePart`。`lost_slides` 非空→`Malformed`；任何 `warnings` 非空（当前上游唯一 `imp.warn` 路径是 table over `MAX_CELLS`、发生行截断）→`Unsupported`，均不打开部分预览；不静默接受 log-and-ignore。完整内部修改点见 §11.1/manifest。
+- **P1-2 模型预算覆盖（关系图实际枚举 + review-4 语义/原始字节补齐）**：`PreviewLimits` 完整字段（slides/shapes/text/media/chart points/decode bytes/kept parts+bytes/tags/embedded fonts count+bytes/**raw bytes**）映射为 `craft_pptx::ModelLimits`。`preview_limits::audit` 在构造任何 Deckcraft/craft Presentation 模型前，从 root/presentation relationship 图**按关系角色**实际枚举并解析：slides（`sldIdLst` r:id → slide relationship；**relationship 缺失直接 `Malformed`，不再静默跳过**）、masters/layouts（`sldMasterIdLst`/`slideLayout`）、notes/notes master/handout master、slides 内 chart `r:id` 目标、image/audio/video/media/model3d/OLE/package、embeddedFontLst 的 font、custDataLst 的 tags、diagram/vml/theme、kept parts（root/presentation customXml/classificationlabels/custom-properties 及其子关系与 chart sidecar），以及 parser 实际读取的 `tableStyles/viewProps/presProps/core-properties/extended-properties/commentAuthors/authors/comments/thumbnail` 等 XML metadata part（逐个检查其自身 relationships，**任何 external 均 `Unsupported`**）。**不再按 `ppt/slides/`、`ppt/charts/`、`ppt/media/`、`ppt/tags/`、`ppt/fonts/` 等路径前缀猜测类型**：角色由 relationship/XML 引用决定，再由角色允许目录作白名单校验；任何关系目标落在允许目录之外（如 `ppt/custom/slide1.xml`、`custom/slide1.xml`、`ppt/custom/chart1.xml`、非标准 media/font/tag/kept）在模型构造前直接返回 `Malformed`/`Limit`。计数规则：chart 每个标准 cache（`strCache`/`numCache`/`strLit`/`numLit`）及 `cx:lvl`（属性或子 `ptCount`）按 parser 真实语义 `max(ptCount, max(pt.idx)+1)` 求和（数字经 `to_u32_lossy`，接受分数/空白；**每个 `<pt>` 缺失/非法 `idx` 按 `unwrap_or(0)+1` 计 1 slot，不再 filter_map 丢弃**），再加图表自身 1 slot；**`strings_capped` 的直接 `<c:v>` 回退**（`tx`/`cat`/`xVal`/`val`/`yVal`/`bubbleSize`/`plus`/`minus` 无 cache 时每个直接 `<c:v>` 计 1 slot；51 组×1000 series 的 `<c:val><c:v>` 即 51k）；每个 chart 引用的 decode bytes；**`ModelLimits.max_chart_points/max_chart_decode_bytes` 同时传入 parser 作为 authoritative 纵深防线**（`read::import_report_from_package_with_chart_limits` → `Imp.chart_points_cap`/`chart_decode_bytes_cap`/`strict_chart_limits`；`frame_chart` 超限记录 `limit_error` 并最终返回 `Error::Limit`，另有公开 `import_report_from_package_with_chart_limits` 供直接低值验证）；media/embeddings 唯一部件字节；tags part 字节+复制 pair 成本；embedded font 部件/字节；kept parts 数量/字节；chart sidecar 按 `part_bytes/rel_bytes` 复刻计费（含 chart 自身 `.rels` 字节/名称/content type 与每个 `ChartRel` 字符串，按每个 chart 引用计入）；**新增 `max_raw_bytes=4 MiB` 在构造前累计** docProps/core+app、tableStyles/viewProps/presProps/comments/authors 等 metadata part 全字节、theme/VML part、presentation/shape XML 的 `extLst`（`raw_ext`）、**按共享 `frame_is_opaque` 判定只计真正成为 `ShapeKind::Opaque.xml` 的失败 chart/diagram 或未知 frame**（正常 table/chart/SmartArt 成功路径不误计）；**review-7**：`scan_raw_xml` 不再调用完整 chart parser——`chart_layout_is_modeled` 在 `resolve_mc` 后以轻量结构匹配 parser 接受条件（标准 bar/line/pie 等 16 组、chartex layout/dataId/隐藏规则）并按 `(target, chartex)` per-target 缓存；chart budget 先于 raw 扫描；SmartArt 先 `resolve_mc` 再按 `sp_tree` 非空规则（空 `AlternateContent`/失败 SmartArt 仍计 raw）；以及 `scene3d`/`sp3d`（`Effects.raw3d`）；**review-8**：新增 `max_diagram_decode_bytes=8 MiB`；`scan_diagram_refs` 在 `scan_raw_xml` 前按引用累计 `data+drawing` 字节，超限在解析 drawing 前 `Limit`；`preview_diagrams.rs::DiagramAudit` 按 `(norm(dm.target), norm(drawing_rel.target))` 缓存 modeled 结果（含 false）、按 data/drawing target 各自只解析一次并复用 data Doc；SmartArt `spTree/grpSp` shape-tree depth 传入 `frame_is_opaque`/`diagram_is_modeled`（depth>8 按 Opaque 计 raw）；parser `Imp` 增加 `diagram_decode_bytes(_cap)` 与 data/drawing `Arc<Doc>` 缓存，`smartart` 预算/严格 `limit_error` 与 audit 对齐；**第 10 轮 P2 收口（第 11 轮修订）**：审计 `presentation`/shape-doc 使用与 parser `load` 相同的 `read::resolve_loaded_mc`（保留 model3d MC 选择）解析结果，未选中 `mc:Choice` 分支不计费；`diagram_data`/`diagram_is_modeled` 镜像 `frame` 的 `<a:tbl>` 早退；Role::Diagram 的 drawing/data 复用 `DiagramAudit` 缓存（data/drawing 各只解析一次，Role::Diagram 不再重复 `pkg.xml`），drawing 文档的审计/解析基准 depth 为外层 SmartArt frame depth+1（未知时保守按 9 计 raw）；`import_report_from_package_with_limits` 标 `#[doc(hidden)]`；probe 34 项覆盖（新增未选中 MC 分支大 diagram、tbl+diagram 同 frame、外层 depth=8 + drawing 内 depth=9 + 5MiB raw）；所有 parser 读取 XML part（含 metadata/comments 自身 rels、chart 自身与嵌套 sidecar rels）上的 external relationship 直接 `Unsupported` 拒绝，不进入可用模型、不跟随/不访问任何外部目标。probe 34 项覆盖：sparse idx/chartex lvl `ptCount`/`"50001.0"`/空白数字/多 cache、51×1000 direct `<c:v>` 回退、**51×1000 缺失/非法 `pt.idx`**；单个与全部 slide relationship 缺失；docProps/tableStyles/opaque shape、失败 chart/SmartArt 与 scene3d/sp3d raw 越界、**正常大 table/chart frame 不被误拒**；comments/tableStyles/viewProps external 负控、嵌套 chart sidecar external 负控；chart 自身 `.rels`+700 条长关系字符串 kept 越界；**直接 parser 低 chart points/decode bytes 限制返回 Limit**；非标准路径、tags/kept/fonts/chart/media、traversal/非 UTF-8/overlap、低上限与 near-64MiB 单次解压；**review-7/8/第10轮：20k 重复 chart frame（decode 预算先拒，full chart parse counter=0）、strict shape cap 下 900-frame chart decode 预算先拒、>50k points chart（counter=0）、正常双 chart frame 仅 parser 2 次、空 `AlternateContent`/失败 SmartArt 5MiB raw、990 个重复 SmartArt frame（diagram decode 预算先拒，data parse=1/drawing parse=0）、单 15MiB drawing 预算先拒、正常双 SmartArt frame cache（Role::Diagram 复用缓存；audit+parser 各 data/drawing 1 次 = 2/2）、直接 parser diagram 预算 Limit + cache（data/drawing 各 1 次）、9 层 group + 有效 SmartArt + 5MiB raw（raw Limit，diagram parse=0）、未选中 MC 分支含大 diagram（parser 成功、审计不误报）、tbl+diagram 同 frame（parser table、审计不误报）、外层 depth=8 + drawing 内 depth=9 SmartArt + 5MiB raw（raw Limit）**。
+- import panic 由 wrapper `catch_unwind` 捕获为 `Malformed`/`Unsupported`；render panic 由 patched fallible 入口捕获为 `RendererPanicked`；所有错误路径不 panic 到 app。
+- 固定版本/补丁：主审已批准固定 `cf4aeb02`/craft-libs `c7f3ca30` 的只读 vendored/pinned 方案；依赖落盘与 patch 实施 HOLD。D9 ODP 拒绝在 wrapper 中实现；D1/D2 写回修复不在只读路径依赖；实际 patch 文件、上游行/SHA、应用顺序与验证见 `patches/manifest.tsv` 与 §11.1；未知部件丢弃只影响写回，本片不写回。
+
+### 3.2 app 会话与共享标签接入
+
+复用现有 `Workspace`，不新建第二套标签：
+
+- `apps/nekooffice/src/note/slides/session.rs`：
+  - `SlideTabState { display: u64, deck: Arc<LoadedPptx>, summary: PresentationSummary, current: usize }`；
+  - `NoteSession::slide_tabs: HashMap<OpenId, SlideTabState>`（与 `tabs`/`tex_tabs` 并列）；
+  - `open_slide_memory(&mut self, title: String, deck: Arc<LoadedPptx>) -> Result<OpenId, NoteError>`：先 `can_begin_open()`，再 `next_identity("slide")`，用 `workspace.new_document(document_id, title, DocumentFormat::Slide)` 创建标签；成功后只插入 `slide_tabs`，不触碰 `tabs`/`tex_tabs`、不设置 target/baseline/history；身份耗尽不留半标签；
+  - `slide_deck(&self, open: OpenId) -> Option<Arc<LoadedPptx>>` 供渲染任务拿句柄；
+  - `select_slide(&mut self, open: OpenId, index: usize) -> Result<usize, SlideSelectError>`：只有活动标签是该 `open` 且 `index < slides.len()` 时更新 `current`；否则返回 `StaleTab`/`OutOfRange`，不改其他标签；
+  - `slide_tab_view` / `slide_active_view`：产出只读 `TabView { kind: TabKind::Slide, title_kind: Literal, dirty: false, .. }` 与 `ActiveSlideView { open, display, title, revision, dirty, input_pending, target_bound, reconciling, summary, current, notes: SlideNotes }`（`dirty` 恒 false，`revision` 保持 0）；
+  - 统一清理（保留原语义）：`note_session_cleanup.rs` 提供两个明确 helper：`remove_closed_tabs(&[OpenId])` 移除 `tabs`/`tex_tabs`/`slide_tabs` 后调用既有 `remove_closed_disk_tabs(closed)`（只清理该 `closed` 的 `disk_paths`/`disk_objects`，保留 `disk_documents` 既有语义）；`clear_all_disk_mappings()` 保持窗口关闭时清空 `disk_paths`/`disk_objects`/`disk_documents` 的既有语义。`note_close_prompt.rs::apply_progress` 在 `window=true` 时清三张 map 并调用 `clear_all_disk_mappings()`，单标签关闭调用 `remove_closed_tabs(closed)`；`note_session_disk.rs::discard_failed_open`、`note_session_tex_project.rs` 绑定失败关闭调用 `remove_closed_tabs(closed)`。不删除用户文件、不触发 prompt。
+- `note_session_view.rs`：把现有 `NoteSession::view()` 的组装迁入该文件（`note_session.rs` 当前 395 行，避免超 400），让其统一过滤 Note/TeX/Slide 三张映射；新增 `display_for/kind_for` 分支。
+- `note.rs` 增加 `TabKind::Slide`、`ActiveSlideView`、`NoteView.active_slide`、`mod note_session_cleanup;`；`ActiveNoteView`/`ActiveTexView` 不动。
+- `note_ui.rs` 增加 `pub(crate) slides: SlidesUi`，由 `SlidesUi::new()` 初始化；不新增 `AppProps`/trait 端口，文件选择器直接使用 NSH `pick_files`（与现有内存打开模式一致）。
+- `note_ui_sync.rs` 的 `has_active_document()` 包含 `active_slide.is_some()`；`sync()` 发布 `view` 后调用 `sync_slide_render()`；`route_for_active` 保持 Document→Home 路由。
+- `note_editor.rs::document_panel` 在 `active_doc`/`active_tex` 后增加 `active_slide` 分支，渲染 `slides/view.rs`。
+- **P2-2 共享关闭/焦点/命令审计**：
+  - `note_commands.rs`：`NoteCommandId::CloseTab` 可用性改为 `active_doc.is_some() || active_slide.is_some()` 且保留 prompt/trash 守卫；`Save` 仍只允许 `active_doc`，不改 TeX 既有命令行为；命令分派仍走 `close_active_tab`（已对任意 `ActiveView::Document` 生效）。
+  - `note_tabs.rs`：`focus_active_tab_or_page` 必须把 `active_slide.open` 与 `active_doc`/`active_tex` 并列取 active open，优先聚焦当前 Slide 标签 chip；不得回退聚焦 Note editor。
+  - `note_session_disk.rs` / `note_session_tex_project.rs` 只把既有 `begin_close` 后的手工 map 清理替换为统一 helper；`note_session_cleanup.rs` 同时保留 `remove_closed_disk_tabs` 与窗口关闭 `clear_disk_mappings` 两条路径的不同语义，并加混合 Note/TeX/Slide 标签关闭与窗口关闭回归（关闭后磁盘 alias/document 的保留/清除与原行为逐项一致）。
+  - `note_trash.rs` **不修改**：`active_target` 依赖 `session.tabs.get(&open)`（Note map + bound target）；Slide 标签没有 Note tab/bound target，不能创建 trash reservation 或调用 `begin_close`。新增回归断言 active Slide 下 Move to Trash 不可用、`trash_reservations` 为空、不会关闭 Slide；如未来准入改变必须另审。
+  - 现有 Note/TeX 的保存、副本、历史、重命名、编辑路径只查 `tabs`/`tex_tabs`，对 Slide 标签天然不适用；必须用测试确认不会误写、不会弹出保存/关闭冲突提示。`Ctrl+W`/标签关闭按钮/命令面板 `CloseTab` 对所有 `ActiveView::Document` 一致生效，共享关闭路径回归覆盖。
+
+### 3.3 打开流程状态机（`slides/open_flow.rs`）
+
+复用现有 `NoteUi.open_ticket/open_pending/open_phase/open_kind/open_status/open_error` 与 `disk_open_cancel`，只增加 `OpenKind::PptxFile`：
+
+1. `Idle`，Home、无 prompt/panel/输入法 pending/save/open/trash 时允许点击；
+2. 分配/检查 `open_ticket`，设 `open_kind=PptxFile`, `open_phase=DialogPending`, `open_pending=true`；调用 `pick_files(FilePickRequest::new(false, 1).filter(FileFilter::new("PowerPoint", ["pptx"])).max_size(MAX_PREVIEW_PPTX_BYTES))`；
+3. 选择器返回：
+   - 空结果 → `SlideOpenCancelled`，清 pending，不开标签；
+   - ticket/kind/phase 不匹配 → 静默丢弃（旧结果）；
+   - 窗口状态已变（不在 Home、prompt、panel、输入 pending、save/trash pending 等）→ 清 pending + `SlideOpenStale`，不开标签；
+   - 名字扩展名先判断：`.odp` → `SlideOpenOdpUnsupported`；非 `.pptx`（忽略大小写）→ `SlideOpenWrongExtension`；
+   - `PickedStatus::TooLarge` 或 `len/bytes.len > MAX_PREVIEW_PPTX_BYTES` → `SlideOpenTooLarge`；
+   - 通过后复制字节到有界 `Vec<u8>`（<=16 MiB），设 `open_phase=ReadingDisk` 并启动 `blocking` worker；
+4. worker 顺序：`LoadedPptx::load(&bytes)`（内部再做 ODP/加密/ZIP 预检/导入）→ 返回后再次检查 ticket/kind/phase/cancel/窗口状态；成功则 `session.open_slide_memory(escaped_title, Arc::new(deck))`，清 pending，`sync()` 激活新标签；失败按 `PptxOpenError` 映射，无标签、Home 不乱；
+5. 取消：选择器取消按项 3；解析中用户切走/打开其他状态通过现有 `invalidate_open()` 取消标记并丢弃迟到结果。Deckcraft 导入不是可中断 CPU 任务，**不承诺毫秒级中断**；只保证迟到结果不产生标签/不覆盖状态。解析 worker panic/`JoinError` → `SlideOpenFailed`，无标签。
+
+标题：从 `PickedFile.name` 的最后路径分量取得 basename，经现有 `escape_inventory_display` 生成显示标题（保留 `.pptx` 扩展名）；不保存原路径，不做同名去重（每次成功选择都是独立新标签、新 `OpenId`、新 `DocumentId`）。重复选择同一路径得到独立只读标签，互不共享当前页/render 状态。
+
+### 3.4 渲染状态机（`slides/render.rs`，P2-3 in-flight 限流）
+
+`SlidesUi` 持有（均可 Copy 的 NSH 句柄）：
+
+- `frame: Signal<Option<SlideFrameView>>`（`SlideFrameView { open, index, frame }`，`SignalEquals::Never`）
+- `latest: Stored<Option<SlideRenderKey>>`（最新 wanted `(OpenId, usize)`；无活动 Slide 时为 `None`）
+- `inflight: Signal<Option<SlideRenderInflight>>`（`{ ticket, key }`；**每个 `SlidesUi` 最多一个**）
+- `render_ticket: Signal<u64>`（checked 递增，拒绝迟到/重复 finish）
+- `render_pending: Signal<bool>`
+- `render_error: Signal<Option<MessageId>>`
+- `terminal_failed: Stored<Option<SlideRenderKey>>`（本次 active key 已确定性失败的记录；P2-3）
+
+`sync_slide_render(&self)`（每次 `sync` 后运行）：
+
+- 从当前 `view.active_slide` 计算 desired key，写入 `latest`；无活动 Slide 时 `latest=None` 并清 `terminal_failed`；若 desired key 改变则清 `terminal_failed`（切页/重开允许新一轮尝试）；
+- **启动条件**：`inflight.is_none()` 且 desired 存在且与当前可显示 frame 的 key 不同且 `Some(desired) != terminal_failed` 才启动；`checked_add` 生成 ticket（溢出则 `SlideRenderFailed` 并停止启动）；通过 `session.slide_deck(open)` 取 `Arc<LoadedPptx>`，在 **一个** `blocking` worker 调用 vendored `deckcraft_render::try_render_slide`，设置 `inflight=Some({ticket,key})`、`render_pending=true`、清错误；绝不为每次 key 变化各 spawn 一个 worker；
+- **已有 in-flight**：只更新 `latest`，不启动新 worker；旧 worker 不可取消，但其结果不会上屏/不会保留 frame；
+- **finish**：仅当 `ticket` 匹配且 `inflight.key == key` 时消费；先清 `inflight`、再按 `latest` 决定：若 `latest != Some(key)` 或当前 `view.active_slide` 不是该 key，静默丢弃（不写 frame、不写 error、不留旧帧）；只有 `latest == Some(key)` 且当前 active 匹配时才接受 `SlideFrame` 或 `RenderPanic`→`SlideRenderFailed`；**失败（RenderPanic/范围/尺寸/结果错误）同时写 `terminal_failed=Some(key)`，同一 key 在后续任意 `sync()` 不自动重启**；处理完（无论接受/丢弃）若 `latest` 存在且不同/尚未显示且不等于 `terminal_failed`，立即只为 `latest` 启动下一个 worker；
+- 旧 frame 只在 `frame.open/index == active_slide.open/current` 时显示；key 改变后隐藏旧帧，避免上一页误帧；
+- `Previous`/`Next` 调用 `session.select_slide(open, current±1)`（首尾禁用）然后 `sync()`；选择失败保持当前页；
+- 关闭标签/离开 Slide：`active_slide=None`、`latest=None`；在途 worker 完成后因 latest 不匹配被丢弃，不启动新任务、不保留 frame/error；重新进入时按 latest 重新渲染（若同 key 已失败，需先因切出重置 `terminal_failed`）；
+- **P1-1 panic**：`try_render_slide` 的 `Err(RenderPanic)` 或 `JoinError` 一律映射 `SlideRenderError::RendererPanicked` → `SlideRenderFailed`，**不把空白图当成功**；旧 `render_slide` 不进入生产路径。
+- **P2-4 冻结**：所有 worker 共享 `Arc<LoadedPptx>`；`RENDERER`/glyph cache 为线程局部，故一个 in-flight 足以避免并发 renderer 重入；编译期 `Send + Sync` 断言在测试中冻结；不存在“实现时再决定专用线程”的分支。
+
+### 3.5 错误映射
+
+先冻结 app 侧 `SlideOpenError`（与 `PptxOpenError` 分开，取消是 status 不是 error）：
+
+```rust
+pub(crate) enum SlideOpenError {
+    WrongExtension,
+    OdpUnsupported,
+    TooLarge,
+    Encrypted,
+    Empty,
+    NotPptx,
+    Malformed,
+    Unsupported,
+    NoSlides,
+    Stale,
+    Exhausted,
+    Failed,
+}
+// message_id(self) -> MessageId 为穷尽 match；取消单独映射 SlideOpenCancelled。
+```
+
+| 来源 `PptxOpenError` / 流程事件 | `SlideOpenError` | MessageId |
+|---|---|---|
+| 空选择（picker） | 不是错误（status） | `SlideOpenCancelled` |
+| 空字节文件 `PptxOpenError::Empty` | `Empty` | `SlideOpenInvalid` |
+| 非 `.pptx` 名 | `WrongExtension` | `SlideOpenWrongExtension` |
+| ODP 外观/内容 | `OdpUnsupported` | `SlideOpenOdpUnsupported` |
+| >16 MiB / ZIP/预算上限 `TooLarge`/`ResourceLimit` | `TooLarge` | `SlideOpenTooLarge` |
+| CFB 加密包 `Encrypted` | `Encrypted` | `SlideOpenEncrypted` |
+| 非 ZIP/缺 Content_Types/`NotPptx`/`Malformed`（含 lost slides、截断/伪造目录） | `NotPptx`/`Malformed` | `SlideOpenInvalid` |
+| parser `Unsupported` / 非空截断 warning | `Unsupported` | `SlideOpenUnsupported` |
+| 0 页 `NoSlides` | `NoSlides` | `SlideOpenEmptyDeck` |
+| 状态已变 | `Stale` | `SlideOpenStale` |
+| 身份/序号耗尽 | `Exhausted` | `SlideOpenExhausted` |
+| worker panic / 未知失败 | `Failed` | `SlideOpenFailed` |
+| `try_render_slide` 返回 `RenderPanic { slide_index }` / 范围/尺寸/结果错误 / worker panic | `SlideRenderError::RendererPanicked` 等 → render failed | `SlideRenderFailed` |
+
+**P1-2 精确 warning/错误映射（固定 pin）**：
+
+| 来源 | 处理 |
+|---|---|
+| `PreviewImport.lost_slides` 非空（presentation 列出但 missing/unreadable 的 slide 或其 relationship 缺失） | wrapper 返回 `PptxOpenError::Malformed` → `SlideOpenError::Malformed` → `SlideOpenInvalid`；不打开部分预览 |
+| `PreviewImport.warnings` 非空（固定 `craft-pptx` 生产路径当前唯一 `Imp::warn` 调用点是 table 超过 `MAX_CELLS=100_000` 后截断行，`read/shapes.rs:809`） | wrapper 返回 `PptxOpenError::Unsupported` → `SlideOpenUnsupported`；不打开部分预览（未来新增 warning 也一律 fail-closed，需主审重新分类） |
+| `craft_opc::Error::is_limit()`（entries/part/total/work/preflight 超限） | `PptxError::ResourceLimit` → `PptxOpenError::ResourceLimit` → `SlideOpenTooLarge` |
+| `craft_opc::Error::{Zip,UnsafePackage,UnreadablePart,...}` / `PptxError::{NotPptx,Malformed,Xml}` / 预检 XML parse 失败 | `PptxOpenError::Malformed`（或 `NotPptx`）→ `SlideOpenInvalid` |
+| `craft_pptx::Error::Malformed`（strict graph audit 发现 slide relationship 缺失、relationship 目标目录越界或 kept/sub-relationship 越界） | `PptxError::Malformed` → `PptxOpenError::Malformed` → `SlideOpenInvalid` |
+| `craft_pptx::Error::Unsupported` / `PptxError::Unsupported`（含 strict graph audit 拒绝 external relationship） | `PptxOpenError::Unsupported` → `SlideOpenUnsupported` |
+| `craft_pptx::Error::Limit`（strict graph audit 的模型预算） | `PptxError::ResourceLimit` → `PptxOpenError::ResourceLimit` → `SlideOpenTooLarge` |
+
+## 4. 安全边界与资源上限
+
+| 边界 | 设计 | 必须测试/证据 |
+|---|---|---|
+| 文件来源 | 输入 bytes 仅来自 NSH 系统 picker 返回的 `PickedFile`；不接受路径读取用户文档、不做路径打开、不写回；**review-3 起字体仅经 isolated catalog + 纯 Rust `craft-font-catalog` 只读扫描允许的宿主字体/fontconfig/font store/env（`FontEnv::from_process()`、`with_font_service(false)`，不加载 libfontconfig service）**（见字体行） | 路径/Debug 不出现；原文件 inode/size/mtime/hash 前后不变；只读 fixture strace 无写/无 O_RDWR/O_CREAT |
+| 文件大小 | `MAX_PREVIEW_PPTX_BYTES = 16 MiB`；picker `max_size` + `PreviewLimits::max_input_bytes` 二次检查 | `TooLarge` 状态、超限文件无标签 |
+| 格式拒绝 | 先按扩展名；`.odp` 或 ZIP 内 `mimetype=application/vnd.oasis.opendocument.presentation`/`content.xml`+`META-INF/manifest.xml` → 明确拒绝；CFB 加密包 → 拒绝；非 ZIP/无 `[Content_Types].xml` → 拒绝；加密/需修复文件不提供密码或 Open and Repair | ODP/加密/文本/截断 ZIP/空字节 fixtures（空字节必须 `SlideOpenInvalid`，不得等同取消） |
+| 严格 OPC/解压预检（P1-2，实际 patch） | `craft-opc` patch 在 `Oversized::Refuse` 时先跑 `craft_zip::preflight`（拒绝伪造/歧义 EOCD/central directory、偏移/大小/名称越界），拒绝 duplicate/overlapping entry；严格模式显式拒绝 `has_traversal_component()` 与所有 `virtual_entry_name == None`（遍历、绝对/盘符前缀、空名、非 UTF-8 均 `UnsafePackage`），`has_overlapping_files()` 的 `Err` 通过 `zip_error` 传播；`Package::open` 对任何 `skipped/damaged` entry 返回 `UnreadablePart`（不再静默跳过），并以实际解压字节计数强制 `max_entries=2048`、`max_part=32 MiB`、`max_total=64 MiB`、`max_work=64 MiB`；普通 `craft_pptx::LIMITS`（512MiB/2GiB/4GiB/50k）不用于 preview 路径。`import_preview_report` 只调用一次 `Package::open_with_limits`，并把同一 `Package` 传给 `craft_pptx::import_preview_from_package`，不二次解压 | probe：`forged_central_directory_is_rejected`、`zip_bomb_declared_small_actual_large_is_rejected`、`strict_opc_rejects_traversal_non_utf8_and_overlap`、`lost_slide_and_truncated_are_not_silent_success`、`missing_slide_relationships_are_rejected_not_silently_dropped`、`near_total_limit_is_decompressed_once`（近 64MiB 解压量、probe-only counter 证明单次）均通过 |
+| 模型预算（P1-2 完整，review-4 语义/原始字节补齐，review-8 diagram 缓存/预算，第 10 轮 P2 收口） | `PreviewLimits`：`max_slides=1000`、`max_shapes_per_slide=1000`/`max_shapes_total=20_000`、`max_text_bytes_per_slide=256 KiB`/`max_text_bytes_total=2 MiB`、`max_media_bytes=16 MiB`、`max_chart_points=50_000`（按 cache/level `max(ptCount, max(pt.idx)+1)` 求和，含 `to_u32_lossy` 分数/空白与 chartex lvl 属性 `ptCount`，缺失/非法 pt.idx 按 0+1，再加图表自身 1 slot；另计无 cache 的直接 `<c:v>` 回退 1 slot/值；parser 同样接收 cap 并在超限返回 `Limit`）/`max_chart_decode_bytes=8 MiB`/`max_diagram_decode_bytes=8 MiB`（按引用累计 data+drawing 字节）、`max_kept_parts=128`/`max_kept_total_bytes=2 MiB`（chart sidecar 复刻 `part_bytes/rel_bytes`，含 chart 自身 `.rels` 与 `ChartRel` 字符串）、`max_tag_bytes=256 KiB`、`max_embedded_fonts=8`/`max_embedded_font_bytes=8 MiB`、**`max_raw_bytes=4 MiB`**。`preview_limits::audit` 在构造模型前按 relationship/XML 引用角色实际枚举 slides/masters/layouts/notes/handout（含形状/文本与 `extLst`/opaque `graphicFrame` raw XML）、charts、media/embeddings、tags、embedded fonts、diagrams/vml/theme、kept parts、chart sidecar，并审计 `tableStyles/viewProps/presProps/core-properties/extended-properties/commentAuthors/authors/comments/thumbnail` 自身 rels；docProps/tableStyles/viewProps/presProps/comments/authors/theme/VML 全字节与 pres/shape `extLst`、共享 `frame_is_opaque` 判定的真实 Opaque frame（失败 chart/diagram）、`scene3d`/`sp3d`（`raw3d`）计入 raw 预算；正常大 table/chart frame 不误拒；slides `sldId` relationship 缺失→`Malformed`；非标准关系目标→`Malformed`/`Limit`；所有 parser 读取 XML part（含 metadata/comments 与嵌套 chart sidecar rels）上的 external rel→`Unsupported` 拒绝且不跟随/不访问。**review-7 审计顺序/结构判定**：`process_doc` 先 `scan_chart_refs` 完成 chart decode/point/sidecar 预算，再 `scan_tags`/`scan_raw_xml`；`frame_is_opaque` 不再调用 `read_chart_xml`/`read_chartex_xml` 构造 `Chart` 模型，改用 `preview_parts::chart_layout_is_modeled` 在 `resolve_mc` 后按 parser 相同结构判定（标准 chart 的 16 个图表组、chartex layout/dataId/隐藏规则），按 `(normalized target, chartex)` 缓存（受已通过预算的 `chart_checked` 门控），不每 frame 重建也不先于预算；SmartArt 判定先对 drawing root `xmlx::resolve_mc`，再按 parser `sp_tree` 非空规则检查 `sp/pic/grpSp/cxnSp/graphicFrame/contentPart`（model3d rel + target 存在）或 `AlternateContent` fallback pic，空 `AlternateContent`/失败 SmartArt 仍计 Opaque raw；drawingml `preview-metrics` 仅 probe 计数完整 chart parser 调用（`reset_preview_chart_parses`/`preview_chart_parses`），证明前两例在预算拒绝前完整解析次数=0。**review-8**：`process_doc` 在 `scan_raw_xml` 前新增 `scan_diagram_refs`：按引用累计 data+drawing 字节并在超限时返回 `Limit`；data 先按字节预算检查再解析一次并缓存，drawing 仅做字节计费不解析；随后 `preview_diagrams.rs::DiagramAudit` 按 `(norm(data target), norm(drawing target))` 缓存 modeled（含 false），data/drawing 各只解析一次（`Arc<Doc>`），`frame_is_opaque`/`diagram_is_modeled` 接收 parser 同源 shape-tree depth（`spTree` 为 0、仅 `grpSp` 递增，depth>8 判 Opaque 计 raw）；parser `Imp` 新增 `diagram_decode_bytes`/`diagram_decode_bytes_cap` 与 data/drawing `Arc<Doc>` 缓存，`smartart` 仅在预算通过后解析并缓存，严格模式超限记录 `limit_error` 返回 `Error::Limit`；pptx 新增 probe-only `preview-metrics` counter（`preview_diagram_data_parses`/`preview_diagram_drawing_parses`）。**第 10 轮 P2 收口（第 11 轮修订）**：审计 presentation 与 shape-doc 先调用 `read::resolve_loaded_mc`（与 parser `load` 共享的 `resolve_mc_keeping` 模型3d 选择）再扫描，未选中 MC 分支不计费；`diagram_data`/`diagram_is_modeled` 先镜像 parser `frame` 的 `<a:tbl>` 早退；Role::Diagram 的 drawing/data 走 `DiagramAudit` 缓存解析（data/drawing 各只解析一次，Role::Diagram 复用缓存，无额外 `pkg.xml`），recording `(outer frame depth + 1)` 作为 drawing 文档 scan depth（未知时按 9 保守计 raw）；`import_report_from_package_with_limits` 标 `#[doc(hidden)]`。之后 `read::import_report_from_package` 解析同一 `Package`。`lost_slides` 非空→`Malformed`，任何 warning→`Unsupported` | probe 34 passed：`chart_points_follow_sparse_idx_chartex_and_lossy_numbers`、`chart_direct_v_fallback_counts_series_values`、`chart_pt_missing_or_invalid_idx_counts_a_slot`、`parser_chart_limits_are_authoritative_without_preview_audit`、`normal_large_table_and_chart_frames_are_not_raw_rejected`、`missing_slide_relationships_are_rejected_not_silently_dropped`、`raw_model_budget_covers_docprops_table_styles_and_opaque_shapes`、`external_relationships_in_loaded_metadata_parts_are_rejected`、`nested_chart_sidecar_external_relationship_is_rejected`、`chart_sidecar_budget_counts_own_rels_and_long_relationship_strings`、`model_budgets_cover_tags_kept_fonts_chart_and_media`、**`repeated_chart_frames_hit_decode_budget_before_full_chart_parse`、`repeated_chart_frames_hit_decode_budget_under_strict_shape_cap`、`over_point_cap_chart_is_rejected_before_full_chart_parse`、`normal_chart_frames_only_run_the_parser_per_frame`、`empty_alternate_content_diagram_stays_raw_opaque`、`repeated_smartart_frames_hit_decode_budget_before_parsing_drawing`、`oversized_smartart_drawing_is_rejected_before_drawing_parse`、`diagram_parse_cache_is_reused_across_frames`、`parser_diagram_budget_is_authoritative_and_caches_parts`、`deep_grouped_smartart_frame_stays_raw_opaque`、`unselected_mc_diagram_branch_is_not_budgeted`、`table_priority_diagram_frame_is_not_budgeted`、`drawing_inner_smartart_at_parser_depth9_is_raw_opaque`**、非标准路径、external、OPC/解压与单次打开；完整 warning 映射见 §3.5 |
+| 渲染像素 | 渲染边长 ≤2048、像素 ≤4,194,304、RGBA 字节 ≤16 MiB；一次只保留当前页 frame，`width*height*4` 不变量强校验；`pixels_arc()` 直接传 `ImageSrc::rgba` | 非有限/超大 slide size、像素预算错误；错误不保留空白帧 |
+| 进程边界 | 导入/渲染在应用进程 **`blocking` 线程**，不占用 UI 线程；导入 panic 由 wrapper `catch_unwind`，render panic 由 patched `try_render_slide` 返回 `RenderPanic`（实际 patch）；主审批准的是明确的窄例外，**不是独立进程/沙箱，不是 §3.9 隔离**；不宣称 NKO-120/E-69；完整产品化前必须迁移到独立预览 worker sandbox | probe `render_panic_is_returned_as_err_not_blank_success`；审查确认未把线程写作隔离证明 |
+| 宏/外链/执行 | 不执行宏/VBA/ActiveX/OLE；不访问网络；parser 会解析 relationship 元数据并标记 `external`，但 strict preview audit 对**所有 parser 读取的 XML part（含 relationship 图、metadata/comments/tableStyles/viewProps 等自身 rels、chart sidecar）**上的任何 external relationship（含 external hyperlink/media）在模型构造前直接 `Unsupported` 拒绝，不跟随/不访问外部目标/URL；不调用 shell/LibreOffice/子进程；不写临时文件；只把输入字节交给纯 Rust reader；render 使用 isolated catalog + 纯 Rust 只读宿主字体扫描（fontique/libfontconfig service 关闭） | probe `external_relationships_are_rejected_without_being_followed`、`external_relationships_in_loaded_metadata_parts_are_rejected`（comments/tableStyles/viewProps external 负控均 `Unsupported`）；外链/未知部件不触发网络/文件访问；无子进程/临时文件；isolated font strace 0 写/0 网络/0 clone、libfontconfig 未加载 |
+| 写盘与满盘 | 本片无任何写盘路径，不创建临时文件、不调用保存/打印/导出端口；**满盘场景不适用，不能伪造“已验满盘”** | 全流程无写调用；原文件 hash/mtime 不变；测试显式标记 N/A |
+| 字体/宿主环境（review-3：isolated catalog + 纯 Rust 只读宿主扫描，fontique/libfontconfig service 关闭） | `deckcraft-isolated-fonts.diff` 将 `FontDb::global()` 改为 `FontDb::with_catalog(Arc::new(Catalog::new(FontEnv::from_process()).with_font_service(false)), CatalogScope::Isolated)`：bundled 字体 + `craft-font-catalog` 纯 Rust 读取允许的宿主字体目录/fontconfig XML/font store/env（`HOME`/`XDG_*`/`FONTCONFIG_FILE`/`CRAFT_FONT_STORE`、`/etc/fonts`、`/usr/share/fonts`、`/run/host` 等），**不加载 `fontique`/`libfontconfig` service**，移除 `CatalogScope::Process`；固定 pin `c7f3ca30` 仍无生产写调用/网络/子进程 API。**为何弃用原选项 2 的 fontique/fontconfig service**：正常 host 环境 `strace` 仅只读 open，但只读 `HOME`/`XDG_*` fixture 下 libfontconfig 对 `/var/cache/fontconfig` 等发起 3 次 `O_RDWR` cache 尝试（失败但违反无 O_RDWR/O_CREAT 契约；`font-runtime-readonly-fixture.strace`）。 | **probe 级运行期证据已产出**：`probe/examples/preview_font_probe.rs` 经 `try_render_slide` 在只读 `HOME`/`XDG_*` fixture 下运行，`font-runtime-isolated.strace` 共 1333 行：1330 `openat` 全部 `O_RDONLY`（其中 1307 为 `/etc/fonts`/fontconfig/`.ttf` 等允许只读字体读取）、0 `O_WRONLY/O_RDWR/O_CREAT/O_TRUNC/O_APPEND`、`libfontconfig_load_count=0`、0 `connect/socket/clone/fork/vfork`、仅启动一次 `execve`、仅 stdout `write`（`font-runtime-isolated-summary.txt`）；CJK `east_asian_vertical_text...`/symbol 测试通过；真窗 `/proc/<pid>/fd`/strace 仍是实现/冻结前 gate；排版差异记录 |
+
+**主审已接受的安全窄例外（必须按此执行）**：固定版本 Deckcraft 的 reader/render 本身没有沙箱；本片只处理用户显式选择、只读、内存中的文件，必须有 16 MiB 输入/条目/形状/文本/媒体等严格上限（实际 patched preview limits 在 OPC 解压/解析阶段与 craft-pptx relationship 图审计（模型构造前）生效，不做事后模型检查）、无宏/无 external relationship（strict audit 拒绝）/无网络/无子进程/无临时文件写、`catch_unwind`/fallible render 捕获 panic 转显式错误、不写盘；**review-3 起字体改为 isolated catalog + 纯 Rust `craft-font-catalog` 只读宿主扫描（`deckcraft-isolated-fonts.diff`，fontique/libfontconfig service 关闭），不写/不加载 libfontconfig；真窗 strace/fd 为冻结前 gate**。**这不是 §3.9 隔离通过，不宣称 NKO-120/E-69；完整产品化前必须迁移到独立预览 worker sandbox。**
+
+## 5. 本地化新 MessageId 六语言表
+
+全部为**非 critical**（UI 可用性/错误文案，不阻断关键安全路径），在新增 `message_criticality_slides_preview.rs` 的 `is_non_critical_slides_preview` 中显式列出；`SlidePageStatus` 参数名为 `["current","total"]`；其余无参数。
+
+| MessageId | key | en | zh-CN | zh-TW | ja | ko | es |
+|---|---|---|---|---|---|---|---|
+| `HomeOpenPptx` | `home.open_pptx` | Open PPTX (read-only preview)… | 打开 PPTX（只读预览）… | 開啟 PPTX（唯讀預覽）… | PPTX を開く（読み取り専用プレビュー）… | PPTX 열기(읽기 전용 미리보기)… | Abrir PPTX (vista previa de solo lectura)… |
+| `SlideHomeNotice` | `slide.home.notice` | PPTX files open as read-only previews. Editing, saving, export, media playback, and slide shows are not available. | PPTX 文件以只读预览打开。此版本不提供编辑、保存、导出、媒体播放和放映。 | PPTX 檔案以唯讀預覽開啟。此版本不提供編輯、儲存、匯出、媒體播放與放映。 | PPTX ファイルは読み取り専用プレビューとして開きます。編集、保存、エクスポート、メディア再生、スライドショーは利用できません。 | PPTX 파일은 읽기 전용 미리보기로 열립니다. 편집, 저장, 내보내기, 미디어 재생, 슬라이드 쇼는 제공되지 않습니다. | Los archivos PPTX se abren como vistas previas de solo lectura. La edición, el guardado, la exportación, la reproducción multimedia y la presentación de diapositivas no están disponibles. |
+| `SlidePreviewBadge` | `slide.preview.badge` | Read-only preview | 只读预览 | 唯讀預覽 | 読み取り専用プレビュー | 읽기 전용 미리보기 | Vista previa de solo lectura |
+| `SlidePageStatus` | `slide.page_status` | Slide {current} of {total} | 第 {current} 页，共 {total} 页 | 第 {current} 頁，共 {total} 頁 | スライド {current} / {total} | 슬라이드 {current} / {total} | Diapositiva {current} de {total} |
+| `SlidePrevious` | `slide.previous` | Previous | 上一页 | 上一頁 | 前へ | 이전 | Anterior |
+| `SlideNext` | `slide.next` | Next | 下一页 | 下一頁 | 次へ | 다음 | Siguiente |
+| `SlideHiddenBadge` | `slide.hidden_badge` | Hidden slide | 隐藏幻灯片 | 隱藏投影片 | 非表示のスライド | 숨겨진 슬라이드 | Diapositiva oculta |
+| `SlideNotesHeading` | `slide.notes.heading` | Speaker notes (read-only text) | 演讲者备注（仅文本，只读） | 演講者備忘稿（僅文字，唯讀） | 発表者ノート（テキストのみ・読み取り専用） | 발표자 노트(텍스트만, 읽기 전용) | Notas del orador (solo texto, solo lectura) |
+| `SlideNotesEmpty` | `slide.notes.empty` | No speaker notes on this slide. | 此页没有演讲者备注。 | 此投影片沒有演講者備忘稿。 | このスライドには発表者ノートがありません。 | 이 슬라이드에는 발표자 노트가 없습니다. | Esta diapositiva no tiene notas del orador. |
+| `SlideOpenPending` | `slide.open.pending` | Choose a PPTX file to preview. | 请选择要预览的 PPTX 文件。 | 請選擇要預覽的 PPTX 檔案。 | プレビューする PPTX ファイルを選択してください。 | 미리 볼 PPTX 파일을 선택하세요. | Elija un archivo PPTX para ver la vista previa. |
+| `SlideOpenReading` | `slide.open.reading` | Preparing PPTX preview… | 正在准备 PPTX 预览… | 正在準備 PPTX 預覽… | PPTX プレビューを準備しています… | PPTX 미리보기를 준비하는 중… | Preparando la vista previa de PPTX… |
+| `SlideOpenCancelled` | `slide.open.cancelled` | No file was selected; no preview tab was opened. | 未选择文件；未打开预览标签页。 | 未選取檔案；未開啟預覽分頁。 | ファイルが選択されなかったため、プレビュータブは開いていません。 | 파일이 선택되지 않아 미리보기 탭이 열리지 않았습니다. | No se seleccionó ningún archivo; no se abrió ninguna pestaña de vista previa. |
+| `SlideOpenWrongExtension` | `slide.open.error.wrong_extension` | Only .pptx files can be opened in this preview; no tab was opened. | 此预览只能打开 .pptx 文件；未打开标签页。 | 此預覽只能開啟 .pptx 檔案；未開啟分頁。 | このプレビューで開けるのは .pptx ファイルのみです。タブは開いていません。 | 이 미리보기에서는 .pptx 파일만 열 수 있습니다. 탭이 열리지 않았습니다. | En esta vista previa solo se pueden abrir archivos .pptx; no se abrió ninguna pestaña. |
+| `SlideOpenOdpUnsupported` | `slide.open.error.odp_unsupported` | OpenDocument Presentation (.odp) is not supported; save it as .pptx in LibreOffice Impress first. | 不支持 OpenDocument 演示文稿（.odp）；请先在 LibreOffice Impress 中另存为 .pptx。 | 不支援 OpenDocument 簡報（.odp）；請先在 LibreOffice Impress 中另存為 .pptx。 | OpenDocument プレゼンテーション（.odp）には対応していません。先に LibreOffice Impress で .pptx として保存してください。 | OpenDocument 프레젠테이션(.odp)은 지원하지 않습니다. 먼저 LibreOffice Impress에서 .pptx로 저장하세요. | Las presentaciones OpenDocument (.odp) no son compatibles; guárdelas primero como .pptx en LibreOffice Impress. |
+| `SlideOpenTooLarge` | `slide.open.error.too_large` | This PPTX exceeds the preview size limits; no tab was opened. | 该 PPTX 超出预览大小限制；未打开标签页。 | 此 PPTX 超出預覽大小限制；未開啟分頁。 | この PPTX はプレビューのサイズ上限を超えています。タブは開いていません。 | 이 PPTX가 미리보기 크기 한도를 초과하여 탭이 열리지 않았습니다. | Este PPTX supera los límites de tamaño de la vista previa; no se abrió ninguna pestaña. |
+| `SlideOpenEncrypted` | `slide.open.error.encrypted` | Password-protected presentations cannot be opened in this read-only preview. | 此只读预览无法打开受密码保护的演示文稿。 | 此唯讀預覽無法開啟受密碼保護的簡報。 | パスワードで保護されたプレゼンテーションは、この読み取り専用プレビューでは開けません。 | 이 읽기 전용 미리보기에서는 암호로 보호된 프레젠테이션을 열 수 없습니다. | Las presentaciones protegidas con contraseña no se pueden abrir en esta vista previa de solo lectura. |
+| `SlideOpenInvalid` | `slide.open.error.invalid` | This file is not a valid PPTX presentation that can be read safely; no tab was opened. | 该文件不是可安全读取的有效 PPTX 演示文稿；未打开标签页。 | 此檔案不是可安全讀取的有效 PPTX 簡報；未開啟分頁。 | このファイルは安全に読み込める有効な PPTX プレゼンテーションではありません。タブは開いていません。 | 이 파일은 안전하게 읽을 수 있는 유효한 PPTX 프레젠테이션이 아닙니다. 탭이 열리지 않았습니다. | Este archivo no es una presentación PPTX válida que se pueda leer de forma segura; no se abrió ninguna pestaña. |
+| `SlideOpenUnsupported` | `slide.open.error.unsupported` | This PPTX uses content that the preview cannot render without loss; no tab was opened. | 此 PPTX 包含预览无法无损呈现的内容；未打开标签页。 | 此 PPTX 包含預覽無法無損呈現的內容；未開啟分頁。 | この PPTX には、プレビューで損失なく表示できない内容が含まれています。タブは開いていません。 | 이 PPTX에는 미리보기에서 손실 없이 표시할 수 없는 콘텐츠가 포함되어 있습니다. 탭이 열리지 않았습니다. | Este PPTX contiene contenido que la vista previa no puede mostrar sin pérdida; no se abrió ninguna pestaña. |
+| `SlideOpenEmptyDeck` | `slide.open.error.empty_deck` | This PPTX contains no slides; no tab was opened. | 该 PPTX 不包含幻灯片；未打开标签页。 | 此 PPTX 不包含投影片；未開啟分頁。 | この PPTX にはスライドがありません。タブは開いていません。 | 이 PPTX에는 슬라이드가 없어 탭이 열리지 않았습니다. | Este PPTX no contiene diapositivas; no se abrió ninguna pestaña. |
+| `SlideOpenStale` | `slide.open.error.stale` | The PPTX preview was not opened because the window state changed. | 由于窗口状态发生变化，未打开 PPTX 预览。 | 由於視窗狀態已變更，未開啟 PPTX 預覽。 | ウィンドウの状態が変わったため、PPTX プレビューは開いていません。 | 창 상태가 변경되어 PPTX 미리보기가 열리지 않았습니다. | La vista previa PPTX no se abrió porque cambió el estado de la ventana. |
+| `SlideOpenExhausted` | `slide.open.error.exhausted` | Could not open a new preview tab: the in-memory document sequence is exhausted. | 无法打开新的预览标签页：内存文档序列已耗尽。 | 無法開啟新的預覽分頁：記憶體文件序列已耗盡。 | 新しいプレビュータブを開けませんでした。メモリ内文書の通し番号を使い切りました。 | 새 미리보기 탭을 열 수 없습니다. 메모리 내 문서 순번을 모두 사용했습니다. | No se pudo abrir una nueva pestaña de vista previa: se agotó la secuencia de documentos en memoria. |
+| `SlideOpenFailed` | `slide.open.error.failed` | Opening the PPTX preview failed unexpectedly; no tab was opened. | 打开 PPTX 预览时发生意外失败；未打开标签页。 | 開啟 PPTX 預覽時發生未預期的失敗；未開啟分頁。 | PPTX プレビューを開く際に予期しない失敗が発生しました。タブは開いていません。 | PPTX 미리보기를 여는 중 예기치 않은 오류가 발생했습니다. 탭이 열리지 않았습니다. | Se produjo un error inesperado al abrir la vista previa PPTX; no se abrió ninguna pestaña. |
+| `SlideRenderPending` | `slide.render.pending` | Rendering slide… | 正在渲染幻灯片… | 正在繪製投影片… | スライドを描画しています… | 슬라이드를 렌더링하는 중… | Renderizando diapositiva… |
+| `SlideRenderFailed` | `slide.render.failed` | This slide could not be rendered; the presentation is unchanged. | 无法渲染此幻灯片；演示文稿未被修改。 | 無法繪製此投影片；簡報未被修改。 | このスライドを描画できませんでした。プレゼンテーションは変更されていません。 | 이 슬라이드를 렌더링할 수 없습니다. 프레젠테이션은 변경되지 않았습니다. | No se pudo renderizar esta diapositiva; la presentación no se modificó. |
+
+本地化接入点：
+
+- 新 `.ids` slice：`crates/nekooffice-localization/src/message_id_slices/80_slides.ids`（主审已分配前缀，不得占用 20–70），并在 `crates/nekooffice-localization/tests/fixtures/slice_baselines/80_slides.ids.txt` 保存同名 frozen baseline（遵循现有 `20_engine_startup.ids` 模式）。
+- 新六语言目录：`crates/nekooffice-localization/src/builtin/slides_preview/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs`；在 `builtin/mod.rs` 的统一 `builtin_catalogs()` 中按现有顺序 append，避免修改已经超过 400 行的 `builtin/en.rs` 等大文件。
+- `message_keys_slides_preview.rs` 提供新 key；`message_metadata.rs` 注册 `SlidePageStatus` 参数；`message_criticality_slides_preview.rs` 全列 non-critical；`lib.rs` 注册新模块。
+- `message_keys.rs` 目前 462 行（已超过 400）；主审已接受**纯搬移拆分**为前提：把现有 TeX/TexProject key 分支移到新 `message_keys_tex.rs`，**不得改变任何现有 key/字符串/行为或现有测试**，搬移后 `message_keys.rs` 回到 ≤400、`message_keys_tex.rs` 满足预算；同时由既有 `message_keys_contract`/registry 测试与新增 contract 测试确认行为不变。
+
+## 6. 文件白名单与行数预算
+
+### 6.1 新业务文件
+
+| 文件 | 预算 | 职责 |
+|---|---:|---|
+| `crates/nekooffice-slides/Cargo.toml` | ≤45 行 | 固定 `cf4aeb02`/`c7f3ca30` vendored/pinned 依赖（实施 HOLD，依赖 owner 改锁） |
+| `crates/nekooffice-slides/src/lib.rs` | ≤90 | 常量、类型/函数重导出、crate 边界 |
+| `crates/nekooffice-slides/src/pptx_document.rs` | ≤280 | 16 MiB/ODP/加密门禁、`import_preview_report` 调用、summary/notes、完整错误映射 |
+| `crates/nekooffice-slides/src/slide_render.rs` | ≤240 | scale/像素预算、patched `try_render_slide`、`pixels_arc` 不变量、premultiplied→straight RGBA、`RendererPanicked` |
+| `crates/nekooffice-slides/patches/deckcraft-render-fallible.diff` | ≤300 | **P1-1** vendored patch（实际 121 行）：fallible per-call render 入口 + dev-only panic 注入 hook；记录来源/验证 |
+| `crates/nekooffice-slides/patches/craft-libs-preview-limits.diff` | ≤1900 | **P1-2 / review-3/4/5/6/7/8 / 第10轮P2** vendored patch（实际 1877 行）：严格 OPC（traversal/非 UTF-8/overlap 错误传播）、一次打开的 `Package`/API、`ModelLimits` 与关系图审计 `preview_limits.rs`(385)/`preview_diagrams.rs`(214)/`preview_scans.rs`(329)/`preview_parts.rs`(237)（四个源码文件均 ≤400）；chart 真实展开+direct `<c:v>` 回退+缺失 idx、parser chart cap 纵深、`max_raw_bytes`（共享 frame helper/raw3d）、metadata/嵌套 sidecar external、chart sidecar 复刻计费；review-7：chart 预算先于 raw 扫描、`frame_is_opaque` 轻量结构匹配+per-target 缓存不构造 `Chart`、SmartArt `resolve_mc` + `sp_tree` 非空匹配；review-8：SmartArt data/drawing 按 `(data,drawing)` pair 缓存+每 target 解析一次、`max_diagram_decode_bytes` 按引用计费先于结构检查、parser `Imp` diagram 缓存+严格预算、`spTree/grpSp` shape-tree depth 镜像；第10轮：审计沿 parser MC 解析、tbl 优先、Role::Diagram 复用缓存与 drawing depth+1 基准、probe API `#[doc(hidden)]`；drawingml/pptx `preview-metrics` probe-only counter |
+| `crates/nekooffice-slides/patches/deckcraft-preview-limits.diff` | ≤300 | **P1-2 / review-3/4/8** vendored patch（实际 160 行）：`import_preview_report` 单次打开/传给 `import_preview_from_package`、`PreviewLimits`→`ModelLimits`（含 `max_raw_bytes` 与 `max_diagram_decode_bytes`）、`lost_slides`/warning 映射 |
+| `crates/nekooffice-slides/patches/deckcraft-isolated-fonts.diff` | ≤100 | **review-3 P2-2** vendored patch（实际 35 行）：`FontDb::global()` 使用 isolated catalog + 纯 Rust `craft-font-catalog` 只读宿主扫描（`with_font_service(false)`，不加载 libfontconfig service）；移除 `CatalogScope::Process` |
+| `crates/nekooffice-slides/patches/manifest.tsv` | ≤30 行 | 上游 repo/rev/文件/SHA/应用顺序/验证命令记录（当前 24 行，含 4 项 patch 与全部修改文件） |
+| `apps/nekooffice/src/note/slides/mod.rs` | ≤80 | Slides 子模块 re-export |
+| `apps/nekooffice/src/note/slides/session.rs` | ≤240 | `SlideTabState`、`open_slide_memory`、`select_slide`、slide 视图转换 |
+| `apps/nekooffice/src/note/slides/open_flow.rs` | ≤330 | picker、ticket/state guards、parse worker、错误映射、取消/陈旧 |
+| `apps/nekooffice/src/note/slides/render.rs` | ≤300 | `SlidesUi`、in-flight ≤1/latest-wanted、worker 结果接收/丢弃、panic 映射 |
+| `apps/nekooffice/src/note/slides/view.rs` | ≤320 | Home 按钮/notice、只读 badge、图像、翻页、隐藏标记、notes 面板 |
+| `apps/nekooffice/src/note/note_session_cleanup.rs` | ≤90 | **P2-2** 统一 `remove_closed_tabs`（tabs/tex_tabs/slide_tabs/disk mappings） |
+| `crates/nekooffice-localization/src/message_keys_slides_preview.rs` | ≤80 | 新 ID→wire key |
+| `crates/nekooffice-localization/src/message_criticality_slides_preview.rs` | ≤70 | 新 ID 全 non-critical 分类 |
+| `crates/nekooffice-localization/src/message_id_slices/80_slides.ids` | ≤40 | 24 个 Slide MessageId slice 源（主审分配前缀） |
+| `crates/nekooffice-localization/src/builtin/slides_preview/{mod,en,zh_cn,zh_tw,ja,ko,es}.rs` | 每个 ≤240 | 六语言静态条目 |
+| `crates/nekooffice-localization/src/message_keys_tex.rs`（已批准前提） | ≤140 | 现有 TeX/TexProject key 分支纯搬移，不改 key/字符串/行为 |
+| `crates/nekooffice-localization/tests/fixtures/slice_baselines/80_slides.ids.txt` | ≤40 行 | `80_slides.ids` 的 frozen baseline（与 `.ids` 同序） |
+
+### 6.2 修改的既有文件（仅必需钩子）
+
+| 文件 | 当前 | 预算 | 改动 |
+|---|---:|---:|---|
+| `Cargo.toml` | 当前 | 成员 +1 行 | 加 `crates/nekooffice-slides`；不改 exclude |
+| `Cargo.lock` | 当前 | 依赖 owner 生成 | 固定 Deckcraft/craft-libs/zip 等依赖边；本提案不预先改锁 |
+| `apps/nekooffice/Cargo.toml` | 当前 | +1 行 | path 依赖 `nekooffice-slides` |
+| `apps/nekooffice/src/note.rs` | 346 | ≤390 | `mod slides; mod note_session_cleanup;`、`TabKind::Slide`、`ActiveSlideView`、`NoteView.active_slide` |
+| `apps/nekooffice/src/note/note_session.rs` | 395 | ≤380 | 增加 `slide_tabs` 字段/初始化；把 `view()` 组装迁往 `note_session_view.rs` |
+| `apps/nekooffice/src/note/note_session_view.rs` | 71 | ≤190 | view 组装、slide tab/active 转换、display/kind 分支 |
+| `apps/nekooffice/src/note/note_ui.rs` | 371 | ≤382 | `slides: SlidesUi` 字段与初始化 |
+| `apps/nekooffice/src/note/note_ui_sync.rs` | 144 | ≤160 | `has_active_document` 包含 slide；调用 render sync |
+| `apps/nekooffice/src/note/note_editor.rs` | 360 | ≤372 | `document_panel` 增加 slide 分支 |
+| `apps/nekooffice/src/note/open_flow_view.rs` | 244 | ≤260 | Home 行增加按钮/notice |
+| `apps/nekooffice/src/note/open_disk/state.rs` | 109 | ≤115 | `OpenKind::PptxFile` |
+| `apps/nekooffice/src/note/tex_open_home.rs` | 74 | ≤88 | pending/reading text 分支（名字保留，行为共用） |
+| `apps/nekooffice/src/note/note_close_prompt.rs` | 358 | ≤368 | `Done(closed)` 调用统一 `remove_closed_tabs`（窗口/标签共用） |
+| `apps/nekooffice/src/note/note_session_disk.rs` | 218 | ≤226 | `discard_failed_open` 改用统一 `remove_closed_tabs` |
+| `apps/nekooffice/src/note/note_session_tex_project.rs` | 172 | ≤180 | 绑定失败关闭改用统一 `remove_closed_tabs` |
+| `apps/nekooffice/src/note/note_commands.rs` | 177 | ≤184 | **P2-2** `CloseTab` 可用性含 `active_slide`（`Save` 仍只 `active_doc`） |
+| `apps/nekooffice/src/note/note_tabs.rs` | 259 | ≤268 | **P2-2** `focus_active_tab_or_page` 强制把 `active_slide.open` 纳入 active open |
+| `apps/nekooffice/tests/workspace_metadata.rs` | 317 | ≤330 | 预期 member 增加 slides manifest |
+| `apps/nekooffice/tests/workspace_metadata/fixture.rs` | 465 | ≤485 | 增加 `LAYOUT_SLIDES_REL` 与 fixture 布局条目 |
+| `crates/nekooffice-localization/src/lib.rs` | 24 | ≤32 | 注册新 keys/criticality 模块 |
+| `crates/nekooffice-localization/src/message_keys.rs` | 462 | ≤390 | 已批准纯搬移：移出 TeX/TexProject 分支 + 增加 slides dispatch，不改现有行为/测试 |
+| `crates/nekooffice-localization/src/message_criticality.rs` | 280 | ≤286 | 增加 `is_non_critical_slides_preview()` 分支 |
+| `crates/nekooffice-localization/src/message_metadata.rs` | 68 | ≤74 | `SlidePageStatus` 参数名 |
+| `crates/nekooffice-localization/src/builtin/mod.rs` | 当前 | ≤60 | 注册并 append slides_preview 六语言条目 |
+
+**P2-2 共享关闭路径审计补充**：`apps/nekooffice/src/note/note_trash.rs` 当前 553 行、不改动：`active_target` 以 `session.tabs.get(&open)?` 为前提，Slide 标签没有 Note tab/绑定目标，无法创建 trash reservation；新增回归测试断言 Slide 为 active 时 `Move to Trash` 不可用、`trash_reservations` 为空、绝不会调用 `begin_close` 关闭 Slide。若未来改变 trash 目标规则，必须另开卡处理该文件。`note_close_prompt.rs`/`note_session_disk.rs`/`note_session_tex_project.rs` 的统一清理替换只允许删除等价手工 map 删除行，不改变既有 Note/TeX 行为。
+
+### 6.3 禁止修改/不得纳入
+
+`docs/development/**`（包括 PLAN、DELIVERY、交互规范）、`AGENTS.md`、`spikes/**`、`references/**`、旧的 `apps/desktop/**`（旧 NekoWite）、`NekoWite_win/**`、`release/**`、`target/**` 的生成物。不新增平台/存储/文件写端口；不改 `nekooffice-docs` 公共 API；不改 `nekooffice-note`/`nekooffice-tex` 的现有正文逻辑；不改 `nekooffice-platform`（本片无新增 caller 的 port）；不改 `apps/nekooffice` 的启动迁移/身份/设置持久化。
+
+### 6.4 测试与 fixture
+
+| 文件 | 预算 | 内容 |
+|---|---:|---|
+| `crates/nekooffice-slides/tests/pptx_document.rs` | ≤500 | load/失败/ODP/加密/预检/summary/notes/hidden |
+| `crates/nekooffice-slides/tests/preview_limits.rs` | ≤500 | **P1-2** 伪造 central directory、zip bomb、截断/CRC 部件、丢失 slide、warning、shape/text/media 早拒绝（低上限测试参数） |
+| `crates/nekooffice-slides/tests/slide_render.rs` | ≤450 | 静态渲染、RGBA straight、`pixels_arc` 共享/长度不变量、尺寸/像素上限、越界/CJK 不崩 |
+| `crates/nekooffice-slides/tests/render_panic.rs` | ≤350 | **P1-1** 编译期 panic 注入：`try_render_slide` 返回 `RenderPanic`，wrapper 映射 `RendererPanicked`，无空白图成功 |
+| `crates/nekooffice-slides/tests/send_sync.rs` | ≤150 | **P2-4** `Presentation`/`LoadedPptx` `Send + Sync` 编译期断言，线程局部 renderer 说明 |
+| `crates/nekooffice-slides/tests/support/mod.rs` | ≤200 | 构造最小 PPTX fixture（只用同仓固定模型/reader） |
+| `apps/nekooffice/tests/slides_preview.rs` + `tests/slides_preview/{support,open,errors,render,shared_tabs,locale_layout}.rs` | 每文件 ≤500 | Headless 主窗真实路径、状态守卫、并发/陈旧、in-flight 限流、共享关闭/焦点/命令、六语言/布局 |
+| `crates/nekooffice-localization/tests/slides_preview_contract.rs` | ≤300 | 六语言逐条/参数/key/顺序/criticality |
+| `apps/nekooffice/tests/fixtures/slides/preview-basic.pptx` | 二进制 | 3 页（普通/隐藏+备注/空备注），供 app 与真窗样本；生成步骤记在测试 helper 注释/说明，不自称外部样本 |
+| `apps/nekooffice/tests/fixtures/slides/sample.odp` 等 | 二进制 | 小而明确的 ODP/非 PPTX/加密负控；来源与 SHA 另记于卡外实施记录（不改 docs） |
+
+不将 `spikes/nekooffice-deckcraft` 作为构建输入；真实样本可在真窗证据中只读引用已跟踪的 spike 样本，但产品测试不依赖它。所有新增业务文件 ≤400 行；测试单文件超过 800 行前必须按行为拆分（本卡已按域拆）。
+
+## 7. 测试矩阵
+
+| 面 | 用例 | 预期 |
+|---|---|---|
+| 加载成功 | 3 页合成 PPTX，含隐藏页、备注、空备注页、中文文本 | `LoadedPptx::load` 成功；`summary` 页数/隐藏位/`has_notes_slide` 正确；`slide_notes` 文本与空备注正确 |
+| 格式/安全拒绝（P1-2/P2-1/P2-2） | 空字节、文本伪装 `.pptx`、截断 ZIP/CRC 部件、非 PPTX ZIP、ODP、加密 CFB、伪造/歧义 central directory（偏移/大小/重复名）、zip bomb（声明小实际大）、traversal/非 UTF-8/overlap、丢失 slide、**单个/全部 slide relationship 缺失**、external hyperlink/media relationship（含 metadata/comments/tableStyles/viewProps 自身 rels）、非标准 relationship 目标（slide/layout/chart/media/font/tag、`ppt/custom/` 与根外 `custom/`）、截断 warning fixture | 空字节 → `SlideOpenInvalid`（不是 `SlideOpenCancelled`）；ODP/加密/NotPptx/Malformed/lost slide/非标准路径/缺失 slide rel → 对应明确错误；external rel → `Unsupported`；`Unsupported`/warning → `SlideOpenUnsupported`；无标签；不 panic；不落到 generic 成功 |
+| 大小/资源上限（P1-2/review-4） | >16 MiB（metadata/actual 边界）、0/超 1000 页、形状每页/总上限、文本每页/总上限、媒体上限、chart points（**sparse idx、chartex lvl `ptCount`、`"50001.0"`、空白数字、多 cache、direct `<c:v>` 51×1000 回退、缺失/非法 pt.idx 51×1000**）/decode bytes、kept/tags/embedded fonts、chart sidecar 自身 `.rels`+长 `ChartRel` 字符串、嵌套 sidecar external 负控、raw 模型字节（大 docProps/tableStyles/opaque shape、失败 chart/SmartArt、scene3d/sp3d；正常大 table/chart frame 不误拒）、ZIP 条目/单部件/总/实际工作预算边界（用低上限测试参数 + 生产常量）、接近 64MiB 解压量单次打开计数、非有限/超大 slide size、像素上限 | 在 OPC 解压/关系图审计/解析阶段即 `TooLarge`/`ResourceLimit`/`Unsupported`；不先构造超大模型；不分配超预算帧；不依赖 central directory 声明大小；`near_total_limit_is_decompressed_once` 证明 `max_work` 只记一次 |
+| 渲染（P1-1/P1-4/P2-4） | 静态色块/文本/隐藏页；`try_render_slide` 返回 straight RGBA 且对应像素非空；越界 index；**编译期 panic 注入 feature**；`pixels_arc` 共享/长度不变量；`Presentation`/`LoadedPptx` `Send + Sync` 编译断言 | 尺寸/像素正确；越界 `OutOfRange`；panic 注入返回 `RenderPanic`→`RendererPanicked`→`SlideRenderFailed`，不显示空白图；`pixels_arc().len()==w*h*4` 且 `Arc::ptr_eq` 共享；`Send+Sync` 断言编译通过；生产 feature 不启用注入 |
+| picker 失败/取消 | 取消选择、too_large、空文件、错误扩展、状态在 picker 返回前改变 | 取消 status 与空字节 error 分开；旧 ticket 丢弃；无标签；原标签状态不变 |
+| 打开状态并发 | 打开 pending 期间再次点击/切页/打开其他文件；解析 worker 迟到返回 | 二次入口被拒绝/不启动；旧结果因 ticket/kind/phase/cancel 丢弃；无覆盖当前标签 |
+| 渲染并发/陈旧（P2-3） | 快速 Next/Prev、切到 Note/TeX 再切回、关闭标签、同页往返；测试用可控 render gate 释放 worker；注入持久 RenderPanic 后多次 `sync()` | 每个 `SlidesUi` 同时最多 1 个 in-flight；key 只更新 latest-wanted，worker 完成后只启动最新 key；旧结果不上屏/不留 frame/error；关闭/切页后队列清空；切回可恢复；**失败 key 记入 `terminal_failed`，同一 key 不因无关 `sync()` 自动重跑；切页/重开后才再尝试** |
+| 会话隔离（P2-2） | Slide 与 Note/TeX 混排、切签、`Ctrl+W`、命令面板 `CloseTab`/Save、焦点、搜索/保存/复制/历史、active Slide 下 Move to Trash；单标签/窗口关闭 | Slide 只读不 dirty；命令面板 `CloseTab` 可用而 `Save` 不可用；关闭/焦点回到正确 tab；`remove_closed_tabs` 清三张 map + 仅 closed disk aliases，窗口关闭仍 `clear_all_disk_mappings` 清空三者；单标签关闭保留其他 `disk_documents`；其他标签内容/dirty/revision/undo 不变；active Slide 不产生 trash reservation、不被 trash 关闭 |
+| 身份耗尽 | `NoteSeed` 映射到最大序号/显示号，或 ticket 溢出（若可注入） | 失败关闭，不创建半标签；现有标签不变 |
+| 无写盘/字体边界 | 原文件 hash/mtime/inode、no save/history/print port 调用、无临时文件；只读 fixture（目录 0555/文件 0444）+ 环境变量 `CRAFT_FONT_STORE`/`XDG_*`/`FONTCONFIG_FILE` 下运行；允许的字体/配置读取单独记录；probe `preview_font_probe` strace 记录已附，真窗 `/proc`/fd 证据为冻结前 gate | 原文件不变；**满盘 N/A（本片无写路径）**，不伪造磁盘满通过；字体环境只读 fixture 测试无写入；无写 fd/子进程/网络；probe strace 无写/无 network/clone/exec（启动 execve 除外） |
+| 本地化 | 24 个新 ID × 六语言；`SlidePageStatus` 参数；criticality；缺失 critical 错误 | 全部可渲染、key/ID/顺序/baseline 一致；非 critical 分类正确 |
+| 布局 | 420×640、560×640、960×640，六语言 Home/Viewer；长标题/长备注 | 按钮/状态/图像/备注可见且不裁切、不横向溢出；首尾按钮正确禁用 |
+| 回归 | 现有 Note/TeX 保存/副本/历史/磁盘打开/搜索/关闭/工作区 metadata | 全部原测试保持；仅预期 member 列表更新 |
+
+测试命令（实现后、固定项目 target；依赖缓存由依赖 owner 准备）：
+
+```bash
+export CARGO_TARGET_DIR="$PWD/apps/desktop/src-tauri/target"
+cargo test --locked --offline -p nekooffice-slides
+cargo test --locked --offline -p nekooffice-app --lib note::slides
+cargo test --locked --offline -p nekooffice-app --test slides_preview
+cargo test --locked --offline -p nekooffice-localization --test slides_preview_contract
+cargo test --locked --offline -p nekooffice-app --test workspace_metadata
+cargo fmt --all -- --check
+cargo clippy --locked --offline --workspace --all-targets -- -D warnings
+cargo test --locked --offline --workspace --all-targets
+cargo test --locked --offline --workspace --doc
+cargo build --locked --offline --workspace --all-targets
+```
+
+## 8. 真窗证据矩阵（Wayland + X11）
+
+证据要求：真实 `nekooffice` 主窗口；同一个 pinned binary SHA；Wayland 用独立 KWin 虚拟输出或真实 Wayland runner，X11 用 Xvfb/X11 runner，分别留存命令/exit code/截图/AT-SPI 树；不把 Xvfb 结果外推物理 Wayland/真实 IME；不把 WebView/Headless 当主窗证据。选择器使用真实系统 picker（files fixture 由测试准备）。真窗不要求 E-08 全屏。
+
+| 场景 | 操作/断言 | Wayland | X11 |
+|---|---|---|---|
+| Home 入口 | 冷启动→Home 有 `Open PPTX (read-only preview)…`，点击后真实 GTK picker 出现，有 `PowerPoint`/`pptx` 过滤 | 必须 | 必须 |
+| 成功只读预览 | 选择 `preview-basic.pptx`；标签标题为 basename、`Read-only preview` 可见、`Slide 1 of 3`、渲染图非空、无 Save/编辑控件；原文件 hash/mtime 不变 | 必须 | 必须 |
+| 页面导航/隐藏/备注 | Next→隐藏页显示 `Hidden slide` 与对应备注；Next→空备注显示 `No speaker notes on this slide.`；Previous 回退；首尾按钮 disabled；切到另一页再切回保持当前页 | 必须 | 必须 |
+| 标签共享/关闭/焦点 | 与已有 Note/TeX 标签混排，切走再切回仍保留 slide index；命令面板 `CloseTab` 可用、`Save` 不可用；关闭 Slide 无保存 prompt、无文件写入、回 Home；焦点回当前 tab chip；窗口正常关闭 | 必须 | 必须 |
+| 失败/拒绝 | 选择 ODP/非 PPTX/加密/损坏/丢失 slide/截断或警告 fixture（或 picker `too_large`）；空字节 fixture 必须显示 invalid 而非取消；错误文案可见、无新标签、现有标签和文件不变 | 必须 | 必须 |
+| 取消/陈旧 | picker 取消；在解析 pending 时切到其他标签/触发状态变更；迟到结果不建标签；快速翻页只显示最终页且最多 1 个 in-flight renderer | 必须 | 必须 |
+| 布局/主题 | 960×640 与 420×640；浅/深现有主题下图像、按钮、备注可见不溢出；六语言由 headless 覆盖，真窗至少 en+zh-CN 复核 | 必须（建议主题） | 必须（建议主题） |
+| 负控/进程与字体（P1-3 / review-3） | 采样 `/proc/<pid>/maps` 无 WebView；无子进程/网络；无写 fd/临时文件/residual；**字体使用 isolated catalog + 纯 Rust 只读宿主扫描（fontique/libfontconfig service 关闭）**；记录 `strace` 仅只读 loader/系统/字体读取、无 `O_WRONLY/O_RDWR/O_CREAT/unlink/rename/mkdir`、无 `connect/clone/execve`、无用户其它文档路径打开 | 必须 | 必须 |
+
+真窗交付边界：仅证明 Linux 当前环境的 Wayland 虚拟/真实路径与 X11 路径对本机只读 viewer 行为；不证明真实物理显示器的全屏、E-08 200 页性能、混合 IME、媒体、Windows/macOS、安装包 E-58，也不证明 NKO-120 隔离。
+
+## 9. 回退
+
+- 仅撤本卡新增文件：`crates/nekooffice-slides/**`（含 `patches/**` 与 manifest）、`apps/nekooffice/src/note/slides/**`、`apps/nekooffice/src/note/note_session_cleanup.rs`、`apps/nekooffice/tests/slides_preview*`、localization `80_slides.ids`/baseline/新 `builtin/slides_preview/**`/keys/criticality/contract 测试及 fixture（若列为新增）。
+- 撤除应用钩子：`note.rs` 的模块/TabKind/View 字段、`note_session.rs` 的 `slide_tabs` 初始化、`note_session_view.rs` 的 slide 分支、`note_ui.rs` 的 SlidesUi、`note_ui_sync.rs` 的 sync 调用、`note_editor.rs`/`open_flow_view.rs`/`open_disk/state.rs`/`tex_open_home.rs`/`note_close_prompt.rs`/`note_tabs.rs`/`note_commands.rs`/`note_session_disk.rs`/`note_session_tex_project.rs` 的最小分支；移除 `note_session_cleanup.rs` 并恢复各调用点原清理；恢复 `message_keys` 纯搬移（`message_keys_tex.rs` 合回 `message_keys.rs`，保持原行为/测试）与 `builtin/mod.rs` append。
+- 根 `Cargo.toml`/`Cargo.lock`/`apps/nekooffice/Cargo.toml` 依赖边由依赖 owner 串行回退；不改任何用户文件、设置、历史、保存数据；无持久化 schema，无迁移。
+- 回退后原有 Note/TeX/Home/标签/关闭行为保持；Slide 入口消失，已打开进程不保留内存状态（重启即无）。若主审拒绝 NKO-010 部分门或安全边界，不得以“保留隐藏入口/测试 feature”绕过。
+
+## 10. 非目标与仍阻塞项
+
+- **NKO-301 未完成**：编辑、保存、排序、备注编辑、隐藏页放映跳过、主文件夹/母版操作均未做。
+- **明确不完成/不宣称的验收项**：**E-08**（200 页/全屏放映/Esc/焦点）、**E-21**（Office 只读文件/受保护只读）、**E-22**（加密文档密码流程）、**E-41/E-45**（Slides 公式对象/数学互操作）、**E-60**（随包 Noto CJK/字体）、**E-67/E-68**（导出 PDF 副本/原生打印）、**E-69**（媒体离线播放与隔离）；本片均不将其作为证据。NKO-010/301/120/116/125/126/201/401 也均不宣称完成。
+- **字体/备注范围**：`SlideNotes` 仅文本抽取，不保证 Notes Page 富文本/图片/备注母版；review-3 起字体使用 isolated catalog + 纯 Rust 只读宿主字体/fontconfig 扫描（fontique/libfontconfig service 关闭），不保证 Noto CJK 随包或与 PowerPoint 像素/排版等价（E-60/E-41 未过）。
+- **NKO-010 未完成**：只读部分门不是全量取舍；ODP 无读写、writer/export 的 D1/D2/D3/D6/D7/D8 损失未解决、无 PowerPoint 重开，未启用未过门后端。
+- **加密/损坏/修复差异**：加密或需修复 PPTX 一律 fail-closed，不提供密码输入/解密、不提供 `Open and Repair`，不是 Protected View；不把它宣称为官方修复流程。
+- **NKO-116/120 阻塞**：生产 LOK 视图/worker 隔离、媒体解码/资源资格、E-69；不可用 LOK 做本片，也不声称本片满足 LOK 的隔离要求。
+- **NKO-119 阻塞**：单屏全屏进入/退出、焦点恢复、E-08；本片没有“放映”按钮，不验证全屏。打印/媒体端口不在 `nekooffice-platform`。
+- **NKO-101/125**：完整 Home/会话接入和 PDF export/print-settings 产品接线仍未完成；本片不提供导出/打印 API。
+- **NKO-304/302/303**：公式对象、结构化 Agent 工具、兼容样本回归不在本片。
+- **字体/排版**：review-3 采用 isolated catalog + 纯 Rust 只读宿主字体/fontconfig 扫描（fontique/libfontconfig service 关闭）；不保证 Noto CJK 随包、不保证与 PowerPoint 布局逐像素一致（E-60/E-41 未过）。
+- **安全隔离**：本片已获主审明确的 §3.9 窄例外（只读、无写、用户显式选择、严格配额、patched OPC/model limits、fallible render、review-3 起 isolated catalog + 纯 Rust 只读宿主字体扫描），但**不是 §3.9 隔离，不宣称 NKO-120/E-69；完整产品化前必须迁移到独立预览 worker sandbox，不能把 blocking 线程当隔离。**
+
+## 11. 主审决定回填（原 §0 开放问题均为已决定）与实施 HOLD
+
+| 原开放项 | 主审决定（已回填） |
+|---|---|
+| NKO-010 部分门 | **已批准窄范围部分 GO**：固定版本 Deckcraft `deckcraft-pptx/model/render` 仅作只读 PPTX 导入/静态 CPU 渲染；不启用 writer/export、ODP、engine/MCP/egui、媒体、全屏放映；不宣称 NKO-010/301 完成。 |
+| §3.9 安全边界 | **已接受明确窄例外**：只读、无写、用户显式选择的文件可在应用进程 `blocking` 线程处理；必须无宏/无 external relationship/无网络/无子进程/无临时文件写、16 MiB 等严格输入/条目/形状/文本上限、严格 OPC/解压与模型预算在解析阶段生效、`catch_unwind`/fallible render 转显式错误、不写盘；**review-3 字体改用 isolated catalog + 纯 Rust 只读宿主字体/fontconfig 扫描（fontique/libfontconfig service 关闭，原选项 2 撤回）**。**不是 §3.9 隔离，不宣称 NKO-120/E-69；完整产品化前必须迁移到独立预览 worker sandbox，禁止把 worker 线程当隔离。** |
+| 依赖/锁 | **已定方案，实施 HOLD**：固定 `cf4aeb02` + craft-libs `c7f3ca30` 的 vendored/pinned 方案，不得 path 到 `references/`；`xlsx-rowcol` 不适用；采用并记录 `deckcraft-render-fallible.diff`、`craft-libs-preview-limits.diff`、`deckcraft-preview-limits.diff`、`deckcraft-isolated-fonts.diff`（来源/SHA/验证）后再落盘；具体 vendored/pinned 位置与 `Cargo.lock` 变更实施前待主审批准。 |
+| 本地化 slice 前缀 | **已决定**：`80_slides.ids` + `tests/fixtures/slice_baselines/80_slides.ids.txt`（已分配 20–70 前缀不复用）。 |
+| `message_keys.rs` 预算 | **已接受为前提**：把现有 TeX/TexProject key 分支纯搬移到 `message_keys_tex.rs`；不改现有 key/字符串/行为/测试，搬移后行预算合规。 |
+
+**当前状态**：原 §0 开放问题均已决定；review-1/2/3/4/5/6/7/8 与第 10 轮复审的修订已回填，第 11 轮 P2 收口的隔离 patch、manifest 与编译/测试/strace 证据见 §11.1（probe 34 passed）。仍未冻结并存在**实施 HOLD**：依赖 vendored/pinned 位置、四项 patch 与 `Cargo.lock` 变更待主审批准；review-3 字体改用 isolated catalog + 纯 Rust 只读宿主字体扫描，只读 fixture probe strace 已证明 1330 openat 全 O_RDONLY、0 libfontconfig、无写/无网络/无 clone/exec；真窗 `/proc`/fd 与 0555/0444 只读 fixture 与独立预览 worker sandbox 仍是前置。本文件在送审/复审通过前不改已跟踪文件、不 commit。
+
+## 11.1 review-2/review-3/review-4/review-5/review-6/review-7/review-8 / 第 10 轮复审隔离 patch 与编译/测试/strace 证据
+
+**材料路径**（均为 ignored 产物；未改 `references/nekooffice` 工作树/git 元数据）：
+
+- 可审查 patch/manifest：`apps/desktop/src-tauri/target/nko-slides-design/patches/{deckcraft-render-fallible.diff,craft-libs-preview-limits.diff,deckcraft-preview-limits.diff,deckcraft-isolated-fonts.diff,manifest.tsv}`（同份在 `spikes/nekooffice-deckcraft/patched-slides-preview/patches/`）。
+- 隔离重建：`spikes/nekooffice-deckcraft/patched-slides-preview/rebuild-preview-spike.sh` 从 `git archive cf4aeb02`/`c7f3ca30` 重建 `build/`，依次应用四项 patch（`patch -p1` 均干净通过），再做仅 scratch 的 craft-libs 本地路径改写；无 `references/` path 依赖。
+- Probe、字体运行期证据与日志：`spikes/nekooffice-deckcraft/patched-slides-preview/probe/`、`.../probe/examples/preview_font_probe.rs`、`.../evidence/{rebuild.log,probe-test.log,deckcraft-pptx-test.log,deckcraft-render-test.log,commands.txt,font-runtime.strace,font-runtime-readonly-fixture.strace,font-runtime-isolated.strace,font-runtime-summary.txt,font-runtime-readonly-fixture-summary.txt,font-runtime-isolated-summary.txt}`。
+
+**Patch SHA-256（见 `manifest.tsv`，24 行）**：
+
+- `craft-libs-preview-limits.diff`：`b483a5f73556a7feb32d8e4278ea1b02337a779344c4696bac5551f252376421`（1877 行；上游 `c7f3ca30`；修改 `crates/drawingml/Cargo.toml`、`crates/drawingml/src/{lib,chart/read,chart/chartex}.rs`、`crates/opc/Cargo.toml`、`crates/opc/src/{lib,read}.rs`、`crates/pptx/Cargo.toml`、`crates/pptx/src/{lib,package,read}.rs`、`crates/pptx/src/read/{chart,shapes}.rs`，新增 `crates/pptx/src/preview_limits.rs` 385 行、`preview_diagrams.rs` 214 行、`preview_parts.rs` 237 行、`preview_scans.rs` 329 行（各 ≤400）；含 `craft-opc`/`craft-drawingml`/`craft-pptx` 的 probe-only `preview-metrics`）。
+- `deckcraft-render-fallible.diff`：`8d32fc2aeb9710715014649ebe67fb617cc44f4a685584e96160bc343e9cabd8`（121 行；上游 `cf4aeb02`；`crates/render/Cargo.toml`、`crates/render/src/{lib,slide}.rs`，`RenderPanic`/`try_render_slide*`/dev-only `panic-injection`）。
+- `deckcraft-preview-limits.diff`：`531e977f9b153da276da03df5960f38ee1946c17c93ceafae56262253cfdcbf0`（160 行；上游 `cf4aeb02`；`crates/pptx/src/lib.rs` 与新增 `crates/pptx/src/preview.rs`，`PreviewLimits`（含 `max_raw_bytes`/`max_diagram_decode_bytes`）/`PreviewImport`/`import_preview_report` 与 `PreviewLimits`→`ModelLimits` 映射）。
+- `deckcraft-isolated-fonts.diff`：`1464bdee8cd8bf8a08469eb21102c683f405573af3ca39151201a91dc87422e4`（35 行；上游 `cf4aeb02`；`crates/fonts/src/fontdb.rs`：`FontDb::global()` 使用 isolated catalog + 纯 Rust `craft-font-catalog` 只读宿主字体/fontconfig 扫描，`with_font_service(false)`，移除 `CatalogScope::Process`）。
+- `manifest.tsv`：逐文件记录四项 patch 顺序、patch SHA、上游 repo/rev、目标文件、修改前后行数与 SHA-256；manifest 自身 SHA-256 为 `c4867277723c9908a68a64b91b33431f73c2b77f9e911459bc084a86ac47ee1d`。
+
+**实际内部调用链**：`import_preview_report(bytes, &PreviewLimits)` → 输入检查 → `PreviewLimits::opc_limits()` → `craft_pptx::Package::open_with_limits(bytes, &opc)` **只打开/解压一次**（`craft_opc::Package::open`：`craft_zip::preflight`、traversal/非 UTF-8/空名/duplicate/overlap 拒绝且 `has_overlapping_files` Err 传播、skipped/damaged entry 不跳过、实际解压 work/total 限制）→ `PreviewLimits::model_limits()` → `craft_pptx::import_preview_from_package(pkg, &DeckDefaults, &model)` → `preview_limits::audit(&pkg, &model)`：
+- relationship 图按角色枚举 slides/masters/layouts/notes/handout/charts/media/fonts/tags/kept/diagrams/theme + parser 读取的 metadata/comments/tableStyles/viewProps 等 XML parts；缺失 slide relationship→`Malformed`；非标准路径→`Malformed`/`Limit`；external（含 metadata/comments 自身 rels）→`Unsupported`；
+- chart 点按 cache/level `max(ptCount, max(pt.idx)+1)` 求和（`to_u32_lossy` 处理分数/空白，缺失/非法 idx 按 0+1，含 chartex lvl 属性）再加 1，并计直接 `<c:v>` 回退（无 cache 的 `val/cat/xVal/yVal/tx/bubbleSize/plus/minus`）；`ModelLimits.max_chart_points/max_chart_decode_bytes` 同时传入 parser（`Imp` cap + strict `limit_error` → `Error::Limit`）；chart sidecar 按 `part_bytes/rel_bytes` 计费（含 chart 自身 `.rels`/`ChartRel` 字符串，按每个 chart 引用累计），嵌套 sidecar external 拒绝；**review-7**：`process_doc` 先 `scan_chart_refs` 完成 decode/point/sidecar 预算，再 `scan_tags`/`scan_raw_xml`；计费口径不变，预算失败在构造任何 `Chart` 模型前返回；
+- `max_raw_bytes=4 MiB` 累计 docProps/tableStyles/viewProps/presProps/comments/authors/theme/VML 全字节、pres/shape `extLst`、**共享 `frame_is_opaque` 判定的真实 Opaque frame 与 `scene3d`/`sp3d`（`raw3d`）**；正常大 table/chart frame 不误计；**review-7**：`frame_is_opaque` 仅做关系存在/XML 根与关键结构匹配（`chart_layout_is_modeled`），按 `(normalized target, chartex)` 缓存且只接受已通过 chart 预算的 `chart_checked` target，不调用 `read_chart_xml`/`read_chartex_xml`、不构造 `Chart`/不复制 raw XML；SmartArt 先 `xmlx::resolve_mc` 再按 `sp_tree` 的 `sp/pic/grpSp/cxnSp/graphicFrame/contentPart`（model3d+part 存在）或 fallback pic 非空规则，空 `AlternateContent`/失败 SmartArt 仍计 raw；
+- **第 10 轮 P2 收口（第 11 轮修订）**：presentation/shape-doc 扫描前统一调用 `read::resolve_loaded_mc`（与 parser `load` 同一 `resolve_mc_keeping` 模型3d 选择），未选中 `mc:Choice` 不计费；`diagram_data`/`diagram_is_modeled` 先镜像 parser `frame` 的 `<a:tbl>` 早退；`Role::Diagram` 的 data/drawing 复用 `DiagramAudit` 缓存（data/drawing 各只解析一次，不再额外 `pkg.xml`），drawing 文档扫描基准 depth 取外层 SmartArt frame depth+1（未知按 9 保守计 raw）；`import_report_from_package_with_limits` 标 `#[doc(hidden)]`。
+- 之后 `read::import_report_from_package(pkg, defaults)` 解析同一 `Package`（无第二次 `Package::open`）→ `PreviewImport{presentation,lost_slides,warnings}`；render 侧 `LoadedPptx::render_slide` → `deckcraft_render::try_render_slide`；字体侧 `FontDb::global()` → isolated catalog + pure-Rust read-only host scan。
+
+**实际执行的编译/测试/证据命令与退出码**（`.../evidence/commands.txt` 全部为 0）：
+
+| 命令 | exit | 结果 |
+|---|---:|---|
+| `spikes/nekooffice-deckcraft/patched-slides-preview/rebuild-preview-spike.sh` | 0 | 从固定 archive 重建、四项 patch 应用/编译准备成功 |
+| `cargo test --offline --manifest-path .../probe/Cargo.toml` | 0 | **34 passed**：panic 注入 Err、严格导入/低上限、lost/truncated、伪造目录、zip bomb、traversal/非 UTF-8/overlap、非标准 slide/layout/chart/media/font/tag 路径、sparse idx/chartex/fraction/whitespace/multi-cache chart points、51×1000 direct `<c:v>` 回退、**51×1000 缺失/非法 pt.idx**、**parser 直接低 chart points/decode Limit**、**正常大 table/chart frame 接受**、缺失 slide relationship、raw docProps/tableStyles/opaque shape/失败 chart/SmartArt/scene3d/sp3d、metadata/comments external、嵌套 chart sidecar external、chart sidecar 自身 `.rels`+长关系字符串、tags/kept/font/chart/media 预算、near-64MiB 单次解压；**review-7/8/第10轮：20k 重复 chart frame + strict shape cap 900-frame chart（decode 预算先拒，full chart parse counter=0）、>50k points chart（counter=0）、正常双 chart frame 仅 parser 2 次、空 `AlternateContent`/失败 SmartArt 5MiB raw、990 个重复 SmartArt frame（diagram decode 预算先拒，data parse=1/drawing parse=0）、15MiB drawing 预算先拒、正常双 SmartArt frame cache（Role::Diagram 复用缓存；audit+parser 各 data/drawing 1 次 =2/2）、直接 parser diagram budget Limit + cache、9 层 group + 有效 SmartArt + 5MiB raw（raw Limit，diagram parse=0）、未选中 MC 分支大 diagram（parser 成功、审计不误报）、tbl+diagram 同 frame（parser table、审计不误报）、外层 depth=8 + drawing 内 depth=9 SmartArt + 5MiB raw（raw Limit）** |
+| `cargo test --offline --manifest-path .../build/deckcraft/Cargo.toml -p deckcraft-pptx` | 0 | 现有测试全过（208 passed across binaries：15 lib + 185 integration main + 1 + 5 + 2；doc 0） |
+| `cargo test --offline --manifest-path .../build/deckcraft/Cargo.toml -p deckcraft-render --features panic-injection` | 0 | 现有测试全过（252 + 1 + 2 passed；含 CJK/symbol 字体回归） |
+| `probe/examples/preview_font_probe.rs` 在只读 `HOME`/`XDG_*` fixture 下 `strace -f`（见 `font-runtime-isolated.strace`） | 0 | 1333 行：1330 openat 全 `O_RDONLY`（1307 为允许的只读字体/fontconfig 读取）、0 `O_WRONLY/O_RDWR/O_CREAT/O_TRUNC/O_APPEND`、`libfontconfig_load_count=0`、0 connect/socket/clone/fork/vfork、1 启动 execve、仅 stdout write |
+| pre-isolation 对照 `font-runtime.strace` / `font-runtime-readonly-fixture.strace` | 0 | 正常环境 4300 openat 只读；只读 fixture 暴露 3 次 libfontconfig cache `O_RDWR` 尝试（失败），故禁用 fontique/libfontconfig service |
+| `rustfmt --edition 2024 --config-path ... --check`（全部修改文件、probe） | 0 | 格式检查通过 |
+
+**限制**：probe 是隔离验证，不是产品 app/真窗/`nekooffice-slides` 接线；`panic-injection` 只是 dev/test feature，生产 feature 不启用；`craft-opc`/`craft-drawingml`/`craft-pptx` 的 `preview-metrics` 只是 probe-only feature；`PreviewLimits` warning 仅按当前 pin 的 table 截断路径映射并在 §3.5 冻结，未来 warning 需重审；**review-4 P2-4：真窗 `/proc`/fd 与 0555/0444 只读 fixture 仍是实现冻结前 gate**；**review-7/8 后字体真窗证据仍为冻结前 gate**；**第 10 轮复审 P2-4：字体真窗证据继续保持为显式 freeze gate，尚未关闭**；依赖 vendored/pinned 具体落盘与四项 patch/`Cargo.lock` 变更仍是实施 HOLD。
+
 ## 12. 修订记录
+
+### 2026-12-26 · review-1（NO-GO，4 P1 + 4 P2）修订
+
+- **P1-1 renderer 吞 panic**：改用 vendored `deckcraft-render-fallible.diff` 的 per-call `try_render_slide`/`try_render_slide_drawn`（`Result<Image, RenderPanic>`），不再以空白图作为成功；增加 dev-only 编译 panic 注入 feature 与 `render_panic.rs` 回归（renderer Err + wrapper `RendererPanicked` + app `SlideRenderFailed`，生产 feature 不启用注入）。记录 patch 文件/来源/SHA/验证并在依赖 HOLD 内审批。
+- **P1-2 严格上限未在解析/解压生效**：改为 vendored patched `import_preview_report` + `PreviewLimits`/`craft-opc`/`craft-pptx` patch：`craft_zip::preflight` + 严格 `craft_opc::Package`（`Oversized::Refuse`、skipped/damaged entry 立即失败、真实解压字节与工作量预算），导入前拒 >1000 页，导入中累计形状/文本/媒体预算；`lost_slides`→`Malformed`，截断 warning→`Unsupported`（不静默接受）。新增 `preview_limits.rs` 覆盖伪造 central directory、zip bomb、丢失 slide、截断/CRC 部件、模型预算/warning；若 patched 路径不能可靠保证则停止并回报，不降级。
+- **P1-3 宿主字体/fontconfig**：按主审选项 2 纳入窄例外，更新 §0/§4/§8/§10/§11：允许只读宿主字体/fontconfig 查询（无写/无网络/无子进程），删除“不读取其它文件”的不实断言，真窗 `/proc`/fd 证据记录允许的字体读取；保留完整产品化前改用 bundled/isolated `FontDb` 与独立 worker sandbox 的前置。
+- **P1-4 pixels 借用切片**：`SlideFrame` API 增加 `pixels_arc(&self) -> Arc<[u8]>`，view 用 `Arc`/`pixels_arc` 传给 `ImageSrc::rgba`（`'static`、无每帧 Vec 复制）；冻结并测试 `width*height*4 == len` 与共享 buffer 不变量。
+- **P2-1 错误映射**：定义 `SlideOpenError` 全枚举与逐项 `PptxOpenError` 映射（`Empty`/`NotPptx`/`Malformed`→`SlideOpenInvalid`，`Unsupported`/warning→新增 `SlideOpenUnsupported`，`NoSlides`→`SlideOpenEmptyDeck`，取消单独 status）；新增 `SlideOpenUnsupported` 六语言（总 24 个 ID），补空字节 vs 取消及 Unsupported fixture 测试。
+- **P2-2 共享关闭/焦点/命令**：白名单加入 `note_commands.rs`（`CloseTab` 含 slide、`Save` 仅 note）、`note_tabs.rs`（active_slide 焦点强制）、`note_session_disk.rs`/`note_session_tex_project.rs`（改用统一 helper）；新增 `note_session_cleanup.rs` 统一清 `tabs/tex_tabs/slide_tabs/disk`；审计 `note_trash.rs` 不适用（`active_target` 强制 Note map），补 active Slide 无 trash/reservation/关闭回归。
+- **P2-3 in-flight 限流**：`SlidesUi` 改为每实例最多一个 in-flight render + `latest-wanted`；快速翻页只更新 latest，完成时丢弃非 latest 结果并仅启动最新 key；新增测试断言 in-flight 数/无旧帧/关闭清队列。
+- **P2-4 Send+Sync/线程模型**：冻结 `Arc<LoadedPptx>` + 单 in-flight；源码审计记录 `Presentation` 无生产 `Rc`/`RefCell`、`RENDERER`/glyph cache 线程局部、`FontDb` 全局锁；新增 `Send + Sync` 编译期断言测试；若固定 patched 源码断言失败则阻塞回报，不再保留实现期二选一。
+- **官方行为对照**：补充非阻塞命名说明：本片是 Read-only preview，不是 PowerPoint Reading View/Slideshow/Protected View；隐藏页显示标记、不跳过；备注只读常显不暗示放映。
+
+### 2026-12-26 · review-2（NO-GO，P1-1/P1-2 条件性 + P1-2 模型预算缺口 + 4 P2）修订
+
+- **P1-1/P1-2 从方案变为可审查证据**：在 `apps/desktop/src-tauri/target/nko-slides-design/patches/` 落盘三项实际 patch、`manifest.tsv`（上游 repo/rev、文件、修改前行/SHA、应用顺序与 patch SHA），并在 `spikes/nekooffice-deckcraft/patched-slides-preview/` 以 `git archive cf4aeb02`/`c7f3ca30` + 三项 patch 重建/编译/测试；`rebuild-preview-spike.sh`、probe 与 `evidence/commands.txt` 均 exit 0。API/内部修改点/命令与结果见 §11.1。
+- **P1-1 实际实现**：`deckcraft-render-fallible.diff` 定义 `RenderPanic { slide_index }`、`try_render_slide(_drawn) -> Result<Image, RenderPanic>`、panic 捕获重置 `RENDERER` 并返回 Err；旧 `render_slide` 仅兼容包装；dev-only `panic-injection` + probe 注入测试证明 Err 而非空白成功。
+- **P1-2 实际实现+模型缺口补齐**：`craft-libs-preview-limits.diff` 在 `craft-opc` 强制 `preflight`/duplicate-overlap/不跳过损坏 entry/实际解压预算，在 `craft-pptx` 增加 `import_report_with_limits`/`Package::open_with_limits`；`deckcraft-preview-limits.diff` 新增 `PreviewLimits`/`PreviewImport`/`import_preview_report`，在用严格 Package 解压后、构造模型前预检 slides/layouts/masters/notes/charts/media/kept/tags/fonts；`PreviewLimits` 已纳入 chart points/decode bytes、kept parts/bytes、tags、embedded fonts count/bytes、notes/master/layout shape/text。新增 probe fixtures 覆盖 forged directory、zip bomb、lost slide、truncated、低上限与 tags/kept/font/chart 越界；warning 精确映射（lost→Malformed、table 截断 warning→Unsupported）写入 §3.5。
+- **P2-1 字体边界**：按主审追加的选项 2 范围，§4 逐项列出允许的只读 host paths/env（`HOME`/`XDG_*`/`FONTCONFIG_*`/`CRAFT_FONT_STORE`、系统字体/fontconfig/`/run/host`/用户 font store/`/.flatpak-info` 检查）；固定 pin 审计无生产 write/remove/create/OpenOptions 与 saved-list/`list_dir` 写入口，`FontDb::global` 不设 app/list dirs；补只读 fixture（0555/0444）与真窗 strace/fd 无写/无网络/无子进程证据要求。
+- **P2-2 关闭语义**：`note_session_cleanup.rs` 明确区分 `remove_closed_tabs(closed)`（清三张 tab map + 仅 `closed` 的 disk aliases，保留 `disk_documents` 既有语义）与窗口关闭 `clear_all_disk_mappings()`（清空三张 disk mappings）；`note_close_prompt` 按 `window` 选择，磁盘/TeX 失败关闭用前者；加混合标签单关/窗口关回归。
+- **P2-3 持久失败 key**：`SlidesUi` 增加 `terminal_failed`；RenderPanic/渲染错误记 failed key，同 key 后续 `sync()` 不自动重试；仅切页/重开（key 变化）后重新尝试；补持久失败 + 多次 sync 的 bounded worker 测试要求。
+- **P2-4 pixels 直接传**：改为 `ImageSrc::rgba(width, height, frame.pixels_arc())`，去掉多余临时 `Arc::clone`，保留 `Arc::ptr_eq`/长度不变量测试。
+- **官方参考交叉审计纳入（2026-12-26 访问）**：§2 增加 Microsoft 官方 URL/日期表（隐藏页/视图/备注/Protected View/Open and Repair）；明确 `Speaker notes (read-only text)` 只是文本抽取，不保证 Notes Page 格式/图片/Notes Master；加密/需修复 PPTX fail-closed，不提供密码或 Open and Repair；§10 清单化不完成 E-08/E-21/E-22/E-41/E-45/E-60/E-67/E-68/E-69，并保持“不是 Reading View/Slideshow/Protected View”。
+
+### 2026-12-26 · review-3（NO-GO，P1-1/P1-2 未关闭 + 3 P2）修订
+
+- **P1-1 模型预算按关系图枚举**：`craft-libs-preview-limits.diff` 新增 `crates/pptx/src/{preview_limits,preview_parts,preview_scans}.rs`，在 `read` 构造模型前从 root/presentation relationship 图按关系/XML 引用角色实际枚举 slides/masters/layouts/notes/handout/chart/media/font/tag/kept/diagram/theme 并计数；角色不再由路径前缀猜测，允许目录只作白名单，非标准路径（含 `ppt/custom/` 与包根 `custom/` 的 slide/layout/chart/media/font/tag）在模型构造前返回 `Malformed`/`Limit`；chart 统计 `<pt>` 与 `<ptCount val>`，chart sidecar 纳入 kept 预算，externals 直接 `Unsupported` 拒绝。probe 覆盖非标准路径与各预算越界。
+- **P1-2 单次打开/解压**：`preview.rs` 只调用一次 `craft_pptx::Package::open_with_limits`，把同一 `Package` 传给 `craft_pptx::import_preview_from_package`；`preview_limits::audit` 通过后由 `read::import_report_from_package` 解析同一 package，不再二次 `Package::open`；probe `near_total_limit_is_decompressed_once` 用 60MiB 解压量 + probe-only `craft-opc::preview-metrics` counter 证明 work ≤ `max_work_bytes`。
+- **P2-1 严格 OPC**：`open_zip` 显式拒绝 `has_traversal_component()` 与所有 `virtual_entry_name == None`（遍历/绝对/盘符/空名/非 UTF-8）；`has_overlapping_files()` 的 `Err` 经 `zip_error` 传播而非 `unwrap_or(false)`；probe `strict_opc_rejects_traversal_non_utf8_and_overlap` 覆盖三类负控。
+- **P2-2 字体边界**：正常环境 strace 证明只读 open 无写，但 review-3 只读 cache fixture probe 发现 libfontconfig 对 fontconfig cache 发起 `O_RDWR` 尝试（`font-runtime-readonly-fixture.strace`），故弃用原 fontique/fontconfig service，新增 `deckcraft-isolated-fonts.diff` 将 `FontDb::global()` 改为 `FontDb::with_catalog(Arc::new(Catalog::new(FontEnv::from_process()).with_font_service(false)), CatalogScope::Isolated)`（bundled + 纯 Rust 只读宿主字体/fontconfig 扫描）并移除 `CatalogScope::Process`；isolated strace（`font-runtime-isolated.strace`，在只读 fixture 环境下）1330 次 openat 全部 `O_RDONLY`（1307 为允许的只读字体/fontconfig 读取）、`libfontconfig_load_count=0`、0 写/网络/clone/exec（仅启动 execve）、仅 stdout write；CJK/symbol 渲染测试通过；真窗 strace/fd 仍为冻结前 gate。
+- **P2-3 安全表述/外链**：§4 改为“parser 解析 relationship 元数据并标记 external，但 strict audit 在模型构造前对 loaded part 上任何 external relationship 直接 `Unsupported` 拒绝，不跟随/不访问”；probe `external_relationships_are_rejected_without_being_followed` 覆盖 https hyperlink 与 file media 负控。
+- **证据与预算**：新增第四项 patch `deckcraft-isolated-fonts.diff`（34 行）；`craft-libs-preview-limits.diff` 调整预算为 ≤950（实际 919，内含三个各 ≤400 行的审计模块），`deckcraft-preview-limits.diff` 154 行；重新生成全部 patch SHA 与 16 行 `manifest.tsv`，重构建、probe 11 passed、deckcraft-pptx/render 上游测试与 isolated strace 全部 exit 0；细节见 §11.1。
+
+### 2026-12-26 · review-4（NO-GO，新审计 2 P1 + 4 P2）修订
+
+- **P1-1 chart points 真实语义**：`preview_parts.rs::count_chart_slots` 改为对每个标准 cache（`strCache`/`numCache`/`strLit`/`numLit`）与 `cx:lvl`（属性或子 `ptCount`）计算 `max(ptCount, max(pt.idx)+1)` 并求和再加图表自身 1 slot；数字统一用 `craft_xml::value::to_u32_lossy`（接受 `"50001.0"`/空白）。probe 新增 `chart_points_follow_sparse_idx_chartex_and_lossy_numbers` 覆盖 sparse `idx=99999`、chartex lvl `ptCount=100000`/sparse idx、`"50001.0"`、空白数字与多 cache 累加。
+- **P1-2 缺失 slide relationship**：`preview_limits.rs` 对 `sldId` 的 `r:id` 查不到 `by_id` 时返回 `Malformed`（不再静默无操作）；`missing_slide_relationships_are_rejected_not_silently_dropped` 覆盖单个和全部 slide relationship 缺失；缺 slide part（关系存在）仍由 `lost_slides` 报错路径处理。
+- **P2-1 raw/text 字段预算**：新增 `PreviewLimits.max_raw_bytes=4 MiB`（`ModelLimits` 同步）；审计在模型构造前累计 docProps/core+app、tableStyles/viewProps/presProps/comments/authors、theme/VML 全字节、presentation/shape `extLst`（`raw_ext`）与 opaque `graphicFrame`（`ShapeKind::Opaque.xml`）序列化字节；probe `raw_model_budget_covers_docprops_table_styles_and_opaque_shapes` 覆盖大 docProps/tableStyles/opaque shape。
+- **P2-2 external 拒绝范围**：metadata XML parts（tableStyles/viewProps/presProps/core-properties/extended-properties/commentAuthors/authors/comments/thumbnail）已排队为 `Role::Meta` 审计自身 relationships；probe `external_relationships_in_loaded_metadata_parts_are_rejected` 覆盖 tableStyles、viewProps、comments 的 external rel 负向；§4 表述改为“所有 parser 读取 XML part（含 metadata/comments 自身 rels 与 chart sidecar）上任何 external 均 `Unsupported` 拒绝”。
+- **P2-3 chart sidecar kept 计费**：`chart_sidecar_stats` 复刻 `capture_kept` 的 `part_bytes/rel_bytes` 计费：chart 自身 `.rels` 作为 kept 部件（字节+名+content type+part 数）、每个 kept relationship 的 `id/type/target_raw/part` 字符串、sidecar part 与其 `.rels`（含 name/content_type）均计入；按每个 chart 引用累计；probe `chart_sidecar_budget_counts_own_rels_and_long_relationship_strings` 用 700 条长关系字符串负向验证。
+- **P2-4 字体真窗证据**：仍明确为实现冻结前 gate（probe 已给出只读 fixture strace；真窗 `/proc`/fd 与 0555/0444 只读 fixture 尚待实现阶段产出）。
+- **证据与预算**：重新生成 `craft-libs-preview-limits.diff`（1090 行，预算 ≤1150）、`deckcraft-preview-limits.diff`（157 行）、其余 patch 与 16 行 `manifest.tsv`；probe 16 passed、上游测试与 isolated font strace/重构建/格式检查 exit 0；详见 §11.1。
+
+
+### 2026-12-26 · review-5（NO-GO，P1-1 chart 残余 + 3 P2）修订
+
+- **P1-1 直接 `<c:v>` 回退**：`count_chart_slots` 新增 `direct_value_slot`：当 `tx`/`cat`/`xVal`/`val`/`yVal`/`bubbleSize`/`plus`/`minus` 无 cache/multiLvl 且存在直接子 `<v>` 时每个计 1 slot；probe `chart_direct_v_fallback_counts_series_values` 用 51 组×1000 个 `<c:ser><c:val><c:v>1</c:v></c:val></c:ser>` 验证超 `max_chart_points` 返回 `ResourceLimit`。
+- **P2-1 失败 frame/raw3d**：`scan_raw_xml` 不再按 URI 跳过，所有 `graphicFrame`（含缺失 chart target、失败 SmartArt 的 Opaque 回退）与 `scene3d`/`sp3d`（`Effects.raw3d`）序列化字节计入 `max_raw_bytes`；probe `raw_model_budget_covers_docprops_table_styles_and_opaque_shapes` 新增失败 chart/失败 diagram/scene3d/sp3d 负控。
+- **P2-2 嵌套 chart sidecar external**：`copy_chart_part` 对 sidecar 自己的 relationships 逐条检查，nested `external` 返回 `Unsupported`；probe `nested_chart_sidecar_external_relationship_is_rejected` 覆盖 chart → embedding sidecar → external rel。
+- **P2-3 行数自述一致**：`ModelLimits` 移至 `preview_parts.rs`，审计源码拆为 `preview_limits.rs` 397 行、`preview_scans.rs` 262 行、`preview_parts.rs` 170 行，均 ≤400；§6 与 §11.1 同步更新。
+- **P2-4 字体真窗证据**：仍明确为实现冻结前 gate（probe 已给出只读 fixture strace；真窗 `/proc`/fd 与 0555/0444 只读 fixture 尚待实现阶段产出）。
+- **证据与预算**：重新生成 patch（`craft-libs-preview-limits.diff` 1092 行）、16 行 `manifest.tsv`；probe 18 passed，重构建/rustfmt/上游测试 restated；SHAs 见 §11.1。
+
+
+### 2026-12-26 · review-6（NO-GO，P1-1 chart 同类残余 + P2 parser/raw）修订
+
+- **P1-1 缺失/非法 `pt.idx`**：`preview_parts.rs::max_pt_index` 不再 `filter_map` 丢弃，每个 `<pt>` 用 `to_u32_lossy(attr idx).unwrap_or(0)+1` 计入（标准 cache 与 chartex lvl 共用）；probe `chart_pt_missing_or_invalid_idx_counts_a_slot` 用 51×1000 无 `idx` 与 `idx="bad"` 的 series/cache 验证 `ResourceLimit`。
+- **P2-2 parser 使用 ModelLimits**：`import_preview_from_package` 将 `ModelLimits.max_chart_points/max_chart_decode_bytes` 传入 `read::import_report_from_package_with_chart_limits`；`Imp` 新增 `chart_decode_bytes_cap`/`strict_chart_limits`/`limit_error`，`frame_chart` 超点或超 decode 时记录 `limit_error`，import 返回 `Error::Limit`（非空模型不返回）；新增公开 `import_report_from_package_with_chart_limits` 与 probe `parser_chart_limits_are_authoritative_without_preview_audit`（绕过 preview audit 直接低 points / decode bytes 验证）。
+- **P2-1 正常大 frame 不误拒**：`scan_raw_xml` 使用共享 `frame_is_opaque` 判定（仅在 table/chart/SmartArt 成功路径之外计 Opaque raw）；正常 table/chart 成功路径不再计入 raw；probe `normal_large_table_and_chart_frames_are_not_raw_rejected` 用 5MiB padding 的合法 table/chart frame 验证可接受；失败 chart/SmartArt 与 scene3d/sp3d 仍由 raw 预算拒绝。
+- **P2-3 行数**：审计源码为 `preview_limits.rs` 397 行、`preview_scans.rs` 307 行、`preview_parts.rs` 172 行，均 ≤400；新增 manifest 行 `crates/pptx/src/read/chart.rs`（manifest 17 行）。
+- **P2-4 字体真窗证据**：仍明确为实现冻结前 gate。
+- **证据与预算**：`craft-libs-preview-limits.diff` 1282 行（预算 ≤1350）；probe 21 passed；SHAs/日志见 §11.1。
+
+### 2026-12-26 · review-7（NO-GO，P1-1 审计期全量 chart parse + P2-1 SmartArt 判定 + P2-2 字体 gate）修订
+
+- **P1-1 chart 预算顺序与轻量判定**：`preview_limits.rs::process_doc` 改为先 `scan_chart_refs`（decode/points/sidecar 预算）执行，再 `scan_tags`/`scan_raw_xml`；`preview_scans.rs::frame_is_opaque` 删除 `read_chart_xml`/`read_chartex_xml` 调用。新增 `preview_parts.rs::chart_layout_is_modeled`：在 `resolve_mc` 后轻量匹配 parser 接受结构（标准 chart 16 个图表组；chartex `chartData/data` id、`plotAreaRegion` series layout/hidden/dataId 规则），不构造 `Chart` 模型、不复制 raw XML；结果按 `(normalized target, chartex)` 缓存且仅在 `chart_checked`（已通过 chart 预算）时计算。drawingml 新增 probe-only feature `preview-metrics` 与 counter（`reset_preview_chart_parses`/`preview_chart_parses`），probe `repeated_chart_frames_hit_decode_budget_before_full_chart_parse`（20,000 个同 chart 引用，`ResourceLimit` 且 full chart parse=0）、`over_point_cap_chart_is_rejected_before_full_chart_parse`（`ptCount=50001`，`ResourceLimit` 且 parse=0）、`normal_chart_frames_only_run_the_parser_per_frame`（正常双 frame 仅 parser 2 次）均通过。
+- **P2-1 SmartArt opacity 与 parser 一致**：`diagram_is_modeled` 对 drawing root 调用 `xmlx::resolve_mc`，再按 parser `sp_tree` 规则检查直接子节点（`sp/pic/grpSp/cxnSp/graphicFrame`、`contentPart` 需 model3d rel + part 存在、`AlternateContent` 的 Choice contentPart 或 Fallback 直接 pic）；probe `empty_alternate_content_diagram_stays_raw_opaque` 用空 `mc:AlternateContent` 与 unsupported-choice/空 fallback 两个 5MiB raw 负控验证 `ResourceLimit`（旧 helper 会误判为可建模而漏计 raw）。
+- **P2-2 字体真窗证据**：仍未关闭，保持实现冻结前 gate；probe 只读 fixture strace 仍为 1330 `openat` 全 `O_RDONLY`、0 libfontconfig、0 写/网络/clone。
+- **证据与预算**：`craft-libs-preview-limits.diff` 1463 行（预算 ≤1500；新增 drawingml 4 文件与 probe-only counter/结构 helpers），源码行数 `preview_limits.rs` 400、`preview_scans.rs` 353、`preview_parts.rs` 236（均 ≤400）；`manifest.tsv` 21 行（20 行记录 + 表头）；probe 25 passed；上游 `deckcraft-pptx` 208 passed、`deckcraft-render` 252+1+2 passed；rebuild/rustfmt exit 0；SHAs 见 §11.1。
+
+### 2026-12-26 · 第 8 轮复审（NO-GO，P1-1 diagram 缓存/预算 + P2-1 depth + P2-2 字体 gate）修订
+
+- **P1-1 SmartArt 预算与缓存（audit + parser）**：新增 `ModelLimits.max_diagram_decode_bytes=8 MiB`（`PreviewLimits` 同步）与 `preview_diagrams.rs::DiagramAudit`；`process_doc` 在 `scan_raw_xml` 前执行 `scan_diagram_refs`，逐引用累计 `data+drawing` 字节（data 先按字节预算检查、按 target 只解析一次并缓存，drawing 仅计字节不解析；超限 `Error::Limit("diagram decode bytes")` 先于任何 drawing XML 解析）。`diagram_is_modeled` 按 `(norm(dm.target), norm(drawing_rel.target))` 缓存结果（含 false），data/drawing 各自按 target 只解析一次（`Arc<Doc>`，drawing 只 `resolve_mc` 一次），不再每帧重解析。parser 侧 `Imp` 新增 `diagram_decode_bytes`/`diagram_decode_bytes_cap` 与 data/drawing `Arc<Doc>` 缓存，`smartart` 先做相同的 data/drawing 字节预算（严格模式设置 `limit_error` 并最终 `Error::Limit`），预算通过后才解析并复用缓存；公开 `import_report_from_package_with_limits` 供直接 parser probe。新增 probe：`repeated_smartart_frames_hit_decode_budget_before_parsing_drawing`（同 slide 990 个引用同一 data+1MiB drawing 的 frame，strict 下 `diagram decode bytes` Limit，data parse=1、drawing parse=0）、`oversized_smartart_drawing_is_rejected_before_drawing_parse`（单 15MiB drawing，drawing parse=0）、`diagram_parse_cache_is_reused_across_frames`（正常双 frame，audit+parser 各解析 data/drawing 一次，计数器=2/2）、`parser_diagram_budget_is_authoritative_and_caches_parts`（绕过 audit 直接 parser 低 diagram cap 返回 Limit，data/drawing 各 1 次）；pptx 新增 probe-only `preview-metrics`（`reset_preview_diagram_parses`/`preview_diagram_data_parses`/`preview_diagram_drawing_parses`）。
+- **P2-1 shape-tree depth**：`scan_raw_xml` 与 `scan_diagram_refs` 按 parser 语义跟踪 depth（`spTree` 起始 0，仅进入 `grpSp` 子节点 +1）；`frame_is_opaque`/`diagram_is_modeled` 接收 depth，`depth > 8` 直接按 parser 失败判 Opaque 计 raw；probe `deep_grouped_smartart_frame_stays_raw_opaque`（9 层 `p:grpSp` + 有效 SmartArt + 5MiB raw）返回 `raw model bytes` Limit 且 diagram parse=0。
+- **复审附注 strict shape cap**：新增 `repeated_chart_frames_hit_decode_budget_under_strict_shape_cap`（900 帧 × ~10KiB 同一 chart，使用未改动的 `PreviewLimits::strict()`，返回 `chart decode bytes` Limit 且 full chart parse=0）；原 20k 帧 chart probe 保留并注明仅因要求 20k 字面引用而临时放宽 shape cap，另由本 strict 用例覆盖冻结 shape 上限。
+- **P2-2 字体真窗证据**：仍未关闭，保持实现冻结前 gate；probe 只读 fixture strace 仍为 1330 `openat` 全 `O_RDONLY`、0 libfontconfig、0 写/网络/clone。
+- **证据与预算**：`craft-libs-preview-limits.diff` 1809 行（预算 ≤1850；新增 `crates/pptx/Cargo.toml`、`preview_diagrams.rs` 与 `read/shapes.rs`），审计源码 `preview_limits.rs` 397、`preview_diagrams.rs` 183、`preview_scans.rs` 311、`preview_parts.rs` 237（均 ≤400）；`deckcraft-preview-limits.diff` 160 行；`manifest.tsv` 24 行（23 行记录 + 表头）；probe 31 passed；上游 `deckcraft-pptx` 208 passed、`deckcraft-render` 252+1+2 passed；rebuild/rustfmt exit 0；SHAs 见 §11.1。
+
+### 2026-12-26 · 第 10 轮复审 GO（无剩余 P0/P1；4 P2 收口，第 11 轮修订）
+
+- **P2-1 MC/table 优先级与 parser 对齐**：`read` 新共享 `resolve_loaded_mc`（`resolve_mc_keeping` + `choice_has_model3d`），audit 对 presentation 与 shape-doc 先调用它再计数/扫描，未选中 `mc:Choice` 分支中的大 diagram 不再进入预算；`diagram_data`/`diagram_is_modeled` 镜像 parser `frame` 的 `<a:tbl>` 早退，table+diagram 同 frame 仅按 table 成功路径处理。新增 probe `unselected_mc_diagram_branch_is_not_budgeted`（parser 成功、audit 不误报）与 `table_priority_diagram_frame_is_not_budgeted`。probe 34 passed。
+- **P2-2 Role::Diagram 深度基准**：`visit_rels` 记录 diagram drawing 路径；`Role::Diagram` 的 data/drawing 扫描基准 depth 取外层 SmartArt frame depth+1（`sample` 外层 depth 8 时 drawing 内 SmartArt 在 parser 为 depth 9），未知时保守按 9 计 raw。新增 probe `drawing_inner_smartart_at_parser_depth9_is_raw_opaque`（5 MiB raw 触发 `raw model bytes` Limit）。
+- **P2-3 计数器、API 与措辞**：`Role::Diagram` 改用 `DiagramAudit` 缓存解析路径（不再直接 `pkg.xml`），audit 与 parser 对共享 data/drawing 各解析一次（计数器真实为 2/2）；相关断言/验收措辞同步为实际语义；`import_report_from_package_with_limits` 标 `#[doc(hidden)]`（probe-only，生产 API 不扩面）。`process_doc` 通过拆出 `reject_if_external`/`add_raw_part`/`add_raw_len` 到 `preview_scans.rs` 控制行数。
+- **P2-4 字体真窗证据**：仍未关闭，保持实现冻结前显式 gate；只读 fixture strace 仍为全 `O_RDONLY`、0 libfontconfig、0 写/网络/clone。
+- **证据与预算**：`craft-libs-preview-limits.diff` 1877 行，SHA-256 `b483a5f73556a7feb32d8e4278ea1b02337a779344c4696bac5551f252376421`；`deckcraft-preview-limits.diff` 160 行，SHA-256 `531e977f9b153da276da03df5960f38ee1946c17c93ceafae56262253cfdcbf0`；`manifest.tsv` 24 行，SHA-256 `c4867277723c9908a68a64b91b33431f73c2b77f9e911459bc084a86ac47ee1d`（逐文件 before/after 行数与 SHA-256 已重生成）；审计源码 `preview_limits.rs` 385、`preview_diagrams.rs` 214、`preview_scans.rs` 329、`preview_parts.rs` 237（均 ≤400）；probe 34 passed；上游 `deckcraft-pptx` 208 passed、`deckcraft-render` 252+1+2 passed；rebuild/rustfmt exit 0；SHAs/命令日志见 §11.1。未改动 product/docs/plan/references，未 commit。
+
+## 12. 修订记录
+
+### 2026-12-26 · NKO-010/301[Slides 只读 PPTX 预览首片设计冻结（冻结卡 v1）]（设计复审 GO + round-12 确认；未实现）
+
+- **依据**：非作者设计复审多轮 NO-GO → 第 10 轮 GO → 第 11 轮 P2 收口（commit `04aac2f`，probe 34 passed）→ 第 12 轮聚焦确认 **GO**（P2-1/P2-2/P2-3 关闭；P2-4 字体真窗 gate 保留）；冻结卡正文见上文 `### NKO-010/301 · Slides 只读 PPTX 预览首片（冻结卡 v1…）`（680 行 proposal 原文回填，§11.1 记录 4 项 patch SHA/manifest/证据）。
+- **剩余 P2 残余（不阻断冻结，记录为后续 probe/实现期注意）**：① 同一 drawing 被不同 depth 引用时 audit 取最大 depth+1、未知默认 9（浅层 parser 解析与 audit 保守判定不完全一致，parser diagram cap 兜底）；② 未选中 MC 分支的关系仍会被 `visit_rels` 排队并由 Role::Diagram 解析一次（在 media 预算前，受输入/工作预算约束）；③ 字体真窗证据（真实窗口 `/proc/<pid>/fd`/strace + 0555/0444 只读 fixture）仍是实施前 gate。
+- **实施 HOLD**：vendored/pinned 位置 + 四项 patch（`craft-libs-preview-limits.diff` `b483a5f7…` 1877 行、`deckcraft-preview-limits.diff` `531e977f…` 160 行、`deckcraft-render-fallible.diff` `8d32fc2a…`、`deckcraft-isolated-fonts.diff` `1464bdee…`、`manifest.tsv` `c4867277…` 24 行）+ `Cargo.lock` 变更待主审批准；`80_slides.ids` 前缀已分配；`message_keys_tex.rs` 搬移为前提；`Cargo.lock` 串行 owner = integration owner（primary agent）。**未实现**，不完成 NKO-010/301/120/116。
 
 ### 2026-12-26 · NKO-125[准备片] 依赖直接边 HOLD 解除（主审批准 `cairo-rs`/`pangocairo` 直接边；未实现）
 
