@@ -1,0 +1,36 @@
+LAUNCH case=xlsx-hard4096-baseline format=xlsx variant=baseline limits=hard4096 ready_ok=true bwrap_child_pid=Some(3294846) status_line="{ \"child-pid\": 3294846, \"cgroup-namespace\": 4026534838, \"ipc-namespace\": 4026534836, \"mnt-namespace\": 4026534833, \"net-namespace\": 4026534839, \"pid-namespace\": 4026534837, \"uts-namespace\": 4026534835 }"
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(3294846) worker_pid=2 ms=0
+WORKER_STATUS format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=HELLO pid=3294847 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=21108 vmpeak_kb=260088 vmhwm_kb=21108
+WORKER_LIMITS format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=HELLO pid=3294847 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=HELLO path=/ options=ro,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=HELLO path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=HELLO path=/out options=rw,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=HELLO path=/profile options=rw,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=HELLO path=/run options=rw,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=HELLO path=/tmp options=rw,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+WORKER_CHECK format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=HELLO pid=3294847 seccomp=0 filters=0 nnp=1 caps_zero=true seccomp_ok=true
+BUILD_ID ms=62 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.xlsx doc_id=1346771980178685953 kind=1 ms=159
+WORKER_STATUS format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=LOAD pid=3294847 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=702780 rss_kb=204012 vmpeak_kb=761256 vmhwm_kb=204012
+WORKER_LIMITS format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=LOAD pid=3294847 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=LOAD path=/ options=ro,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=LOAD path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=LOAD path=/out options=rw,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=LOAD path=/profile options=rw,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=LOAD path=/run options=rw,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=LOAD path=/tmp options=rw,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+EDIT format=xlsx command=cell.set ms=0
+SAVE format=xlsx host=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/limits/xlsx-hard4096-baseline/out/saved.xlsx bytes=6053 zip=true sha256=f03fe747ad54b172f2f8d3263fac0e03a1fa03a8434f20d78db10006a08211b0 ms=28
+WORKER_STATUS format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=SAVE pid=3294847 seccomp=0 filters=0 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=2427692 rss_kb=209692 vmpeak_kb=2702232 vmhwm_kb=209692
+WORKER_LIMITS format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=SAVE pid=3294847 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=SAVE path=/ options=ro,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=SAVE path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=SAVE path=/out options=rw,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=SAVE path=/profile options=rw,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=SAVE path=/run options=rw,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT format=xlsx limits=hard4096 case=xlsx-hard4096-baseline phase=SAVE path=/tmp options=rw,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+CLOSE ms=1
+SHUTDOWN exit=code=0 ms=11
+CLEANUP xlsx-hard4096-baseline token_pids=[] socket_exists=false temp_exists=false
+RESULT format=xlsx limits=hard4096 variant=baseline case=xlsx-hard4096-baseline status=code=0 total_ms=291 events=8
+FORMAT_OK case=xlsx-hard4096-baseline format=xlsx variant=baseline limits=hard4096

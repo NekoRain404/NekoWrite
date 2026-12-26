@@ -1,0 +1,82 @@
+NKO-120 Linux real-worker isolation hardening spike (spike-only; does NOT complete NKO-120/116)
+
+Model: Opus 5 (claude-opus-5[500k])
+Host: Linux 7.3.9-zen1-1-zen x86_64; bwrap 0.13.1; prlimit util-linux 2.42.4; GNU libc 2.44; uid/gid 1000.
+Kernel/worker under test (exact built):
+  worker ely-lok-worker sha256 29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee
+  libmergedlo.so   sha256 9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d
+  ely-kernel-id    sha256 196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922
+                   content 6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+Fixtures (unchanged): docx 755d23d7..., xlsx 8a78b752..., pptx 8d182eae... (see hashes.out).
+
+1. bwrap 0.13.1 seccomp and mount flags
+- bwrap 0.13.1 supports `--seccomp FD` and `--add-seccomp-fd FD` (raw classic BPF, size multiple of 8).
+  It has no CLI mount-flag option for noexec/nosuid/nodev on binds/tmpfs.
+- Baseline bwrap mounts (/out,/profile,/run and /tmp tmpfs) are rw,nosuid,nodev,relatime (bwrap already
+  adds nosuid,nodev) but NOT noexec. Executing a copied helper from /out,/tmp,/profile,/run succeeded.
+- Supervisor prototype (unprivileged): unshare(CLONE_NEWUSER|CLONE_NEWNS), write uid_map/gid_map 1000->1000,
+  set `/` MS_REC|MS_PRIVATE (no host propagation), bind-mount /out,/profile,/run onto themselves and
+  remount MS_BIND|MS_REMOUNT|MS_NOSUID|MS_NODEV|MS_NOEXEC, mount a fresh tmpfs (size=16777216,mode=1777)
+  with nosuid,nodev,noexec and have bwrap `--bind` it on /tmp instead of `--tmpfs /tmp`.
+  bwrap still uses --unshare-all --unshare-user --cap-drop ALL --disable-userns --assert-userns-disabled.
+  Result inside guest: uid 1000; CapEff/CapPrm/CapBnd all 0; NoNewPrivs 1; nested unshare(CLONE_NEWUSER)
+  denied; /out,/tmp,/profile,/run all rw,nosuid,nodev,noexec; writes ok; exec from all four fails EACCES;
+  real worker lifecycle passes. Supervisor caps exist only in its own user namespace; worker gains none.
+  Requires kernel.unprivileged_userns_clone (1 here); if user namespaces are unavailable this hardening
+  path is blocked. This is a parent-supervisor prototype, not production integration.
+- Seccomp filter: 616-byte x86_64 classic BPF (77 instructions), sha256 e812c0a9...; arch check kills
+  non-x86_64; denies escape/privileged syscalls (mount/umount2/pivot_root/chroot/ptrace/syslog/reboot/
+  swapon/swapoff/module/keyctl/bpf/perf_event_open/open_by_handle_at/setns/unshare/process_vm_*/
+  userfaultfd/clock_settime/adjtimex/acct/etc.) with EPERM; optionally allows only AF_UNIX sockets
+  (AF_INET/AF_INET6 return EPERM). Verified in helper and real worker: Seccomp=2, Seccomp_filters=1;
+  socket(AF_UNIX)=ok, socket(AF_INET/6)=EPERM; fds inside guest remain 0,1,2 only (no seccomp fd leak).
+  It is a spike deny-list, x86_64-specific, not a production policy; no seccomp notification/default-deny.
+
+2. Resource limits, RLIMIT_NPROC/threads, cgroup v2
+- hard4096 preset: CPU 2:3, AS 4096MiB (4294967296), FSIZE 8MiB (8388608), NOFILE 128, CORE 0.
+  Verified via /proc/<worker>/limits and helper /proc/self/limits.
+  DOCX/XLSX/PPTX LOAD->EDIT->SAVE->CLOSE->SHUTDOWN all exit 0, saved ZIPs contain ElyHardeningEdit:
+    baseline: DOCX 285ms VmPeak 559692KiB; XLSX 291ms VmPeak 2702232KiB; PPTX 609ms VmPeak 890720KiB
+    hardened: DOCX 283ms VmPeak 559692KiB; XLSX 284ms VmPeak 2702236KiB; PPTX 622ms VmPeak 890716KiB
+  (peak RSS ~197/210/256MiB; worker threads 4 at LOAD/SAVE). Fontconfig still writes
+  /out/.cache/fontconfig 346176B per run; 8MiB FSIZE covers it and outputs (DOCX 5129B, XLSX 6052B,
+  PPTX 136890B). Product should still redirect HOME/XDG_CACHE_HOME.
+- RLIMIT_NPROC: bounded helper tests only (never a fork bomb; at most limit+1 children).
+  Host outside userns, limit 16: 0 children, first spawn EAGAIN (host uid 1000 had ~240 procs/4683
+  threads). Inside bwrap userns (baseline and hardened), limit 16: 14 children spawned, 15th EAGAIN;
+  14 threads spawned, 15th EAGAIN -> fresh per-userns accounting.
+  Outer prlimit --nproc=64 fails at bwrap namespace creation: `bwrap: Creating new namespace failed:
+  Resource temporarily unavailable` (EAGAIN) because the outer host uid task count exceeds 64;
+  --nproc=8192 succeeds. Therefore a tight RLIMIT_NPROC cannot be applied by an outer prlimit on this
+  host/uid; it needs in-guest post-namespace setrlimit (e.g. launcher) or cgroup pids limiting.
+- cgroup v2: /sys/fs/cgroup is cgroup2 with controllers cpuset cpu io memory hugetlb pids rdma misc dmem;
+  current leaf is user-owned with controllers cpu memory pids, but leaf cgroup.subtree_control is empty
+  and pids.max/memory.max are absent (not delegated to the leaf directly). `systemd-run --user --scope`
+  creates a delegated transient scope with user-owned pids.max/memory.max.
+  TasksMax=16 enforced on bounded helper: 15 children then EAGAIN, 15 threads then EAGAIN.
+  TasksMax=32 hardened real-worker DOCX lifecycle passed (exit 0). MemoryMax=268435456 accepted and
+  readable (not pressure-tested). Unprivileged cgroup limiting is possible via systemd user delegation;
+  without systemd/delegation it is blocked.
+
+3. Hardened teardown cleanup
+- Abrupt hangup after LOAD: worker exit code=1, 15ms, worker_self_clean=false (EPIPE skips teardown),
+  pre socket=false temp=true; supervisor removed temp, post socket=false temp=false; token_left=[].
+  Worker self-clean defect remains (not fixed here).
+- SIGKILL of live process groups: pids 3, pgrps {prlimit/bwrap, worker}, signalled both true, status
+  signal=9, pre temp=true, supervisor cleanup post socket/temp false, token_left=[].
+- No-HELLO: worker alive during 505ms wait, exit code=1, log contains "no hello", supervisor cleanup
+  post socket/temp false.
+- TEARDOWN_HARDENED_OK; no leftover processes/sockets/temp from our cases.
+
+Not achieved / blockers / residual:
+- No production adapter/wiring, no media decoding verification, no Windows/macOS, no TeX/ACP/editor
+  workers, no /in noexec (still ro,nosuid,nodev), no root-tmpfs noexec, no seccomp production policy.
+- Supervisor mount hardening requires unprivileged userns; tight outer RLIMIT_NPROC has host-uid
+  accounting blocker; cgroup path depends on systemd user delegation.
+- NKO-120 and NKO-116 remain incomplete; G-Isolation unchanged.
+
+Artifacts: ignored references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/ (src, bin,
+results logs, saved outputs) and new spike copy spikes/nekooffice-lok/sandbox-probe/hardening-probe/
+(source + evidence logs). Commands/exit codes: results/run-manifest.txt; hashes: results/hashes.out;
+saved marker checks: results/verify-saved.out. Disk delta: workdir ~21M (bin 14M, results 6.5M, src
+107K); spike evidence copy 235842 bytes (du 304K); df /home avail remains 222G.

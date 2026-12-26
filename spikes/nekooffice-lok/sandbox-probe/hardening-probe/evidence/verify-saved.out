@@ -1,0 +1,14 @@
+## saved output marker verification
+docx baseline case=docx-hard4096-baseline bytes=5129 sha256=06976b99a18718ae1f47aa44916850ed49b6666e67ee30f8e3c40d93010c68f4 marker=ElyHardeningEdit member=word/document.xml
+xlsx baseline case=xlsx-hard4096-baseline bytes=6053 sha256=f03fe747ad54b172f2f8d3263fac0e03a1fa03a8434f20d78db10006a08211b0 marker=ElyHardeningEdit member=xl/sharedStrings.xml
+pptx baseline case=pptx-hard4096-baseline bytes=136894 sha256=0016d6024e94d68fa30140a42c1ac53ec43f762d272fe9b9c5753b8854eacec3 marker=ElyHardeningEdit member=ppt/notesSlides/notesSlide1.xml
+docx hardened case=docx-hardened bytes=5129 sha256=48216593beeaee0bbe67c12bff31500c40a00f687608df12b4cc96e12f1f9711 marker=ElyHardeningEdit member=word/document.xml
+xlsx hardened case=xlsx-hardened bytes=6052 sha256=e6302e086005c5f62b94cb1a2f9f1b3ca01ecc84eb47931bf53f1c55f9eb1a7f marker=ElyHardeningEdit member=xl/sharedStrings.xml
+pptx hardened case=pptx-hardened bytes=136890 sha256=0110043d9b4adbe2a25855763c6af6bd3995f565d4560ec47d5149fa5a2bbb73 marker=ElyHardeningEdit member=ppt/notesSlides/notesSlide1.xml
+## fontconfig cache size per lifecycle out
+346176 results/limits/docx-hardened/out/.cache
+346176 results/limits/pptx-hardened/out/.cache
+346176 results/limits/xlsx-hardened/out/.cache
+346176 results/limits/docx-hard4096-baseline/out/.cache
+346176 results/limits/pptx-hard4096-baseline/out/.cache
+346176 results/limits/xlsx-hard4096-baseline/out/.cache

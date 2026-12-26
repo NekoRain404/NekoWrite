@@ -1,0 +1,31 @@
+## host identity
+1000
+1000
+7.3.9-zen1-1-zen
+## /proc/self/cgroup
+0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.kde.konsole-4053783.scope/tab(4053792).scope
+## /sys/fs/cgroup mount
+/sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting
+## controllers
+cpuset cpu io memory hugetlb pids rdma misc dmem
+## current leaf
+drwxr-xr-x nekorain:nekorain /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.kde.konsole-4053783.scope/tab(4053792).scope
+-rw-r--r-- nekorain:nekorain /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.kde.konsole-4053783.scope/tab(4053792).scope/cgroup.procs
+-rw-r--r-- nekorain:nekorain /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.kde.konsole-4053783.scope/tab(4053792).scope/cgroup.subtree_control
+-r--r--r-- nekorain:nekorain /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.kde.konsole-4053783.scope/tab(4053792).scope/cgroup.controllers
+leaf_controllers=cpu memory pids
+leaf_subtree_control=
+leaf_pids_current=51
+leaf_pids_max=max
+leaf_memory_max=max
+## uid process/thread count
+procs=240
+threads=4683
+Running as unit: run-p3290765-i28459309.scope; invocation ID: cbe7ca7e471e415eb080754d058b697f
+CG=/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3290765-i28459309.scope
+drwxr-xr-x nekorain:nekorain /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3290765-i28459309.scope
+-rw-r--r-- nekorain:nekorain /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3290765-i28459309.scope/pids.max
+-rw-r--r-- nekorain:nekorain /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3290765-i28459309.scope/memory.max
+pids.max=16
+memory.max=268435456
+pids.current=2

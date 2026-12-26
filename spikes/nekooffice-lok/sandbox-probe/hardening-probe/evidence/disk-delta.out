@@ -1,0 +1,9 @@
+## disk delta
+/dev/nvme2n1p2  950G  728G  222G  77% /home/nekorain/Documents
+workdir_bytes=21190148
+results_bytes=6510619
+bin_bytes=14567896
+src_bytes=107386
+results .out count=25
+spike_copy_bytes=235842
+total_added_bytes=21426117

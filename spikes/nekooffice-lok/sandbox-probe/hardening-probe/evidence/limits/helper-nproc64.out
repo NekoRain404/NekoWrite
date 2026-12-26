@@ -1,0 +1,17 @@
+LAUNCH case=helper-nproc64 variant=baseline limits=hard4096nproc64 status_line="" child_pid=None
+HELPER_EXIT code=1
+CHECK exit pass=false code=1
+CHECK caps_zero pass=false eff=None prm=None
+CHECK no_new_privs pass=false None
+CHECK nested_userns_denied pass=false None
+CHECK seccomp_off pass=false None
+CHECK write_out pass=false None
+CHECK write_tmp pass=false None
+CHECK write_profile pass=false None
+CHECK write_run pass=false None
+CHECK exec_allowed_baseline_out pass=false None
+CHECK exec_allowed_baseline_tmp pass=false None
+CHECK exec_allowed_baseline_profile pass=false None
+CHECK exec_allowed_baseline_run pass=false None
+HELPER_RESULT pass=false failures=["exit: code=1", "caps_zero: eff=None prm=None", "no_new_privs: None", "nested_userns_denied: None", "seccomp_off: None", "write_out: None", "write_tmp: None", "write_profile: None", "write_run: None", "exec_allowed_baseline_out: None", "exec_allowed_baseline_tmp: None", "exec_allowed_baseline_profile: None", "exec_allowed_baseline_run: None"]
+hardening_probe: helper checks failed: ["exit: code=1", "caps_zero: eff=None prm=None", "no_new_privs: None", "nested_userns_denied: None", "seccomp_off: None", "write_out: None", "write_tmp: None", "write_profile: None", "write_run: None", "exec_allowed_baseline_out: None", "exec_allowed_baseline_tmp: None", "exec_allowed_baseline_profile: None", "exec_allowed_baseline_run: None"]

@@ -1,0 +1,10 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+SUPERVISOR_MOUNTS out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/limits/nproc/out profile=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/limits/nproc/profile runtime=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/limits/nproc/runtime tmpfs=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/limits/nproc/tmpfs-tmp
+NPROC_LAUNCH variant=hardened limits=hard4096 max=16 status_line="{ \"child-pid\": 3295199, \"cgroup-namespace\": 4026535566, \"ipc-namespace\": 4026534842, \"mnt-namespace\": 4026534836, \"net-namespace\": 4026535567, \"pid-namespace\": 4026535525, \"uts-namespace\": 4026534837 }"
+NPROC_HELPER NPROC inherited cur=513541 max=513541
+NPROC_HELPER NPROC lowered cur=16 max=16
+NPROC_HELPER NPROC limits_line=16:16
+NPROC_HELPER NPROC children_spawned=14 first_failure=Some((14, 11, "wouldblock"))
+NPROC_HELPER NPROC threads_spawned=14 first_failure=Some((14, 11, "wouldblock"))
+NPROC_HELPER NPROC_DONE
+NPROC_RESULT exit=code=0 token_left=[] done=true

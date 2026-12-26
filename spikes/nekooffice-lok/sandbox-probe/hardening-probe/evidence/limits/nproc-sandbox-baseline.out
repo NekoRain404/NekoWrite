@@ -1,0 +1,8 @@
+NPROC_LAUNCH variant=baseline limits=hard4096 max=16 status_line="{ \"child-pid\": 3295164, \"cgroup-namespace\": 4026534842, \"ipc-namespace\": 4026534838, \"mnt-namespace\": 4026534833, \"net-namespace\": 4026534843, \"pid-namespace\": 4026534839, \"uts-namespace\": 4026534837 }"
+NPROC_HELPER NPROC inherited cur=513541 max=513541
+NPROC_HELPER NPROC lowered cur=16 max=16
+NPROC_HELPER NPROC limits_line=16:16
+NPROC_HELPER NPROC children_spawned=14 first_failure=Some((14, 11, "wouldblock"))
+NPROC_HELPER NPROC threads_spawned=14 first_failure=Some((14, 11, "wouldblock"))
+NPROC_HELPER NPROC_DONE
+NPROC_RESULT exit=code=0 token_left=[] done=true

@@ -1,0 +1,33 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+SUPERVISOR_MOUNTS out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-hangup/out profile=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-hangup/profile runtime=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-hangup/runtime tmpfs=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-hangup/tmpfs-tmp
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(3295114) worker_pid=2 ms=0
+WORKER_STATUS hangup:hello pid=3295115 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=1 vmsize_kb=260088 rss_kb=22812 vmpeak_kb=260088 vmhwm_kb=22812
+WORKER_LIMITS hangup:hello pid=3295115 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT hangup:hello path=/ options=ro,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+WORKER_MOUNT hangup:hello path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT hangup:hello path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT hangup:hello path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT hangup:hello path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT hangup:hello path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs
+BUILD_ID ms=63 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=4216194821242486785 kind=0 ms=158
+TEARDOWN_HARDENED hangup pass=true elapsed_ms=15 worker_exit=code=1 worker_self_clean=false pre_socket=false pre_temp=true supervisor_clean=true token_left=[] post_socket=false post_temp=false
+LOG hangup tail=[9f6b8dda3dd02f30cf1c1a2cde083dfd 2026-12-26T01:45:42.985Z INFO  ely_lok::worker] lok-worker: 1 documents open | [9f6b8dda3dd02f30cf1c1a2cde083dfd 2026-12-26T01:45:42.985Z INFO  ely_lok::worker] lok-worker: loaded file:///in/input.docx, filter options "" | [9f6b8dda3dd02f30cf1c1a2cde083dfd 2026-12-26T01:45:42.985Z INFO  ely_lok::worker::unipoll] lok-worker: the app closed its connection | [9f6b8dda3dd02f30cf1c1a2cde083dfd 2026-12-26T01:45:42.985Z WARN  ely_lok::worker::events] lok-worker: event write failed: Broken pipe (os error 32)
+SUPERVISOR_MOUNTS out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-kill/out profile=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-kill/profile runtime=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-kill/runtime tmpfs=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-kill/tmpfs-tmp
+HANDSHAKE kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4 bwrap_child_pid=Some(3295145) worker_pid=2 ms=0
+BUILD_ID ms=70 json={ "ProductName": "LibreOffice", "ProductVersion": "26.2", "ProductExtension": ".6.3", "ElyLogMark": "1", "BuildId": "8221e31b3ac356a1623c672912a3d2b492f7e3d1" }
+LOAD guest=/in/input.docx doc_id=992476992605519873 kind=0 ms=158
+EDIT format=docx command=text.replace ms=0
+WORKER_STATUS kill:after-edit pid=3295146 seccomp=2 filters=1 nnp=1 cap_eff=0000000000000000 cap_prm=0000000000000000 threads=4 vmsize_kb=543780 rss_kb=193056 vmpeak_kb=543780 vmhwm_kb=193056
+WORKER_LIMITS kill:after-edit pid=3295146 cpu=2:3 as=4294967296:4294967296 fsize=8388608:8388608 nofile=128:128 core=0:0 nproc=513541:513541
+WORKER_MOUNT kill:after-edit path=/ options=ro,nosuid,nodev,relatime fstype=tmpfs source=tmpfs
+WORKER_MOUNT kill:after-edit path=/in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT kill:after-edit path=/out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT kill:after-edit path=/profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT kill:after-edit path=/run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2
+WORKER_MOUNT kill:after-edit path=/tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs
+TEARDOWN_HARDENED kill pass=true pids=[3295142, 3295145, 3295146] pgrps={3295142, 3295145} signalled=[(3295142, true), (3295145, true)] status=signal=9 token_left=[] pre_socket=false pre_temp=true supervisor_clean=true post_socket=false post_temp=false
+SUPERVISOR_MOUNTS out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-nohello/out profile=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-nohello/profile runtime=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-nohello/runtime tmpfs=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/teardown/hard-teardown-nohello/tmpfs-tmp
+TEARDOWN_HARDENED no_hello pass=true waited_ms=505 alive_during_wait=true exit=code=1 token_left=[] pre_socket=true pre_temp=true post_socket=false post_temp=false log_has_no_hello=true
+TEARDOWN_HARDENED_FAILURES failures=[]
+TEARDOWN_HARDENED_OK

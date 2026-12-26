@@ -1,0 +1,6 @@
+NPROC inherited cur=513541 max=513541
+NPROC lowered cur=16 max=16
+NPROC limits_line=16:16
+NPROC children_spawned=0 first_failure=Some((0, 11, "wouldblock"))
+NPROC threads_spawned=0 first_failure=Some((0, 11, "wouldblock"))
+NPROC_DONE

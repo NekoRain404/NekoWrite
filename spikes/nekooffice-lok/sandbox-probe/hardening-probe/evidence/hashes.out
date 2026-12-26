@@ -1,0 +1,22 @@
+## worker/kernel
+29e40c9ccf714e5df8c5628305e502834cb0cbfb1760ff5c9238173e2b1585ee  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-target/release/ely-lok-worker
+9fcb878830e604803eec31d320c5cf712e263186332c2cfbe2249a3e0eeb395d  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/libmergedlo.so
+196a962c80d200e264bfb9e2cb742076f3600e80f5f78a130d5f99f67f425922  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/snapshot-ff46e5a6/engines/lo-src/instdir/program/ely-kernel-id
+kernel_id=6057ad265a11ebe27d9f84f0cbbad871646e70007fc5fcc9b9993fe04c7d47c4
+## fixtures
+755d23d7481ca5e78900e31b0b5cdf829599240665cd111c8527b285ac6cbb9e  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/fixtures/docx/input.docx
+8a78b75275834a9f475015a943efcc265614e9a019bd95950d6020504d326723  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/fixtures/xlsx/input.xlsx
+8d182eae8a01b57b7a37045d513166ac250d14459fe05d4b1864b77a6f8b6912  /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-sandbox-probe/fixtures/pptx/input.pptx
+## probe binaries
+18737c1359c8035b960da55d68cf925130ec8baf704331e2c13d9669bcefd219  bin/budget_probe
+6cbbaba56520d6f92f17737189201c4e319b63f0d4ec17123d0dbc16cd922a95  bin/hardening_check
+48cac51efec5bb39b3493ac3509dc45eb4ffdc8102c649dd8b4b78df2c14526b  bin/hardening_probe
+## probe sources
+169ba101a02783828e7646797d0693ca584ee969a3bcb02635382d707670686f  src/budget_probe.rs
+6a5b90570d13f6399a7a0530b54940b548203cac3ecfcbf0091379e4e4c696d2  src/bwrap.rs
+60a4e54c3b6b9541c7a608f7f601043ea2840462a32bec8ed87d5ab3d0bddb5f  src/hardening_check.rs
+1941ad2db36b7d541ef36ca3dab4c29e6ca3ca6e702b13272533a578e858a417  src/hardening_probe.rs
+e4a3879a6d582f5ad8659bd491e459dde4fa0a1e452dbe6d9c7f41703b4116cb  src/wire.rs
+## seccomp bpf from hardened worker run
+e812c0a921e6783333211ccc52aa7860ab72e4b9bc650c6e46ebfdd84843291b  results/limits/docx-hardened/worker.seccomp.bpf
+616 results/limits/docx-hardened/worker.seccomp.bpf

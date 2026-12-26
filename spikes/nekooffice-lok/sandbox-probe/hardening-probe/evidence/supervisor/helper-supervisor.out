@@ -1,0 +1,58 @@
+SUPERVISOR uid=1000 gid=1000 userns_map=1000->1000 propagation=private
+SUPERVISOR_MOUNTS out=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/supervisor/supervisor-baseline/out profile=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/supervisor/supervisor-baseline/profile runtime=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/supervisor/supervisor-baseline/runtime tmpfs=/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/supervisor/supervisor-baseline/tmpfs-tmp
+LAUNCH case=supervisor-baseline variant=supervisor limits=hard4096 status_line="{ \"child-pid\": 3294750, \"cgroup-namespace\": 4026534843, \"ipc-namespace\": 4026534839, \"mnt-namespace\": 4026534837, \"net-namespace\": 4026535355, \"pid-namespace\": 4026534842, \"uts-namespace\": 4026534838 }" child_pid=Some(3294750)
+HELPER uid=1000	1000	1000	1000
+HELPER gid=1000	1000	1000	1000
+HELPER nspid=2
+HELPER caps_eff=0000000000000000
+HELPER caps_prm=0000000000000000
+HELPER caps_bnd=0000000000000000
+HELPER no_new_privs=1
+HELPER seccomp=0
+HELPER seccomp_filters=0
+HELPER limits_cpu=2:3
+HELPER limits_as=4294967296:4294967296
+HELPER limits_fsize=8388608:8388608
+HELPER limits_nofile=128:128
+HELPER limits_core=0:0
+HELPER limits_nproc=513541:513541
+HELPER socket_unix=ok
+HELPER socket_inet=ok
+HELPER socket_inet6=ok
+HELPER nested_userns=err:28:storagefull
+HELPER FDS 0->pipe:[146071996],1->pipe:[146071997],2->/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/references/nekooffice/elyoffice/engines/prebuilt/worker-hardening-probe/results/supervisor/supervisor-baseline/worker.log
+HELPER MOUNT / options=ro,nosuid,nodev,relatime fstype=tmpfs source=tmpfs super=rw,uid=1000,gid=1000,inode64,huge=advise
+HELPER MOUNT /in options=ro,nosuid,nodev,relatime fstype=xfs source=/dev/nvme2n1p2 super=rw,inode64,logbufs=8,logbsize=32k,noquota
+HELPER MOUNT /out options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 super=rw,inode64,logbufs=8,logbsize=32k,noquota
+HELPER MOUNT /profile options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 super=rw,inode64,logbufs=8,logbsize=32k,noquota
+HELPER MOUNT /run options=rw,nosuid,nodev,noexec,relatime fstype=xfs source=/dev/nvme2n1p2 super=rw,inode64,logbufs=8,logbsize=32k,noquota
+HELPER MOUNT /tmp options=rw,nosuid,nodev,noexec,relatime fstype=tmpfs source=tmpfs super=rw,size=16384k,uid=1000,gid=1000,inode64,huge=advise
+HELPER MOUNT /proc options=ro,nosuid,nodev,noexec,relatime fstype=proc source=proc super=rw
+HELPER write_out=ok
+HELPER exec_out=err:13:permissiondenied
+HELPER write_tmp=ok
+HELPER exec_tmp=err:13:permissiondenied
+HELPER write_profile=ok
+HELPER exec_profile=err:13:permissiondenied
+HELPER write_run=ok
+HELPER exec_run=err:13:permissiondenied
+HELPER DONE
+HELPER_EXIT code=0
+CHECK exit pass=true code=0
+CHECK caps_zero pass=true eff=Some("0000000000000000") prm=Some("0000000000000000")
+CHECK no_new_privs pass=true Some("1")
+CHECK nested_userns_denied pass=true Some("err:28:storagefull")
+CHECK seccomp_off pass=true Some("0")
+CHECK write_out pass=true Some("ok")
+CHECK write_tmp pass=true Some("ok")
+CHECK write_profile pass=true Some("ok")
+CHECK write_run pass=true Some("ok")
+CHECK mount_flags_out pass=true options="rw,nosuid,nodev,noexec,relatime"
+CHECK mount_flags_tmp pass=true options="rw,nosuid,nodev,noexec,relatime"
+CHECK mount_flags_profile pass=true options="rw,nosuid,nodev,noexec,relatime"
+CHECK mount_flags_run pass=true options="rw,nosuid,nodev,noexec,relatime"
+CHECK exec_denied_out pass=true Some("err:13:permissiondenied")
+CHECK exec_denied_tmp pass=true Some("err:13:permissiondenied")
+CHECK exec_denied_profile pass=true Some("err:13:permissiondenied")
+CHECK exec_denied_run pass=true Some("err:13:permissiondenied")
+HELPER_RESULT pass=true failures=[]
