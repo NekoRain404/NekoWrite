@@ -1,0 +1,296 @@
+--- a/crates/engine/src/cmd/file.rs
++++ b/crates/engine/src/cmd/file.rs
+@@ -166,6 +166,11 @@
+         probe_clips(&mut p);
+         return Ok((p, lost_slides, warnings));
+     }
++    if deckcraft_pptx::sniff_odp(bytes) {
++        return Err(EngineError::Other(format!(
++            "{name}: OpenDocument Presentation (.odp) is not supported; save it as .pptx in LibreOffice Impress first"
++        )));
++    }
+     if deckcraft_pptx::is_encrypted(bytes) {
+         return Err(EngineError::Other(format!("{name} is password-protected. DeckCraft can't open password-protected presentations yet.")));
+     }
+@@ -1004,7 +1009,7 @@
+ mod tests {
+     #![allow(clippy::unwrap_used, clippy::expect_used)]
+ 
+-    use super::{parse_slide_range, write_file};
++    use super::{open_checked, parse_slide_range, write_file};
+ 
+     #[test]
+     fn broad_and_repeated_slide_ranges_expand_once() {
+@@ -1055,6 +1060,21 @@
+         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+         let _ = std::fs::remove_dir_all(&dir);
+     }
++
++    #[test]
++    fn odp_open_is_refused_with_an_explicit_unsupported_message() {
++        let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
++        let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
++        out.start_file("mimetype", stored).unwrap();
++        std::io::Write::write_all(&mut out, b"application/vnd.oasis.opendocument.presentation").unwrap();
++        out.start_file("content.xml", zip::write::SimpleFileOptions::default()).unwrap();
++        std::io::Write::write_all(&mut out, b"<office:document-content/>").unwrap();
++        out.start_file("META-INF/manifest.xml", zip::write::SimpleFileOptions::default()).unwrap();
++        std::io::Write::write_all(&mut out, b"<manifest:manifest/>").unwrap();
++        let bytes = out.finish().unwrap().into_inner();
++        let err = open_checked("slides.odp", &bytes).unwrap_err();
++        assert!(err.to_string().contains("OpenDocument Presentation (.odp) is not supported"), "{err}");
++    }
+ }
+ 
+ /// Reads through the common validated transport callbacks and parses the presentation.
+--- a/crates/engine/src/media_refs.rs
++++ b/crates/engine/src/media_refs.rs
+@@ -208,7 +208,7 @@
+             }
+         }
+ 
+-        /// A slide: shapes, background, transition and animation sounds, notes.
++        /// A slide: shapes, background, transition, animation and timing-only audio sounds, notes.
+         pub fn slide(s: &$($m)? Slide, f: &mut F) {
+             shapes(&$($m)? s.shapes, f);
+             background(&$($m)? s.background, f);
+@@ -222,6 +222,9 @@
+                     f(id);
+                 }
+             }
++            for a in &$($m)? s.timing_audio {
++                f(&$($m)? a.media);
++            }
+             text(&$($m)? s.notes, f);
+         }
+ 
+@@ -408,4 +411,13 @@
+         };
+         assert_eq!(shapes_media(std::slice::from_ref(&opaque)), vec![MediaId(9101), MediaId(9102)]);
+     }
++
++    #[test]
++    fn timing_only_audio_is_a_reference() {
++        let mut slide = Slide::default();
++        slide.timing_audio.push(deckcraft_model::TimingAudio { media: MediaId(9020), ..Default::default() });
++        assert_eq!(slide_media(&slide), vec![MediaId(9020)]);
++        visit_mut::slide(&mut slide, &mut |id: &mut MediaId| id.0 += 1);
++        assert_eq!(slide_media(&slide), vec![MediaId(9021)]);
++    }
+ }
+--- a/crates/model/src/anim.rs
++++ b/crates/model/src/anim.rs
+@@ -7,6 +7,22 @@
+ 
+ use crate::ShapeId;
+ 
++/// An audio clip played by a slide's timing tree without a shape (`p:audio` → `p:sndTgt`).
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++#[serde(default, rename_all = "camelCase")]
++pub struct TimingAudio {
++    pub media: crate::MediaId,
++    /// Volume 0–1.
++    pub volume: f64,
++    pub delay_ms: u32,
++}
++
++impl Default for TimingAudio {
++    fn default() -> Self {
++        TimingAudio { media: crate::MediaId(0), volume: 1.0, delay_ms: 0 }
++    }
++}
++
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+ #[serde(default, rename_all = "camelCase")]
+ pub struct Transition {
+--- a/crates/model/src/lib.rs
++++ b/crates/model/src/lib.rs
+@@ -27,7 +27,7 @@
+ pub use deckcraft_geom::{Rect, Size, Xfrm};
+ use serde::{Deserialize, Serialize};
+ 
+-pub use anim::{AnimClass, AnimStart, Animation, Transition};
++pub use anim::{AnimClass, AnimStart, Animation, TimingAudio, Transition};
+ pub use bidi::{first_strong_is_rtl, is_rtl_script};
+ pub use chart::Chart;
+ pub use style::{ColorBase, ColorRef, Effects, Fill, Line, ShapeStyle};
+@@ -634,11 +634,17 @@
+     pub show_master_shapes: bool,
+     pub transition: Option<Transition>,
+     pub animations: Vec<Animation>,
++    /// Timing-tree audio with no shape (`p:audio` targeting `p:sndTgt`).
++    #[serde(skip_serializing_if = "Vec::is_empty")]
++    pub timing_audio: Vec<TimingAudio>,
+     /// Speaker notes.
+     pub notes: TextBody,
+     /// Whether the slide has an associated notes slide even if its text is empty.
+     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+     pub has_notes_slide: bool,
++    /// Whether the notes slide has a slide-number placeholder (`sldNum`) to keep on save.
++    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
++    pub notes_slide_number: bool,
+     pub comments: Vec<Comment>,
+     /// `clrMapOvr`: a colour map replacing the layout's or master's (`bg1`→`dk1`…); None follows
+     /// the layout.
+@@ -664,8 +670,10 @@
+             show_master_shapes: true,
+             transition: None,
+             animations: vec![],
++            timing_audio: vec![],
+             notes: TextBody::default(),
+             has_notes_slide: false,
++            notes_slide_number: false,
+             comments: vec![],
+             color_map: None,
+             tags: vec![],
+--- a/crates/pptx/src/convert.rs
++++ b/crates/pptx/src/convert.rs
+@@ -1987,8 +1987,14 @@
+         show_master_shapes: s.show_master_shapes,
+         transition: s.transition.as_ref().map(transition_to),
+         animations: s.animations.iter().map(animation_to).collect(),
++        timing_audio: s
++            .timing_audio
++            .iter()
++            .map(|a| craft_pptx::TimingAudio { media: media_id_to(a.media), volume: a.volume, delay_ms: a.delay_ms })
++            .collect(),
+         notes: text_body_to(&s.notes),
+         has_notes_slide: s.has_notes_slide,
++        notes_slide_number: s.notes_slide_number,
+         comments: s.comments.iter().map(comment_to).collect(),
+         color_map: s.color_map.clone(),
+         tags: s.tags.clone(),
+@@ -2007,8 +2013,14 @@
+         show_master_shapes: s.show_master_shapes,
+         transition: s.transition.map(transition_from),
+         animations: s.animations.into_iter().map(animation_from).collect(),
++        timing_audio: s
++            .timing_audio
++            .into_iter()
++            .map(|a| deckcraft_model::TimingAudio { media: media_id_from(a.media), volume: a.volume, delay_ms: a.delay_ms })
++            .collect(),
+         notes: text_body_from(s.notes),
+         has_notes_slide: s.has_notes_slide,
++        notes_slide_number: s.notes_slide_number,
+         comments: s.comments.into_iter().map(comment_from).collect(),
+         color_map: s.color_map,
+         tags: s.tags,
+--- a/crates/pptx/src/lib.rs
++++ b/crates/pptx/src/lib.rs
+@@ -73,6 +73,11 @@
+     craft_pptx::sniff(bytes)
+ }
+ 
++/// Does this look like an OpenDocument Presentation (`.odp`) package?
++pub fn sniff_odp(bytes: &[u8]) -> bool {
++    craft_pptx::sniff_odp(bytes)
++}
++
+ /// Is this a password-protected presentation (an encrypted package inside a compound file)?
+ pub fn is_encrypted(bytes: &[u8]) -> bool {
+     cfb::is_encrypted(bytes)
+--- a/crates/pptx/tests/it/media_timing.rs
++++ b/crates/pptx/tests/it/media_timing.rs
+@@ -200,3 +200,19 @@
+     assert!(!deferred_cmd_play[0].autoplay, "command-based Play under onClick ancestor is not autoplay");
+     assert!(!deferred_cmd_play[1].autoplay, "command-based Play under onEnd ancestor is not autoplay");
+ }
++
++#[test]
++fn timing_only_audio_round_trips_with_media_and_timing() {
++    let mut p = defaults::new_presentation(None);
++    let audio = p.add_media("audio1.wav", "audio/wav", b"RIFFfake".to_vec()).expect("media");
++    Arc::make_mut(&mut p.slides[0]).timing_audio.push(deckcraft_model::TimingAudio { media: audio, volume: 0.8, delay_ms: 250 });
++    let bytes = deckcraft_pptx::export(&p).expect("export");
++    let back = deckcraft_pptx::import(&bytes).expect("import");
++    assert_eq!(back.slides[0].timing_audio.len(), 1);
++    assert_eq!((back.slides[0].timing_audio[0].volume, back.slides[0].timing_audio[0].delay_ms), (0.8, 250));
++    let media = back.media(back.slides[0].timing_audio[0].media).expect("timing audio media kept");
++    assert_eq!(media.data.as_slice(), b"RIFFfake");
++    let again = deckcraft_pptx::import(&deckcraft_pptx::export(&back).expect("export again")).expect("import again");
++    assert_eq!(again.slides[0].timing_audio.len(), 1);
++    assert_eq!(again.media.len(), 1);
++}
+--- a/crates/pptx/tests/it/notes.rs
++++ b/crates/pptx/tests/it/notes.rs
+@@ -106,6 +106,54 @@
+     assert!(xml.contains(r#"<a:buFont typeface="Wingdings""#) && xml.contains("<a:buChar") && xml.contains("<a:buNone/>"), "{xml}");
+ }
+ 
++const SLD_NUM_SHAPE: &str = r#"<p:sp><p:nvSpPr><p:cNvPr id="4" name="Slide Number Placeholder 3"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldNum" sz="quarter" idx="10"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:fld id="{00000000-0000-0000-0000-000000000001}" type="slidenum"><a:rPr/><a:t>1</a:t></a:fld></a:p></p:txBody></p:sp>"#;
++
++fn numbered_deck() -> Vec<u8> {
++    let plain = deck();
++    let mut src = zip::ZipArchive::new(Cursor::new(plain)).expect("zip");
++    let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
++    let mut found = false;
++    for i in 0..src.len() {
++        let mut f = src.by_index(i).expect("entry");
++        let name = f.name().to_string();
++        let mut data = vec![];
++        f.read_to_end(&mut data).expect("read");
++        if name == NOTES {
++            let xml = String::from_utf8(data).expect("utf8");
++            data = xml.replacen("</p:spTree>", &format!("{SLD_NUM_SHAPE}</p:spTree>"), 1).into_bytes();
++            found = true;
++        }
++        out.start_file(name, zip::write::SimpleFileOptions::default()).expect("start");
++        out.write_all(&data).expect("write");
++    }
++    assert!(found, "the export has no {NOTES}");
++    out.finish().expect("finish").into_inner()
++}
++
++#[test]
++fn notes_slide_number_placeholder_round_trips_and_is_not_invented() {
++    let without = deckcraft_pptx::import(&deck()).expect("import");
++    assert!(!without.slides[0].notes_slide_number);
++    let bytes = deckcraft_pptx::export(&without).expect("export");
++    let mut z = zip::ZipArchive::new(Cursor::new(bytes)).expect("zip");
++    let mut xml = String::new();
++    z.by_name(NOTES).expect("notes part").read_to_string(&mut xml).expect("utf-8");
++    assert!(!xml.contains("sldNum") && !xml.contains("slidenum"), "no number placeholder is invented: {xml}");
++
++    let with = deckcraft_pptx::import(&numbered_deck()).expect("import numbered");
++    assert!(with.slides[0].notes_slide_number);
++    let saved = deckcraft_pptx::export(&with).expect("export numbered");
++    let mut z = zip::ZipArchive::new(Cursor::new(saved.clone())).expect("zip");
++    let mut xml = String::new();
++    z.by_name(NOTES).expect("notes part").read_to_string(&mut xml).expect("utf-8");
++    assert!(xml.contains(r#"type="sldNum""#), "{xml}");
++    assert!(xml.contains(r#"type="slidenum""#), "{xml}");
++    assert!(xml.contains("<a:fld"), "{xml}");
++    let again = deckcraft_pptx::import(&saved).expect("reimport numbered");
++    assert!(again.slides[0].notes_slide_number);
++    assert_formatted(&again.slides[0].notes);
++}
++
+ #[test]
+ fn empty_notes_slide_is_preserved_on_save_and_reopen() {
+     let raw = empty_notes_deck();
+--- a/crates/pptx/tests/it/sniff.rs
++++ b/crates/pptx/tests/it/sniff.rs
+@@ -56,3 +56,23 @@
+     let plain_zip = out.finish().expect("finish").into_inner();
+     assert!(!deckcraft_pptx::sniff(&plain_zip));
+ }
++
++#[test]
++fn odp_is_recognised_and_refused_as_unsupported() {
++    let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
++    let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
++    out.start_file("mimetype", stored).expect("start");
++    out.write_all(b"application/vnd.oasis.opendocument.presentation").expect("write");
++    out.start_file("content.xml", SimpleFileOptions::default()).expect("start");
++    out.write_all(b"<office:document-content/>").expect("write");
++    out.start_file("META-INF/manifest.xml", SimpleFileOptions::default()).expect("start");
++    out.write_all(b"<manifest:manifest/>").expect("write");
++    let odp = out.finish().expect("finish").into_inner();
++    assert!(deckcraft_pptx::sniff_odp(&odp));
++    assert!(!deckcraft_pptx::sniff(&odp));
++    let err = deckcraft_pptx::import(&odp).unwrap_err();
++    assert!(matches!(err, deckcraft_pptx::PptxError::Unsupported(_)), "{err}");
++    assert!(err.to_string().contains("OpenDocument Presentation (.odp)"), "{err}");
++    assert!(!deckcraft_pptx::sniff_odp(&sample_pptx()));
++    assert!(!deckcraft_pptx::sniff_odp(b"PK"));
++}

@@ -1,0 +1,61 @@
+check	baseline	patched	result	detail
+lo-checks.count	94	94	PASS	
+lo-checks.baseline-mismatches	2	0	PASS	[('tdf146223.pptx', 'lo-original-vs-exported', 'notes_text'), ('tdf149865.pptx', 'lo-original-vs-exported', 'notes_text')]
+lo-checks.patched-no-mismatches	2	0	PASS	[]
+lo-checks.no-baseline-pass-regressed	0	0	PASS	[]
+d2.tdf149865.pptx.notes_slide_numbers	field absent	[True]	PASS	
+d2.tdf149865.pptx.exported-xml-sldNum	no sldNum/slidenum	sldNum+slidenum+fld	PASS	
+d2.tdf146223.pptx.notes_slide_numbers	field absent	[True, False]	PASS	
+d2.tdf146223.pptx.exported-xml-sldNum	no sldNum/slidenum	sldNum+slidenum+fld	PASS	
+d2.tdf146223.pptx.lo-notes-text	false	true	PASS	
+d2.tdf149865.pptx.lo-notes-text	false	true	PASS	
+d1.import-media-count	0	1	PASS	
+d1.timing-audio-count	field absent	[1]	PASS	
+d1.export-audio-part	wav=[]	wav=['ppt/media/media1.wav'] sha256=08662970568d4e2c	PASS	
+d1.export-timing-relation	timing=False audio_rel=False	timing=True audio_rel=True	PASS	
+d1.model-losses	[]	[]	PASS	
+d9.tdf163343.odp.sniff_odp	field absent	True	PASS	
+d9.tdf163343.odp.unsupported-error	not a PPTX file: missing or unreadable ppt/presentation.xml	unsupported: OpenDocument Presentation (.odp) is not supported; save it as .pptx in LibreOffice Impress first	PASS	
+d9.ooo72169-1.odp.sniff_odp	field absent	True	PASS	
+d9.ooo72169-1.odp.unsupported-error	not a PPTX file: missing or unreadable ppt/presentation.xml	unsupported: OpenDocument Presentation (.odp) is not supported; save it as .pptx in LibreOffice Impress first	PASS	
+d9.test-slide-name-fields.odp.sniff_odp	field absent	True	PASS	
+d9.test-slide-name-fields.odp.unsupported-error	not a PPTX file: missing or unreadable ppt/presentation.xml	unsupported: OpenDocument Presentation (.odp) is not supported; save it as .pptx in LibreOffice Impress first	PASS	
+regression.animation-sound-embedded.pptx.shape	import_ok validate 0	import_ok=True validate=0 losses=0	PASS	
+regression.animation-sound-embedded.pptx.missing-entries	['ppt/media/audio1.wav']	['ppt/media/audio1.wav']	PASS	
+regression.animation-sound-embedded.pptx.hit	0/0/leaks=0	0/0/leaks=0	PASS	
+regression.generated-hidden-notes.pptx.shape	import_ok validate 0	import_ok=True validate=0 losses=0	PASS	
+regression.generated-hidden-notes.pptx.media-unchanged	0 []	0 []	PASS	
+regression.generated-hidden-notes.pptx.missing-entries	[]	[]	PASS	
+regression.generated-hidden-notes.pptx.hit	5/5/leaks=0	5/5/leaks=0	PASS	
+regression.layout-clrmap-override.pptx.shape	import_ok validate 0	import_ok=True validate=0 losses=0	PASS	
+regression.layout-clrmap-override.pptx.media-unchanged	0 []	0 []	PASS	
+regression.layout-clrmap-override.pptx.missing-entries	[]	[]	PASS	
+regression.layout-clrmap-override.pptx.hit	6/6/leaks=0	6/6/leaks=0	PASS	
+regression.ole.pptx.shape	import_ok validate 0	import_ok=True validate=0 losses=0	PASS	
+regression.ole.pptx.media-unchanged	2 ['image1.emf', 'Microsoft_Word_Document.docx']	2 ['image1.emf', 'Microsoft_Word_Document.docx']	PASS	
+regression.ole.pptx.missing-entries	['docProps/thumbnail.jpeg', 'ppt/drawings/_rels/vmlDrawing1.vml.rels', 'ppt/drawings/vmlDrawing1.vml', 'ppt/embeddings/Microsoft_Word_Document.docx']	['docProps/thumbnail.jpeg', 'ppt/drawings/_rels/vmlDrawing1.vml.rels', 'ppt/drawings/vmlDrawing1.vml', 'ppt/embeddings/Microsoft_Word_Document.docx']	PASS	
+regression.ole.pptx.hit	2/1/leaks=0	2/1/leaks=0	PASS	
+regression.ooo72169-1.odp.rejected	rejected	rejected	PASS	
+regression.tdf141704.pptx.shape	import_ok validate 0	import_ok=True validate=0 losses=0	PASS	
+regression.tdf141704.pptx.media-unchanged	1 ['image1.jpg']	1 ['image1.jpg']	PASS	
+regression.tdf141704.pptx.missing-entries	['docProps/thumbnail.jpeg', 'ppt/media/image1.jpg']	['docProps/thumbnail.jpeg', 'ppt/media/image1.jpg']	PASS	
+regression.tdf141704.pptx.hit	14/14/leaks=0	14/14/leaks=0	PASS	
+regression.tdf146223.pptx.shape	import_ok validate 0	import_ok=True validate=0 losses=0	PASS	
+regression.tdf146223.pptx.media-unchanged	2 ['image1.jpg', 'image2.jpeg']	2 ['image1.jpg', 'image2.jpeg']	PASS	
+regression.tdf146223.pptx.missing-entries	['docProps/thumbnail.jpeg', 'ppt/media/image1.jpg']	['docProps/thumbnail.jpeg', 'ppt/media/image1.jpg']	PASS	
+regression.tdf146223.pptx.hit	5/5/leaks=0	5/5/leaks=0	PASS	
+regression.tdf149865.pptx.shape	import_ok validate 0	import_ok=True validate=0 losses=0	PASS	
+regression.tdf149865.pptx.media-unchanged	0 []	0 []	PASS	
+regression.tdf149865.pptx.missing-entries	[]	[]	PASS	
+regression.tdf149865.pptx.hit	1/1/leaks=0	1/1/leaks=0	PASS	
+regression.tdf163343.odp.rejected	rejected	rejected	PASS	
+regression.tdf169694.pptx.shape	import_ok validate 0	import_ok=True validate=0 losses=0	PASS	
+regression.tdf169694.pptx.media-unchanged	2 ['image1.emf', 'oleObject1.xlsx']	2 ['image1.emf', 'oleObject1.xlsx']	PASS	
+regression.tdf169694.pptx.missing-entries	['ppt/embeddings/oleObject1.xlsx']	['ppt/embeddings/oleObject1.xlsx']	PASS	
+regression.tdf169694.pptx.hit	1/1/leaks=0	1/1/leaks=0	PASS	
+regression.tdfpictureplaceholder.pptx.shape	import_ok validate 0	import_ok=True validate=0 losses=0	PASS	
+regression.tdfpictureplaceholder.pptx.media-unchanged	0 []	0 []	PASS	
+regression.tdfpictureplaceholder.pptx.missing-entries	['docProps/thumbnail.jpeg', 'ppt/revisionInfo.xml']	['docProps/thumbnail.jpeg', 'ppt/revisionInfo.xml']	PASS	
+regression.tdfpictureplaceholder.pptx.hit	1/1/leaks=0	1/1/leaks=0	PASS	
+regression.test-slide-name-fields.odp.rejected	rejected	rejected	PASS	
+lo.patched-conversions	17 conversions	17 conversions bad=0	PASS	

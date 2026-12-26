@@ -1,0 +1,184 @@
+warning: unused workspace dependency `craft-i18n`
+  --> Cargo.toml:88:1
+   |
+88 | craft-i18n = { path = "../craft-libs/crates/i18n", version = "=0.1.0" }
+   | ^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-i18n`
+warning: unused workspace dependency `craft-mcp-server`
+  --> Cargo.toml:27:1
+   |
+27 | craft-mcp-server = { path = "../craft-libs/crates/mcp-server", version = "0.1.0" }
+   | ^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-mcp-server`
+warning: unused workspace dependency `craft-nightly`
+  --> Cargo.toml:29:1
+   |
+29 | craft-nightly = { path = "../craft-libs/crates/nightly", version = "=0.1.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-nightly`
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { path = "../craft-libs/crates/ui", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `craft-update`
+  --> Cargo.toml:83:1
+   |
+83 | craft-update = { path = "../craft-libs/crates/update", features = ["ui"] }
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-update`
+warning: unused workspace dependency `deckcraft-mcp`
+  --> Cargo.toml:43:1
+   |
+43 | deckcraft-mcp = { path = "crates/mcp" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `deckcraft-mcp`
+warning: unused workspace dependency `deckcraft-ui-egui`
+  --> Cargo.toml:44:1
+   |
+44 | deckcraft-ui-egui = { path = "crates/ui-egui" }
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `deckcraft-ui-egui`
+warning: unused workspace dependency `eframe`
+  --> Cargo.toml:98:1
+   |
+98 | eframe = { version = "0.37", default-features = false }
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `eframe`
+warning: unused workspace dependency `egui`
+  --> Cargo.toml:97:1
+   |
+97 | egui = { version = "0.37", default-features = false }
+   | ^^^^
+   |
+help: consider removing the workspace dependency `egui`
+warning: unused workspace dependency `egui_kittest`
+  --> Cargo.toml:99:1
+   |
+99 | egui_kittest = "0.37"
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `egui_kittest`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused workspace dependency `rfd`
+   --> Cargo.toml:101:1
+    |
+101 | rfd = "0.17"
+    | ^^^
+    |
+help: consider removing the workspace dependency `rfd`
+warning: unused workspace dependency `sys-locale`
+  --> Cargo.toml:90:1
+   |
+90 | sys-locale = { version = "0.3", features = ["js"] }
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `sys-locale`
+warning: unused workspace dependency `web-time`
+   --> Cargo.toml:100:1
+    |
+100 | web-time = "1.1"
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `web-time`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 17 warnings
+warning: patch `eframe v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui-wgpu v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui-winit v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_glow v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_kittest v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `epaint v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `winit v0.30.13 (https://github.com/storytold/winit.git?rev=0dfcec0eb62fda5904137a63a6dd0c3d83295f45#0dfcec0e)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+     Locking 29 packages to highest Rust 1.100.1 compatible versions
+      Adding craft v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/craft)
+      Adding craft-atomic v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/atomic)
+      Adding craft-audio v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/audio)
+      Adding craft-behavior v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/behavior)
+      Adding craft-cfb v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/cfb)
+      Adding craft-codepage v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/codepage)
+      Adding craft-deckcraft-format v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/deckcraft-format)
+      Adding craft-docpath v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/docpath)
+      Adding craft-drawingml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/drawingml)
+      Adding craft-font-catalog v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/font-catalog)
+      Adding craft-host v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/host)
+      Adding craft-i18n v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/i18n)
+      Adding craft-keymap v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/keymap)
+      Adding craft-media v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/media)
+      Adding craft-metafile v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/metafile)
+      Adding craft-mime v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/mime)
+      Adding craft-opc v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/opc)
+      Adding craft-pdf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/pdf)
+      Adding craft-platform v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/platform)
+      Adding craft-pptx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/pptx)
+      Adding craft-rtf v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/rtf)
+      Adding craft-text v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/text)
+      Adding craft-theme v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/theme)
+      Adding craft-tracked v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/tracked)
+      Adding craft-ui-macros v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/ui-macros)
+      Adding craft-video v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/video)
+      Adding craft-xml v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/xml)
+      Adding craft-zip v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/zip)
+      Adding krilla v0.8.2 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/vendor/krilla)
+   Compiling craft-pptx v0.1.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/craft-libs/crates/pptx)
+   Compiling deckcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/deckcraft/crates/model)
+   Compiling deckcraft-anim v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/deckcraft/crates/anim)
+   Compiling deckcraft-text v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/deckcraft/crates/text)
+   Compiling deckcraft-format v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/deckcraft/crates/format)
+   Compiling deckcraft-ppt v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/deckcraft/crates/ppt)
+   Compiling deckcraft-pptx v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/deckcraft/crates/pptx)
+   Compiling deckcraft-render v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/deckcraft/crates/render)
+   Compiling deckcraft-pdf v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/deckcraft/crates/pdf)
+   Compiling deckcraft-engine v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/deckcraft/crates/engine)
+    Finished `test` profile [optimized + debuginfo] target(s) in 24.84s
+  Executable unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched/debug/build/deckcraft-pptx/20a440ef72f0a852/out/deckcraft_pptx-20a440ef72f0a852)
+  Executable tests/autocraft_regression_1977.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched/debug/build/deckcraft-pptx/e18c600cb96373ff/out/autocraft_regression_1977-e18c600cb96373ff)
+  Executable tests/chart_data_labels.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched/debug/build/deckcraft-pptx/237134d19340b298/out/chart_data_labels-237134d19340b298)
+  Executable tests/header_footer_date.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched/debug/build/deckcraft-pptx/6d6be915df934c64/out/header_footer_date-6d6be915df934c64)
+  Executable tests/it/main.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched/debug/build/deckcraft-pptx/791daef4fa9d1fa5/out/it-791daef4fa9d1fa5)

@@ -70,8 +70,9 @@ def tokens(text):
 
 def main():
     spike = pathlib.Path(sys.argv[1])
-    results = json.loads((spike / "evidence/external/external-results.json").read_text())
-    lo = spike / "evidence/lo"
+    evidence = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else spike / "evidence"
+    results = json.loads((evidence / "external/external-results.json").read_text())
+    lo = evidence / "lo"
     rows = ["fixture\tgroup\tcheck\tpass\texpected\tactual"]
     mismatches = []
 
@@ -99,6 +100,12 @@ def main():
         add(name, "lo-exported", "hidden", actual_hidden == expected_hidden, expected_hidden, actual_hidden)
 
         expected_notes = [norm(t) for t in fixture["notes_texts"]]
+        notes_numbers = fixture.get("notes_slide_numbers")
+        if notes_numbers:
+            expected_notes = [
+                norm(" ".join(part for part in [text, "<number>" if i < len(notes_numbers) and notes_numbers[i] else ""] if part))
+                for i, text in enumerate(expected_notes)
+            ]
         actual_notes = [norm(" ".join(p["notes"])) for p in pages]
         add(name, "lo-exported", "notes_text", actual_notes == expected_notes, expected_notes, actual_notes)
         expected_notes_nonempty = sum(1 for t in expected_notes if t)
@@ -165,7 +172,7 @@ def main():
                 actual_texts,
             )
 
-    (spike / "evidence/lo-compare.tsv").write_text("\n".join(rows) + "\n")
+    (evidence / "lo-compare.tsv").write_text("\n".join(rows) + "\n")
     checks = len(rows) - 1
     print(f"lo-compare: fixture groups checks={checks} mismatches={len(mismatches)}")
     for m in mismatches[:40]:

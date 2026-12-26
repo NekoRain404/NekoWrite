@@ -1,0 +1,19 @@
+patching file crates/pptx/src/lib.rs
+patching file crates/pptx/src/read.rs
+patching file crates/pptx/src/read/timing.rs
+patching file crates/pptx/src/write.rs
+patching file crates/pptx/src/write/timing.rs
+patching file crates/pptx/tests/it/notes.rs
+patching file crates/pptx/tests/it/read.rs
+patching file crates/pptx/tests/it/timing.rs
+patching file crates/engine/src/cmd/file.rs
+patching file crates/engine/src/media_refs.rs
+patching file crates/model/src/anim.rs
+patching file crates/model/src/lib.rs
+patching file crates/pptx/src/convert.rs
+patching file crates/pptx/src/lib.rs
+patching file crates/pptx/tests/it/media_timing.rs
+patching file crates/pptx/tests/it/notes.rs
+patching file crates/pptx/tests/it/sniff.rs
+patching file src/external_analysis.rs
+patched copy rebuilt at /home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched

@@ -8,12 +8,13 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SPIKE="$ROOT/spikes/nekooffice-deckcraft"
+EVIDENCE="${DECKCRAFT_EVIDENCE_DIR:-$SPIKE/evidence}"
 CACHE="$ROOT/references/nekooffice/.spike-deckcraft/lo-ref"
 PROFILE="$CACHE/profile"
 LO_HOME="$CACHE/home"
-OUT="$SPIKE/evidence/lo"
-LOG="$SPIKE/evidence/lo-run.log"
-CONV_TSV="$SPIKE/evidence/lo-conversions.tsv"
+OUT="$EVIDENCE/lo"
+LOG="$EVIDENCE/lo-run.log"
+CONV_TSV="$EVIDENCE/lo-conversions.tsv"
 SOFFICE="${SOFFICE:-soffice}"
 
 mkdir -p "$PROFILE" "$LO_HOME/config" "$LO_HOME/cache" "$OUT/original-odp" "$OUT/exported-odp"
@@ -59,7 +60,7 @@ for f in "$SPIKE"/samples/*.pptx; do
 done
 
 # 2. Deckcraft-exported PPTX files (real fixtures + generated hidden/notes deck).
-for f in "$SPIKE"/evidence/external/exports/*.pptx; do
+for f in "$EVIDENCE"/external/exports/*.pptx; do
   [ -f "$f" ] || continue
   base=$(basename "$f")
   stem=${base%.*}
@@ -67,7 +68,7 @@ for f in "$SPIKE"/evidence/external/exports/*.pptx; do
 done
 
 compare_rc=0
-python3 "$SPIKE/compare-lo.py" "$SPIKE" || compare_rc=$?
+python3 "$SPIKE/compare-lo.py" "$SPIKE" "$EVIDENCE" || compare_rc=$?
 
 if [ "$failures" -ne 0 ] || [ "$compare_rc" -ne 0 ]; then
   echo "LO reference finished with conversion_failures=$failures comparison_exit=$compare_rc" >&2

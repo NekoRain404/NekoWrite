@@ -254,3 +254,113 @@ Files added / extended
     lo-conversions.tsv, lo-run.log, lo-compare.tsv, lo/{original-odp,exported-odp}/*
   references/nekooffice/.spike-deckcraft/{cargo-home,lo-ref}/** (ignored cache)
   apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/** (ignored build)
+
+Isolated patched-copy validation phase 3 (2026-12-26 continuation; NKO-010 gate evidence)
+  Scope: only ignored spikes/nekooffice-deckcraft/patched/ (rebuilt by script from pin
+    archives), patches/, new evidence/patched/, and helper scripts; reference clones
+    untouched (git archives read only, status clean); no product/docs changes; no commit.
+  Rebuild path: spikes/nekooffice-deckcraft/rebuild-patched.sh extracts deckcraft
+    cf4aeb02 and craft-libs c7f3ca30 with `git archive` and applies:
+      patches/craft-libs-loss-fixes.diff (450 lines, 8 files)
+      patches/deckcraft-loss-fixes.diff (296 lines, 9 files)
+      patches/patched-probe-diagnostics.diff (67 lines, probe-only diagnostics)
+    Scratch-only manifest plumbing redirects deckcraft's craft-libs deps/krilla patch
+    to ../craft-libs and trims scratch workspace members to the 13 UI-independent
+    crates; scratch Cargo.lock then changes only sources/removed UI members
+    (pin 894 -> patched 370 packages; 0 version changes among shared packages;
+    29 source changes to local path crates/craft-libs/krilla). Probe scratch lock:
+    343 -> 343 packages, 0 version changes, 26 source changes. Repo/root/spike locks
+    unchanged. All build/test commands use existing repo-local CARGO_HOME offline;
+    scratch lock sync is offline (no --locked on the one first sync) then every
+    validation command runs with --locked --offline.
+  Patch summary:
+    D2 notes slide number: craft-pptx Slide.notes_slide_number (serde default false)
+      read from notes p:sp/p:ph type="sldNum"; write notes_xml emits the sldNum
+      placeholder with a:ph type="sldNum" sz="quarter" idx="10" and
+      a:fld type="slidenum" (text "1") only when the flag is set; deckcraft-model
+      Slide field + pptx convert propagation. Tests added in craft-libs
+      tests/it/notes.rs and deckcraft tests/it/notes.rs.
+    D1 timing-only audio: craft-pptx Slide.timing_audio: Vec<TimingAudio>
+      { media, volume, delay_ms }; reader collects p:audio/p:cMediaNode/tgtEl/p:sndTgt
+      r:embed via dml::media_ref (skips shape-targeted spTgt nodes); writer always
+      writes p:timing when animations or timing_audio is non-empty and emits
+      p:audio/p:cMediaNode/p:cTn/p:tgtEl/p:sndTgt with an audio relationship + media
+      part; deckcraft-model TimingAudio + convert propagation; engine media_refs walker
+      includes slide.timing_audio media ids so compress/copy/compare do not think it is
+      unused. Tests in craft-libs timing.rs, deckcraft media_timing.rs and engine
+      media_refs.rs. Limitation: only timing-only root
+      p:audio→p:sndTgt is modelled (volume/delay); effect-level sound nodes and other
+      cMediaNode attributes/loop/show flags are not modelled.
+    D9 ODP explicit refusal: craft-pptx sniff_odp (mimetype
+      application/vnd.oasis.opendocument.presentation*, or content.xml +
+      META-INF/manifest.xml fallback); import returns Error::Unsupported
+      "OpenDocument Presentation (.odp) is not supported; save it as .pptx in
+      LibreOffice Impress first"; deckcraft_pptx exposes sniff_odp; engine open_other
+      returns the same clear message with the file name. Tests added in craft-pptx
+      tests/it/read.rs (added, not run standalone), deckcraft tests/it/sniff.rs, and
+      engine cmd/file.rs test. No ODP read/write implementation added.
+  Clean validation (spikes/nekooffice-deckcraft/run-patched-validation.sh, exit 0;
+    log evidence/patched/run-patched-validation.log):
+    - artifact rebuild from pin archives + patches: exit 0
+    - cargo test --locked --offline -p deckcraft-pptx: 188 passed, 0 failed
+      (new notes_slide_number_placeholder_round_trips_and_is_not_invented,
+      timing_only_audio_round_trips_with_media_and_timing,
+      odp_is_recognised_and_refused_as_unsupported)
+    - cargo test --locked --offline -p deckcraft-model: 116 passed, 0 failed
+    - cargo test --locked --offline -p deckcraft-engine: 763 lib + 10 + 8 passed,
+      0 failed, 1 ignored (soak_long); new odp_open_is_refused_with_an_explicit_
+      unsupported_message and media_refs::tests::timing_only_audio_is_a_reference
+      passed.
+    - Note: craft-libs standalone workspace tests were NOT run: offline cache lacks
+      the workspace dev-deps (proptest/harfbuzz git) needed for its full workspace
+      lock; behavior is covered by the deckcraft crate integration tests above.
+    - Patched external probe (12 fixtures, evidence/patched/external): 8/8 PPTX
+      import/validate 0/export/reimport losses 0; 3/3 ODP sniff_odp=true, sniff=false,
+      error="unsupported: OpenDocument Presentation (.odp) is not supported; save
+      it as .pptx in LibreOffice Impress first"; generated hidden deck unchanged.
+    - D2 result: notes_slide_numbers patched tdf149865 [True], tdf146223 [True,False]
+      (baseline model field absent); exported notesSlide1.xml contains
+      type="sldNum" + type="slidenum" + <a:fld>; LO original-vs-exported notes_text
+      rows flip false -> true.
+    - D1 result: animation-sound-embedded patched media 0 -> 1, timing [1]; exported
+      slide1.xml has p:audio/p:sndTgt timing identical in structure to original;
+      slide rels audio -> ../media/media1.wav; wav bytes SHA-256 match original
+      ppt/media/audio1.wav (part name normalized to media1.wav by existing writer
+      path policy, so missing_original_entries still lists audio1.wav).
+    - D9 result: all 3 real ODP fixtures got sniff_odp=true and clear unsupported
+      error instead of generic "not a PPTX file".
+    - System LO 26.8.3.1 reference on patched exports: 17/17 conversions exit 0;
+      evidence/patched/lo-compare.tsv 94/94 checks pass (baseline 92/94, exactly the
+      2 notes_text failures). Note compare-lo.py now accounts for the optional
+      notes_slide_numbers field by expecting the LO "<number>" placeholder; the
+      baseline evidence lacks the field and still reports the same 2 mismatches.
+    - compare-patched.py: 60/60 checks pass (evidence/patched/before-after.tsv):
+      baseline 2 mismatches fixed, 0 baseline-pass regressions, no shape/text/media/
+      missing-entry/hit changes except intended D1 media presence, generated deck
+      unchanged.
+  Still open after this phase (no NKO-010/301 completion claimed; no license
+    decision; no NKO-010 gate closure):
+    - D3 VML fallback, D6 arbitrary unknown/binary OPC parts, D7 OLE embedding path
+      rewrite, D8 jpg extension normalization are not fixed by this patch.
+    - D1 only timing-only root audio; effect-level sound nodes and full media
+      attributes/loop policy remain; D2 only sldNum placeholder is preserved, other
+      notes-slide shapes/header/footer custom shapes are still dropped.
+    - D9 remains unsupported by design (explicit refusal only).
+    - Rendering/fullscreen slide show, E-08 keyboard/click/Esc/focus, platform media
+      port/E-69, NKO-120 per-OS isolation, NKO-116 production LOK wiring remain
+      unresolved; no real PowerPoint reopen (only system LO reference).
+  Disk delta phase 3: start free 214G (target absent, .spike-deckcraft 832M);
+    end free 207G, target/nekooffice-deckcraft-spike 3.7G (patched + patched-probe
+    builds), patched copy 148M, evidence/patched + patches/scripts under 1M;
+    own phase-3 delta ~3.9G (<=15GB). Remaining repo/disk delta is concurrent work.
+  Phase 3 files added/modified (SHA-256 manifest in
+    evidence/patched/files-sha256.txt):
+      spikes/nekooffice-deckcraft/.gitignore (ignores /patched/)
+      spikes/nekooffice-deckcraft/patches/{craft-libs-loss-fixes,deckcraft-loss-fixes,
+        patched-probe-diagnostics}.diff
+      spikes/nekooffice-deckcraft/{rebuild-patched.sh,run-patched-validation.sh,
+        compare-patched.py}
+      spikes/nekooffice-deckcraft/{compare-lo.py,run-lo-reference.sh} (EVIDENCE_DIR/
+        optional evidence-root support)
+      spikes/nekooffice-deckcraft/evidence/patched/**
+

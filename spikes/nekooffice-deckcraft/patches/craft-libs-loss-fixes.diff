@@ -1,0 +1,450 @@
+--- a/crates/pptx/src/lib.rs
++++ b/crates/pptx/src/lib.rs
+@@ -114,6 +114,25 @@
+     bytes.starts_with(b"PK") && craft_opc::LazyPackage::open(bytes, &LIMITS).is_ok_and(|p| p.has("[Content_Types].xml"))
+ }
+ 
++/// Does this look like an OpenDocument Presentation (`.odp`) package?
++///
++/// The package's `mimetype` is checked first; an ODF package missing or omitting that part still
++/// counts when it has `content.xml` and `META-INF/manifest.xml`. DeckCraft reads no ODP; callers
++/// use this to refuse it with a clear message instead of a generic "not a PPTX" error.
++pub fn sniff_odp(bytes: &[u8]) -> bool {
++    if !bytes.starts_with(b"PK") {
++        return false;
++    }
++    let Ok(mut pkg) = craft_opc::LazyPackage::open(bytes, &LIMITS) else { return false };
++    if let Ok(Some(mime)) = pkg.read_limited("mimetype", 128) {
++        let mime = String::from_utf8_lossy(&mime);
++        if mime.trim_start().starts_with("application/vnd.oasis.opendocument.presentation") {
++            return true;
++        }
++    }
++    pkg.has("content.xml") && pkg.has("META-INF/manifest.xml")
++}
++
+ /// Reads a `.pptx` / `.potx` / `.ppsx` package leniently: unknown parts are skipped, malformed
+ /// parts are logged and left out, and every size and depth is bounded. `defaults` fills in what
+ /// the file leaves out.
+@@ -695,6 +714,22 @@
+     pub shape: Option<ShapeId>,
+ }
+ 
++/// An audio clip played by a slide's timing tree without a shape (`p:audio` → `p:sndTgt`).
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++#[serde(default, rename_all = "camelCase")]
++pub struct TimingAudio {
++    pub media: MediaId,
++    /// Volume 0–1 (OOXML `cMediaNode/@vol` is 0–100000).
++    pub volume: f64,
++    pub delay_ms: u32,
++}
++
++impl Default for TimingAudio {
++    fn default() -> Self {
++        TimingAudio { media: MediaId(0), volume: 1.0, delay_ms: 0 }
++    }
++}
++
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+ #[serde(default, rename_all = "camelCase")]
+ pub struct Slide {
+@@ -707,11 +742,17 @@
+     pub show_master_shapes: bool,
+     pub transition: Option<Transition>,
+     pub animations: Vec<Animation>,
++    /// Timing-tree audio with no shape (`p:audio` targeting `p:sndTgt`).
++    #[serde(skip_serializing_if = "Vec::is_empty")]
++    pub timing_audio: Vec<TimingAudio>,
+     /// Speaker notes.
+     pub notes: TextBody,
+     /// Whether the slide has an associated notes slide even if its text is empty.
+     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+     pub has_notes_slide: bool,
++    /// Whether the notes slide has a slide-number placeholder (`sldNum`) to keep on save.
++    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
++    pub notes_slide_number: bool,
+     pub comments: Vec<Comment>,
+     /// `clrMapOvr`: a colour map replacing the layout's or master's (`bg1`→`dk1`…); None follows
+     /// the layout.
+@@ -737,8 +778,10 @@
+             show_master_shapes: true,
+             transition: None,
+             animations: vec![],
++            timing_audio: vec![],
+             notes: TextBody::default(),
+             has_notes_slide: false,
++            notes_slide_number: false,
+             comments: vec![],
+             color_map: None,
+             tags: vec![],
+--- a/crates/pptx/src/read.rs
++++ b/crates/pptx/src/read.rs
+@@ -425,6 +425,11 @@
+     defaults: &dyn Defaults,
+     chart_points_cap: usize,
+ ) -> Result<(Presentation, Vec<String>, Vec<String>), Error> {
++    if crate::sniff_odp(bytes) {
++        return Err(Error::Unsupported(
++            "OpenDocument Presentation (.odp) is not supported; save it as .pptx in LibreOffice Impress first".into(),
++        ));
++    }
+     let mut lost_slides: Vec<String> = vec![];
+     let pkg = Package::open(bytes)?;
+     let root_rels = pkg.rels("");
+@@ -629,9 +634,10 @@
+         let layout =
+             part.rels.first("slideLayout").and_then(|r| layout_by_part.get(&craft_opc::normalize(&r.target)).copied()).unwrap_or(fallback_layout);
+         let mut slide = read_slide(imp, &part, doc, *id, layout);
+-        if let Some(notes) = slide_notes(imp, &part, &mut owned_parts) {
++        if let Some((notes, slide_number)) = slide_notes(imp, &part, &mut owned_parts) {
+             slide.notes = notes;
+             slide.has_notes_slide = true;
++            slide.notes_slide_number = slide_number;
+         }
+         read_slide_comments(pkg, pres_part, &part, &mut slide, &mut owned_parts);
+         file_slide_ids.insert(*file_id, *id);
+@@ -640,8 +646,9 @@
+     file_slide_ids
+ }
+ 
+-/// The slide's notes text. A notes part is the notes of the first slide that names it.
+-fn slide_notes(imp: &mut Imp, part: &Part, owned: &mut HashSet<String>) -> Option<TextBody> {
++/// The slide's notes text and whether its notes slide has a slide-number placeholder.
++/// A notes part is the notes of the first slide that names it.
++fn slide_notes(imp: &mut Imp, part: &Part, owned: &mut HashSet<String>) -> Option<(TextBody, bool)> {
+     let n = part.rels.first("notesSlide")?;
+     if !owned.insert(craft_opc::normalize(&n.target)) {
+         log::warn!("pptx: notes part {} is named by more than one slide; kept on the first", n.target);
+@@ -1209,6 +1216,7 @@
+     if let Some(t) = root.child(Local("timing")) {
+         s.animations = timing::animations(imp, part, &ctx, t, &s.shapes);
+         timing::media_settings(t, &ctx, &mut s.shapes);
++        s.timing_audio = timing::snd_targets(imp, part, t);
+     }
+     if let Some(ext) = root.child(Local("extLst")).filter(|e| !has_rel_refs(e)) {
+         s.raw_ext = Some(ext.elements().map(|e| part.keep(e)).collect());
+@@ -1216,22 +1224,27 @@
+     s
+ }
+ 
+-fn read_notes(imp: &mut Imp, part: &Part, root: &El) -> TextBody {
+-    let Some(tree) = root.path(&[Local("cSld"), Local("spTree")]) else { return TextBody::default() };
++fn read_notes(imp: &mut Imp, part: &Part, root: &El) -> (TextBody, bool) {
++    let Some(tree) = root.path(&[Local("cSld"), Local("spTree")]) else { return (TextBody::default(), false) };
++    let mut notes = TextBody::default();
++    let mut found_body = false;
++    let mut slide_number = false;
+     for sp in tree.children(Local("sp")) {
+         let ph = sp.path(&[Local("nvSpPr"), Local("nvPr"), Local("ph")]);
++        if ph.is_some_and(|ph| ph.attr_local("type") == Some("sldNum")) {
++            slide_number = true;
++            continue;
++        }
+         let is_body = ph.is_some_and(|ph| matches!(ph.attr_local("type"), Some("body") | None) && ph.attr_local("type") != Some("sldImg"));
+-        if is_body && let Some(tx) = sp.child(Local("txBody")) {
++        if !found_body && is_body && let Some(tx) = sp.child(Local("txBody")) {
+             let mut t = dml::text_body(&mut Src(imp, part), tx);
+             // Notes keep only content: drop body formatting from the notes master placeholder.
+             t.list_style = Default::default();
+-            if t.is_empty() {
+-                return TextBody::default();
+-            }
+-            return t;
++            notes = if t.is_empty() { TextBody::default() } else { t };
++            found_body = true;
+         }
+     }
+-    TextBody::default()
++    (notes, slide_number)
+ }
+ 
+ fn read_comments(pkg: &Package, pres: &Part, root: &El, modern: bool) -> Vec<Comment> {
+--- a/crates/pptx/src/read/timing.rs
++++ b/crates/pptx/src/read/timing.rs
+@@ -1,7 +1,7 @@
+ //! Slide transitions (`p:transition`) and animations (`p:timing`).
+ 
+ use crate::anim::{AnimClass, AnimStart, Animation, BuildRole, TextBuild, Transition, build_filled, paragraph_build_roles};
+-use crate::{Shape, ShapeKind, TextBody, find_shape, find_shape_mut};
++use crate::{Shape, ShapeKind, TextBody, TimingAudio, find_shape, find_shape_mut};
+ 
+ use super::shapes::IdCtx;
+ use super::{Imp, Part, Src, dml};
+@@ -210,6 +210,30 @@
+         && behaviours.iter().all(|b| b.child(Local("cTn")).and_then(|t| t.attr_local("autoRev").and_then(value::to_bool)).unwrap_or(false))
+ }
+ 
++/// Audio nodes that target a media part directly (`p:sndTgt r:embed`) rather than a shape
++/// (`p:spTgt`). They have no shape in the model, so keep them on the slide as timing audio.
++pub fn snd_targets(imp: &mut Imp, part: &Part, timing: &El) -> Vec<TimingAudio> {
++    let mut out = Vec::new();
++    for node in timing.find_all(Local("audio")).take(10_000) {
++        let Some(cm) = node.child(Local("cMediaNode")) else { continue };
++        let Some(tgt) = cm.path(&[Local("tgtEl"), Local("sndTgt")]) else { continue };
++        let Some(media) = dml::media_ref(&mut Src(imp, part), tgt) else { continue };
++        let volume = cm
++            .attr_local("vol")
++            .and_then(|v| v.trim().parse::<f64>().ok())
++            .filter(|v| v.is_finite())
++            .map(|v| (v / 100_000.0).clamp(0.0, 1.0))
++            .unwrap_or(1.0);
++        let delay_ms = cm
++            .child(Local("cTn"))
++            .and_then(|c| c.path(&[Local("stCondLst"), Local("cond")]))
++            .and_then(|c| ms_attr(c, "delay"))
++            .unwrap_or(0);
++        out.push(TimingAudio { media, volume, delay_ms });
++    }
++    out
++}
++
+ /// Volume, mute, Loop until Stopped, Hide While Not Playing and Play Full Screen live in the timing tree
+ /// (`p:video`/`p:audio` > `p:cMediaNode`), not on the picture: copy them onto the target's `MediaClip`.
+ pub fn media_settings(timing: &El, ctx: &IdCtx, shapes: &mut [Shape]) {
+--- a/crates/pptx/src/write.rs
++++ b/crates/pptx/src/write.rs
+@@ -14,7 +14,7 @@
+ use craft_opc::{PackageOut, RelsOut};
+ use craft_xml::{Local, Writer};
+ 
+-use crate::text::{ListStyle, Paragraph, TextBody};
++use crate::text::{ListStyle, Paragraph, Run, RunKind, TextBody};
+ use crate::theme::Theme;
+ use crate::{
+     Background, Comment, Defaults, Error, Layout, LayoutId, Master, MediaId, PhType, Placeholder, Presentation, Shape, ShapeId, Slide, SlideId,
+@@ -700,7 +700,7 @@
+             let mut no = Out::new(&nname);
+             no.rels.add("notesMaster", &craft_opc::relative(&nname, notes_master), false);
+             no.rels.add("slide", &craft_opc::relative(&nname, &sname), false);
+-            let xml = notes_xml(&mut x, &mut no, &s.notes);
++            let xml = notes_xml(&mut x, &mut no, &s.notes, s.notes_slide_number);
+             x.pkg.xml_part(&nname, CT_NOTES, xml);
+             x.pkg.rels(&nname, &no.rels);
+         }
+@@ -847,15 +847,15 @@
+     if let Some(t) = &s.transition {
+         timing::transition(&mut w, x, o, t);
+     }
+-    if !s.animations.is_empty() {
+-        timing::timing(&mut w, x, &s.animations, &s.shapes, &ids);
++    if !s.animations.is_empty() || !s.timing_audio.is_empty() {
++        timing::timing(&mut w, x, o, &s.animations, &s.timing_audio, &s.shapes, &ids);
+     }
+     slide_ext_list(&mut w, s.raw_ext.as_deref(), comment_rel);
+     w.close();
+     w.into_bytes()
+ }
+ 
+-fn notes_xml(x: &mut Exp, o: &mut Out, notes: &TextBody) -> Vec<u8> {
++fn notes_xml(x: &mut Exp, o: &mut Out, notes: &TextBody, slide_number: bool) -> Vec<u8> {
+     let mut w = Writer::document();
+     root_open(&mut w, "p:notes", A::new());
+     let img = Shape {
+@@ -873,7 +873,26 @@
+         text: Some(tb),
+         ..Default::default()
+     };
+-    csld(&mut w, x, o, "", None, &[img, body], &[]);
++    let mut shapes = vec![img, body];
++    if slide_number {
++        let mut page = TextBody::default();
++        page.paragraphs.push(Paragraph {
++            runs: vec![Run {
++                text: "1".into(),
++                props: Default::default(),
++                kind: RunKind::Field { field: "slidenum".into() },
++            }],
++            ..Default::default()
++        });
++        shapes.push(Shape {
++            id: ShapeId(4),
++            name: "Slide Number Placeholder 3".into(),
++            ph: Some(Placeholder { kind: PhType::SlideNum, idx: 10, size: Some("quarter".into()), ..Default::default() }),
++            text: Some(page),
++            ..Default::default()
++        });
++    }
++    csld(&mut w, x, o, "", None, &shapes, &[]);
+     w.open("p:clrMapOvr", &[]);
+     w.empty("a:masterClrMapping", &[]);
+     w.close();
+--- a/crates/pptx/src/write/timing.rs
++++ b/crates/pptx/src/write/timing.rs
+@@ -1,7 +1,7 @@
+ //! Transitions and the animation timing tree.
+ 
+ use crate::anim::{AnimClass, AnimStart, Animation, BuildRole, TextBuild, Transition, build_filled, paragraph_build_roles};
+-use crate::{Shape, ShapeId, ShapeKind};
++use crate::{Shape, ShapeId, ShapeKind, TimingAudio};
+ 
+ use super::shapes::IdMap;
+ use super::{Exp, Out};
+@@ -601,8 +601,8 @@
+     }
+ }
+ 
+-/// Write `p:timing` for a slide's animations.
+-pub fn timing(w: &mut Writer, x: &mut Exp, anims: &[Animation], shapes: &[Shape], idmap: &IdMap) {
++/// Write `p:timing` for a slide's animations and timing-only audio.
++pub fn timing(w: &mut Writer, x: &mut Exp, o: &mut Out, anims: &[Animation], audio: &[TimingAudio], shapes: &[Shape], idmap: &IdMap) {
+     let mut grp_count: std::collections::HashMap<u32, u32> = Default::default();
+     let mut main: Vec<Eff> = vec![];
+     let mut triggered: Vec<(u32, Vec<Eff>)> = vec![];
+@@ -695,7 +695,12 @@
+             None => main.extend(effs),
+         }
+     }
+-    if main.is_empty() && triggered.is_empty() {
++    let sounds: Vec<(String, f64, u32)> = audio
++        .iter()
++        .take(10_000)
++        .filter_map(|a| x.media_rel(o, a.media, "audio").map(|rid| (rid, a.volume, a.delay_ms)))
++        .collect();
++    if main.is_empty() && triggered.is_empty() && sounds.is_empty() {
+         return;
+     }
+     let mut ids = Ids(0);
+@@ -764,6 +769,20 @@
+         w.close();
+         w.close();
+     }
++    for (rid, volume, delay_ms) in &sounds {
++        w.open("p:audio", &[]);
++        w.tag("p:cMediaNode").attr("vol", (volume.clamp(0.0, 1.0) * 100_000.0).round() as i64).open();
++        w.tag("p:cTn").attr("id", ids.next()).attr("fill", "hold").attr("display", "0").open();
++        w.open("p:stCondLst", &[]);
++        w.tag("p:cond").attr("delay", (*delay_ms).min(86_400_000)).empty();
++        w.close();
++        w.close();
++        w.open("p:tgtEl", &[]);
++        w.tag("p:sndTgt").attr("r:embed", rid).empty();
++        w.close();
++        w.close();
++        w.close();
++    }
+     w.close();
+     w.close();
+     w.close();
+--- a/crates/pptx/tests/it/notes.rs
++++ b/crates/pptx/tests/it/notes.rs
+@@ -63,3 +63,32 @@
+     assert!(xml.contains(r#"lvl="1""#) && xml.contains(r#"marL="285750""#) && xml.contains(r#"indent="-285750""#), "{xml}");
+     assert!(xml.contains(r#"<a:buFont typeface="Wingdings""#) && xml.contains("<a:buChar") && xml.contains("<a:buNone/>"), "{xml}");
+ }
++
++const SLD_NUM_SHAPE: &str = r#"<p:sp><p:nvSpPr><p:cNvPr id="4" name="Slide Number Placeholder 3"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldNum" sz="quarter" idx="10"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:fld id="{00000000-0000-0000-0000-000000000001}" type="slidenum"><a:rPr/><a:t>1</a:t></a:fld></a:p></p:txBody></p:sp>"#;
++
++fn numbered_deck() -> Vec<u8> {
++    let plain = deck();
++    let xml = part(&plain, NOTES);
++    let numbered = xml.replacen("</p:spTree>", &format!("{SLD_NUM_SHAPE}</p:spTree>"), 1);
++    assert_ne!(numbered, xml, "test setup: notes tree has an end tag");
++    common::rewrite(&plain, |name, data| Some(if name == NOTES { numbered.as_bytes().to_vec() } else { data.to_vec() }), &[])
++}
++
++#[test]
++fn notes_slide_number_placeholder_round_trips_and_is_not_invented() {
++    let without = import(&deck());
++    assert!(!without.slides[0].notes_slide_number);
++    let xml = part(&export(&without), NOTES);
++    assert!(!xml.contains("sldNum") && !xml.contains("slidenum"), "no number placeholder is invented: {xml}");
++
++    let with = import(&numbered_deck());
++    assert!(with.slides[0].notes_slide_number);
++    let saved = export(&with);
++    let xml = part(&saved, NOTES);
++    assert!(xml.contains(r#"type="sldNum""#), "{xml}");
++    assert!(xml.contains(r#"type="slidenum""#), "{xml}");
++    assert!(xml.contains("<a:fld"), "{xml}");
++    let again = import(&saved);
++    assert!(again.slides[0].notes_slide_number);
++    assert_formatted(&again.slides[0].notes);
++}
+--- a/crates/pptx/tests/it/read.rs
++++ b/crates/pptx/tests/it/read.rs
+@@ -279,6 +279,27 @@
+     assert!(p.slides[0].shapes.iter().any(|s| s.name == "Top"));
+ }
+ 
++#[test]
++fn odp_is_recognised_and_refused_as_unsupported() {
++    let mut out = PackageOut::default();
++    out.binary("mimetype", "application/vnd.oasis.opendocument.presentation", b"application/vnd.oasis.opendocument.presentation".to_vec());
++    out.xml_part("content.xml", "application/xml", b"<office:document-content/>".to_vec());
++    out.xml_part("META-INF/manifest.xml", "application/xml", b"<manifest:manifest/>".to_vec());
++    let odp = out.finish().unwrap();
++    assert!(craft_pptx::sniff_odp(&odp));
++    assert!(!craft_pptx::sniff(&odp));
++    let err = craft_pptx::import(&odp, &Plain).unwrap_err();
++    assert!(matches!(err, craft_pptx::Error::Unsupported(_)), "{err}");
++    assert!(err.to_string().contains("OpenDocument Presentation (.odp)"), "{err}");
++
++    let mut out = PackageOut::default();
++    out.xml_part("content.xml", "application/xml", b"<office:document-content/>".to_vec());
++    out.xml_part("META-INF/manifest.xml", "application/xml", b"<manifest:manifest/>".to_vec());
++    assert!(craft_pptx::sniff_odp(&out.finish().unwrap()), "ODF zip without mimetype");
++    assert!(!craft_pptx::sniff_odp(&common::export(&common::deck())));
++    assert!(!craft_pptx::sniff_odp(b"PK"));
++}
++
+ /// The group reader recurses once per nesting level and keeps a `Shape` per level on the stack, so
+ /// anything that makes `Shape` (or `TextBody`/`ListStyle` inside it) bigger shows up here first.
+ /// A debug build is the worst case, so import the deepest accepted tree on a stack that is small
+--- a/crates/pptx/tests/it/timing.rs
++++ b/crates/pptx/tests/it/timing.rs
+@@ -3,7 +3,9 @@
+ use std::sync::Arc;
+ 
+ use craft_pptx::anim::{ANIMATIONS, AnimStart, Animation, TRANSITIONS, TextBuild, Transition};
+-use craft_pptx::{Defaults, Plain, Presentation, Shape, ShapeId, Slide, SlideId, TextBody, Xfrm};
++use craft_pptx::{Defaults, MediaId, Plain, Presentation, Shape, ShapeId, Slide, SlideId, TextBody, TimingAudio, Xfrm};
++
++use super::common;
+ 
+ /// One slide per transition option, then one per animation option, each with a three-paragraph
+ /// box the animation targets.
+@@ -89,3 +91,43 @@
+         }
+     }
+ }
++
++#[test]
++fn timing_only_audio_survives_round_trip() {
++    let mut p = Presentation::default();
++    let (m, last) = Plain.master(p.slide_size, 0);
++    let layout = m.layouts[0].id;
++    p.masters.push(Arc::new(m));
++    p.next_id = last;
++    let media = MediaId(p.alloc_id().unwrap());
++    p.media.push(craft_pptx::MediaItem {
++        id: media,
++        name: "audio1.wav".into(),
++        content_type: "audio/wav".into(),
++        data: Arc::new(b"RIFFfake".to_vec()),
++        ..Default::default()
++    });
++    let id = SlideId(p.alloc_id().unwrap());
++    p.slides.push(Arc::new(Slide {
++        id,
++        layout,
++        timing_audio: vec![TimingAudio { media, volume: 0.8, delay_ms: 250 }],
++        ..Default::default()
++    }));
++    let bytes = craft_pptx::export(&p, &Plain).unwrap();
++    let xml = common::part(&bytes, "ppt/slides/slide1.xml");
++    assert!(xml.contains("<p:audio>") && xml.contains("p:sndTgt") && xml.contains(r#"vol="80000""#), "{xml}");
++    let rels = common::part(&bytes, "ppt/slides/_rels/slide1.xml.rels");
++    assert!(rels.contains("/relationships/audio"), "{rels}");
++    assert!(common::part(&bytes, "ppt/slides/slide1.xml").contains("sndTgt"));
++    let q = craft_pptx::import(&bytes, &Plain).unwrap();
++    assert_eq!(q.slides[0].timing_audio.len(), 1);
++    let a = &q.slides[0].timing_audio[0];
++    assert_eq!((a.media, a.volume, a.delay_ms), (q.media[0].id, 0.8, 250));
++    assert_eq!(q.media[0].data.as_slice(), b"RIFFfake");
++    // The second package keeps the audio node and part without duplicating them.
++    let again = craft_pptx::export(&q, &Plain).unwrap();
++    let q2 = craft_pptx::import(&again, &Plain).unwrap();
++    assert_eq!(q2.slides[0].timing_audio.len(), 1);
++    assert_eq!(q2.media.len(), 1);
++}

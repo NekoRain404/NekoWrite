@@ -1,0 +1,268 @@
+warning: unused workspace dependency `craft-i18n`
+  --> Cargo.toml:88:1
+   |
+88 | craft-i18n = { path = "../craft-libs/crates/i18n", version = "=0.1.0" }
+   | ^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `craft-i18n`
+warning: unused workspace dependency `craft-mcp-server`
+  --> Cargo.toml:27:1
+   |
+27 | craft-mcp-server = { path = "../craft-libs/crates/mcp-server", version = "0.1.0" }
+   | ^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-mcp-server`
+warning: unused workspace dependency `craft-nightly`
+  --> Cargo.toml:29:1
+   |
+29 | craft-nightly = { path = "../craft-libs/crates/nightly", version = "=0.1.0" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-nightly`
+warning: unused workspace dependency `craft-ui`
+  --> Cargo.toml:84:1
+   |
+84 | craft-ui = { path = "../craft-libs/crates/ui", version = "=0.1.0" }
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-ui`
+warning: unused workspace dependency `craft-update`
+  --> Cargo.toml:83:1
+   |
+83 | craft-update = { path = "../craft-libs/crates/update", features = ["ui"] }
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `craft-update`
+warning: unused workspace dependency `deckcraft-mcp`
+  --> Cargo.toml:43:1
+   |
+43 | deckcraft-mcp = { path = "crates/mcp" }
+   | ^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `deckcraft-mcp`
+warning: unused workspace dependency `deckcraft-ui-egui`
+  --> Cargo.toml:44:1
+   |
+44 | deckcraft-ui-egui = { path = "crates/ui-egui" }
+   | ^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `deckcraft-ui-egui`
+warning: unused workspace dependency `eframe`
+  --> Cargo.toml:98:1
+   |
+98 | eframe = { version = "0.37", default-features = false }
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `eframe`
+warning: unused workspace dependency `egui`
+  --> Cargo.toml:97:1
+   |
+97 | egui = { version = "0.37", default-features = false }
+   | ^^^^
+   |
+help: consider removing the workspace dependency `egui`
+warning: unused workspace dependency `egui_kittest`
+  --> Cargo.toml:99:1
+   |
+99 | egui_kittest = "0.37"
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `egui_kittest`
+warning: unused workspace dependency `proptest`
+  --> Cargo.toml:53:1
+   |
+53 | proptest = "1"
+   | ^^^^^^^^
+   |
+help: consider removing the workspace dependency `proptest`
+warning: unused workspace dependency `rayon`
+  --> Cargo.toml:54:1
+   |
+54 | rayon = "1"
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `rayon`
+warning: unused workspace dependency `rfd`
+   --> Cargo.toml:101:1
+    |
+101 | rfd = "0.17"
+    | ^^^
+    |
+help: consider removing the workspace dependency `rfd`
+warning: unused workspace dependency `sys-locale`
+  --> Cargo.toml:90:1
+   |
+90 | sys-locale = { version = "0.3", features = ["js"] }
+   | ^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `sys-locale`
+warning: unused workspace dependency `web-time`
+   --> Cargo.toml:100:1
+    |
+100 | web-time = "1.1"
+    | ^^^^^^^^
+    |
+help: consider removing the workspace dependency `web-time`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:10:1
+   |
+10 | rust-version = "1.95"
+   | ^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.rust-version`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | repository = "https://github.com/storytold/deckcraft"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 17 warnings
+warning: patch `eframe v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui-wgpu v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui-winit v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_demo_lib v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_extras v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_glow v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_inspection v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_kittest v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `egui_system_font_provider v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `epaint v0.37.0 (https://github.com/storytold/egui.git?rev=07c20531f89717e461c0f387dd1f9649553f9321#07c20531)` was not used in the crate graph
+warning: patch `winit v0.30.13 (https://github.com/storytold/winit.git?rev=0dfcec0eb62fda5904137a63a6dd0c3d83295f45#0dfcec0e)` was not used in the crate graph
+help: Check that the patched package version and available features are compatible
+      with the dependency requirements. If the patch has a different version from
+      what is locked in the Cargo.lock file, run `cargo update` to use the new
+      version. This may also occur with an optional dependency that is not enabled.
+   Compiling deckcraft-model v0.20.0 (/home/nekorain/Documents/Software_Project/vibecoding/NekoWite/spikes/nekooffice-deckcraft/patched/deckcraft/crates/model)
+    Finished `test` profile [optimized + debuginfo] target(s) in 9.09s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/nekooffice-deckcraft-spike/patched/debug/build/deckcraft-model/ef4dd804fb5946a4/out/deckcraft_model-ef4dd804fb5946a4)
+
+running 116 tests
+test bidi::tests::detects_arabic_and_kurdish ... ok
+test anim::option_label_tests::transition_option_labels ... ok
+test anim::build_role_tests::blank_and_deeper_paragraphs_follow_the_top_one_before_them ... ok
+test bidi::tests::detects_latin_as_not_rtl ... ok
+test bidi::tests::detects_hebrew ... ok
+test bidi::tests::skips_neutrals_numbers_and_whitespace ... ok
+test bidi::tests::honours_directional_marks ... ok
+test chart::chartex_tests::box_stats_use_exclusive_quartiles_and_fence_outliers ... ok
+test chart::chartex_tests::box_groups_follow_category_labels ... ok
+test chart::chartex_tests::category_tree_groups_runs_and_fills_blank_parents ... ok
+test chart::chartex_tests::histogram_bins_by_count_size_and_scott ... ok
+test chart::chartex_tests::histogram_fixed_bin_count_is_exact_despite_float_rounding ... ok
+test chart::chartex_tests::histogram_value_on_a_bin_edge_counts_in_that_bin ... ok
+test chart::chartex_tests::inclusive_quartiles_follow_quartile_inc ... ok
+test chart::chartex_tests::pareto_view_sorts_bins_and_adds_the_cumulative_line ... ok
+test chart::tests::a_forecast_grows_the_value_axis ... ok
+test chart::tests::automatic_axis_matches_office ... ok
+test chart::tests::automatic_axis_minimum ... ok
+test chart::tests::automatic_axis_scales_like_powerpoint ... ok
+test chart::tests::combo_axis_ranges ... ok
+test chart::tests::axis_labels_use_the_format_and_language ... ok
+test chart::tests::degenerate_axes_are_finite ... ok
+test chart::tests::error_bar_ranges ... ok
+test chart::tests::fixed_axis_limits_are_kept ... ok
+test chart::tests::full_percent_axes_count_in_percent ... ok
+test chart::tests::general_labels_keep_every_digit_the_data_has ... ok
+test chart::tests::log_axes_run_over_whole_powers ... ok
+test chart::tests::nice_scale_covers ... ok
+test chart::tests::percent_axis_is_zero_to_one ... ok
+test chart::tests::sample_ranges ... ok
+test chart::tests::series_data_labels_override_the_chart_wide_setting ... ok
+test chart::tests::subnormal_data_gives_a_finite_scale ... ok
+test chart::tests::tiny_data_keeps_its_own_scale ... ok
+test edit::tests::case_cycle ... ok
+test edit::tests::delete_within_and_across ... ok
+test edit::tests::format_splits_runs ... ok
+test edit::tests::line_break_insert ... ok
+test edit::tests::multiline_insert_splits_into_paragraphs ... ok
+test edit::tests::ctrl_backspace_like_powerpoint ... ok
+test edit::tests::paragraph_moves ... ok
+test edit::tests::sentence_case_decimal_point_is_not_a_boundary ... ok
+test edit::tests::title_and_sentence_final_sigma ... ok
+test edit::tests::ctrl_delete_like_powerpoint ... ok
+test edit::tests::replace_text_keeps_formatting ... ok
+test edit::tests::title_sigma_across_runs_is_not_final ... ok
+test edit::tests::lowercase_keeps_context_and_run_boundaries ... ok
+test edit::tests::replace_text_crlf_matches_from_text ... ok
+test table::tests::deleting_the_anchor_row_or_column_keeps_the_text ... ok
+test table::tests::deleting_the_only_row_or_column_of_a_merge_removes_it ... ok
+test table::tests::merging_over_an_existing_merge_takes_it_in ... ok
+test edit::tests::words_and_moves ... ok
+test edit::tests::insert_and_split ... ok
+test edit::tests::paste_matches_inserting_run_by_run ... ok
+test table::tests::insert_delete_merge_split ... ok
+test tests::builtin_themes_have_distinct_names ... ok
+test table::tests::inserting_inside_a_merge_grows_it ... ok
+test tests::sibling_lists_and_parents_reach_into_groups ... ok
+test tests::text_body_helpers ... ok
+test table::tests::row_and_column_edits_keep_merges_consistent ... ok
+test tests::group_find_and_walk ... ok
+test tests::colour_alpha_follows_alpha_mod_and_off ... ok
+test tests::ink_width_follows_pressure_and_keeps_the_old_placeholder ... ok
+test tests::hide_during_show_keeps_audio_hidden_while_playing ... ok
+test tests::a_layout_colour_map_override_applies_to_its_slides ... ok
+test tests::exhausted_id_space_allocates_nothing ... ok
+test text::bullet_size_tests::bullet_size_inheritance_keeps_percentage_and_points_as_one_mode ... ok
+test tests::a_gradient_without_stops_takes_them_from_its_style ... ok
+test tests::shape_style_fill_resolves_through_theme ... ok
+test text::tests::alternate_language_inherits_and_native_input_is_bounded ... ok
+test tests::table_text_takes_the_masters_other_style_and_shapes_the_default_text_style ... ok
+test text::tests::explicit_bullet_follow_text_resets_block_inheritance ... ok
+test tests::only_web_and_mail_links_are_safe_to_open ... ok
+test trendline::tests::equation_keeps_tiny_coefficients ... ok
+test trendline::tests::exp_log_power_and_quadratic_round_their_points ... ok
+test trendline::tests::linear_fits_offset_but_narrow_x_range ... ok
+test trendline::tests::linear_fits_tiny_x_values ... ok
+test trendline::tests::linear_fixed_intercept_on_offset_narrow_x_range ... ok
+test tests::a_hyperlink_colour_the_user_picked_is_kept_with_built_in_accents ... ok
+test trendline::tests::linear_fixed_intercept_rejects_overflowing_x ... ok
+test trendline::tests::moving_average_and_forecast_span ... ok
+test trendline::tests::poly_fits_tiny_x_values ... ok
+test trendline::tests::poly_with_intercept_fits_offset_but_narrow_x_range ... ok
+test trendline::tests::linear_recovers_slope_and_a_fixed_intercept ... ok
+test trendline::tests::too_few_points_and_non_finite_input_fit_nothing ... ok
+test tests::automatic_hyperlink_ink_rejects_transparent_theme_colours ... ok
+test trendline::tests::linear_rejects_constant_x_with_large_offset ... ok
+test words::tests::cjk_each_character ... ok
+test words::tests::double_click_word ... ok
+test trendline::tests::moving_average_shows_neither_equation_nor_r2 ... ok
+test trendline::tests::poly_with_intercept_fits_tiny_x_values ... ok
+test words::tests::marks_emoji_symbols ... ok
+test words::tests::next_and_prev ... ok
+test words::tests::punctuation_and_spaces ... ok
+test words::tests::rtl_words_in_logical_order ... ok
+test tests::body_levels_from_master ... ok
+test table::tests::split_ignores_spans_past_the_table ... ok
+test words::tests::delete_forward_extent ... ok
+test tests::translucent_highlight_keeps_the_theme_hyperlink_colour ... ok
+test words::tests::hyphens_apostrophes_numbers ... ok
+test tests::linked_text_uses_opaque_highlight_as_its_background ... ok
+test tests::placeholders_do_not_inherit_the_presentation_default_text_style ... ok
+test tests::placeholder_inherits_position_and_styles ... ok
+test tests::linked_text_stays_readable_on_accent_filled_shapes_in_builtin_themes ... ok
+test tests::four_by_three_master_scales ... ok
+test tests::hyperlinked_runs_take_the_theme_hyperlink_look ... ok
+test words::tests::tabs_breaks_and_other_spaces ... ok
+test tests::new_presentation_is_valid ... ok
+test tests::ids_are_unique_and_fix_next_id ... ok
+test tests::other_themes_keep_their_hyperlink_colour_on_any_fill ... ok
+test tests::serde_roundtrip ... ok
+test table::tests::merge_expansion_stops_at_its_work_bound ... ok
+test table::tests::overlapping_file_spans_rebuild_in_bounded_work ... ok
+test table::tests::merges_are_clipped_when_the_cap_drops_rows ... ok
+test table::tests::insert_past_the_cap_is_refused ... ok
+test chart::chartex_tests::large_box_hierarchy_and_stacked_charts_take_linear_work ... ok
+test table::tests::normalize_caps_a_sparse_grid_at_max_cells ... ok
+
+test result: ok. 116 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s
+
+   Doc-tests deckcraft_model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

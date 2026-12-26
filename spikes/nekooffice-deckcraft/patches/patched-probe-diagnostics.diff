@@ -1,0 +1,67 @@
+--- a/src/external_analysis.rs
++++ b/src/external_analysis.rs
+@@ -31,6 +31,8 @@
+     hidden: Vec<usize>,
+     slide_texts: Vec<String>,
+     notes_texts: Vec<String>,
++    notes_slide_numbers: Vec<bool>,
++    timing_audio_counts: Vec<usize>,
+     shape_counts: Vec<usize>,
+     kind_counts: BTreeMap<String, usize>,
+     media_fp: Vec<String>,
+@@ -103,6 +105,8 @@
+         }
+         out.slide_texts.push(shape_texts(&slide.shapes));
+         out.notes_texts.push(slide.notes_text());
++        out.notes_slide_numbers.push(slide.notes_slide_number);
++        out.timing_audio_counts.push(slide.timing_audio.len());
+         let mut count = 0;
+         deckcraft_model::walk(&slide.shapes, &mut |shape, _| {
+             count += 1;
+@@ -136,6 +140,12 @@
+     if a.media != b.media || a.media_fp != b.media_fp {
+         losses.push(format!("media {} {:?} -> {} {:?}", a.media, a.media_fp, b.media, b.media_fp));
+     }
++    if a.notes_slide_numbers != b.notes_slide_numbers {
++        losses.push(format!("notes slide numbers {:?} -> {:?}", a.notes_slide_numbers, b.notes_slide_numbers));
++    }
++    if a.timing_audio_counts != b.timing_audio_counts {
++        losses.push(format!("timing audio counts {:?} -> {:?}", a.timing_audio_counts, b.timing_audio_counts));
++    }
+     if a.kept_parts != b.kept_parts {
+         let names = |v: &[(String, String, String)]| v.iter().map(|x| x.0.clone()).collect::<Vec<_>>();
+         losses.push(format!("kept parts {:?} -> {:?}", names(&a.kept_parts), names(&b.kept_parts)));
+@@ -306,6 +316,8 @@
+         "hidden": imported_stats.hidden,
+         "slide_texts": imported_stats.slide_texts,
+         "notes_texts": imported_stats.notes_texts,
++        "notes_slide_numbers": imported_stats.notes_slide_numbers,
++        "timing_audio_counts": imported_stats.timing_audio_counts,
+         "shape_kinds": imported_stats.kind_counts,
+         "missing_slides": missing_slides,
+         "warnings": warnings,
+@@ -327,6 +339,8 @@
+             "text_equal": imported_stats.slide_texts == reimport_stats.slide_texts,
+             "media_equal": imported_stats.media_fp == reimport_stats.media_fp,
+             "kept_parts_equal": imported_stats.kept_parts == reimport_stats.kept_parts,
++            "notes_slide_numbers_equal": imported_stats.notes_slide_numbers == reimport_stats.notes_slide_numbers,
++            "timing_audio_equal": imported_stats.timing_audio_counts == reimport_stats.timing_audio_counts,
+             "validate_problems": reimport_problems,
+             "losses": losses,
+         },
+@@ -336,6 +350,7 @@
+ 
+ pub(crate) fn analyze_odp(name: &str, bytes: &[u8]) -> Value {
+     let sniff = deckcraft_pptx::sniff(bytes);
++    let sniff_odp = deckcraft_pptx::sniff_odp(bytes);
+     let error = deckcraft_pptx::import(bytes).err().map(|e| e.to_string());
+     let entries = unzip(bytes).keys().filter(|k| !k.ends_with('/')).count();
+     json!({
+@@ -343,6 +358,7 @@
+         "kind": "odp",
+         "bytes": bytes.len(),
+         "sniff": sniff,
++        "sniff_odp": sniff_odp,
+         "import_ok": false,
+         "error": error,
+         "zip_entries": entries,
