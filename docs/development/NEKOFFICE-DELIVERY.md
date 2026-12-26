@@ -9350,6 +9350,14 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 
 ## 12. 修订记录
 
+### 2026-12-26 · NKO-126[craft-pdf 纯 Rust PDF 光栅化 spike（真实 PDF 样本 + 离线依赖闭包）]（代码/证据 nekooffice-pdf-probe；不完成 NKO-126）
+
+- **范围/位置**：`spikes/nekooffice-pdf-probe/`（自有 Cargo.toml/lock、`src/main.rs`；`.spike-cargo-home` 87MB 依赖缓存与 `out/*.rgba` 原始像素未入库；`out/` 保留 meta/dependency-tree/features/licenses/checksums/日志）。不改根 workspace/Cargo.lock、references、产品/docs。
+- **命令/结果**：rsproxy 缓存构建（debug exit0 10.47s、冷态 `--locked --offline` 9.21s、固定 project target 离线 5.52s、release 11.02s）；`cargo tree --locked` exit0；两真实 PDF 样本 probe exit0。
+- **样本/结果（144 DPI，预乘 RGBA8）**：① TeX gate 产物 `staging-evidence/out-bwrap/main.pdf` 13,892B SHA `95470d7e…`：1 页 612×792pt→1224×1584px 7,755,264B，open 0.256ms/render 4.832ms/total 6.592ms，VmHWM 17,788KB，诊断 `image_decode_failed=false/unsupported_font=false/content_truncated=false`，输出 `d27ee39f…`；② LibreOffice `verticaltext.pdf` 16,533B SHA `037e2cfc…`：1 页 595×842pt→1190×1684px 8,015,840B，open 0.112ms/render 4.329ms/total 6.302ms，诊断全 false，输出 `3382a8e2…`。
+- **依赖闭包**：`craft-pdf` 仅 `raster` feature（含 read+interpret），纯 Rust；编译 `craft-pdf 0.1.0` + patched `hayro 0.7.1`/`hayro-interpret 0.7.0`/`hayro-syntax 0.7.2`/`hayro-jbig2 0.3.0`/`hayro-cmap 0.1.0`/`hayro-postscript 0.1.0`/`vello_cpu 0.0.8`/`vello_common`/`kurbo 0.13.1`/`skrifa 0.47.0` 等；无 Krilla/C/OpenSSL/系统 PDF 库。许可证记录于 `out/licenses.txt`（不做判断）。
+- **仍缺/阻塞**：`cargo vendor` 未完成（在线 5min 未完成，离线缺 `brotli 8.0.4` 缓存），当前 spike 用 path 指 references，生产采用前必须把 craft-pdf + patched Hayro/Vello/Kurbo 变成 NKO 自有 vendored 依赖并纳入根 Cargo.lock；仅 2 个小样本，未验 CJK/加密/损坏/大页/透明、worker 隔离/超时/内存/取消/进程树、预乘→straight alpha/PNG→NSH 转换；无文本选择/搜索/批注 API（若需要另评 MuPDF/PDFium）；不完成 NKO-126。
+
 ### 2026-12-26 · 响应 `review-1.md`（首轮非作者复审 NO-GO）
 
 - **P1-1 `AppProps` PartialEq/可见性**：`ExportPrintPorts` 改为 `pub`、字段 `pub`、手写指针比较 `PartialEq` 与脱敏 `Debug`；`with_export_print_ports` 统一 `pub`；明确在真实手写 `AppProps::eq` 加入 `&& self.export_print_ports == other.export_print_ports`；补 equality 测试与 `ports.rs`/`app.rs` 预算。
