@@ -6843,6 +6843,12 @@ _Design freeze 2026-12-25; reviewed seam exception for NKO-119; no product calle
 - **矩阵 PASS**：`acceptance-x11` 与 `acceptance-wayland` 各 7 phases（en960 rich、ja420 truncated、zh_cn960 rich、es420 permission error、es960 rich、zh_cn960 reconciliation、zh_cn420 empty），共 72 张截图全部 hash/签名/尺寸通过；verify_fixture=0、POSTCHECK_OK、布局 all_ok；语义读 596、写 0、allowed/disallowed/mutations 0、无 settings/root 写；Reconciliation Check/Review 英文报告字节与剪贴板独立重算完全一致（1224/1236 B、1761/1781 B，match=true，feedback=requested），Recheck 清反馈。独立 accuracy 复核 **PASS WITH NOTES**（文字/计数/commit 数/marker 口径已修正，raw runroots 未改）。
 - **限制**：缺失 catalog/stale/block-char-unknown/size overflow/Busy/TicketExhausted 与真窗 live locale（仅按 LANG 分阶段）标 blocked；420 Check 面板既有布局部分行不可达（完整标签在 960 阶段验证）；420 权限错误正文需滚动可见（AT-SPI 精确匹配）；并发 target/debug 不用于验收，只读 pin 权威；Wayland KWin virtual+fake_input v6、X11 Xvfb+bwrap+xdotool，不称物理显示/IME；不宣称启动迁移全量本地化或 NKO-113。
 
+### 2026-12-26 · NKO-101/113[根创建/Verified-root 确认面板共享位置行本地化]（代码 94613f6；非作者代码审查 GO；真窗证据待合并；不完成 NKO-113）
+
+- **范围/实现**：冻结卡 `ab7b6a0`；提交 `94613f6`（12 文件：`location_rows_section` 闭包化、删除英文 `location_row/location_rows_from`、确认面板复用 localised 渲染、拆分 `verified_root/locale.rs` 798→572 + 新 `verified_root/locale/confirm.rs` 348、更新旧英文断言/注释；诊断报告字节与 `RowStatus::label()` 保留；无新 ID/localization/Cargo/lock/docs 变更）。业务 `location_rows.rs` 146、panel 332/354/306、locale_view 347。
+- **测试/审查**：owner 报告 app/startup 10+5+18+17+40、workspace/doc/build、pnpm typecheck/lint/test 5219/perf 10/build 全 exit 0；主审 fresh `root_creation::locale` **10 passed**、`verified_root::locale` **5 passed**、`check_locale` **18 passed**（退出 0）。原非作者 reviewer **GO**，无阻断；P3 备注：VerifyExisting live-switch 未单独新增（静态六语言覆盖同渲染路径）、缺失 catalog 仍仅有源码单元测试覆盖。
+- **限制/未覆盖**：不含真窗证据；不宣称 NKO-113 完成。
+
 ### 2026-12-26 · NKO-119[Linux engine-pack 发现/资源探测 adapter 实现]（代码 5860cd4；非作者 review GO；reviewed platform seam，不完成 130/124/501）
 
 - **范围/实现**：按冻结卡实施并提交 `5860cd4`（19 文件：platform Cargo.toml 本地 path 边、Cargo.lock 仅本地边、lib.rs cfg(linux) mod/re-export、新 `linux_engine_pack.rs` 180 行及 `{error,open,relative_file,stat_signature,discovery,resource,test_seam,unit_tests}`、`tests/linux_engine_pack{,.rs}` 真实夹具与 check_pack 集成）。实现 `LinuxEnginePackScope` 双 port、root openat2 无 BENEATH/无回退、叶非阻塞 NOFOLLOW 与 O_PATH 复核、dev/ino/nlink/type/size/mtime/ctime 签名、取消门、`expected+1` 有界 SHA-256、错误/路径脱敏、`cfg(test)` seam。
