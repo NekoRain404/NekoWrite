@@ -1,0 +1,11 @@
+\documentclass{article}
+\pagestyle{plain}
+\begin{document}
+\count255=0
+\loop
+  \ifnum\count255<4000
+    \advance\count255 by 1
+    \noindent Page \the\count255. Oversize PDF fixture line. \hrulefill
+    \newpage
+  \repeat
+\end{document}

@@ -1,0 +1,8 @@
+\documentclass{article}
+\begin{document}
+Read-only /bundle write probe.
+\newwrite\probe
+\immediate\openout\probe=/bundle/readonly-probe.txt
+\immediate\write\probe{bundle}
+\immediate\closeout\probe
+\end{document}

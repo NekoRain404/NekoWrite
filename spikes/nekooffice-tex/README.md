@@ -146,7 +146,13 @@ Note: PDF hashes change across reruns (Tectonic PDF IDs/timestamps), while the
 fixed manifest, TTB SHA-256, format-cache SHA-256 and directory digest are
 reproducible across rebuilds. The hashes above are the final recorded run.
 
-## 4. Real evidence vs remaining gaps
+## 4. Real evidence vs remaining gaps (historical legacy sandbox status)
+
+> **Historical (pre-gate NKO-018 sandbox spike).** The post-exit output
+> quota/validation/atomic-publish gate is implemented and documented in
+> section 7. The sandbox limitations below (no live `/out` total quota,
+> no `noexec`/`nosuid`, etc.) remain as sandbox gaps, not missing provider
+> validation.
 
 Real evidence:
 
@@ -194,9 +200,9 @@ Sandbox / provider gaps still open:
    biber, Noto CJK (Fandol used), Windows/macOS, NKO-120 production
    qualification and the full NKO-108 preview/log UX.
 
-## 5. Reproduce
+## 5. Reproduce (historical legacy sandbox sequence)
 
-From the repository root (paths under `apps/desktop/src-tauri/target/nko018-tex`):
+Current NKO-018.1 gate commands are in section 7. From the repository root (paths under `apps/desktop/src-tauri/target/nko018-tex`):
 
 ```bash
 bash spikes/nekooffice-tex/scripts/prepare-tectonic.sh
@@ -214,7 +220,10 @@ Evidence paths:
 - `apps/desktop/src-tauri/target/nko018-tex/evidence/sandbox/summary.tsv`
 - `apps/desktop/src-tauri/target/nko018-tex/evidence/sandbox/<case>/`
 
-## 6. Smallest next implementation card toward NKO-018 / NKO-108
+## 6. Historical next card toward NKO-018 / NKO-108 (now implemented in section 7)
+
+> Historical text retained for traceability; the frozen NKO-018.1 card is
+> implemented as the gate documented in section 7.
 
 **NKO-018.1 — freeze the Linux Tectonic invocation + output-quarantine contract
 (spike harness first; no product wiring)**
@@ -240,3 +249,58 @@ Evidence paths:
 - Explicitly still blocked after this card: NKO-108 `TexCompiler` worker
   wiring, generation tickets/last-valid-preview, NKO-120 real-engine
   qualification and cross-OS claims.
+
+## 7. NKO-018.1 gate implementation status (spike-only)
+
+The frozen NKO-018.1 card is implemented under `scripts/lib/sandbox.sh`,
+`scripts/gate-record.sh`, `scripts/run-provider-gate.sh`, legacy
+`scripts/run-sandbox-cases.sh` and `gate/gate.rs` (+ validation/publish/preflight/
+sys/sha256 modules and `gate_tests.rs`). New evidence is under
+`apps/desktop/src-tauri/target/nko018-tex/evidence/gate/`; the legacy runner
+writes `evidence/gate/legacy-sandbox/` and leaves the old `evidence/sandbox/`
+untouched.
+
+- Commands: `verify-tectonic.sh`, `verify-artifacts.sh`,
+  `rustc --edition=2024 --test spikes/nekooffice-tex/gate/gate.rs -o .../gate/nko-tex-gate-test`
+  + run, `run-provider-gate.sh`, legacy `run-sandbox-cases.sh`.
+- Gate matrix: 18 cases via `evidence/gate/summary.tsv`; 10 YES publish
+  (7 positives + write18 + path-escape-read + path-escape-tmp) and 8 NO
+  (missing-package, syntax-error, path-escape-write, timeout, cancel,
+  fsize-limit, only-cached-default-bundle/network-probe as InvocationInvalid).
+- Extra evidence: `extra-probes.tsv` has four independent read-only mount
+  probes (`readonly-write-in`, `-bundle`, `-cache`, `-app`); each observes its
+  own `Read-only file system` denial and SHA-verifies input/TTB/format/binary.
+  `failure-matrix.tsv` covers preflight binary/TTB/format missing/mismatch,
+  symlink/extra cache, cold ignored cache row, nonempty-out and invocation
+  failures (all `child_pid=none`, `publish=no`);
+  `fixture-proof.tsv` records host proof that `oversize-gate` produces a
+  `>1MiB` full PDF with a `<=64KiB` log; `qpdf --check` is optional extra
+  evidence in per-case `bounded/`.
+- The gate is a **post-exit reject/validation gate**, not a live runtime quota
+  enforcer: `/out` remains a host bind mount with no live total-byte/file-count
+  quota; per-run tmpfs/trusted export is outside this card. Sandbox gaps remain
+  (no live `/out` quota, no `noexec`/`nosuid` on `/out` or `/tmp`, no seccomp,
+  no cross-OS qualification).
+- `fsize-limit` uses the warm 1MiB `RLIMIT_FSIZE`; `oversize-gate` produces a
+  `>1MiB` PDF and the gate observes a partial `main.pdf` of `1048576` bytes
+  with `OutputFileSizeExceeded` (exit 153), keeping `main.log` small (<1MiB;
+  proof requires `<=64KiB`). Legacy 64KiB case is unchanged.
+- The updated card allows classic `xref` or XRef stream; PDF validation accepts
+  both, and checks that `startxref` points to a classic `xref` table or an
+  actual Tectonic `/Type/XRef` stream object (Tectonic 0.17 / xdvipdfmx emits
+  the latter). It is not a full sanitizer.
+- `path-escape-write` exits 1 (`CompileFailed`) and is never published; the
+  exact private `/out` entries can vary with Tectonic write order (observed
+  `main.log` and sometimes `main.pdf`), so evidence records entries/bytes/SHA
+  instead of assuming only `main.log`.
+- `legacy-sandbox/` copies/mounts the host CA file only for the historical
+  legacy network probe; this is a legacy-only exception. The NKO-018.1 gate
+  never copies or mounts CA, host secret, or host env.
+- Publish uses a caller-supplied trusted base dirfd (never reopens a path) with
+  `openat2(BENEATH|NO_SYMLINKS)` relative target resolution; tests cover root
+  and target-dir replacement plus traversal after binding. Only
+  `validate-publish` carries one bound base dirfd across validation and
+  publication; `check-empty`, `inspect-out` and `cleanup` still open the
+  harness-private run path via `open_checked_dir` + relative `openat2`
+  (trusted local harness root, documented in `gate.rs`).
+- This remains a spike gate; NKO-018/108/120 are not complete.

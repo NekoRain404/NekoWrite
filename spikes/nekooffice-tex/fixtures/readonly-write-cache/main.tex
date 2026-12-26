@@ -1,0 +1,8 @@
+\documentclass{article}
+\begin{document}
+Read-only /cache write probe.
+\newwrite\probe
+\immediate\openout\probe=/cache/readonly-probe.txt
+\immediate\write\probe{cache}
+\immediate\closeout\probe
+\end{document}

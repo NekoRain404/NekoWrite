@@ -1,0 +1,8 @@
+\documentclass{article}
+\begin{document}
+Read-only /app write probe.
+\newwrite\probe
+\immediate\openout\probe=/app/readonly-probe.txt
+\immediate\write\probe{app}
+\immediate\closeout\probe
+\end{document}
