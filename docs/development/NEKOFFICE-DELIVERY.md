@@ -9351,6 +9351,13 @@ pdftotext "$PDF" -      # 可读文本包含输入正文/中文，不包含其�
 
 ## 12. 修订记录
 
+### 2026-12-26 · 新 crate 计划落档：nekooffice-platform-fs / nekooffice-update / nekooffice-lok-protocol / nekooffice-lok-supervisor（NKO-119/124 卡 A/B 与 NKO-120 rev5 的 HOLD gate 落档；未实现）
+
+- **依据**：NKO-119/124 冻结卡 v4 §1.2/§1.3（"primary owner 必须在任何实现/合并动作前完成落档"）与 NKO-120 冻结卡 rev5 §8.11（新 crate 计划登记与 `Cargo.lock` 串行 owner）。计划 §2.2 的 4 行已登记名称/依赖/来源（`79e9165`）；本轮由 primary agent 在 §2.2 行内补齐 owner、顺序与串行 owner，并在本执行记录落档。
+- **名称/顺序**：卡 A `nekooffice-platform-fs` → 卡 B `nekooffice-update`；NKO-120：`nekooffice-lok-protocol` → `nekooffice-lok-supervisor`。文件域一律以各冻结卡白名单为准（卡 A：root `Cargo.toml`/`Cargo.lock`、`apps/nekooffice/tests/workspace_metadata.rs` + `fixture.rs`、新 `crates/nekooffice-platform-fs/**`、`crates/nekooffice-platform` 迁移/re-export 与 `Cargo.toml`；卡 B：新 `crates/nekooffice-update/**` + 同上 metadata/cargo 登记；NKO-120：`crates/nekooffice-lok-protocol/**`、`crates/nekooffice-lok-supervisor/**`、`crates/nekooffice-platform` Linux adapter、`50_lok_worker.ids`+localization 接线）。
+- **Owner**：实现 owner 由 primary agent 分别委派的 platform-fs / update CLI / lok-protocol / lok-supervisor 实现子代理担任；**`Cargo.lock` 串行 owner 具名 = integration owner（primary agent）**，串行写点 root `Cargo.toml`、`Cargo.lock`、`apps/nekooffice/tests/workspace_metadata.rs`、`workspace_metadata/fixture.rs`。
+- **串行次序**：当前 Writer W0-T0 工作树正在占用 root `Cargo.toml`/`Cargo.lock`/workspace metadata；integration owner 在 Writer 提交后按 卡 A → 卡 B → lok-protocol → lok-supervisor 顺序串行落盘/复核；禁止并发改 root Cargo/lock。localization `.ids` 前置已完成（`3e97102`/`1d3515b`），NKO-120 可用 `50_lok_worker.ids`；`unshare_unsafe` 安全审查与 qualification-test gate 条件仍须在 supervisor 落地前由非作者安全审查满足。**落档不等于实现/解锁**：`ProductionUnlock` 仍 BLOCKED，卡 A/B 与 NKO-120 仍待实现与非作者代码审查。
+
 ### 2026-12-26 · NKO-126[craft-pdf 扩展样本证据：CJK/多页/大页/透明/图像/加密/损坏]（代码/证据 42f9c7e；不完成 NKO-126）
 
 - **位置/产物**：`spikes/nekooffice-pdf-probe/`：`src/main.rs` 381 行（新增 `--extended` 模式/`--password`/结构化 status/error_kind/退出码 3 open_error、4 page_error；默认命令行与输出格式不变）、`EXTENDED-EVIDENCE.md`、`README.md` 更新、`samples/`（22 个小 PDF 共 936KB：9 个仓库样本拷贝 + 13 个 `generate_synthetic.py` 合成）、`out/extended/`（`runs/` 33 个运行目录、`results.tsv`、`samples.sha256`、`samples-provenance.tsv`、`commands.txt`、`run_extended.sh`、`repro*.log`/`repro.sha256`）；`vendor/**` 未改（主审复验 `sha256sum -c out/vendor-files.sha256` 3798/3798 OK）、`out/checksums.sha256` 原两样本 OK、`samples.sha256` 22/22 OK；原始 `.rgba` 哈希后删除（扩展语料）。
